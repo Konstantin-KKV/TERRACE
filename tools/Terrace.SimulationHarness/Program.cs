@@ -11,10 +11,14 @@ var targetDate = mode switch
     _ => throw new ArgumentException("Choose exactly one baseline: --month or --year.")
 };
 
-var result = new CampaignSimulator(world).AdvanceTo(targetDate);
-Console.WriteLine($"TERRACE deterministic harness ({mode}): {world.CurrentDate:yyyy-MM-dd}; seed={world.RandomSeed}");
+// The pilot campaign selects a player organization. The harness makes no player decisions, so that
+// organization's events stay pending while every other organization resolves deterministically.
+var simulator = new CampaignSimulator(world);
+var result = simulator.AdvanceTo(targetDate);
+var playerOrganization = world.SelectedOrganizationId is { } selectedId ? world.Organizations[selectedId].Name : "(none)";
+Console.WriteLine($"TERRACE deterministic harness ({mode}): {world.CurrentDate:yyyy-MM-dd}; seed={world.RandomSeed}; player={playerOrganization}");
 Console.WriteLine($"Days={result.DaysAdvanced}; fixtures={result.FixturesResolved}; membershipIncome={result.TotalMembershipIncome:0.00}");
-Console.WriteLine($"Events={result.EventsTriggered} triggered/{result.EventsResolved} resolved; relationships={world.Relationships.Count}; memories={world.Memories.Count}");
+Console.WriteLine($"Events={result.EventsTriggered} triggered/{result.EventsResolved} resolved/{simulator.PendingPlayerEvents().Count} pending player decisions; relationships={world.Relationships.Count}; memories={world.Memories.Count}");
 Console.WriteLine($"Organizations={world.Organizations.Count}; history={world.History.Count}; transactions={world.Transactions.Count}");
 foreach (var organization in world.Organizations.Values.OrderBy(organization => organization.Id.Value))
 {
@@ -24,4 +28,5 @@ foreach (var organization in world.Organizations.Values.OrderBy(organization => 
 foreach (var fixture in world.Fixtures.OrderBy(fixture => fixture.Date))
     Console.WriteLine($"Fixture {fixture.Date:yyyy-MM-dd}: {fixture.Result?.HomeGoals}-{fixture.Result?.AwayGoals}");
 foreach (var triggeredEvent in world.TriggeredEvents.OrderBy(e => e.TriggeredOn).ThenBy(e => e.Id.Value))
-    Console.WriteLine($"Event {triggeredEvent.TriggeredOn:yyyy-MM-dd}: {triggeredEvent.DefinitionId.Value} -> {triggeredEvent.SelectedChoiceId}");
+    Console.WriteLine($"Event {triggeredEvent.TriggeredOn:yyyy-MM-dd}: {triggeredEvent.DefinitionId.Value} [{world.Organizations[triggeredEvent.OrganizationId].Name}] -> "
+        + (triggeredEvent.SelectedChoiceId ?? "(pending player decision)"));

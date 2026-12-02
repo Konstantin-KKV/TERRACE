@@ -130,6 +130,81 @@ public class JsonCampaignStoreTests
     }
 
     [Fact]
+    public void Player_fixture_reflection_choice_survives_save_reload_and_deterministic_continuation()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        // Railway Terrace Group has two active-or-higher members, so the relationship consequence is observable.
+        var player = world.Organizations.Values.Single(item => item.Name == "Railway Terrace Group").Id;
+        world.SelectOrganization(player);
+        var simulator = new CampaignSimulator(world);
+
+        simulator.AdvanceTo(new DateOnly(2026, 7, 10));
+        var reflection = Assert.Single(simulator.PendingPlayerEvents());
+        Assert.Equal("fixture-reflection", reflection.DefinitionId.Value);
+        Assert.Equal(2, reflection.EligibleCharacters.Count);
+        var triggerHistory = world.History.Single(item => item.Type == "EventTriggered" && item.RelatedEntityIds.Contains(reflection.Id.Value));
+        Assert.Contains(reflection.TriggeringHistoryId.Value, triggerHistory.RelatedEntityIds);
+
+        simulator.AdvanceTo(new DateOnly(2026, 7, 11));
+        Assert.Equal(reflection, Assert.Single(simulator.PendingPlayerEvents()));
+        var relationshipsBefore = world.Relationships.ToList();
+
+        simulator.Execute(new ResolveEventCommand(reflection.Id, "share-support"));
+
+        var resolved = world.TriggeredEvents.Single(item => item.Id == reflection.Id);
+        Assert.Equal("share-support", resolved.SelectedChoiceId);
+        Assert.Equal(new DateOnly(2026, 7, 11), resolved.ResolvedOn);
+        Assert.Empty(simulator.PendingPlayerEvents());
+        var newEdge = Assert.Single(world.Relationships.Except(relationshipsBefore));
+        Assert.Equal((5, 2, true), (newEdge.Trust, newEdge.Affinity, newEdge.IsKnown));
+        Assert.Equal(reflection.EligibleCharacters.OrderBy(id => id.Value), new[] { newEdge.From, newEdge.To }.OrderBy(id => id.Value));
+        var outcome = world.History.Single(item => item.Type == "EventResolved" && item.RelatedEntityIds.Contains(reflection.Id.Value));
+        Assert.Equal(new DateOnly(2026, 7, 11), outcome.Date);
+        Assert.Contains(player.Value, outcome.RelatedEntityIds);
+        Assert.Contains(reflection.TriggeringHistoryId.Value, outcome.RelatedEntityIds);
+        Assert.All(reflection.EligibleCharacters, characterId => Assert.Contains(world.Memories,
+            memory => memory.CharacterId == characterId && memory.HistoricalEventId == outcome.Id && memory.Summary == "Share the experience"));
+
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-player-event-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var loadedSimulator = new CampaignSimulator(loaded);
+
+            Assert.Equal(player, loaded.SelectedOrganizationId);
+            Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);
+            Assert.Equal(DescribeEvents(world), DescribeEvents(loaded));
+            Assert.Equal(world.Relationships, loaded.Relationships);
+            Assert.Equal(world.Memories, loaded.Memories);
+            Assert.Equal(world.History.Select(item => item.Id), loaded.History.Select(item => item.Id));
+            Assert.Empty(loadedSimulator.PendingPlayerEvents());
+
+            var target = new DateOnly(2026, 9, 1);
+            simulator.AdvanceTo(target);
+            loadedSimulator.AdvanceTo(target);
+
+            Assert.Equal(DescribeEvents(world), DescribeEvents(loaded));
+            Assert.Equal(world.History.Select(item => item.Id), loaded.History.Select(item => item.Id));
+            Assert.Equal(world.Memories, loaded.Memories);
+            Assert.Equal(world.Transactions, loaded.Transactions);
+            Assert.Equal(world.Relationships, loaded.Relationships);
+            Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);
+            Assert.Equal(simulator.PendingPlayerEvents().Select(item => item.Id), loadedSimulator.PendingPlayerEvents().Select(item => item.Id));
+            Assert.NotEmpty(loadedSimulator.PendingPlayerEvents());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static IEnumerable<string> DescribeEvents(WorldState world) =>
+        world.TriggeredEvents.Select(item => $"{item.Id.Value}|{item.DefinitionId.Value}|{item.OrganizationId.Value}|{item.TriggeredOn}|"
+            + $"{item.TriggeringHistoryId.Value}|{string.Join(",", item.EligibleCharacters)}|{item.SelectedChoiceId}|{item.ResolvedOn}");
+
+    [Fact]
     public void Save_load_continuation_preserves_deterministic_simulation()
     {
         var uninterrupted = CampaignFactory.CreateNewCampaign();

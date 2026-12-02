@@ -85,7 +85,8 @@ public sealed class CampaignSimulator
                     resolved.Id.Value, resolved.HomeClubId.Value, resolved.AwayClubId.Value);
                 RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
                 RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
-                TriggerEvents(EventTriggerKind.FixtureResolved, history);
+                TriggerEvents(EventTriggerKind.FixtureResolved, history,
+                    onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 fixturesResolved++;
             }
 
@@ -335,10 +336,15 @@ public sealed class CampaignSimulator
         }
     }
 
-    private void TriggerEvents(EventTriggerKind trigger, HistoricalEvent source, OrganizationId? onlyOrganization = null)
+    private void TriggerEvents(
+        EventTriggerKind trigger,
+        HistoricalEvent source,
+        OrganizationId? onlyOrganization = null,
+        IReadOnlyCollection<ClubId>? onlyClubs = null)
     {
         foreach (var organization in _world.Organizations.Values
                      .Where(o => onlyOrganization is null || o.Id == onlyOrganization)
+                     .Where(o => onlyClubs is null || onlyClubs.Contains(o.ClubId))
                      .OrderBy(o => o.Id.Value))
         {
             foreach (var definition in _world.EventDefinitions.Values.Where(d => d.Trigger == trigger).OrderBy(d => d.Id.Value))
@@ -373,9 +379,29 @@ public sealed class CampaignSimulator
             .OrderBy(id => id.Value)
             .ToArray();
 
+    /// <summary>
+    /// The selected organization is player-controlled; every other organization is resolved by deterministic NPC choices.
+    /// </summary>
+    public bool IsPlayerControlled(OrganizationId organizationId) => _world.SelectedOrganizationId == organizationId;
+
+    /// <summary>
+    /// Unresolved events awaiting the player's decision for the selected organization, oldest first.
+    /// </summary>
+    public IReadOnlyList<TriggeredEvent> PendingPlayerEvents() =>
+        _world.SelectedOrganizationId is not { } organizationId
+            ? Array.Empty<TriggeredEvent>()
+            : _world.TriggeredEvents
+                .Where(e => e.ResolvedOn is null && e.OrganizationId == organizationId)
+                .OrderBy(e => e.TriggeredOn)
+                .ThenBy(e => e.Id.Value)
+                .ToList();
+
     private void ResolvePendingEventsForNpcs()
     {
-        foreach (var pending in _world.TriggeredEvents.Where(e => e.ResolvedOn is null).OrderBy(e => e.Id.Value).ToList())
+        foreach (var pending in _world.TriggeredEvents
+                     .Where(e => e.ResolvedOn is null && !IsPlayerControlled(e.OrganizationId))
+                     .OrderBy(e => e.Id.Value)
+                     .ToList())
         {
             var definition = _world.EventDefinitions[pending.DefinitionId];
             var hasSuccessor = pending.EligibleCharacters.Any(id => id != _world.Organizations[pending.OrganizationId].LeaderId

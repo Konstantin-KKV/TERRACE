@@ -122,6 +122,49 @@ public class SocialMechanicsTests
     }
 
     [Fact]
+    public void Fixture_events_and_memories_target_only_home_and_away_supporter_organizations()
+    {
+        var world = new WorldState(new DateOnly(2026, 7, 1), 4242);
+        var home = new FootballClub(ClubId.New(), "Fictional Home", "Test City");
+        var away = new FootballClub(ClubId.New(), "Fictional Away", "Test City");
+        var unrelated = new FootballClub(ClubId.New(), "Fictional Unrelated", "Test City");
+        var organizationsByClub = new Dictionary<ClubId, Organization>();
+        foreach (var club in new[] { home, away, unrelated })
+        {
+            world.Clubs[club.Id] = club;
+            var organization = new Organization(OrganizationId.New(), $"{club.Name} Supporters", club.Id, 100m, GovernanceKind.Democratic);
+            for (var index = 0; index < 2; index++)
+            {
+                var character = new Character(CharacterId.New(), $"{club.Name} Member {index}", new DateOnly(2000, 1, 1), club.Id);
+                world.Characters[character.Id] = character;
+                organization.Members[character.Id] = MembershipStatus.ActiveMember;
+            }
+            world.Organizations[organization.Id] = organization;
+            organizationsByClub[club.Id] = organization;
+        }
+        world.Fixtures.Add(new Fixture(FixtureId.New(), home.Id, away.Id, new DateOnly(2026, 7, 3)));
+
+        new CampaignSimulator(world).AdvanceTo(new DateOnly(2026, 7, 4));
+
+        var fixtureHistory = world.History.Single(history => history.Type == "FixtureResult");
+        var fixtureEvents = world.TriggeredEvents.Where(item => item.TriggeringHistoryId == fixtureHistory.Id).ToList();
+        Assert.Equal(
+            new[] { organizationsByClub[home.Id].Id, organizationsByClub[away.Id].Id }.OrderBy(id => id.Value),
+            fixtureEvents.Select(item => item.OrganizationId));
+        Assert.All(fixtureEvents, item => Assert.Equal("fixture-reflection", item.DefinitionId.Value));
+
+        var unrelatedMembers = organizationsByClub[unrelated.Id].Members.Keys.ToHashSet();
+        var fixtureMemoryRecipients = world.Memories
+            .Where(memory => memory.HistoricalEventId == fixtureHistory.Id)
+            .Select(memory => memory.CharacterId)
+            .ToHashSet();
+        Assert.Equal(4, fixtureMemoryRecipients.Count);
+        Assert.Empty(fixtureMemoryRecipients.Intersect(unrelatedMembers));
+        Assert.DoesNotContain(world.TriggeredEvents, item => item.OrganizationId == organizationsByClub[unrelated.Id].Id);
+        Assert.DoesNotContain(world.Memories, memory => unrelatedMembers.Contains(memory.CharacterId));
+    }
+
+    [Fact]
     public void Event_choice_validation_and_financial_consequences_are_atomic_and_ledgered()
     {
         var world = CampaignFactory.CreateNewCampaign();

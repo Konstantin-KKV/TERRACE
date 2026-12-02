@@ -38,6 +38,11 @@ public partial class MainScene : Control
     private Label _balanceLabel = null!;
     private SpinBox _spendingAmount = null!;
     private LineEdit _spendingPurpose = null!;
+    private ItemList _pendingEventList = null!;
+    private Label _pendingEventDetails = null!;
+    private HFlowContainer _choiceButtons = null!;
+    private Label _decisionError = null!;
+    private TriggeredEventId? _selectedPendingEventId;
 
     public override void _Ready()
     {
@@ -113,6 +118,18 @@ public partial class MainScene : Control
         recruitmentSection.AddChild(_candidateProfile);
         AddButton(recruitmentSection, "Recruit selected supporter", RecruitSelectedMember);
 
+        var decisionsSection = AddSection(right, "Pending decisions");
+        _pendingEventList = NewList(80);
+        _pendingEventList.ItemSelected += OnPendingEventSelected;
+        decisionsSection.AddChild(_pendingEventList);
+        _pendingEventDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        decisionsSection.AddChild(_pendingEventDetails);
+        _choiceButtons = new HFlowContainer();
+        decisionsSection.AddChild(_choiceButtons);
+        _decisionError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+        _decisionError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
+        decisionsSection.AddChild(_decisionError);
+
         var calendarSection = AddSection(right, "Football calendar");
         _calendarList = NewList(120);
         calendarSection.AddChild(_calendarList);
@@ -144,7 +161,108 @@ public partial class MainScene : Control
         RefreshCalendar();
         RefreshFinance();
         RefreshHistory();
+        ClearDecisionError();
+        RefreshPendingEvents();
     }
+
+    private void RefreshPendingEvents()
+    {
+        _pendingEventList.Clear();
+        var pending = _simulator.PendingPlayerEvents();
+        if (pending.Count == 0)
+        {
+            _selectedPendingEventId = null;
+            var emptyIndex = _pendingEventList.AddItem("No decisions are waiting for this organization.");
+            _pendingEventList.SetItemSelectable(emptyIndex, false);
+            _pendingEventDetails.Text = "Events for other organizations are decided automatically when time advances.";
+            ClearChoiceButtons();
+            return;
+        }
+
+        var selectedIndex = 0;
+        for (var index = 0; index < pending.Count; index++)
+        {
+            var triggered = pending[index];
+            _pendingEventList.AddItem($"{FormatDate(triggered.TriggeredOn)}  |  {EventTitle(triggered)}");
+            _pendingEventList.SetItemMetadata(index, triggered.Id.Value.ToString());
+            if (triggered.Id == _selectedPendingEventId)
+                selectedIndex = index;
+        }
+
+        _pendingEventList.Select(selectedIndex);
+        ShowPendingEvent(pending[selectedIndex]);
+    }
+
+    private void ShowPendingEvent(TriggeredEvent triggered)
+    {
+        _selectedPendingEventId = triggered.Id;
+        var participants = triggered.EligibleCharacters
+            .Select(id => _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString());
+        _pendingEventDetails.Text =
+            $"{EventTitle(triggered)}\nTriggered {FormatDate(triggered.TriggeredOn)}  |  Involves: {string.Join(", ", participants)}";
+
+        ClearChoiceButtons();
+        if (!_world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition))
+            return;
+        foreach (var choice in definition.Choices)
+        {
+            var eventId = triggered.Id;
+            var choiceId = choice.Id;
+            AddButton(_choiceButtons, choice.Label, () => SubmitEventChoice(eventId, choiceId));
+        }
+    }
+
+    private void ClearChoiceButtons()
+    {
+        foreach (var child in _choiceButtons.GetChildren())
+        {
+            _choiceButtons.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    private void OnPendingEventSelected(long index)
+    {
+        var id = new TriggeredEventId(Guid.Parse(_pendingEventList.GetItemMetadata((int)index).AsString()));
+        var triggered = _simulator.PendingPlayerEvents().SingleOrDefault(item => item.Id == id);
+        if (triggered is null) return;
+        ClearDecisionError();
+        ShowPendingEvent(triggered);
+    }
+
+    private void SubmitEventChoice(TriggeredEventId eventId, string choiceId)
+    {
+        var triggered = _world.TriggeredEvents.SingleOrDefault(item => item.Id == eventId);
+        var title = triggered is null ? "Event" : EventTitle(triggered);
+        var choiceLabel = triggered is not null && _world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition)
+            ? definition.Choices.FirstOrDefault(choice => choice.Id == choiceId)?.Label ?? choiceId
+            : choiceId;
+        try
+        {
+            _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
+            RefreshAll();
+            _statusLabel.Text = $"Decision recorded: {title} - {choiceLabel}.";
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException
+                                              or KeyNotFoundException or InvalidDataException)
+        {
+            // The simulation validates before mutating, so the event remains pending; refresh only the decision view.
+            RefreshPendingEvents();
+            ShowDecisionError($"Decision rejected: {exception.Message}");
+            _statusLabel.Text = $"Decision rejected for {title}. The event is still pending.";
+        }
+    }
+
+    private void ShowDecisionError(string message)
+    {
+        _decisionError.Text = message;
+        _decisionError.Visible = message.Length > 0;
+    }
+
+    private void ClearDecisionError() => ShowDecisionError(string.Empty);
+
+    private string EventTitle(TriggeredEvent triggered) =>
+        _world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition) ? definition.Title : triggered.DefinitionId.Value;
 
     private void RefreshOrganizationSelector()
     {
@@ -260,7 +378,8 @@ public partial class MainScene : Control
         var id = Guid.Parse(_organizationSelector.GetItemMetadata((int)index).AsString());
         _world.SelectOrganization(new OrganizationId(id));
         RefreshAll();
-        _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}.";
+        _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}. Decisions waiting: {_simulator.PendingPlayerEvents().Count}. "
+            + "Other organizations' pending events are decided automatically on the next advance.";
     }
 
     private void OnMemberSelected(long index)
@@ -281,7 +400,8 @@ public partial class MainScene : Control
     {
         var result = _simulator.AdvanceTo(_world.CurrentDate.AddDays(days));
         RefreshAll();
-        _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Membership income received: {result.TotalMembershipIncome:0.00} units.";
+        _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Membership income received: {result.TotalMembershipIncome:0.00} units. "
+            + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}.";
     }
 
     private void RecruitSelectedMember()
