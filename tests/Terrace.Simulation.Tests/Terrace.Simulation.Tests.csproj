@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Terrace.Application\Terrace.Application.csproj" />
     <ProjectReference Include="..\..\src\Terrace.Core\Terrace.Core.csproj" />
     <ProjectReference Include="..\..\src\Terrace.Simulation\Terrace.Simulation.csproj" />
   </ItemGroup>

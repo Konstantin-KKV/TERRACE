@@ -10,10 +10,9 @@ TERRACE uses a platform-independent C# simulation core. Godot provides rendering
 - `Terrace.Client`: Godot .NET presentation
 
 ## Initial daily order
-1. Calendar advance
-2. Scheduled fixture resolution
-3. Historical event recording
-4. Monthly membership income transactions
-5. Monday recruitment processing
+For each calendar date crossed by an advance command, including the target date:
+1. Advance the campaign date.
+2. Resolve scheduled fixtures and record their historical results.
+3. On the first day of a month, credit membership dues and record the ledger and history entries.
 
-This order is deterministic and will be expanded and documented as systems grow.
+Recruitment and governance changes are explicit player commands in the first playable slice. Time advancement does not silently recruit members. Simulation rules and balance updates live in `Terrace.Simulation`; Godot only presents commands and state.

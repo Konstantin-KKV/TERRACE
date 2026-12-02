@@ -4,6 +4,7 @@ public sealed class WorldState
 {
     public DateOnly CurrentDate { get; private set; }
     public int RandomSeed { get; }
+    public OrganizationId? SelectedOrganizationId { get; private set; }
     public Dictionary<OrganizationId, Organization> Organizations { get; } = new();
     public Dictionary<CharacterId, Character> Characters { get; } = new();
     public Dictionary<ClubId, FootballClub> Clubs { get; } = new();
@@ -22,5 +23,13 @@ public sealed class WorldState
     {
         if (date < CurrentDate) throw new ArgumentOutOfRangeException(nameof(date));
         CurrentDate = date;
+    }
+
+    public void SelectOrganization(OrganizationId organizationId)
+    {
+        if (!Organizations.ContainsKey(organizationId))
+            throw new KeyNotFoundException($"Organization {organizationId.Value} does not exist.");
+
+        SelectedOrganizationId = organizationId;
     }
 }

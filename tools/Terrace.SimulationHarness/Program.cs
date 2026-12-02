@@ -24,7 +24,7 @@ foreach (var characterId in world.Characters.Keys.Take(4))
 
 var result = new CampaignSimulator(world).AdvanceTo(new DateOnly(2026, 8, 1));
 Console.WriteLine($"TERRACE headless pilot: {world.CurrentDate:yyyy-MM-dd}");
-Console.WriteLine($"Days={result.DaysAdvanced}; fixtures={result.FixturesResolved}; recruits={result.MembersRecruited}; membershipIncome={result.TotalMembershipIncome:0.00}");
+Console.WriteLine($"Days={result.DaysAdvanced}; fixtures={result.FixturesResolved}; membershipIncome={result.TotalMembershipIncome:0.00}");
 Console.WriteLine($"History records={world.History.Count}; transactions={world.Transactions.Count}");
 foreach (var fixture in world.Fixtures)
     Console.WriteLine($"Fixture {fixture.Date:yyyy-MM-dd}: {fixture.Result!.Value.HomeGoals}-{fixture.Result!.Value.AwayGoals}");
