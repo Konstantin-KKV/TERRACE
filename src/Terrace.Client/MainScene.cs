@@ -1,28 +1,455 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
+using Terrace.Persistence;
 using Terrace.Simulation;
 
 [GlobalClass]
 public partial class MainScene : Control
 {
+    private const string SavePath = "user://campaign-save.json";
+    private static readonly GovernanceKind[] GovernanceChoices =
+    {
+        GovernanceKind.SingleLeader,
+        GovernanceKind.CollectiveCouncil,
+        GovernanceKind.Democratic
+    };
+
+    private readonly JsonCampaignStore _campaignStore = new();
+    private WorldState _world = null!;
+    private CampaignSimulator _simulator = null!;
+    private OptionButton _organizationSelector = null!;
+    private OptionButton _governanceSelector = null!;
+    private ItemList _memberList = null!;
+    private ItemList _candidateList = null!;
+    private ItemList _calendarList = null!;
+    private ItemList _transactionList = null!;
+    private ItemList _historyList = null!;
+    private Label _dateLabel = null!;
+    private Label _statusLabel = null!;
+    private Label _organizationDetails = null!;
+    private Label _memberProfile = null!;
+    private Label _candidateProfile = null!;
+    private Label _balanceLabel = null!;
+    private SpinBox _spendingAmount = null!;
+    private LineEdit _spendingPurpose = null!;
+
     public override void _Ready()
     {
-        var world = new WorldState(new DateOnly(2026, 7, 1), 2026);
-        var club = new FootballClub(ClubId.New(), "Red Stars", "Moscow");
-        world.Clubs[club.Id] = club;
-        var organization = new Organization(OrganizationId.New(), "North Stand Collective", club.Id, 1000m, GovernanceKind.Democratic);
-        world.Organizations[organization.Id] = organization;
+        _world = CampaignFactory.CreateNewCampaign();
+        _simulator = new CampaignSimulator(_world);
+        BuildInterface();
+        RefreshAll();
+        GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
+    }
 
-        var label = new Label
+    private void BuildInterface()
+    {
+        var margin = new MarginContainer();
+        margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        margin.AddThemeConstantOverride("margin_left", 20);
+        margin.AddThemeConstantOverride("margin_top", 16);
+        margin.AddThemeConstantOverride("margin_right", 20);
+        margin.AddThemeConstantOverride("margin_bottom", 16);
+        AddChild(margin);
+
+        var page = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        margin.AddChild(page);
+
+        var header = new HBoxContainer();
+        page.AddChild(header);
+        var title = new Label { Text = "TERRACE  /  CAMPAIGN" };
+        title.AddThemeFontSizeOverride("font_size", 24);
+        header.AddChild(title);
+        _dateLabel = new Label();
+        header.AddChild(_dateLabel);
+        header.AddChild(new Label { Text = "Organization" });
+        _organizationSelector = new OptionButton { CustomMinimumSize = new Vector2(260, 0) };
+        _organizationSelector.ItemSelected += OnOrganizationSelected;
+        header.AddChild(_organizationSelector);
+        AddButton(header, "+1 day", () => AdvanceTime(1));
+        AddButton(header, "+7 days", () => AdvanceTime(7));
+        AddButton(header, "Save", SaveCampaign);
+        AddButton(header, "Load", LoadCampaign);
+
+        _statusLabel = new Label { Text = "Pilot dataset: all clubs, organizations, and characters are fictional placeholders." };
+        page.AddChild(_statusLabel);
+
+        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        page.AddChild(columns);
+        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        columns.AddChild(left);
+        columns.AddChild(right);
+
+        var organizationSection = AddSection(left, "Organization & governance");
+        _organizationDetails = new Label();
+        organizationSection.AddChild(_organizationDetails);
+        organizationSection.AddChild(new Label { Text = "Governance decision" });
+        _governanceSelector = new OptionButton();
+        _governanceSelector.AddItem("Single leader");
+        _governanceSelector.AddItem("Collective council");
+        _governanceSelector.AddItem("Democratic");
+        organizationSection.AddChild(_governanceSelector);
+        AddButton(organizationSection, "Adopt governance", DecideGovernance);
+
+        var membersSection = AddSection(left, "Members");
+        _memberList = NewList(140);
+        _memberList.ItemSelected += OnMemberSelected;
+        membersSection.AddChild(_memberList);
+        _memberProfile = new Label { Text = "Select a member to inspect their profile." };
+        membersSection.AddChild(_memberProfile);
+
+        var recruitmentSection = AddSection(left, "Recruitment");
+        _candidateList = NewList(120);
+        _candidateList.ItemSelected += OnCandidateSelected;
+        recruitmentSection.AddChild(_candidateList);
+        _candidateProfile = new Label { Text = "Select a supporter to view their profile." };
+        recruitmentSection.AddChild(_candidateProfile);
+        AddButton(recruitmentSection, "Recruit selected supporter", RecruitSelectedMember);
+
+        var calendarSection = AddSection(right, "Football calendar");
+        _calendarList = NewList(120);
+        calendarSection.AddChild(_calendarList);
+
+        var financeSection = AddSection(right, "Organization finances");
+        _balanceLabel = new Label();
+        financeSection.AddChild(_balanceLabel);
+        var spendingRow = new HBoxContainer();
+        financeSection.AddChild(spendingRow);
+        _spendingAmount = new SpinBox { MinValue = 1, MaxValue = 1000, Step = 10, Value = 100, CustomMinimumSize = new Vector2(120, 0) };
+        spendingRow.AddChild(_spendingAmount);
+        _spendingPurpose = new LineEdit { PlaceholderText = "Spending purpose", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        spendingRow.AddChild(_spendingPurpose);
+        AddButton(spendingRow, "Spend", SpendFunds);
+        _transactionList = NewList(120);
+        financeSection.AddChild(_transactionList);
+
+        var historySection = AddSection(right, "Historical records");
+        _historyList = NewList(180);
+        historySection.AddChild(_historyList);
+    }
+
+    private void RefreshAll()
+    {
+        RefreshOrganizationSelector();
+        RefreshOrganization();
+        RefreshMembers();
+        RefreshCandidates();
+        RefreshCalendar();
+        RefreshFinance();
+        RefreshHistory();
+    }
+
+    private void RefreshOrganizationSelector()
+    {
+        _organizationSelector.Clear();
+        var organizations = _world.Organizations.Values.OrderBy(organization => organization.Name).ToList();
+        for (var index = 0; index < organizations.Count; index++)
         {
-            Text = $"TERRACE\n{world.CurrentDate:yyyy-MM-dd}\n{organization.Name}\nFictional pilot organization",
-            Position = new Vector2(64, 48)
-        };
-        label.AddThemeFontSizeOverride("font_size", 32);
-        AddChild(label);
+            var organization = organizations[index];
+            _organizationSelector.AddItem(organization.Name);
+            _organizationSelector.SetItemMetadata(index, organization.Id.Value.ToString());
+            if (_world.SelectedOrganizationId == organization.Id)
+                _organizationSelector.Select(index);
+        }
+    }
 
-        new CampaignSimulator(world).AdvanceTo(new DateOnly(2026, 7, 8));
-        GD.Print($"TERRACE client headless verification: {world.CurrentDate:yyyy-MM-dd}");
+    private void RefreshOrganization()
+    {
+        var organization = GetSelectedOrganization();
+        var club = _world.Clubs[organization.ClubId];
+        _organizationDetails.Text =
+            $"{organization.Name}\n{club.Name} - {club.City}\nMembers: {organization.Members.Count}    Governance: {GovernanceLabel(organization.Governance)}";
+        var selectedGovernance = Array.IndexOf(GovernanceChoices, organization.Governance);
+        _governanceSelector.Select(selectedGovernance);
+        _dateLabel.Text = $"  {FormatDate(_world.CurrentDate)}";
+    }
+
+    private void RefreshMembers()
+    {
+        _memberList.Clear();
+        var organization = GetSelectedOrganization();
+        var members = organization.Members
+            .Select(pair => (Character: _world.Characters[pair.Key], Status: pair.Value))
+            .OrderBy(item => item.Character.Name)
+            .ToList();
+
+        foreach (var member in members)
+        {
+            var index = _memberList.AddItem($"{member.Character.Name} - {member.Status}");
+            _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
+        }
+
+        _memberProfile.Text = "Select a member to inspect their profile.";
+    }
+
+    private void RefreshCandidates()
+    {
+        _candidateList.Clear();
+        var organization = GetSelectedOrganization();
+        var candidates = _world.Characters.Values
+            .Where(character =>
+                character.ClubAffinity == organization.ClubId &&
+                !_world.Organizations.Values.Any(other => other.Members.ContainsKey(character.Id)))
+            .OrderBy(character => character.Name);
+        foreach (var candidate in candidates)
+        {
+            var index = _candidateList.AddItem(candidate.Name);
+            _candidateList.SetItemMetadata(index, candidate.Id.Value.ToString());
+        }
+
+        _candidateProfile.Text = "Select a supporter to view their profile.";
+    }
+
+    private void RefreshCalendar()
+    {
+        _calendarList.Clear();
+        var upcoming = _world.Fixtures
+            .Where(fixture => fixture.Date >= _world.CurrentDate)
+            .OrderBy(fixture => fixture.Date);
+        foreach (var fixture in upcoming)
+        {
+            var home = _world.Clubs[fixture.HomeClubId].Name;
+            var away = _world.Clubs[fixture.AwayClubId].Name;
+            var result = fixture.Result is { } score ? $"  {score.HomeGoals}-{score.AwayGoals}" : string.Empty;
+            _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {home} v {away}{result}");
+        }
+        if (_calendarList.ItemCount == 0)
+            _calendarList.AddItem("No scheduled fixtures in the pilot calendar.");
+    }
+
+    private void RefreshFinance()
+    {
+        var organization = GetSelectedOrganization();
+        _balanceLabel.Text = $"Balance: {organization.Cash:0.00} units  |  Membership dues: 10 units per eligible member / month";
+        _spendingAmount.MaxValue = Math.Max(1, (double)organization.Cash);
+        _spendingAmount.Editable = organization.Cash >= 1;
+        _transactionList.Clear();
+
+        var organizationId = organization.Id.Value.ToString();
+        var transactions = _world.Transactions
+            .Where(transaction => transaction.Source == organizationId || transaction.Destination == organizationId)
+            .OrderByDescending(transaction => transaction.Date)
+            .ThenByDescending(transaction => transaction.Id)
+            .Take(8);
+        foreach (var transaction in transactions)
+        {
+            var direction = transaction.Amount >= 0 ? "+" : "-";
+            var counterparty = transaction.Source == organizationId ? transaction.Destination : transaction.Source;
+            _transactionList.AddItem($"{FormatDate(transaction.Date)}  {direction}{Math.Abs(transaction.Amount):0.00}  |  {transaction.Category} ({counterparty})");
+        }
+        if (_transactionList.ItemCount == 0)
+            _transactionList.AddItem("No transactions recorded yet.");
+    }
+
+    private void RefreshHistory()
+    {
+        _historyList.Clear();
+        foreach (var historyEvent in _world.History.OrderByDescending(item => item.Date).Take(12))
+            _historyList.AddItem($"{FormatDate(historyEvent.Date)}  |  {historyEvent.Description}");
+    }
+
+    private void OnOrganizationSelected(long index)
+    {
+        var id = Guid.Parse(_organizationSelector.GetItemMetadata((int)index).AsString());
+        _world.SelectOrganization(new OrganizationId(id));
+        RefreshAll();
+        _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}.";
+    }
+
+    private void OnMemberSelected(long index)
+    {
+        var memberId = new CharacterId(Guid.Parse(_memberList.GetItemMetadata((int)index).AsString()));
+        var organization = GetSelectedOrganization();
+        var character = _world.Characters[memberId];
+        _memberProfile.Text = FormatProfile(character, organization.Members[memberId]);
+    }
+
+    private void OnCandidateSelected(long index)
+    {
+        var candidateId = new CharacterId(Guid.Parse(_candidateList.GetItemMetadata((int)index).AsString()));
+        _candidateProfile.Text = FormatProfile(_world.Characters[candidateId], null);
+    }
+
+    private void AdvanceTime(int days)
+    {
+        var result = _simulator.AdvanceTo(_world.CurrentDate.AddDays(days));
+        RefreshAll();
+        _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Membership income received: {result.TotalMembershipIncome:0.00} units.";
+    }
+
+    private void RecruitSelectedMember()
+    {
+        var selectedItems = _candidateList.GetSelectedItems();
+        if (selectedItems.Length == 0)
+        {
+            _statusLabel.Text = "Select a supporter before recruiting.";
+            return;
+        }
+
+        var characterId = new CharacterId(Guid.Parse(_candidateList.GetItemMetadata(selectedItems[0]).AsString()));
+        var organization = GetSelectedOrganization();
+        try
+        {
+            _simulator.RecruitMember(organization.Id, characterId);
+            RefreshAll();
+            _statusLabel.Text = $"{_world.Characters[characterId].Name} joined {organization.Name}.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _statusLabel.Text = $"Recruitment failed: {exception.Message}";
+        }
+        catch (KeyNotFoundException exception)
+        {
+            _statusLabel.Text = $"Recruitment failed: {exception.Message}";
+        }
+    }
+
+    private void DecideGovernance()
+    {
+        var organization = GetSelectedOrganization();
+        var decision = GovernanceChoices[_governanceSelector.Selected];
+        try
+        {
+            _simulator.DecideGovernance(organization.Id, decision);
+            RefreshAll();
+            _statusLabel.Text = $"{organization.Name} adopted {GovernanceLabel(decision)} governance.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _statusLabel.Text = $"Decision not applied: {exception.Message}";
+        }
+    }
+
+    private void SpendFunds()
+    {
+        var organization = GetSelectedOrganization();
+        try
+        {
+            _simulator.Spend(organization.Id, (decimal)_spendingAmount.Value, _spendingPurpose.Text);
+            RefreshAll();
+            _statusLabel.Text = $"Recorded expense for {organization.Name}.";
+        }
+        catch (ArgumentException exception)
+        {
+            _statusLabel.Text = $"Expense not recorded: {exception.Message}";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _statusLabel.Text = $"Expense not recorded: {exception.Message}";
+        }
+    }
+
+    private void SaveCampaign()
+    {
+        try
+        {
+            _campaignStore.Save(_world, ProjectSettings.GlobalizePath(SavePath));
+            _statusLabel.Text = $"Campaign saved to {SavePath}.";
+        }
+        catch (IOException exception)
+        {
+            _statusLabel.Text = $"Save failed: {exception.Message}";
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            _statusLabel.Text = $"Save failed: {exception.Message}";
+        }
+    }
+
+    private void LoadCampaign()
+    {
+        var path = ProjectSettings.GlobalizePath(SavePath);
+        if (!File.Exists(path))
+        {
+            _statusLabel.Text = "No campaign save exists yet. Use Save to create one.";
+            return;
+        }
+
+        try
+        {
+            var restoredWorld = _campaignStore.Load(path);
+            if (restoredWorld.Organizations.Count == 0)
+                throw new InvalidDataException("The save contains no selectable organization.");
+            if (restoredWorld.SelectedOrganizationId is null)
+                restoredWorld.SelectOrganization(restoredWorld.Organizations.Values.OrderBy(item => item.Name).First().Id);
+
+            _world = restoredWorld;
+            _simulator = new CampaignSimulator(_world);
+            RefreshAll();
+            _statusLabel.Text = $"Campaign loaded from {SavePath}.";
+        }
+        catch (IOException exception)
+        {
+            _statusLabel.Text = $"Load failed: {exception.Message}";
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            _statusLabel.Text = $"Load failed: {exception.Message}";
+        }
+        catch (JsonException exception)
+        {
+            _statusLabel.Text = $"Load failed: {exception.Message}";
+        }
+        catch (InvalidDataException exception)
+        {
+            _statusLabel.Text = $"Load failed: {exception.Message}";
+        }
+        catch (KeyNotFoundException exception)
+        {
+            _statusLabel.Text = $"Load failed: {exception.Message}";
+        }
+    }
+
+    private Organization GetSelectedOrganization()
+    {
+        if (_world.SelectedOrganizationId is not { } organizationId)
+            throw new InvalidOperationException("Select an organization to continue.");
+        return _world.Organizations[organizationId];
+    }
+
+    private string FormatProfile(Character character, MembershipStatus? status)
+    {
+        var membership = status is null ? "Prospective member" : $"Member status: {status}";
+        var club = _world.Clubs.TryGetValue(character.ClubAffinity, out var foundClub) ? foundClub.Name : character.ClubAffinity.Value.ToString();
+        return $"{character.Name}  |  age {character.Age(_world.CurrentDate)}\nClub affinity: {club}\n{membership}";
+    }
+
+    private static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd");
+
+    private static string GovernanceLabel(GovernanceKind governance) => governance switch
+    {
+        GovernanceKind.SingleLeader => "Single leader",
+        GovernanceKind.CollectiveCouncil => "Collective council",
+        GovernanceKind.Democratic => "Democratic",
+        _ => governance.ToString()
+    };
+
+    private static ItemList NewList(float minimumHeight) =>
+        new() { CustomMinimumSize = new Vector2(0, minimumHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+
+    private static VBoxContainer AddSection(VBoxContainer parent, string title)
+    {
+        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        parent.AddChild(panel);
+        var content = new VBoxContainer();
+        panel.AddChild(content);
+        var heading = new Label { Text = title };
+        heading.AddThemeFontSizeOverride("font_size", 18);
+        content.AddChild(heading);
+        return content;
+    }
+
+    private static void AddButton(Container parent, string text, Action action)
+    {
+        var button = new Button { Text = text };
+        button.Pressed += action;
+        parent.AddChild(button);
     }
 }

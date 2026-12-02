@@ -18,6 +18,7 @@ public sealed class JsonCampaignStore
             FormatVersion = 1,
             CurrentDate = world.CurrentDate,
             RandomSeed = world.RandomSeed,
+            SelectedOrganizationId = world.SelectedOrganizationId?.Value,
             Clubs = world.Clubs.Values.Select(c => new ClubSnapshot(c.Id.Value, c.Name, c.City)).ToList(),
             Organizations = world.Organizations.Values.Select(o => new OrganizationSnapshot(o.Id.Value, o.Name, o.ClubId.Value, o.Cash, o.Governance,
                 o.Members.ToDictionary(m => m.Key.Value, m => m.Value))).ToList(),
@@ -51,6 +52,8 @@ public sealed class JsonCampaignStore
                 restored.Members[new CharacterId(member.Key)] = member.Value;
             world.Organizations[restored.Id] = restored;
         }
+        if (snapshot.SelectedOrganizationId is { } selectedOrganizationId)
+            world.SelectOrganization(new OrganizationId(selectedOrganizationId));
         foreach (var fixture in snapshot.Fixtures)
         {
             (int HomeGoals, int AwayGoals)? result = fixture.Result is null
@@ -75,6 +78,7 @@ public sealed class JsonCampaignStore
         public int FormatVersion { get; init; }
         public DateOnly CurrentDate { get; init; }
         public int RandomSeed { get; init; }
+        public Guid? SelectedOrganizationId { get; init; }
         public List<ClubSnapshot> Clubs { get; init; } = new();
         public List<OrganizationSnapshot> Organizations { get; init; } = new();
         public List<CharacterSnapshot> Characters { get; init; } = new();

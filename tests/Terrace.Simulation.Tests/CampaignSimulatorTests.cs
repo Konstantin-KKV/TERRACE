@@ -1,3 +1,4 @@
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -5,6 +6,20 @@ namespace Terrace.Simulation.Tests;
 
 public class CampaignSimulatorTests
 {
+    [Fact]
+    public void New_campaign_provides_a_selectable_fictional_pilot_loop()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+
+        Assert.Equal(new DateOnly(2026, 7, 1), world.CurrentDate);
+        Assert.Equal(2, world.Organizations.Count);
+        Assert.Equal(8, world.Characters.Count);
+        Assert.Equal(2, world.Fixtures.Count);
+        Assert.NotNull(world.SelectedOrganizationId);
+        Assert.Equal(2, world.Organizations[world.SelectedOrganizationId!.Value].Members.Count);
+        Assert.Contains(world.History, history => history.Type == "CampaignStarted");
+    }
+
     [Fact]
     public void AdvanceMonth_resolves_fixture_and_records_history()
     {
@@ -53,7 +68,94 @@ public class CampaignSimulatorTests
         var result = new CampaignSimulator(world).AdvanceTo(new DateOnly(2026, 8, 1));
 
         Assert.Equal(10m, result.TotalMembershipIncome);
+        Assert.Equal(1010m, world.Organizations[organization.Id].Cash);
         Assert.Contains(world.Transactions, t => t.Category == "Membership dues");
+        Assert.Contains(world.History, h => h.Type == "MembershipIncome");
+    }
+
+    [Fact]
+    public void RecruitMember_updates_membership_and_records_history()
+    {
+        var world = CreateWorld();
+        var organization = world.Organizations.Values.Single();
+        var character = world.Characters.Values.Single();
+
+        new CampaignSimulator(world).RecruitMember(organization.Id, character.Id);
+
+        Assert.Equal(MembershipStatus.RegularMember, organization.Members[character.Id]);
+        Assert.Contains(world.History, history => history.Type == "MemberRecruited" && history.Date == world.CurrentDate);
+    }
+
+    [Fact]
+    public void RecruitMember_rejects_an_existing_member()
+    {
+        var world = CreateWorld();
+        var organization = world.Organizations.Values.Single();
+        var character = world.Characters.Values.Single();
+        organization.Members[character.Id] = MembershipStatus.ActiveMember;
+
+        Assert.Throws<InvalidOperationException>(() => new CampaignSimulator(world).RecruitMember(organization.Id, character.Id));
+    }
+
+    [Fact]
+    public void RecruitMember_rejects_a_member_of_another_organization()
+    {
+        var world = CreateWorld();
+        var currentOrganization = world.Organizations.Values.Single();
+        var otherOrganization = new Organization(OrganizationId.New(), "Other Group", currentOrganization.ClubId, 500m, GovernanceKind.Democratic);
+        world.Organizations[otherOrganization.Id] = otherOrganization;
+        var character = world.Characters.Values.Single();
+        currentOrganization.Members[character.Id] = MembershipStatus.ActiveMember;
+
+        Assert.Throws<InvalidOperationException>(() => new CampaignSimulator(world).RecruitMember(otherOrganization.Id, character.Id));
+    }
+
+    [Fact]
+    public void Advancing_time_does_not_recruit_without_player_action()
+    {
+        var world = CreateWorld();
+        var organization = world.Organizations.Values.Single();
+
+        new CampaignSimulator(world).AdvanceTo(new DateOnly(2026, 7, 8));
+
+        Assert.Empty(organization.Members);
+        Assert.DoesNotContain(world.History, history => history.Type == "MemberRecruited");
+    }
+
+    [Fact]
+    public void Governance_decision_changes_structure_and_records_history()
+    {
+        var world = CreateWorld();
+        var organization = world.Organizations.Values.Single();
+
+        new CampaignSimulator(world).DecideGovernance(organization.Id, GovernanceKind.CollectiveCouncil);
+
+        Assert.Equal(GovernanceKind.CollectiveCouncil, world.Organizations[organization.Id].Governance);
+        Assert.Contains(world.History, history => history.Type == "GovernanceDecision");
+    }
+
+    [Fact]
+    public void Spending_updates_balance_and_records_transaction_and_history()
+    {
+        var world = CreateWorld();
+        var organization = world.Organizations.Values.Single();
+
+        new CampaignSimulator(world).Spend(organization.Id, 125m, "Banner materials");
+
+        Assert.Equal(875m, world.Organizations[organization.Id].Cash);
+        Assert.Contains(world.Transactions, transaction => transaction.Amount == -125m && transaction.Destination == "Banner materials");
+        Assert.Contains(world.History, history => history.Type == "OrganizationalExpense");
+    }
+
+    [Fact]
+    public void Spending_cannot_overdraw_organization_funds()
+    {
+        var world = CreateWorld();
+        var organization = world.Organizations.Values.Single();
+
+        Assert.Throws<InvalidOperationException>(() => new CampaignSimulator(world).Spend(organization.Id, 1001m, "Travel"));
+        Assert.Equal(1000m, organization.Cash);
+        Assert.Empty(world.Transactions);
     }
 
     private static WorldState CreateWorld()

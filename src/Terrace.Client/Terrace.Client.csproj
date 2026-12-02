@@ -4,7 +4,9 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Terrace.Application/Terrace.Application.csproj" />
     <ProjectReference Include="../Terrace.Core/Terrace.Core.csproj" />
+    <ProjectReference Include="../Terrace.Persistence/Terrace.Persistence.csproj" />
     <ProjectReference Include="../Terrace.Simulation/Terrace.Simulation.csproj" />
   </ItemGroup>
 </Project>
