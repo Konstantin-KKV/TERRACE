@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Terrace.Client", "Terrace.Client.csproj", "{493D4BC5-C2AB-4667-B751-4CDAF4790CDA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Terrace.Core", "..\Terrace.Core\Terrace.Core.csproj", "{93BFB5A5-9EB6-4E30-9D1B-EFE5AF89E8B3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Terrace.Simulation", "..\Terrace.Simulation\Terrace.Simulation.csproj", "{0C830E64-221A-4A01-95CF-62ED61F4BEC4}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{493D4BC5-C2AB-4667-B751-4CDAF4790CDA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{493D4BC5-C2AB-4667-B751-4CDAF4790CDA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{493D4BC5-C2AB-4667-B751-4CDAF4790CDA}.Release|Any CPU.ActiveCfg = Debug|Any CPU
+		{493D4BC5-C2AB-4667-B751-4CDAF4790CDA}.Release|Any CPU.Build.0 = Debug|Any CPU
+		{93BFB5A5-9EB6-4E30-9D1B-EFE5AF89E8B3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{93BFB5A5-9EB6-4E30-9D1B-EFE5AF89E8B3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{93BFB5A5-9EB6-4E30-9D1B-EFE5AF89E8B3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{93BFB5A5-9EB6-4E30-9D1B-EFE5AF89E8B3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0C830E64-221A-4A01-95CF-62ED61F4BEC4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0C830E64-221A-4A01-95CF-62ED61F4BEC4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0C830E64-221A-4A01-95CF-62ED61F4BEC4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0C830E64-221A-4A01-95CF-62ED61F4BEC4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

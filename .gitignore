@@ -1,0 +1,21 @@
+# Godot
+.godot/
+.export/
+*.translation
+
+# .NET
+bin/
+obj/
+TestResults/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Local build artifacts
+.build/
+artifacts/
