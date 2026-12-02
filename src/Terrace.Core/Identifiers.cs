@@ -24,3 +24,9 @@ public readonly record struct EventId(Guid Value)
 {
     public static EventId New() => new(Guid.NewGuid());
 }
+
+public readonly record struct MemoryId(Guid Value);
+
+public readonly record struct TriggeredEventId(Guid Value);
+
+public readonly record struct EventDefinitionId(string Value);

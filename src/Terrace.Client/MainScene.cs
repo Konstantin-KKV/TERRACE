@@ -297,7 +297,7 @@ public partial class MainScene : Control
         var organization = GetSelectedOrganization();
         try
         {
-            _simulator.RecruitMember(organization.Id, characterId);
+            _simulator.Execute(new RecruitMemberCommand(organization.Id, characterId));
             RefreshAll();
             _statusLabel.Text = $"{_world.Characters[characterId].Name} joined {organization.Name}.";
         }
@@ -317,7 +317,7 @@ public partial class MainScene : Control
         var decision = GovernanceChoices[_governanceSelector.Selected];
         try
         {
-            _simulator.DecideGovernance(organization.Id, decision);
+            _simulator.Execute(new DecideGovernanceCommand(organization.Id, decision));
             RefreshAll();
             _statusLabel.Text = $"{organization.Name} adopted {GovernanceLabel(decision)} governance.";
         }
@@ -332,7 +332,7 @@ public partial class MainScene : Control
         var organization = GetSelectedOrganization();
         try
         {
-            _simulator.Spend(organization.Id, (decimal)_spendingAmount.Value, _spendingPurpose.Text);
+            _simulator.Execute(new SpendCommand(organization.Id, (decimal)_spendingAmount.Value, _spendingPurpose.Text));
             RefreshAll();
             _statusLabel.Text = $"Recorded expense for {organization.Name}.";
         }
