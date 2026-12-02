@@ -16,3 +16,17 @@ For each calendar date crossed by an advance command, including the target date:
 3. On the first day of a month, credit membership dues and record the ledger and history entries.
 
 Recruitment and governance changes are explicit player commands in the first playable slice. Time advancement does not silently recruit members. Simulation rules and balance updates live in `Terrace.Simulation`; Godot only presents commands and state.
+
+## Phase 2 mechanics foundation
+
+The social-depth foundation remains in the existing Core and Simulation assemblies:
+
+- Core stores sparse directional relationships, personal memories, organizational identity, leadership state, and historical event definitions/instances.
+- Simulation owns validated commands and date-driven event triggers. Player-facing calls and autonomous NPC choices use the same command validation.
+- Factions are derived from member roles and declared character skills; they are not authored UI categories or authoritative duplicate membership data.
+- Event definitions are data-shaped domain records. Trigger rules and consequences are typed, deterministic simulation behavior; triggered instances and choices are retained in campaign state and persistence.
+- New save fields are optional when reading format version 1. Format version 2 writes them, and loading older saves supplies documented defaults rather than discarding existing records.
+- Generated simulation identifiers use a persisted world sequence combined with the campaign seed so save/load does not change future identifiers.
+- Save compatibility and version-1 defaults are specified in [SAVE_FORMAT.md](./SAVE_FORMAT.md).
+
+This milestone deliberately does not implement the full relationship iceberg, factional splits, hidden motives, or every governance model in the master specification.

@@ -13,6 +13,8 @@
 
 ## Phase 2 — Social depth
 - Relationships, memory, factions, succession, recruitment complexity, splits, hidden motives
+- Initial mechanics foundation: directional ties, personal memories, skill/role-derived factions, membership transitions, leadership confidence/succession, and condition-triggered pilot events
+- Full elections, factional splits, hidden motives, and the complete relationship iceberg remain future work
 
 ## Phase 3 — Terrace culture
 - Choreography, banners, chants, passports, artifacts, events, and tier lists
