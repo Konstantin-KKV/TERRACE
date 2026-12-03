@@ -43,6 +43,12 @@ public partial class MainScene : Control
     private HFlowContainer _choiceButtons = null!;
     private Label _decisionError = null!;
     private TriggeredEventId? _selectedPendingEventId;
+    private ItemList _matchdayList = null!;
+    private Label _matchdayDetails = null!;
+    private HFlowContainer _matchdayButtons = null!;
+    private Label _matchdayError = null!;
+    private Label _matchdayOutcomes = null!;
+    private FixtureId? _selectedMatchdayFixtureId;
 
     public override void _Ready()
     {
@@ -134,6 +140,20 @@ public partial class MainScene : Control
         _calendarList = NewList(120);
         calendarSection.AddChild(_calendarList);
 
+        var matchdaySection = AddSection(right, "Matchday planning");
+        _matchdayList = NewList(70);
+        _matchdayList.ItemSelected += OnMatchdaySelected;
+        matchdaySection.AddChild(_matchdayList);
+        _matchdayDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        matchdaySection.AddChild(_matchdayDetails);
+        _matchdayButtons = new HFlowContainer();
+        matchdaySection.AddChild(_matchdayButtons);
+        _matchdayError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+        _matchdayError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
+        matchdaySection.AddChild(_matchdayError);
+        _matchdayOutcomes = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        matchdaySection.AddChild(_matchdayOutcomes);
+
         var financeSection = AddSection(right, "Organization finances");
         _balanceLabel = new Label();
         financeSection.AddChild(_balanceLabel);
@@ -163,6 +183,162 @@ public partial class MainScene : Control
         RefreshHistory();
         ClearDecisionError();
         RefreshPendingEvents();
+        ShowMatchdayError(string.Empty);
+        RefreshMatchdays();
+    }
+
+    private void RefreshMatchdays()
+    {
+        _matchdayList.Clear();
+        ClearChildren(_matchdayButtons);
+        var organization = GetSelectedOrganization();
+        var upcoming = _simulator.UpcomingMatchdays(organization.Id);
+        if (upcoming.Count == 0)
+        {
+            _selectedMatchdayFixtureId = null;
+            var emptyIndex = _matchdayList.AddItem("No upcoming fixtures for this organization's club.");
+            _matchdayList.SetItemSelectable(emptyIndex, false);
+            _matchdayDetails.Text = string.Empty;
+        }
+        else
+        {
+            var selectedIndex = 0;
+            for (var index = 0; index < upcoming.Count; index++)
+            {
+                var fixture = upcoming[index];
+                var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
+                var plan = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
+                var status = plan is null ? "no plan" : $"planned: {OptionLabel(plan.OptionId)}";
+                _matchdayList.AddItem($"{FormatDate(fixture.Date)}  |  {FixtureLabel(fixture)}  |  {venue}  |  {status}");
+                _matchdayList.SetItemMetadata(index, fixture.Id.Value.ToString());
+                if (fixture.Id == _selectedMatchdayFixtureId)
+                    selectedIndex = index;
+            }
+
+            _matchdayList.Select(selectedIndex);
+            ShowMatchday(upcoming[selectedIndex]);
+        }
+
+        RefreshMatchdayOutcomes(organization);
+    }
+
+    private void ShowMatchday(Fixture fixture)
+    {
+        _selectedMatchdayFixtureId = fixture.Id;
+        ClearChildren(_matchdayButtons);
+        var organization = GetSelectedOrganization();
+        var lines = new List<string>
+        {
+            $"{FixtureLabel(fixture)} on {FormatDate(fixture.Date)} ({_simulator.MatchdayVenueFor(organization.Id, fixture.Id)}). "
+                + "Plans are paid on confirmation, cannot be changed, and must be confirmed before matchday."
+        };
+        if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } plan)
+        {
+            // Already paid and binding: option prices and balance-after would be counterfactual, and no action remains.
+            lines.Add($"Confirmed {FormatDate(plan.ConfirmedOn)}: {OptionLabel(plan.OptionId)}, paid {plan.Cost:0.00} units. Outcome is simulated on matchday.");
+            _matchdayDetails.Text = string.Join("\n", lines);
+            return;
+        }
+
+        // Costs, seat limits, projected attendance, and availability all come from the simulation.
+        foreach (var preview in _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id))
+        {
+            var seats = preview.Option.Capacity is { } capacity ? $"{capacity} seats" : "no seat limit";
+            lines.Add($"- {preview.Option.Label}: {preview.Option.Cost:0.00} units, {seats}; expected attendance "
+                + $"{preview.ProjectedAttendance} of {preview.EligibleRoster} eligible members; balance after {preview.BalanceAfter:0.00}. "
+                + preview.Option.Summary);
+            var fixtureId = fixture.Id;
+            var optionId = preview.Option.Id;
+            var button = AddButton(_matchdayButtons, $"Confirm: {preview.Option.Label}", () => ConfirmMatchdayPlan(fixtureId, optionId));
+            if (preview.UnavailableReason is { } reason)
+            {
+                button.Disabled = true;
+                button.TooltipText = reason;
+            }
+        }
+
+        _matchdayDetails.Text = string.Join("\n", lines);
+    }
+
+    private void RefreshMatchdayOutcomes(Organization organization)
+    {
+        var plans = _world.MatchdayPlans
+            .Where(plan => plan.OrganizationId == organization.Id)
+            .Select(plan => (Plan: plan, Fixture: _world.Fixtures.SingleOrDefault(fixture => fixture.Id == plan.FixtureId)))
+            .Where(entry => entry.Fixture is not null)
+            .Select(entry => (entry.Plan, Fixture: entry.Fixture!))
+            .OrderByDescending(entry => entry.Fixture.Date)
+            .ToList();
+        if (plans.Count == 0)
+        {
+            _matchdayOutcomes.Text = "Matchday record: no plans confirmed yet.";
+            return;
+        }
+
+        var lines = new List<string> { "Matchday record:" };
+        foreach (var (plan, fixture) in plans)
+        {
+            var score = fixture.Result is { } result ? $" {result.HomeGoals}-{result.AwayGoals}" : string.Empty;
+            var detail = plan.Outcome is not { } outcome
+                ? "awaiting matchday"
+                : $"{outcome.Attendance} of {outcome.EligibleRoster} eligible members attended"
+                  + (outcome.LeftBehind.Count > 0
+                      ? $"; left behind: {string.Join(", ", outcome.LeftBehind.Select(CharacterName))}"
+                      : string.Empty);
+            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {OptionLabel(plan.OptionId)} ({plan.Cost:0.00})  |  {detail}");
+        }
+
+        _matchdayOutcomes.Text = string.Join("\n", lines);
+    }
+
+    private void OnMatchdaySelected(long index)
+    {
+        var id = new FixtureId(Guid.Parse(_matchdayList.GetItemMetadata((int)index).AsString()));
+        var fixture = _world.Fixtures.SingleOrDefault(item => item.Id == id);
+        if (fixture is null) return;
+        ShowMatchdayError(string.Empty);
+        ShowMatchday(fixture);
+    }
+
+    private void ConfirmMatchdayPlan(FixtureId fixtureId, string optionId)
+    {
+        var organization = GetSelectedOrganization();
+        try
+        {
+            _simulator.Execute(new ConfirmMatchdayPlanCommand(organization.Id, fixtureId, optionId));
+            RefreshAll();
+            _statusLabel.Text = $"{organization.Name} confirmed {OptionLabel(optionId)}. The cost was recorded in the ledger.";
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            // Validation happens before any mutation, so only the planning view needs refreshing.
+            RefreshMatchdays();
+            ShowMatchdayError($"Plan rejected: {exception.Message}");
+            _statusLabel.Text = "Matchday plan rejected. No funds were spent.";
+        }
+    }
+
+    private void ShowMatchdayError(string message)
+    {
+        _matchdayError.Text = message;
+        _matchdayError.Visible = message.Length > 0;
+    }
+
+    private string FixtureLabel(Fixture fixture) =>
+        $"{_world.Clubs[fixture.HomeClubId].Name} v {_world.Clubs[fixture.AwayClubId].Name}";
+
+    private string CharacterName(CharacterId id) =>
+        _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString();
+
+    private static string OptionLabel(string optionId) => MatchdayPlanCatalog.Find(optionId)?.Label ?? optionId;
+
+    private static void ClearChildren(Node container)
+    {
+        foreach (var child in container.GetChildren())
+        {
+            container.RemoveChild(child);
+            child.QueueFree();
+        }
     }
 
     private void RefreshPendingEvents()
@@ -405,10 +581,13 @@ public partial class MainScene : Control
 
     private void AdvanceTime(int days)
     {
+        var settledBefore = _world.MatchdayPlans.Count(plan => plan.Outcome is not null);
         var result = _simulator.AdvanceTo(_world.CurrentDate.AddDays(days));
+        var settled = _world.MatchdayPlans.Count(plan => plan.Outcome is not null) - settledBefore;
         RefreshAll();
         _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Membership income received: {result.TotalMembershipIncome:0.00} units. "
-            + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}.";
+            + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
+            + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see Matchday planning)." : string.Empty);
     }
 
     private void RecruitSelectedMember()
@@ -573,10 +752,11 @@ public partial class MainScene : Control
         return content;
     }
 
-    private static void AddButton(Container parent, string text, Action action)
+    private static Button AddButton(Container parent, string text, Action action)
     {
         var button = new Button { Text = text };
         button.Pressed += action;
         parent.AddChild(button);
+        return button;
     }
 }

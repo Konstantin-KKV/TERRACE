@@ -13,3 +13,4 @@ public sealed record SpendCommand(OrganizationId OrganizationId, decimal Amount,
 public sealed record SetLeadershipConfidenceCommand(OrganizationId OrganizationId, int Confidence) : CampaignCommand;
 public sealed record SetLeaderCommand(OrganizationId OrganizationId, CharacterId CharacterId) : CampaignCommand;
 public sealed record ResolveEventCommand(TriggeredEventId EventId, string ChoiceId) : CampaignCommand;
+public sealed record ConfirmMatchdayPlanCommand(OrganizationId OrganizationId, FixtureId FixtureId, string OptionId) : CampaignCommand;

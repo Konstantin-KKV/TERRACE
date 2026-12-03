@@ -2,7 +2,9 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 2. Version 2 preserves the Phase 1 campaign data and additionally persists:
+`JsonCampaignStore` writes format version 3. Version 3 is version 2 plus an optional `MatchdayPlans` list: each confirmed plan with its stable plan ID, organization and fixture IDs, option ID, venue, copied cost and seat limit, confirmation date, ledger transaction ID, confirmation history ID, and (once the fixture is resolved) its outcome with attendee and left-behind character IDs and outcome history ID. The version number was raised so that older builds reject a save containing plans instead of silently dropping already-paid commitments. On load, a plan referring to a missing organization or fixture, or duplicating another plan for the same organization and fixture, is rejected with `InvalidDataException`.
+
+Version 2 preserves the Phase 1 campaign data and additionally persists:
 
 - Organization principles, leader identity, and leadership confidence.
 - Character skills and sparse directional relationships.
@@ -13,7 +15,7 @@
 
 ## Compatibility
 
-Version 1 saves remain readable. Fields introduced in version 2 are optional at deserialization:
+Version 1 and 2 saves remain readable. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
 
 - Missing organization principles become empty; missing leader remains unset; missing confidence becomes 100.
 - Missing character skills, memories, event definitions, and triggered events become empty.

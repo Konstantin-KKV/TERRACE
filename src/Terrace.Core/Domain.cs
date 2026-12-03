@@ -96,6 +96,52 @@ public sealed record TriggeredEvent(
 
 public enum OrganizationFactionKind { Skill, Organizers, Veterans }
 
+/// <summary>Which side of a fixture a matchday plan serves, relative to the planning organization's club.</summary>
+public enum MatchdayVenue { Home, Away }
+
+/// <summary>
+/// A plan option offered to an organization for one fixture. <see cref="Capacity"/> is the maximum number of members the option
+/// can bring to the match; null means the option itself does not limit attendance (e.g. home preparation).
+/// </summary>
+public sealed record MatchdayPlanOption(string Id, string Label, MatchdayVenue Venue, decimal Cost, int? Capacity, string Summary)
+{
+    public DataProvenance Provenance { get; init; } = DataProvenance.Fictional;
+}
+
+/// <summary>
+/// A confirmed, paid plan for one organization at one fixture. Cost and capacity are copied from the option at confirmation so
+/// later balance changes to the option catalog do not rewrite past commitments. <see cref="Outcome"/> is set once, when the fixture
+/// is resolved.
+/// </summary>
+public sealed record MatchdayPlan(
+    MatchdayPlanId Id,
+    OrganizationId OrganizationId,
+    FixtureId FixtureId,
+    string OptionId,
+    MatchdayVenue Venue,
+    decimal Cost,
+    int? Capacity,
+    DateOnly ConfirmedOn,
+    Guid TransactionId,
+    EventId ConfirmationHistoryId)
+{
+    public MatchdayOutcome? Outcome { get; init; }
+}
+
+/// <summary>
+/// The simulated matchday consequence of a plan. Attendees are the eligible members who went; LeftBehind are eligible members the
+/// option could not carry. Both are ordered by seat priority.
+/// </summary>
+public sealed record MatchdayOutcome(
+    DateOnly ResolvedOn,
+    int EligibleRoster,
+    IReadOnlyList<CharacterId> Attendees,
+    IReadOnlyList<CharacterId> LeftBehind,
+    EventId HistoryId)
+{
+    public int Attendance => Attendees.Count;
+}
+
 public sealed record OrganizationFaction(
     OrganizationId OrganizationId,
     OrganizationFactionKind Kind,

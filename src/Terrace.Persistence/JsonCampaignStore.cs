@@ -5,6 +5,9 @@ namespace Terrace.Persistence;
 
 public sealed class JsonCampaignStore
 {
+    /// <summary>Version 3 adds optional matchday plans; versions 1 and 2 remain readable.</summary>
+    public const int CurrentFormatVersion = 3;
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -15,7 +18,7 @@ public sealed class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = 2,
+            FormatVersion = CurrentFormatVersion,
             CurrentDate = world.CurrentDate,
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
@@ -35,7 +38,8 @@ public sealed class JsonCampaignStore
             EventDefinitions = world.EventDefinitions.Values.Select(ToSnapshot).ToList(),
             TriggeredEvents = world.TriggeredEvents.Select(e => new TriggeredEventSnapshot(e.Id.Value, e.DefinitionId.Value, e.OrganizationId.Value,
                 e.TriggeredOn, e.TriggeringHistoryId.Value, e.EligibleCharacters.Select(id => id.Value).ToList(),
-                e.SelectedChoiceId, e.ResolvedOn)).ToList()
+                e.SelectedChoiceId, e.ResolvedOn)).ToList(),
+            MatchdayPlans = world.MatchdayPlans.Select(ToPlanSnapshot).ToList()
         };
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
@@ -46,7 +50,7 @@ public sealed class JsonCampaignStore
     {
         var snapshot = JsonSerializer.Deserialize<CampaignSnapshot>(File.ReadAllText(path), Options)
             ?? throw new InvalidDataException("Campaign save could not be read.");
-        if (snapshot.FormatVersion is not 1 and not 2)
+        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         var world = new WorldState(snapshot.CurrentDate, snapshot.RandomSeed);
@@ -107,7 +111,37 @@ public sealed class JsonCampaignStore
                 new EventDefinitionId(triggeredEvent.DefinitionId), new OrganizationId(triggeredEvent.OrganizationId), triggeredEvent.TriggeredOn,
                 new EventId(triggeredEvent.TriggeringHistoryId), triggeredEvent.EligibleCharacterIds.Select(id => new CharacterId(id)).ToList(),
                 triggeredEvent.SelectedChoiceId, triggeredEvent.ResolvedOn));
+        foreach (var plan in snapshot.MatchdayPlans ?? new())
+            world.MatchdayPlans.Add(FromPlanSnapshot(plan, world));
         return world;
+    }
+
+    private static MatchdayPlanSnapshot ToPlanSnapshot(MatchdayPlan plan) =>
+        new(plan.Id.Value, plan.OrganizationId.Value, plan.FixtureId.Value, plan.OptionId, plan.Venue, plan.Cost, plan.Capacity,
+            plan.ConfirmedOn, plan.TransactionId, plan.ConfirmationHistoryId.Value,
+            plan.Outcome is not { } outcome
+                ? null
+                : new MatchdayOutcomeSnapshot(outcome.ResolvedOn, outcome.EligibleRoster,
+                    outcome.Attendees.Select(id => id.Value).ToList(), outcome.LeftBehind.Select(id => id.Value).ToList(),
+                    outcome.HistoryId.Value));
+
+    private static MatchdayPlan FromPlanSnapshot(MatchdayPlanSnapshot plan, WorldState world)
+    {
+        var organizationId = new OrganizationId(plan.OrganizationId);
+        var fixtureId = new FixtureId(plan.FixtureId);
+        if (!world.Organizations.ContainsKey(organizationId) || world.Fixtures.All(fixture => fixture.Id != fixtureId))
+            throw new InvalidDataException($"Matchday plan {plan.Id} refers to a missing organization or fixture.");
+        if (world.MatchdayPlans.Any(existing => existing.OrganizationId == organizationId && existing.FixtureId == fixtureId))
+            throw new InvalidDataException($"Matchday plan {plan.Id} duplicates an existing plan for the same organization and fixture.");
+        return new MatchdayPlan(new MatchdayPlanId(plan.Id), organizationId, fixtureId, plan.OptionId, plan.Venue, plan.Cost, plan.Capacity,
+            plan.ConfirmedOn, plan.TransactionId, new EventId(plan.ConfirmationHistoryId))
+        {
+            Outcome = plan.Outcome is not { } outcome
+                ? null
+                : new MatchdayOutcome(outcome.ResolvedOn, outcome.EligibleRoster,
+                    outcome.AttendeeIds.Select(id => new CharacterId(id)).ToList(),
+                    outcome.LeftBehindIds.Select(id => new CharacterId(id)).ToList(), new EventId(outcome.HistoryId))
+        };
     }
 
     private static EventDefinitionSnapshot ToSnapshot(EventDefinition definition) =>
@@ -139,6 +173,7 @@ public sealed class JsonCampaignStore
         public List<TransactionSnapshot> Transactions { get; init; } = new();
         public List<EventDefinitionSnapshot> EventDefinitions { get; init; } = new();
         public List<TriggeredEventSnapshot> TriggeredEvents { get; init; } = new();
+        public List<MatchdayPlanSnapshot>? MatchdayPlans { get; init; }
     }
 
     private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null);
@@ -161,4 +196,8 @@ public sealed class JsonCampaignStore
     private sealed record EventEffectSnapshot(EventEffectKind Kind, int TrustDelta, int AffinityDelta, int ConfidenceDelta, decimal FinancialDelta);
     private sealed record TriggeredEventSnapshot(Guid Id, string DefinitionId, Guid OrganizationId, DateOnly TriggeredOn,
         Guid TriggeringHistoryId, List<Guid> EligibleCharacterIds, string? SelectedChoiceId, DateOnly? ResolvedOn);
+    private sealed record MatchdayPlanSnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string OptionId, MatchdayVenue Venue,
+        decimal Cost, int? Capacity, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId, MatchdayOutcomeSnapshot? Outcome);
+    private sealed record MatchdayOutcomeSnapshot(DateOnly ResolvedOn, int EligibleRoster, List<Guid> AttendeeIds, List<Guid> LeftBehindIds,
+        Guid HistoryId);
 }

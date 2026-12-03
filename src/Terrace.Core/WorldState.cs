@@ -18,6 +18,7 @@ public sealed class WorldState
     public List<FinancialTransaction> Transactions { get; } = new();
     public Dictionary<EventDefinitionId, EventDefinition> EventDefinitions { get; } = new();
     public List<TriggeredEvent> TriggeredEvents { get; } = new();
+    public List<MatchdayPlan> MatchdayPlans { get; } = new();
     public long IdentifierSequence { get; private set; }
 
     public WorldState(DateOnly startDate, int randomSeed)

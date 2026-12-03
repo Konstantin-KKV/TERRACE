@@ -30,3 +30,5 @@ public readonly record struct MemoryId(Guid Value);
 public readonly record struct TriggeredEventId(Guid Value);
 
 public readonly record struct EventDefinitionId(string Value);
+
+public readonly record struct MatchdayPlanId(Guid Value);

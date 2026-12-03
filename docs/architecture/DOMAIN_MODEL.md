@@ -22,4 +22,10 @@ Initial entities:
 - `WorldState` retains relationships, memories, event definitions, triggered event instances, finance, and historical records. A persisted deterministic identifier sequence supports stable continuation.
 - Content and historical records carry `DataProvenance` (`Verified`, `Fictional`, `Unverified`, or `Simulated`). The pilot seed is fictional; runtime outcomes are simulated. Missing provenance in older saves defaults to unverified for static content and simulated for history.
 
+## Phase 1 matchday planning
+
+- `MatchdayPlanOption` is catalog content (home preparation or away travel) with a cost and an optional seat limit; the pilot catalog is fictional.
+- `MatchdayPlan` is an authoritative, paid commitment of one organization to one fixture (at most one per pair), identified by `MatchdayPlanId` and linked to its ledger transaction and confirmation history record. It copies cost and seat limit at confirmation.
+- `MatchdayOutcome` is set once when the fixture resolves and lists attendees and members left behind, linked to a `MatchdayOutcome` historical event.
+
 Fictional pilot content remains explicitly identified as fictional. This model is a first mechanics slice, not a final taxonomy for all relationship or faction types.

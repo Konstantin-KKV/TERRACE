@@ -1,0 +1,138 @@
+using System.Text.Json.Nodes;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public class MatchdayPlanPersistenceTests
+{
+    private static readonly FixtureId HomeFixture = new(Guid.Parse("40000000-0000-0000-0000-000000000001"));
+    private static readonly FixtureId AwayFixture = new(Guid.Parse("40000000-0000-0000-0000-000000000002"));
+    private static readonly CharacterId Nikita = new(Guid.Parse("30000000-0000-0000-0000-000000000005"));
+    private static readonly CharacterId Sofia = new(Guid.Parse("30000000-0000-0000-0000-000000000006"));
+
+    [Fact]
+    public void Completed_and_pending_plans_survive_save_load_and_continue_deterministically()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        var simulator = new CampaignSimulator(world);
+        simulator.Execute(new RecruitMemberCommand(player, Nikita));
+        simulator.Execute(new RecruitMemberCommand(player, Sofia));
+        simulator.Execute(new ConfirmMatchdayPlanCommand(player, HomeFixture, MatchdayPlanCatalog.HomeBanner));
+        simulator.Execute(new ConfirmMatchdayPlanCommand(player, AwayFixture, MatchdayPlanCatalog.AwayRail));
+        simulator.AdvanceTo(new DateOnly(2026, 7, 12));
+        Assert.NotNull(simulator.MatchdayPlanFor(player, HomeFixture)!.Outcome);
+        Assert.Null(simulator.MatchdayPlanFor(player, AwayFixture)!.Outcome);
+
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-matchday-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
+            var loaded = store.Load(path);
+            var loadedSimulator = new CampaignSimulator(loaded);
+
+            Assert.Equal(DescribePlans(world), DescribePlans(loaded));
+            Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);
+            Assert.Equal(world.Organizations[player].Cash, loaded.Organizations[player].Cash);
+            // A duplicate is still rejected after reload, and nothing is debited again.
+            Assert.NotNull(loadedSimulator.MatchdayPlanUnavailableReason(player, AwayFixture, MatchdayPlanCatalog.AwayCharter));
+
+            var target = new DateOnly(2026, 8, 15);
+            simulator.AdvanceTo(target);
+            loadedSimulator.AdvanceTo(target);
+
+            Assert.Equal(DescribePlans(world), DescribePlans(loaded));
+            var away = loaded.MatchdayPlans.Single(plan => plan.FixtureId == AwayFixture).Outcome!;
+            Assert.Equal((4, 3, 1), (away.EligibleRoster, away.Attendance, away.LeftBehind.Count));
+            Assert.Contains(loaded.History, item => item.Id == away.HistoryId && item.Type == "MatchdayOutcome");
+            Assert.Equal(world.History.Select(item => item.Id), loaded.History.Select(item => item.Id));
+            Assert.Equal(world.Transactions, loaded.Transactions);
+            Assert.Equal(world.Memories, loaded.Memories);
+            Assert.Equal(world.Relationships, loaded.Relationships);
+            Assert.Equal(world.Fixtures, loaded.Fixtures);
+            Assert.Equal(world.Organizations[player].Cash, loaded.Organizations[player].Cash);
+            Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Version_two_save_without_matchday_plans_loads_and_can_start_planning()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        new CampaignSimulator(world).AdvanceTo(new DateOnly(2026, 7, 3));
+
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-v2-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var snapshot = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            snapshot["FormatVersion"] = 2;
+            Assert.True(snapshot.Remove("MatchdayPlans"));
+            File.WriteAllText(path, snapshot.ToJsonString());
+
+            var loaded = store.Load(path);
+            Assert.Empty(loaded.MatchdayPlans);
+            Assert.Equal(world.History.Select(item => item.Id), loaded.History.Select(item => item.Id));
+            Assert.Equal(world.Organizations[player].Cash, loaded.Organizations[player].Cash);
+            Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);
+
+            var simulator = new CampaignSimulator(loaded);
+            simulator.ConfirmMatchdayPlan(player, AwayFixture, MatchdayPlanCatalog.AwayCharter);
+            simulator.AdvanceTo(new DateOnly(2026, 7, 24));
+            Assert.NotNull(Assert.Single(loaded.MatchdayPlans).Outcome);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Plan_referring_to_a_missing_fixture_or_unknown_format_is_rejected()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        new CampaignSimulator(world).ConfirmMatchdayPlan(player, AwayFixture, MatchdayPlanCatalog.AwayRail);
+
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-matchday-invalid-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var snapshot = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            snapshot["MatchdayPlans"]![0]!["FixtureId"] = Guid.Parse("40000000-0000-0000-0000-0000000000ff").ToString();
+            File.WriteAllText(path, snapshot.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+
+            store.Save(world, path);
+            snapshot = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            snapshot["FormatVersion"] = JsonCampaignStore.CurrentFormatVersion + 1;
+            File.WriteAllText(path, snapshot.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static IEnumerable<string> DescribePlans(WorldState world) =>
+        world.MatchdayPlans.Select(plan =>
+            $"{plan.Id.Value}|{plan.OrganizationId.Value}|{plan.FixtureId.Value}|{plan.OptionId}|{plan.Venue}|{plan.Cost}|{plan.Capacity}|"
+            + $"{plan.ConfirmedOn}|{plan.TransactionId}|{plan.ConfirmationHistoryId.Value}|"
+            + (plan.Outcome is not { } outcome
+                ? "pending"
+                : $"{outcome.ResolvedOn}|{outcome.EligibleRoster}|{string.Join(",", outcome.Attendees)}|"
+                  + $"{string.Join(",", outcome.LeftBehind)}|{outcome.HistoryId.Value}"));
+}

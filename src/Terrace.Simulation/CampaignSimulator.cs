@@ -13,7 +13,7 @@ public sealed class CampaignSimulationResult
     public int EventsResolved { get; init; }
 }
 
-public sealed class CampaignSimulator
+public sealed partial class CampaignSimulator
 {
     private static readonly EventDefinitionId LeadershipCrisisDefinition = new("leadership-crisis");
     private readonly WorldState _world;
@@ -57,6 +57,9 @@ public sealed class CampaignSimulator
             case ResolveEventCommand resolve:
                 ResolveEvent(resolve.EventId, resolve.ChoiceId);
                 break;
+            case ConfirmMatchdayPlanCommand plan:
+                ConfirmMatchdayPlan(plan.OrganizationId, plan.FixtureId, plan.OptionId);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -86,6 +89,7 @@ public sealed class CampaignSimulator
                     resolved.Id.Value, resolved.HomeClubId.Value, resolved.AwayClubId.Value);
                 RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
                 RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
+                ResolveMatchdayPlans(resolved, history);
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 fixturesResolved++;
