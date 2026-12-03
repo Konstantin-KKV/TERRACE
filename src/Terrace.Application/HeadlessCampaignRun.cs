@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Terrace.Core;
 using Terrace.Simulation;
@@ -72,4 +73,135 @@ public static class HeadlessCampaignRun
     }
 
     private static string ClubName(WorldState world, ClubId id) => world.Clubs.TryGetValue(id, out var club) ? club.Name : id.Value.ToString();
+
+    /// <summary>Simulated-year spans accepted by the long-horizon diagnostic.</summary>
+    public static IReadOnlyList<int> LongHorizonYears { get; } = new[] { 5, 10, 25, 50 };
+
+    public const string LongHorizonUsage = "Long-horizon diagnostic: --years 5|10|25|50 --seed <integer>";
+
+    public sealed record LongHorizonOptions(int Years, int Seed);
+
+    /// <summary>
+    /// Parses exactly <c>--years N --seed S</c>, in either order. N must be one of <see cref="LongHorizonYears"/>; S must be a
+    /// 32-bit decimal integer (an optional leading minus sign, no spaces or separators). Throws <see cref="ArgumentException"/> otherwise.
+    /// </summary>
+    public static LongHorizonOptions ParseLongHorizon(IReadOnlyList<string> args)
+    {
+        if (args.Count != 4)
+            throw new ArgumentException($"Expected --years and --seed. {LongHorizonUsage}");
+        int? years = null, seed = null;
+        for (var index = 0; index < args.Count; index += 2)
+        {
+            var (name, value) = (args[index], args[index + 1]);
+            if (name == "--years" && years is null)
+                years = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) && LongHorizonYears.Contains(parsed)
+                    ? parsed
+                    : throw new ArgumentException($"--years must be one of {string.Join(", ", LongHorizonYears)}, not '{value}'. {LongHorizonUsage}");
+            else if (name == "--seed" && seed is null)
+                seed = int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed)
+                    ? parsed
+                    : throw new ArgumentException($"--seed must be a 32-bit integer, not '{value}'. {LongHorizonUsage}");
+            else
+                throw new ArgumentException($"Unexpected or repeated argument '{name}'. {LongHorizonUsage}");
+        }
+
+        return new LongHorizonOptions(years!.Value, seed!.Value);
+    }
+
+    /// <summary>
+    /// Diagnostic long-horizon run: a fresh pilot campaign with the given seed, advanced through the current simulator one
+    /// calendar year at a time with no player actions, recording counters at the start, at every anniversary, and at the end.
+    /// Nothing is generated to extend the run (no new seasons or fixtures) and no rule or persistence code is involved, so once
+    /// the pilot calendar is exhausted football simply stops and the report says so. The report is deterministic for a given
+    /// (years, seed) and independent of the current culture; it contains no timing or memory measurements.
+    /// </summary>
+    public static string RunLongHorizon(int years, int seed)
+    {
+        if (!LongHorizonYears.Contains(years))
+            throw new ArgumentException($"years must be one of {string.Join(", ", LongHorizonYears)}, not {years}.");
+
+        var world = CampaignFactory.CreateNewCampaign(seed);
+        var simulator = new CampaignSimulator(world);
+        var start = world.CurrentDate;
+        var end = start.AddYears(years);
+        var fixturesAtStart = world.Fixtures.Count;
+        var seasonsAtStart = world.Seasons.Count;
+        DateOnly? firstFixture = fixturesAtStart == 0 ? null : world.Fixtures.Min(fixture => fixture.Date);
+        DateOnly? lastFixture = fixturesAtStart == 0 ? null : world.Fixtures.Max(fixture => fixture.Date);
+
+        var output = new StringBuilder();
+        void Line(FormattableString text) => output.AppendLine(FormattableString.Invariant(text));
+
+        var player = world.SelectedOrganizationId is { } selectedId ? world.Organizations[selectedId].Name : "(none)";
+        Line($"TERRACE long-horizon diagnostic (--years {years} --seed {seed}): {start:yyyy-MM-dd} -> {end:yyyy-MM-dd}; seed={world.RandomSeed}; player={player}");
+        Line($"Scope: current pilot simulation advanced day by day, checkpoint every year; no player actions (the player organization's decisions stay pending); no generated seasons or fixtures.");
+        Checkpoint("Start", start, null);
+
+        int totalFixtures = 0, totalSeasons = 0, totalTriggered = 0, totalResolved = 0;
+        decimal totalIncome = 0;
+        int? firstYearWithoutFootball = null;
+        for (var year = 1; year <= years; year++)
+        {
+            var result = simulator.AdvanceTo(start.AddYears(year));
+            totalFixtures += result.FixturesResolved;
+            totalSeasons += result.SeasonsCompleted;
+            totalIncome += result.TotalMembershipIncome;
+            totalTriggered += result.EventsTriggered;
+            totalResolved += result.EventsResolved;
+            if (result.FixturesResolved == 0) firstYearWithoutFootball ??= year;
+            Checkpoint($"Year {year:00}", world.CurrentDate, result);
+        }
+
+        Line($"Final {world.CurrentDate:yyyy-MM-dd}: days={end.DayNumber - start.DayNumber}; fixtures={totalFixtures}; seasonsCompleted={totalSeasons}; membershipIncome={totalIncome:0.00}; events={totalTriggered} triggered/{totalResolved} resolved");
+
+        // Football: the pilot calendar is the only source of fixtures; nothing in the current simulation schedules more.
+        var played = world.Fixtures.Count(fixture => fixture.Result is not null);
+        var playedAfterCalendar = lastFixture is { } last ? world.Fixtures.Count(fixture => fixture.Result is not null && fixture.Date > last) : 0;
+        Line($"Football: pilot calendar {(firstFixture is { } first ? first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-")} to {(lastFixture is { } final ? final.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-")}; fixtures played {played}/{world.Fixtures.Count}; fixtures added during run={world.Fixtures.Count - fixturesAtStart}; seasons added during run={world.Seasons.Count - seasonsAtStart}");
+        if (lastFixture is { } calendarEnd && calendarEnd < end)
+            Line($"Football: STOPPED after {calendarEnd:yyyy-MM-dd} (pilot calendar ended); fixtures after it={playedAfterCalendar}; days simulated without football={end.DayNumber - calendarEnd.DayNumber} of {end.DayNumber - start.DayNumber}; first year with no fixtures={(firstYearWithoutFootball is { } idle ? FormattableString.Invariant($"Year {idle:00}") : "-")}");
+        else
+            Line($"Football: pilot calendar still running at {end:yyyy-MM-dd}");
+        foreach (var fixture in world.Fixtures.OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value))
+            Line($"  Fixture {fixture.Date:yyyy-MM-dd} {ClubName(world, fixture.HomeClubId)} v {ClubName(world, fixture.AwayClubId)}: {(fixture.Result is { } score ? FormattableString.Invariant($"{score.HomeGoals}-{score.AwayGoals}") : "-")}");
+        foreach (var season in world.Seasons)
+        {
+            var status = simulator.SeasonStatus(season.Id);
+            var outcome = season.IsComplete
+                ? FormattableString.Invariant($"completed {season.CompletedOn:yyyy-MM-dd}; champions={string.Join(" & ", status.Champions.Select(club => ClubName(world, club)))}")
+                : "not complete";
+            Line($"  Season {season.DisplayName}: rounds {status.RoundsPlayed}/{status.RoundsTotal}; {outcome}");
+        }
+
+        Line($"History by type ({world.History.Count}):");
+        foreach (var group in world.History.GroupBy(item => item.Type).OrderBy(group => group.Key, StringComparer.Ordinal))
+            Line($"  {group.Key}={group.Count()}; last {group.Max(item => item.Date):yyyy-MM-dd}");
+        Line($"Events by definition ({world.TriggeredEvents.Count}):");
+        foreach (var group in world.TriggeredEvents.GroupBy(item => item.DefinitionId.Value).OrderBy(group => group.Key, StringComparer.Ordinal))
+            Line($"  {group.Key}: triggered={group.Count()}; resolved={group.Count(item => item.ResolvedOn is not null)}; pending={group.Count(item => item.ResolvedOn is null)}; last {group.Max(item => item.TriggeredOn):yyyy-MM-dd}");
+        return output.ToString();
+
+        void Checkpoint(string label, DateOnly date, CampaignSimulationResult? period)
+        {
+            var organizations = world.Organizations.Values.OrderBy(organization => organization.Id.Value).ToList();
+            var currentMembers = organizations.Sum(organization => organization.Members.Values.Count(WorldState.IsCurrentMember));
+            var membershipRecords = organizations.Sum(organization => organization.Members.Count);
+            var pendingPlayer = simulator.PendingPlayerEvents().Count;
+            var unresolved = world.TriggeredEvents.Count(item => item.ResolvedOn is null);
+            var periodText = period is null
+                ? "period -"
+                : FormattableString.Invariant($"period days={period.DaysAdvanced}; fixtures={period.FixturesResolved}; seasonsCompleted={period.SeasonsCompleted}; membershipIncome={period.TotalMembershipIncome:0.00}; events={period.EventsTriggered} triggered/{period.EventsResolved} resolved");
+            Line($"{label} {date:yyyy-MM-dd}: {periodText}");
+            Line($"  entities: organizations={organizations.Count}; characters={world.Characters.Count}; clubs={world.Clubs.Count}; branches={world.RegionalBranches.Count}; members={currentMembers} current/{membershipRecords} records; candidacies={world.MembershipCandidacies.Count}");
+            Line($"  cash: total={organizations.Sum(organization => organization.Cash):0.00}; restrictedFunds={world.RestrictedFunds.Count}; expensePayments={world.ExpensePayments.Count}; history={world.History.Count}; transactions={world.Transactions.Count}; identifierSequence={world.IdentifierSequence}");
+            Line($"  relationships: personal={world.Relationships.Count}; organizational={world.OrganizationRelationships.Count}; facts={world.RelationshipFacts.Count}; claims={world.KnowledgeClaims.Count}; memories={world.Memories.Count}");
+            Line($"  leadership: led={organizations.Count(organization => organization.LeaderId is not null)}/{organizations.Count}; decisions={world.LeadershipDecisions.Count(item => item.Outcome is null)} open/{world.LeadershipDecisions.Count} total; disputes={world.PolicyDisputes.Count}");
+            Line($"  events: triggered={world.TriggeredEvents.Count}; unresolved={unresolved}; pendingPlayer={pendingPlayer}; football: played={world.Fixtures.Count(fixture => fixture.Result is not null)}/{world.Fixtures.Count}; seasons complete={world.Seasons.Count(season => season.IsComplete)}/{world.Seasons.Count}");
+            foreach (var organization in organizations)
+            {
+                var leaderName = organization.LeaderId is { } id && world.Characters.TryGetValue(id, out var leader) ? leader.Name : "(none)";
+                Line($"  {organization.Name}: cash={organization.Cash:0.00}; members={organization.Members.Values.Count(WorldState.IsCurrentMember)}/{organization.Members.Count}; leader={leaderName}; confidence={organization.LeadershipConfidence}");
+            }
+        }
+    }
 }

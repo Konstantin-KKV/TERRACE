@@ -241,9 +241,14 @@ public static class CampaignFactory
         });
     }
 
-    public static WorldState CreateNewCampaign()
+    public const int PilotRandomSeed = 2026;
+
+    public static WorldState CreateNewCampaign() => CreateNewCampaign(PilotRandomSeed);
+
+    /// <summary>The same pilot campaign with an explicit random seed (used by the long-horizon diagnostic harness).</summary>
+    public static WorldState CreateNewCampaign(int randomSeed)
     {
-        var world = new WorldState(new DateOnly(2026, 7, 1), 2026);
+        var world = new WorldState(new DateOnly(2026, 7, 1), randomSeed);
         var redStars = new FootballClub(new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000001")), "Red Stars", "Moscow")
         {
             Provenance = DataProvenance.Fictional,
