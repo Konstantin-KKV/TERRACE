@@ -529,9 +529,11 @@ public partial class MainScene : Control
         {
             _icebergSubjectId = null;
             MarkRelationshipTier(null);
-            _icebergTier.Text = "No other organization to assess.";
+            _icebergTier.Text = Ui("iceberg-no-other-group");
             _relationshipConfidence.Text = string.Empty;
             _relationshipConfidence.Hide();
+            _relationshipTierReasonsPanel.Hide();
+            _relationshipTierReasons.Text = string.Empty;
             RefreshRelationshipRequest(null);
             _icebergUncertainty.Text = _icebergAbove.Text = _icebergBelow.Text = _icebergTheirView.Text = _icebergClaimDetails.Text = string.Empty;
             _inquiryButton.Disabled = _meetingButton.Disabled = true;
@@ -551,17 +553,25 @@ public partial class MainScene : Control
 
         _icebergSubjectSelector.TooltipText = _icebergSubjectSelector.Text;
         var view = _simulator.ViewIceberg(observer.Id, _icebergSubjectId!.Value);
-        _icebergTier.Text = RelationshipTierPolicy.Label(view.Tier.Visible);
+        _icebergTier.Text = TierName(view.Tier.Visible);
         MarkRelationshipTier(view.Tier.Visible);
         _relationshipConfidence.Text = view.Tier.IfOpenClaimsHold is { } possible
-            ? $"If open claims hold · {RelationshipTierPolicy.Label(possible)}"
+            ? Ui("iceberg-if-claims-hold", TierName(possible))
             : string.Empty;
         _relationshipConfidence.Visible = view.Tier.IfOpenClaimsHold is not null;
         RefreshRelationshipRequest(view.SubjectId);
-        _icebergUncertainty.Text = view.Tier.Uncertainty
-            + (view.Tier.Reasons.Count > 0 ? "\n" + string.Join("\n", view.Tier.Reasons.Select(reason => $"- {reason}")) : string.Empty);
-        _icebergAbove.Text = Lines(view.AboveSurface, "Nothing public is known yet.");
-        _icebergBelow.Text = Lines(view.BelowSurface, "No dealings, obligations, or grievances of our own are recorded.");
+        _icebergUncertainty.Text = view.Tier.Visible == RelationshipTier.Unknown
+            ? Ui("iceberg-insufficient", view.Tier.Inputs.Evidence, _simulator.TierPolicy.MinimumEvidence)
+            : Ui("iceberg-confidence", Ui(view.Tier.Confidence switch
+            {
+                TierConfidence.Low => "iceberg-confidence-low",
+                TierConfidence.Moderate => "iceberg-confidence-moderate",
+                _ => "iceberg-confidence-high"
+            }), view.Tier.Inputs.Evidence);
+        _relationshipTierReasonsPanel.Visible = view.Tier.Reasons.Count > 0;
+        _relationshipTierReasons.Text = string.Join("\n", view.Tier.Reasons.Select(reason => $"- {reason}"));
+        _icebergAbove.Text = Lines(view.AboveSurface, Ui("iceberg-no-public-records"));
+        _icebergBelow.Text = Lines(view.BelowSurface, Ui("iceberg-no-own-records"));
         _icebergTheirView.Text = view.TheirView;
 
         SetAvailability(_inquiryButton, view.InquiryUnavailableReason);
@@ -571,7 +581,7 @@ public partial class MainScene : Control
         if (view.Claims.Count == 0)
         {
             _selectedClaimId = null;
-            var empty = _icebergClaimList.AddItem("No claims yet. Discreet inquiries may surface something.");
+            var empty = _icebergClaimList.AddItem(Ui("iceberg-no-claims"));
             _icebergClaimList.SetItemSelectable(empty, false);
             _icebergClaimDetails.Text = string.Empty;
             return;
@@ -581,7 +591,7 @@ public partial class MainScene : Control
         for (var index = 0; index < view.Claims.Count; index++)
         {
             var claim = view.Claims[index];
-            _icebergClaimList.AddItem($"[{CampaignSimulator.StatusLabel(claim.Status)}] {claim.Statement}");
+            _icebergClaimList.AddItem($"[{IcebergClaimLabel(claim.Status)}] {IcebergClaimStatement(claim.LeadId, claim.Statement)}");
             _icebergClaimList.SetItemMetadata(index, claim.Id.Value.ToString());
             if (claim.Id == _selectedClaimId)
                 selectedIndex = index;
@@ -599,14 +609,45 @@ public partial class MainScene : Control
     {
         _selectedClaimId = claim.Id;
         ClearChildren(_icebergClaimButtons);
-        _icebergClaimDetails.Text = $"{claim.Statement}\n{CampaignSimulator.StatusLabel(claim.Status)}: {claim.StatusExplanation}\n"
+        var explanation = _russian ? Ui(claim.Status switch
+        {
+            ClaimStatus.Unconfirmed => "iceberg-one-source",
+            ClaimStatus.Credible => "iceberg-independent-source",
+            ClaimStatus.Confirmed => "iceberg-direct-confirmation",
+            ClaimStatus.Disputed => "iceberg-contradiction",
+            _ => "iceberg-no-longer-applies"
+        }) : claim.StatusExplanation;
+        _icebergClaimDetails.Text = $"{IcebergClaimStatement(claim.LeadId, claim.Statement)}\n{IcebergClaimLabel(claim.Status)}: {explanation}\n"
             + string.Join("\n", claim.Evidence.Select(line => $"  {line}"));
         foreach (var check in claim.Checks)
         {
             var claimId = claim.Id;
             var method = check.Method;
-            SetAvailability(AddButton(_icebergClaimButtons, check.Label, () => CheckClaim(claimId, method)), check.UnavailableReason);
+            var label = method == EvidenceMethod.SecondSource
+                ? Ui("iceberg-second-source", Money(RelationshipIcebergPolicy.SecondSourceCost)) : Ui("iceberg-direct-question");
+            var button = AddButton(_icebergClaimButtons, label, () => CheckClaim(claimId, method));
+            SetAvailability(button, check.UnavailableReason);
+            if (method == EvidenceMethod.DirectQuestion && !button.Disabled)
+                button.TooltipText = Ui("iceberg-direct-caution");
         }
+    }
+
+    private string IcebergClaimLabel(ClaimStatus status) => Ui(status switch
+    {
+        ClaimStatus.Unconfirmed => "iceberg-unconfirmed",
+        ClaimStatus.Credible => "iceberg-credible",
+        ClaimStatus.Confirmed => "iceberg-confirmed",
+        ClaimStatus.Disputed => "iceberg-disputed",
+        _ => "iceberg-outdated"
+    });
+
+    private string IcebergClaimStatement(InformationLeadId? leadId, string recorded)
+    {
+        if (!_russian) return recorded;
+        if (leadId == CampaignFactory.PilotFinancesLeadId) return Ui("iceberg-pilot-finances");
+        if (leadId == CampaignFactory.PilotMergerRumorLeadId) return Ui("iceberg-pilot-merger");
+        if (leadId == CampaignFactory.PilotStandRumorLeadId) return Ui("iceberg-pilot-stand");
+        return recorded;
     }
 
     private static void SetAvailability(Button button, string reason)
@@ -637,7 +678,7 @@ public partial class MainScene : Control
         _simulator.Execute(new InquireAboutOrganizationCommand(observer.Id, _icebergSubjectId!.Value));
         var claim = _world.KnowledgeClaims[before];
         _selectedClaimId = claim.Id;
-        return $"Inquiries paid ({RelationshipIcebergPolicy.InquiryCost:0.00} units, kept private). New unconfirmed claim: \"{claim.Statement}\"";
+        return Ui("iceberg-inquiry-recorded", RelationshipIcebergPolicy.InquiryCost, IcebergClaimStatement(claim.LeadId, claim.Statement));
     });
 
     private void HoldMeeting() => RunIcebergAction(() =>
@@ -645,14 +686,14 @@ public partial class MainScene : Control
         var observer = GetSelectedOrganization();
         var pendingBefore = _simulator.PendingPlayerEvents().Count;
         _simulator.Execute(new HoldOpenMeetingCommand(observer.Id, _icebergSubjectId!.Value));
-        var request = _simulator.PendingPlayerEvents().Count > pendingBefore ? " They made a request: see Pending decisions." : string.Empty;
-        return $"Open meeting held with {OrganizationName(_icebergSubjectId!.Value)} ({RelationshipIcebergPolicy.MeetingCost:0.00} units, public).{request}";
+        var request = _simulator.PendingPlayerEvents().Count > pendingBefore ? Ui("iceberg-meeting-request") : string.Empty;
+        return Ui("iceberg-meeting-recorded", OrganizationName(_icebergSubjectId!.Value), RelationshipIcebergPolicy.MeetingCost, request);
     });
 
     private void CheckClaim(KnowledgeClaimId claimId, EvidenceMethod method) => RunIcebergAction(() =>
     {
         var updated = _simulator.CorroborateClaim(GetSelectedOrganization().Id, claimId, method);
-        return $"Claim checked: {CampaignSimulator.StatusLabel(updated.Status)}. {updated.Evidence[^1].Summary}";
+        return Ui("iceberg-claim-checked", IcebergClaimLabel(updated.Status), updated.Evidence[^1].Summary);
     });
 
     /// <summary>All iceberg commands validate before mutating, so a rejection only needs the panel refreshed.</summary>
@@ -667,8 +708,8 @@ public partial class MainScene : Control
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
             RefreshIceberg();
-            ShowIcebergError($"Not done: {exception.Message}");
-            _statusLabel.Text = "Action rejected. No funds were spent and nothing was recorded.";
+            ShowIcebergError(Ui("iceberg-action-failed", exception.Message));
+            _statusLabel.Text = Ui("iceberg-no-payment");
         }
     }
 

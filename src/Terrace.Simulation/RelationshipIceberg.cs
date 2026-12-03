@@ -165,7 +165,11 @@ public sealed record IcebergClaimView(
     string StatusExplanation,
     DateOnly LearnedOn,
     IReadOnlyList<string> Evidence,
-    IReadOnlyList<ClaimCheckOption> Checks);
+    IReadOnlyList<ClaimCheckOption> Checks)
+{
+    /// <summary>The source key of this already visible claim, for localized authored statements.</summary>
+    public InformationLeadId? LeadId { get; init; }
+}
 
 public sealed record TierAssessment(
     RelationshipTier Visible,
@@ -789,7 +793,7 @@ public sealed partial class CampaignSimulator
                     ClaimCheckUnavailableReason(observerId, claim.Id, EvidenceMethod.SecondSource)),
                 new ClaimCheckOption(EvidenceMethod.DirectQuestion, "Ask them directly (free; they may evade and resent it)",
                     ClaimCheckUnavailableReason(observerId, claim.Id, EvidenceMethod.DirectQuestion))
-            });
+            }) { LeadId = claim.LeadId };
 
     /// <summary>What the observer can see of the subject's view of it: only behaviour, never the subject's values.</summary>
     private string TheirViewText(Organization observer, Organization subject)

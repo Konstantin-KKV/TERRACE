@@ -9,66 +9,104 @@ public partial class MainScene
 {
     private Label _relationshipConfidence = null!;
     private Label _relationshipActionNote = null!;
+    private FoldableContainer _relationshipTierReasonsPanel = null!;
+    private Label _relationshipTierReasons = null!;
     private Button _relationshipRequest = null!;
     private TriggeredEventId? _relationshipRequestId;
     private readonly Dictionary<RelationshipTier, Label> _relationshipScale = new();
 
+    // Native QA selectors (stable across EN/RU rebuilds):
+    //   relationship-subject, relationship-tier, relationship-tier-scale, relationship-tier-{S..F|Unknown},
+    //   relationship-basis, relationship-their-view, relationship-public-record, relationship-waterline,
+    //   relationship-private-record, relationship-claims, relationship-claim-evidence, relationship-claim-checks,
+    //   relationship-actions, relationship-request, relationship-inquiry, relationship-meeting.
     private void BuildRelationshipEdition(VBoxContainer workspace)
     {
-        RelationshipHeading(workspace, "Who can we rely on?", 37);
+        // One top line: whose standing we are reading. Wraps under the lead when Russian copy runs long.
+        var top = new HFlowContainer { Name = "relationship-top", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        top.AddThemeConstantOverride("h_separation", 14);
+        top.AddThemeConstantOverride("v_separation", 6);
+        workspace.AddChild(top);
+        var lead = RelationshipHeading(top, RelationshipUi("subject.lead"), 33);
+        lead.Name = "relationship-lead";
+        lead.AutowrapMode = TextServer.AutowrapMode.Off;
+        lead.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        lead.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _icebergSubjectSelector = new OptionButton
+        {
+            Name = "relationship-subject",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            CustomMinimumSize = new Vector2(280, 0),
+            ClipText = true,
+            FitToLongestItem = false,
+            TooltipText = RelationshipUi("subject.hint")
+        };
+        _icebergSubjectSelector.ItemSelected += OnIcebergSubjectSelected;
+        top.AddChild(_icebergSubjectSelector);
+
         var brief = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         brief.AddThemeConstantOverride("separation", 30);
         workspace.AddChild(brief);
 
-        var standing = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1 };
-        standing.AddThemeConstantOverride("separation", 13);
+        var standing = new VBoxContainer { Name = "relationship-standing", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1 };
+        standing.AddThemeConstantOverride("separation", 10);
         brief.AddChild(standing);
-        var evidence = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
+        var evidence = new VBoxContainer { Name = "relationship-evidence", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
         evidence.AddThemeConstantOverride("separation", 12);
         brief.AddChild(evidence);
 
-        RelationshipHeading(standing, "From our group to", 23);
-        _icebergSubjectSelector = new OptionButton
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, FitToLongestItem = false
-        };
-        _icebergSubjectSelector.ItemSelected += OnIcebergSubjectSelected;
-        standing.AddChild(_icebergSubjectSelector);
-
+        // Tier focus: the visible tier, the S-F scale, and the basis the observer's own projection gives for it.
         _icebergTier = RelationshipHeading(standing, string.Empty, 31);
-        var scale = new HBoxContainer();
+        _icebergTier.Name = "relationship-tier";
+        var scale = new HBoxContainer { Name = "relationship-tier-scale" };
         scale.AddThemeConstantOverride("separation", 3);
         standing.AddChild(scale);
         foreach (var tier in Enum.GetValues<RelationshipTier>())
         {
-            var mark = RelationshipHeading(scale, tier == RelationshipTier.Unknown ? "?" : tier.ToString(), 22);
+            var mark = RelationshipHeading(scale, TierMark(tier), 22);
+            mark.Name = $"relationship-tier-{tier}";
+            mark.AutowrapMode = TextServer.AutowrapMode.Off;
             mark.MouseFilter = MouseFilterEnum.Stop;
-            mark.TooltipText = RelationshipTierPolicy.Label(tier);
+            // Definitions only: tooltips never carry counts, sources, or anything from below the waterline.
+            mark.TooltipText = TierName(tier);
             mark.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             mark.HorizontalAlignment = HorizontalAlignment.Center;
             _relationshipScale.Add(tier, mark);
         }
-        standing.AddChild(new HSeparator());
         _relationshipConfidence = RelationshipBody(standing);
-        _relationshipRequest = AddButton(standing, string.Empty, OpenRelationshipRequest);
-        _relationshipRequest.Visible = false;
+        _relationshipConfidence.Name = "relationship-confidence";
         _icebergUncertainty = RelationshipBody(standing);
+        _icebergUncertainty.Name = "relationship-basis";
         _icebergTheirView = RelationshipBody(standing);
-        var actions = new VBoxContainer();
+        _icebergTheirView.Name = "relationship-their-view";
+
+        // Action area: the open request first, then the two paid actions with any reason they are unavailable.
+        standing.AddChild(new HSeparator());
+        var actions = new VBoxContainer { Name = "relationship-actions" };
+        actions.AddThemeConstantOverride("separation", 6);
         standing.AddChild(actions);
-        _inquiryButton = AddButton(actions, $"Make discreet inquiries ({RelationshipIcebergPolicy.InquiryCost:0} units)", MakeInquiry);
-        _meetingButton = AddButton(actions, $"Hold an open meeting ({RelationshipIcebergPolicy.MeetingCost:0} units)", HoldMeeting);
-        _relationshipActionNote = RelationshipBody(standing);
+        _relationshipRequest = RelationshipButton(actions, "relationship-request", string.Empty, OpenRelationshipRequest);
+        _relationshipRequest.Visible = false;
+        _inquiryButton = RelationshipButton(actions, "relationship-inquiry",
+            RelationshipUi("action.inquiry", RelationshipIcebergPolicy.InquiryCost), MakeInquiry);
+        _meetingButton = RelationshipButton(actions, "relationship-meeting",
+            RelationshipUi("action.meeting", RelationshipIcebergPolicy.MeetingCost), HoldMeeting);
+        _relationshipActionNote = RelationshipBody(actions);
+        _relationshipActionNote.Name = "relationship-action-note";
         _relationshipActionNote.AddThemeColorOverride("font_color", MutedInk);
-        _icebergError = RelationshipBody(standing);
+        _icebergError = RelationshipBody(actions);
+        _icebergError.Name = "relationship-error";
         _icebergError.Visible = false;
         _icebergError.AddThemeColorOverride("font_color", new Color("773630"));
 
-        RelationshipHeading(evidence, "Public record", 26);
+        // Above the waterline: facts every organization can see.
+        RelationshipHeading(evidence, RelationshipUi("public.title"), 26);
         _icebergAbove = RelationshipBody(evidence);
+        _icebergAbove.Name = "relationship-public-record";
 
-        // Keep private sources and their checks together below the public record.
-        var privateSheet = new PanelContainer();
+        // One waterline: the observer's private records and its claims stay together beneath it.
+        var privateSheet = new PanelContainer { Name = "relationship-waterline" };
         var waterline = new StyleBoxFlat
         {
             BgColor = new Color("dce5e5"),
@@ -82,16 +120,26 @@ public partial class MainScene
         privateSheet.AddThemeStyleboxOverride("panel", waterline);
         evidence.AddChild(privateSheet);
         var privateEvidence = new VBoxContainer();
+        privateEvidence.AddThemeConstantOverride("separation", 8);
         privateSheet.AddChild(privateEvidence);
-        RelationshipHeading(privateEvidence, "Below the surface", 26);
+        RelationshipHeading(privateEvidence, RelationshipUi("private.title"), 26);
+        var scope = RelationshipBody(privateEvidence);
+        scope.Text = RelationshipUi("private.scope");
+        scope.AddThemeColorOverride("font_color", MutedInk);
         _icebergBelow = RelationshipBody(privateEvidence);
+        _icebergBelow.Name = "relationship-private-record";
+        _relationshipTierReasonsPanel = new FoldableContainer { Title = RelationshipUi("private.tier-reasons"), Folded = true };
+        privateEvidence.AddChild(_relationshipTierReasonsPanel);
+        _relationshipTierReasons = RelationshipBody(_relationshipTierReasonsPanel);
         privateEvidence.AddChild(new HSeparator());
-        RelationshipHeading(privateEvidence, "Claims to check", 23);
+        RelationshipHeading(privateEvidence, RelationshipUi("claims.title"), 23);
         _icebergClaimList = NewList(90);
+        _icebergClaimList.Name = "relationship-claims";
         _icebergClaimList.ItemSelected += OnIcebergClaimSelected;
         privateEvidence.AddChild(_icebergClaimList);
         _icebergClaimDetails = RelationshipBody(privateEvidence);
-        _icebergClaimButtons = new HFlowContainer();
+        _icebergClaimDetails.Name = "relationship-claim-evidence";
+        _icebergClaimButtons = new HFlowContainer { Name = "relationship-claim-checks" };
         privateEvidence.AddChild(_icebergClaimButtons);
     }
 
@@ -100,8 +148,7 @@ public partial class MainScene
         foreach (var (tier, mark) in _relationshipScale)
         {
             mark.AddThemeColorOverride("font_color", tier == current ? Burgundy : MutedInk);
-            mark.Text = tier == RelationshipTier.Unknown ? "?" : tier.ToString();
-            if (tier == current) mark.Text = $"[{mark.Text}]";
+            mark.Text = tier == current ? $"[{TierMark(tier)}]" : TierMark(tier);
         }
     }
 
@@ -119,7 +166,8 @@ public partial class MainScene
             : null;
         _relationshipRequestId = request?.Id;
         _relationshipRequest.Visible = request is not null;
-        _relationshipRequest.Text = request is null ? string.Empty : $"Open decision · {EventTitle(request)}";
+        // The event title is authored content and stays as recorded.
+        _relationshipRequest.Text = request is null ? string.Empty : RelationshipUi("action.request", EventTitle(request));
     }
 
     private void OpenRelationshipRequest()
@@ -131,9 +179,20 @@ public partial class MainScene
         _pendingEventList.GrabFocus();
     }
 
+    /// <summary>A full-width action whose label wraps instead of clipping when Russian copy runs long.</summary>
+    private static Button RelationshipButton(Container container, string name, string text, Action action)
+    {
+        var button = AddButton(container, text, action);
+        button.Name = name;
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        button.Alignment = HorizontalAlignment.Left;
+        return button;
+    }
+
     private static Label RelationshipBody(Container container)
     {
-        var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         container.AddChild(label);
         return label;
     }

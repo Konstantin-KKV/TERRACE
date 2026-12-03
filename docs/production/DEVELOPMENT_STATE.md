@@ -41,6 +41,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | D-001 Art direction | Codex + Claude Code critique | Three distinct layouts with the same campaign state and verified prototype interaction | Compare in context with a native character, relationship view and matchday handoff |
 | E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked in the native client in English and Russian at both resolutions | Extend the bilingual catalogs and evidence to the other core screens and existing engine records |
 | E-002 Archive navigation | Claude Code proposes, Codex implements and verifies | Accepted pilot: year navigation, search over authorized records, and fixture links verified in Godot | Extend the visual system once Claude Design access or a reviewed replacement is available |
+| E-003 Relationship Iceberg | Codex + Claude Code | Bilingual controls and tier scale, with a native route through inquiry, independent corroboration, reload and observer switch | Localize remaining source prose and extend the same treatment to council and player tier lists |
 | F Expanded interfaces | Open after the core route | Pilot workshop, culture, career and passport have existing routes | Verify the museum, main menu and campaign creation against section 159 |
 | G Geographic and global expansion | G-001a pilot atlas accepted | Four host cities on a native map, with fixture-calendar and Matchday handoffs verified in both languages | Extend city detail, zoom, layers, competition formats, imports and larger worlds against section 160 |
 | H Supporter culture expansion | Open | Pilot display, chants, artifacts and community events have existing mechanics | Verify organizational traditions and broader culture against section 161 |
@@ -182,3 +183,9 @@ At a paid home fixture, a qualified member who actually attended can meet an una
 - The native route advanced the pilot, loaded the save, and displayed the earned organizer role in Railway Terrace's member profile. EN and RU passed in the full suite. Windowed evidence was inspected at 1280×720 and 1920×1080.
 - The build passed **258 tests** with zero warnings. Both 50-year seeds repeated exactly and their snapshots reloaded. Each recorded 600 matches, 48 NPC admissions of all origins, 187 duties, 93 promotions and four leadership handovers. The frozen diagnostic modes were unchanged.
 - The 50-year saves measured about 31.5 MB after limiting personal memories to involved people. Dues income reached 162,830 units under the expanded membership. The previous checkpoint produced 29,830 units. The resulting treasury and population balance remains open.
+
+## Accepted Relationship Iceberg route E-003
+
+The relationship screen now separates the tier and available actions from the public record and the observing group's own evidence. The reasons for a tier are expandable under the waterline. The interface and the three authored pilot claims have Russian text. Other authored and generated evidence remains available in its recorded wording.
+
+The Godot route verifies that an inquiry costs 30 units and the second source costs 20. The unconfirmed claim leaves the seed's tier at C. Corroboration changes it to D. The two sources survive reload. Switching groups hides the first group's claim. The concealed reserve amount remains outside the observer view. Native EN and RU passed at 1280×720 and 1920×1080 with post-corroboration captures inspected.

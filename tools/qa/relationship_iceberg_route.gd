@@ -1,0 +1,129 @@
+extends SceneTree
+
+var scene: Node
+var russian: bool
+var snapshot_path: String
+var capture_dir: String
+
+const LEARNT := "the group is shorter of money than it says"
+const PRIVATE_RESERVE := "pledged 700 units"
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func fail(message: String) -> void:
+    printerr(message)
+    quit(1)
+
+func caption(english: String, translated: String) -> String:
+    return translated if russian else english
+
+func press(prefix: String) -> bool:
+    for button in scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and not button.disabled and button.text.begins_with(prefix):
+            button.pressed.emit()
+            return true
+    fail("Iceberg route button unavailable: " + prefix)
+    return false
+
+func shows(fragment: String) -> bool:
+    for label in scene.find_children("*", "Label", true, false):
+        if label.is_visible_in_tree() and label.text.contains(fragment):
+            return true
+    for list in scene.find_children("*", "ItemList", true, false):
+        if not list.is_visible_in_tree():
+            continue
+        for row in list.item_count:
+            if list.get_item_text(row).contains(fragment):
+                return true
+    return false
+
+func snapshot() -> Dictionary:
+    if not press(caption("Save", "Сохранить")):
+        return {}
+    var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot_path))
+    return parsed if parsed is Dictionary else {}
+
+func capture(name: String) -> bool:
+    if capture_dir.is_empty() or DisplayServer.get_name() == "headless":
+        return true
+    if not capture_dir.is_absolute_path() or not DirAccess.dir_exists_absolute(capture_dir):
+        fail("TERRACE_CAPTURE_DIR must name an existing absolute directory.")
+        return false
+    await process_frame
+    await RenderingServer.frame_post_draw
+    if root.get_texture().get_image().save_png(capture_dir.path_join(name + ".png")) != OK:
+        fail("Could not save " + name)
+        return false
+    return true
+
+func select_railway() -> bool:
+    for chooser in scene.find_children("*", "OptionButton", true, false):
+        if not chooser.is_visible_in_tree() or chooser.item_count != 2:
+            continue
+        if chooser.get_item_text(0) == "North Stand Collective" and chooser.get_item_text(1) == "Railway Terrace Group":
+            chooser.select(1)
+            chooser.item_selected.emit(1)
+            return true
+    fail("The organization chooser did not list Railway Terrace.")
+    return false
+
+func open_iceberg() -> bool:
+    return press(caption("Relationships", "Отношения"))
+
+func run() -> void:
+    var isolated := "terrace-codex-iceberg-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
+    snapshot_path = ProjectSettings.globalize_path("user://campaign-save.json")
+    if snapshot_path.get_base_dir().get_file() != isolated or FileAccess.file_exists(snapshot_path):
+        fail("The Iceberg route could not isolate its save.")
+        return
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    capture_dir = OS.get_environment("TERRACE_CAPTURE_DIR")
+    scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
+    root.add_child(scene)
+    await process_frame
+    if not open_iceberg():
+        return
+    var learnt := caption(LEARNT, "меньше, чем она говорит")
+    var tier := scene.find_child("relationship-tier", true, false) as Label
+    if tier == null or not tier.text.begins_with("C") or shows(LEARNT) or shows(learnt) or shows(PRIVATE_RESERVE):
+        fail("The initial observer saw a concealed lead or private facts.")
+        return
+    if not press(caption("Make discreet inquiries", "Навести справки")):
+        return
+    if not tier.text.begins_with("C") or not shows(learnt) or not shows("[Unconfirmed]" if not russian else "[Не проверено]") or shows(PRIVATE_RESERVE):
+        fail("Inquiry did not surface exactly the unconfirmed lead.")
+        return
+    if not await capture("iceberg-unconfirmed"):
+        return
+    if not press(caption("Check with a second source", "Проверить у второго источника")):
+        return
+    var corroborated := caption("[Credible]", "[Подкреплено]")
+    var basis := scene.find_child("relationship-basis", true, false) as Label
+    if not tier.text.begins_with("D") or not shows(corroborated) or shows(PRIVATE_RESERVE) or basis == null or basis.text.contains(LEARNT):
+        fail("Independent corroboration did not preserve the observer boundary.")
+        return
+    var saved := snapshot()
+    if saved.get("KnowledgeClaims", []).size() != 1 or saved["KnowledgeClaims"][0]["Evidence"].size() != 2:
+        fail("The save did not retain both sources of the claim.")
+        return
+    if saved["Organizations"][0]["Cash"] != 950:
+        fail("The visible inquiry and second check did not cost 30 and 20 units.")
+        return
+    if not press(caption("Load", "Загрузить")) or not open_iceberg() or not shows(corroborated):
+        fail("The relationship evidence did not survive reloading.")
+        return
+    if not await capture("iceberg-corroborated"):
+        return
+    if not select_railway():
+        return
+    if shows(LEARNT) or shows(learnt) or shows(corroborated):
+        fail("A claim leaked into another organization's Iceberg.")
+        return
+    scene.queue_free()
+    await process_frame
+    await process_frame
+    print("GODOT ICEBERG PASS: inquiry, corroboration, payment, reload and observer switch.")
+    quit()

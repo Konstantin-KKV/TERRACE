@@ -29,6 +29,8 @@ run_godot npc_cohort_route 'GODOT NPC COHORT PASS' "$log_dir/npc-cohort.log"
 run_godot npc_cohort_route 'GODOT NPC COHORT PASS' "$log_dir/npc-cohort-ru.log" --language=ru
 run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-en.log"
 run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-ru.log" --language=ru
+run_godot relationship_iceberg_route 'GODOT ICEBERG PASS' "$log_dir/iceberg-en.log"
+run_godot relationship_iceberg_route 'GODOT ICEBERG PASS' "$log_dir/iceberg-ru.log" --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 for seed in 2026 99; do
