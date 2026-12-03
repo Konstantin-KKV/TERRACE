@@ -88,3 +88,16 @@ dotnet run --project tools/Terrace.SimulationHarness -- --years 50 --seed 2026 -
 godot --headless --path src/Terrace.Client \
   --script "$PWD/tools/qa/season_continuation_route.gd" --quit-after 950
 ```
+
+## Accepted agenda, supporter commitments and archive navigation
+
+B-003 adds bounded prompts and NPC bookings to the native pilot and live diagnostics. The monthly dues review and the post-match reflection retain their unresolved records, including imported backlog, until a choice is made. A new copy waits until the group clears that kind of prompt. Other event definitions and the frozen diagnostic retain their behavior.
+
+Autonomous groups evaluate domestic fixtures the day before kickoff, prefer the option that carries the most eligible members and then the lower cost. They spend from ordinary cash, leaving a reserve equal to one month's current dues. A booking uses the existing ledger, history, attendance and passport flow. Match outcomes are still independent of transaction IDs. The selected organization in organization mode keeps control of its own commitments. Outreach, financial planning for the player, and population renewal remain separate tasks.
+
+- Repeated 50-year live reports at seeds 2026 and 99 matched byte for byte. Both still show 600 matches and 50 seasons. New runs finish with 3 pending decisions (previously 901). NPC groups make 146 paid commitments totaling 12,380 units and record 292 attendances. Railway Terrace Group finishes with 240 units instead of 12,620. The unattended player's treasury still grows.
+- The frozen month, season, year and 50-year diagnostic remain unchanged. The full suite passes 214 tests, including ledger reconciliation, loading a booked NPC plan without a duplicate charge and preserving unresolved decisions.
+- E-002 adds year navigation and text search over observer-visible records in the archive. Verified the absence of a stale fixture link on an empty filter, the link from a filtered payment to its fixture and picking the previous season's record. Native display capture passed at 1280×720 and 1920×1080.
+- The browser host for Claude Design again failed at startup. Claude Code prepared the native archive candidate. Codex reviewed the patch, moved year-index rebuilding out of the search path and rendered the result.
+
+Run the repeatable verification with `GODOT_BIN=/absolute/path/to/Godot tools/qa/verify_live_campaign.sh`. It compiles, runs .NET tests, checks three Godot routes, and repeats two 50-year live seeds. Art-direction acceptance and rights remain separate from this check.

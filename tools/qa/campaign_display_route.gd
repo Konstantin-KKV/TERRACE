@@ -145,13 +145,34 @@ func run() -> void:
     elif not text_visible("21 short"):
         fail("The rail shortfall is missing.")
         return
-    if not press("Ledger & archive") or not verify_archive(flags):
+    if not press("Ledger & archive") or not filter_archive(flags):
+        return
+    await capture("06-filtered-archive")
+    if not verify_archive(flags):
         return
     scene.queue_free()
     await process_frame
     await process_frame
     print("NATIVE DESIGN PASS: open choice, actual payment date, save and reload, recorded attendance, and the next away decision. Flags route: ", flags)
     quit()
+
+func filter_archive(flags: bool) -> bool:
+    for field in scene.find_children("*", "LineEdit", true, false):
+        if not field.is_visible_in_tree() or field.placeholder_text != "Search these records":
+            continue
+        field.text = "record-does-not-exist"
+        field.text_changed.emit(field.text)
+        if text_visible("Open the fixture record"):
+            fail("An empty archive search kept a stale fixture link.")
+            return false
+        field.text = "confirmed the choreography " + ("Coordinated flags" if flags else "Card stripes")
+        field.text_changed.emit(field.text)
+        if text_visible("Showing 1 of ") and text_visible("Open the fixture record"):
+            return true
+        fail("The archive filter did not isolate the paid display.")
+        return false
+    fail("The archive search field was missing.")
+    return false
 
 func verify_archive(flags: bool) -> bool:
     var layout := "Coordinated flags" if flags else "Card stripes"

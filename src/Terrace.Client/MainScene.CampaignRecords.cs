@@ -28,6 +28,11 @@ public partial class MainScene
     private Button _archiveMatchday = null!;
     private FixtureId? _ledgerFixtureId;
     private FixtureId? _archiveFixtureId;
+    private OptionButton _archiveYear = null!;
+    private LineEdit _archiveSearch = null!;
+    private Label _archiveCount = null!;
+    private Label _archiveKind = null!;
+    private PanelContainer _archiveFile = null!;
 
     private static VBoxContainer AddDetailTab(TabContainer tabs, string title)
     {
@@ -129,12 +134,36 @@ public partial class MainScene
         var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.15f };
         spread.AddChild(archive);
         EditorialLabel(archive, "Campaign archive", 28, Ink);
+        // Navigation over the observer's own visible records only: a year index and a plain-text search.
+        var filters = new HBoxContainer();
+        archive.AddChild(filters);
+        _archiveYear = new OptionButton { CustomMinimumSize = new Vector2(150, 0), TooltipText = "Show one calendar year" };
+        _archiveYear.ItemSelected += _ => ApplyArchiveFilter();
+        filters.AddChild(_archiveYear);
+        _archiveSearch = new LineEdit
+        {
+            PlaceholderText = "Search these records", ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        _archiveSearch.TextChanged += _ => ApplyArchiveFilter();
+        filters.AddChild(_archiveSearch);
+        _archiveCount = OverviewLabel(archive, string.Empty, 18, MutedInk);
         _historyList = NewList(175);
-        _historyList.ItemSelected += index => ShowArchiveEntry((int)index);
+        _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
         archive.AddChild(_historyList);
-        _archiveDate = EditorialLabel(archive, string.Empty, 24, Burgundy);
-        _archiveDetail = OverviewLabel(archive, string.Empty, 21, Ink);
-        _archiveMatchday = RoomLink(archive, "Open the fixture record", () => OpenMatchday(_archiveFixtureId));
+        // The selected record reads as a filed sheet: burgundy spine, record kind, date, then the full wording.
+        _archiveFile = new PanelContainer();
+        var spine = PaperStyle(Sheet, Burgundy, 18, 12);
+        spine.SetBorderWidthAll(0);
+        spine.BorderWidthLeft = 4;
+        _archiveFile.AddThemeStyleboxOverride("panel", spine);
+        archive.AddChild(_archiveFile);
+        var record = new VBoxContainer();
+        record.AddThemeConstantOverride("separation", 6);
+        _archiveFile.AddChild(record);
+        _archiveKind = OverviewLabel(record, string.Empty, 18, MutedInk);
+        _archiveDate = EditorialLabel(record, string.Empty, 24, Burgundy);
+        _archiveDetail = OverviewLabel(record, string.Empty, 21, Ink);
+        _archiveMatchday = RoomLink(record, "Open the fixture record", () => OpenMatchday(_archiveFixtureId));
 
         return AddSection(records, "Record an expense");
     }
@@ -160,10 +189,61 @@ public partial class MainScene
             && _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, _ledgerFixtureId.Value) is not null;
     }
 
+    private void RefreshArchiveYears()
+    {
+        var chosenYear = _archiveYear.Selected > 0 ? _archiveYear.GetItemId(_archiveYear.Selected) : 0;
+        _archiveYear.Clear();
+        _archiveYear.AddItem("All years", 0);
+        foreach (var year in _archiveEntries.Select(entry => entry.Date.Year).Distinct().OrderDescending())
+            _archiveYear.AddItem(year.ToString(CultureInfo.InvariantCulture), year);
+        _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(chosenYear)));
+    }
+
+    /// <summary>Filters the already authorized archive records and retains the selected record when visible.</summary>
+    private void ApplyArchiveFilter()
+    {
+        var shownYear = _archiveYear.GetSelectedId();
+        var query = _archiveSearch.Text.Trim();
+
+        _historyList.Clear();
+        var selectedRow = 0;
+        for (var index = 0; index < _archiveEntries.Count; index++)
+        {
+            var entry = _archiveEntries[index];
+            if (shownYear != 0 && entry.Date.Year != shownYear) continue;
+            if (query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+                && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
+            var row = _historyList.AddItem($"{FormatDate(entry.Date)}  |  {entry.Text}");
+            _historyList.SetItemMetadata(row, index);
+            if (entry.Id == _archiveEntryId) selectedRow = row;
+        }
+        var shown = _historyList.ItemCount;
+        _archiveCount.Text = shown == _archiveEntries.Count
+            ? $"{shown} records"
+            : $"Showing {shown} of {_archiveEntries.Count} records";
+        if (shown == 0)
+            _historyList.SetItemSelectable(_historyList.AddItem(_archiveEntries.Count == 0 ? "No records yet." : "No records match."), false);
+        else
+        {
+            _historyList.Select(selectedRow);
+            _historyList.EnsureCurrentIsVisible();
+        }
+        ShowArchiveEntry(shown > 0 ? ArchiveIndexAt(selectedRow) : _archiveEntries.Count, remember: false);
+    }
+
+    private int ArchiveIndexAt(int row) =>
+        _historyList.GetItemMetadata(row) is { VariantType: Variant.Type.Int } index ? index.AsInt32() : row;
+
+    /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
+    private static string ArchiveKind(string type) =>
+        string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()));
+
     private void ShowArchiveEntry(int index, bool remember = true)
     {
         var entry = index < _archiveEntries.Count ? _archiveEntries[index] : null;
         if (remember) _archiveEntryId = entry?.Id;
+        _archiveFile.Visible = entry is not null;
+        _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
         _archiveDetail.Text = entry?.Text ?? string.Empty;
         _archiveFixtureId = null;

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Verify the live pilot from the repo root.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+cd "$root"
+godot="${GODOT_BIN:-godot}"
+log_dir="$(mktemp -d "${TMPDIR:-/tmp}/terrace-live-qa.XXXXXX")"
+printf 'Verification logs at %s\n' "$log_dir"
+
+dotnet build Terrace.sln
+dotnet test Terrace.sln --no-build
+
+run_godot() {
+    local route="$1" marker="$2" log="$3"
+    shift 3
+    "$godot" --headless --path src/Terrace.Client \
+        --script "$root/tools/qa/$route.gd" --quit-after 950 -- "$@" | tee "$log"
+    grep -Fq "$marker" "$log"
+}
+
+run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/cards.log"
+run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/flags.log" flags
+run_godot season_continuation_route 'GODOT CONTINUATION PASS' "$log_dir/seasons.log"
+
+harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
+for seed in 2026 99; do
+    dotnet "$harness" --years 50 --seed "$seed" --recurring > "$log_dir/recurring-$seed.txt"
+    dotnet "$harness" --years 50 --seed "$seed" --recurring > "$log_dir/recurring-$seed.repeat"
+    cmp "$log_dir/recurring-$seed.txt" "$log_dir/recurring-$seed.repeat"
+    grep -q '^Final .*fixtures=600; seasonsCompleted=50;' "$log_dir/recurring-$seed.txt"
+    grep -q '^NPC matchday commitments: paid=[1-9]' "$log_dir/recurring-$seed.txt"
+done
+printf 'Live pilot checks passed.\n'

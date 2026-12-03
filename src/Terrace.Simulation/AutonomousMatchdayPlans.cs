@@ -1,0 +1,54 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed partial class CampaignSimulator
+{
+    /// <summary>
+    /// NPC groups consider a fixture the day before it plays. They cover the
+    /// eligible roster with the cheapest domestic option while retaining one
+    /// ordinary month's dues as a reserve; otherwise they can travel with fewer seats
+    /// or let the fixture go. The same confirmation and outcome records are used as
+    /// when a player makes the commitment.
+    /// </summary>
+    private void PlanNpcMatchdays(DateOnly date)
+    {
+        if (!_autonomousMatchdayPlanning || date == DateOnly.MaxValue) return;
+
+        var tomorrow = date.AddDays(1);
+        var fixtures = _world.Fixtures
+            .Where(item => item.Date == tomorrow && item.Result is null && item.Kind == FootballFixtureKind.Club)
+            .OrderBy(item => item.Id.Value)
+            .ToList();
+
+        foreach (var fixture in fixtures)
+        {
+            var groups = _world.Organizations.Values
+                .Where(group => !IsPlayerControlled(group.Id) && VenueOf(group, fixture) is not null)
+                .OrderBy(group => group.Id.Value)
+                .Select(group => group.Id)
+                .ToList();
+            foreach (var groupId in groups)
+                ConsiderNpcMatchday(GetOrganization(groupId), fixture);
+        }
+    }
+
+    private void ConsiderNpcMatchday(Organization group, Fixture fixture)
+    {
+        if (VenueOf(group, fixture) is not { } venue || MatchdayPlanFor(group.Id, fixture.Id) is not null) return;
+        var eligible = FixtureRoster(group, fixture).Count;
+        if (eligible == 0) return;
+
+        var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate);
+        var option = AvailableMatchdayOptions(group, fixture, venue)
+            .Select(candidate => QuoteMatchdayOption(group, candidate))
+            .Where(candidate => candidate.Cost <= available && MatchdayPlanBlockedReason(group, fixture, candidate) is null)
+            .OrderByDescending(candidate => SeatsFor(candidate.Capacity, eligible))
+            .ThenBy(candidate => candidate.Cost)
+            .ThenBy(candidate => candidate.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+        if (option is not null)
+            RecordPaidMatchdayPlan(group, fixture, option);
+    }
+}

@@ -118,6 +118,11 @@ public sealed partial class CampaignSimulator
         if (MatchdayPlanUnavailableReason(organization, fixture, option) is { } reason)
             throw new InvalidOperationException(reason);
 
+        return RecordPaidMatchdayPlan(organization, fixture, option);
+    }
+
+    private MatchdayPlan RecordPaidMatchdayPlan(Organization organization, Fixture fixture, MatchdayPlanOption option)
+    {
         var planId = new MatchdayPlanId(_world.NextDeterministicGuid());
         var transactionId = _world.NextDeterministicGuid();
         _world.Organizations[organization.Id] = organization with { Cash = organization.Cash - option.Cost };
@@ -138,6 +143,11 @@ public sealed partial class CampaignSimulator
     {
         if (!IsPlayerControlled(organization.Id))
             return "Only the selected organization can confirm matchday plans in this slice.";
+        return MatchdayPlanBlockedReason(organization, fixture, option);
+    }
+
+    private string? MatchdayPlanBlockedReason(Organization organization, Fixture fixture, MatchdayPlanOption option)
+    {
         var venue = VenueOf(organization, fixture);
         if (venue is null)
             return $"{ClubName(organization.ClubId)} does not play in {FixtureLabel(fixture)}.";

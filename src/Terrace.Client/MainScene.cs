@@ -81,7 +81,7 @@ public partial class MainScene : Control
     public override void _Ready()
     {
         _world = CampaignFactory.CreateNewCampaign();
-        _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true);
+        _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true);
         BuildInterface();
         RefreshAll();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
@@ -1130,15 +1130,9 @@ public partial class MainScene : Control
     private void RefreshHistory()
     {
         // Only the records the selected organization may see, in their observer-safe wording.
-        _historyList.Clear();
         _archiveEntries = _simulator.VisibleHistory(GetSelectedOrganization().Id).ToList();
-        foreach (var entry in _archiveEntries)
-            _historyList.AddItem($"{FormatDate(entry.Date)}  |  {entry.Text}");
-        if (_archiveEntries.Count == 0)
-            _historyList.SetItemSelectable(_historyList.AddItem("No records yet."), false);
-        var selected = Math.Max(0, _archiveEntries.FindIndex(item => item.Id == _archiveEntryId));
-        if (_archiveEntries.Count > 0) _historyList.Select(selected);
-        ShowArchiveEntry(selected, remember: false);
+        RefreshArchiveYears();
+        ApplyArchiveFilter();
     }
 
     private void OnOrganizationSelected(long index)
@@ -1288,7 +1282,7 @@ public partial class MainScene : Control
             _careerAllPeople = false;
             _careerAllRecords = false;
             _world = restoredWorld;
-            _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true);
+            _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true);
             _lastAdvanceFrom = null;
             _calendarFixtureId = null;
             _ledgerEntryId = null;

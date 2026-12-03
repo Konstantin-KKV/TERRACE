@@ -17,18 +17,30 @@ public sealed class CampaignSimulationResult
 public sealed partial class CampaignSimulator
 {
     private static readonly EventDefinitionId LeadershipCrisisDefinition = new("leadership-crisis");
+    private static readonly EventDefinitionId DuesReviewDefinition = new("dues-review");
+    private static readonly EventDefinitionId FixtureReflectionDefinition = new("fixture-reflection");
     private readonly WorldState _world;
     private readonly bool _recurringPilotSeasons;
+    private readonly bool _autonomousMatchdayPlanning;
+    private readonly bool _boundRecurringAgenda;
 
     /// <param name="world">The campaign state this simulator advances.</param>
     /// <param name="recurringPilotSeasons">
     /// When true, the repository pilot league schedules its next season after each completed one (see
     /// <see cref="PilotLeagueCalendar"/>). Off by default so existing runs, harness modes and saves behave exactly as before.
     /// </param>
-    public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false)
+    /// <param name="autonomousMatchdayPlanning">Lets NPC organizations make paid domestic matchday commitments.</param>
+    /// <param name="boundRecurringAgenda">
+    /// When true, each organization holds at most one undecided "dues-review" and one undecided "fixture-reflection" prompt
+    /// (see <see cref="HasOutstandingRecurringPrompt"/>). Independent of <paramref name="recurringPilotSeasons"/>; off by default.
+    /// </param>
+    public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false, bool autonomousMatchdayPlanning = false,
+        bool boundRecurringAgenda = false)
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
+        _autonomousMatchdayPlanning = autonomousMatchdayPlanning;
+        _boundRecurringAgenda = boundRecurringAgenda;
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
@@ -250,6 +262,7 @@ public sealed partial class CampaignSimulator
             CheckLeadershipChallenges();
             ResolvePendingEventsForNpcs();
             ResolveLeadershipDecisionsForNpcs();
+            PlanNpcMatchdays(date);
         }
 
         _world.AdvanceDate(targetDate);
@@ -673,6 +686,8 @@ public sealed partial class CampaignSimulator
                     continue;
                 if (_world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.DefinitionId == definition.Id && e.TriggeringHistoryId == source.Id))
                     continue;
+                if (HasOutstandingRecurringPrompt(organization, definition))
+                    continue;
                 var eligible = EligibleCharacters(organization, definition.Eligibility);
                 if (eligible.Length == 0) continue;
 
@@ -683,6 +698,25 @@ public sealed partial class CampaignSimulator
                     instance.Id.Value, organization.Id.Value, source.Id.Value);
             }
         }
+    }
+
+    /// <summary>
+    /// Bounded repeating agenda (opt-in via boundRecurringAgenda). Over a long live campaign the monthly dues review and
+    /// the post-match reflection would otherwise pile up without limit for the player's organization. A new prompt of either kind
+    /// is not raised while the same organization still has one of that kind awaiting a decision: the oldest item is kept as
+    /// it is (never overwritten or closed), and the next eligible trigger raises a new one once it has been resolved.
+    /// For NPC organizations only an item carried over from an earlier day counts, so prompts that NPCs resolve within the
+    /// same day are never suppressed. Nothing is recorded when a prompt is held back, so no identifier is drawn.
+    /// Items already pending in an older save stay as they are; new ones resume when all of them have been decided.
+    /// Every other definition, and any simulator without the option (whether or not recurring seasons are on), is unaffected.
+    /// </summary>
+    private bool HasOutstandingRecurringPrompt(Organization organization, EventDefinition definition)
+    {
+        if (!_boundRecurringAgenda) return false;
+        if (definition.Id != DuesReviewDefinition && definition.Id != FixtureReflectionDefinition) return false;
+        var playerControlled = IsPlayerControlled(organization.Id);
+        return _world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.DefinitionId == definition.Id
+            && e.ResolvedOn is null && (playerControlled || e.TriggeredOn < _world.CurrentDate));
     }
 
     private CharacterId[] EligibleCharacters(Organization organization, EventEligibilityKind eligibility) =>

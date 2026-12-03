@@ -130,6 +130,33 @@ public class MatchdayPlanPersistenceTests
         }
     }
 
+    [Fact]
+    public void Autonomous_booking_survives_reload_without_a_second_debit()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world, autonomousMatchdayPlanning: true);
+        simulator.AdvanceTo(new DateOnly(2026, 7, 9));
+        var pending = Assert.Single(world.MatchdayPlans);
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-npc-matchday-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var continued = new CampaignSimulator(loaded, autonomousMatchdayPlanning: true);
+            simulator.AdvanceTo(new DateOnly(2026, 7, 10));
+            continued.AdvanceTo(new DateOnly(2026, 7, 10));
+            Assert.Equal(DescribePlans(world), DescribePlans(loaded));
+            Assert.Equal(world.Transactions, loaded.Transactions);
+            Assert.Equal(pending.TransactionId, Assert.Single(loaded.Transactions).Id);
+            Assert.Equal(world.Organizations[pending.OrganizationId].Cash, loaded.Organizations[pending.OrganizationId].Cash);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static IEnumerable<string> DescribePlans(WorldState world) =>
         world.MatchdayPlans.Select(plan =>
             $"{plan.Id.Value}|{plan.OrganizationId.Value}|{plan.FixtureId.Value}|{plan.OptionId}|{plan.Venue}|{plan.Cost}|{plan.Capacity}|"

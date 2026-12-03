@@ -34,6 +34,24 @@ func visible_label(fragment: String) -> bool:
             return true
     return false
 
+func verify_archive_years() -> bool:
+    if not action("Ledger & archive"):
+        return false
+    for dropdown in scene.find_children("*", "OptionButton", true, false):
+        if not dropdown.is_visible_in_tree() or dropdown.item_count != 3 or dropdown.get_item_text(0) != "All years":
+            continue
+        if dropdown.get_item_text(1) != "2027" or dropdown.get_item_text(2) != "2026":
+            return false
+        dropdown.select(2)
+        dropdown.item_selected.emit(2)
+        for field in scene.find_children("*", "LineEdit", true, false):
+            if field.is_visible_in_tree() and field.placeholder_text == "Search these records":
+                field.text = "Pilot League 2026 completed"
+                field.text_changed.emit(field.text)
+                return visible_label("Showing 1 of ") and visible_label("2026-09-18")
+        return false
+    return false
+
 func run() -> void:
     var isolated := "terrace-codex-season-continuation-" + str(OS.get_process_id())
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
@@ -87,6 +105,9 @@ func run() -> void:
             champions += 1
     if champions != 2:
         fail("Expected exactly two separate completed seasons in history.")
+        return
+    if not verify_archive_years():
+        fail("The archive year index did not restore the 2026 record.")
         return
     scene.queue_free()
     await process_frame
