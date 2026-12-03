@@ -634,11 +634,13 @@ public partial class MainScene : Control
         _relationshipTierReasons.Text = string.Join("\n", view.Tier.Reasons.Select(reason => $"- {reason}"));
         _icebergAbove.Text = Lines(view.AboveSurface, Ui("iceberg-no-public-records"));
         _icebergBelow.Text = Lines(view.BelowSurface, Ui("iceberg-no-own-records"));
-        _icebergTheirView.Text = view.TheirView;
+        _icebergTheirView.Text = ObservedRelationshipText(view);
 
-        SetAvailability(_inquiryButton, view.InquiryUnavailableReason);
         SetAvailability(_meetingButton, view.MeetingUnavailableReason);
-        ShowRelationshipActionReason(view.InquiryUnavailableReason, view.MeetingUnavailableReason);
+        var noLead = view.InquiryUnavailableReason == $"Your contacts have nothing new to say about {view.SubjectName}.";
+        var inquiryReason = noLead ? RelationshipUi("action.no-new-lead") : view.InquiryUnavailableReason;
+        SetAvailability(_inquiryButton, inquiryReason);
+        ShowRelationshipActionReason(inquiryReason, view.MeetingUnavailableReason);
 
         if (view.Claims.Count == 0)
         {
@@ -661,10 +663,10 @@ public partial class MainScene : Control
         _icebergClaimList.Select(selectedIndex);
         ShowClaim(view.Claims[selectedIndex]);
 
-        static string Lines(IReadOnlyList<IcebergEntry> entries, string empty) =>
+        string Lines(IReadOnlyList<IcebergEntry> entries, string empty) =>
             entries.Count == 0
                 ? empty
-                : string.Join("\n", entries.Select(entry => $"- {(entry.Date is { } date ? FormatDate(date) + "  " : string.Empty)}{entry.Text}  ({entry.Basis})"));
+                : string.Join("\n", entries.Select(entry => IcebergEvidenceLine(entry)));
     }
 
     private void ShowClaim(IcebergClaimView claim)

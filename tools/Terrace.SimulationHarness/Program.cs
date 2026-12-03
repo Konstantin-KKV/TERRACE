@@ -2,12 +2,28 @@ using System.Diagnostics;
 using Terrace.Application;
 using Terrace.Core;
 using Terrace.Persistence;
+using Terrace.SimulationHarness;
 
 // Baselines: --month (default), --year, or --season (runs the pilot league season to completion).
-// Long-horizon diagnostic: --years 5|10|25|50 --seed <integer> [--metrics] [--recurring | --two-divisions].
+// Long-horizon diagnostic: --years 5|10|25|50 --seed <integer> [--metrics] [--recurring | --two-divisions | --veyland].
+// Strategy playtest: --strategy-season [--veyland] (one founding season, seeds 2026 and 99, three strategies
+// plus a baseline for the primary and the lowest-cash group). It exits 1 when a command was rejected or a consistency check failed.
 // The report on standard output is deterministic;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
-// The runs themselves live in Terrace.Application so automated tests can verify the same output.
+// The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
+// playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args.FirstOrDefault() == StrategySeasonComparison.Flag)
+{
+    if (args.Length != 1 && (args.Length != 2 || args[1] != "--veyland"))
+        return Fail($"Use {StrategySeasonComparison.Flag} [--veyland]. It always runs seeds {string.Join(" and ", StrategySeasonComparison.Seeds)}.");
+    var comparison = StrategySeasonComparison.Run(veyland: args.Length == 2);
+    Console.Write(comparison.Report);
+    if (comparison.Passed) return 0;
+    Console.Error.WriteLine($"{StrategySeasonComparison.Flag}: {comparison.RejectedCommands} rejected command(s) and "
+        + $"{comparison.ConsistencyProblems.Count} consistency problem(s); see the end of the report.");
+    return 1;
+}
+
 if (args.FirstOrDefault() == "--validate-content")
 {
     if (args.Length != 2) return Fail("Provide one JSON file: --validate-content <path>.");
@@ -39,17 +55,18 @@ if (args.Length <= 1)
 var metrics = args.Count(arg => arg == "--metrics");
 var recurring = args.Count(arg => arg == "--recurring");
 var twoDivisions = args.Count(arg => arg == "--two-divisions");
+var veyland = args.Count(arg => arg == "--veyland");
 if (metrics > 1)
     return Fail($"--metrics may be given once. {HeadlessCampaignRun.LongHorizonUsage} [--metrics]");
 if (recurring > 1)
     return Fail($"--recurring may be given once. {HeadlessCampaignRun.LongHorizonUsage} [--recurring]");
-if (twoDivisions > 1 || (recurring == 1 && twoDivisions == 1))
-    return Fail("Choose at most one recurring format: --recurring or --two-divisions.");
+if (twoDivisions + recurring + veyland > 1)
+    return Fail("Choose at most one recurring format: --recurring, --two-divisions or --veyland.");
 
 HeadlessCampaignRun.LongHorizonOptions options;
 try
 {
-    options = HeadlessCampaignRun.ParseLongHorizon(args.Where(arg => arg is not "--metrics" and not "--recurring" and not "--two-divisions").ToArray());
+    options = HeadlessCampaignRun.ParseLongHorizon(args.Where(arg => arg is not "--metrics" and not "--recurring" and not "--two-divisions" and not "--veyland").ToArray());
 }
 catch (ArgumentException exception)
 {
@@ -58,7 +75,7 @@ catch (ArgumentException exception)
 
 var stopwatch = Stopwatch.StartNew();
 var report = HeadlessCampaignRun.RunLongHorizon(options.Years, options.Seed, recurringPilotSeasons: recurring == 1, out var world,
-    twoDivisions: twoDivisions == 1);
+    twoDivisions: twoDivisions == 1, veyland: veyland == 1);
 stopwatch.Stop();
 Console.Write(report);
 if (metrics == 1)

@@ -24,6 +24,7 @@ public partial class MainScene
     private Button _atlasFixtureButton = null!;
     private Label _atlasUnplotted = null!;
     private OptionButton _atlasDirectory = null!;
+    private VBoxContainer _atlasLeagueSheet = null!;
     private List<AtlasCity> _atlasCities = [];
     private List<AtlasCity> _atlasDirectoryCities = [];
     // Kept across language rebuilds and campaign loads; resolved again by exact city name on every refresh.
@@ -51,6 +52,8 @@ public partial class MainScene
         _atlasView.PlaceChosen += ChooseAtlasCity;
         spread.AddChild(_atlasView);
         _atlasView.SetMap(PilotAtlasData.Bounds, PilotAtlasData.Land);
+        _atlasLeagueSheet = Panel(spread, PaperStyle(Sheet, RuleInk, 20, 14), 1.75f);
+        ((Control)_atlasLeagueSheet.GetParent()).Hide();
 
         // The inspector reads as a filed sheet beside the map: burgundy spine, city, then what the campaign records there.
         var inspector = new PanelContainer
@@ -69,6 +72,7 @@ public partial class MainScene
         _atlasDirectory.ItemSelected += index =>
         {
             if (index > 0) ChooseAtlasCity(_atlasDirectoryCities[(int)index - 1].Name);
+            else ChooseAtlasCity(DefaultDomesticAtlasCity());
         };
         sheet.AddChild(_atlasDirectory);
         _atlasCityTitle = EditorialLabel(sheet, string.Empty, 32, Ink);
@@ -133,6 +137,10 @@ public partial class MainScene
         ClearChildren(_atlasFacts);
         _atlasFixtureId = null;
         if (city is null) return;
+        var foreign = _atlasDirectoryCities.Contains(city);
+        _atlasView.Visible = !foreign;
+        ((Control)_atlasLeagueSheet.GetParent()).Visible = foreign;
+        if (foreign) BuildAtlasLeagueSheet();
 
         var organization = GetSelectedOrganization();
         _atlasCityTitle.Text = AtlasCityLabel(city.Name);
@@ -211,10 +219,42 @@ public partial class MainScene
         _atlasFixtureButton.TooltipText = FixtureLabel(next);
     }
 
+    private void BuildAtlasLeagueSheet()
+    {
+        ClearChildren(_atlasLeagueSheet);
+        EditorialLabel(_atlasLeagueSheet, AtlasUi("veyland-league"), 33, Ink);
+        var upcoming = _world.Fixtures.Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate
+                && _atlasDirectoryCities.Any(city => FixtureIsIn(fixture, city)))
+            .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).Take(4).ToList();
+        if (upcoming.Count == 0)
+            OverviewLabel(_atlasLeagueSheet, AtlasUi("no-country-fixtures"), 21, MutedInk);
+        foreach (var fixture in upcoming)
+        {
+            Rule(_atlasLeagueSheet, RuleInk, 1);
+            var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            line.AddThemeConstantOverride("separation", 14);
+            _atlasLeagueSheet.AddChild(line);
+            var date = OverviewLabel(line, MatchDate(fixture.Date), 19, Burgundy);
+            date.AutowrapMode = TextServer.AutowrapMode.Off;
+            var fixtureNote = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            line.AddChild(fixtureNote);
+            var link = RoomLink(fixtureNote, FixtureLabel(fixture), () => OpenAtlasFixture(fixture.Id));
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var (ground, city) = _world.VenueOf(fixture);
+            OverviewLabel(fixtureNote, $"{city} · {ground}", 18, MutedInk);
+        }
+    }
+
     /// <summary>Matchday when the selected group has a side in the fixture; otherwise the same fixture selected in the calendar.</summary>
     private void OpenAtlasFixture()
     {
-        if (_atlasFixtureId is not { } id || _world.Fixtures.All(fixture => fixture.Id != id)) return;
+        if (_atlasFixtureId is { } id) OpenAtlasFixture(id);
+    }
+
+    private void OpenAtlasFixture(FixtureId id)
+    {
+        if (_world.Fixtures.All(fixture => fixture.Id != id)) return;
         if (_simulator.MatchdayVenueFor(GetSelectedOrganization().Id, id) is not null)
         {
             OpenMatchday(id);
@@ -241,6 +281,12 @@ public partial class MainScene
         if (_world.Clubs.TryGetValue(organization.ClubId, out var selectedClub)
             && _atlasDirectoryCities.FirstOrDefault(city => ClubIsIn(selectedClub, city)) is { } foreignHome)
             return foreignHome.Name;
+        return DefaultDomesticAtlasCity();
+    }
+
+    private string DefaultDomesticAtlasCity()
+    {
+        var organization = GetSelectedOrganization();
         foreach (var fixture in _simulator.UpcomingMatchdays(organization.Id))
             if (_atlasCities.FirstOrDefault(city => FixtureIsIn(fixture, city)) is { } host)
                 return host.Name;
@@ -304,7 +350,9 @@ public partial class MainScene
         {
             ["title"] = ("Host cities", "Города матчей"),
             ["canvas-scope"] = ("European Russia and the Urals · Natural Earth", "Европейская часть России и Урал · Natural Earth"),
-            ["veyland-directory"] = ("Veyland · select a host city", "Вейланд · выбрать город"),
+            ["veyland-directory"] = ("Domestic map", "Карта страны пилотной лиги"),
+            ["veyland-league"] = ("Veyland · upcoming fixtures", "Вейланд · ближайшие матчи"),
+            ["no-country-fixtures"] = ("No upcoming fixtures in Veyland.", "В Вейланде пока нет ближайших матчей."),
             ["unplotted"] = ("Other host cities in the calendar: {0}.", "Другие города матчей в календаре: {0}."),
             ["select-tip"] = ("Show {0} beside the map", "Показать: {0}"),
             ["clubs"] = ("Clubs", "Клубы"),

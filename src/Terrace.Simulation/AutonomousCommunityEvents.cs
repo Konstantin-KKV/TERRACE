@@ -29,7 +29,7 @@ public sealed partial class CampaignSimulator
             return;
 
         var seasons = _world.Seasons
-            .Where(season => IsLiveDomesticCompetition(season.CompetitionId) && season.CompletedOn == date)
+            .Where(season => IsLiveCompetition(season.CompetitionId) && season.CompletedOn == date)
             .OrderBy(season => season.Id.Value)
             .ToList();
         foreach (var season in seasons)

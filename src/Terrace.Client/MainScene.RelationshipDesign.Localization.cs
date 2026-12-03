@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terrace.Simulation;
 
 public partial class MainScene
@@ -31,14 +32,54 @@ public partial class MainScene
             ["private.scope"] = ("Our group's records", "Записи нашей группы"),
             ["private.tier-reasons"] = ("Basis for the tier", "Основания оценки"),
             ["claims.title"] = ("Claims to check", "Сведения на проверку"),
+            ["entry.shared-club"] = ("Both organizations support {0} and share its home stand.", "Обе группы поддерживают {0} на одной трибуне."),
+            ["entry.club"] = ("{0} supports {1}.", "Группа «{0}» поддерживает {1}."),
+            ["entry.principles"] = ("Stated principles: {0}.", "Заявленные принципы: {0}."),
+            ["entry.leader"] = ("Led by {0}.", "Лидер группы — {0}."),
+            ["entry.exchange"] = ("Supporter exchange at {0}.", "Обмен болельщиков на матче «{0}»."),
+            ["entry.assessment"] = ("Our own assessment of {0}: trust {1:+0;-0;0}, affinity {2:+0;-0;0}, reliability {3:+0;-0;0}.",
+                "Наша оценка группы «{0}»: доверие {1:+0;-0;0}, близость {2:+0;-0;0}, надёжность {3:+0;-0;0}."),
+            ["basis.Public"] = ("Public", "Публично"),
+            ["basis.Public statement"] = ("Public statement", "Публичное заявление"),
+            ["basis.Public partnership"] = ("Public partnership", "Совместное дело"),
+            ["basis.Visible disagreement"] = ("Visible disagreement", "Открытое разногласие"),
+            ["basis.Public meeting"] = ("Public meeting", "Открытая встреча"),
+            ["basis.Our records"] = ("Our records", "Записи нашей группы"),
+            ["basis.Obligation"] = ("Obligation", "Обязательство"),
+            ["basis.Grievance"] = ("Grievance", "Претензия"),
+            ["their.view"] = ("How {0} regards us is not directly observable.", "Об отношении группы «{0}» к нам судим по её поступкам."),
+            ["their.no-signs"] = ("There are no signs to read yet.", "Пока у нас нет таких наблюдений."),
+            ["their.proposals"] = ("accepted {0} joint display offers and declined {1}", "совместные перформансы: принято {0}, отклонено {1}"),
+            ["their.answers"] = ("answered {0} direct questions frankly and evaded {1}", "прямые вопросы: получено ответов {0}, ушли от ответа {1}"),
+            ["their.repayments"] = ("repaid {0} and missed {1} repayments", "возврат долга: выплачено в {0} случаях, пропущено в {1}"),
 
             // ---- actions ----
             ["action.inquiry"] = ("Make discreet inquiries ({0:0} units)", "Навести справки без огласки ({0:0} ед.)"),
             ["action.meeting"] = ("Hold an open meeting ({0:0} units)", "Провести открытую встречу ({0:0} ед.)"),
             ["action.request"] = ("Open decision · {0}", "Открыть решение · {0}"),
+            ["action.no-new-lead"] = ("Our contacts have no new information about this group.", "У знакомых пока нет новых сведений об этой группе."),
         };
 
     private string RelationshipUi(string key, params object[] args) => LocalText(RelationshipText, key, args);
+
+    private string IcebergEvidenceLine(IcebergEntry entry)
+    {
+        var wording = entry.WordingKey is { } key ? RelationshipUi("entry." + key, entry.WordingValues.ToArray()) : entry.Text;
+        var basis = "basis." + entry.Basis;
+        var caption = RelationshipText.ContainsKey(basis) ? RelationshipUi(basis) : entry.Basis;
+        return $"- {(entry.Date is { } date ? MatchDate(date) + " · " : string.Empty)}{wording} ({caption})";
+    }
+
+    private string ObservedRelationshipText(RelationshipIcebergView view)
+    {
+        var observations = view.Observations;
+        var lines = new List<string>();
+        if (observations.Accepted + observations.Declined > 0) lines.Add(RelationshipUi("their.proposals", observations.Accepted, observations.Declined));
+        if (observations.Answered + observations.Evaded > 0) lines.Add(RelationshipUi("their.answers", observations.Answered, observations.Evaded));
+        if (observations.Repaid + observations.Missed > 0) lines.Add(RelationshipUi("their.repayments", observations.Repaid, observations.Missed));
+        return RelationshipUi("their.view", view.SubjectName) + "\n" + (lines.Count == 0
+            ? RelationshipUi("their.no-signs") : string.Join("\n", lines.Select(line => "- " + line)));
+    }
 
     /// <summary>
     /// Localized tier name in the active language, e.g. "B · Sympathy" / "B · Симпатия". Meanings follow

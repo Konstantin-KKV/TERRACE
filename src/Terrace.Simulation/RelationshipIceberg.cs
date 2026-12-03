@@ -152,7 +152,13 @@ public static class RelationshipIcebergPolicy
 }
 
 /// <summary>One line of the iceberg, with the reason the observer knows it.</summary>
-public sealed record IcebergEntry(string Text, string Basis, DateOnly? Date);
+public sealed record IcebergEntry(string Text, string Basis, DateOnly? Date)
+{
+    public string? WordingKey { get; init; }
+    public IReadOnlyList<object> WordingValues { get; init; } = [];
+}
+
+public sealed record RelationshipObservations(int Accepted, int Declined, int Answered, int Evaded, int Repaid, int Missed);
 
 /// <summary>A check the observer could run on one of its claims, with the reason it is unavailable if it is.</summary>
 public sealed record ClaimCheckOption(EvidenceMethod Method, string Label, string? UnavailableReason);
@@ -194,7 +200,10 @@ public sealed record RelationshipIcebergView(
     IReadOnlyList<IcebergClaimView> Claims,
     string TheirView,
     string? InquiryUnavailableReason,
-    string? MeetingUnavailableReason);
+    string? MeetingUnavailableReason)
+{
+    public RelationshipObservations Observations { get; init; } = new(0, 0, 0, 0, 0, 0);
+}
 
 /// <summary>A history record as one organization may see it.</summary>
 public sealed record VisibleHistoryEntry(EventId Id, DateOnly Date, string Type, string Text);
@@ -447,15 +456,30 @@ public sealed partial class CampaignSimulator
         var club = ClubName(subject.ClubId);
         if (subject.ClubId == observer.ClubId)
         {
-            above.Add(new IcebergEntry($"Both organizations support {club} and share its home stand.", "Public", null));
+            above.Add(new IcebergEntry($"Both organizations support {club} and share its home stand.", "Public", null)
+                { WordingKey = "shared-club", WordingValues = [club] });
             evidence++;
         }
         else
-            above.Add(new IcebergEntry($"{subject.Name} supports {club}.", "Public", null));
+            above.Add(new IcebergEntry($"{subject.Name} supports {club}.", "Public", null)
+                { WordingKey = "club", WordingValues = [subject.Name, club] });
         if (subject.Principles.Count > 0)
-            above.Add(new IcebergEntry($"Stated principles: {string.Join("; ", subject.Principles)}.", "Public", null));
+            above.Add(new IcebergEntry($"Stated principles: {string.Join("; ", subject.Principles)}.", "Public", null)
+                { WordingKey = "principles", WordingValues = [string.Join(", ", subject.Principles)] });
         if (subject.LeaderId is { } leaderId && _world.Characters.TryGetValue(leaderId, out var leader))
-            above.Add(new IcebergEntry($"Led by {leader.Name}.", "Public", null));
+            above.Add(new IcebergEntry($"Led by {leader.Name}.", "Public", null)
+                { WordingKey = "leader", WordingValues = [leader.Name] });
+
+        foreach (var program in _world.InternationalPrograms.Where(program => program.Outcome is not null
+                     && ((program.OrganizerId == observerId && program.PartnerId == subjectId)
+                         || (program.OrganizerId == subjectId && program.PartnerId == observerId))))
+        {
+            var result = program.Outcome!;
+            var fixture = _world.Fixtures.Single(item => item.Id == program.FixtureId);
+            var match = $"{ClubName(fixture.HomeClubId)} — {ClubName(fixture.AwayClubId)}";
+            above.Add(new IcebergEntry($"Supporter exchange at {match}.", "Public", result.On)
+                { WordingKey = "exchange", WordingValues = [match] });
+        }
 
         foreach (var statement in _world.RelationshipFacts
                      .Where(fact => fact.Kind == RelationshipFactKind.PublicStatement && fact.From == subjectId && fact.IsKnownTo(observerId))
@@ -501,7 +525,8 @@ public sealed partial class CampaignSimulator
         {
             below.Add(new IcebergEntry(
                 $"Our own assessment of {subject.Name}: trust {own.Trust:+0;-0;0}, affinity {own.Affinity:+0;-0;0}, reliability {own.Reliability:+0;-0;0}.",
-                "Our records", own.LastChangedOn));
+                "Our records", own.LastChangedOn)
+            { WordingKey = "assessment", WordingValues = [subject.Name, own.Trust, own.Affinity, own.Reliability] });
             evidence++;
         }
 
@@ -578,11 +603,11 @@ public sealed partial class CampaignSimulator
                   ? $"If our {openClaims} unconfirmed claim(s) hold, it would be {RelationshipTierPolicy.Label(possible)}. Corroborate or dispute them to settle it."
                   : openClaims > 0 ? $"Our {openClaims} unconfirmed claim(s) would not change it." : "No unconfirmed claims are open.");
 
-        var theirView = TheirViewText(observer, subject);
+        var observations = AssessObservations(observer, subject);
         return new RelationshipIcebergView(observerId, subjectId, subject.Name,
             new TierAssessment(tier, confidence, ifClaimsHold, inputs, reasons, uncertainty),
-            above, below, claims.Select(claim => ToClaimView(observerId, claim)).ToList(), theirView,
-            InquiryUnavailableReason(observerId, subjectId), MeetingUnavailableReason(observerId, subjectId));
+            above, below, claims.Select(claim => ToClaimView(observerId, claim)).ToList(), TheirViewText(subject, observations),
+            InquiryUnavailableReason(observerId, subjectId), MeetingUnavailableReason(observerId, subjectId)) { Observations = observations };
     }
 
     /// <summary>
@@ -797,20 +822,24 @@ public sealed partial class CampaignSimulator
             }) { LeadId = claim.LeadId };
 
     /// <summary>What the observer can see of the subject's view of it: only behaviour, never the subject's values.</summary>
-    private string TheirViewText(Organization observer, Organization subject)
+    private RelationshipObservations AssessObservations(Organization observer, Organization subject)
     {
-        var signs = new List<string>();
         var accepted = _world.ChoreographyProposals.Count(p => p.ProposerId == observer.Id && p.PartnerId == subject.Id && p.Response == ProposalResponse.Accepted);
         var declined = _world.ChoreographyProposals.Count(p => p.ProposerId == observer.Id && p.PartnerId == subject.Id && p.Response == ProposalResponse.Declined);
-        if (accepted + declined > 0) signs.Add($"they accepted {accepted} and declined {declined} of our joint display proposals");
         var evasions = ClaimsOf(observer.Id, subject.Id).SelectMany(c => c.Evidence).Count(e => e.Method == EvidenceMethod.DirectQuestion && e.Finding == EvidenceFinding.Inconclusive);
         var frank = ClaimsOf(observer.Id, subject.Id).SelectMany(c => c.Evidence).Count(e => e.Method == EvidenceMethod.DirectQuestion && e.Finding != EvidenceFinding.Inconclusive);
-        if (evasions + frank > 0) signs.Add($"they answered {frank} direct question(s) frankly and evaded {evasions}");
         var obligations = _world.RelationshipFacts.Where(f => f.Kind == RelationshipFactKind.Obligation
             && f.From == subject.Id && f.To == observer.Id && f.IsKnownTo(observer.Id));
-        var repaid = obligations.Count(f => f.ResolvedOn is not null);
-        var missed = obligations.Count(f => f.DefaultedOn is not null);
-        if (repaid + missed > 0) signs.Add($"they repaid {repaid} and missed {missed} repayment(s) to us");
+        return new RelationshipObservations(accepted, declined, frank, evasions,
+            obligations.Count(f => f.ResolvedOn is not null), obligations.Count(f => f.DefaultedOn is not null));
+    }
+
+    private static string TheirViewText(Organization subject, RelationshipObservations view)
+    {
+        var signs = new List<string>();
+        if (view.Accepted + view.Declined > 0) signs.Add($"they accepted {view.Accepted} and declined {view.Declined} of our joint display proposals");
+        if (view.Answered + view.Evaded > 0) signs.Add($"they answered {view.Answered} direct question(s) frankly and evaded {view.Evaded}");
+        if (view.Repaid + view.Missed > 0) signs.Add($"they repaid {view.Repaid} and missed {view.Missed} repayment(s) to us");
         return $"How {subject.Name} regards us is not directly observable. "
             + (signs.Count == 0 ? "There are no signs to read yet." : $"Signs so far: {string.Join("; ", signs)}.");
     }

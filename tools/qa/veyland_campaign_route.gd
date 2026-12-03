@@ -122,9 +122,18 @@ func prepare_campaign() -> bool:
         return false
     var cities := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
     var ground := current_scene.find_child("world-atlas-fixture", true, false) as Button
+    var domestic_map := current_scene.find_child("world-atlas-map", true, false) as Control
     if not check(cities != null and cities.visible and cities.item_count == 5 and cities.text == "Breakwater"
-        and ground != null and ground.is_visible_in_tree() and not ground.disabled, "The atlas did not open Breakwater and its next match."):
+        and ground != null and ground.is_visible_in_tree() and not ground.disabled
+        and domestic_map != null and not domestic_map.is_visible_in_tree(), "The atlas did not open Breakwater's regional fixture sheet."):
         return false
+    var breakwater := cities.selected
+    cities.select(0)
+    cities.item_selected.emit(0)
+    if not check(domestic_map.is_visible_in_tree(), "The atlas could not return to the domestic map."):
+        return false
+    cities.select(breakwater)
+    cities.item_selected.emit(breakwater)
     if not await capture("veyland-atlas.png"):
         return false
     ground.pressed.emit()

@@ -164,8 +164,9 @@ public sealed partial class CampaignSimulator
         && date.Day >= PilotLeagueCalendar.WindowDay
         && date.Day <= PilotLeagueCalendar.WindowDay + PilotLeagueCalendar.MaxShiftDays;
 
-    private bool IsLiveDomesticCompetition(CompetitionId id) => id == PilotLeagueCalendar.CompetitionId
-        || (id == PilotPyramid.SecondCompetitionId && PilotPyramid.IsEnrolled(_world));
+    private bool IsLiveCompetition(CompetitionId id) => id == PilotLeagueCalendar.CompetitionId
+        || id == PilotPyramid.SecondCompetitionId && PilotPyramid.IsEnrolled(_world)
+        || id == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world);
 
     /// <summary>Generated pilot seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
     private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons()
@@ -176,8 +177,8 @@ public sealed partial class CampaignSimulator
             fixtureDates.TryAdd(fixture.Id, fixture.Date);
         foreach (var season in _world.Seasons)
         {
-            var veyland = season.CompetitionId == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world);
-            if ((!veyland && !IsLiveDomesticCompetition(season.CompetitionId)) || season.Id == PilotLeagueCalendar.FoundingSeasonId
+            var veyland = season.CompetitionId == VeylandLeague.Competition;
+            if (!IsLiveCompetition(season.CompetitionId) || season.Id == PilotLeagueCalendar.FoundingSeasonId
                 || season.Id == PilotPyramid.SecondFoundingSeasonId || season.Id == VeylandLeague.FoundingSeason) continue;
             var dates = season.FixtureIds.Select(id => fixtureDates.TryGetValue(id, out var day) ? day : (DateOnly?)null).ToList();
             if (dates.Count == 0 || dates.Any(item => item is null)) continue;

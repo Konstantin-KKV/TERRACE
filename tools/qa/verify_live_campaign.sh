@@ -49,6 +49,8 @@ run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-en.log"
 run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-ru.log" --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
+dotnet "$harness" --strategy-season > "$log_dir/strategies-domestic.txt"
+dotnet "$harness" --strategy-season --veyland > "$log_dir/strategies-veyland.txt"
 for seed in 2026 99; do
     dotnet "$harness" --years 50 --seed "$seed" --recurring --metrics > "$log_dir/recurring-$seed.txt" 2> "$log_dir/recurring-$seed.metrics"
     dotnet "$harness" --years 50 --seed "$seed" --recurring > "$log_dir/recurring-$seed.repeat"
@@ -66,5 +68,8 @@ for seed in 2026 99; do
     cmp "$log_dir/divisions-$seed.txt" "$log_dir/divisions-$seed.repeat"
     grep -q '^Final .*fixtures=120; seasonsCompleted=10;' "$log_dir/divisions-$seed.txt"
     grep -q '^Divisions: final competitions=2; boundaries=5$' "$log_dir/divisions-$seed.txt"
+    dotnet "$harness" --years 5 --seed "$seed" --veyland --metrics > "$log_dir/veyland-$seed.txt" 2> "$log_dir/veyland-$seed.metrics"
+    grep -q '^Final .*fixtures=180; seasonsCompleted=15;' "$log_dir/veyland-$seed.txt"
+    grep -q '^Veyland: completed seasons=5; scheduled seasons=6$' "$log_dir/veyland-$seed.txt"
 done
 printf 'Live pilot checks passed.\n'

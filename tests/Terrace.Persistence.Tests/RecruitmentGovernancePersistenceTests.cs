@@ -20,6 +20,37 @@ public class RecruitmentGovernancePersistenceTests
 
     private static CharacterId Character(int number) => new(Guid.Parse($"30000000-0000-0000-0000-{number:x12}"));
 
+    [Fact]
+    public void Expanded_trials_need_a_booked_home_match_and_cannot_reuse_it_after_loading()
+    {
+        var world = CampaignFactory.CreateTwoDivisionCampaign();
+        var simulator = CampaignSimulator.ForLivePilot(world);
+        simulator.Execute(new NominateCandidateCommand(North, Dmitri));
+        simulator.Execute(new NominateCandidateCommand(North, Sofia));
+        Fixture NextHome(CampaignSimulator actor) => actor.UpcomingMatchdays(North)
+            .First(fixture => actor.MatchdayVenueFor(North, fixture.Id) == MatchdayVenue.Home);
+
+        simulator.AdvanceTo(NextHome(simulator).Date);
+        Assert.NotNull(simulator.AdmissionUnavailableReason(North, Dmitri));
+        var attended = NextHome(simulator);
+        simulator.Execute(new ConfirmMatchdayPlanCommand(North, attended.Id, MatchdayPlanCatalog.HomeBanner));
+        simulator.AdvanceTo(attended.Date);
+        simulator.Execute(new AdmitCandidateCommand(North, Dmitri));
+        Assert.Contains(attended.Id.Value, world.History.Last(entry => entry.Type == "CandidateAdmitted").RelatedEntityIds);
+
+        WithTempFiles("governance-trial", (path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var replay = CampaignSimulator.ForLivePilot(store.Load(path));
+            Assert.NotNull(replay.AdmissionUnavailableReason(North, Sofia));
+            var next = NextHome(replay);
+            replay.Execute(new ConfirmMatchdayPlanCommand(North, next.Id, MatchdayPlanCatalog.HomeBanner));
+            replay.AdvanceTo(next.Date);
+            replay.Execute(new AdmitCandidateCommand(North, Sofia));
+        });
+    }
+
     /// <summary>
     /// North Stand on 1 July with: Nikita admitted on Aida's word; Sofia's bid recommended by Mikhail but undecided; Dmitri's bid
     /// refused a recommendation by Aida; the club-funding question raised and consulted; and an open leadership decision with

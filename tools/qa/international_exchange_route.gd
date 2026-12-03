@@ -145,6 +145,9 @@ func run() -> void:
         return
     if not press("Matchday", "День матча") or not press_named("matchday-open-partner") or not selected_relationship_is(BREAKWATER):
         return
+    if not check(label_contains("Обмен болельщиков на матче" if russian else "Supporter exchange at")
+        and label_contains("доверие +10" if russian else "trust +10"), "The relationship dossier is missing the dated exchange or the group's own assessment."):
+        return
     if not await capture("exchange-relationship.png"):
         return
     if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange"):

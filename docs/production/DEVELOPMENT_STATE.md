@@ -36,6 +36,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | B-003 NPC economy and decisions | Codex + Claude Code | Accepted pilot: paid match bookings, bounded pending prompts, ledger reconciliation and reload checks | Extend autonomous decisions beyond attendance and spending |
 | B-004 Supporter intake | Claude Code + Codex | Accepted pilot: dated cohorts in the normal career chooser, seed repeatability, reload without duplicates and measured save growth | Give the new supporters routes into groups and connect older members to succession |
 | B-005 Group finances and diary growth | Opus implementation, Fable review, Codex integration | Two-division groups pay recurring costs as membership grows. The ledger, attendance and decisions persist. Repeated 50-year runs and bilingual budget checks passed | Tune the expanded economy against different human strategies and larger club populations |
+| B-006 Strategy season | Opus diagnostic, Codex verification and tuning | Three player-led approaches plus a control run in both formats, across two seeds and two starting budgets. Trial admission now needs a staffed home match in expanded formats | Test mixed strategies and year-two choices with human playtesters |
 | C-001 Membership renewal | Codex + Claude Code | NPC admission and leadership handover are accepted for the pilot. Supporter cohorts have no automatic affiliation | Connect earned mentorship and organizer responsibilities to the generated cohorts |
 | C-002 Newcomer career | Claude Code authors, Codex verifies | A generated Red Stars supporter earned the organizer role through the existing career commands and recovered it from a save | Exercise the full player route in the native client |
 | C-003 NPC newcomer progression | Codex + Claude Code | A generated NPC built trust at home fixtures, earned admission and took on an organizer role after actual work with a mentor. Native roster and reload passed | Measure long-run treasury and population balance as groups grow |
@@ -299,6 +300,20 @@ The Veyland format in New Campaign starts at Breakwater. Stellbridge United, Gre
 The Group Room leads with its live choice. Links from the room and the matchday ticket open the specific exchange partner's relationship evidence. The ticket also carries the arrangement payment and the actual date of the travel booking. The existing display route still covers a shortfall and a partial display, and the international route checks the partner handoff before and after the game.
 
 The `veyland_campaign_route` verifies the new format, an actual home match and display, keyboard activation of the startup menu, saving on the first round, Continue, and the first match of the next season. The Windows workflow exports a temporary build containing this QA script and runs its prepare and Continue steps in separate Windows processes. Standard game packages leave the external QA script outside the resource pack.
+
+## Season strategy comparison B-006
+
+The diagnostic resets the world for each run, uses the same published campaign commands and compares the same fixture schedule. It runs seeds 2026 and 99 using the default group and the lowest starting treasury in each format. The three approaches prioritize home preparation and hospitality, travel and cross-border links when available, or recruitment and culture. An agenda-only control establishes the other costs. The report reconciles the ledger and records blocked actions and actual attendance. It is an automated playtest of those policies, with human playstyle variation still pending.
+
+The original recruitment route let four North Stand candidates qualify using the same fixture even with no paid booking. In expanded campaigns a home booking with actual attendees now supplies one trial place. The admission record points to that fixture and consumes the place after reloading. Existing recommendation and waiver routes stay available. An old trial admission remains in history, and the existing classic policy is preserved.
+
+In both seeds the North Stand culture run now finishes with five people on the roster and 585 ordinary cash, down from nine and 767 with the previous rule. The home approach ends with 665 and gains seven outgoing trust through its Breakwater exchange. The travel approach ends with 475 and gains ten from its visit. The low-cash Lamplight travel run has to skip one of its three domestic away games after booking its exchange. In Veyland, Breakwater and Brow End each draw nine booked match attendees in the travel and home approaches. The home strategy adds local trust through meetings, while the travel strategy keeps 120 and 70 more ordinary cash respectively. Veyland groups can participate in domestic-arranged exchanges and play a full local season. They have no outbound exchange invitation catalogue of their own yet.
+
+```sh
+dotnet run --project tools/Terrace.SimulationHarness -- --strategy-season
+dotnet run --project tools/Terrace.SimulationHarness -- --strategy-season --veyland
+dotnet run --project tools/Terrace.SimulationHarness -- --years 50 --seed 2026 --veyland --metrics
+```
 
 ## Accepted save selection I-003a
 

@@ -13,6 +13,9 @@ jobs:
   exported-game:
     runs-on: windows-2022
     timeout-minutes: 30
+    env:
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -47,7 +50,12 @@ jobs:
               [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $templates $name), $true)
             }
           } finally { $bundle.Dispose() }
-      - name: Build and export the Windows executable
+      - name: Restore managed Windows runtime packages
+        timeout-minutes: 5
+        shell: pwsh
+        run: dotnet restore src/Terrace.Client/Terrace.Client.csproj --runtime win-x64
+      - name: Import assets and the packaged QA scenario
+        timeout-minutes: 4
         shell: pwsh
         run: |
           $project = Join-Path $env:GITHUB_WORKSPACE 'src/Terrace.Client'
@@ -55,6 +63,11 @@ jobs:
           Copy-Item 'tools/qa/veyland_campaign_route.gd' $scenario
           & $env:GODOT_EDITOR --headless --path $project --editor --import
           if ($LASTEXITCODE -ne 0) { throw 'Godot import failed.' }
+      - name: Export the Windows executable
+        timeout-minutes: 6
+        shell: pwsh
+        run: |
+          $project = Join-Path $env:GITHUB_WORKSPACE 'src/Terrace.Client'
           $build = Join-Path $env:RUNNER_TEMP 'terrace-windows'
           New-Item -ItemType Directory -Force $build | Out-Null
           & $env:GODOT_EDITOR --headless --path $project --export-release 'Windows QA x64' (Join-Path $build 'TERRACE.exe')

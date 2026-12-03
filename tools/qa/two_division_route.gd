@@ -37,10 +37,11 @@ func run() -> void:
         return
     await scene_changed
     var setup := current_scene.find_child("start-format", true, false) as OptionButton
-    if not check(setup != null and setup.item_count == 2 and setup.get_item_text(1) == ("Два дивизиона" if russian else "Two divisions"),
+    if not check(setup != null and setup.get_item_index(1) >= 0
+        and setup.get_item_text(setup.get_item_index(1)) == ("Два дивизиона" if russian else "Two divisions"),
         "The two-division campaign option was missing."):
         return
-    setup.select(1)
+    setup.select(setup.get_item_index(1))
     if not press("New campaign", "Новая кампания"):
         return
     await scene_changed

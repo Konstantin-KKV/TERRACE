@@ -242,6 +242,8 @@ public partial class MainScene
             ["matchday-partner-link"] = ("Standing with {0}", "Отношения с группой «{0}»"),
             ["matchday-exchange-arrangement"] = ("Exchange arrangement", "Организация обмена"),
             ["matchday-booking-actual"] = ("{0}: {1} of {2} members attended.", "{0}: на матче были {1} из {2} участников группы."),
+            ["matchday-trial-spot"] = ("A home booking with actual attendance opens one trial place for a candidate.",
+                "Бронь на домашний матч даёт одно место на пробу кандидату, если группа придёт."),
             ["matchday-booking-confirmed"] = ("{0}, confirmed {1}. Attendance is recorded on matchday.",
                 "{0}, бронь от {1}. Явка будет известна после матча."),
             ["matchday-display"] = ("Display", "Оформление"),

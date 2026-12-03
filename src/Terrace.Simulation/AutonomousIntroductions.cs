@@ -130,7 +130,7 @@ public sealed partial class CampaignSimulator
             guest != career && arrivals.ContainsKey(guest) && !onRoster.Contains(guest) && !openBids.Contains(guest)
             && _world.Characters.TryGetValue(guest, out var character) && character.ClubAffinity == club;
 
-        var season = _world.Seasons.FirstOrDefault(item => IsLiveDomesticCompetition(item.CompetitionId)
+        var season = _world.Seasons.FirstOrDefault(item => IsLiveCompetition(item.CompetitionId)
             && item.FixtureIds.Contains(fixture.Id));
         var seasonFixtures = season?.FixtureIds.ToHashSet();
 

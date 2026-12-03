@@ -251,6 +251,8 @@ public partial class MainScene
             else bookingAction = (Ui("matchday-book"), FocusLegacyMatchday);
         }
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
+        if (!played && displayFixture && PilotPyramid.IsEnrolled(_world) && _simulator.PendingCandidates(organization.Id).Count > 0)
+            OverviewLabel(ticket, Ui("matchday-trial-spot"), 19, MutedInk);
 
         if (display?.Outcome?.RelationshipHistoryId is { } relation)
             OverviewLabel(ticket, HistoryText(relation), 21, Ink);

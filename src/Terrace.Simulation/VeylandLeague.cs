@@ -18,6 +18,8 @@ public static class VeylandLeague
 
 public sealed partial class CampaignSimulator
 {
+    public string? VeylandSeasonPlanningProblem { get; private set; }
+
     public static void OpenVeylandLeague(WorldState world, IReadOnlyList<ClubId> clubs)
     {
         if (VeylandLeague.IsEnrolled(world) || clubs.Count != 4 || clubs.Distinct().Count() != 4
@@ -51,15 +53,28 @@ public sealed partial class CampaignSimulator
 
         var rounds = FoundingSlotRounds(founding);
         if (rounds is null || last.CompletedOn is not { } completed
-            || !last.Participants.ToHashSet().SetEquals(founding.Participants)) return;
+            || !last.Participants.ToHashSet().SetEquals(founding.Participants))
+        {
+            VeylandSeasonPlanningProblem = "The Veyland League needs a completed season and the four founding clubs.";
+            return;
+        }
         var dates = VeylandRoundDates(_world, founding.Participants, rounds.Count, completed > _world.CurrentDate ? completed : _world.CurrentDate);
-        if (dates is null) return;
+        if (dates is null)
+        {
+            VeylandSeasonPlanningProblem = "No conflict-free round dates are available for the Veyland League.";
+            return;
+        }
         var year = dates[0].Year;
         var name = year.ToString(CultureInfo.InvariantCulture);
-        if (seasons.Any(season => season.Name == name)) return;
+        if (seasons.Any(season => season.Name == name))
+        {
+            VeylandSeasonPlanningProblem = $"The Veyland League already has a season named {name}.";
+            return;
+        }
         var fixtures = PlanFixtures(PilotLeagueCalendar.Rotate(rounds, seasons.Count), founding.Participants, dates, VeylandLeague.FixtureIdFor);
         var season = CreateSeason(last, VeylandLeague.SeasonIdFor(year), name, founding.Participants, fixtures);
-        TryAddVeylandSeason(_world, season, fixtures);
+        VeylandSeasonPlanningProblem = TryAddVeylandSeason(_world, season, fixtures)
+            ? null : "A generated Veyland season or fixture identifier is already in use.";
     }
 
     private static IReadOnlyList<DateOnly>? VeylandRoundDates(WorldState world, IReadOnlyList<ClubId> clubs, int roundCount, DateOnly after)
