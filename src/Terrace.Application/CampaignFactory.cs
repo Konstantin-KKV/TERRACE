@@ -114,6 +114,73 @@ public static class CampaignFactory
         });
     }
 
+    public static readonly HiddenMotiveId PilotAmbitionMotiveId = new(Guid.Parse("61000000-0000-0000-0000-000000000002"));
+
+    /// <summary>
+    /// Fictional recruitment and belief background for the pilot campaign. Nothing here draws an identifier or adds a
+    /// relationship edge, a member, or a record, so a campaign in which nobody is nominated and no policy question is raised
+    /// plays out exactly as before.
+    /// <list type="bullet">
+    /// <item>Every pilot character has a view on supporter independence and on tradition. Some views are openly held; the rest are
+    /// private until the character is asked.</item>
+    /// <item>The four unaffiliated Red Stars supporters each have a public record, a stated motivation, and ties that predate the
+    /// campaign. A tie enters the relationship graph only when its supporter is nominated.</item>
+    /// <item>Private signals: Sofia Volkov privately resents Mikhail Orlov although he thinks well of her; Dmitri Fedorov is privately
+    /// close to Pavel Morozov; Irina Belova privately intends to lead North Stand Collective (a hidden personal-ambition motive).
+    /// None of these is shown to any organization; they act only through votes, consent, and what members say when consulted.</item>
+    /// </list>
+    /// </summary>
+    private static void AddPilotSociety(WorldState world, Organization northStand, IReadOnlyList<Character> characters)
+    {
+        var (mikhail, aida, pavel, elena) = (characters[0].Id, characters[1].Id, characters[2].Id, characters[3].Id);
+        var (nikita, sofia, dmitri, irina) = (characters[4].Id, characters[5].Id, characters[6].Id, characters[7].Id);
+
+        void Believes(CharacterId id, int independence, bool independenceDeclared, int tradition, bool traditionDeclared)
+        {
+            world.CharacterBeliefs.Add(new CharacterBelief(id, BeliefDimension.SupporterIndependence, independence, independenceDeclared));
+            world.CharacterBeliefs.Add(new CharacterBelief(id, BeliefDimension.Traditionalism, tradition, traditionDeclared));
+        }
+
+        Believes(mikhail, 60, true, 40, true);
+        Believes(aida, -35, false, -20, false);
+        Believes(pavel, 70, true, 20, false);
+        Believes(elena, -30, false, -50, true);
+        Believes(nikita, -50, true, -60, true);
+        Believes(sofia, -45, false, 30, false);
+        Believes(dmitri, 55, true, 50, true);
+        Believes(irina, 10, false, -40, false);
+
+        world.SupporterBackgrounds.Add(new SupporterBackground(nikita, RecruitmentSource.FriendOfMember,
+            "Has stood in the home stand since 2022 and travelled to two away matches last season.",
+            "\"Aida keeps telling me to stop watching from the side. I can help organise the away travel.\"")
+        {
+            Ties = new[] { new BackgroundTie(aida, nikita, 45, 40, true), new BackgroundTie(nikita, aida, 50, 45, true) }
+        });
+        world.SupporterBackgrounds.Add(new SupporterBackground(sofia, RecruitmentSource.CommunityActivity,
+            "Runs the supporters' food collection outside the ground on matchdays.",
+            "\"The collection needs a group behind it, and the group could use what it brings in.\"")
+        {
+            Ties = new[] { new BackgroundTie(mikhail, sofia, 30, 15, true), new BackgroundTie(sofia, mikhail, -30, -10, false) }
+        });
+        world.SupporterBackgrounds.Add(new SupporterBackground(dmitri, RecruitmentSource.MatchGoingSupporter,
+            "A season-ticket holder who paints banners at home; nobody in the groups knows him well.",
+            "\"The stand deserves better displays than it gets.\"")
+        {
+            Ties = new[] { new BackgroundTie(pavel, dmitri, 35, 20, true), new BackgroundTie(dmitri, pavel, 40, 30, false) }
+        });
+        world.SupporterBackgrounds.Add(new SupporterBackground(irina, RecruitmentSource.UniversityNetwork,
+            "Keeps the accounts of a student supporters' society.",
+            "\"I only want to put a group's books in order.\"")
+        {
+            Ties = new[] { new BackgroundTie(aida, irina, 10, 10, true), new BackgroundTie(elena, irina, 30, 20, true) }
+        });
+
+        world.HiddenMotives.Add(new HiddenMotive(PilotAmbitionMotiveId, irina, northStand.Id, MotiveKind.PersonalAmbition,
+            "Says she only wants to keep the books.",
+            "Intends to lead North Stand Collective within a season, and keeps her own counsel until she can.",
+            new DateOnly(2026, 6, 1)) { Provenance = DataProvenance.Fictional });
+    }
+
     public static WorldState CreateNewCampaign()
     {
         var world = new WorldState(new DateOnly(2026, 7, 1), 2026);
@@ -183,6 +250,7 @@ public static class CampaignFactory
         AddPilotLeagueSeason(world, new[] { redStars.Id, whiteBorough.Id, volgaRovers.Id, uralFoundry.Id });
 
         AddPilotIceberg(world, northStand, railwayTerrace, characters);
+        AddPilotSociety(world, northStand, characters);
         world.SelectOrganization(northStand.Id);
         world.History.Add(new HistoricalEvent(new EventId(world.NextDeterministicGuid()), world.CurrentDate, "CampaignStarted",
             "A new campaign began with fictional pilot organizations, characters, and clubs.",

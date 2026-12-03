@@ -26,7 +26,6 @@ public partial class MainScene : Control
     private OptionButton _organizationSelector = null!;
     private OptionButton _governanceSelector = null!;
     private ItemList _memberList = null!;
-    private ItemList _candidateList = null!;
     private ItemList _calendarList = null!;
     private ItemList _transactionList = null!;
     private ItemList _historyList = null!;
@@ -34,7 +33,6 @@ public partial class MainScene : Control
     private Label _statusLabel = null!;
     private Label _organizationDetails = null!;
     private Label _memberProfile = null!;
-    private Label _candidateProfile = null!;
     private Label _balanceLabel = null!;
     private SpinBox _spendingAmount = null!;
     private LineEdit _spendingPurpose = null!;
@@ -157,13 +155,9 @@ public partial class MainScene : Control
         _memberProfile = new Label { Text = "Select a member to inspect their profile." };
         membersSection.AddChild(_memberProfile);
 
-        var recruitmentSection = AddSection(left, "Recruitment");
-        _candidateList = NewList(120);
-        _candidateList.ItemSelected += OnCandidateSelected;
-        recruitmentSection.AddChild(_candidateList);
-        _candidateProfile = new Label { Text = "Select a supporter to view their profile." };
-        recruitmentSection.AddChild(_candidateProfile);
-        AddButton(recruitmentSection, "Recruit selected supporter", RecruitSelectedMember);
+        BuildRecruitmentSection(AddSection(left, "Recruitment"));
+        BuildGovernanceSection(AddSection(left, "Authority & factions"));
+        BuildLeadershipSection(AddSection(left, "Leadership decision"));
 
         var decisionsSection = AddSection(right, "Pending decisions");
         _pendingEventList = NewList(80);
@@ -263,7 +257,12 @@ public partial class MainScene : Control
         RefreshOrganizationSelector();
         RefreshOrganization();
         RefreshMembers();
-        RefreshCandidates();
+        ShowError(_recruitError, string.Empty);
+        RefreshRecruitment();
+        ShowError(_governanceError, string.Empty);
+        RefreshGovernance();
+        ShowError(_leadershipError, string.Empty);
+        RefreshLeadership();
         RefreshCalendar();
         RefreshSeason();
         RefreshFinance();
@@ -1013,24 +1012,6 @@ public partial class MainScene : Control
         _memberProfile.Text = "Select a member to inspect their profile.";
     }
 
-    private void RefreshCandidates()
-    {
-        _candidateList.Clear();
-        var organization = GetSelectedOrganization();
-        var candidates = _world.Characters.Values
-            .Where(character =>
-                character.ClubAffinity == organization.ClubId &&
-                !_world.Organizations.Values.Any(other => other.Members.ContainsKey(character.Id)))
-            .OrderBy(character => character.Name);
-        foreach (var candidate in candidates)
-        {
-            var index = _candidateList.AddItem(candidate.Name);
-            _candidateList.SetItemMetadata(index, candidate.Id.Value.ToString());
-        }
-
-        _candidateProfile.Text = "Select a supporter to view their profile.";
-    }
-
     private void RefreshCalendar()
     {
         _calendarList.Clear();
@@ -1158,12 +1139,6 @@ public partial class MainScene : Control
         _memberProfile.Text = FormatProfile(character, organization.Members[memberId]);
     }
 
-    private void OnCandidateSelected(long index)
-    {
-        var candidateId = new CharacterId(Guid.Parse(_candidateList.GetItemMetadata((int)index).AsString()));
-        _candidateProfile.Text = FormatProfile(_world.Characters[candidateId], null);
-    }
-
     private void AdvanceTime(int days) => AdvanceTo(_world.CurrentDate.AddDays(days));
 
     private void AdvanceToNextFixture()
@@ -1194,33 +1169,6 @@ public partial class MainScene : Control
             + (displays > 0 ? $" Choreography outcomes recorded: {displays} (see Choreography record)." : string.Empty)
             + (relationChanges > 0 ? " Relations with another organization changed (see Relationship Iceberg and Historical records)." : string.Empty)
             + (result.SeasonsCompleted > 0 ? " The league season is complete: see League season for the final result." : string.Empty);
-    }
-
-    private void RecruitSelectedMember()
-    {
-        var selectedItems = _candidateList.GetSelectedItems();
-        if (selectedItems.Length == 0)
-        {
-            _statusLabel.Text = "Select a supporter before recruiting.";
-            return;
-        }
-
-        var characterId = new CharacterId(Guid.Parse(_candidateList.GetItemMetadata(selectedItems[0]).AsString()));
-        var organization = GetSelectedOrganization();
-        try
-        {
-            _simulator.Execute(new RecruitMemberCommand(organization.Id, characterId));
-            RefreshAll();
-            _statusLabel.Text = $"{_world.Characters[characterId].Name} joined {organization.Name}.";
-        }
-        catch (InvalidOperationException exception)
-        {
-            _statusLabel.Text = $"Recruitment failed: {exception.Message}";
-        }
-        catch (KeyNotFoundException exception)
-        {
-            _statusLabel.Text = $"Recruitment failed: {exception.Message}";
-        }
     }
 
     private void DecideGovernance()

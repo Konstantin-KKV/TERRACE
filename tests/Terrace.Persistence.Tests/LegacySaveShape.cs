@@ -24,8 +24,18 @@ internal static class LegacySaveShape
 
     public static void Downgrade(JsonObject snapshot, int version)
     {
-        if (version is < 1 or > 5) throw new ArgumentOutOfRangeException(nameof(version));
+        if (version is < 1 or > 6) throw new ArgumentOutOfRangeException(nameof(version));
         snapshot["FormatVersion"] = version;
+        // Format 7 fields: recruitment and governance lists, and the pilot ambition motive that no older build authored.
+        // Nothing else in a no-action campaign differs: the format 7 pilot data draws no identifiers and adds no records.
+        snapshot.Remove("SupporterBackgrounds");
+        snapshot.Remove("CharacterBeliefs");
+        snapshot.Remove("MembershipCandidacies");
+        snapshot.Remove("PolicyDisputes");
+        snapshot.Remove("LeadershipDecisions");
+        if (snapshot["HiddenMotives"] is JsonArray motives)
+            RemoveWhere(motives, item => item["Id"]!.GetValue<string>() == "61000000-0000-0000-0000-000000000002");
+        if (version == 6) return;
         // Format 6 fields: iceberg lists, history visibility, event counterparts, gated choices, effect durations, and the
         // advance-request definition that no older build registered.
         snapshot.Remove("RelationshipFacts");

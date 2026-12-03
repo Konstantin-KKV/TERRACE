@@ -21,7 +21,7 @@ This milestone extends the Phase 1 playable/simulated loop with a small but conn
 
 ### Deferred
 
-Full election negotiation, coalition politics, influence modeling, faction splits, relationship decay, personal career mode, localization, and all later master-specification systems remain out of scope. A first slice of hidden information and rumours was added later; see [Relationship Iceberg](#relationship-iceberg-first-playable-milestone).
+Coalition politics, faction splits, relationship decay, personal career mode, localization, and all later master-specification systems remain out of scope. A first slice of hidden information and rumours was added later; see [Relationship Iceberg](#relationship-iceberg-first-playable-milestone).
 
 ## Decisions and invariants
 
@@ -29,7 +29,7 @@ Full election negotiation, coalition politics, influence modeling, faction split
 2. Memories are appended, not replaced. Each record refers to a character and a durable historical event.
 3. Members have at most one current organization in this pilot model. Former and expelled members remain represented in that organization's membership history/status map and cannot silently rejoin.
 4. An organization with a leader must have that leader in its membership map. Succession selects an eligible current member; changing the leader never changes organization identity or finances.
-5. Factions are derived from skill and membership role, so they cannot become stale persisted copies of the roster.
+5. Factions are derived from skill and membership role, so they cannot become stale persisted copies of the roster. These are working groups, not political consensus; political factions are derived separately from declared stances and authority (see [Recruitment, authority, factions, and a leadership decision](#recruitment-authority-factions-and-a-leadership-decision)).
 6. Event triggers are evaluated from simulation outcomes, not random popup rolls. Triggered event IDs are unique; NPC resolution is deterministic and uses the same validated event-choice command as a player. The organization in `WorldState.SelectedOrganizationId` is player-controlled: its pending events are never auto-resolved. A world without a selection is entirely NPC-controlled.
 7. Financial consequences are ledgered as equal-and-opposite organization balance changes and transactions; spending cannot overdraw.
 8. Format version 2 is written. Version 1 remains readable, with absent social and event fields defaulting to empty and deterministic sequencing initialized to zero.
@@ -174,3 +174,96 @@ Independent headless Godot checks exercised the pilot through its regular contro
 - There are no "deliberately misleading" sources and no decay of knowledge over time, other than `Outdated` found on checking.
 - Repayment is automatic, including when the debtor is player-controlled. A missed debt is never retried or forgiven in this slice.
 - An organization's own private commitments are not yet shown in its own panels.
+
+## Recruitment, authority, factions, and a leadership decision
+
+The second playable Phase 2 milestone. Rules live in `Terrace.Core/Governance.cs` (state) and `Terrace.Simulation/RecruitmentGovernance.cs` (a partial of `CampaignSimulator`; all numbers are constants in `GovernancePolicy`). The client only renders the simulation's views. Regional operations, splits, and expanded finance are later Phase 2 tasks.
+
+### Truth and knowledge
+
+- `SupporterBackground` gives an unaffiliated supporter a recruitment source, a public record, a stated motivation, and `BackgroundTie`s to members. A tie is marked known or unknown. Ties are not relationship edges until the supporter is nominated, so an untouched campaign is unchanged.
+- `CharacterBelief` is a private view on one `BeliefDimension` (−100..100) with an `IsDeclared` flag. Only declared views, and stances given on record, are visible.
+- A `HiddenMotive` of kind `PersonalAmbition` now has an effect: its holder secretly favours themself in leadership matters and stays "undecided" when consulted.
+- Player-facing views (`ViewCandidacy`, `ViewGovernance`, `ViewLeadership`, `PreviewLeadershipVote`, `PreviewLeadershipSettlement`) use only known ties, declared stances, and the organization's own records. Real votes and real consent use the truth. A projection can therefore be wrong, and it says what it is based on.
+
+### Candidate recruitment
+
+1. **Learn.** `ViewCandidacy` states the admission rule for the organization's governance, the grounds the organization could plausibly know (source, public record, stated motivation, known ties, declared views relevant to an open dispute), and how each route stands.
+2. **Nominate.** `NominateCandidateCommand` makes the supporter a `Candidate` and opens a `MembershipCandidacy`. Background ties become relationship edges at this point.
+3. **Qualify** by one of three routes:
+
+| Route | Requirement | Tradeoff |
+|---|---|---|
+| Recommendation | A member entitled to recommend must personally trust the candidate at 20 or more (their true tie). `SeekRecommendation` returns whether they agreed; a refusal is recorded and that member is not asked again. | On admission the recruit gains a gratitude tie (+25 trust, +10 affinity) to the sponsor, which counts toward the sponsor's authority and support. If the bid is later declined, the sponsor's trust in the leader falls by 8. |
+| Trial matchday | A fixture of the organization's club is played after the nomination date. | Time, and an open bid in the meantime. |
+| Waiver | A leader in office sets the rule aside. | Leadership confidence −10, and the leader's "Consistency with the rules" authority component falls by 3 per waiver. |
+
+4. **Decide.** `AdmitCandidateCommand` is rejected until one route is satisfied. `DeclineCandidateCommand` is always available for an open bid and makes the supporter a former member, kept on record.
+
+Who may recommend depends on governance: single leader, the leader only; collective council, the leader, organizers, and veterans; democratic, any regular member or above. On admission, a recruit with a declared view on the open dispute joins it on record, so admissions change the factions.
+
+### Authority
+
+`AuthorityOf` returns, for each voting member, a total and its labelled components: Standing (membership status), Participation (recorded matchday attendance), Achievements (significant memories), Regard of members (known ties toward them), Mentorship (recruits who owe them), Leadership ability (skills), and Consistency with the rules (waivers). Money and holding office are not components. Authority gives each member a voice weight (base 10) used where the governance model weighs voices.
+
+### Policy disputes and dynamic factions
+
+- `RaisePolicyQuestionCommand` opens one `PolicyDispute` at a time from `GovernancePolicy.PilotPolicies` (club-funded materials; open terrace admission). Members whose view is declared and at least 25 from neutral are put on record.
+- `ConsultMembersCommand` (seven-day cooldown) asks the rest. A member who distrusts the leader stays silent; a privately ambitious member says "undecided"; others declare.
+- A political faction is a group of members with the same declared position on the open dispute: two or more members, or a lone voice holding at least 25% of total authority weight. Each faction lists members, combined weight, figurehead (highest authority), and whether it includes the leader. With no open dispute there are no political factions.
+- `WorldState.DeriveFactions` (skill and role groups) is unchanged and shown as "working groups". Each carries a note with how its members actually stand on the open question; it is never counted as a bloc.
+
+### Leadership decision
+
+A `LeadershipDecision` opens in one of two ways, both reachable through ordinary actions:
+
+- **Challenge.** Each day, if the declared blocs opposing the leader's side outweigh the leader's side, the opposing figurehead challenges. This happens at most once per dispute.
+- **Review.** `CallLeadershipReviewCommand` (28-day cooldown after a conclusion).
+
+Eligible candidates are the eligible incumbent and the members the vacancy system would consider. The player then chooses an approach:
+
+| Governance | Decide by office | Negotiate | Vote |
+|---|---|---|---|
+| Single leader | The leader names the outcome alone. | Members holding at least half of total authority weight must consent. | Not available while the office is filled; with a vacant office, senior members vote weighted by authority. |
+| Collective council | Not available. | Two thirds of council seats (leader, organizers, veterans). | One vote per council seat. |
+| Democratic | Not available. | A strict majority of voting members. | One member, one vote. |
+
+- **Support** of a member for a candidate adds: standing for oneself (25, plus 35 if privately ambitious); half of trust and a quarter of affinity toward the candidate; the candidate's authority above base; ±30 for agreement or disagreement between the member's stance and the candidate's declared or committed position; and a share of confidence in a sitting leader.
+- **Negotiation** offers `LeadershipSettlementTerms`: who leads, an optional commitment on the open dispute, and an optional organizer's role for an active member (+40 support from that member, +10 from members who trust them). A decider consents if the offer is at least as good as their best alternative contender. A refused settlement is recorded as a `LeadershipAttempt`, costs 5 confidence, and the same terms cannot be put again on the same day.
+- **Vote** takes a ballot of at least two eligible candidates. Ties break by authority, then ID.
+- Every approach ends in `Conclude`, which applies concessions (role, then policy: the dispute is settled and its principle added), then either appoints the winner through the existing `AppointLeader` (a real succession, recorded as `LeadershipSuccession`) or retains the leader. Legitimacy is the share of authority weight that backed the outcome, plus 10 for a vote or 5 for a negotiation; resulting leadership confidence is legitimacy clamped to 20..95. The outcome stores approach, governance, ballots, terms, legitimacy, and each `LeadershipDisagreement` with whether it was voiced. Members receive memories according to how they stood. Unvoiced dissent creates an unknown memory and an unknown −8 trust tie; voiced dissent is known. A member strongly opposed to a committed policy remains a recorded disagreement even after backing the leader.
+
+A decision by office with little backing leaves low confidence, which the existing leadership-crisis trigger can pick up on a later day. Outcomes are computed from current state; no outcome is authored.
+
+### Vacancy system, ordering, and identifiers
+
+- Daily order is now: … leadership retirement/confidence checks; leadership challenges; NPC event choices; NPC leadership decisions.
+- While a decision is open it owns the office: `SetLeader`, the `LeadershipSuccession` event effect, and the automatic vacancy check are rejected or skipped for that organization. If the leader becomes ineligible during an open decision, the office is vacant, "decide by office" becomes unavailable, and the decision concludes by negotiation or vote. Without an open decision the vacancy system behaves exactly as before.
+- Organizations the player does not control conclude an open decision themselves (single leader keeps the office; otherwise up to three eligible candidates are put to a vote). They do not process candidacies in this slice.
+- Identifiers are drawn only when something is recorded: nomination record and memories, then the candidacy ID; refusals and failed attempts draw only their history IDs. Rejected commands and previews draw nothing. Pilot society data uses fixed IDs and adds no members, edges, or history, so the three no-action harness baselines are byte-identical.
+
+### Compatibility with Phase 1
+
+- `RecruitMemberCommand` is unchanged and remains the Phase 1 direct path; existing Phase 1 tests and scenarios that use it still pass.
+- **Incompatible, documented:** the client's "Recruit selected supporter" button is replaced by the candidacy controls. `NominateCandidateCommand` now also opens a bid. `ChangeMembershipStatusCommand` rejects `Candidate` → `RegularMember` while a bid is open (use admission), and closes the bid as declined on `FormerMember`/`Expelled`. A candidate from an older save with no bid can still be admitted or declined, through the same commands, without a route.
+- All new commands act only for the selected organization.
+
+### Client and leak audit
+
+`MainScene.Governance.cs` adds three sections: Recruitment (list of open bids and prospects, grounds, routes, and Nominate / Ask to vouch / Set the rule aside / Admit / Decline), Authority & factions (authority with components, dispute and stances, blocs, working groups, raise and consult), and Leadership decision (review, candidates, approach tradeoffs, settlement terms and ballot with live projections, record). Unavailable actions are disabled with the simulation's reason as tooltip.
+
+- The client reads no beliefs, motives, or relationship edges for these sections; it shows only view records.
+- Outcome records are restricted to the organization; public history shows only the `LeadershipSuccession` itself. Unvoiced disagreements are stored in the outcome but never rendered, and switching the selected organization shows neither another organization's bids, stances, projections, nor records.
+
+### Verification
+
+The solution builds with zero warnings and errors, and all 132 automated tests pass (105 simulation, 27 persistence). Coverage includes 18 `RecruitmentGovernanceTests`, three `RecruitmentGovernancePersistenceTests`, and the original no-action harness baselines. The nomination privacy test follows a candidate after moving to another organization. Independent executable month, year, and season runs matched the original outputs.
+
+Independent Godot runs exercised nomination, blocked premature admission, recorded recommendations, and reloaded a pending bid. The resulting membership supported opposing factions, a consultation, and a leadership challenge. Separate runs resolved the challenge by a ballot and by a negotiated succession. The winner took office with the persisted legitimacy score. Reload preserved the ballot or settlement and the internal record, and switching organizations preserved the privacy of the tally and dissent. Regression checks passed for the Relationship Iceberg, home and away controls at 1280 × 720, and completion and reload of the pilot season. Final visual assessment remains pending.
+
+### Known limitations
+
+- Two pilot policies; one dispute at a time; a challenge fires at most once per dispute.
+- Only the selected organization nominates and admits. NPC organizations do not recruit.
+- A settlement can concede one policy position and one role. There are no multi-round counter-offers, coalitions between blocs, or splits.
+- Beliefs do not drift, and authority has no decay.

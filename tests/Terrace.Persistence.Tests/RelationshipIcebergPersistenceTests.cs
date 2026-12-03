@@ -30,7 +30,7 @@ public class RelationshipIcebergPersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(6, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Single(json["KnowledgeClaims"]!.AsArray());
 
             var loaded = store.Load(path);

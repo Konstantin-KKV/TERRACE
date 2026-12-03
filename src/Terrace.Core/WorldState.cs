@@ -31,6 +31,16 @@ public sealed class WorldState
     public List<InformationLead> InformationLeads { get; } = new();
     /// <summary>Relationship Iceberg knowledge: each observing organization's own claims and evidence.</summary>
     public List<KnowledgeClaim> KnowledgeClaims { get; } = new();
+    /// <summary>Recruitment truth: what is on record about unaffiliated supporters, including ties that predate the campaign.</summary>
+    public List<SupporterBackground> SupporterBackgrounds { get; } = new();
+    /// <summary>Characters' views on belief dimensions. An undeclared belief is private to its holder.</summary>
+    public List<CharacterBelief> CharacterBeliefs { get; } = new();
+    /// <summary>Every bid for membership, open or decided, in nomination order.</summary>
+    public List<MembershipCandidacy> MembershipCandidacies { get; } = new();
+    /// <summary>Policy questions organizations have raised, with the stances their members declared.</summary>
+    public List<PolicyDispute> PolicyDisputes { get; } = new();
+    /// <summary>Leadership decisions, open or concluded, in the order they were opened.</summary>
+    public List<LeadershipDecision> LeadershipDecisions { get; } = new();
     private readonly List<LeagueSeason> _seasons = new();
     /// <summary>League seasons in the order they were added. Mutated only through <see cref="AddSeason"/> and <see cref="RecordSeasonCompletion"/>.</summary>
     public IReadOnlyList<LeagueSeason> Seasons => _seasons;

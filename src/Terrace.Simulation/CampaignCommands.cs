@@ -24,3 +24,23 @@ public sealed record InquireAboutOrganizationCommand(OrganizationId ObserverId, 
 public sealed record HoldOpenMeetingCommand(OrganizationId ObserverId, OrganizationId SubjectId) : CampaignCommand;
 /// <summary>The observer checks one of its own claims with a second source or by asking the subject directly.</summary>
 public sealed record CorroborateClaimCommand(OrganizationId ObserverId, KnowledgeClaimId ClaimId, EvidenceMethod Method) : CampaignCommand;
+/// <summary>Asks one member to vouch for a candidate's open bid. The answer is recorded either way.</summary>
+public sealed record SeekRecommendationCommand(OrganizationId OrganizationId, CharacterId CharacterId, CharacterId MemberId) : CampaignCommand;
+/// <summary>The leader in office sets the admission rule aside for one open bid, at a cost in leadership confidence.</summary>
+public sealed record WaiveAdmissionRuleCommand(OrganizationId OrganizationId, CharacterId CharacterId) : CampaignCommand;
+/// <summary>Admits a candidate whose bid qualifies.</summary>
+public sealed record AdmitCandidateCommand(OrganizationId OrganizationId, CharacterId CharacterId) : CampaignCommand;
+/// <summary>Turns a candidate's bid down.</summary>
+public sealed record DeclineCandidateCommand(OrganizationId OrganizationId, CharacterId CharacterId) : CampaignCommand;
+/// <summary>Puts a policy question from the catalog in front of the organization.</summary>
+public sealed record RaisePolicyQuestionCommand(OrganizationId OrganizationId, string PolicyId) : CampaignCommand;
+/// <summary>Asks members who have not yet spoken where they stand on the open policy question.</summary>
+public sealed record ConsultMembersCommand(OrganizationId OrganizationId) : CampaignCommand;
+/// <summary>Opens a leadership decision at the organization's own initiative.</summary>
+public sealed record CallLeadershipReviewCommand(OrganizationId OrganizationId) : CampaignCommand;
+/// <summary>The leader in office of a single-leader organization keeps the office or names a successor alone.</summary>
+public sealed record DecideLeadershipByOfficeCommand(OrganizationId OrganizationId, CharacterId CandidateId) : CampaignCommand;
+/// <summary>Puts a leadership settlement to those who decide; it stands only with enough consent.</summary>
+public sealed record NegotiateLeadershipCommand(OrganizationId OrganizationId, LeadershipSettlementTerms Terms) : CampaignCommand;
+/// <summary>Puts two or more eligible candidates to a formal vote of those who decide.</summary>
+public sealed record HoldLeadershipVoteCommand(OrganizationId OrganizationId, IReadOnlyList<CharacterId> Ballot) : CampaignCommand;

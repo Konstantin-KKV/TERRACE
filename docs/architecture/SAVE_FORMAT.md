@@ -2,7 +2,28 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 6. Version 6 is version 5 plus the Relationship Iceberg:
+`JsonCampaignStore` writes format version 7. Version 7 is version 6 plus recruitment and governance state:
+
+- `SupporterBackgrounds`: character, recruitment source, public record, stated motivation, background ties (`From`, `To`, trust, affinity, known flag), and provenance.
+- `CharacterBeliefs`: character, dimension, value (−100..100), and whether it is declared.
+- `MembershipCandidacies`: ID, organization, character, nomination date and history ID, the recorded recommendation (sponsor, date, history ID), refusals, waiver, status (`Open`, `Admitted`, `Declined`), who admitted, and the resolution date and history ID.
+- `PolicyDisputes`: ID, organization, policy ID, title, labels and principles for both positions, belief dimension, raised date and history ID, declared stances (member, position, date), last consultation date, status, and the settled position, date, and history ID.
+- `LeadershipDecisions`: ID, organization, cause, opened date and history ID, incumbent at opening, challenger, related dispute, failed attempts (approach, terms, date, history ID), and, once concluded, the outcome (kind, leader, approach, governance used, legitimacy, ballots, terms, disagreements with their voiced flag, date, history ID, and succession history ID).
+
+The version number was raised so that builds which only read version 6 reject a version 7 save instead of silently dropping open bids, recorded sponsorship, stances, or an open leadership choice.
+
+Version 7 load rules (any violation rejects the whole load with `InvalidDataException`):
+
+- Backgrounds and beliefs must refer to existing characters; a character has at most one background and one belief per dimension; values stay within range and enums must be known.
+- A candidacy must have a unique ID and refer to an existing organization and character. At most one bid per organization and character may be open, and an open bid requires that character to be a `Candidate` of that organization. A sponsor, waiving leader, or refusing member must be an existing character, and a member's refusal is recorded at most once. A resolved bid must have a resolution date consistent with the roster.
+- A dispute must have a unique ID, an existing organization, known positions, and stances by existing characters, at most one per member. An organization has at most one open dispute and at most one dispute per policy. A dispute has a settled position and date exactly when it is settled.
+- A leadership decision must have a unique ID and an existing organization; an organization has at most one open decision. An outcome's leader, ballots, terms, and disagreements must refer to existing characters, and its legitimacy must be within 0..100.
+- A file declaring version 1-6 that contains any of these lists non-empty is rejected.
+- Versions 1-6 load with none of them. Nothing is invented: roster, effective leader, pending events, dates, and ledger are kept exactly as saved, no backgrounds, beliefs, or ambition motive are added, and a saved `Candidate` without a bid can still be admitted or declined. Re-saving writes version 7 with empty lists.
+
+Pending candidacies, recorded sponsorship and refusals, dispute stances, failed settlements, and an open leadership decision resume after load with the same availability reasons; repeating an already-recorded step after reload is rejected and adds no history.
+
+Version 6 is version 5 plus the Relationship Iceberg:
 
 - `RelationshipFacts`: statements, obligations, and grievances, each with ID, kind, `From`, optional `To`, description, recorded date, visibility (`Public`, `Parties`, `Private`), amount, due date, severity, source history ID, resolved and defaulted dates, and provenance.
 - `HiddenMotives`: ID, holder character, organization, kind, public stance, private reality, start date, end date, and provenance.
@@ -61,7 +82,7 @@ Version 2 preserves the Phase 1 campaign data and additionally persists:
 
 ## Compatibility
 
-Version 1, 2, 3, 4, and 5 saves remain readable. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
+Version 1, 2, 3, 4, 5, and 6 saves remain readable. Missing recruitment and governance lists load as empty. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
 
 - Missing organization principles become empty; missing leader remains unset; missing confidence becomes 100.
 - Missing character skills, memories, event definitions, and triggered events become empty.

@@ -6,6 +6,8 @@ namespace Terrace.Persistence;
 public sealed class JsonCampaignStore
 {
     /// <summary>
+    /// Version 7 adds recruitment and governance: supporter backgrounds, character beliefs, membership candidacies, policy
+    /// disputes with declared stances, and leadership decisions. Versions 1-6 load with none of them.
     /// Version 6 adds the Relationship Iceberg: relationship facts, hidden motives, information leads, and each organization's
     /// knowledge claims, plus optional history visibility, event counterparts, knowledge-gated choices, and effect durations.
     /// Version 5 adds choreographies, choreography proposals, and organization-to-organization relationships. Version 4 added
@@ -14,7 +16,7 @@ public sealed class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 6;
+    public const int CurrentFormatVersion = 7;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -75,7 +77,32 @@ public sealed class JsonCampaignStore
                 l.ImpliedReliability, l.ImpliedAffinity, l.Provenance)).ToList(),
             KnowledgeClaims = world.KnowledgeClaims.Select(c => new KnowledgeClaimSnapshot(c.Id.Value, c.ObserverId.Value, c.SubjectId.Value,
                 c.LeadId.Value, c.Topic, c.Statement, c.LearnedOn, c.Status,
-                c.Evidence.Select(e => new ClaimEvidenceSnapshot(e.On, e.Method, e.Finding, e.SourceId?.Value, e.Summary, e.HistoryId.Value)).ToList())).ToList()
+                c.Evidence.Select(e => new ClaimEvidenceSnapshot(e.On, e.Method, e.Finding, e.SourceId?.Value, e.Summary, e.HistoryId.Value)).ToList())).ToList(),
+            SupporterBackgrounds = world.SupporterBackgrounds.Select(b => new SupporterBackgroundSnapshot(b.CharacterId.Value, b.Source, b.PublicRecord,
+                b.StatedMotivation, b.Ties.Select(t => new BackgroundTieSnapshot(t.From.Value, t.To.Value, t.Trust, t.Affinity, t.IsKnown)).ToList(),
+                b.Provenance)).ToList(),
+            CharacterBeliefs = world.CharacterBeliefs.Select(b => new CharacterBeliefSnapshot(b.CharacterId.Value, b.Dimension, b.Value, b.IsDeclared,
+                b.Provenance)).ToList(),
+            MembershipCandidacies = world.MembershipCandidacies.Select(c => new CandidacySnapshot(c.Id.Value, c.OrganizationId.Value, c.CharacterId.Value,
+                c.NominatedOn, c.NominationHistoryId.Value,
+                c.Recommendation is { } given ? new RecommendationSnapshot(given.RecommenderId.Value, given.RecordedOn, given.HistoryId.Value) : null,
+                c.Refusals.Select(r => new RecommendationSnapshot(r.MemberId.Value, r.On, r.HistoryId.Value)).ToList(),
+                c.Waiver is { } waiver ? new RecommendationSnapshot(waiver.LeaderId.Value, waiver.On, waiver.HistoryId.Value) : null,
+                c.Status, c.AdmittedBy, c.ResolvedOn, c.ResolutionHistoryId?.Value)).ToList(),
+            PolicyDisputes = world.PolicyDisputes.Select(d => new PolicyDisputeSnapshot(d.Id.Value, d.OrganizationId.Value, d.PolicyId, d.Title, d.Dimension,
+                d.ForWhenPositive, d.ForLabel, d.AgainstLabel, d.ForPrinciple, d.AgainstPrinciple, d.RaisedOn, d.RaisedHistoryId.Value,
+                d.DeclaredStances.Select(s => new DeclaredStanceSnapshot(s.CharacterId.Value, s.Position, s.DeclaredOn)).ToList(),
+                d.LastConsultedOn, d.Status, d.SettledPosition, d.SettledOn, d.SettledHistoryId?.Value)).ToList(),
+            LeadershipDecisions = world.LeadershipDecisions.Select(d => new LeadershipDecisionSnapshot(d.Id.Value, d.OrganizationId.Value, d.OpenedOn, d.Cause,
+                d.OpenedHistoryId.Value, d.IncumbentAtOpening?.Value, d.ChallengerId?.Value, d.DisputeId?.Value,
+                d.FailedAttempts.Select(a => new LeadershipAttemptSnapshot(a.On, ToSnapshot(a.Terms), a.ConsentWeight, a.RequiredWeight, a.TotalWeight,
+                    a.Withheld.Select(id => id.Value).ToList(), a.HistoryId.Value)).ToList(),
+                d.Outcome is not { } o ? null
+                    : new LeadershipOutcomeSnapshot(o.Kind, o.LeaderId.Value, o.Approach, o.Governance, o.Legitimacy,
+                        o.Ballots.Select(b => new LeadershipBallotSnapshot(b.VoterId.Value, b.ChoiceId?.Value, b.Weight)).ToList(),
+                        o.Terms is null ? null : ToSnapshot(o.Terms),
+                        o.Disagreements.Select(x => new LeadershipDisagreementSnapshot(x.CharacterId.Value, x.Reason, x.Voiced)).ToList(),
+                        o.ConcludedOn, o.HistoryId.Value, o.SuccessionHistoryId?.Value))).ToList()
         };
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
@@ -202,8 +229,185 @@ public sealed class JsonCampaignStore
             world.InformationLeads.Add(FromLeadSnapshot(lead, world));
         foreach (var claim in snapshot.KnowledgeClaims ?? new())
             world.KnowledgeClaims.Add(FromClaimSnapshot(claim, world));
+
+        // Older saves get no recruitment or governance content: no backgrounds, beliefs, bids, disputes, or decisions are invented.
+        if (snapshot.FormatVersion < 7 && (snapshot.SupporterBackgrounds is { Count: > 0 } || snapshot.CharacterBeliefs is { Count: > 0 }
+                || snapshot.MembershipCandidacies is { Count: > 0 } || snapshot.PolicyDisputes is { Count: > 0 }
+                || snapshot.LeadershipDecisions is { Count: > 0 }))
+            throw new InvalidDataException(
+                $"Format version {snapshot.FormatVersion} cannot contain supporter backgrounds, beliefs, candidacies, policy disputes, or leadership decisions.");
+        foreach (var background in snapshot.SupporterBackgrounds ?? new())
+            world.SupporterBackgrounds.Add(FromBackgroundSnapshot(background, world));
+        foreach (var belief in snapshot.CharacterBeliefs ?? new())
+            world.CharacterBeliefs.Add(FromBeliefSnapshot(belief, world));
+        foreach (var candidacy in snapshot.MembershipCandidacies ?? new())
+            world.MembershipCandidacies.Add(FromCandidacySnapshot(candidacy, world));
+        foreach (var dispute in snapshot.PolicyDisputes ?? new())
+            world.PolicyDisputes.Add(FromDisputeSnapshot(dispute, world));
+        foreach (var decision in snapshot.LeadershipDecisions ?? new())
+            world.LeadershipDecisions.Add(FromDecisionSnapshot(decision, world));
         return world;
     }
+
+    private static bool Bounded(params int[] values) => values.All(value => value is >= -100 and <= 100);
+
+    private static SupporterBackground FromBackgroundSnapshot(SupporterBackgroundSnapshot background, WorldState world)
+    {
+        var id = new CharacterId(background.CharacterId);
+        if (!world.Characters.ContainsKey(id) || world.SupporterBackgrounds.Any(existing => existing.CharacterId == id) || !Enum.IsDefined(background.Source))
+            throw new InvalidDataException($"Supporter background {background.CharacterId} is duplicated, has an unknown source, or refers to a missing character.");
+        var ties = (background.Ties ?? new()).Select(tie => new BackgroundTie(new CharacterId(tie.From), new CharacterId(tie.To), tie.Trust, tie.Affinity, tie.IsKnown)).ToList();
+        if (ties.Any(tie => tie.From == tie.To || !world.Characters.ContainsKey(tie.From) || !world.Characters.ContainsKey(tie.To) || !Bounded(tie.Trust, tie.Affinity))
+            || ties.Select(tie => (tie.From, tie.To)).Distinct().Count() != ties.Count)
+            throw new InvalidDataException($"Supporter background {background.CharacterId} has a tie that is duplicated, out of range, or refers to a missing character.");
+        return new SupporterBackground(id, background.Source, background.PublicRecord ?? string.Empty, background.StatedMotivation ?? string.Empty)
+        {
+            Ties = ties,
+            Provenance = background.Provenance ?? DataProvenance.Unverified
+        };
+    }
+
+    private static CharacterBelief FromBeliefSnapshot(CharacterBeliefSnapshot belief, WorldState world)
+    {
+        var id = new CharacterId(belief.CharacterId);
+        if (!world.Characters.ContainsKey(id) || !Enum.IsDefined(belief.Dimension) || !Bounded(belief.Value)
+            || world.CharacterBeliefs.Any(existing => existing.CharacterId == id && existing.Dimension == belief.Dimension))
+            throw new InvalidDataException($"A belief of character {belief.CharacterId} is duplicated, out of range, of an unknown dimension, or refers to a missing character.");
+        return new CharacterBelief(id, belief.Dimension, belief.Value, belief.IsDeclared) { Provenance = belief.Provenance ?? DataProvenance.Unverified };
+    }
+
+    /// <summary>
+    /// A saved bid is rejected, and the whole load with it, when it would let a candidate be admitted twice or without the bid
+    /// that qualifies them: an open bid must belong to a member who is still a candidate, and there is at most one per member.
+    /// </summary>
+    private static MembershipCandidacy FromCandidacySnapshot(CandidacySnapshot candidacy, WorldState world)
+    {
+        var id = new CandidacyId(candidacy.Id);
+        var organizationId = new OrganizationId(candidacy.OrganizationId);
+        var characterId = new CharacterId(candidacy.CharacterId);
+        if (world.MembershipCandidacies.Any(existing => existing.Id == id) || !Enum.IsDefined(candidacy.Status)
+            || (candidacy.AdmittedBy is { } route && !Enum.IsDefined(route)))
+            throw new InvalidDataException($"Membership candidacy {candidacy.Id} is duplicated or has an unknown status or route.");
+        if (!world.Organizations.TryGetValue(organizationId, out var organization) || !world.Characters.ContainsKey(characterId))
+            throw new InvalidDataException($"Membership candidacy {candidacy.Id} refers to a missing organization or character.");
+        var people = (candidacy.Refusals ?? new()).Append(candidacy.Recommendation).Append(candidacy.Waiver).Where(item => item is not null).Select(item => item!.CharacterId);
+        if (people.Any(person => !world.Characters.ContainsKey(new CharacterId(person)))
+            || (candidacy.Refusals ?? new()).Select(item => item.CharacterId).Distinct().Count() != (candidacy.Refusals?.Count ?? 0))
+            throw new InvalidDataException($"Membership candidacy {candidacy.Id} names a missing member or records the same refusal twice.");
+        var held = organization.Members.TryGetValue(characterId, out var status) ? status : (MembershipStatus?)null;
+        var consistent = candidacy.Status switch
+        {
+            CandidacyStatus.Open => held == MembershipStatus.Candidate && candidacy.ResolvedOn is null && candidacy.AdmittedBy is null
+                && !world.MembershipCandidacies.Any(existing => existing.IsOpen && existing.OrganizationId == organizationId && existing.CharacterId == characterId),
+            CandidacyStatus.Admitted => held is not null and not MembershipStatus.Candidate && candidacy.ResolvedOn is not null && candidacy.AdmittedBy is not null,
+            _ => held is not MembershipStatus.Candidate && candidacy.ResolvedOn is not null && candidacy.AdmittedBy is null
+        };
+        if (!consistent)
+            throw new InvalidDataException($"Membership candidacy {candidacy.Id} does not match the roster: its status, resolution, or a second open bid for the same member is inconsistent.");
+        return new MembershipCandidacy(id, organizationId, characterId, candidacy.NominatedOn, new EventId(candidacy.NominationHistoryId))
+        {
+            Recommendation = candidacy.Recommendation is { } given
+                ? new CandidacyRecommendation(new CharacterId(given.CharacterId), given.On, new EventId(given.HistoryId)) : null,
+            Refusals = (candidacy.Refusals ?? new()).Select(item => new RecommendationRefusal(new CharacterId(item.CharacterId), item.On, new EventId(item.HistoryId))).ToList(),
+            Waiver = candidacy.Waiver is { } waiver ? new AdmissionWaiver(new CharacterId(waiver.CharacterId), waiver.On, new EventId(waiver.HistoryId)) : null,
+            Status = candidacy.Status,
+            AdmittedBy = candidacy.AdmittedBy,
+            ResolvedOn = candidacy.ResolvedOn,
+            ResolutionHistoryId = candidacy.ResolutionHistoryId is { } historyId ? new EventId(historyId) : null
+        };
+    }
+
+    private static PolicyDispute FromDisputeSnapshot(PolicyDisputeSnapshot dispute, WorldState world)
+    {
+        var id = new PolicyDisputeId(dispute.Id);
+        var organizationId = new OrganizationId(dispute.OrganizationId);
+        var stances = (dispute.DeclaredStances ?? new()).Select(item => new DeclaredStance(new CharacterId(item.CharacterId), item.Position, item.DeclaredOn)).ToList();
+        if (world.PolicyDisputes.Any(existing => existing.Id == id) || !world.Organizations.ContainsKey(organizationId)
+            || !Enum.IsDefined(dispute.Dimension) || !Enum.IsDefined(dispute.Status) || string.IsNullOrWhiteSpace(dispute.PolicyId) || string.IsNullOrWhiteSpace(dispute.Title))
+            throw new InvalidDataException($"Policy dispute {dispute.Id} is duplicated, incomplete, or refers to a missing organization.");
+        if (stances.Any(stance => !world.Characters.ContainsKey(stance.CharacterId) || !Enum.IsDefined(stance.Position))
+            || stances.Select(stance => stance.CharacterId).Distinct().Count() != stances.Count)
+            throw new InvalidDataException($"Policy dispute {dispute.Id} has a stance that is duplicated, unknown, or held by a missing character.");
+        var settled = dispute.Status == PolicyDisputeStatus.Settled;
+        if (settled != dispute.SettledPosition is PolicyPosition.For or PolicyPosition.Against || settled != dispute.SettledOn is not null
+            || (!settled && world.PolicyDisputes.Any(existing => existing.IsOpen && existing.OrganizationId == organizationId))
+            || world.PolicyDisputes.Any(existing => existing.OrganizationId == organizationId && existing.PolicyId == dispute.PolicyId))
+            throw new InvalidDataException($"Policy dispute {dispute.Id} has an inconsistent settlement, or its organization already has this question or another open one.");
+        return new PolicyDispute(id, organizationId, dispute.PolicyId, dispute.Title, dispute.Dimension, dispute.ForWhenPositive, dispute.ForLabel,
+            dispute.AgainstLabel, dispute.ForPrinciple, dispute.AgainstPrinciple, dispute.RaisedOn, new EventId(dispute.RaisedHistoryId))
+        {
+            DeclaredStances = stances,
+            LastConsultedOn = dispute.LastConsultedOn,
+            Status = dispute.Status,
+            SettledPosition = dispute.SettledPosition,
+            SettledOn = dispute.SettledOn,
+            SettledHistoryId = dispute.SettledHistoryId is { } historyId ? new EventId(historyId) : null
+        };
+    }
+
+    /// <summary>
+    /// A saved leadership decision is rejected when it could reopen or duplicate a settled question: at most one is open per
+    /// organization, and a concluded one must name a character recorded with that organization and known approach and outcome.
+    /// </summary>
+    private static LeadershipDecision FromDecisionSnapshot(LeadershipDecisionSnapshot decision, WorldState world)
+    {
+        var id = new LeadershipDecisionId(decision.Id);
+        var organizationId = new OrganizationId(decision.OrganizationId);
+        if (world.LeadershipDecisions.Any(existing => existing.Id == id) || !Enum.IsDefined(decision.Cause)
+            || !world.Organizations.TryGetValue(organizationId, out var organization))
+            throw new InvalidDataException($"Leadership decision {decision.Id} is duplicated, has an unknown cause, or refers to a missing organization.");
+        if (decision.Outcome is null && world.LeadershipDecisions.Any(existing => existing.IsOpen && existing.OrganizationId == organizationId))
+            throw new InvalidDataException($"Leadership decision {decision.Id} is a second open decision for the same organization.");
+        if (decision.DisputeId is { } disputeId && !world.PolicyDisputes.Any(dispute => dispute.Id.Value == disputeId && dispute.OrganizationId == organizationId))
+            throw new InvalidDataException($"Leadership decision {decision.Id} refers to a policy dispute its organization does not have.");
+
+        bool Known(Guid? character) => character is not { } value || world.Characters.ContainsKey(new CharacterId(value));
+        LeadershipSettlementTerms Terms(LeadershipTermsSnapshot terms)
+        {
+            if (!Known(terms.CandidateId) || !Known(terms.RoleOfferedTo) || (terms.PolicyCommitment is { } position && !Enum.IsDefined(position)))
+                throw new InvalidDataException($"Leadership decision {decision.Id} has settlement terms naming a missing character or an unknown position.");
+            return new LeadershipSettlementTerms(new CharacterId(terms.CandidateId), terms.PolicyCommitment,
+                terms.RoleOfferedTo is { } offered ? new CharacterId(offered) : null);
+        }
+
+        var attempts = (decision.FailedAttempts ?? new()).Select(attempt =>
+        {
+            if (attempt.Withheld.Any(member => !Known(member)) || attempt.ConsentWeight >= attempt.RequiredWeight)
+                throw new InvalidDataException($"Leadership decision {decision.Id} records a refused settlement that was not refused or names a missing member.");
+            return new LeadershipAttempt(attempt.On, Terms(attempt.Terms), attempt.ConsentWeight, attempt.RequiredWeight, attempt.TotalWeight,
+                attempt.Withheld.Select(member => new CharacterId(member)).ToList(), new EventId(attempt.HistoryId));
+        }).ToList();
+
+        LeadershipOutcome? outcome = null;
+        if (decision.Outcome is { } saved)
+        {
+            if (!Enum.IsDefined(saved.Kind) || !Enum.IsDefined(saved.Approach) || !Enum.IsDefined(saved.Governance) || saved.Legitimacy is < 0 or > 100
+                || !organization.Members.ContainsKey(new CharacterId(saved.LeaderId))
+                || saved.Ballots.Any(ballot => !Known(ballot.VoterId) || !Known(ballot.ChoiceId))
+                || saved.Disagreements.Any(item => !Known(item.CharacterId))
+                || (saved.Kind == LeadershipOutcomeKind.Succession) != saved.SuccessionHistoryId is not null)
+                throw new InvalidDataException($"Leadership decision {decision.Id} has an outcome that is unknown, out of range, or names someone not recorded with its organization.");
+            outcome = new LeadershipOutcome(saved.Kind, new CharacterId(saved.LeaderId), saved.Approach, saved.Governance, saved.Legitimacy,
+                saved.Ballots.Select(ballot => new LeadershipBallot(new CharacterId(ballot.VoterId), ballot.ChoiceId is { } choice ? new CharacterId(choice) : null, ballot.Weight)).ToList(),
+                saved.Terms is null ? null : Terms(saved.Terms),
+                saved.Disagreements.Select(item => new LeadershipDisagreement(new CharacterId(item.CharacterId), item.Reason, item.Voiced)).ToList(),
+                saved.ConcludedOn, new EventId(saved.HistoryId), saved.SuccessionHistoryId is { } succession ? new EventId(succession) : null);
+        }
+
+        if (!Known(decision.IncumbentAtOpening) || !Known(decision.ChallengerId))
+            throw new InvalidDataException($"Leadership decision {decision.Id} names a missing incumbent or challenger.");
+        return new LeadershipDecision(id, organizationId, decision.OpenedOn, decision.Cause, new EventId(decision.OpenedHistoryId))
+        {
+            IncumbentAtOpening = decision.IncumbentAtOpening is { } incumbent ? new CharacterId(incumbent) : null,
+            ChallengerId = decision.ChallengerId is { } challenger ? new CharacterId(challenger) : null,
+            DisputeId = decision.DisputeId is { } linked ? new PolicyDisputeId(linked) : null,
+            FailedAttempts = attempts,
+            Outcome = outcome
+        };
+    }
+
+    private static LeadershipTermsSnapshot ToSnapshot(LeadershipSettlementTerms terms) =>
+        new(terms.CandidateId.Value, terms.PolicyCommitment, terms.RoleOfferedTo?.Value);
 
     private static RelationshipFact FromFactSnapshot(RelationshipFactSnapshot fact, WorldState world)
     {
@@ -454,7 +658,37 @@ public sealed class JsonCampaignStore
         public List<HiddenMotiveSnapshot>? HiddenMotives { get; init; }
         public List<InformationLeadSnapshot>? InformationLeads { get; init; }
         public List<KnowledgeClaimSnapshot>? KnowledgeClaims { get; init; }
+        public List<SupporterBackgroundSnapshot>? SupporterBackgrounds { get; init; }
+        public List<CharacterBeliefSnapshot>? CharacterBeliefs { get; init; }
+        public List<CandidacySnapshot>? MembershipCandidacies { get; init; }
+        public List<PolicyDisputeSnapshot>? PolicyDisputes { get; init; }
+        public List<LeadershipDecisionSnapshot>? LeadershipDecisions { get; init; }
     }
+
+    private sealed record SupporterBackgroundSnapshot(Guid CharacterId, RecruitmentSource Source, string PublicRecord, string StatedMotivation,
+        List<BackgroundTieSnapshot> Ties, DataProvenance? Provenance);
+    private sealed record BackgroundTieSnapshot(Guid From, Guid To, int Trust, int Affinity, bool IsKnown);
+    private sealed record CharacterBeliefSnapshot(Guid CharacterId, BeliefDimension Dimension, int Value, bool IsDeclared, DataProvenance? Provenance);
+    /// <summary>A member's recorded answer or act on a bid: a recommendation, a refusal, or the waiving leader.</summary>
+    private sealed record RecommendationSnapshot(Guid CharacterId, DateOnly On, Guid HistoryId);
+    private sealed record CandidacySnapshot(Guid Id, Guid OrganizationId, Guid CharacterId, DateOnly NominatedOn, Guid NominationHistoryId,
+        RecommendationSnapshot? Recommendation, List<RecommendationSnapshot> Refusals, RecommendationSnapshot? Waiver, CandidacyStatus Status,
+        AdmissionRoute? AdmittedBy, DateOnly? ResolvedOn, Guid? ResolutionHistoryId);
+    private sealed record DeclaredStanceSnapshot(Guid CharacterId, PolicyPosition Position, DateOnly DeclaredOn);
+    private sealed record PolicyDisputeSnapshot(Guid Id, Guid OrganizationId, string PolicyId, string Title, BeliefDimension Dimension, bool ForWhenPositive,
+        string ForLabel, string AgainstLabel, string ForPrinciple, string AgainstPrinciple, DateOnly RaisedOn, Guid RaisedHistoryId,
+        List<DeclaredStanceSnapshot> DeclaredStances, DateOnly? LastConsultedOn, PolicyDisputeStatus Status, PolicyPosition? SettledPosition,
+        DateOnly? SettledOn, Guid? SettledHistoryId);
+    private sealed record LeadershipTermsSnapshot(Guid CandidateId, PolicyPosition? PolicyCommitment, Guid? RoleOfferedTo);
+    private sealed record LeadershipAttemptSnapshot(DateOnly On, LeadershipTermsSnapshot Terms, int ConsentWeight, int RequiredWeight, int TotalWeight,
+        List<Guid> Withheld, Guid HistoryId);
+    private sealed record LeadershipBallotSnapshot(Guid VoterId, Guid? ChoiceId, int Weight);
+    private sealed record LeadershipDisagreementSnapshot(Guid CharacterId, string Reason, bool Voiced);
+    private sealed record LeadershipOutcomeSnapshot(LeadershipOutcomeKind Kind, Guid LeaderId, LeadershipApproach Approach, GovernanceKind Governance,
+        int Legitimacy, List<LeadershipBallotSnapshot> Ballots, LeadershipTermsSnapshot? Terms, List<LeadershipDisagreementSnapshot> Disagreements,
+        DateOnly ConcludedOn, Guid HistoryId, Guid? SuccessionHistoryId);
+    private sealed record LeadershipDecisionSnapshot(Guid Id, Guid OrganizationId, DateOnly OpenedOn, LeadershipDecisionCause Cause, Guid OpenedHistoryId,
+        Guid? IncumbentAtOpening, Guid? ChallengerId, Guid? DisputeId, List<LeadershipAttemptSnapshot> FailedAttempts, LeadershipOutcomeSnapshot? Outcome);
 
     private sealed record RelationshipFactSnapshot(Guid Id, RelationshipFactKind Kind, Guid From, Guid? To, string Description, DateOnly RecordedOn,
         FactVisibility Visibility, decimal Amount, DateOnly? DueOn, int Severity, Guid? SourceHistoryId, DateOnly? ResolvedOn, DateOnly? DefaultedOn,

@@ -76,6 +76,36 @@ public sealed partial class CampaignSimulator
             case CorroborateClaimCommand corroboration:
                 CorroborateClaim(corroboration.ObserverId, corroboration.ClaimId, corroboration.Method);
                 break;
+            case SeekRecommendationCommand recommendation:
+                SeekRecommendation(recommendation.OrganizationId, recommendation.CharacterId, recommendation.MemberId);
+                break;
+            case WaiveAdmissionRuleCommand waiver:
+                WaiveAdmissionRule(waiver.OrganizationId, waiver.CharacterId);
+                break;
+            case AdmitCandidateCommand admit:
+                AdmitCandidate(admit.OrganizationId, admit.CharacterId);
+                break;
+            case DeclineCandidateCommand decline:
+                DeclineCandidate(decline.OrganizationId, decline.CharacterId);
+                break;
+            case RaisePolicyQuestionCommand policy:
+                RaisePolicyQuestion(policy.OrganizationId, policy.PolicyId);
+                break;
+            case ConsultMembersCommand consult:
+                ConsultMembers(consult.OrganizationId);
+                break;
+            case CallLeadershipReviewCommand review:
+                CallLeadershipReview(review.OrganizationId);
+                break;
+            case DecideLeadershipByOfficeCommand decide:
+                DecideLeadershipByOffice(decide.OrganizationId, decide.CandidateId);
+                break;
+            case NegotiateLeadershipCommand negotiate:
+                NegotiateLeadership(negotiate.OrganizationId, negotiate.Terms);
+                break;
+            case HoldLeadershipVoteCommand vote:
+                HoldLeadershipVote(vote.OrganizationId, vote.Ballot);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -140,7 +170,10 @@ public sealed partial class CampaignSimulator
             // Consumes identifiers only when an inter-organization obligation falls due.
             SettleDueObligations(date);
             CheckLeadershipCrises(date);
+            // Both steps consume identifiers only when a policy dispute or a leadership decision is open.
+            CheckLeadershipChallenges();
             ResolvePendingEventsForNpcs();
+            ResolveLeadershipDecisionsForNpcs();
         }
 
         _world.AdvanceDate(targetDate);
@@ -172,8 +205,10 @@ public sealed partial class CampaignSimulator
         var character = GetCharacter(characterId);
         ValidateRecruitment(organization, character);
         organization.Members[characterId] = MembershipStatus.Candidate;
-        RecordOrganizationEvent(organization, "CandidateNominated", $"{character.Name} became a candidate for {organization.Name}.",
-            new[] { characterId.Value, organizationId.Value }, new[] { characterId });
+        var nomination = RecordInternal(organization, "CandidateNominated", $"{character.Name} became a candidate for {organization.Name}.",
+            new[] { characterId }, characterId.Value, organizationId.Value);
+        // The record and memories keep their earlier identifiers; the bid itself is drawn after them.
+        OpenCandidacyFor(organization, character, nomination);
     }
 
     public void ChangeMembershipStatus(OrganizationId organizationId, CharacterId characterId, MembershipStatus status)
@@ -185,11 +220,17 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException($"{character.Name} is not recorded as a member of {organization.Name}.");
         if (!CanTransition(current, status))
             throw new InvalidOperationException($"Membership cannot transition from {current} to {status}.");
+        // An open bid is decided by admission, which checks that it qualifies; a status change must not bypass that.
+        var openBid = current == MembershipStatus.Candidate ? OpenCandidacy(organizationId, characterId) : null;
+        if (openBid is not null && status == MembershipStatus.RegularMember)
+            throw new InvalidOperationException($"{character.Name} has an open bid for membership; admit or decline it through the admission decision.");
 
         organization.Members[characterId] = status;
-        RecordOrganizationEvent(organization, "MembershipChanged",
+        var change = RecordOrganizationEvent(organization, "MembershipChanged",
             $"{character.Name} moved from {current} to {status} in {organization.Name}.",
             new[] { characterId.Value, organizationId.Value }, new[] { characterId });
+        if (openBid is not null)
+            CloseCandidacyAsDeclined(openBid, change);
         if (organization.LeaderId == characterId && !IsEligibleLeader(organization, characterId))
             VacateLeadership(organization);
     }
@@ -253,8 +294,13 @@ public sealed partial class CampaignSimulator
             new[] { organizationId.Value }, organization.LeaderId is { } leaderId ? new[] { leaderId } : null);
     }
 
-    public void SetLeader(OrganizationId organizationId, CharacterId characterId) =>
-        AppointLeader(GetOrganization(organizationId), characterId);
+    public void SetLeader(OrganizationId organizationId, CharacterId characterId)
+    {
+        var organization = GetOrganization(organizationId);
+        if (OpenLeadershipDecision(organizationId) is not null)
+            throw new InvalidOperationException($"{organization.Name} has an open leadership decision; the office is filled by concluding it.");
+        AppointLeader(organization, characterId);
+    }
 
     /// <summary>
     /// The single leadership eligibility rule: an existing character who supports the organization's club and holds a
@@ -310,6 +356,8 @@ public sealed partial class CampaignSimulator
                 case EventEffectKind.LeadershipConfidence when projectedLeader is null:
                     return $"{organization.Name} has no leader to express confidence in.";
                 case EventEffectKind.LeadershipSuccession:
+                    if (OpenLeadershipDecision(organization.Id) is not null)
+                        return $"{organization.Name} has an open leadership decision; the office is filled by concluding it.";
                     var candidates = SuccessionCandidates(organization, projectedLeader);
                     if (candidates.Count == 0)
                         return $"{organization.Name} has no member currently eligible to lead.";
@@ -339,7 +387,7 @@ public sealed partial class CampaignSimulator
             .ToList();
 
     /// <summary>The only code path that fills leadership; used by direct commands and event consequences.</summary>
-    private void AppointLeader(Organization organization, CharacterId characterId)
+    private HistoricalEvent AppointLeader(Organization organization, CharacterId characterId, int confidence = 70, string? description = null)
     {
         var character = GetCharacter(characterId);
         if (character.ClubAffinity != organization.ClubId)
@@ -349,11 +397,12 @@ public sealed partial class CampaignSimulator
         if (organization.LeaderId == characterId)
             throw new InvalidOperationException($"{character.Name} already leads {organization.Name}.");
 
-        _world.Organizations[organization.Id] = organization with { LeaderId = characterId, LeadershipConfidence = 70 };
+        _world.Organizations[organization.Id] = organization with { LeaderId = characterId, LeadershipConfidence = confidence };
         var appointment = RecordOrganizationEvent(organization, "LeadershipSuccession",
-            $"{character.Name} succeeded to leadership of {organization.Name}.",
+            description ?? $"{character.Name} succeeded to leadership of {organization.Name}.",
             new[] { characterId.Value, organization.Id.Value }, new[] { characterId });
         SupersedePendingVacancyEvents(organization, appointment);
+        return appointment;
     }
 
     /// <summary>
@@ -458,15 +507,22 @@ public sealed partial class CampaignSimulator
 
     private void ValidateRecruitment(Organization organization, Character character)
     {
+        if (RecruitmentBlockedReason(organization, character) is { } reason)
+            throw new InvalidOperationException(reason);
+    }
+
+    private string? RecruitmentBlockedReason(Organization organization, Character character)
+    {
         if (character.ClubAffinity != organization.ClubId)
-            throw new InvalidOperationException("The character does not support this organization's club.");
+            return "The character does not support this organization's club.";
         if (_world.Organizations.Values.Any(other => other.Id != organization.Id && other.Members.TryGetValue(character.Id, out var status) && WorldState.IsCurrentMember(status)))
-            throw new InvalidOperationException($"{character.Name} already belongs to another organization.");
+            return $"{character.Name} already belongs to another organization.";
         if (organization.Members.TryGetValue(character.Id, out var existing) && existing is not MembershipStatus.FormerMember and not MembershipStatus.ExpelledMember)
-            throw new InvalidOperationException($"{character.Name} is already a member of {organization.Name}.");
+            return $"{character.Name} is already a member of {organization.Name}.";
         if (organization.Members.TryGetValue(character.Id, out var terminalStatus)
             && terminalStatus is MembershipStatus.FormerMember or MembershipStatus.ExpelledMember)
-            throw new InvalidOperationException($"{character.Name} cannot rejoin {organization.Name} after {terminalStatus} status.");
+            return $"{character.Name} cannot rejoin {organization.Name} after {terminalStatus} status.";
+        return null;
     }
 
     private void CheckLeadershipCrises(DateOnly date)
@@ -509,6 +565,8 @@ public sealed partial class CampaignSimulator
     private void CheckLeadershipVacancy(DateOnly date, Organization organization)
     {
         if (SuccessionCandidates(organization).Count == 0) return;
+        // An open leadership decision is already the pending process for filling the office.
+        if (OpenLeadershipDecision(organization.Id) is not null) return;
         if (_world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.ResolvedOn is null
                 && _world.EventDefinitions.TryGetValue(e.DefinitionId, out var definition)
                 && definition.Trigger == EventTriggerKind.LeadershipCrisis))

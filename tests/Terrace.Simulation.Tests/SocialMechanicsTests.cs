@@ -48,12 +48,16 @@ public class SocialMechanicsTests
         var organization = world.Organizations[world.SelectedOrganizationId!.Value];
         var newCharacter = world.Characters.Values.Single(character => character.Name == "Nikita Lebedev");
 
+        // A nominated supporter now holds an open bid: it qualifies on a member's recommendation and is then admitted.
+        var aida = world.Characters.Values.Single(character => character.Name == "Aida Karimova");
         simulator.Execute(new NominateCandidateCommand(organization.Id, newCharacter.Id));
-        simulator.Execute(new ChangeMembershipStatusCommand(organization.Id, newCharacter.Id, MembershipStatus.RegularMember));
+        simulator.Execute(new SeekRecommendationCommand(organization.Id, newCharacter.Id, aida.Id));
+        simulator.Execute(new AdmitCandidateCommand(organization.Id, newCharacter.Id));
         simulator.Execute(new DecideGovernanceCommand(organization.Id, GovernanceKind.CollectiveCouncil));
         simulator.Execute(new SpendCommand(organization.Id, 25m, "Fictional travel fund"));
 
-        Assert.Equal(4, world.Memories.Count(memory => memory.CharacterId == newCharacter.Id));
+        Assert.Equal(MembershipStatus.RegularMember, organization.Members[newCharacter.Id]);
+        Assert.Equal(5, world.Memories.Count(memory => memory.CharacterId == newCharacter.Id));
         Assert.Contains(world.Memories, memory => memory.CharacterId == newCharacter.Id
             && memory.Summary.Contains("candidate", StringComparison.Ordinal));
         Assert.Contains(world.Memories, memory => memory.HistoricalEventId == world.History.Single(history => history.Type == "OrganizationalExpense").Id);
@@ -70,8 +74,12 @@ public class SocialMechanicsTests
             .Take(2)
             .ToArray();
 
+        // An open bid cannot be turned into membership by a status change; it is admitted once it qualifies (here by waiver).
         simulator.Execute(new NominateCandidateCommand(organization.Id, candidates[0].Id));
-        simulator.Execute(new ChangeMembershipStatusCommand(organization.Id, candidates[0].Id, MembershipStatus.RegularMember));
+        Assert.Throws<InvalidOperationException>(() =>
+            simulator.Execute(new ChangeMembershipStatusCommand(organization.Id, candidates[0].Id, MembershipStatus.RegularMember)));
+        simulator.Execute(new WaiveAdmissionRuleCommand(organization.Id, candidates[0].Id));
+        simulator.Execute(new AdmitCandidateCommand(organization.Id, candidates[0].Id));
         simulator.Execute(new ChangeMembershipStatusCommand(organization.Id, candidates[0].Id, MembershipStatus.ActiveMember));
         simulator.Execute(new ChangeMembershipStatusCommand(organization.Id, candidates[0].Id, MembershipStatus.Organizer));
         simulator.Execute(new ChangeMembershipStatusCommand(organization.Id, candidates[0].Id, MembershipStatus.Veteran));
