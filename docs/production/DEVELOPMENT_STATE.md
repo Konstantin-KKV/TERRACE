@@ -59,6 +59,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
 | I-002 Large saves | Codex | Compact streamed v16 JSON. Verified replacement, blocked-write cleanup, legacy Unicode signatures and full campaign reload | Reduce the underlying growth of personal memories and test interrupted saves on Windows |
 | I-003a Separate save slots | Opus implementation, Codex integration | Three slots, slot-specific Continue and replacement confirmation, and a confirmed return to the menu. Both native locales passed | Verify real Windows input and save handling |
+| I-004 Exported Windows playthrough | Codex export and verification | The packaged Windows executable played a home match, saved, quit, and continued the next season in a separate process, in both languages | Windowed Windows inspection is separate from the automated playthrough |
 | J Commercial release preparation | Approval gate for external actions | An unsigned private Windows QA package can be built locally | Track release asset rights, final packaging, store materials and separate owner authorization for consequential external steps under section 163 |
 
 ## Verification from the original baseline
@@ -316,6 +317,12 @@ dotnet run --project tools/Terrace.SimulationHarness -- --strategy-season
 dotnet run --project tools/Terrace.SimulationHarness -- --strategy-season --veyland
 dotnet run --project tools/Terrace.SimulationHarness -- --years 50 --seed 2026 --veyland --metrics
 ```
+
+## Accepted phase 6 playthrough I-004
+
+The [Windows game QA run](https://github.com/Konstantin-KKV/TERRACE/actions/runs/47220484155) built commit `33137b7` on Windows Server 2022 and ran the exported Windows x64 executable. Each locale used two Windows processes and one isolated campaign. The first process created the Veyland campaign, navigated from Breakwater's city to its home fixture, paid for the display, played the fixture and saved. The second started from the menu, reopened that save, and played into the next season with the display and history preserved. This was a headless runtime test. Keyboard activation and the two desktop resolutions were checked in windowed Godot on macOS.
+
+The local regression run passed 300 .NET tests, 27 Godot routes, both seasonal strategy reports and the reproducible long-horizon checks. The final 50-year Veyland snapshots were 114.7–115.6 MB and reloaded. The ordinary Windows preset stays unsigned. Steam publication is paused.
 
 ## Accepted save selection I-003a
 
