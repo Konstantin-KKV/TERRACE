@@ -13,7 +13,7 @@ public sealed partial class JsonCampaignStore
         if (!world.Characters.TryGetValue(id, out var character) || !Enum.IsDefined(career.Employment)
             || career.StartedOn > world.CurrentDate || character.Age(career.StartedOn) < 16
             || career.Health is < 0 or > 100 || career.FamilySupport is < 0 or > 100 || career.Reputation is < 0 or > 100
-            || career.EducationSessions is < 0 or > PersonalCareer.EducationTarget || career.Trips is null || career.Activities is null
+            || career.EducationSessions is < 0 or > PersonalCareer.EducationTarget || career.Trips is null || career.Activities is null || career.Commitments is null
             || career.Activities.Any(item => item is null) || career.Trips.Any(item => item is null)
             || !InstitutionRecord(world, career.StartedId, "PersonalCareerStarted", career.StartedOn, id.Value)
             || world.Transactions.Count(item => item.Category == "Personal: Starting savings" && item.Date == career.StartedOn
@@ -54,6 +54,49 @@ public sealed partial class JsonCampaignStore
         }
         world.StartPersonalCareer(career);
     }
+
+    private static void ValidateCareerProgression(CampaignSnapshot snapshot, WorldState world)
+    {
+        if (world.Career is not { } career) return;
+        if (career.Commitments is null || (snapshot.FormatVersion < 16 && career.Commitments.Count > 0))
+            throw new InvalidDataException("A personal career has commitments in an incompatible or incomplete save.");
+        var ids = new HashSet<EventId>();
+        foreach (var item in career.Commitments)
+        {
+            if (item is null || !Enum.IsDefined(item.Kind) || !ids.Add(item.RecordId) || item.On < career.StartedOn
+                || item.On > world.CurrentDate || item.Hours is < 1 or > 3
+                || (item.OrganizationId is { } group && (!world.Organizations.TryGetValue(group, out var organization)
+                    || organization.ClubId != world.Characters[career.CharacterId].ClubAffinity))
+                || (item.OrganizationId is null) != (item.Kind == CareerCommitmentKind.Register)
+                || (item.Counterpart is { } other && (other == career.CharacterId || !world.Characters.ContainsKey(other)))
+                || (item.Counterpart is not null) != (item.Kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor)
+                || !CareerSubjectMatches(world, career, item))
+                throw new InvalidDataException("A career commitment has an invalid date, participant or decision reference.");
+
+            var references = new[] { career.CharacterId.Value, item.OrganizationId?.Value, item.Counterpart?.Value, item.Subject }
+                .Where(reference => reference.HasValue).Select(reference => reference!.Value).ToArray();
+            if (!InstitutionRecord(world, item.RecordId, "CareerCommitment", item.On, references))
+                throw new InvalidDataException($"Career commitment {item.RecordId.Value} has no matching historical record.");
+        }
+        if (career.Commitments.Count(item => item.Kind == CareerCommitmentKind.Retire) > 1
+            || (career.IsRetired && world.Organizations.Values.Any(organization => organization.LeaderId == career.CharacterId)))
+            throw new InvalidDataException("A retired supporter cannot still hold office.");
+    }
+
+    private static bool CareerSubjectMatches(WorldState world, PersonalCareer career, CareerCommitment item) => item.Kind switch
+    {
+        CareerCommitmentKind.Apply => world.MembershipCandidacies.Any(bid => bid.Id.Value == item.Subject
+            && bid.CharacterId == career.CharacterId && bid.OrganizationId == item.OrganizationId && bid.NominatedOn == item.On),
+        CareerCommitmentKind.StandForOffice => world.LeadershipDecisions.Any(decision => decision.Id.Value == item.Subject
+            && decision.ChallengerId == career.CharacterId && decision.OrganizationId == item.OrganizationId && decision.OpenedOn == item.On),
+        CareerCommitmentKind.SpeakAtAssembly => world.PolicyDisputes.Any(dispute => dispute.Id.Value == item.Subject
+            && dispute.OrganizationId == item.OrganizationId && dispute.DeclaredStances.Any(position => position.CharacterId == career.CharacterId
+                && position.DeclaredOn == item.On)),
+        CareerCommitmentKind.Register => world.ClubTransitions.SelectMany(policy => policy.Credentials).Any(credential =>
+            credential.RecordId.Value == item.Subject && credential.CharacterId == career.CharacterId && credential.IssuedOn == item.On
+            && credential.SponsorId is null),
+        _ => item.Subject is null
+    };
 
     private static bool PersonalDebit(WorldState world, CharacterId id, DateOnly on, Guid transactionId, decimal cost) =>
         world.Transactions.Any(item => item.Id == transactionId && item.Date == on && item.Amount == -cost

@@ -1187,6 +1187,12 @@ public partial class MainScene : Control
         var relationChanges = RelationRecords() - relationChangesBefore;
         RefreshAll();
         PlayLatestNewChant(previousDate);
+        if (_world.Career is { IsPersonalMode: true } career)
+        {
+            _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
+                + $"Personal funds: {_world.PersonalBalance(career.CharacterId):0.00} units.";
+            return;
+        }
         _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
             + $"Membership income received: {result.TotalMembershipIncome:0.00} units. "
             + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
@@ -1267,6 +1273,7 @@ public partial class MainScene : Control
 
             _choosingCareer = false;
             _personalFixture = null;
+            _careerGroup = null;
             _world = restoredWorld;
             _simulator = new CampaignSimulator(_world);
             ResetCultureDraft();

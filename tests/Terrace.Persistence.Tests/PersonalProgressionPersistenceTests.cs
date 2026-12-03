@@ -1,0 +1,155 @@
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public sealed class PersonalProgressionPersistenceTests
+{
+    private static readonly OrganizationId North = new(Guid.Parse("20000000-0000-0000-0000-000000000001"));
+    private static readonly OrganizationId Railway = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
+    private static readonly CharacterId Nikita = new(Guid.Parse("30000000-0000-0000-0000-000000000005"));
+    private static readonly CharacterId Aida = new(Guid.Parse("30000000-0000-0000-0000-000000000002"));
+    private static readonly CharacterId Dmitri = new(Guid.Parse("30000000-0000-0000-0000-000000000007"));
+    private static readonly CharacterId Pavel = new(Guid.Parse("30000000-0000-0000-0000-000000000003"));
+
+    [Fact]
+    public void A_career_earns_membership_and_authority_and_participates_in_the_existing_election()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.BeginPersonalCareer(Nikita);
+        simulator.DoCareerChoice(CareerCommitmentKind.MeetSupporter, North, Aida);
+        simulator.DoCareerChoice(CareerCommitmentKind.Apply, North);
+        simulator.DoCareerChoice(CareerCommitmentKind.SeekSponsor, North, Aida);
+        simulator.DoPersonalActivity(PersonalActionKind.Study);
+        Assert.Equal(0, simulator.PersonalFreeHours(world.CurrentDate));
+        Assert.False(simulator.IsPlayerControlled(North));
+        var home = simulator.UpcomingPersonalFixtures().First();
+        var away = simulator.UpcomingPersonalFixtures().First(fixture => fixture.AwayClubId == world.Characters[Nikita].ClubAffinity);
+        simulator.BookPersonalTrip(home.Id, PersonalTravel.HomeTicket);
+        simulator.BookPersonalTrip(away.Id, PersonalTravel.AwayRail);
+        Assert.Throws<InvalidOperationException>(() => simulator.AdmitCandidate(North, Nikita));
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded);
+            resumed.AdvanceTo(new DateOnly(2026, 7, 2));
+            resumed.DoPersonalActivity(PersonalActionKind.Study);
+            Assert.Equal(MembershipStatus.Candidate, loaded.Organizations[North].Members[Nikita]);
+            resumed.AdvanceTo(new DateOnly(2026, 7, 3));
+            Assert.Equal(MembershipStatus.RegularMember, loaded.Organizations[North].Members[Nikita]);
+            Assert.Equal(AdmissionRoute.Recommendation, Assert.Single(loaded.MembershipCandidacies).AdmittedBy);
+            resumed.DoCareerChoice(CareerCommitmentKind.HelpGroup, North);
+            resumed.AdvanceTo(new DateOnly(2026, 7, 6));
+            resumed.DoPersonalActivity(PersonalActionKind.Study);
+            resumed.AdvanceTo(home.Date);
+            resumed.DoCareerChoice(CareerCommitmentKind.Promote, North);
+            resumed.DoCareerChoice(CareerCommitmentKind.HelpGroup, North);
+            resumed.AdvanceTo(away.Date.AddDays(1));
+            resumed.DoCareerChoice(CareerCommitmentKind.Promote, North);
+            Assert.Equal(MembershipStatus.Organizer, loaded.Organizations[North].Members[Nikita]);
+            Assert.Contains(resumed.AuthorityOf(North).Single(item => item.CharacterId == Nikita).Components,
+                component => component.Label == "Supporter duties" && component.Points == 6);
+
+            resumed.DoCareerChoice(CareerCommitmentKind.StandForOffice, North);
+            store.Save(loaded, path);
+            var electionWorld = store.Load(path);
+            var election = new CampaignSimulator(electionWorld);
+            election.AdvanceTo(electionWorld.CurrentDate.AddDays(1));
+            var decision = Assert.Single(electionWorld.LeadershipDecisions);
+            Assert.Equal(Nikita, decision.ChallengerId);
+            Assert.Equal(LeadershipApproach.Vote, decision.Outcome!.Approach);
+            Assert.Equal(decision.Outcome.LeaderId, electionWorld.Organizations[North].LeaderId);
+            election.DoCareerChoice(CareerCommitmentKind.Retire, North);
+            election.DoCareerChoice(CareerCommitmentKind.Mentor, North, Aida);
+            Assert.Equal(MembershipStatus.Veteran, electionWorld.Organizations[North].Members[Nikita]);
+            Assert.True(electionWorld.Career!.IsRetired);
+            Assert.False(election.IsEligibleLeader(North, Nikita));
+            Assert.Equal(2, election.IndividualPassport(Nikita).Matches);
+            store.Save(electionWorld, path);
+            Assert.True(store.Load(path).Career!.IsRetired);
+        });
+    }
+
+    [Fact]
+    public void A_failed_application_can_be_followed_by_a_same_club_move_and_personal_registration()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.FollowClubTransition(North);
+        simulator.BeginPersonalCareer(Dmitri);
+        simulator.DoCareerChoice(CareerCommitmentKind.Apply, North);
+        simulator.AdvanceTo(new DateOnly(2026, 7, 8));
+        Assert.Equal(CandidacyStatus.Declined, Assert.Single(world.MembershipCandidacies).Status);
+        simulator.DoCareerChoice(CareerCommitmentKind.Apply, Railway);
+        simulator.DoCareerChoice(CareerCommitmentKind.SeekSponsor, Railway, Pavel);
+        var home = simulator.UpcomingPersonalFixtures().First();
+        Assert.NotNull(Assert.Single(simulator.PersonalTripOffers(home.Id)).UnavailableReason);
+        simulator.RegisterPersonalCredential();
+        Assert.Equal(122m, world.PersonalBalance(Dmitri));
+        Assert.Null(Assert.Single(world.ClubTransitions).Credentials.Single().SponsorId);
+        Assert.Null(Assert.Single(simulator.PersonalTripOffers(home.Id)).UnavailableReason);
+        simulator.BookPersonalTrip(home.Id, PersonalTravel.HomeTicket);
+        simulator.AdvanceTo(home.Date);
+        Assert.Equal(MembershipStatus.RegularMember, world.Organizations[Railway].Members[Dmitri]);
+        Assert.Equal(MembershipStatus.FormerMember, world.Organizations[North].Members[Dmitri]);
+        Assert.Equal(world.Organizations[North].ClubId, world.Characters[Dmitri].ClubAffinity);
+        Assert.Single(simulator.IndividualPassport(Dmitri).Entries);
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            Assert.Equal(2, loaded.MembershipCandidacies.Count);
+            Assert.Single(Assert.Single(loaded.ClubTransitions).Credentials);
+            Assert.Single(loaded.PassportStamps);
+        });
+    }
+
+    [Fact]
+    public void Resigning_and_joining_another_group_keeps_the_same_supporter_and_prior_attendance()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.BeginPersonalCareer(Nikita);
+        simulator.DoCareerChoice(CareerCommitmentKind.Apply, North);
+        simulator.DoCareerChoice(CareerCommitmentKind.SeekSponsor, North, Aida);
+        var home = simulator.UpcomingPersonalFixtures().First();
+        simulator.BookPersonalTrip(home.Id, PersonalTravel.HomeTicket);
+        simulator.AdvanceTo(home.Date);
+        Assert.Equal(MembershipStatus.RegularMember, world.Organizations[North].Members[Nikita]);
+        Assert.Throws<InvalidOperationException>(() => simulator.DoCareerChoice(CareerCommitmentKind.Apply, Railway));
+        simulator.DoCareerChoice(CareerCommitmentKind.Resign, North);
+        simulator.DoCareerChoice(CareerCommitmentKind.MeetSupporter, Railway, Pavel);
+        simulator.AdvanceTo(home.Date.AddDays(1));
+        simulator.DoCareerChoice(CareerCommitmentKind.MeetSupporter, Railway, Pavel);
+        simulator.DoCareerChoice(CareerCommitmentKind.Apply, Railway);
+        simulator.DoCareerChoice(CareerCommitmentKind.SeekSponsor, Railway, Pavel);
+        simulator.AdvanceTo(home.Date.AddDays(3));
+        Assert.Equal(MembershipStatus.FormerMember, world.Organizations[North].Members[Nikita]);
+        Assert.Equal(MembershipStatus.RegularMember, world.Organizations[Railway].Members[Nikita]);
+        Assert.Equal(home.Id, Assert.Single(simulator.IndividualPassport(Nikita).Entries).FixtureId);
+        Assert.Equal(world.Organizations[Railway].ClubId, world.Characters[Nikita].ClubAffinity);
+        Assert.All(world.History.Where(item => item.Type.StartsWith("PersonalTrip", StringComparison.Ordinal)),
+            item => Assert.False(simulator.IsHistoryVisibleTo(item, Railway)));
+    }
+
+    private static void WithSave(Action<string> run)
+    {
+        var directory = Directory.CreateTempSubdirectory("terrace-progression-");
+        try
+        {
+            run(Path.Combine(directory.FullName, "campaign.json"));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+}

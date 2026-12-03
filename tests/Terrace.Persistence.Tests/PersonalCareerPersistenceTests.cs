@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Terrace.Application;
 using Terrace.Core;
 using Terrace.Persistence;
@@ -34,6 +35,10 @@ public sealed class PersonalCareerPersistenceTests
         {
             var store = new JsonCampaignStore();
             store.Save(world, path);
+            var snapshot = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            snapshot["FormatVersion"] = 15;
+            snapshot["PersonalCareer"]!.AsObject().Remove("Commitments");
+            File.WriteAllText(path, snapshot.ToJsonString());
             var loaded = store.Load(path);
             Assert.True(loaded.Career!.IsPersonalMode);
             var resumed = new CampaignSimulator(loaded);
@@ -61,7 +66,9 @@ public sealed class PersonalCareerPersistenceTests
         simulator.BeginPersonalCareer(Mikhail);
         var home = simulator.UpcomingPersonalFixtures().First();
         var away = simulator.UpcomingPersonalFixtures().First(fixture => fixture.AwayClubId == world.Characters[Mikhail].ClubAffinity);
+        simulator.SetPersonalMode(false);
         simulator.ConfirmMatchdayPlan(group, home.Id, MatchdayPlanCatalog.HomeBanner);
+        simulator.SetPersonalMode(true);
         simulator.BookPersonalTrip(home.Id, PersonalTravel.HomeTicket);
         simulator.BookPersonalTrip(away.Id, PersonalTravel.AwayRail);
         simulator.ChangePersonalEmployment(PersonalEmployment.FullTime);

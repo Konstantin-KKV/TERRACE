@@ -20,7 +20,7 @@ public sealed record FederationReview(DateOnly SubmittedOn, DateOnly DecisionOn,
     public EventId? ClearanceId { get; init; }
 }
 
-public sealed record SupporterCredential(CharacterId CharacterId, OrganizationId SponsorId, DateOnly IssuedOn, EventId RecordId);
+public sealed record SupporterCredential(CharacterId CharacterId, OrganizationId? SponsorId, DateOnly IssuedOn, EventId RecordId);
 
 public sealed record SupporterBoycott(OrganizationId OrganizationId, FixtureId FixtureId, DateOnly On,
     int Consent, int Required, IReadOnlyList<CharacterId> Pledged, EventId RecordId)

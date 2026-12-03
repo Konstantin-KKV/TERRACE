@@ -2,6 +2,7 @@ namespace Terrace.Core;
 
 public enum PersonalEmployment { Unemployed, PartTime, FullTime }
 public enum PersonalActionKind { Rest, Family, Study, Volunteer }
+public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register }
 public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress }
 public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict }
 public readonly record struct PersonalTripId(Guid Value);
@@ -19,9 +20,14 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
     public int EducationSessions { get; set; }
     public List<PersonalActivity> Activities { get; init; } = new();
     public List<PersonalTrip> Trips { get; init; } = new();
+    public List<CareerCommitment> Commitments { get; init; } = new();
+    public bool IsRetired => Commitments.Any(item => item.Kind == CareerCommitmentKind.Retire);
 }
 
 public sealed record PersonalActivity(PersonalActionKind Kind, DateOnly On, int Hours, EventId RecordId, Guid? TransactionId);
+
+public sealed record CareerCommitment(CareerCommitmentKind Kind, DateOnly On, int Hours, EventId RecordId,
+    OrganizationId? OrganizationId = null, CharacterId? Counterpart = null, Guid? Subject = null);
 
 public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, PersonalTravel Travel, DateOnly BookedOn,
     decimal Cost, int Hours, MatchdayVenue Venue, Guid TransactionId, EventId BookedId)

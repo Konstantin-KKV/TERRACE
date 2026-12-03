@@ -22,17 +22,19 @@ public sealed partial class JsonCampaignStore
                 || item.Credentials is null || item.Boycotts is null)
                 throw new InvalidDataException("A club transition is incomplete or has inconsistent dates, geography, or history.");
 
-            ValidateInstitutionCredentials(world, item);
+            ValidateInstitutionCredentials(world, item, snapshot.FormatVersion);
             ValidateFederationReview(world, item);
             ValidateBoycotts(world, item);
             world.ClubTransitions.Add(item);
         }
     }
 
-    private static void ValidateInstitutionCredentials(WorldState world, ClubTransition policy)
+    private static void ValidateInstitutionCredentials(WorldState world, ClubTransition policy, int version)
     {
         if (policy.Credentials.Any(item => item is null || !world.Characters.ContainsKey(item.CharacterId)
-                || !world.Organizations.TryGetValue(item.SponsorId, out var sponsor) || world.CountryOf(sponsor.ClubId)?.Id != policy.CountryId
+                || (item.SponsorId is { } sponsorId && (!world.Organizations.TryGetValue(sponsorId, out var sponsor)
+                    || world.CountryOf(sponsor.ClubId)?.Id != policy.CountryId))
+                || (item.SponsorId is null && (version < 16 || world.Career?.CharacterId != item.CharacterId))
                 || item.IssuedOn < policy.TransferOn || item.IssuedOn > world.CurrentDate)
             || policy.Credentials.Select(item => item.CharacterId).Distinct().Count() != policy.Credentials.Count)
             throw new InvalidDataException($"Club transition {policy.Id.Value} has invalid or duplicate Fan ID credentials.");
@@ -40,12 +42,24 @@ public sealed partial class JsonCampaignStore
         foreach (var batch in policy.Credentials.GroupBy(item => item.RecordId))
         {
             var first = batch.First();
+            if (first.SponsorId is not { } sponsor)
+            {
+                if (batch.Count() != 1 || world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.Register
+                        && item.On == first.IssuedOn && item.Subject == batch.Key.Value) != true
+                    || !world.Transactions.Any(item => item.Category == "Personal: Fan ID registration"
+                        && PersonalDebit(world, first.CharacterId, first.IssuedOn, item.Id, ClubTransition.CredentialPrice)
+                        && InstitutionRecord(world, batch.Key, "PersonalCredentialIssued", first.IssuedOn,
+                            policy.Id.Value, first.CharacterId.Value, item.Id)))
+                    throw new InvalidDataException($"Personal Fan ID registration {batch.Key.Value} lacks its payment or history.");
+                continue;
+            }
+
             if (batch.Any(item => item.SponsorId != first.SponsorId || item.IssuedOn != first.IssuedOn)
-                || !world.Transactions.Any(transaction => transaction.Source == first.SponsorId.Value.ToString()
+                || !world.Transactions.Any(transaction => transaction.Source == sponsor.Value.ToString()
                     && transaction.Date == first.IssuedOn && transaction.Amount == -ClubTransition.CredentialPrice * batch.Count()
                     && transaction.Category == "Fan ID registration"
                     && InstitutionRecord(world, batch.Key, "CredentialsIssued", first.IssuedOn,
-                        policy.Id.Value, first.SponsorId.Value, transaction.Id)))
+                        policy.Id.Value, sponsor.Value, transaction.Id)))
                 throw new InvalidDataException($"Fan ID registration {batch.Key.Value} lacks its sponsor payment.");
         }
     }

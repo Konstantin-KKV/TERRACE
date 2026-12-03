@@ -16,7 +16,7 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException("Choose an eligible supporter to begin.");
         var character = GetCharacter(id);
         var date = _world.CurrentDate;
-        var history = AddHistory(date, "PersonalCareerStarted", $"{character.Name} began a personal career with savings of {PersonalCareer.OpeningSavings:0.00} units.", id.Value);
+        var history = AddPersonalHistory("PersonalCareerStarted", $"{character.Name} began a personal career with savings of {PersonalCareer.OpeningSavings:0.00} units.", id.Value);
         _world.StartPersonalCareer(new PersonalCareer(id, date, history.Id) { IsPersonalMode = true });
         PersonalPayment(id, PersonalCareer.OpeningSavings, "Starting savings");
     }
@@ -39,7 +39,7 @@ public sealed partial class CampaignSimulator
                 && item.RelatedEntityIds.Contains(career.CharacterId.Value)))
             throw new InvalidOperationException("You can change your work schedule once a day.");
         career.Employment = employment;
-        AddHistory(_world.CurrentDate, "PersonalEmploymentChanged",
+        AddPersonalHistory("PersonalEmploymentChanged",
             $"{Name(career.CharacterId)} changed employment to {EmploymentLabel(employment)}.", career.CharacterId.Value);
     }
 
@@ -68,6 +68,7 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career) return 0;
         return Math.Max(0, PersonalDayHours(career, day)
             - career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
+            - career.Commitments.Where(item => item.On == day).Sum(item => item.Hours)
             - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
                 && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours));
     }
@@ -110,7 +111,7 @@ public sealed partial class CampaignSimulator
                 break;
         }
         var references = payment is { } id ? new[] { career.CharacterId.Value, id } : new[] { career.CharacterId.Value };
-        var history = AddHistory(_world.CurrentDate, "PersonalActivity", $"{Name(career.CharacterId)}: {ActivityLabel(kind)} ({hours} hours).", references);
+        var history = AddPersonalHistory("PersonalActivity", $"{Name(career.CharacterId)}: {ActivityLabel(kind)} ({hours} hours).", references);
         career.Activities.Add(new PersonalActivity(kind, _world.CurrentDate, hours, history.Id, payment));
     }
 
@@ -162,7 +163,7 @@ public sealed partial class CampaignSimulator
         var character = GetCharacter(career.CharacterId);
         var key = new PersonalTripId(_world.NextDeterministicGuid());
         var payment = PersonalPayment(character.Id, -offer.Cost, offer.Label);
-        var history = AddHistory(_world.CurrentDate, "PersonalTripBooked",
+        var history = AddPersonalHistory("PersonalTripBooked",
             $"{character.Name} booked {offer.Label} for {FixtureLabel(fixture)} ({offer.Cost:0.00} units).",
             key.Value, character.Id.Value, fixture.Id.Value, payment);
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
@@ -224,7 +225,7 @@ public sealed partial class CampaignSimulator
             PersonalTripResult.TimeConflict => "missed the match because of a time conflict",
             _ => "missed the match to protect their health"
         };
-        var history = AddHistory(fixture.Date, "PersonalTripResolved",
+        var history = AddPersonalHistory("PersonalTripResolved",
             $"{Name(id)} {summary}: {FixtureLabel(fixture)}. The personal ticket was already paid.",
             trip.Id.Value, fixture.Id.Value, id.Value);
         career.Trips[index] = trip with { Result = result, OutcomeId = history.Id };
@@ -240,6 +241,7 @@ public sealed partial class CampaignSimulator
     private void AdvancePersonalCareer(DateOnly date)
     {
         if (_world.Career is not { } career) return;
+        ReviewPersonalApplications(career, date);
         if (date.DayOfWeek != DayOfWeek.Monday) return;
         var earnings = career.Employment switch { PersonalEmployment.FullTime => 52m, PersonalEmployment.PartTime => 30m, _ => 0m };
         var character = GetCharacter(career.CharacterId);
@@ -248,6 +250,9 @@ public sealed partial class CampaignSimulator
         if (!career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
             career.FamilySupport = Math.Max(0, career.FamilySupport - 8);
     }
+
+    private HistoricalEvent AddPersonalHistory(string type, string summary, params Guid[] references) =>
+        AddRestrictedHistory(type, summary, Array.Empty<OrganizationId>(), references);
 
     private Guid PersonalPayment(CharacterId id, decimal amount, string category)
     {

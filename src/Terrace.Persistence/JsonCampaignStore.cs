@@ -7,6 +7,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
+    /// Version 16 adds time-stamped career progression, membership requests, and personal Fan ID.
     /// Version 15 adds the supporter career, personal trips and independent passport stamps.
     /// Version 14 adds a regional economy and a dated depot crisis with selectable responses.
     /// Version 13 adds club ownership transitions, fictional identification rules, licensing reviews and boycotts.
@@ -28,7 +29,7 @@ public sealed partial class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 15;
+    public const int CurrentFormatVersion = 16;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -341,6 +342,7 @@ public sealed partial class JsonCampaignStore
         LoadCommunityState(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);
+        ValidateCareerProgression(snapshot, world);
         LoadRegionalEconomy(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);

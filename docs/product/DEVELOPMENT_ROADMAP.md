@@ -6,10 +6,12 @@
 - Stable identifiers and domain foundation
 - Deterministic headless simulation
 - Three visual concept directions
+- Foundation verified for the playable pilot. The three concepts are in `docs/design/concepts`.
 
 ## Phase 1 — First playable vertical slice
 - Pilot Russian football environment
 - Interactive organization, members, recruitment, governance, finance, fixtures, matchday, and save/load
+- The playable gate passed with coordinated matchday preparation, a cooperation/refusal path, and one complete four-club season in Godot.
 
 ## Phase 2 — Social depth
 - Relationships, memory, factions, succession, recruitment complexity, splits, hidden motives
@@ -40,4 +42,7 @@
 ## Phase 5 — Personal career
 - First milestone passed. Personal mode uses the shared calendar and simulation with a separate wallet, life commitments, independent match attendance and an evidence-backed passport.
 
+- Second milestone passed. The supporter can form ties, earn membership and an organizer role, stand in a governance decision, change groups and become a veteran mentor. Personal and organization mode share the world, calendar, institutions and history. The playable Phase 5 gate is complete (see `docs/architecture/PHASE_5_PERSONAL_CAREER.md`).
+
 ## Phase 6 — Global content and release preparation
+- Current handoff point. Broader content, final visual direction, rights clearance, Steam integration and release preparation are deferred.

@@ -1,0 +1,286 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed record CareerChoice(string Label, string? UnavailableReason, CareerCommitmentKind Kind,
+    CharacterId? Counterpart = null, PolicyPosition? Position = null);
+
+public sealed partial class CampaignSimulator
+{
+    private const int EarliestCareerReview = 2;
+    private const int CareerReviewDeadline = 7;
+
+    public IReadOnlyList<Organization> CareerOrganizations()
+    {
+        var career = ActiveCareer();
+        var club = GetCharacter(career.CharacterId).ClubAffinity;
+        return _world.Organizations.Values.Where(item => item.ClubId == club)
+            .OrderBy(item => item.Name, StringComparer.Ordinal).ThenBy(item => item.Id.Value).ToList();
+    }
+
+    public IReadOnlyList<CareerChoice> PersonalProgressionChoices(OrganizationId id)
+    {
+        var career = ActiveCareer();
+        var organization = GetOrganization(id);
+        if (!SameCareerClub(career, organization)) return [];
+        var status = organization.Members.GetValueOrDefault(career.CharacterId, MembershipStatus.FormerMember);
+        var choices = new List<CareerChoice>();
+        void Add(CareerCommitmentKind kind, string label, CharacterId? other = null, PolicyPosition? position = null) =>
+            choices.Add(new CareerChoice(label, CareerChoiceBlockedReason(career, kind, organization, other, position),
+                kind, other, position));
+
+        if (!career.IsRetired && !WorldState.IsCurrentMember(status))
+            Add(CareerCommitmentKind.Apply, $"Apply to {organization.Name}");
+        if (status == MembershipStatus.Candidate)
+            foreach (var sponsor in EligibleRecommenders(organization))
+                Add(CareerCommitmentKind.SeekSponsor, $"Ask {Name(sponsor)} to vouch", sponsor);
+        if (WorldState.IsCurrentMember(status))
+            Add(CareerCommitmentKind.Resign, $"Leave {organization.Name}");
+        if (VotingMembers(organization).Contains(career.CharacterId) && !career.IsRetired)
+        {
+            Add(CareerCommitmentKind.HelpGroup, "Take a workshop shift with the group");
+            if (status is MembershipStatus.RegularMember or MembershipStatus.ActiveMember)
+                Add(CareerCommitmentKind.Promote, status == MembershipStatus.RegularMember ? "Take an active member role" : "Take an organizer role");
+            if (status == MembershipStatus.Organizer)
+                Add(CareerCommitmentKind.StandForOffice, "Stand for leadership");
+            if (status is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran)
+                Add(CareerCommitmentKind.Retire, "Step back into a veteran role");
+            if (OpenDispute(id) is { } debate && DeclaredStanceOf(debate, career.CharacterId) is null)
+            {
+                Add(CareerCommitmentKind.SpeakAtAssembly, $"Support: {debate.ForLabel}", position: PolicyPosition.For);
+                Add(CareerCommitmentKind.SpeakAtAssembly, $"Support: {debate.AgainstLabel}", position: PolicyPosition.Against);
+            }
+        }
+
+        foreach (var member in VotingMembers(organization).Where(item => item != career.CharacterId))
+            Add(CareerCommitmentKind.MeetSupporter, $"Spend time with {Name(member)}", member);
+        if (status == MembershipStatus.Veteran)
+            foreach (var newcomer in organization.Members.Where(item => item.Value is MembershipStatus.NewMember or MembershipStatus.RegularMember)
+                         .Select(item => item.Key).OrderBy(item => item.Value))
+                Add(CareerCommitmentKind.Mentor, $"Mentor {Name(newcomer)}", newcomer);
+        return choices;
+    }
+
+    public string DoCareerChoice(CareerCommitmentKind kind, OrganizationId id, CharacterId? counterpart = null, PolicyPosition? position = null)
+    {
+        var career = ActiveCareer();
+        var organization = GetOrganization(id);
+        if (CareerChoiceBlockedReason(career, kind, organization, counterpart, position) is { } reason)
+            throw new InvalidOperationException(reason);
+
+        var supporter = career.CharacterId;
+        Guid? subject = null;
+        var summary = kind switch
+        {
+            CareerCommitmentKind.MeetSupporter => MeetCareerSupporter(supporter, counterpart!.Value),
+            CareerCommitmentKind.Apply => ApplyForPersonalMembership(organization, supporter, out subject),
+            CareerCommitmentKind.SeekSponsor => SeekRecommendation(id, supporter, counterpart!.Value, allowed: true)
+                ? $"{Name(counterpart.Value)} vouched for you." : $"{Name(counterpart.Value)} declined to vouch.",
+            CareerCommitmentKind.HelpGroup => HelpCareerOrganization(career, organization),
+            CareerCommitmentKind.Promote => PromoteCareerSupporter(organization, supporter),
+            CareerCommitmentKind.Resign => ResignCareerSupporter(organization, supporter),
+            CareerCommitmentKind.StandForOffice => StandForCareerOffice(organization, supporter, out subject),
+            CareerCommitmentKind.SpeakAtAssembly => SpeakAsCareerSupporter(organization, supporter, position!.Value, out subject),
+            CareerCommitmentKind.Retire => RetireCareerSupporter(organization, supporter),
+            CareerCommitmentKind.Mentor => MentorCareerSupporter(organization, supporter, counterpart!.Value),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        RecordCareerCommitment(career, kind, summary, id, counterpart, subject);
+        return summary;
+    }
+
+    public string? PersonalRegistrationBlockedReason()
+    {
+        var career = ActiveCareer();
+        var club = GetCharacter(career.CharacterId).ClubAffinity;
+        if (_world.CountryOf(club) is not { } country || _world.ClubTransitions.SingleOrDefault(item =>
+                item.CountryId == country.Id && item.TransferId is not null) is not { } policy)
+            return "The fictional stadium office is not open for registrations.";
+        if (policy.Credentials.Any(item => item.CharacterId == career.CharacterId)) return "You already have Fan ID.";
+        if (PersonalFreeHours(_world.CurrentDate) < 1) return "Registration takes one free hour.";
+        if (_world.PersonalBalance(career.CharacterId) < ClubTransition.CredentialPrice)
+            return "You cannot afford the registration from personal funds.";
+        return null;
+    }
+
+    public string RegisterPersonalCredential()
+    {
+        var career = ActiveCareer();
+        if (PersonalRegistrationBlockedReason() is { } reason) throw new InvalidOperationException(reason);
+        var country = _world.CountryOf(GetCharacter(career.CharacterId).ClubAffinity)!.Id;
+        var policy = _world.ClubTransitions.Single(item => item.CountryId == country);
+        var payment = PersonalPayment(career.CharacterId, -ClubTransition.CredentialPrice, "Fan ID registration");
+        var summary = "The stadium office approved your personal Fan ID registration.";
+        var record = AddHistory(_world.CurrentDate, "PersonalCredentialIssued", $"{Name(career.CharacterId)} registered for Fan ID.",
+            career.CharacterId.Value, policy.Id.Value, payment);
+        policy.Credentials.Add(new SupporterCredential(career.CharacterId, null, _world.CurrentDate, record.Id));
+        RecordCareerCommitment(career, CareerCommitmentKind.Register, summary, subject: record.Id.Value);
+        return summary;
+    }
+
+    private static int CareerCommitmentHours(CareerCommitmentKind kind) => kind switch
+    {
+        CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor => 2,
+        CareerCommitmentKind.HelpGroup => 3,
+        _ => 1
+    };
+
+    private bool SameCareerClub(PersonalCareer career, Organization organization) =>
+        GetCharacter(career.CharacterId).ClubAffinity == organization.ClubId;
+
+    private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
+        CharacterId? other, PolicyPosition? position)
+    {
+        if (!SameCareerClub(career, organization)) return "This group backs a different club.";
+        if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor)
+            || (position is not null) != (kind == CareerCommitmentKind.SpeakAtAssembly))
+            return "This action needs its corresponding participant or position.";
+        var hours = CareerCommitmentHours(kind);
+        if (PersonalFreeHours(_world.CurrentDate) < hours) return $"This takes {hours} free hours.";
+        if (career.Commitments.Any(item => item.Kind == kind && item.On == _world.CurrentDate
+                && item.OrganizationId == organization.Id && item.Counterpart == other))
+            return "This is already on today's record.";
+
+        var id = career.CharacterId;
+        var member = VotingMembers(organization).Contains(id);
+        var status = organization.Members.GetValueOrDefault(id, MembershipStatus.FormerMember);
+        var otherIsMember = other is { } target && target != id && VotingMembers(organization).Contains(target);
+        return kind switch
+        {
+            CareerCommitmentKind.MeetSupporter => otherIsMember ? null : "Choose another current supporter.",
+            CareerCommitmentKind.Apply => PersonalApplicationBlockedReason(career, organization),
+            CareerCommitmentKind.SeekSponsor => otherIsMember
+                ? RecommendationUnavailableReason(organization.Id, id, other!.Value, allowed: true) : "Choose an eligible sponsor.",
+            CareerCommitmentKind.HelpGroup => member && !career.IsRetired ? null : "Group shifts require active membership.",
+            CareerCommitmentKind.Promote => CareerPromotionBlockedReason(career, organization, status),
+            CareerCommitmentKind.Resign => WorldState.IsCurrentMember(status) ? null : "You do not belong to this group.",
+            CareerCommitmentKind.StandForOffice => CareerLeadershipBlockedReason(career, organization, status),
+            CareerCommitmentKind.SpeakAtAssembly => member && position is PolicyPosition.For or PolicyPosition.Against
+                && OpenDispute(organization.Id) is { } dispute && DeclaredStanceOf(dispute, id) is null ? null : "No new statement is available.",
+            CareerCommitmentKind.Retire => !career.IsRetired && status is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran
+                ? null : "A veteran transition requires an active or organizing role.",
+            CareerCommitmentKind.Mentor => status == MembershipStatus.Veteran && otherIsMember
+                && organization.Members[other!.Value] is MembershipStatus.NewMember or MembershipStatus.RegularMember
+                ? null : "Choose a newcomer to mentor as a veteran.",
+            _ => "That personal action is unavailable here."
+        };
+    }
+
+    private string? PersonalApplicationBlockedReason(PersonalCareer career, Organization organization)
+    {
+        if (career.IsRetired) return "A retired supporter can mentor their current group.";
+        if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - CareerReviewDeadline) return "The calendar cannot hold a full review.";
+        return NominationUnavailableReason(organization.Id, career.CharacterId);
+    }
+
+    private string? CareerPromotionBlockedReason(PersonalCareer career, Organization organization, MembershipStatus status)
+    {
+        if (career.IsRetired || status is not (MembershipStatus.RegularMember or MembershipStatus.ActiveMember))
+            return "A regular or active member can seek a role.";
+        var duties = career.Commitments.Count(item => item.Kind == CareerCommitmentKind.HelpGroup && item.OrganizationId == organization.Id);
+        var attendance = _world.PassportStamps.Count(stamp => stamp.CharacterId == career.CharacterId && stamp.Date >= career.StartedOn);
+        return status == MembershipStatus.RegularMember
+            ? duties >= 1 && attendance >= 1 ? null : "Take one group shift and attend a match during this career first."
+            : duties >= 2 && attendance >= 2 && career.Reputation >= 15 && career.EducationSessions >= PersonalCareer.EducationTarget
+                ? null : "Organizer requirements: two group shifts, two matches, 15 reputation and the completed logistics course.";
+    }
+
+    private string? CareerLeadershipBlockedReason(PersonalCareer career, Organization organization, MembershipStatus status)
+    {
+        if (career.IsRetired || status != MembershipStatus.Organizer || organization.LeaderId == career.CharacterId)
+            return "An organizer who does not hold office can ask for a decision.";
+        return LeadershipReviewBlockedReason(organization);
+    }
+
+    private string MeetCareerSupporter(CharacterId supporter, CharacterId other)
+    {
+        IntroduceBackgroundTies(supporter);
+        ShiftPersonalTie(supporter, other, 10, 8, knownIfNew: true);
+        ShiftPersonalTie(other, supporter, 12, 6, knownIfNew: true);
+        return $"You spent time with {Name(other)} and became better acquainted.";
+    }
+
+    private string ApplyForPersonalMembership(Organization organization, CharacterId supporter, out Guid? subject)
+    {
+        NominateCandidate(organization.Id, supporter);
+        subject = OpenCandidacy(organization.Id, supporter)!.Id.Value;
+        return $"Submitted an application to {organization.Name}. Review begins in {EarliestCareerReview} days and closes after {CareerReviewDeadline} days.";
+    }
+
+    private string HelpCareerOrganization(PersonalCareer career, Organization organization)
+    {
+        career.Reputation = Math.Min(100, career.Reputation + 5);
+        career.Health = Math.Max(0, career.Health - 4);
+        return $"You completed a workshop shift for {organization.Name}.";
+    }
+
+    private string PromoteCareerSupporter(Organization organization, CharacterId supporter)
+    {
+        var next = organization.Members[supporter] == MembershipStatus.RegularMember ? MembershipStatus.ActiveMember : MembershipStatus.Organizer;
+        ChangeMembershipStatus(organization.Id, supporter, next);
+        return next == MembershipStatus.Organizer ? $"You became an organizer of {organization.Name}."
+            : $"You took an active member role in {organization.Name}.";
+    }
+
+    private string ResignCareerSupporter(Organization organization, CharacterId supporter)
+    {
+        ChangeMembershipStatus(organization.Id, supporter, MembershipStatus.FormerMember);
+        return $"You left {organization.Name}. Your club loyalty and personal history stay with you.";
+    }
+
+    private string StandForCareerOffice(Organization organization, CharacterId supporter, out Guid? subject)
+    {
+        var decision = OpenLeadership(organization, LeadershipDecisionCause.CalledByOrganization, supporter,
+            $"{Name(supporter)} stood for leadership of {organization.Name} and requested a decision.");
+        subject = decision.Id.Value;
+        return $"{organization.Name} will decide who holds office under its current governance.";
+    }
+
+    private string SpeakAsCareerSupporter(Organization organization, CharacterId supporter, PolicyPosition position, out Guid? subject)
+    {
+        var dispute = OpenDispute(organization.Id)!;
+        Declare(dispute, new[] { (supporter, position) });
+        subject = dispute.Id.Value;
+        return $"You spoke at the assembly in support of {dispute.Label(position)}.";
+    }
+
+    private string RetireCareerSupporter(Organization organization, CharacterId supporter)
+    {
+        if (organization.Members[supporter] != MembershipStatus.Veteran)
+            ChangeMembershipStatus(organization.Id, supporter, MembershipStatus.Veteran);
+        if (organization.LeaderId == supporter) VacateLeadership(organization);
+        return $"You stepped back from active duties and can mentor newer members of {organization.Name}.";
+    }
+
+    private string MentorCareerSupporter(Organization organization, CharacterId supporter, CharacterId newcomer)
+    {
+        GetCharacter(supporter).Skills.Add(CharacterSkill.Mentorship);
+        ShiftPersonalTie(newcomer, supporter, 10, 5, knownIfNew: true);
+        return $"You mentored {Name(newcomer)} at {organization.Name}.";
+    }
+
+    private void RecordCareerCommitment(PersonalCareer career, CareerCommitmentKind kind, string summary,
+        OrganizationId? organization = null, CharacterId? other = null, Guid? subject = null)
+    {
+        var references = new[] { career.CharacterId.Value, organization?.Value, other?.Value, subject }
+            .Where(item => item.HasValue).Select(item => item!.Value).Distinct().ToArray();
+        var record = AddHistory(_world.CurrentDate, "CareerCommitment", $"{Name(career.CharacterId)}: {summary}", references);
+        career.Commitments.Add(new CareerCommitment(kind, _world.CurrentDate, CareerCommitmentHours(kind), record.Id, organization, other, subject));
+    }
+
+    private void ReviewPersonalApplications(PersonalCareer career, DateOnly date)
+    {
+        foreach (var application in career.Commitments.Where(item => item.Kind == CareerCommitmentKind.Apply))
+        {
+            var id = application.OrganizationId!.Value;
+            var bid = OpenCandidacy(id, career.CharacterId);
+            if (bid is null || bid.Id.Value != application.Subject) continue;
+            var elapsed = date.DayNumber - application.On.DayNumber;
+            if (elapsed < EarliestCareerReview) continue;
+            if (AdmissionUnavailableReason(id, career.CharacterId, allowed: true) is null)
+                AdmitCandidate(id, career.CharacterId, allowed: true);
+            else if (elapsed >= CareerReviewDeadline)
+                DeclineCandidate(id, career.CharacterId, allowed: true);
+        }
+    }
+}

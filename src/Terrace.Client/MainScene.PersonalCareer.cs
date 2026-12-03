@@ -12,6 +12,7 @@ public partial class MainScene
     private Control _careerPanel = null!;
     private VBoxContainer _careerMode = null!;
     private FixtureId? _personalFixture;
+    private OrganizationId? _careerGroup;
     private bool _choosingCareer;
 
     private void ToggleCareerMode()
@@ -57,6 +58,7 @@ public partial class MainScene
             + $"Employment: {CampaignSimulator.EmploymentLabel(career.Employment)} | Logistics course: {career.EducationSessions}/{PersonalCareer.EducationTarget}";
         BuildPersonalSchedule(_careerMode, career);
         BuildPersonalFixtures(_careerMode, career);
+        BuildCareerProgression(_careerMode, career);
         BuildPersonalRecords(_careerMode, career);
     }
 
@@ -123,6 +125,55 @@ public partial class MainScene
                 return $"Booked {offer.Label} on the shared football calendar.";
             })), offer.UnavailableReason);
         }
+    }
+
+    private void BuildCareerProgression(VBoxContainer container, PersonalCareer career)
+    {
+        if (_world.ClubTransitions.Count > 0)
+            SetAvailability(AddButton(container, $"Register personal Fan ID ({ClubTransition.CredentialPrice:0.00} units)", () =>
+                RunCultureAction(_simulator.RegisterPersonalCredential)), _simulator.PersonalRegistrationBlockedReason());
+
+        var groups = _simulator.CareerOrganizations();
+        if (groups.Count == 0) return;
+        var list = new OptionButton();
+        container.AddChild(list);
+        foreach (var group in groups)
+            list.AddItem($"Supporter group | {group.Name}");
+        var lastSelected = groups.ToList().FindIndex(item => item.Id == _careerGroup);
+        list.Select(Math.Max(0, lastSelected));
+        list.ItemSelected += index =>
+        {
+            _careerGroup = groups[(int)index].Id;
+            RefreshPersonalCareer();
+        };
+        var organization = groups[list.Selected];
+        var id = career.CharacterId;
+        if (organization.Members.TryGetValue(id, out var status))
+        {
+            var authority = _simulator.AuthorityOf(organization.Id).FirstOrDefault(item => item.CharacterId == id);
+            CultureLabel(container).Text = $"{organization.Name} | {status}"
+                + (authority is null ? string.Empty : $" | Authority: {authority.Total}")
+                + (organization.LeaderId == id ? " | Holds office" : string.Empty);
+        }
+        else CultureLabel(container).Text = $"Independent of {organization.Name}";
+        if (_simulator.OpenCandidacy(organization.Id, id) is { } bid)
+            CultureLabel(container).Text = $"Application since {FormatDate(bid.NominatedOn)}"
+                + (bid.Recommendation is { } recommendation ? $" | Sponsor: {CharacterName(recommendation.RecommenderId)}" : " | Awaiting support");
+
+        foreach (var choice in _simulator.PersonalProgressionChoices(organization.Id))
+            SetAvailability(AddButton(container, choice.Label, () => RunCultureAction(() =>
+                _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position))), choice.UnavailableReason);
+
+        var submitted = career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.StandForOffice
+            && item.OrganizationId == organization.Id);
+        if (submitted is not null && _world.LeadershipDecisions.FirstOrDefault(item => item.Id.Value == submitted.Subject) is { } decision)
+            CultureLabel(container).Text = decision.Outcome is { } outcome
+                ? $"{FormatDate(outcome.ConcludedOn)} leadership decision | {CharacterName(outcome.LeaderId)} holds office"
+                : "Leadership decision pending";
+
+        foreach (var contact in _world.Relationships.Where(item => item.From == id && item.IsKnown
+                     && organization.Members.ContainsKey(item.To)).OrderByDescending(item => item.Trust).Take(4))
+            CultureLabel(container).Text = $"{CharacterName(contact.To)} | Your trust: {contact.Trust:+0;-0;0} | Affinity: {contact.Affinity:+0;-0;0}";
     }
 
     private void BuildPersonalRecords(VBoxContainer container, PersonalCareer career)

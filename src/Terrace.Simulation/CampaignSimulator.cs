@@ -433,7 +433,8 @@ public sealed partial class CampaignSimulator
         _world.Characters.TryGetValue(characterId, out var character)
         && character.ClubAffinity == organization.ClubId
         && organization.Members.TryGetValue(characterId, out var status)
-        && CanLead(status);
+        && CanLead(status)
+        && !(_world.Career is { IsRetired: true } career && career.CharacterId == characterId);
 
     /// <summary>Eligible members other than the current leader, in deterministic NPC preference order.</summary>
     private IReadOnlyList<CharacterId> SuccessionCandidates(Organization organization) =>
@@ -685,13 +686,14 @@ public sealed partial class CampaignSimulator
     /// <summary>
     /// The selected organization is player-controlled; every other organization is resolved by deterministic NPC choices.
     /// </summary>
-    public bool IsPlayerControlled(OrganizationId organizationId) => _world.SelectedOrganizationId == organizationId;
+    public bool IsPlayerControlled(OrganizationId organizationId) => _world.SelectedOrganizationId == organizationId
+        && _world.Career?.IsPersonalMode != true;
 
     /// <summary>
     /// Unresolved events awaiting the player's decision for the selected organization, oldest first.
     /// </summary>
     public IReadOnlyList<TriggeredEvent> PendingPlayerEvents() =>
-        _world.SelectedOrganizationId is not { } organizationId
+        _world.SelectedOrganizationId is not { } organizationId || !IsPlayerControlled(organizationId)
             ? Array.Empty<TriggeredEvent>()
             : _world.TriggeredEvents
                 .Where(e => e.ResolvedOn is null && e.OrganizationId == organizationId)

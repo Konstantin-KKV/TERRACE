@@ -204,13 +204,17 @@ public sealed partial class CampaignSimulator
 
     private void OpenCandidacyFor(Organization organization, Character character, HistoricalEvent nomination)
     {
-        // Ties that predate the campaign enter the social graph when the supporter enters the organization's orbit.
-        if (_world.SupporterBackgrounds.FirstOrDefault(item => item.CharacterId == character.Id) is { } background)
-            foreach (var tie in background.Ties)
-                if (!_world.Relationships.Any(edge => edge.From == tie.From && edge.To == tie.To))
-                    _world.Relationships.Add(new Relationship(tie.From, tie.To, tie.Trust, tie.Affinity, tie.IsKnown));
+        IntroduceBackgroundTies(character.Id);
         _world.MembershipCandidacies.Add(new MembershipCandidacy(new CandidacyId(_world.NextDeterministicGuid()), organization.Id, character.Id,
             _world.CurrentDate, nomination.Id));
+    }
+
+    private void IntroduceBackgroundTies(CharacterId characterId)
+    {
+        if (_world.SupporterBackgrounds.FirstOrDefault(item => item.CharacterId == characterId) is not { } background) return;
+        foreach (var tie in background.Ties)
+            if (!_world.Relationships.Any(edge => edge.From == tie.From && edge.To == tie.To))
+                _world.Relationships.Add(new Relationship(tie.From, tie.To, tie.Trust, tie.Affinity, tie.IsKnown));
     }
 
     /// <summary>Members the organization's governance allows to recommend a candidate, in stable ID order.</summary>
@@ -227,12 +231,15 @@ public sealed partial class CampaignSimulator
             .OrderBy(id => id.Value)
             .ToList();
 
-    public string? RecommendationUnavailableReason(OrganizationId organizationId, CharacterId characterId, CharacterId memberId)
+    public string? RecommendationUnavailableReason(OrganizationId organizationId, CharacterId characterId, CharacterId memberId) =>
+        RecommendationUnavailableReason(organizationId, characterId, memberId, IsPlayerControlled(organizationId));
+
+    private string? RecommendationUnavailableReason(OrganizationId organizationId, CharacterId characterId, CharacterId memberId, bool allowed)
     {
         var organization = GetOrganization(organizationId);
         var character = GetCharacter(characterId);
         var member = GetCharacter(memberId);
-        if (!IsPlayerControlled(organizationId)) return OnlySelected;
+        if (!allowed) return OnlySelected;
         if (OpenCandidacy(organizationId, characterId) is not { } candidacy)
             return $"{character.Name} has no open bid for membership of {organization.Name}.";
         if (candidacy.Recommendation is { } recorded)
@@ -248,9 +255,12 @@ public sealed partial class CampaignSimulator
     /// Asks one member to put their name to a bid. The member vouches only if they personally trust the candidate enough; the
     /// answer is recorded either way and the same member is not asked again. Returns whether a recommendation was recorded.
     /// </summary>
-    public bool SeekRecommendation(OrganizationId organizationId, CharacterId characterId, CharacterId memberId)
+    public bool SeekRecommendation(OrganizationId organizationId, CharacterId characterId, CharacterId memberId) =>
+        SeekRecommendation(organizationId, characterId, memberId, IsPlayerControlled(organizationId));
+
+    private bool SeekRecommendation(OrganizationId organizationId, CharacterId characterId, CharacterId memberId, bool allowed)
     {
-        if (RecommendationUnavailableReason(organizationId, characterId, memberId) is { } reason) throw new InvalidOperationException(reason);
+        if (RecommendationUnavailableReason(organizationId, characterId, memberId, allowed) is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
         var candidacy = OpenCandidacy(organizationId, characterId)!;
         var index = _world.MembershipCandidacies.IndexOf(candidacy);
@@ -313,11 +323,14 @@ public sealed partial class CampaignSimulator
         };
     }
 
-    public string? AdmissionUnavailableReason(OrganizationId organizationId, CharacterId characterId)
+    public string? AdmissionUnavailableReason(OrganizationId organizationId, CharacterId characterId) =>
+        AdmissionUnavailableReason(organizationId, characterId, IsPlayerControlled(organizationId));
+
+    private string? AdmissionUnavailableReason(OrganizationId organizationId, CharacterId characterId, bool allowed)
     {
         var organization = GetOrganization(organizationId);
         var character = GetCharacter(characterId);
-        if (!IsPlayerControlled(organizationId)) return OnlySelected;
+        if (!allowed) return OnlySelected;
         if (!organization.Members.TryGetValue(characterId, out var status) || status != MembershipStatus.Candidate)
             return $"{character.Name} is not a candidate for membership of {organization.Name}.";
         if (OpenCandidacy(organizationId, characterId) is not { } candidacy)
@@ -331,9 +344,12 @@ public sealed partial class CampaignSimulator
     /// Admits a candidate whose bid qualifies. The admission is recorded under the route that qualified it; a recruit who was
     /// vouched for comes to regard their sponsor with gratitude, and a recruit with openly held views joins any open dispute.
     /// </summary>
-    public void AdmitCandidate(OrganizationId organizationId, CharacterId characterId)
+    public void AdmitCandidate(OrganizationId organizationId, CharacterId characterId) =>
+        AdmitCandidate(organizationId, characterId, IsPlayerControlled(organizationId));
+
+    private void AdmitCandidate(OrganizationId organizationId, CharacterId characterId, bool allowed)
     {
-        if (AdmissionUnavailableReason(organizationId, characterId) is { } reason) throw new InvalidOperationException(reason);
+        if (AdmissionUnavailableReason(organizationId, characterId, allowed) is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
         if (OpenCandidacy(organizationId, characterId) is not { } candidacy)
         {
@@ -365,20 +381,26 @@ public sealed partial class CampaignSimulator
             Declare(dispute, new[] { (characterId, TrueStance(dispute, characterId)) });
     }
 
-    public string? DeclineUnavailableReason(OrganizationId organizationId, CharacterId characterId)
+    public string? DeclineUnavailableReason(OrganizationId organizationId, CharacterId characterId) =>
+        DeclineUnavailableReason(organizationId, characterId, IsPlayerControlled(organizationId));
+
+    private string? DeclineUnavailableReason(OrganizationId organizationId, CharacterId characterId, bool allowed)
     {
         var organization = GetOrganization(organizationId);
         var character = GetCharacter(characterId);
-        if (!IsPlayerControlled(organizationId)) return OnlySelected;
+        if (!allowed) return OnlySelected;
         return organization.Members.TryGetValue(characterId, out var status) && status == MembershipStatus.Candidate
             ? null
             : $"{character.Name} is not a candidate for membership of {organization.Name}.";
     }
 
     /// <summary>Turns a bid down. A member who vouched for it holds the refusal against the leader.</summary>
-    public void DeclineCandidate(OrganizationId organizationId, CharacterId characterId)
+    public void DeclineCandidate(OrganizationId organizationId, CharacterId characterId) =>
+        DeclineCandidate(organizationId, characterId, IsPlayerControlled(organizationId));
+
+    private void DeclineCandidate(OrganizationId organizationId, CharacterId characterId, bool allowed)
     {
-        if (DeclineUnavailableReason(organizationId, characterId) is { } reason) throw new InvalidOperationException(reason);
+        if (DeclineUnavailableReason(organizationId, characterId, allowed) is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
         if (OpenCandidacy(organizationId, characterId) is not { } candidacy)
         {
@@ -628,6 +650,12 @@ public sealed partial class CampaignSimulator
         var community = _world.CommunityEvents.Count(item => item.OrganizationId == organization.Id
             && item.Outcome is { Result: CommunityEventResult.Completed } outcome && outcome.Participants.Contains(memberId));
         Add("Community contribution", Math.Min(6, community * 2), $"{community} community event(s) attended");
+        if (_world.Career?.CharacterId == memberId)
+        {
+            var work = _world.Career.Commitments.Count(item => item.OrganizationId == organization.Id
+                && item.Kind is CareerCommitmentKind.HelpGroup or CareerCommitmentKind.Mentor);
+            Add("Supporter duties", Math.Min(9, work * 3), $"{work} documented workshop or mentoring session(s)");
+        }
 
         var regard = _world.Relationships.Where(edge => edge.IsKnown && edge.To == memberId && edge.From != memberId && voting.Contains(edge.From)).ToList();
         var warm = regard.Count(edge => edge.Trust >= 20);
@@ -983,10 +1011,12 @@ public sealed partial class CampaignSimulator
         _ => "a vote of senior members"
     };
 
-    public string? CallLeadershipReviewUnavailableReason(OrganizationId organizationId)
+    public string? CallLeadershipReviewUnavailableReason(OrganizationId organizationId) => IsPlayerControlled(organizationId)
+        ? LeadershipReviewBlockedReason(GetOrganization(organizationId)) : OnlySelected;
+
+    private string? LeadershipReviewBlockedReason(Organization organization)
     {
-        var organization = GetOrganization(organizationId);
-        if (!IsPlayerControlled(organizationId)) return OnlySelected;
+        var organizationId = organization.Id;
         if (OpenLeadershipDecision(organizationId) is not null) return $"{organization.Name} already has an open leadership decision.";
         var last = _world.LeadershipDecisions.Where(item => item.OrganizationId == organizationId && item.Outcome is not null)
             .Select(item => (DateOnly?)item.Outcome!.ConcludedOn).Max();
@@ -1368,7 +1398,14 @@ public sealed partial class CampaignSimulator
             if (ApproachBlockedReason(organization, LeadershipApproach.DecideByOffice) is null)
                 DecideByOffice(organization, organization.LeaderId!.Value);
             else if (candidates.Count >= 2 && ApproachBlockedReason(organization, LeadershipApproach.Vote) is null)
-                Vote(organization, candidates.Take(3).ToList());
+            {
+                var careerRun = _world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.StandForOffice
+                    && item.Subject == decision.Id.Value) == true;
+                var ballot = careerRun && decision.ChallengerId is { } challenger && candidates.Contains(challenger)
+                    ? new[] { challenger }.Concat(candidates.Where(id => id != challenger)).Take(3).ToList()
+                    : candidates.Take(3).ToList();
+                Vote(organization, ballot);
+            }
             else
             {
                 var terms = new LeadershipSettlementTerms(candidates[0], null, null);
