@@ -61,6 +61,12 @@ public sealed partial class CampaignSimulator
             case ConfirmMatchdayPlanCommand plan:
                 ConfirmMatchdayPlan(plan.OrganizationId, plan.FixtureId, plan.OptionId);
                 break;
+            case ConfirmChoreographyCommand choreography:
+                ConfirmChoreography(choreography.OrganizationId, choreography.FixtureId, choreography.LayoutId);
+                break;
+            case ProposeJointChoreographyCommand proposal:
+                ProposeJointChoreography(proposal.OrganizationId, proposal.FixtureId, proposal.LayoutId, proposal.PartnerOrganizationId);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -93,6 +99,7 @@ public sealed partial class CampaignSimulator
                 RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
                 RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
                 ResolveMatchdayPlans(resolved, history);
+                ResolveChoreographies(resolved, history);
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 resolvedToday.Add((resolved, history));

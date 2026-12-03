@@ -162,6 +162,113 @@ public sealed record MatchdayOutcome(
     public int Attendance => Attendees.Count;
 }
 
+/// <summary>
+/// A sparse, directed organization-to-organization relationship, separate from individual <see cref="Relationship"/> edges.
+/// The dimensions are kept apart on purpose and are never combined into one score: <see cref="Trust"/> (will they deal fairly),
+/// <see cref="Affinity"/> (shared history and warmth) and <see cref="Reliability"/> (did they deliver what they agreed).
+/// Each is bounded to -100..100. A missing edge means no recorded dealings, not hostility or neutrality by decision.
+/// </summary>
+public sealed record OrganizationRelationship(OrganizationId From, OrganizationId To, int Trust, int Affinity, int Reliability)
+{
+    public DateOnly? LastChangedOn { get; init; }
+    /// <summary>The historical record that explains the most recent change.</summary>
+    public EventId? LastHistoryId { get; init; }
+
+    public OrganizationRelationship WithDelta(int trustDelta, int affinityDelta, int reliabilityDelta, DateOnly date, EventId historyId) =>
+        this with
+        {
+            Trust = Bound(Trust, trustDelta),
+            Affinity = Bound(Affinity, affinityDelta),
+            Reliability = Bound(Reliability, reliabilityDelta),
+            LastChangedOn = date,
+            LastHistoryId = historyId
+        };
+
+    private static int Bound(int value, int delta) => (int)Math.Clamp((long)value + delta, -100L, 100L);
+}
+
+/// <summary>
+/// Catalog content for a simple stand display. <see cref="Pattern"/> is the composition as rows of cells ('R' primary colour,
+/// 'W' secondary colour, '.' empty); <see cref="MinimumParticipants"/> is how many people must take part for the pattern to read
+/// as complete. Joint terms split the materials between the organizer and one partner organization.
+/// </summary>
+public sealed record ChoreographyLayout(
+    string Id,
+    string Label,
+    decimal SoloCost,
+    decimal JointOrganizerCost,
+    decimal JointPartnerCost,
+    int MinimumParticipants,
+    IReadOnlyList<string> Pattern,
+    string Summary)
+{
+    public DataProvenance Provenance { get; init; } = DataProvenance.Fictional;
+}
+
+/// <summary>How a display was actually carried out on matchday.</summary>
+public enum ChoreographyResult { NotDisplayed, Partial, Complete }
+
+public enum ProposalResponse { Accepted, Declined }
+
+/// <summary>
+/// A durable record of one proposal to join a choreography and the answer given on the same day. Declined proposals are kept;
+/// they move no funds and create no choreography. Costs are the terms offered at the time.
+/// </summary>
+public sealed record ChoreographyProposal(
+    ChoreographyProposalId Id,
+    FixtureId FixtureId,
+    OrganizationId ProposerId,
+    OrganizationId PartnerId,
+    string LayoutId,
+    decimal ProposerCost,
+    decimal PartnerCost,
+    DateOnly ProposedOn,
+    ProposalResponse Response,
+    string? DeclineReason,
+    EventId HistoryId);
+
+/// <summary>The accepted partner's side of a joint choreography: who, under which proposal, and what they paid.</summary>
+public sealed record ChoreographyPartnerTerms(OrganizationId OrganizationId, ChoreographyProposalId ProposalId, decimal Cost, Guid TransactionId);
+
+/// <summary>
+/// A confirmed, paid choreography for one home fixture. The layout label, pattern, participant minimum and costs are copied at
+/// confirmation, so the design is a persistent asset that later catalog changes do not rewrite. <see cref="Partner"/> is set only
+/// for a joint display agreed through an accepted proposal. <see cref="Outcome"/> is set once, when the fixture is resolved.
+/// </summary>
+public sealed record Choreography(
+    ChoreographyId Id,
+    OrganizationId OrganizationId,
+    FixtureId FixtureId,
+    string LayoutId,
+    string LayoutLabel,
+    IReadOnlyList<string> Pattern,
+    int MinimumParticipants,
+    decimal Cost,
+    DateOnly ConfirmedOn,
+    Guid TransactionId,
+    EventId ConfirmationHistoryId)
+{
+    public ChoreographyPartnerTerms? Partner { get; init; }
+    public ChoreographyOutcome? Outcome { get; init; }
+
+    public bool Involves(OrganizationId organizationId) => OrganizationId == organizationId || Partner?.OrganizationId == organizationId;
+}
+
+/// <summary>
+/// What happened on the day. Participants are the eligible members who actually took part, per side; nobody appears twice.
+/// <see cref="RelationshipHistoryId"/> points to the organization-relationship record caused by a joint display, if any.
+/// </summary>
+public sealed record ChoreographyOutcome(
+    DateOnly ResolvedOn,
+    ChoreographyResult Result,
+    IReadOnlyList<CharacterId> OrganizerParticipants,
+    IReadOnlyList<CharacterId> PartnerParticipants,
+    EventId HistoryId,
+    EventId? RelationshipHistoryId)
+{
+    public int Participants => OrganizerParticipants.Count + PartnerParticipants.Count;
+}
+
 public sealed record OrganizationFaction(
     OrganizationId OrganizationId,
     OrganizationFactionKind Kind,

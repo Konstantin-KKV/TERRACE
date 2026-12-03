@@ -12,7 +12,85 @@ The first playable foundation is intentionally limited to one seeded campaign wi
 - Persistent historical records for campaign start, recruitment, governance decisions, income, expenses, and fixture results.
 - JSON save/load through Godot's per-user `user://campaign-save.json` path.
 
-This is not a claim that the full Phase 1 feature list in the master specification is complete. A matchday planning loop (home preparation and away travel) and a completable pilot league season (both described below) now exist. Simple choreography and interaction with another organization remain open Phase 1 gates.
+The fictional pilot satisfies the playable Phase 1 gate in section 124 of the master specification. The gate was verified through a single Godot campaign from startup and organization selection to the league's conclusion and an exact save/reload round trip.
+
+## Choreography and inter-organization milestone (master specification sections 28-29, 40, 43-44, 124)
+
+Scope: for any home fixture of the selected organization's club, prepare a simple choreography alone or propose it as a joint display to another organization on the same home stand; carry it out on matchday from the members who are actually available; and record a persisted organization-to-organization relationship change after a joint display. Explicitly excluded: the Phase 3 choreography editor and reusable banner art, final art direction, the relationship iceberg and visible tiers, the full Phase 2 diplomacy system (alliances, obligations, club-level supporter relations), NPC-initiated proposals, internationals, and abstract conflicts.
+
+Domain (`Terrace.Core`):
+
+- `ChoreographyLayout` is catalog content: label, solo cost, joint cost split, minimum participants, and a `Pattern` (rows of cells: `R` primary colour, `W` secondary colour, `.` empty).
+- `Choreography` is a confirmed, paid commitment of one organizing organization to one home fixture, with its own `ChoreographyId`. It copies the layout ID, label, pattern, participant minimum, and cost at confirmation, so the confirmed design is a persistent asset that later catalog changes do not rewrite. It links its ledger transaction and confirmation history record. For a joint display, `Partner` holds the partner organization, the accepted proposal's ID, the partner's cost, and the partner's ledger transaction. `Outcome` is set once.
+- `ChoreographyProposal` is the durable record of one proposal and its answer (`Accepted` or `Declined` with the reason given), with the terms offered and its history record. Declined proposals are kept.
+- `ChoreographyOutcome` lists the organizer's and the partner's actual participants separately, the result (`Complete`, `Partial`, `NotDisplayed`), its history record, and the relationship history record it caused, if any.
+- `OrganizationRelationship` is a sparse, directed edge between two organizations in `WorldState.OrganizationRelationships`, separate from individual `Relationship` edges. It keeps three dimensions apart (trust, affinity, reliability; each -100..100) plus the date and history record of the latest change. There is no combined score and no tier. A missing edge means no recorded dealings.
+
+Rules (`Terrace.Simulation/Choreography.cs`, a partial of `CampaignSimulator`; no rules in Godot):
+
+- The client calls `PreviewChoreographyOptions`, `ChoreographyPartnerCandidates`, `ChoreographyFor`, `ChoreographyProposalsFor`, and `OrganizationRelationshipBetween`, and submits `ConfirmChoreographyCommand` (alone) or `ProposeJointChoreographyCommand` (joint).
+- Validity (checked in full before any mutation; a failure throws and changes nothing, including the identifier sequence): only the selected organization; a home fixture of its club; unplayed and dated after today; the organization is not already organizing or partnering a choreography at that fixture; its own cost does not exceed its balance. A proposal additionally needs a partner that is another organization supporting the home club, and must not repeat a proposal that the same partner declined on the same day for the same fixture and layout.
+- Independent preparation is paid immediately and exactly once (`Choreography` ledger category) and recorded as `ChoreographyConfirmed`.
+- A valid proposal is always answered on the spot and always recorded (`ChoreographyProposalAccepted` or `ChoreographyProposalDeclined`, with memories for both organizations' members). Declined: no funds move, no choreography exists, and the organization can still prepare alone, change the layout, or ask again on another day. Accepted: the joint choreography is confirmed in the same step, and each side pays its own share exactly once through its own ledger entry. A retry after acceptance is rejected as a duplicate, so nobody is charged twice.
+- The choreography is independent of the older `Banner and stand materials` home plan. Both can be confirmed for the same fixture; the home banner and away plans behave exactly as before.
+
+Fictional, reversible pilot balance (`ChoreographyCatalog`, provenance `Fictional`; not researched prices):
+
+| Layout | Alone | Joint: organizer + partner | Minimum participants |
+|---|---|---|---|
+| Coordinated flags | 60 | 40 + 20 | 2 |
+| Card stripes | 140 | 90 + 50 | 4 |
+
+Partner (NPC) answer policy, deterministic and checked in this order. The partner declines when:
+
+1. it is already committed (as organizer or partner) to another display at that fixture;
+2. it is asked fewer than 3 days before the fixture (`PartnerNoticeDays`);
+3. it has no eligible members today;
+4. paying its share would leave it below 100 units (`PartnerReserve`).
+
+Otherwise it accepts. In the ordinary pilot, North Stand Collective can ask Railway Terrace Group (620 units, two eligible members) for the 10 July fixture: any day up to 7 July is accepted, and 8 or 9 July is declined for lack of notice. The same holds for the 7 August and 4 September home fixtures. The client shows this policy text next to a joint option; the answer itself is given only when the partner is asked.
+
+Matchday resolution (deterministic; no random draws):
+
+- On the fixture's resolution day, after the `FixtureResult` record and the settlement of matchday plans, each pending choreography of that fixture is settled in ID order. Participants are the organizer's and the partner's matchday rosters on that day (the same eligibility rule as matchday plans: new, regular, active, organizer, and veteran members). A character is counted at most once, across sides and across displays of the same fixture.
+- Result: no participants gives `NotDisplayed`; at least the copied minimum gives `Complete`; fewer gives `Partial`. Previews use the same rule with today's rosters, so the projection can differ from the outcome if availability changes.
+- One `ChoreographyOutcome` history record states what happened, linked to the choreography, organizer, fixture, fixture-result record, and partner. It distinguishes: carried out alone; carried out together with each side's head count; a partner that agreed but had nobody available, so the organizer carried it out alone; the reverse; and nobody present, so the display was not shown. Only participants receive a memory of it. Payments are never refunded or repeated.
+- Organization relationship after a joint display (one `OrganizationRelationshipChanged` record linked to both organizations, the choreography, and the outcome record, with memories for both organizations' members):
+
+| What happened | Change (trust, affinity, reliability) |
+|---|---|
+| Both sides present, complete display | +6, +4, +5 in each direction |
+| Both sides present, incomplete display | +2, +2, +3 in each direction |
+| One side brought nobody | -5, 0, -10 on the edge from the side that turned up to the absent side only |
+| Nobody present, or a display prepared alone | no change and no record |
+
+- Agreeing to a proposal changes no relationship; only what happens on the day does. Individual character relationships are not changed by any of this.
+- Fixture scores are unchanged. Fixtures without a choreography consume no extra identifiers, so choreography-free progression (and the harness baselines) are unchanged.
+
+Observable distinction in the pilot: North Stand Collective starts with two eligible members. Alone, coordinated flags are projected complete (2 of 2) for 60 units, while card stripes are projected incomplete (2 of 4) for 140. Jointly with Railway Terrace Group, card stripes are projected complete (2 + 2 of 4) for a 90-unit share, at the price of depending on the partner's notice period and on its members turning up. Recruiting two supporters makes card stripes reachable alone.
+
+Reversible pilot policy choices (each is a constant or a single rule, chosen as the smallest coherent option):
+
+- Layout prices, cost splits, participant minimums, the notice period, the reserve, and the relationship changes are placeholder values in `ChoreographyCatalog`.
+- A proposal is answered immediately rather than after a waiting period, and an accepted proposal confirms the display at once (no separate player confirmation step afterwards). The player compares terms in the preview before proposing.
+- The partner's answer does not yet depend on the organization relationship. A relationship-based refusal was left out so that one failed display cannot lock the player out of cooperation with no way to repair it; that belongs with the Phase 2 diplomacy work.
+- Only organizations supporting the home club can be asked, one partner per display, and NPC organizations never propose.
+- No cancellation, change, or refund after confirmation, matching matchday plans.
+- A choreography and a home banner plan are separate commitments attended by the same members.
+
+Presentation (`Terrace.Client/MainScene.cs`; functional native controls only, no art direction):
+
+- Inside "Matchday planning", under the existing plan controls, a "Home-stand choreography" block applies to the fixture selected in the matchday list. For a home fixture without a choreography it offers a layout selector, a "Prepared" selector (`On our own` or `Jointly with <organization>`), a grid of coloured rectangles drawn from the layout's pattern (dimmed when the projection is incomplete), one line per way of preparing the chosen layout (cost or cost split, each side's projected participants, minimum, projected result, balance after), the partner policy text for a joint option, and one commit button whose label names the action and the cost. An invalid option disables the button with the simulation's reason as tooltip. A refusal is shown in red and stays listed for the fixture.
+- Once confirmed, the block shows the stored layout, pattern, who pays what, and the proposals exchanged, with no further action.
+- "Choreography record" lists every choreography involving the selected organization with the persisted outcome text, and refused proposals. A new "Organization relations" section lists, for each other organization, both directed edges with the three dimensions separately and the latest change's history text. Both are read from saved state.
+
+Verification status (this change):
+
+- `dotnet test Terrace.sln --no-restore` passed 88 tests (68 simulation, 20 persistence), up from 71. `dotnet build Terrace.sln --no-restore` succeeded with 0 warnings and 0 errors, including `Terrace.Client`.
+- Covered by `ChoreographyTests` and `ChoreographyPersistenceTests`: previews; solo complete and solo incomplete outcomes; an accepted joint display with exact balances on both sides and both relationship edges; accumulation over a second joint display; refusals for late notice, reserve, and an already committed partner; identical same-day retries; invalid and duplicate commands with no mutation; a partner or an organizer unavailable on the day; nobody present; save/load continuation to the same outcome and relationship; reload of a settled outcome; version 4 upgrade; and rejection of inconsistent saved data.
+- Independent headless Godot run: start a campaign, select the pilot organization, inspect a member, recruit two supporters, adopt a council, record an expense, fund the home banner, compare choreography layouts and preparation terms, and submit an accepted proposal. Reload before matchday, advance to the fixture, and verify both payments, the display, both relationship directions, and the historical record in the UI and save. Book away rail travel, receive membership dues, complete all twelve fixtures, and reload the final campaign without changing its state.
+- A second Godot run submitted a late proposal, verified that the refusal was recorded without a charge and that an identical retry was disabled, then completed the solo fallback. Regression runs also exercised the separate home and away controls at 1280 × 720, and the league's standings and completion independently.
+- Independent executable harness runs for a month, a year, and the season produced identical output on repeat and matched the pre-choreography baseline. Final visual assessment remains pending.
 
 ## Pilot season milestone (master specification sections 7, 11, 12, 108, 124)
 
@@ -105,6 +183,7 @@ Verification status:
 - Save format version 1 gains an optional selected-organization identifier, so existing version-1 saves without that field remain loadable.
 - Save format version 3 adds optional matchday plans; versions 1 and 2 without them load with no plans.
 - Save format version 4 adds league seasons. Versions 1-3 load with no season and keep exactly the fixtures and results they were saved with; no season or fixtures are injected (see `SAVE_FORMAT.md`).
+- Save format version 5 adds choreographies, choreography proposals, and organization relationships. Versions 1-4 load with none of them.
 
 ## Presentation
 

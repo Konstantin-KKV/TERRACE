@@ -25,7 +25,7 @@ public class SeasonPersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(4, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Single(json["Seasons"]!.AsArray());
             Assert.Null(json["Seasons"]![0]!["CompletedOn"]);
             Assert.Null(json["Standings"]); // standings are projected, never saved

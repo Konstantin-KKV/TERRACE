@@ -33,6 +33,12 @@ public readonly record struct EventDefinitionId(string Value);
 
 public readonly record struct MatchdayPlanId(Guid Value);
 
+/// <summary>A confirmed home-stand choreography of one organizing organization at one fixture.</summary>
+public readonly record struct ChoreographyId(Guid Value);
+
+/// <summary>One proposal from an organization to another to join a choreography, including the answer it received.</summary>
+public readonly record struct ChoreographyProposalId(Guid Value);
+
 /// <summary>A competition (e.g. a league) that can hold several seasons over a campaign.</summary>
 public readonly record struct CompetitionId(Guid Value);
 

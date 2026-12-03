@@ -19,6 +19,10 @@ public sealed class WorldState
     public Dictionary<EventDefinitionId, EventDefinition> EventDefinitions { get; } = new();
     public List<TriggeredEvent> TriggeredEvents { get; } = new();
     public List<MatchdayPlan> MatchdayPlans { get; } = new();
+    public List<Choreography> Choreographies { get; } = new();
+    public List<ChoreographyProposal> ChoreographyProposals { get; } = new();
+    /// <summary>Organization-to-organization relationships; individual relationships stay in <see cref="Relationships"/>.</summary>
+    public List<OrganizationRelationship> OrganizationRelationships { get; } = new();
     private readonly List<LeagueSeason> _seasons = new();
     /// <summary>League seasons in the order they were added. Mutated only through <see cref="AddSeason"/> and <see cref="RecordSeasonCompletion"/>.</summary>
     public IReadOnlyList<LeagueSeason> Seasons => _seasons;

@@ -49,6 +49,18 @@ public partial class MainScene : Control
     private Label _matchdayError = null!;
     private Label _matchdayOutcomes = null!;
     private FixtureId? _selectedMatchdayFixtureId;
+    private Label _choreoDetails = null!;
+    private HFlowContainer _choreoChoiceRow = null!;
+    private OptionButton _choreoLayoutSelector = null!;
+    private OptionButton _choreoPartnerSelector = null!;
+    private GridContainer _choreoGrid = null!;
+    private Label _choreoPreview = null!;
+    private Button _choreoCommit = null!;
+    private Label _choreoError = null!;
+    private Label _choreoRecord = null!;
+    private Label _relationsLabel = null!;
+    private string _choreoLayoutId = ChoreographyCatalog.PilotLayouts[0].Id;
+    private OrganizationId? _choreoPartnerId;
     private Button _nextFixtureButton = null!;
     private Control _seasonPanel = null!;
     private Label _seasonStatus = null!;
@@ -178,6 +190,45 @@ public partial class MainScene : Control
         _matchdayOutcomes = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_matchdayOutcomes);
 
+        // Choreography for the home fixture selected above. Costs, participants, availability, and the partner's answer all
+        // come from the simulation; the coloured grid only draws the layout's stored pattern.
+        matchdaySection.AddChild(new HSeparator());
+        matchdaySection.AddChild(new Label { Text = "Home-stand choreography (for the fixture selected above)" });
+        _choreoDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        matchdaySection.AddChild(_choreoDetails);
+        _choreoChoiceRow = new HFlowContainer();
+        matchdaySection.AddChild(_choreoChoiceRow);
+        _choreoChoiceRow.AddChild(new Label { Text = "Layout" });
+        _choreoLayoutSelector = new OptionButton();
+        foreach (var layout in ChoreographyCatalog.PilotLayouts)
+        {
+            _choreoLayoutSelector.AddItem(layout.Label);
+            _choreoLayoutSelector.SetItemMetadata(_choreoLayoutSelector.ItemCount - 1, layout.Id);
+        }
+        _choreoLayoutSelector.ItemSelected += OnChoreographyLayoutSelected;
+        _choreoChoiceRow.AddChild(_choreoLayoutSelector);
+        _choreoChoiceRow.AddChild(new Label { Text = "Prepared" });
+        _choreoPartnerSelector = new OptionButton();
+        _choreoPartnerSelector.ItemSelected += OnChoreographyPartnerSelected;
+        _choreoChoiceRow.AddChild(_choreoPartnerSelector);
+        _choreoGrid = new GridContainer();
+        _choreoGrid.AddThemeConstantOverride("h_separation", 2);
+        _choreoGrid.AddThemeConstantOverride("v_separation", 2);
+        matchdaySection.AddChild(_choreoGrid);
+        _choreoPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        matchdaySection.AddChild(_choreoPreview);
+        _choreoCommit = AddButton(matchdaySection, "Confirm choreography", CommitChoreography);
+        _choreoCommit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _choreoError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+        _choreoError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
+        matchdaySection.AddChild(_choreoError);
+        _choreoRecord = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        matchdaySection.AddChild(_choreoRecord);
+
+        var relationsSection = AddSection(right, "Organization relations");
+        _relationsLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        relationsSection.AddChild(_relationsLabel);
+
         var financeSection = AddSection(right, "Organization finances");
         _balanceLabel = new Label();
         financeSection.AddChild(_balanceLabel);
@@ -209,8 +260,264 @@ public partial class MainScene : Control
         ClearDecisionError();
         RefreshPendingEvents();
         ShowMatchdayError(string.Empty);
+        ShowChoreographyError(string.Empty);
         RefreshMatchdays();
+        RefreshOrganizationRelations();
     }
+
+    /// <param name="fixture">The fixture selected in the matchday list, or null when there is none.</param>
+    private void ShowChoreography(Fixture fixture)
+    {
+        var organization = GetSelectedOrganization();
+        var isHome = fixture is not null && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
+        var confirmed = isHome ? _simulator.ChoreographyFor(organization.Id, fixture!.Id) : null;
+        _choreoChoiceRow.Visible = isHome && confirmed is null;
+        _choreoCommit.Visible = isHome && confirmed is null;
+        _choreoGrid.Visible = isHome;
+        _choreoPreview.Visible = isHome;
+        if (!isHome)
+        {
+            _choreoDetails.Text = fixture is null
+                ? "No upcoming home fixture to prepare a choreography for."
+                : "A choreography can only be prepared for a home fixture. Select a home fixture in the list above.";
+            return;
+        }
+
+        // Proposals already exchanged for this fixture stay visible, including refusals.
+        var exchanged = _simulator.ChoreographyProposalsFor(organization.Id, fixture!.Id)
+            .Select(proposal => $"{FormatDate(proposal.ProposedOn)}: {HistoryText(proposal.HistoryId)}")
+            .ToList();
+        if (confirmed is not null)
+        {
+            var who = confirmed.Partner is { } partner
+                ? $"jointly by {OrganizationName(confirmed.OrganizationId)} ({confirmed.Cost:0.00} units) and {OrganizationName(partner.OrganizationId)} ({partner.Cost:0.00} units)"
+                : $"on our own, paid {confirmed.Cost:0.00} units";
+            _choreoDetails.Text = $"Confirmed {FormatDate(confirmed.ConfirmedOn)}: {confirmed.LayoutLabel}, prepared {who}. "
+                + $"At least {confirmed.MinimumParticipants} participants are needed. It cannot be changed or refunded; "
+                + "how it is carried out is decided on matchday by the members who are actually available.";
+            RenderChoreographyPattern(confirmed.Pattern, 1f);
+            _choreoPreview.Text = string.Join("\n", exchanged);
+            return;
+        }
+
+        var partners = _simulator.ChoreographyPartnerCandidates(organization.Id, fixture.Id);
+        if (_choreoPartnerId is { } remembered && partners.All(item => item.Id != remembered))
+            _choreoPartnerId = null;
+        _choreoPartnerSelector.Clear();
+        _choreoPartnerSelector.AddItem("On our own");
+        _choreoPartnerSelector.SetItemMetadata(0, string.Empty);
+        _choreoPartnerSelector.Select(0);
+        for (var index = 0; index < partners.Count; index++)
+        {
+            _choreoPartnerSelector.AddItem($"Jointly with {partners[index].Name}");
+            _choreoPartnerSelector.SetItemMetadata(index + 1, partners[index].Id.Value.ToString());
+            if (partners[index].Id == _choreoPartnerId)
+                _choreoPartnerSelector.Select(index + 1);
+        }
+        for (var index = 0; index < _choreoLayoutSelector.ItemCount; index++)
+            if (_choreoLayoutSelector.GetItemMetadata(index).AsString() == _choreoLayoutId)
+                _choreoLayoutSelector.Select(index);
+
+        // Every way of preparing the chosen layout is listed so independent and joint terms can be compared before committing.
+        var previews = _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id)
+            .Where(preview => preview.Layout.Id == _choreoLayoutId)
+            .ToList();
+        var selected = previews.FirstOrDefault(preview => preview.PartnerId == _choreoPartnerId);
+        if (selected is null)
+        {
+            _choreoDetails.Text = "This layout is not available.";
+            _choreoPreview.Text = string.Empty;
+            _choreoCommit.Disabled = true;
+            return;
+        }
+
+        _choreoDetails.Text = $"{selected.Layout.Label}: {selected.Layout.Summary} Paid on confirmation; cannot be changed or refunded. "
+            + "Projections use today's members; the result is decided by who is available on matchday.";
+        var lines = new List<string>();
+        foreach (var preview in previews)
+        {
+            var marker = preview == selected ? "> " : "   ";
+            var terms = preview.PartnerId is { } partnerId
+                ? $"Jointly with {OrganizationName(partnerId)}: our share {preview.OrganizerCost:0.00}, their share {preview.PartnerCost:0.00}; "
+                  + $"{preview.OrganizerParticipants} of ours + {preview.PartnerParticipants} of theirs"
+                : $"On our own: {preview.OrganizerCost:0.00} units; {preview.OrganizerParticipants} of ours";
+            lines.Add($"{marker}{terms} = {preview.ProjectedParticipants} participants (at least {preview.Layout.MinimumParticipants} needed): "
+                + $"{ResultLabel(preview.ProjectedResult)}; balance after {preview.BalanceAfter:0.00}.");
+        }
+        if (selected.PartnerId is not null)
+            lines.Add(ChoreographyCatalog.PartnerPolicySummary);
+        lines.AddRange(exchanged);
+        _choreoPreview.Text = string.Join("\n", lines);
+        RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.45f);
+
+        _choreoCommit.Text = selected.PartnerId is { } proposeTo
+            ? $"Propose to {OrganizationName(proposeTo)} (our share {selected.OrganizerCost:0.00})"
+            : $"Confirm on our own ({selected.OrganizerCost:0.00})";
+        _choreoCommit.Disabled = selected.UnavailableReason is not null;
+        _choreoCommit.TooltipText = selected.UnavailableReason ?? string.Empty;
+    }
+
+    /// <summary>Draws a stored pattern as coloured cells. A dimmed grid means the projected display would be incomplete.</summary>
+    private void RenderChoreographyPattern(IReadOnlyList<string> pattern, float opacity)
+    {
+        ClearChildren(_choreoGrid);
+        _choreoGrid.Columns = Math.Max(1, pattern.Count == 0 ? 1 : pattern.Max(row => row.Length));
+        _choreoGrid.Modulate = new Color(1f, 1f, 1f, opacity);
+        foreach (var row in pattern)
+        {
+            foreach (var cell in row.PadRight(_choreoGrid.Columns, '.'))
+            {
+                _choreoGrid.AddChild(new ColorRect
+                {
+                    CustomMinimumSize = new Vector2(18, 12),
+                    Color = cell switch
+                    {
+                        'R' => new Color(0.78f, 0.16f, 0.16f),
+                        'W' => new Color(0.93f, 0.93f, 0.9f),
+                        _ => new Color(0.2f, 0.2f, 0.22f)
+                    }
+                });
+            }
+        }
+    }
+
+    private void OnChoreographyLayoutSelected(long index)
+    {
+        _choreoLayoutId = _choreoLayoutSelector.GetItemMetadata((int)index).AsString();
+        ShowChoreographyError(string.Empty);
+        ShowChoreography(SelectedMatchdayFixture());
+    }
+
+    private void OnChoreographyPartnerSelected(long index)
+    {
+        var value = _choreoPartnerSelector.GetItemMetadata((int)index).AsString();
+        _choreoPartnerId = value.Length == 0 ? null : new OrganizationId(Guid.Parse(value));
+        ShowChoreographyError(string.Empty);
+        ShowChoreography(SelectedMatchdayFixture());
+    }
+
+    private Fixture SelectedMatchdayFixture() =>
+        _selectedMatchdayFixtureId is { } id ? _world.Fixtures.SingleOrDefault(fixture => fixture.Id == id) : null;
+
+    private void CommitChoreography()
+    {
+        var organization = GetSelectedOrganization();
+        if (SelectedMatchdayFixture() is not { } fixture) return;
+        var layoutLabel = ChoreographyCatalog.Find(_choreoLayoutId)?.Label ?? _choreoLayoutId;
+        try
+        {
+            if (_choreoPartnerId is { } partnerId)
+            {
+                _simulator.Execute(new ProposeJointChoreographyCommand(organization.Id, fixture.Id, _choreoLayoutId, partnerId));
+                var answer = _simulator.ChoreographyProposalsFor(organization.Id, fixture.Id).Last();
+                RefreshAll();
+                if (answer.Response == ProposalResponse.Accepted)
+                {
+                    _statusLabel.Text = $"{OrganizationName(partnerId)} accepted. Joint {layoutLabel} confirmed; each organization's share was recorded in its ledger.";
+                }
+                else
+                {
+                    ShowChoreographyError($"{OrganizationName(partnerId)} declined: {answer.DeclineReason}");
+                    _statusLabel.Text = "Proposal declined and kept on record. No funds were spent; you can still prepare on your own.";
+                }
+            }
+            else
+            {
+                _simulator.Execute(new ConfirmChoreographyCommand(organization.Id, fixture.Id, _choreoLayoutId));
+                RefreshAll();
+                _statusLabel.Text = $"{organization.Name} confirmed {layoutLabel}. The cost was recorded in the ledger.";
+            }
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            // Validation happens before any mutation, so only the planning view needs refreshing.
+            RefreshMatchdays();
+            ShowChoreographyError($"Choreography rejected: {exception.Message}");
+            _statusLabel.Text = "Choreography rejected. No funds were spent and nothing was recorded.";
+        }
+    }
+
+    private void ShowChoreographyError(string message)
+    {
+        _choreoError.Text = message;
+        _choreoError.Visible = message.Length > 0;
+    }
+
+    /// <summary>Persisted choreography outcomes and refused proposals for the selected organization, newest fixture first.</summary>
+    private void RefreshChoreographyRecord(Organization organization)
+    {
+        var lines = new List<string>();
+        var involved = _world.Choreographies
+            .Where(item => item.Involves(organization.Id))
+            .Select(item => (Item: item, Fixture: _world.Fixtures.SingleOrDefault(fixture => fixture.Id == item.FixtureId)))
+            .Where(entry => entry.Fixture is not null)
+            .OrderByDescending(entry => entry.Fixture!.Date);
+        foreach (var (item, fixture) in involved)
+        {
+            var score = fixture!.Result is { } result ? $" {result.HomeGoals}-{result.AwayGoals}" : string.Empty;
+            var paid = item.OrganizationId == organization.Id ? item.Cost : item.Partner!.Cost;
+            var detail = item.Outcome is { } outcome
+                ? $"{ResultLabel(outcome.Result)}. {HistoryText(outcome.HistoryId)}"
+                : "awaiting matchday";
+            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {item.LayoutLabel} (paid {paid:0.00})  |  {detail}");
+        }
+        foreach (var proposal in _world.ChoreographyProposals
+                     .Where(item => item.Response == ProposalResponse.Declined && (item.ProposerId == organization.Id || item.PartnerId == organization.Id))
+                     .OrderByDescending(item => item.ProposedOn))
+            lines.Add($"{FormatDate(proposal.ProposedOn)}  |  {HistoryText(proposal.HistoryId)}");
+
+        _choreoRecord.Text = lines.Count == 0
+            ? "Choreography record: none confirmed or proposed yet."
+            : "Choreography record:\n" + string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// Organization-to-organization state as saved. Each dimension is shown on its own and each direction separately; the client
+    /// does not combine them into a score or a tier.
+    /// </summary>
+    private void RefreshOrganizationRelations()
+    {
+        var organization = GetSelectedOrganization();
+        var lines = new List<string>
+        {
+            "Relations between organizations are separate from members' personal relationships. Trust, affinity, and reliability "
+                + "(-100 to 100) are tracked independently and in each direction."
+        };
+        foreach (var other in _world.Organizations.Values.Where(item => item.Id != organization.Id).OrderBy(item => item.Name))
+        {
+            var ours = _simulator.OrganizationRelationshipBetween(organization.Id, other.Id);
+            var theirs = _simulator.OrganizationRelationshipBetween(other.Id, organization.Id);
+            lines.Add($"{other.Name} ({_world.Clubs[other.ClubId].Name})");
+            lines.Add($"   We regard them: {RelationText(ours)}");
+            lines.Add($"   They regard us: {RelationText(theirs)}");
+            var latest = new[] { ours, theirs }
+                .Where(edge => edge?.LastChangedOn is not null)
+                .OrderByDescending(edge => edge!.LastChangedOn)
+                .FirstOrDefault();
+            if (latest?.LastHistoryId is { } historyId)
+                lines.Add($"   Last change {FormatDate(latest.LastChangedOn!.Value)}: {HistoryText(historyId)}");
+        }
+
+        _relationsLabel.Text = string.Join("\n", lines);
+    }
+
+    private static string RelationText(OrganizationRelationship edge) =>
+        edge is null
+            ? "no recorded dealings yet"
+            : $"trust {edge.Trust:+0;-0;0}, affinity {edge.Affinity:+0;-0;0}, reliability {edge.Reliability:+0;-0;0}";
+
+    private static string ResultLabel(ChoreographyResult result) => result switch
+    {
+        ChoreographyResult.Complete => "complete display",
+        ChoreographyResult.Partial => "incomplete display",
+        _ => "not shown"
+    };
+
+    private string HistoryText(EventId id) =>
+        _world.History.FirstOrDefault(item => item.Id == id)?.Description ?? "(record missing)";
+
+    private string OrganizationName(OrganizationId id) =>
+        _world.Organizations.TryGetValue(id, out var organization) ? organization.Name : id.Value.ToString();
 
     private void RefreshMatchdays()
     {
@@ -224,6 +531,7 @@ public partial class MainScene : Control
             var emptyIndex = _matchdayList.AddItem("No upcoming fixtures for this organization's club.");
             _matchdayList.SetItemSelectable(emptyIndex, false);
             _matchdayDetails.Text = string.Empty;
+            ShowChoreography(null);
         }
         else
         {
@@ -242,9 +550,11 @@ public partial class MainScene : Control
 
             _matchdayList.Select(selectedIndex);
             ShowMatchday(upcoming[selectedIndex]);
+            ShowChoreography(upcoming[selectedIndex]);
         }
 
         RefreshMatchdayOutcomes(organization);
+        RefreshChoreographyRecord(organization);
     }
 
     private void ShowMatchday(Fixture fixture)
@@ -322,7 +632,9 @@ public partial class MainScene : Control
         var fixture = _world.Fixtures.SingleOrDefault(item => item.Id == id);
         if (fixture is null) return;
         ShowMatchdayError(string.Empty);
+        ShowChoreographyError(string.Empty);
         ShowMatchday(fixture);
+        ShowChoreography(fixture);
     }
 
     private void ConfirmMatchdayPlan(FixtureId fixtureId, string optionId)
@@ -675,13 +987,19 @@ public partial class MainScene : Control
     private void AdvanceTo(DateOnly target)
     {
         var settledBefore = _world.MatchdayPlans.Count(plan => plan.Outcome is not null);
+        var displaysBefore = _world.Choreographies.Count(item => item.Outcome is not null);
+        var relationChangesBefore = _world.History.Count(item => item.Type == "OrganizationRelationshipChanged");
         var result = _simulator.AdvanceTo(target);
         var settled = _world.MatchdayPlans.Count(plan => plan.Outcome is not null) - settledBefore;
+        var displays = _world.Choreographies.Count(item => item.Outcome is not null) - displaysBefore;
+        var relationChanges = _world.History.Count(item => item.Type == "OrganizationRelationshipChanged") - relationChangesBefore;
         RefreshAll();
         _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
             + $"Membership income received: {result.TotalMembershipIncome:0.00} units. "
             + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
             + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see Matchday planning)." : string.Empty)
+            + (displays > 0 ? $" Choreography outcomes recorded: {displays} (see Choreography record)." : string.Empty)
+            + (relationChanges > 0 ? " Relations between organizations changed (see Organization relations)." : string.Empty)
             + (result.SeasonsCompleted > 0 ? " The league season is complete: see League season for the final result." : string.Empty);
     }
 

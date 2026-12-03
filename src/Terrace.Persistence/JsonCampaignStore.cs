@@ -6,11 +6,13 @@ namespace Terrace.Persistence;
 public sealed class JsonCampaignStore
 {
     /// <summary>
-    /// Version 4 adds league seasons (participants, fixture IDs, completion state). Version 3 added matchday plans. Versions 1-3
-    /// remain readable and load with no season; their fixtures are kept as saved and no season fixtures are injected. Builds that
-    /// only understand version 3 or lower reject version 4 saves instead of silently dropping season state.
+    /// Version 5 adds choreographies, choreography proposals, and organization-to-organization relationships. Version 4 added
+    /// league seasons (participants, fixture IDs, completion state). Version 3 added matchday plans. Versions 1-4 remain readable:
+    /// 1-3 load with no season (their fixtures are kept as saved and no season fixtures are injected) and 1-4 load with no
+    /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
+    /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 4;
+    public const int CurrentFormatVersion = 5;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -46,7 +48,21 @@ public sealed class JsonCampaignStore
             MatchdayPlans = world.MatchdayPlans.Select(ToPlanSnapshot).ToList(),
             Seasons = world.Seasons.Select(season => new SeasonSnapshot(season.Id.Value, season.CompetitionId.Value, season.CompetitionName,
                 season.Name, season.Participants.Select(club => club.Value).ToList(), season.FixtureIds.Select(id => id.Value).ToList(),
-                season.Provenance, season.CompletedOn, season.CompletionHistoryId?.Value)).ToList()
+                season.Provenance, season.CompletedOn, season.CompletionHistoryId?.Value)).ToList(),
+            ChoreographyProposals = world.ChoreographyProposals.Select(p => new ChoreographyProposalSnapshot(p.Id.Value, p.FixtureId.Value,
+                p.ProposerId.Value, p.PartnerId.Value, p.LayoutId, p.ProposerCost, p.PartnerCost, p.ProposedOn, p.Response, p.DeclineReason,
+                p.HistoryId.Value)).ToList(),
+            Choreographies = world.Choreographies.Select(c => new ChoreographySnapshot(c.Id.Value, c.OrganizationId.Value, c.FixtureId.Value,
+                c.LayoutId, c.LayoutLabel, c.Pattern.ToList(), c.MinimumParticipants, c.Cost, c.ConfirmedOn, c.TransactionId,
+                c.ConfirmationHistoryId.Value,
+                c.Partner is not { } partner ? null
+                    : new ChoreographyPartnerSnapshot(partner.OrganizationId.Value, partner.ProposalId.Value, partner.Cost, partner.TransactionId),
+                c.Outcome is not { } outcome ? null
+                    : new ChoreographyOutcomeSnapshot(outcome.ResolvedOn, outcome.Result,
+                        outcome.OrganizerParticipants.Select(id => id.Value).ToList(), outcome.PartnerParticipants.Select(id => id.Value).ToList(),
+                        outcome.HistoryId.Value, outcome.RelationshipHistoryId?.Value))).ToList(),
+            OrganizationRelationships = world.OrganizationRelationships.Select(r => new OrganizationRelationshipSnapshot(r.From.Value, r.To.Value,
+                r.Trust, r.Affinity, r.Reliability, r.LastChangedOn, r.LastHistoryId?.Value)).ToList()
         };
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
@@ -140,7 +156,110 @@ public sealed class JsonCampaignStore
                 throw new InvalidDataException($"Season {season.Id} is invalid: {exception.Message}", exception);
             }
         }
+        if (snapshot.FormatVersion < 5 && (snapshot.Choreographies is { Count: > 0 } || snapshot.ChoreographyProposals is { Count: > 0 }
+                || snapshot.OrganizationRelationships is { Count: > 0 }))
+            throw new InvalidDataException(
+                $"Format version {snapshot.FormatVersion} cannot contain choreographies, proposals, or organization relationships.");
+        foreach (var proposal in snapshot.ChoreographyProposals ?? new())
+            world.ChoreographyProposals.Add(FromProposalSnapshot(proposal, world));
+        foreach (var choreography in snapshot.Choreographies ?? new())
+            world.Choreographies.Add(FromChoreographySnapshot(choreography, world));
+        foreach (var relationship in snapshot.OrganizationRelationships ?? new())
+            world.OrganizationRelationships.Add(FromOrganizationRelationshipSnapshot(relationship, world));
         return world;
+    }
+
+    private static ChoreographyProposal FromProposalSnapshot(ChoreographyProposalSnapshot proposal, WorldState world)
+    {
+        var id = new ChoreographyProposalId(proposal.Id);
+        var proposerId = new OrganizationId(proposal.ProposerId);
+        var partnerId = new OrganizationId(proposal.PartnerId);
+        var fixtureId = new FixtureId(proposal.FixtureId);
+        if (!world.Organizations.ContainsKey(proposerId) || !world.Organizations.ContainsKey(partnerId) || proposerId == partnerId
+            || world.Fixtures.All(fixture => fixture.Id != fixtureId))
+            throw new InvalidDataException($"Choreography proposal {proposal.Id} refers to a missing organization or fixture, or to one organization twice.");
+        if (!Enum.IsDefined(proposal.Response) || string.IsNullOrWhiteSpace(proposal.LayoutId)
+            || world.ChoreographyProposals.Any(existing => existing.Id == id))
+            throw new InvalidDataException($"Choreography proposal {proposal.Id} is duplicated or has no valid layout or response.");
+        return new ChoreographyProposal(id, fixtureId, proposerId, partnerId, proposal.LayoutId, proposal.ProposerCost, proposal.PartnerCost,
+            proposal.ProposedOn, proposal.Response, proposal.DeclineReason, new EventId(proposal.HistoryId));
+    }
+
+    /// <summary>
+    /// A saved choreography is rejected, and the whole load with it, when it would let the game count or charge something twice or
+    /// claim an outcome that could not have happened: a missing organization or fixture, an away or unrelated fixture, an
+    /// organization involved in two displays at one fixture, a partner without its accepted proposal, an outcome for an unplayed
+    /// fixture, or a participant listed twice.
+    /// </summary>
+    private static Choreography FromChoreographySnapshot(ChoreographySnapshot choreography, WorldState world)
+    {
+        var organizationId = new OrganizationId(choreography.OrganizationId);
+        var fixtureId = new FixtureId(choreography.FixtureId);
+        var fixture = world.Fixtures.SingleOrDefault(item => item.Id == fixtureId);
+        if (!world.Organizations.TryGetValue(organizationId, out var organization) || fixture is null)
+            throw new InvalidDataException($"Choreography {choreography.Id} refers to a missing organization or fixture.");
+        if (fixture.HomeClubId != organization.ClubId)
+            throw new InvalidDataException($"Choreography {choreography.Id} is not for a home fixture of its organization.");
+        if (string.IsNullOrWhiteSpace(choreography.LayoutId) || choreography.MinimumParticipants < 1 || choreography.Cost < 0
+            || choreography.Pattern is null)
+            throw new InvalidDataException($"Choreography {choreography.Id} has no valid layout or terms.");
+
+        ChoreographyPartnerTerms? partner = null;
+        if (choreography.Partner is { } terms)
+        {
+            var partnerId = new OrganizationId(terms.OrganizationId);
+            var proposalId = new ChoreographyProposalId(terms.ProposalId);
+            if (partnerId == organizationId || !world.Organizations.TryGetValue(partnerId, out var partnerOrganization)
+                || partnerOrganization.ClubId != fixture.HomeClubId || terms.Cost < 0)
+                throw new InvalidDataException($"Choreography {choreography.Id} has an invalid partner.");
+            if (!world.ChoreographyProposals.Any(proposal => proposal.Id == proposalId && proposal.Response == ProposalResponse.Accepted
+                    && proposal.FixtureId == fixtureId && proposal.ProposerId == organizationId && proposal.PartnerId == partnerId))
+                throw new InvalidDataException($"Choreography {choreography.Id} has a partner without a matching accepted proposal.");
+            partner = new ChoreographyPartnerTerms(partnerId, proposalId, terms.Cost, terms.TransactionId);
+        }
+
+        var id = new ChoreographyId(choreography.Id);
+        if (world.Choreographies.Any(existing => existing.Id == id || (existing.FixtureId == fixtureId
+                && (existing.Involves(organizationId) || (partner is not null && existing.Involves(partner.OrganizationId))))))
+            throw new InvalidDataException($"Choreography {choreography.Id} duplicates another or involves an organization already committed at the same fixture.");
+
+        ChoreographyOutcome? outcome = null;
+        if (choreography.Outcome is { } saved)
+        {
+            var own = saved.OrganizerParticipantIds.Select(value => new CharacterId(value)).ToList();
+            var theirs = saved.PartnerParticipantIds.Select(value => new CharacterId(value)).ToList();
+            if (fixture.Result is null || !Enum.IsDefined(saved.Result))
+                throw new InvalidDataException($"Choreography {choreography.Id} has an outcome for an unplayed fixture or an unknown result.");
+            if (own.Concat(theirs).Distinct().Count() != own.Count + theirs.Count || (partner is null && theirs.Count > 0))
+                throw new InvalidDataException($"Choreography {choreography.Id} counts a participant twice or lists partner participants without a partner.");
+            outcome = new ChoreographyOutcome(saved.ResolvedOn, saved.Result, own, theirs, new EventId(saved.HistoryId),
+                saved.RelationshipHistoryId is { } relationshipHistoryId ? new EventId(relationshipHistoryId) : null);
+        }
+
+        return new Choreography(id, organizationId, fixtureId, choreography.LayoutId, choreography.LayoutLabel ?? choreography.LayoutId,
+            choreography.Pattern.ToList(), choreography.MinimumParticipants, choreography.Cost, choreography.ConfirmedOn,
+            choreography.TransactionId, new EventId(choreography.ConfirmationHistoryId))
+        {
+            Partner = partner,
+            Outcome = outcome
+        };
+    }
+
+    private static OrganizationRelationship FromOrganizationRelationshipSnapshot(OrganizationRelationshipSnapshot relationship, WorldState world)
+    {
+        var from = new OrganizationId(relationship.From);
+        var to = new OrganizationId(relationship.To);
+        if (from == to || !world.Organizations.ContainsKey(from) || !world.Organizations.ContainsKey(to))
+            throw new InvalidDataException($"Organization relationship {relationship.From} -> {relationship.To} refers to a missing organization or to itself.");
+        if (world.OrganizationRelationships.Any(existing => existing.From == from && existing.To == to))
+            throw new InvalidDataException($"Organization relationship {relationship.From} -> {relationship.To} is saved twice.");
+        if (new[] { relationship.Trust, relationship.Affinity, relationship.Reliability }.Any(value => value is < -100 or > 100))
+            throw new InvalidDataException($"Organization relationship {relationship.From} -> {relationship.To} has a value outside -100..100.");
+        return new OrganizationRelationship(from, to, relationship.Trust, relationship.Affinity, relationship.Reliability)
+        {
+            LastChangedOn = relationship.LastChangedOn,
+            LastHistoryId = relationship.LastHistoryId is { } historyId ? new EventId(historyId) : null
+        };
     }
 
     private static MatchdayPlanSnapshot ToPlanSnapshot(MatchdayPlan plan) =>
@@ -202,7 +321,21 @@ public sealed class JsonCampaignStore
         public List<TriggeredEventSnapshot> TriggeredEvents { get; init; } = new();
         public List<MatchdayPlanSnapshot>? MatchdayPlans { get; init; }
         public List<SeasonSnapshot>? Seasons { get; init; }
+        public List<ChoreographySnapshot>? Choreographies { get; init; }
+        public List<ChoreographyProposalSnapshot>? ChoreographyProposals { get; init; }
+        public List<OrganizationRelationshipSnapshot>? OrganizationRelationships { get; init; }
     }
+
+    private sealed record ChoreographySnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string LayoutId, string? LayoutLabel,
+        List<string> Pattern, int MinimumParticipants, decimal Cost, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId,
+        ChoreographyPartnerSnapshot? Partner, ChoreographyOutcomeSnapshot? Outcome);
+    private sealed record ChoreographyPartnerSnapshot(Guid OrganizationId, Guid ProposalId, decimal Cost, Guid TransactionId);
+    private sealed record ChoreographyOutcomeSnapshot(DateOnly ResolvedOn, ChoreographyResult Result, List<Guid> OrganizerParticipantIds,
+        List<Guid> PartnerParticipantIds, Guid HistoryId, Guid? RelationshipHistoryId);
+    private sealed record ChoreographyProposalSnapshot(Guid Id, Guid FixtureId, Guid ProposerId, Guid PartnerId, string LayoutId,
+        decimal ProposerCost, decimal PartnerCost, DateOnly ProposedOn, ProposalResponse Response, string? DeclineReason, Guid HistoryId);
+    private sealed record OrganizationRelationshipSnapshot(Guid From, Guid To, int Trust, int Affinity, int Reliability,
+        DateOnly? LastChangedOn, Guid? LastHistoryId);
 
     private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null);
     private sealed record OrganizationSnapshot(Guid Id, string Name, Guid ClubId, decimal Cash, GovernanceKind Governance,

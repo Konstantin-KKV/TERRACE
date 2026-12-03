@@ -5,7 +5,7 @@ namespace Terrace.Persistence.Tests;
 /// <summary>
 /// Rewrites a current save of the pilot campaign into the shape written by older builds: before format 4 the pilot campaign had
 /// only Red Stars and White Borough and the two fixtures 01 (10 July) and 02 (24 July), and no league season. Fields introduced
-/// after the target version are removed. Identifier consumption of the pilot campaign is unchanged by the season (adding it draws
+/// after the target version are removed. A version 4 target keeps the league pilot and only drops the format 5 lists. Identifier consumption of the pilot campaign is unchanged by the season (adding it draws
 /// no IDs), so a July 1 save rewritten this way matches what the older build wrote.
 /// </summary>
 internal static class LegacySaveShape
@@ -24,8 +24,13 @@ internal static class LegacySaveShape
 
     public static void Downgrade(JsonObject snapshot, int version)
     {
-        if (version is < 1 or > 3) throw new ArgumentOutOfRangeException(nameof(version));
+        if (version is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(version));
         snapshot["FormatVersion"] = version;
+        // Format 5 fields. A version 4 save is otherwise the current pilot shape (four clubs, twelve fixtures, one season).
+        snapshot.Remove("Choreographies");
+        snapshot.Remove("ChoreographyProposals");
+        snapshot.Remove("OrganizationRelationships");
+        if (version == 4) return;
         snapshot.Remove("Seasons");
         RemoveWhere(snapshot["Fixtures"]!.AsArray(), item => !LegacyFixtureIds.Contains(item["Id"]!.GetValue<string>()));
         RemoveWhere(snapshot["Clubs"]!.AsArray(), item => !LegacyClubIds.Contains(item["Id"]!.GetValue<string>()));
