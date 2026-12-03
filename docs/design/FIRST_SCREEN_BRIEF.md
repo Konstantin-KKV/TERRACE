@@ -10,6 +10,8 @@ North Stand Collective in Moscow backs Red Stars. The home fixture against White
 - **Committed.** The player chose solo card stripes. The 140 units are already paid, 69 remain, and the head count is still two of four. Keep the projection and the fact the payment is binding visible.
 - **Resolved.** Two people took part and the card display was incomplete. The group has 69 units and cannot afford the 90-unit rail option on 24 July. Carry the absence of the rail booking into the next decision. Show how the group got here without inventing blame, motives, or sources of money.
 
+The alternate path has also been played through the Godot controls. Coordinated flags cost 60. Both of the two people required took part and the display was complete. The group then booked rail for 90 and had 59 units left. Use this path to verify that the interface preserves different consequences of different choices.
+
 The captures show the actual pilot. Some are examples of information the redesign must make easier to find. A home banner preparation and a choreography confirmation are separate paid commitments in the current game. This route confirms only the choreography.
 
 ## Deliverables

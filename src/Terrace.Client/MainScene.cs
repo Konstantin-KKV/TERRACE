@@ -184,8 +184,11 @@ public partial class MainScene : Control
         _standingsList = NewList(100);
         seasonSection.AddChild(_standingsList);
 
-        var matchdaySection = AddSection(matchday, "Matchday planning");
+        var matchdaySection = AddSection(matchday, "Bookings, partners and designs");
         matchday.MoveChild(matchdaySection.GetParent(), 0);
+        _legacyMatchday = (Control)matchdaySection.GetParent();
+        _legacyMatchday.Visible = false;
+        RoomLink(matchdaySection, "Back to the plan", LeaveLegacyMatchday);
         _matchdayList = NewList(70);
         _matchdayList.ItemSelected += OnMatchdaySelected;
         matchdaySection.AddChild(_matchdayList);
@@ -228,6 +231,8 @@ public partial class MainScene : Control
         matchdaySection.AddChild(_choreoError);
         _choreoRecord = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_choreoRecord);
+        // The plan of the day sits above the booking controls; see MainScene.MatchdayPlan.cs.
+        BuildMatchdayGround(matchday);
 
         BuildTerraceCulture(culture);
         BuildChantSection(AddSection(culture, "Chants & atmosphere"));
@@ -235,7 +240,7 @@ public partial class MainScene : Control
         BuildInternationalSection(AddSection(world, "World geography & supporter exchange"));
         BuildInstitutions(AddSection(world, "Club ownership and regulations"));
         BuildRegionalEconomy(AddSection(world, "Regional economy and depot crisis"));
-        BuildIcebergSection(AddSection(people, "Relationship Iceberg"));
+        BuildRelationshipEdition(AddSection(people, "Relationship Iceberg"));
 
         var financeSection = AddSection(records, "Organization finances");
         _balanceLabel = new Label();
@@ -285,6 +290,7 @@ public partial class MainScene : Control
         ShowMatchdayError(string.Empty);
         ShowChoreographyError(string.Empty);
         RefreshMatchdays();
+        RefreshMatchdayGround();
         RefreshTerraceCulture();
         RefreshChants();
         RefreshCommunitySections();
@@ -498,60 +504,7 @@ public partial class MainScene : Control
             : "Choreography record:\n" + string.Join("\n", lines);
     }
 
-    /// <summary>
-    /// The iceberg panel. Every line comes from <see cref="CampaignSimulator.ViewIceberg"/>, the selected organization's own
-    /// projection; the client never reads another organization's relationship values, motives, leads, or claims.
-    /// </summary>
-    private void BuildIcebergSection(VBoxContainer section)
-    {
-        section.AddChild(new Label
-        {
-            Text = "What your organization has grounds to believe about another. Organization ties are separate from members' "
-                + "personal relationships, and each direction is separate: their view of you is not visible.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        });
-        var subjectRow = new HBoxContainer();
-        section.AddChild(subjectRow);
-        subjectRow.AddChild(new Label { Text = "Organization" });
-        _icebergSubjectSelector = new OptionButton { CustomMinimumSize = new Vector2(240, 0) };
-        _icebergSubjectSelector.ItemSelected += OnIcebergSubjectSelected;
-        subjectRow.AddChild(_icebergSubjectSelector);
-
-        _icebergTier = new Label();
-        _icebergTier.AddThemeFontSizeOverride("font_size", 18);
-        section.AddChild(_icebergTier);
-        _icebergUncertainty = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_icebergUncertainty);
-
-        section.AddChild(new Label { Text = "Above the surface (public)" });
-        _icebergAbove = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_icebergAbove);
-        section.AddChild(new HSeparator());
-        section.AddChild(new Label { Text = "Below the surface (what only we know or have heard)" });
-        _icebergBelow = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_icebergBelow);
-        _icebergTheirView = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_icebergTheirView);
-
-        section.AddChild(new Label { Text = "Claims we hold" });
-        _icebergClaimList = NewList(70);
-        _icebergClaimList.ItemSelected += OnIcebergClaimSelected;
-        section.AddChild(_icebergClaimList);
-        _icebergClaimDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_icebergClaimDetails);
-        _icebergClaimButtons = new HFlowContainer();
-        section.AddChild(_icebergClaimButtons);
-
-        var actions = new HFlowContainer();
-        section.AddChild(actions);
-        _inquiryButton = AddButton(actions, $"Make discreet inquiries ({RelationshipIcebergPolicy.InquiryCost:0} units)", MakeInquiry);
-        _meetingButton = AddButton(actions, $"Hold an open meeting ({RelationshipIcebergPolicy.MeetingCost:0} units)", HoldMeeting);
-        section.AddChild(new Label { Text = RelationshipIcebergPolicy.ActionSummary, AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        _icebergError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
-        _icebergError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
-        section.AddChild(_icebergError);
-    }
-
+    // Use the observer-specific projection for public facts, private evidence and inquiry availability.
     private void RefreshIceberg()
     {
         var observer = GetSelectedOrganization();
@@ -563,6 +516,8 @@ public partial class MainScene : Control
         {
             _icebergSubjectId = null;
             _icebergTier.Text = "No other organization to assess.";
+            _relationshipConfidence.Text = string.Empty;
+            RefreshRelationshipRequest(null);
             _icebergUncertainty.Text = _icebergAbove.Text = _icebergBelow.Text = _icebergTheirView.Text = _icebergClaimDetails.Text = string.Empty;
             _inquiryButton.Disabled = _meetingButton.Disabled = true;
             return;
@@ -579,9 +534,11 @@ public partial class MainScene : Control
         }
 
         var view = _simulator.ViewIceberg(observer.Id, _icebergSubjectId!.Value);
-        _icebergTier.Text = $"Tier: {RelationshipTierPolicy.Label(view.Tier.Visible)}"
-            + (view.Tier.Visible == RelationshipTier.Unknown ? string.Empty : $"  |  confidence {view.Tier.Confidence.ToString().ToLowerInvariant()}")
-            + (view.Tier.IfOpenClaimsHold is { } possible ? $"  |  possibly {RelationshipTierPolicy.Label(possible)}" : string.Empty);
+        _icebergTier.Text = RelationshipTierPolicy.Label(view.Tier.Visible);
+        _relationshipConfidence.Text = view.Tier.IfOpenClaimsHold is { } possible
+            ? $"If open claims hold · {RelationshipTierPolicy.Label(possible)}"
+            : string.Empty;
+        RefreshRelationshipRequest(view.SubjectId);
         _icebergUncertainty.Text = view.Tier.Uncertainty
             + (view.Tier.Reasons.Count > 0 ? "\n" + string.Join("\n", view.Tier.Reasons.Select(reason => $"- {reason}")) : string.Empty);
         _icebergAbove.Text = Lines(view.AboveSurface, "Nothing public is known yet.");
@@ -622,7 +579,7 @@ public partial class MainScene : Control
     {
         _selectedClaimId = claim.Id;
         ClearChildren(_icebergClaimButtons);
-        _icebergClaimDetails.Text = $"{CampaignSimulator.StatusLabel(claim.Status)}: {claim.StatusExplanation}\n"
+        _icebergClaimDetails.Text = $"{claim.Statement}\n{CampaignSimulator.StatusLabel(claim.Status)}: {claim.StatusExplanation}\n"
             + string.Join("\n", claim.Evidence.Select(line => $"  {line}"));
         foreach (var check in claim.Checks)
         {
@@ -831,6 +788,9 @@ public partial class MainScene : Control
         ShowChoreographyError(string.Empty);
         ShowMatchday(fixture);
         ShowChoreography(fixture);
+        // The plan of the day above follows the fixture picked here.
+        _planFixtureId = fixture.Id;
+        RefreshMatchdayGround();
     }
 
     private void ConfirmMatchdayPlan(FixtureId fixtureId, string optionId)
@@ -1144,6 +1104,7 @@ public partial class MainScene : Control
         // Knowledge belongs to the organization: the iceberg restarts from the new organization's own view.
         _icebergSubjectId = null;
         _selectedClaimId = null;
+        ResetPlanSelection();
         ResetCultureDraft();
         _chantAudio.Stop();
         _rankingTarget = string.Empty;
@@ -1180,6 +1141,9 @@ public partial class MainScene : Control
             && _simulator.IsHistoryVisibleTo(item, observer));
         var relationChangesBefore = RelationRecords();
         var result = _simulator.AdvanceTo(target);
+        // A match played during this advance is what the Matchday plan opens on next.
+        _lastAdvanceFrom = previousDate;
+        ResetPlanSelection();
         var settled = _world.MatchdayPlans.Count(plan => plan.Outcome is not null) - settledBefore;
         var displays = _world.Choreographies.Count(item => item.Outcome is not null) - displaysBefore;
         var relationChanges = RelationRecords() - relationChangesBefore;
@@ -1194,7 +1158,7 @@ public partial class MainScene : Control
         _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
             + $"Membership income received: {result.TotalMembershipIncome:0.00} units. "
             + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
-            + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see Matchday planning)." : string.Empty)
+            + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see the Matchday plan)." : string.Empty)
             + (displays > 0 ? $" Choreography outcomes recorded: {displays} (see Choreography record)." : string.Empty)
             + (relationChanges > 0 ? " Relations with another organization changed (see Relationship Iceberg and Historical records)." : string.Empty)
             + (result.SeasonsCompleted > 0 ? " The league season is complete: see League season for the final result." : string.Empty);
@@ -1274,6 +1238,8 @@ public partial class MainScene : Control
             _careerGroup = null;
             _world = restoredWorld;
             _simulator = new CampaignSimulator(_world);
+            _lastAdvanceFrom = null;
+            ResetPlanSelection();
             ResetCultureDraft();
             _chantAudio.Stop();
             _rankingTarget = string.Empty;

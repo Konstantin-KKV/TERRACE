@@ -72,3 +72,13 @@ File: `docs/design/concepts/07-matchday-plan.html`. Linked both ways with concep
 - Whether City is a drawn schematic of the real city (Moscow in the pilot) or an abstract diagram of the group's places. This touches the global-scope rule: real cities worldwide would each need drawing.
 - Whether the group's headquarters is drawn as a room at all, or is only the Group Room's paper. The specification lists it as a space; concept 06 treats it as paper beside a space.
 - Keyboard map for the three axes.
+
+## First native Godot pass
+
+The Group Room uses the minutes and the current fixture question from concept 06. Option rows compare count, cost, and the next away fare using the simulation's projections. A regular confirmation button makes the commitment. The ledger date is the date the payment was made. The stand and fare diagrams summarize counts and prices.
+
+Matchday uses the day ticket and an attendance schematic from concept 07. The plan reflects the recorded commitment and the completed match. Match minutes and seat assignments need corresponding simulation data before they can be shown. An incomplete display keeps an outline of the planned pattern and the actual turnout. Detailed bookings and design controls open on request. The Group Room lets the player compare and submit a joint display when a partner is available.
+
+Relationships gives the observer's tier, public sources, and the observer's own evidence distinct places. An open request links directly to the decision it concerns. The native pass keeps claims and their sources inside the existing observer-specific projection.
+
+The visual check used the card display at 1280×720 and the flags route at 1920×1080. The flags route booked the following rail trip and left 59 units. The card display had two of four participants and left a 21-unit shortfall. Both routes were saved and reloaded. A third route confirmed a joint display directly in the Group Room. Both groups paid their agreed shares and all four participants took part. The relationship route changed a tier and unlocked an alternative after corroboration. The assembly, workshop, ledger, personal career, and world views still await their dedicated layouts.
