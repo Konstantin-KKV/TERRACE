@@ -1,0 +1,96 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed partial class CampaignSimulator
+{
+    /// <summary>
+    /// After a repository pilot league season completes, each simulated supporter group of a participating club may fund one
+    /// community event (culture, charity or supporter sport) through the ordinary scheduling receipt. Runs once per day after
+    /// the day's completed seasons are recorded and the next calendar is planned, and acts only on the completion date itself.
+    /// <list type="bullet">
+    /// <item>Groups are those of the season's participant clubs that <see cref="CanSimulateMembershipFor"/> allows: never the
+    /// selected or player-controlled group, the personal career's group, or an affiliated branch of the selected group.</item>
+    /// <item>Only ordinary cash is used, never restricted funds, and one month's dues at today's rate stays in reserve.</item>
+    /// <item>An event is feasible when today's matchday roster meets its required participants, its cost fits the spendable cash,
+    /// and a date inside the existing lead time and planning window passes the existing fixture and pending-event rules. The
+    /// larger open event is chosen over the local one whenever it is feasible by those same criteria.</item>
+    /// <item>Among feasible kinds: one with a tradition (established, or established by the next completion) first, then the
+    /// most roster members with the event's skill, then catalogue order. The earliest available date is used.</item>
+    /// <item>The scheduling record links the season, so a repeated call or a reload on the same day schedules nothing more.
+    /// A group with nothing feasible keeps its cash and nothing is recorded, so no identifier is drawn.</item>
+    /// </list>
+    /// The event is resolved, archived and may become a tradition only through the ordinary community event resolver.
+    /// </summary>
+    private void PlanNpcCommunityEvents(DateOnly date)
+    {
+        if (!_autonomousCommunityEvents || date != _world.CurrentDate
+            || date.DayNumber > DateOnly.MaxValue.DayNumber - CommunityEventCatalog.MaximumPlanningDays)
+            return;
+
+        var seasons = _world.Seasons
+            .Where(season => season.CompetitionId == PilotLeagueCalendar.CompetitionId && season.CompletedOn == date)
+            .OrderBy(season => season.Id.Value)
+            .ToList();
+        foreach (var season in seasons)
+        {
+            var groups = _world.Organizations.Values
+                .Where(group => season.Participants.Contains(group.ClubId) && CanSimulateMembershipFor(group))
+                .OrderBy(group => group.Id.Value)
+                .Select(group => group.Id)
+                .ToList();
+            foreach (var groupId in groups)
+            {
+                var group = GetOrganization(groupId);
+                if (HeldCommunityEventAfter(group.Id, season)) continue;
+                if (ChooseNpcCommunityEvent(group) is not { } choice) continue;
+                WriteCommunityEvent(group, choice.Scale, choice.Preview, choice.Preview.Funding[0], null, season.Id.Value);
+            }
+        }
+    }
+
+    /// <summary>Whether the group already scheduled the event belonging to this completed season.</summary>
+    private bool HeldCommunityEventAfter(OrganizationId organizationId, LeagueSeason season) =>
+        _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.ScheduledOn == season.CompletedOn
+            && _world.History.Any(record => record.Id == item.SchedulingHistoryId && record.RelatedEntityIds.Contains(season.Id.Value)));
+
+    private (CommunityEventScale Scale, CommunityEventPreview Preview)? ChooseNpcCommunityEvent(Organization group)
+    {
+        var roster = MatchdayRoster(group);
+        var spendable = group.Cash - _world.MonthlyDues(group, _world.CurrentDate);
+        var options = new List<(CommunityEventTemplate Template, CommunityEventScale Scale, DateOnly Date, bool Tradition, int Skilled)>();
+        foreach (var template in CommunityEventCatalog.Events)
+        {
+            foreach (var scale in new[] { CommunityEventScale.Open, CommunityEventScale.Local })
+            {
+                var (leadDays, required, cost) = CommunityTerms(template, scale);
+                if (roster.Count < required || cost > spendable) continue;
+                if (FirstCommunityEventDate(group, template.Kind, leadDays) is not { } date) continue;
+                var skilled = roster.Count(id => _world.Characters.TryGetValue(id, out var member) && member.Skills.Contains(template.Skill));
+                var tradition = HasCommunityTradition(group.Id, template.Kind) || CompletionEstablishesTradition(group.Id, template.Kind);
+                options.Add((template, scale, date, tradition, skilled));
+                break; // the open event when it is feasible, otherwise the local one
+            }
+        }
+
+        if (options.Count == 0) return null;
+        var best = options
+            .OrderByDescending(option => option.Tradition)
+            .ThenByDescending(option => option.Skilled)
+            .ThenBy(option => (int)option.Template.Kind)
+            .First();
+        var funding = new[] { new CommunityFundingOption(null, "Ordinary cash", null) };
+        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding));
+    }
+
+    private DateOnly? FirstCommunityEventDate(Organization group, CommunityEventKind kind, int leadDays)
+    {
+        for (var days = leadDays; days <= CommunityEventCatalog.MaximumPlanningDays; days++)
+        {
+            var date = _world.CurrentDate.AddDays(days);
+            if (CommunityCalendarReason(group, kind, date, leadDays) is null) return date;
+        }
+
+        return null;
+    }
+}

@@ -44,7 +44,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | E-003 Relationship Iceberg | Codex + Claude Code | Bilingual controls and tier scale, with a native route through inquiry, independent corroboration, reload and observer switch | Localize remaining source prose and extend the same treatment to council and player tier lists |
 | F Expanded interfaces | Open after the core route | Pilot workshop, culture, career and passport have existing routes | Verify the museum, main menu and campaign creation against section 159 |
 | G Geographic and global expansion | G-001a pilot atlas accepted | Four host cities on a native map, with fixture-calendar and Matchday handoffs verified in both languages | Extend city detail, zoom, layers, competition formats, imports and larger worlds against section 160 |
-| H Supporter culture expansion | Open | Pilot display, chants, artifacts and community events have existing mechanics | Verify organizational traditions and broader culture against section 161 |
+| H-001 Supporter culture expansion | Codex + Claude Code | Autonomous groups can pay for a gathering after the season. Its collectible, provenance and tradition persist. The native archive opens the matching item in both languages | Extend the types of traditions and culture activities in section 161 and revisit the long-run economy |
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
 | J Commercial release preparation | Approval gate for external actions | An unsigned private Windows QA package can be built locally | Track release asset rights, final packaging, store materials and separate owner authorization for consequential external steps under section 163 |
 
@@ -189,3 +189,10 @@ At a paid home fixture, a qualified member who actually attended can meet an una
 The relationship screen now separates the tier and available actions from the public record and the observing group's own evidence. The reasons for a tier are expandable under the waterline. The interface and the three authored pilot claims have Russian text. Other authored and generated evidence remains available in its recorded wording.
 
 The Godot route verifies that an inquiry costs 30 units and the second source costs 20. The unconfirmed claim leaves the seed's tier at C. Corroboration changes it to D. The two sources survive reload. Switching groups hides the first group's claim. The concealed reserve amount remains outside the observer view. Native EN and RU passed at 1280×720 and 1920×1080 with post-corroboration captures inspected.
+
+## Accepted post-season gatherings H-001
+
+After a pilot season, eligible autonomous groups can schedule a gathering from their ordinary treasury. The rules retain one month's dues as a reserve and check roster, venue availability and fixture conflicts. The player's groups retain control of the decision. Payment, outcome, collectible and tradition use the same persistent records as player activities.
+
+- The persistence scenario reloads a paid gathering before the event, then verifies one charge and the saved item and source after completion. The native route switches the observer, reloads the campaign and follows an older event to its exact collectible in English and Russian. The full suite passed 267 tests.
+- Two repeated 50-year seeds each completed 47 gatherings and produced 47 collectibles. Gathering costs totaled 2,362.50 units. A tradition began on 20 September 2028. Both runs completed 600 fixtures and reloaded a save of about 32.8 MB. Total dues reached 162,950 units, so long-run treasury balance remains open.

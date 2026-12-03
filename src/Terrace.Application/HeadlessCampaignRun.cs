@@ -172,6 +172,7 @@ public static class HeadlessCampaignRun
             Line($"NPC recruitment: admitted={world.MembershipCandidacies.Count(item => item.NominatedByNpc && item.Status == CandidacyStatus.Admitted)}");
             Line($"NPC supporter progression: duties={world.History.Count(item => item.Type == CampaignSimulator.NpcSupporterDutyType)}; roles={world.History.Count(item => item.Type == CampaignSimulator.NpcSupporterRoleType)}");
             Line($"NPC succession: steppedBack={world.Characters.Values.Count(character => character.SteppedBackOn is not null)}");
+            Line($"NPC community: events={world.CommunityEvents.Count}; completed={world.CommunityEvents.Count(item => item.Outcome?.Result == CommunityEventResult.Completed)}; artifacts={world.Collectibles.Count}; spent={world.CommunityEvents.Sum(item => item.Cost):0.00}");
             if (simulator.PilotSeasonPlanningProblem is { } problem)
                 Line($"Scheduling problem: {problem}");
             if (simulator.SupporterIntakeProblem is { } intakeProblem)

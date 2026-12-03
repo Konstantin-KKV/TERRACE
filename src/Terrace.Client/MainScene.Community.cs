@@ -14,8 +14,11 @@ public partial class MainScene
     private Button _scheduleCommunity = null!;
     private Label _communityQuote = null!;
     private ItemList _communityArchive = null!;
+    private Button _communityArtifact = null!;
+    private CommunityEventId? _communityEventSelection;
     private ItemList _collectibleArchive = null!;
     private Label _collectibleDescription = null!;
+    private Control _collectionSection = null!;
     private OptionButton _rankingKind = null!;
     private ItemList _rankingList = null!;
     private OptionButton _rankingTier = null!;
@@ -25,7 +28,7 @@ public partial class MainScene
 
     private void BuildCommunitySections(VBoxContainer right)
     {
-        var calendar = AddSection(right, "Supporter community events");
+        var calendar = AddSection(right, CommunityUi("calendar"));
         var controls = new HFlowContainer();
         calendar.AddChild(controls);
         _communityKind = CultureEnum<CommunityEventKind>(controls, "Event", kind => CommunityEventCatalog.Find(kind).Name);
@@ -39,13 +42,20 @@ public partial class MainScene
         _scheduleCommunity = AddButton(calendar, "Schedule community event", ScheduleCommunity);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _communityArchive = NewList(100);
+        _communityArchive.Name = "community-event-archive";
+        _communityArchive.ItemSelected += index => ShowCommunityArchiveEntry((int)index);
         calendar.AddChild(_communityArchive);
+        _communityArtifact = RoomLink(calendar, CommunityUi("open-artifact"), OpenCommunityArtifact);
+        _communityArtifact.Name = "community-event-artifact";
 
-        var collection = AddSection(right, "Collectible archive");
+        var collection = AddSection(right, CommunityUi("collection"));
+        _collectionSection = (Control)collection.GetParent();
         _collectibleArchive = NewList(78);
+        _collectibleArchive.Name = "community-collectibles";
         _collectibleArchive.ItemSelected += index => ShowCollectible((int)index);
         collection.AddChild(_collectibleArchive);
         _collectibleDescription = CultureLabel(collection);
+        _collectibleDescription.Name = "community-collectible-source";
 
         var ranks = AddSection(right, "Player tier lists");
         _rankingKind = CultureEnum<PlayerRankingKind>(ranks, "List", kind => kind == PlayerRankingKind.TerraceAchievements ? "Terrace achievements" : "Football seasons");
@@ -106,17 +116,22 @@ public partial class MainScene
         var organizationId = GetSelectedOrganization().Id;
         ShowCommunityPreview();
         _communityArchive.Clear();
-        _communityArchive.AddItem($"Community standing: {_simulator.CommunityStanding(organizationId)}/100");
+        _communityArchive.AddItem(CommunityUi("standing", _simulator.CommunityStanding(organizationId)));
         _communityArchive.SetItemSelectable(0, false);
+        var selected = 1;
         foreach (var item in _simulator.CommunityEventsOf(organizationId).OrderByDescending(item => item.EventDate))
         {
             var status = item.Outcome is { } outcome
-                ? $"{outcome.Result} | {outcome.Impact} {CommunityEventCatalog.Find(item.Kind).ImpactLabel}"
-                    + (outcome.TournamentPlace is { } place ? $" | Place {place}/4" : string.Empty)
-                    + (outcome.TraditionHistoryId is not null ? " | Tradition established" : string.Empty)
-                : $"Booked | {item.RequiredParticipants} participants needed";
-            _communityArchive.AddItem($"{FormatDate(item.EventDate)} | {item.Name} | {status}");
+                ? $"{CommunityUi(outcome.Result == CommunityEventResult.Completed ? "completed" : "understaffed")} | {outcome.Impact} {CommunityEventCatalog.Find(item.Kind).ImpactLabel}"
+                    + (outcome.TournamentPlace is { } place ? CommunityUi("place", place) : string.Empty)
+                    + (outcome.TraditionHistoryId is not null ? CommunityUi("tradition") : string.Empty)
+                : CommunityUi("booked", item.RequiredParticipants);
+            var row = _communityArchive.AddItem($"{FormatDate(item.EventDate)} | {item.Name} | {status}");
+            _communityArchive.SetItemMetadata(row, item.Id.Value.ToString());
+            if (item.Id == _communityEventSelection) selected = row;
         }
+        if (_communityArchive.ItemCount > 1) _communityArchive.Select(selected);
+        ShowCommunityArchiveEntry(selected);
 
         _collectibleArchive.Clear();
         foreach (var item in _simulator.CollectiblesOf(organizationId).OrderByDescending(item => item.AcquiredOn))
@@ -125,7 +140,7 @@ public partial class MainScene
             _collectibleArchive.SetItemMetadata(index, item.Id.Value.ToString());
         }
         if (_collectibleArchive.ItemCount == 0)
-            _collectibleDescription.Text = "No collectibles have been earned.";
+            _collectibleDescription.Text = CommunityUi("no-artifacts");
         else
         {
             _collectibleArchive.Select(0);
@@ -134,13 +149,61 @@ public partial class MainScene
         RefreshRankings();
     }
 
+    private void ShowCommunityArchiveEntry(int row)
+    {
+        _communityEventSelection = row > 0 && row < _communityArchive.ItemCount
+            && Guid.TryParse(_communityArchive.GetItemMetadata(row).AsString(), out var id) ? new CommunityEventId(id) : null;
+        _communityArtifact.Visible = SelectedCommunityArtifact() is not null;
+    }
+
+    private CollectibleId? SelectedCommunityArtifact() => _communityEventSelection is { } selected
+        ? _simulator.CommunityEventsOf(GetSelectedOrganization().Id).SingleOrDefault(item => item.Id == selected)?.Outcome?.CollectibleId
+        : null;
+
+    private async void OpenCommunityArtifact()
+    {
+        if (SelectedCommunityArtifact() is not { } id) return;
+        for (var index = 0; index < _collectibleArchive.ItemCount; index++)
+        {
+            if (_collectibleArchive.GetItemMetadata(index).AsString() != id.Value.ToString()) continue;
+            _collectibleArchive.Select(index);
+            _collectibleArchive.EnsureCurrentIsVisible();
+            ShowCollectible(index);
+            _collectibleArchive.GrabFocus();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (IsInsideTree() && _collectionSection.IsVisibleInTree())
+                _campaignScroll.EnsureControlVisible(_collectionSection);
+            return;
+        }
+    }
+
     private void ShowCollectible(int index)
     {
         var organizationId = GetSelectedOrganization().Id;
         var id = Guid.Parse(_collectibleArchive.GetItemMetadata(index).AsString());
         var item = _simulator.CollectiblesOf(organizationId).SingleOrDefault(asset => asset.Id.Value == id);
-        _collectibleDescription.Text = item is not null ? $"{item.Description}\nSource: {HistoryText(item.HistoryId)}" : string.Empty;
+        var source = item is null ? null : _simulator.CommunityEventsOf(organizationId).SingleOrDefault(record => record.Id == item.SourceEventId);
+        _collectibleDescription.Text = source is null ? item?.Description ?? string.Empty
+            : CommunityUi("artifact-source", item.Description, source.Name, source.Venue, MatchDate(source.EventDate));
     }
+
+    private string CommunityUi(string key, params object[] args) => LocalText(CommunityText, key, args);
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> CommunityText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["calendar"] = ("Supporter community events", "События болельщиков"),
+            ["open-artifact"] = ("Open the event memento", "Открыть памятный предмет"),
+            ["collection"] = ("Collectible archive", "Коллекция группы"),
+            ["standing"] = ("Community standing: {0}/100", "Репутация в сообществе: {0}/100"),
+            ["completed"] = ("Completed", "Состоялось"),
+            ["understaffed"] = ("Understaffed", "Не хватило участников"),
+            ["place"] = (" | Place {0}/4", " | Место {0} из 4"),
+            ["tradition"] = (" | Tradition established", " | Стало традицией"),
+            ["booked"] = ("Booked | {0} participants needed", "Запланировано | Нужно участников: {0}"),
+            ["no-artifacts"] = ("No collectibles have been earned.", "Коллекция пока пуста."),
+            ["artifact-source"] = ("{0}\nSource: {1} · {2} · {3}", "{0}\nИсточник: {1} · {2} · {3}")
+        };
 
     private void RefreshRankings()
     {

@@ -31,6 +31,8 @@ run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-en.log"
 run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-ru.log" --language=ru
 run_godot relationship_iceberg_route 'GODOT ICEBERG PASS' "$log_dir/iceberg-en.log"
 run_godot relationship_iceberg_route 'GODOT ICEBERG PASS' "$log_dir/iceberg-ru.log" --language=ru
+run_godot community_archive_route 'GODOT COMMUNITY PASS' "$log_dir/community-en.log"
+run_godot community_archive_route 'GODOT COMMUNITY PASS' "$log_dir/community-ru.log" --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 for seed in 2026 99; do
@@ -43,6 +45,7 @@ for seed in 2026 99; do
     grep -q '^NPC recruitment: admitted=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q '^NPC supporter progression: duties=[1-9][0-9]*; roles=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q '^NPC succession: steppedBack=[1-9]' "$log_dir/recurring-$seed.txt"
+    grep -q '^NPC community: events=[1-9][0-9]*; completed=[1-9][0-9]*; artifacts=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q 'saveBytes=[1-9]' "$log_dir/recurring-$seed.metrics"
 done
 printf 'Live pilot checks passed.\n'

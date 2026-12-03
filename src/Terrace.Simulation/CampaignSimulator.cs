@@ -27,6 +27,7 @@ public sealed partial class CampaignSimulator
     private readonly bool _autonomousRecruitment;
     private readonly bool _autonomousSuccession;
     private readonly bool _autonomousMentorship;
+    private readonly bool _autonomousCommunityEvents;
 
     /// <param name="world">The campaign state this simulator advances.</param>
     /// <param name="recurringPilotSeasons">
@@ -45,9 +46,10 @@ public sealed partial class CampaignSimulator
     /// <param name="autonomousRecruitment">Lets NPC organizations process qualified bids around the opening round.</param>
     /// <param name="autonomousSuccession">Lets NPC leaders step back when a prepared successor is available.</param>
     /// <param name="autonomousMentorship">Lets NPC supporters meet hosts and earn matchday responsibilities.</param>
+    /// <param name="autonomousCommunityEvents">Lets NPC groups fund a gathering after a completed pilot season.</param>
     public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false, bool autonomousMatchdayPlanning = false,
         bool boundRecurringAgenda = false, bool generateSupporterIntake = false, bool autonomousRecruitment = false,
-        bool autonomousSuccession = false, bool autonomousMentorship = false)
+        bool autonomousSuccession = false, bool autonomousMentorship = false, bool autonomousCommunityEvents = false)
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
@@ -57,6 +59,7 @@ public sealed partial class CampaignSimulator
         _autonomousRecruitment = autonomousRecruitment;
         _autonomousSuccession = autonomousSuccession;
         _autonomousMentorship = autonomousMentorship;
+        _autonomousCommunityEvents = autonomousCommunityEvents;
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
@@ -65,7 +68,8 @@ public sealed partial class CampaignSimulator
     /// <summary>The rules used by the interactive pilot and reproducible live diagnostics.</summary>
     public static CampaignSimulator ForLivePilot(WorldState world) =>
         new(world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true,
-            generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true, autonomousMentorship: true);
+            generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true, autonomousMentorship: true,
+            autonomousCommunityEvents: true);
 
     public void Execute(CampaignCommand command)
     {
@@ -257,7 +261,10 @@ public sealed partial class CampaignSimulator
                 seasonsCompleted += completedToday;
                 // The next season is planned right after the final result, so the next fixture is known at once.
                 if (completedToday > 0)
+                {
                     PlanNextPilotSeason();
+                    PlanNpcCommunityEvents(date);
+                }
             }
 
             if (date.Day == 1)

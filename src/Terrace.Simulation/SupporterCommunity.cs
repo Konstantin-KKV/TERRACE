@@ -68,20 +68,31 @@ public sealed partial class CampaignSimulator
                 && fund.PurposeId == CommunityEventCatalog.FundingPurpose)
             .Select(fund => new CommunityFundingOption(fund.Id, $"Restricted community fund ({fund.Balance:0.00} units)",
                 reason ?? (fund.Balance < cost ? $"This event needs {cost:0.00} units in the fund." : null))));
+        return CommunityPreviewFor(organization, template, scale, date, funding);
+    }
+
+    /// <summary>The preview figures shared by the player command and the NPC policy; draws no identifier.</summary>
+    private CommunityEventPreview CommunityPreviewFor(Organization organization, CommunityEventTemplate template,
+        CommunityEventScale scale, DateOnly date, IReadOnlyList<CommunityFundingOption> funding)
+    {
+        var (_, required, cost) = CommunityTerms(template, scale);
         var roster = MatchdayRoster(organization);
         var venue = organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count,
-            ImpactOf(template, scale, roster, required, HasCommunityTradition(organizationId, kind)).Impact, funding);
+            ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact, funding);
     }
 
     private static (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template, CommunityEventScale scale) =>
         scale == CommunityEventScale.Open ? (template.LeadDays + 2, template.Participants + 2, template.Cost * 1.5m)
             : (template.LeadDays, template.Participants, template.Cost);
 
-    private string? CommunityScheduleReason(Organization organization, CommunityEventKind kind, DateOnly date, int leadDays)
+    private string? CommunityScheduleReason(Organization organization, CommunityEventKind kind, DateOnly date, int leadDays) =>
+        !IsPlayerControlled(organization.Id) ? OnlySelected : CommunityCalendarReason(organization, kind, date, leadDays);
+
+    /// <summary>Lead time, planning window, fixture and pending-event rules, shared by the player command and the NPC policy.</summary>
+    private string? CommunityCalendarReason(Organization organization, CommunityEventKind kind, DateOnly date, int leadDays)
     {
         var days = date.DayNumber - _world.CurrentDate.DayNumber;
-        if (!IsPlayerControlled(organization.Id)) return OnlySelected;
         if (days < leadDays || days > CommunityEventCatalog.MaximumPlanningDays)
             return $"Schedule it {leadDays} to {CommunityEventCatalog.MaximumPlanningDays} days ahead.";
         if (_world.Fixtures.Any(fixture => fixture.Date == date && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId)))
@@ -100,7 +111,20 @@ public sealed partial class CampaignSimulator
         var payment = preview.Funding.SingleOrDefault(option => option.FundId == fundId);
         if (payment is null) throw new InvalidOperationException("The selected fund is unavailable for community events.");
         if (payment.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
+        return WriteCommunityEvent(organization, scale, preview, payment, fundId);
+    }
 
+    /// <summary>
+    /// The single writer of a scheduled community event: ledger receipt, internal record, payment and event, in that identifier
+    /// order. The caller has already validated the preview and payment. <paramref name="context"/> is appended to the record's
+    /// related identifiers (empty for the player command, so its records are unchanged).
+    /// </summary>
+    private CommunityEvent WriteCommunityEvent(Organization organization, CommunityEventScale scale, CommunityEventPreview preview,
+        CommunityFundingOption payment, RestrictedFundId? fundId, params Guid[] context)
+    {
+        var organizationId = organization.Id;
+        var kind = preview.Template.Kind;
+        var date = preview.Date;
         var id = new CommunityEventId(_world.NextDeterministicGuid());
         var transactionId = _world.NextDeterministicGuid();
         _world.Transactions.Add(new FinancialTransaction(transactionId, _world.CurrentDate, -preview.Cost, organizationId.Value.ToString(),
@@ -108,7 +132,7 @@ public sealed partial class CampaignSimulator
         var record = RecordInternal(organization, "CommunityEventScheduled",
             $"{organization.Name} scheduled {preview.Template.Name} for {date:yyyy-MM-dd} at {preview.Venue}. "
             + $"{preview.Cost:0.00} units paid from {payment.Label.ToLowerInvariant()}.",
-            null, id.Value, organizationId.Value, transactionId);
+            null, new[] { id.Value, organizationId.Value, transactionId }.Concat(context).ToArray());
         if (fundId is { } restricted)
         {
             var fund = _world.RestrictedFunds.Single(item => item.Id == restricted);
@@ -131,6 +155,15 @@ public sealed partial class CampaignSimulator
     private bool HasCommunityTradition(OrganizationId organizationId, CommunityEventKind kind) =>
         _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.Kind == kind
             && item.Outcome?.TraditionHistoryId is not null);
+
+    /// <summary>
+    /// Whether the next completed event of this kind becomes a tradition: only culture events, on the second completion.
+    /// Outcomes are recorded after this check, so an event being resolved is not counted among the earlier completions.
+    /// </summary>
+    private bool CompletionEstablishesTradition(OrganizationId organizationId, CommunityEventKind kind) =>
+        kind == CommunityEventKind.Culture
+        && _world.CommunityEvents.Count(previous => previous.OrganizationId == organizationId && previous.Kind == kind
+            && previous.Outcome?.Result == CommunityEventResult.Completed) == 1;
 
     private (int Impact, int? TournamentPlace) ImpactOf(CommunityEventTemplate template, CommunityEventScale scale,
         IReadOnlyList<CharacterId> roster, int required, bool familiar)
@@ -180,9 +213,7 @@ public sealed partial class CampaignSimulator
             }
 
             EventId? traditionId = null;
-            if (item.Kind == CommunityEventKind.Culture && result == CommunityEventResult.Completed
-                && _world.CommunityEvents.Count(previous => previous.OrganizationId == organization.Id && previous.Kind == item.Kind
-                    && previous.Outcome?.Result == CommunityEventResult.Completed) == 1)
+            if (result == CommunityEventResult.Completed && CompletionEstablishesTradition(organization.Id, item.Kind))
             {
                 var tradition = AddHistory(date, "CommunityTraditionEstablished",
                     $"{item.Name} became a tradition of {organization.Name}. Repeat gatherings can archive three more stories.",
