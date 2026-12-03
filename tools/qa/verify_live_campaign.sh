@@ -45,6 +45,8 @@ run_godot operating_costs_route 'GODOT OPERATIONS PASS' "$log_dir/operations-en.
 run_godot operating_costs_route 'GODOT OPERATIONS PASS' "$log_dir/operations-ru.log" --language=ru
 run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-en.log"
 run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-ru.log" --language=ru
+run_godot matchday_pointer_route 'GODOT MATCHDAY POINTER PASS' "$log_dir/matchday-pointer-en.log"
+run_godot matchday_pointer_route 'GODOT MATCHDAY POINTER PASS' "$log_dir/matchday-pointer-ru.log" --language=ru
 run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-en.log"
 run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-ru.log" --language=ru
 

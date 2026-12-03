@@ -67,7 +67,7 @@ public partial class MainScene
 
             // ---- stand plan caption ----
             ["plan.selected"] = ("{0} · {1} available / {2} needed", "{0} · есть {1} / нужно {2}"),
-            ["plan.example"] = ("{0} would need {1} · {2} available", "«{0}»: нужно {1} · есть {2}"),
+            ["plan.example"] = ("Preview · {0} would need {1} · {2} available", "Предпросмотр · «{0}»: нужно {1} · есть {2}"),
 
             // ---- decision line ----
             ["terms.joint"] = ("If the partner agrees, {0} is paid from our funds and {1} remains.",

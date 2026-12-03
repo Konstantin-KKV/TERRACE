@@ -43,12 +43,12 @@ public partial class MainScene : Control
     private HFlowContainer _choiceButtons = null!;
     private Label _decisionError = null!;
     private TriggeredEventId? _selectedPendingEventId;
-    private ItemList _matchdayList = null!;
+    private OptionButton _matchdayPicker = null!;
     private Label _matchdayDetails = null!;
     private HFlowContainer _matchdayButtons = null!;
     private Label _matchdayError = null!;
     private Label _matchdayOutcomes = null!;
-    private FixtureId? _selectedMatchdayFixtureId;
+    private VBoxContainer _choreographySection = null!;
     private Label _choreoDetails = null!;
     private HFlowContainer _choreoChoiceRow = null!;
     private OptionButton _choreoLayoutSelector = null!;
@@ -265,9 +265,9 @@ public partial class MainScene : Control
         _legacyMatchday = (Control)matchdaySection.GetParent();
         _legacyMatchday.Visible = false;
         RoomLink(matchdaySection, Ui("matchday-back"), LeaveLegacyMatchday);
-        _matchdayList = NewList(70);
-        _matchdayList.ItemSelected += OnMatchdaySelected;
-        matchdaySection.AddChild(_matchdayList);
+        _matchdayPicker = new OptionButton { Name = "matchday-fixture-picker", ClipText = true, FitToLongestItem = false };
+        _matchdayPicker.ItemSelected += OnMatchdaySelected;
+        matchdaySection.AddChild(_matchdayPicker);
         _matchdayDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_matchdayDetails);
         _matchdayButtons = new HFlowContainer();
@@ -280,31 +280,33 @@ public partial class MainScene : Control
 
         // Choreography for the home fixture selected above. Costs, participants, availability, and the partner's answer all
         // come from the simulation; the coloured grid only draws the layout's stored pattern.
-        matchdaySection.AddChild(new HSeparator());
-        matchdaySection.AddChild(new Label { Text = "Home-stand choreography (for the fixture selected above)" });
+        _choreographySection = new VBoxContainer();
+        matchdaySection.AddChild(_choreographySection);
+        _choreographySection.AddChild(new HSeparator());
+        _choreographySection.AddChild(new Label { Text = Ui("matchday-choreography") });
         _choreoDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        matchdaySection.AddChild(_choreoDetails);
+        _choreographySection.AddChild(_choreoDetails);
         _choreoChoiceRow = new HFlowContainer();
-        matchdaySection.AddChild(_choreoChoiceRow);
-        _choreoChoiceRow.AddChild(new Label { Text = "Layout" });
+        _choreographySection.AddChild(_choreoChoiceRow);
+        _choreoChoiceRow.AddChild(new Label { Text = Ui("matchday-layout") });
         _choreoLayoutSelector = new OptionButton();
         _choreoLayoutSelector.ItemSelected += OnChoreographyLayoutSelected;
         _choreoChoiceRow.AddChild(_choreoLayoutSelector);
-        _choreoChoiceRow.AddChild(new Label { Text = "Prepared" });
+        _choreoChoiceRow.AddChild(new Label { Text = Ui("matchday-prepared-with") });
         _choreoPartnerSelector = new OptionButton();
         _choreoPartnerSelector.ItemSelected += OnChoreographyPartnerSelected;
         _choreoChoiceRow.AddChild(_choreoPartnerSelector);
         _choreoGrid = new GridContainer();
         _choreoGrid.AddThemeConstantOverride("h_separation", 2);
         _choreoGrid.AddThemeConstantOverride("v_separation", 2);
-        matchdaySection.AddChild(_choreoGrid);
+        _choreographySection.AddChild(_choreoGrid);
         _choreoPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        matchdaySection.AddChild(_choreoPreview);
-        _choreoCommit = AddButton(matchdaySection, "Confirm choreography", CommitChoreography);
+        _choreographySection.AddChild(_choreoPreview);
+        _choreoCommit = AddButton(_choreographySection, Ui("matchday-choreography"), CommitChoreography);
         _choreoCommit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _choreoError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
         _choreoError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
-        matchdaySection.AddChild(_choreoError);
+        _choreographySection.AddChild(_choreoError);
         _choreoRecord = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_choreoRecord);
         // The plan of the day sits above the booking controls; see MainScene.MatchdayPlan.cs.
@@ -383,19 +385,10 @@ public partial class MainScene : Control
         var isHome = fixture is not null && fixture.Kind != FootballFixtureKind.NationalFriendly
             && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
         var confirmed = isHome ? _simulator.ChoreographyFor(organization.Id, fixture!.Id) : null;
-        _choreoChoiceRow.Visible = isHome && confirmed is null;
-        _choreoCommit.Visible = isHome && confirmed is null;
-        _choreoGrid.Visible = isHome;
-        _choreoPreview.Visible = isHome;
-        if (!isHome)
-        {
-            _choreoDetails.Text = fixture?.Kind == FootballFixtureKind.NationalFriendly
-                ? "The national fixture uses its own supporters' allocation."
-                : fixture is null
-                ? "No upcoming home fixture to prepare a choreography for."
-                : "A choreography can only be prepared for a home fixture. Select a home fixture in the list above.";
-            return;
-        }
+        _choreographySection.Visible = isHome;
+        if (!isHome) return;
+        _choreoChoiceRow.Visible = confirmed is null;
+        _choreoCommit.Visible = confirmed is null;
 
         // Proposals already exchanged for this fixture stay visible, including refusals.
         var exchanged = _simulator.ChoreographyProposalsFor(organization.Id, fixture!.Id)
@@ -501,8 +494,11 @@ public partial class MainScene : Control
         ShowChoreography(SelectedMatchdayFixture());
     }
 
-    private Fixture SelectedMatchdayFixture() =>
-        _selectedMatchdayFixtureId is { } id ? _world.Fixtures.SingleOrDefault(fixture => fixture.Id == id) : null;
+    private Fixture SelectedMatchdayFixture()
+    {
+        var organization = GetSelectedOrganization();
+        return PlanFixture(organization, MatchdayFixtures(organization)) is { Result: null } fixture ? fixture : null;
+    }
 
     private void CommitChoreography()
     {
@@ -797,36 +793,33 @@ public partial class MainScene : Control
 
     private void RefreshMatchdays()
     {
-        _matchdayList.Clear();
+        _matchdayPicker.Clear();
         ClearChildren(_matchdayButtons);
         var organization = GetSelectedOrganization();
-        var upcoming = _simulator.UpcomingMatchdays(organization.Id);
-        if (upcoming.Count == 0)
+        var active = PlanFixture(organization, MatchdayFixtures(organization));
+        _matchdayPicker.Visible = active is not null;
+        if (active is null)
         {
-            _selectedMatchdayFixtureId = null;
-            var emptyIndex = _matchdayList.AddItem("No upcoming fixtures for this organization's club.");
-            _matchdayList.SetItemSelectable(emptyIndex, false);
-            _matchdayDetails.Text = string.Empty;
+            _matchdayDetails.Text = Ui("matchday-no-calendar");
             ShowChoreography(null);
         }
         else
         {
-            var selectedIndex = 0;
-            for (var index = 0; index < upcoming.Count; index++)
+            var choices = _simulator.UpcomingMatchdays(organization.Id).Append(active).DistinctBy(item => item.Id)
+                .OrderBy(item => item.Date).ThenBy(item => item.Id.Value);
+            var selected = 0;
+            foreach (var fixture in choices)
             {
-                var fixture = upcoming[index];
-                var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
-                var plan = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
-                var status = plan is null ? "no plan" : $"planned: {OptionLabel(plan.OptionId)}";
-                _matchdayList.AddItem($"{FormatDate(fixture.Date)}  |  {FixtureLabel(fixture)}  |  {venue}  |  {status}");
-                _matchdayList.SetItemMetadata(index, fixture.Id.Value.ToString());
-                if (fixture.Id == _selectedMatchdayFixtureId)
-                    selectedIndex = index;
+                var heading = $"{MatchDate(fixture.Date)} · {FixtureLabel(fixture)}";
+                if (fixture.Result is not null) heading += " · " + Ui("matchday-played-picker");
+                _matchdayPicker.AddItem(heading);
+                _matchdayPicker.SetItemMetadata(_matchdayPicker.ItemCount - 1, fixture.Id.Value.ToString());
+                if (fixture.Id == active.Id) selected = _matchdayPicker.ItemCount - 1;
             }
-
-            _matchdayList.Select(selectedIndex);
-            ShowMatchday(upcoming[selectedIndex]);
-            ShowChoreography(upcoming[selectedIndex]);
+            _matchdayPicker.Select(selected);
+            _matchdayPicker.TooltipText = _matchdayPicker.Text;
+            ShowMatchday(active);
+            ShowChoreography(active.Result is null ? active : null);
         }
 
         RefreshMatchdayOutcomes(organization);
@@ -835,44 +828,55 @@ public partial class MainScene : Control
 
     private void ShowMatchday(Fixture fixture)
     {
-        _selectedMatchdayFixtureId = fixture.Id;
         ClearChildren(_matchdayButtons);
         var organization = GetSelectedOrganization();
-        var lines = new List<string>
+        var lines = new List<string>();
+        if (fixture.Result is not null)
         {
-            $"{FixtureLabel(fixture)} on {FormatDate(fixture.Date)} ({_simulator.MatchdayVenueFor(organization.Id, fixture.Id)}). "
-                + "Plans are paid on confirmation, cannot be changed, and must be confirmed before matchday."
-        };
+            _matchdayDetails.Text = Ui("matchday-played-lock", MatchDate(fixture.Date));
+            return;
+        }
         if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } plan)
         {
-            // Already paid and binding: option prices and balance-after would be counterfactual, and no action remains.
-            lines.Add($"Confirmed {FormatDate(plan.ConfirmedOn)}: {OptionLabel(plan.OptionId)}, paid {plan.Cost:0.00} units. Outcome is simulated on matchday.");
-            _matchdayDetails.Text = string.Join("\n", lines);
+            _matchdayDetails.Text = Ui("matchday-booking-confirmed", OptionLabel(plan.OptionId), MatchDate(plan.ConfirmedOn));
             return;
         }
 
-        // Costs, seat limits, projected attendance, and availability all come from the simulation.
+        lines.Add(Ui("matchday-booking-binding"));
         foreach (var preview in _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id))
         {
-            var seats = preview.Option.Capacity is { } capacity ? $"{capacity} seats" : "no seat limit";
-            var notes = IsCrossBorder(preview.Option.Id)
-                ? ExchangeUi("ticket-deadline", MatchDate(fixture.Date.AddDays(-preview.BookingDays)))
-                : preview.Option.Summary;
-            lines.Add($"- {preview.Option.Label}: {preview.Option.Cost:0.00} units, {seats}; expected attendance "
-                + $"{preview.ProjectedAttendance} of {preview.EligibleRoster} eligible members; balance after {preview.BalanceAfter:0.00}. "
-                + notes);
-            var fixtureId = fixture.Id;
-            var optionId = preview.Option.Id;
-            var button = AddButton(_matchdayButtons, $"Confirm: {preview.Option.Label}", () => ConfirmMatchdayPlan(fixtureId, optionId));
-            if (preview.UnavailableReason is { } reason)
-            {
-                button.Disabled = true;
-                button.TooltipText = reason;
-            }
+            var seats = preview.Option.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit");
+            lines.Add(Ui("matchday-booking-estimate", OptionLabel(preview.Option.Id), Money(preview.Option.Cost), seats,
+                preview.ProjectedAttendance, preview.EligibleRoster, Money(preview.BalanceAfter), MatchDate(fixture.Date.AddDays(-preview.BookingDays))));
+            if (preview.UnavailableReason is { } reason) lines.Add(MatchdayBookingReason(reason, fixture, preview));
+            AddMatchdayBookingButton(_matchdayButtons, fixture, preview, "matchday-book-in-details");
         }
 
         _matchdayDetails.Text = string.Join("\n", lines);
     }
+
+    private Button AddMatchdayBookingButton(Container parent, Fixture fixture, MatchdayPlanPreview preview, string name)
+    {
+        var option = preview.Option;
+        var owner = GetSelectedOrganization();
+        var button = AddButton(parent, Ui("matchday-book-dated", Money(option.Cost), OptionLabel(option.Id), MatchDate(fixture.Date)),
+            () => ConfirmMatchdayPlan(owner.Id, fixture.Id, option.Id));
+        button.Name = name + "-" + option.Id;
+        SetAvailability(button, MatchdayBookingReason(preview.UnavailableReason, fixture, preview));
+        return button;
+    }
+
+    private string MatchdayBookingReason(string reason, Fixture fixture = null, MatchdayPlanPreview preview = null) => reason switch
+    {
+        "Plans must be confirmed before matchday." => Ui("matchday-booking-too-late"),
+        "No available attendees can enter under Fan ID or the group's boycott." => Ui("matchday-booking-access-block"),
+        "The club's international competition licence is suspended until the federation clears it." => Ui("matchday-booking-licence"),
+        _ when preview is not null && reason == $"{preview.Option.Label} requires a booking at least {preview.BookingDays} days before the fixture." =>
+            ExchangeUi("ticket-deadline", MatchDate(fixture.Date.AddDays(-preview.BookingDays))),
+        _ when preview is not null && reason?.StartsWith($"{GetSelectedOrganization().Name} cannot afford ", StringComparison.Ordinal) == true =>
+            Ui("matchday-booking-short", Money(preview.Option.Cost), Money(GetSelectedOrganization().Cash)),
+        _ => reason
+    };
 
     private void RefreshMatchdayOutcomes(Organization organization)
     {
@@ -885,19 +889,19 @@ public partial class MainScene : Control
             .ToList();
         if (plans.Count == 0)
         {
-            _matchdayOutcomes.Text = "Matchday record: no plans confirmed yet.";
+            _matchdayOutcomes.Text = Ui("matchday-record-empty");
             return;
         }
 
-        var lines = new List<string> { "Matchday record:" };
+        var lines = new List<string> { Ui("matchday-record-title") };
         foreach (var (plan, fixture) in plans)
         {
             var score = fixture.Result is { } result ? $" {result.HomeGoals}-{result.AwayGoals}" : string.Empty;
             var detail = plan.Outcome is not { } outcome
-                ? "awaiting matchday"
-                : $"{outcome.Attendance} of {outcome.EligibleRoster} eligible members attended"
+                ? Ui("matchday-record-awaiting")
+                : Ui("matchday-record-attendance", outcome.Attendance, outcome.EligibleRoster)
                   + (outcome.LeftBehind.Count > 0
-                      ? $"; left behind: {string.Join(", ", outcome.LeftBehind.Select(CharacterName))}"
+                      ? Ui("matchday-left", Names(outcome.LeftBehind))
                       : string.Empty);
             lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {OptionLabel(plan.OptionId)} ({plan.Cost:0.00})  |  {detail}");
         }
@@ -907,33 +911,28 @@ public partial class MainScene : Control
 
     private void OnMatchdaySelected(long index)
     {
-        var id = new FixtureId(Guid.Parse(_matchdayList.GetItemMetadata((int)index).AsString()));
-        var fixture = _world.Fixtures.SingleOrDefault(item => item.Id == id);
-        if (fixture is null) return;
-        ShowMatchdayError(string.Empty);
-        ShowChoreographyError(string.Empty);
-        ShowMatchday(fixture);
-        ShowChoreography(fixture);
-        // The plan of the day above follows the fixture picked here.
-        _planFixtureId = fixture.Id;
-        RefreshMatchdayGround();
+        if (Guid.TryParse(_matchdayPicker.GetItemMetadata((int)index).AsString(), out var id))
+            ChoosePlanFixture(new FixtureId(id));
     }
 
-    private void ConfirmMatchdayPlan(FixtureId fixtureId, string optionId)
+    private void ConfirmMatchdayPlan(OrganizationId owner, FixtureId fixtureId, string optionId)
     {
         var organization = GetSelectedOrganization();
+        if (organization.Id != owner || SelectedMatchdayFixture()?.Id != fixtureId) return;
         try
         {
             _simulator.Execute(new ConfirmMatchdayPlanCommand(organization.Id, fixtureId, optionId));
             RefreshAll();
-            _statusLabel.Text = $"{organization.Name} confirmed {OptionLabel(optionId)}. The cost was recorded in the ledger.";
+            if (_legacyMatchday.IsVisibleInTree()) _matchdayPicker.GrabFocus();
+            else FocusPressedIn(_matchdayGround);
+            _statusLabel.Text = Ui("matchday-booked-status", organization.Name, OptionLabel(optionId));
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
             // Validation happens before any mutation, so only the planning view needs refreshing.
             RefreshMatchdays();
-            ShowMatchdayError($"Plan rejected: {exception.Message}");
-            _statusLabel.Text = "Matchday plan rejected. No funds were spent.";
+            ShowMatchdayError(MatchdayBookingReason(exception.Message));
+            _statusLabel.Text = Ui("matchday-booking-rejected", MatchdayBookingReason(exception.Message));
         }
     }
 
@@ -1317,6 +1316,7 @@ public partial class MainScene : Control
     private void AdvanceTo(DateOnly target)
     {
         var previousDate = _world.CurrentDate;
+        var selectedMatchday = _planFixtureId;
         var settledBefore = _world.MatchdayPlans.Count(plan => plan.Outcome is not null);
         var displaysBefore = _world.Choreographies.Count(item => item.Outcome is not null);
         var observer = GetSelectedOrganization().Id;
@@ -1327,6 +1327,16 @@ public partial class MainScene : Control
         // A match played during this advance is what the Matchday plan opens on next.
         _lastAdvanceFrom = previousDate;
         ResetPlanSelection();
+        if (selectedMatchday is not null || _matchdayGround.IsVisibleInTree())
+        {
+            var group = GetSelectedOrganization();
+            if (PlanFixture(group, MatchdayFixtures(group)) is { Result: not null } played && played.Date > previousDate)
+            {
+                _legacyMatchday.Hide();
+                if (_matchdayGround.IsVisibleInTree()) _campaignScroll.ScrollVertical = 0;
+            }
+            else _planFixtureId = selectedMatchday;
+        }
         var settled = _world.MatchdayPlans.Count(plan => plan.Outcome is not null) - settledBefore;
         var displays = _world.Choreographies.Count(item => item.Outcome is not null) - displaysBefore;
         var relationChanges = RelationRecords() - relationChangesBefore;

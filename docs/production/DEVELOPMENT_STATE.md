@@ -324,6 +324,12 @@ The [Windows game QA run](https://github.com/Konstantin-KKV/TERRACE/actions/runs
 
 The local regression run passed 300 .NET tests, 27 Godot routes, both seasonal strategy reports and the reproducible long-horizon checks. The final 50-year Veyland snapshots were 114.7–115.6 MB and reloaded. The ordinary Windows preset stays unsigned. Steam publication is paused.
 
+## Matchday pointer check E-007
+
+`matchday_pointer_route` uses viewport mouse events in the running Godot client. The Group Room payment, the ticket, the fixture picker and the cashbook are exercised through their visible controls. The ticket and detailed booking controls now share one fixture selection. Advancing to a result leaves that result at the top of Matchday, and a played fixture offers no booking for another date. The first-layer home booking carries its date and amount. The archive and cashbook distinguish the payment date from the fixture date.
+
+The route pays 60 for flags and 80 for materials at the 10 July match, plays the fixture and verifies both actual attendees. It checks that advancing one day without a match preserves an explicitly selected later ticket. It then selects 24 July and books the 90-unit train. It checks the two dated plans in an isolated save and reopens the train's paid fixture from the cashbook after loading.
+
 ## Accepted save selection I-003a
 
 The start menu offers three separate saves and remembers the last chosen slot, including after a language change. Slot one opens the existing campaign file. Continue follows the current selection and is unavailable for empty slots. A new game only replaces an occupied slot after confirmation. Campaign navigation returns to the main menu after a separate confirmation about unsaved progress. The two Godot routes kept different seeds and dates in two slots, reloaded one, and explicitly replaced it while preserving the other slot and the empty legacy file.

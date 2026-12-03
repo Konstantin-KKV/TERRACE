@@ -24,6 +24,8 @@ public partial class MainScene
         _roomFixtureId = null;
         _roomChoice = null;
         _roomJointOptions = false;
+        ShowMatchdayError(string.Empty);
+        ShowChoreographyError(string.Empty);
     }
 
     private void BuildMatchdayGround(VBoxContainer matchday)
@@ -43,13 +45,16 @@ public partial class MainScene
         return _simulator.UpcomingMatchdays(organization.Id).FirstOrDefault() ?? fixtures.LastOrDefault();
     }
 
+    private List<Fixture> MatchdayFixtures(Organization organization) => _world.Fixtures
+        .Where(item => _world.SupporterVenueOf(organization, item) is not null)
+        .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
+
     private void RefreshMatchdayGround()
     {
         if (_matchdayGround is null) return;
         ClearChildren(_matchdayGround);
         var organization = GetSelectedOrganization();
-        var fixtures = _world.Fixtures.Where(item => _simulator.MatchdayVenueFor(organization.Id, item.Id) is not null)
-            .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
+        var fixtures = MatchdayFixtures(organization);
         var fixture = PlanFixture(organization, fixtures);
         if (fixture is null)
         {
@@ -77,17 +82,11 @@ public partial class MainScene
     private void ChoosePlanFixture(FixtureId id)
     {
         _planFixtureId = id;
-        var organization = GetSelectedOrganization();
-        if (_simulator.UpcomingMatchdays(organization.Id).Any(item => item.Id == id))
-        {
-            // The booking controls below follow the plan to the same fixture.
-            _selectedMatchdayFixtureId = id;
-            ShowMatchdayError(string.Empty);
-            ShowChoreographyError(string.Empty);
-            RefreshMatchdays();
-        }
+        ShowMatchdayError(string.Empty);
+        ShowChoreographyError(string.Empty);
+        RefreshMatchdays();
         RefreshMatchdayGround();
-        FocusPressedIn(_matchdayGround);
+        if (!_legacyMatchday.Visible) FocusPressedIn(_matchdayGround);
     }
 
     private void BuildGroundPlan(VBoxContainer ground, Organization organization, Fixture fixture)
@@ -171,7 +170,7 @@ public partial class MainScene
         var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
         var (groundName, city) = _world.VenueOf(fixture);
 
-        EditorialLabel(ticket, FixtureLabel(fixture), 40, Ink);
+        EditorialLabel(ticket, FixtureLabel(fixture), 40, Ink).Name = "matchday-ticket-title";
         var date = new HBoxContainer();
         date.AddThemeConstantOverride("separation", 14);
         ticket.AddChild(date);
@@ -242,15 +241,25 @@ public partial class MainScene
         else if (played)
             bookingStatus = Ui("matchday-not-booked");
         else
-            bookingStatus = quote.Count == 0 ? Ui("matchday-not-served")
+            bookingStatus = quote.Count == 1 && venue == MatchdayVenue.Home && quote[0].UnavailableReason is null
+                ? Ui("matchday-booking-inline-terms", MatchDate(fixture.Date.AddDays(-quote[0].BookingDays)), Money(quote[0].BalanceAfter))
+                : quote.Count == 0 ? Ui("matchday-not-served")
                 : Ui("matchday-quote", string.Join(", ", quote.Select(item => $"{OptionLabel(item.Option.Id)} {Money(item.Option.Cost)}")));
-        (string, Action) bookingAction = default;
-        if (booking is null && !played && quote.Count > 0)
-        {
-            if (venue == MatchdayVenue.Away) bookingAction = (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id));
-            else bookingAction = (Ui("matchday-book"), FocusLegacyMatchday);
-        }
+        (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away
+            ? (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)) : default;
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
+        if (venue == MatchdayVenue.Home && quote.Count > 0)
+        {
+            var actions = new HFlowContainer();
+            ticket.AddChild(actions);
+            foreach (var preview in quote)
+            {
+                var button = AddMatchdayBookingButton(actions, fixture, preview, "matchday-book-on-ticket");
+                if (!button.Disabled) PrimaryStyle(button);
+            }
+            foreach (var preview in quote.Where(item => item.UnavailableReason is not null))
+                OverviewLabel(ticket, MatchdayBookingReason(preview.UnavailableReason, fixture, preview), 19, Burgundy);
+        }
         if (!played && displayFixture && PilotPyramid.IsEnrolled(_world) && _simulator.PendingCandidates(organization.Id).Count > 0)
             OverviewLabel(ticket, Ui("matchday-trial-spot"), 19, MutedInk);
 
@@ -309,11 +318,9 @@ public partial class MainScene
     private void OpenMatchday(FixtureId? fixtureId, bool legacy = false)
     {
         _planFixtureId = fixtureId;
-        if (fixtureId is { } id && _simulator.UpcomingMatchdays(GetSelectedOrganization().Id).Any(item => item.Id == id))
-        {
-            _selectedMatchdayFixtureId = id;
-            RefreshMatchdays();
-        }
+        ShowMatchdayError(string.Empty);
+        ShowChoreographyError(string.Empty);
+        RefreshMatchdays();
         RefreshMatchdayGround();
         ShowWorkspace(Workspace.Matchday);
         if (legacy) FocusLegacyMatchday();
@@ -329,15 +336,13 @@ public partial class MainScene
         FocusFirstIn(_overview);
     }
 
-    private void FocusLegacyMatchday()
+    private async void FocusLegacyMatchday()
     {
         _legacyMatchday.Visible = true;
-        Callable.From(() =>
-        {
-            if (!_legacyMatchday.IsVisibleInTree()) return;
-            _campaignScroll.EnsureControlVisible(_legacyMatchday);
-            _matchdayList.GrabFocus();
-        }).CallDeferred();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInsideTree() || !_legacyMatchday.IsVisibleInTree()) return;
+        _campaignScroll.ScrollVertical += (int)Math.Ceiling(_legacyMatchday.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
+        if (_matchdayPicker.Visible) _matchdayPicker.GrabFocus();
     }
 
     private void LeaveLegacyMatchday()
@@ -354,7 +359,8 @@ public partial class MainScene
 
     private static void FocusPressedIn(Control root) => Callable.From(() =>
     {
-        if (FirstPressed(root) is { } target) target.GrabFocus();
+        if (IsInstanceValid(root) && root.IsVisibleInTree() && FirstPressed(root) is { } target && target.IsVisibleInTree())
+            target.GrabFocus();
     }).CallDeferred();
 
     private static Control FirstPressed(Node node)

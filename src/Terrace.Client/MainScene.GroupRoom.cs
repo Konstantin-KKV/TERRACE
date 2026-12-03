@@ -270,7 +270,7 @@ public partial class MainScene
 
         if (LatestPlayedRecord(organization) is { } since) FieldLine(minutes, RoomText("minutes.last_match"), since);
         foreach (var record in CommittedRecords(organization, upcoming, item?.Fixture))
-            AddStampedRecord(minutes, record.Text, record.Stamp);
+            AddStampedRecord(minutes, record.Text, record.Stamp, record.Fixture);
         BuildRoomLater(minutes, organization, item?.Fixture, upcoming);
     }
 
@@ -474,7 +474,7 @@ public partial class MainScene
     }
 
     /// <summary>Paid commitments for fixtures up to the open item (or all coming ones when nothing is open), newest fixture last.</summary>
-    private IEnumerable<(string Text, string Stamp)> CommittedRecords(Organization organization, IReadOnlyList<Fixture> upcoming, Fixture until)
+    private IEnumerable<(string Text, string Stamp, Fixture Fixture)> CommittedRecords(Organization organization, IReadOnlyList<Fixture> upcoming, Fixture until)
     {
         foreach (var fixture in upcoming.Where(fixture => until is null || fixture.Date <= until.Date).Take(3))
         {
@@ -488,13 +488,13 @@ public partial class MainScene
                 var projection = projected is { } count ? RoomText("record.projected", count) : RoomText("record.no_projection");
                 yield return (RoomText("record.display", OverviewDate(fixture.Date), FixtureLabel(fixture), LayoutName(display.LayoutId, display.LayoutLabel), with,
                         display.MinimumParticipants, projection),
-                    RoomText("record.stamp", Money(paid), OverviewDate(display.ConfirmedOn)));
+                    RoomText("record.stamp", Money(paid), OverviewDate(display.ConfirmedOn)), fixture);
             }
             if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } plan)
             {
                 var seats = plan.Capacity is { } capacity ? RoomText("seats.count", capacity) : RoomText("seats.unlimited");
                 yield return (RoomText("record.travel", OverviewDate(fixture.Date), FixtureLabel(fixture), OptionLabel(plan.OptionId), seats),
-                    RoomText("record.stamp", Money(plan.Cost), OverviewDate(plan.ConfirmedOn)));
+                    RoomText("record.stamp", Money(plan.Cost), OverviewDate(plan.ConfirmedOn)), fixture);
             }
         }
     }
@@ -653,12 +653,15 @@ public partial class MainScene
         return button;
     }
 
-    private void AddStampedRecord(VBoxContainer parent, string text, string stamp)
+    private void AddStampedRecord(VBoxContainer parent, string text, string stamp, Fixture fixture)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 16);
         parent.AddChild(row);
-        OverviewLabel(row, text, 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var binding = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        row.AddChild(binding);
+        OverviewLabel(binding, text, 19, Ink);
+        RoomLink(binding, Ui("matchday-open-paid", OverviewDate(fixture.Date)), () => OpenMatchday(fixture.Id));
         AddStamp(row, stamp);
         Rule(parent, RuleInk, 1);
     }

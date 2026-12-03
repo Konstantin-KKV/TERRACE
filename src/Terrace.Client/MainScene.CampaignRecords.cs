@@ -129,6 +129,7 @@ public partial class MainScene
         cashbook.AddChild(_transactionList);
         _ledgerDetail = OverviewLabel(cashbook, string.Empty, 21, Ink);
         _ledgerMatchday = RoomLink(cashbook, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
+        _ledgerMatchday.Name = "ledger-open-paid-fixture";
 
         spread.AddChild(new VSeparator());
         var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.15f };
@@ -187,6 +188,8 @@ public partial class MainScene
         }
         _ledgerMatchday.Visible = _ledgerFixtureId is not null
             && _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, _ledgerFixtureId.Value) is not null;
+        if (_ledgerMatchday.Visible && _world.Fixtures.FirstOrDefault(item => item.Id == _ledgerFixtureId) is { } fixture)
+            _ledgerMatchday.Text = Ui("ledger-fixture-date", MatchDate(fixture.Date)) + "  →";
     }
 
     private string LedgerCategoryText(string category) => category switch
@@ -264,6 +267,7 @@ public partial class MainScene
     private string ArchiveKind(string type) => type switch
     {
         "CampaignStarted" => Ui("archive-start-kind"),
+        "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
@@ -276,6 +280,10 @@ public partial class MainScene
     {
         if (_russian && entry.Type == "CampaignStarted" && entry.Text == "A new campaign began with fictional pilot organizations, characters, and clubs.")
             return Ui("archive-start-record");
+        if (entry.Type == "MatchdayPlanConfirmed" && _world.MatchdayPlans.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id) is { } plan
+            && _world.Fixtures.FirstOrDefault(item => item.Id == plan.FixtureId) is { } booked)
+            return Ui("archive-booking-record", OrganizationName(plan.OrganizationId), OptionLabel(plan.OptionId),
+                FixtureLabel(booked), MatchDate(booked.Date), Money(plan.Cost));
         if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
         if (display is null || display.Partner is not null) return entry.Text;
