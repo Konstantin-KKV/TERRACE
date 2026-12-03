@@ -71,7 +71,13 @@ public sealed class PersonalCareerPersistenceTests
         simulator.SetPersonalMode(true);
         simulator.BookPersonalTrip(home.Id, PersonalTravel.HomeTicket);
         simulator.BookPersonalTrip(away.Id, PersonalTravel.AwayRail);
+        Assert.Null(simulator.PersonalEmploymentUnavailableReason(PersonalEmployment.FullTime));
         simulator.ChangePersonalEmployment(PersonalEmployment.FullTime);
+        Assert.NotNull(simulator.PersonalEmploymentUnavailableReason(PersonalEmployment.FullTime));
+        Assert.Equal("You can change your work schedule once a day.",
+            simulator.PersonalEmploymentUnavailableReason(PersonalEmployment.PartTime));
+        Assert.Equal(-3, simulator.PersonalHoursBalance(away.Date));
+        Assert.Equal(0, simulator.PersonalFreeHours(away.Date));
         simulator.AdvanceTo(away.Date);
         Assert.Equal(PersonalTripResult.AttendedWithGroup, world.Career!.Trips[0].Result);
         Assert.Equal(PersonalTripResult.TimeConflict, world.Career.Trips[1].Result);

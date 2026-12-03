@@ -1,9 +1,17 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using Godot;
 using Terrace.Core;
 using Terrace.Simulation;
 
+/// <summary>
+/// Personal Career: the supporter's own shift and travel book. The day (date, free hours, work, what was done) faces the next
+/// match (date, hours that day, tickets and their prices). The group, then the records, follow. Every figure, price, reason and
+/// record comes from the campaign or <see cref="CampaignSimulator"/>; the client only arranges and formats them.
+/// </summary>
 public partial class MainScene
 {
     private Control _organizationMode = null!;
@@ -14,12 +22,19 @@ public partial class MainScene
     private FixtureId? _personalFixture;
     private OrganizationId? _careerGroup;
     private bool _choosingCareer;
+    private CharacterId? _careerCandidate;
+    private (DateOnly On, string Message)? _careerRejection;
+    private bool _careerAllPeople;
+    private bool _careerAllRecords;
 
     private void ToggleCareerMode()
     {
+        _careerRejection = null;
         if (_world.Career is { } career) _simulator.SetPersonalMode(!career.IsPersonalMode);
         else _choosingCareer = !_choosingCareer;
         RefreshAll();
+        _campaignScroll.ScrollVertical = 0;
+        if (_careerPanel.Visible) FocusFirstIn(_careerMode);
     }
 
     private void RefreshPersonalCareer()
@@ -35,172 +50,771 @@ public partial class MainScene
         if (!active) return;
 
         ClearChildren(_careerMode);
+        _careerMode.AddThemeConstantOverride("separation", 20);
         if (career is null)
         {
-            var choices = _simulator.CareerChoices();
-            var supporters = new OptionButton();
-            _careerMode.AddChild(supporters);
-            foreach (var choice in choices)
-                supporters.AddItem($"{choice.Name} | {_world.Clubs[choice.ClubAffinity].Name}");
-            var start = AddButton(_careerMode, "Begin personal career", () => RunCultureAction(() =>
-            {
-                _simulator.BeginPersonalCareer(choices[supporters.Selected].Id);
-                _choosingCareer = false;
-                return "Personal career started in the current campaign.";
-            }));
-            SetAvailability(start, choices.Count == 0 ? "This campaign has no eligible supporter." : null);
+            BuildCareerChooser();
             return;
         }
 
         var character = _world.Characters[career.CharacterId];
-        CultureLabel(_careerMode).Text = $"{character.Name} | {_world.Clubs[character.ClubAffinity].Name}\n"
-            + $"Personal funds: {_world.PersonalBalance(character.Id):0.00} units | Free hours today: {_simulator.PersonalFreeHours(_world.CurrentDate)}\n"
-            + $"Health: {career.Health}/100 | Family support: {career.FamilySupport}/100 | Reputation: {career.Reputation}/100\n"
-            + $"Employment: {CampaignSimulator.EmploymentLabel(career.Employment)} | Logistics course: {career.EducationSessions}/{PersonalCareer.EducationTarget}";
-        BuildPersonalSchedule(_careerMode, career);
-        BuildPersonalFixtures(_careerMode, career);
-        BuildCareerProgression(_careerMode, career);
+        BuildCareerHead(career, character);
+        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        spread.AddThemeConstantOverride("separation", 24);
+        _careerMode.AddChild(spread);
+        BuildPersonalSchedule(Panel(spread, MinutesStyle(), 1f), career);
+        BuildPersonalFixtures(Panel(spread, TicketStyle(), 1.05f), career);
+        BuildCareerProgression(CareerSheet(_careerMode), career);
         BuildPersonalRecords(_careerMode, career);
     }
 
-    private void BuildPersonalSchedule(VBoxContainer container, PersonalCareer career)
+    /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
+    private void BuildCareerChooser()
     {
-        var work = new HFlowContainer();
-        container.AddChild(work);
+        EditorialLabel(_careerMode, "Begin a personal career", 37, Ink);
+        OverviewLabel(_careerMode, $"Choose one supporter from this campaign. The book opens on {LongDate(_world.CurrentDate)} "
+            + $"with {Money(PersonalCareer.OpeningSavings)} units of personal savings.", 20, MutedInk);
+        Rule(_careerMode, Ink, 2);
+
+        var sheet = CareerSheet(_careerMode);
+        var choices = _simulator.CareerChoices();
+        if (choices.Count == 0)
+        {
+            var none = AddButton(sheet, "Begin personal career", () => { });
+            none.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            SetAvailability(none, "This campaign has no eligible supporter.");
+            return;
+        }
+
+        if (_careerCandidate is not { } wanted || choices.All(item => item.Id != wanted)) _careerCandidate = choices[0].Id;
+        var chosen = choices.First(item => item.Id == _careerCandidate);
+        var supporters = new OptionButton
+        {
+            Name = "career-candidate", ClipText = true, FitToLongestItem = false, TooltipText = chosen.Name,
+            CustomMinimumSize = new Vector2(520, 0), SizeFlagsHorizontal = SizeFlags.ShrinkBegin
+        };
+        sheet.AddChild(supporters);
+        for (var index = 0; index < choices.Count; index++)
+        {
+            supporters.AddItem($"{choices[index].Name} · {_world.Clubs[choices[index].ClubAffinity].Name}");
+            if (choices[index].Id == chosen.Id) supporters.Select(index);
+        }
+        supporters.ItemSelected += index =>
+        {
+            _careerCandidate = choices[(int)index].Id;
+            RefreshPersonalCareer();
+            FocusCareer("career-candidate");
+        };
+
+        var club = _world.Clubs[chosen.ClubAffinity];
+        EditorialLabel(sheet, chosen.Name, 33, Ink);
+        FieldLine(sheet, "Supports", $"{club.Name}, {club.City}");
+        FieldLine(sheet, "Age", chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
+        if (chosen.Locality is { } locality) FieldLine(sheet, "Lives in", locality);
+        var groups = _world.Organizations.Values.Where(item => item.Members.ContainsKey(chosen.Id))
+            .OrderBy(item => item.Name, StringComparer.Ordinal)
+            .Select(item => $"{item.Name} ({CareerStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
+        FieldLine(sheet, "Groups", groups.Count == 0 ? "Not on any group's register" : string.Join(", ", groups));
+
+        var start = AddButton(sheet, $"Begin as {chosen.Name}", () => RunCareerAction(() =>
+        {
+            _simulator.BeginPersonalCareer(chosen.Id);
+            _choosingCareer = false;
+            _careerCandidate = null;
+            return "Personal career started in the current campaign.";
+        }, "begin"));
+        start.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        PrimaryStyle(start);
+    }
+
+    /// <summary>The book's title, whose book it is, and personal funds as the largest figure.</summary>
+    private void BuildCareerHead(PersonalCareer career, Character character)
+    {
+        var head = new HBoxContainer();
+        _careerMode.AddChild(head);
+        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        title.AddThemeConstantOverride("separation", 2);
+        head.AddChild(title);
+        EditorialLabel(title, "Shift and travel book", 37, Ink);
+        var club = _world.Clubs[character.ClubAffinity];
+        OverviewLabel(title, $"{character.Name} · {club.Name} supporter · age {character.Age(_world.CurrentDate)} · "
+            + $"kept since {LongDate(career.StartedOn)}", 20, MutedInk);
+
+        var money = new VBoxContainer();
+        money.AddThemeConstantOverride("separation", 0);
+        head.AddChild(money);
+        var funds = EditorialLabel(money, Money(_world.PersonalBalance(character.Id)), 46, Ink);
+        funds.AutowrapMode = TextServer.AutowrapMode.Off;
+        funds.HorizontalAlignment = HorizontalAlignment.Right;
+        var unit = OverviewLabel(money, "units in personal funds", 19, MutedInk);
+        unit.AutowrapMode = TextServer.AutowrapMode.Off;
+        unit.HorizontalAlignment = HorizontalAlignment.Right;
+        Rule(_careerMode, Ink, 2);
+
+        // A rejected action is reported here, where the player is looking, until the day changes.
+        if (_careerRejection is { } rejected && rejected.On == _world.CurrentDate)
+            BoldLabel(_careerMode, $"Not done: {rejected.Message} Nothing was paid or recorded.", 21, Burgundy);
+    }
+
+    /// <summary>The day page: date, free hours, what today already holds, work, and what can still be done today.</summary>
+    private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career)
+    {
+        var today = _world.CurrentDate;
+        EditorialLabel(page, today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture), 33, Ink);
+
+        var entries = DayEntries(career, today).ToList();
+        var free = _simulator.PersonalFreeHours(today);
+        var booked = entries.Sum(entry => entry.Hours);
+        var hours = new HBoxContainer();
+        hours.AddThemeConstantOverride("separation", 12);
+        page.AddChild(hours);
+        var figure = EditorialLabel(hours, free.ToString(CultureInfo.InvariantCulture), 46, Ink);
+        figure.AutowrapMode = TextServer.AutowrapMode.Off;
+        var caption = OverviewLabel(hours, free == 1 ? "free hour left today" : "free hours left today", 21, Ink);
+        caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        HourStrip(page, booked, free);
+
+        if (entries.Count == 0) OverviewLabel(page, "Nothing is on today's page yet.", 19, MutedInk);
+        foreach (var entry in entries)
+            FieldLine(page, $"{entry.Hours} h", entry.Text);
+
+        Rule(page, RuleInk, 1);
+        BoldLabel(page, "Work", 21, Ink);
+        var account = career.CharacterId.Value.ToString();
+        var pay = _world.Transactions.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
+        OverviewLabel(page, $"{CampaignSimulator.EmploymentLabel(career.Employment)}. "
+            + (pay is null ? "No pay received yet in this career." : $"Last pay {Money(pay.Amount)} on {OverviewDate(pay.Date)}."), 19, Ink);
+        var work = new HBoxContainer();
+        work.AddThemeConstantOverride("separation", 8);
+        page.AddChild(work);
+        string blockedChange = null;
         foreach (var employment in Enum.GetValues<PersonalEmployment>())
         {
             var label = CampaignSimulator.EmploymentLabel(employment);
-            SetAvailability(AddButton(work, label, () => RunCultureAction(() =>
+            var key = $"work-{employment}";
+            var shift = AddButton(work, label, () => RunCareerAction(() =>
             {
                 _simulator.ChangePersonalEmployment(employment);
                 return $"Work schedule changed to {label}.";
-            })), employment == career.Employment ? "This is your current work schedule." : null);
+            }, key));
+            shift.Name = key;
+            var current = employment == career.Employment;
+            if (current) shift.AddThemeStyleboxOverride("disabled", PaperStyle(new Color("ece4d2"), Ink, 12, 8));
+            if (current) shift.AddThemeColorOverride("font_disabled_color", Ink);
+            var reason = _simulator.PersonalEmploymentUnavailableReason(employment);
+            SetAvailability(shift, reason);
+            if (!current && reason is not null) blockedChange = reason;
         }
+        if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
 
-        var activities = new HFlowContainer();
-        container.AddChild(activities);
+        Rule(page, RuleInk, 1);
+        BoldLabel(page, "Time today", 21, Ink);
+        var activities = ActionGrid(page);
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {
             var label = CampaignSimulator.ActivityLabel(kind);
-            SetAvailability(AddButton(activities, label, () => RunCultureAction(() =>
+            CareerActionRow(activities, $"act-{kind}", label, _simulator.PersonalActivityUnavailableReason(kind), () =>
             {
                 _simulator.DoPersonalActivity(kind);
                 return $"{label} recorded on the personal schedule.";
-            })), _simulator.PersonalActivityUnavailableReason(kind));
+            });
         }
+
+        Rule(page, RuleInk, 1);
+        var condition = new GridContainer { Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        condition.AddThemeConstantOverride("h_separation", 18);
+        page.AddChild(condition);
+        ConditionFigure(condition, $"{career.Health}", "Health of 100");
+        ConditionFigure(condition, $"{career.FamilySupport}", "Family support of 100");
+        ConditionFigure(condition, $"{career.Reputation}", "Reputation of 100");
+        ConditionFigure(condition, $"{career.EducationSessions}/{PersonalCareer.EducationTarget}", "Logistics course");
+        var skills = _world.Characters[career.CharacterId].Skills;
+        if (skills.Count > 0)
+            OverviewLabel(page, "Skills: " + string.Join(", ", skills.OrderBy(item => item).Select(SkillLabel)), 18, MutedInk);
     }
 
-    private void BuildPersonalFixtures(VBoxContainer container, PersonalCareer career)
+    /// <summary>The ticket page: the match picked on the rail, its date and hours, and either the paid ticket or the offers.</summary>
+    private void BuildPersonalFixtures(VBoxContainer page, PersonalCareer career)
     {
+        var character = _world.Characters[career.CharacterId];
         var matches = _simulator.UpcomingPersonalFixtures();
         if (matches.Count == 0)
         {
-            CultureLabel(container).Text = "No upcoming matches for this supporter.";
+            BoldLabel(page, "Next match", 19, MutedInk);
+            EditorialLabel(page, "No match to plan", 33, Ink);
+            OverviewLabel(page, $"There are no upcoming {_world.Clubs[character.ClubAffinity].Name} matches in the calendar.", 20, Ink);
+            AddCredentialLine(page);
             return;
         }
 
-        var list = new OptionButton();
-        container.AddChild(list);
-        foreach (var fixture in matches)
-            list.AddItem($"{FormatDate(fixture.Date)} {FixtureLabel(fixture)}");
-        var selected = matches.ToList().FindIndex(fixture => fixture.Id == _personalFixture);
-        list.Select(Math.Max(0, selected));
-        list.ItemSelected += index =>
+        if (_personalFixture is not { } wanted || matches.All(item => item.Id != wanted)) _personalFixture = matches[0].Id;
+        var match = matches.First(item => item.Id == _personalFixture);
+        BoldLabel(page, match.Id == matches[0].Id ? "Next match" : "Later match", 19, MutedInk);
+        BuildPersonalRail(page, career, matches, match.Id);
+
+        var venue = _world.SupporterVenueOf(character.ClubAffinity, match);
+        var (ground, city) = _world.VenueOf(match);
+        EditorialLabel(page, FixtureLabel(match), 36, Ink);
+        var days = match.Date.DayNumber - _world.CurrentDate.DayNumber;
+        var when = days switch { 0 => "today", 1 => "tomorrow", _ => $"in {days} days" };
+        var kind = match.Kind switch
         {
-            _personalFixture = matches[(int)index].Id;
-            RefreshPersonalCareer();
+            FootballFixtureKind.NationalFriendly => " · National friendly",
+            FootballFixtureKind.InternationalClubFriendly => " · Club exchange",
+            _ => string.Empty
         };
-        var match = matches[list.Selected];
-        if (career.Trips.SingleOrDefault(item => item.FixtureId == match.Id) is { } booked)
+        BoldLabel(page, $"{match.Date.ToString("dddd d MMMM", CultureInfo.InvariantCulture)} · {when}", 22, Ink);
+        OverviewLabel(page, $"{(venue == MatchdayVenue.Away ? "Away" : "Home")} · {ground}, {city}{kind}", 20, Ink);
+
+        var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
+        var balance = _simulator.PersonalHoursBalance(match.Date);
+        if (balance < 0)
+            BoldLabel(page, $"Your schedule is {-balance} {(-balance == 1 ? "hour" : "hours")} short for this day.", 22, Burgundy);
+        else
+            FieldLine(page, "That day", trip is null
+                ? $"{balance} free hours on your current work schedule"
+                : $"{balance} free hours left after the {trip.Hours} reserved for the trip");
+
+        var offers = _simulator.PersonalTripOffers(match.Id);
+        Rule(page, Ink, 1);
+        if (trip is not null)
         {
-            CultureLabel(container).Text = $"Already paid {booked.Cost:0.00} units and reserved {booked.Hours} hours for this match.";
-            return;
+            var label = offers.FirstOrDefault(item => item.Travel == trip.Travel)?.Label ?? trip.Travel.ToString();
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 16);
+            page.AddChild(row);
+            OverviewLabel(row, $"{label}, {trip.Hours} hours reserved on matchday. Paid and binding; whether you get in is "
+                + "settled on the day by access rules, your hours and your health.", 20, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            AddStamp(row, $"Paid {Money(trip.Cost)}\n{OverviewDate(trip.BookedOn)}");
         }
-        foreach (var offer in _simulator.PersonalTripOffers(match.Id))
+        else
         {
-            var label = $"Book {offer.Label} ({offer.Cost:0.00} units, {offer.Hours} hours)";
-            SetAvailability(AddButton(container, label, () => RunCultureAction(() =>
-            {
-                _personalFixture = match.Id;
-                _simulator.BookPersonalTrip(match.Id, offer.Travel);
-                return $"Booked {offer.Label} on the shared football calendar.";
-            })), offer.UnavailableReason);
+            var funds = _world.PersonalBalance(career.CharacterId);
+            foreach (var offer in offers)
+                AddTripOffer(page, match, offer, funds);
+            if (offers.Count == 0) OverviewLabel(page, "No personal ticket is sold for this match.", 20, Ink);
         }
+
+        // The supporter's own groups and what they have booked for the same match.
+        foreach (var group in _simulator.CareerOrganizations()
+                     .Where(item => item.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status)))
+            if (_simulator.MatchdayPlanFor(group.Id, match.Id) is { } plan)
+                FieldLine(page, "Group", $"{group.Name} booked {OptionLabel(plan.OptionId)} on {OverviewDate(plan.ConfirmedOn)}.");
+        AddCredentialLine(page);
     }
 
-    private void BuildCareerProgression(VBoxContainer container, PersonalCareer career)
+    private void BuildPersonalRail(VBoxContainer page, PersonalCareer career, IReadOnlyList<Fixture> matches, FixtureId current)
     {
-        if (_world.ClubTransitions.Count > 0)
-            SetAvailability(AddButton(container, $"Register personal Fan ID ({ClubTransition.CredentialPrice:0.00} units)", () =>
-                RunCultureAction(_simulator.RegisterPersonalCredential)), _simulator.PersonalRegistrationBlockedReason());
-
-        var groups = _simulator.CareerOrganizations();
-        if (groups.Count == 0) return;
-        var list = new OptionButton();
-        container.AddChild(list);
-        foreach (var group in groups)
-            list.AddItem($"Supporter group | {group.Name}");
-        var lastSelected = groups.ToList().FindIndex(item => item.Id == _careerGroup);
-        list.Select(Math.Max(0, lastSelected));
-        list.ItemSelected += index =>
+        // A window of posts centred on the match shown; picking an edge post recentres it, so every match stays reachable.
+        const int window = 4;
+        var at = Math.Max(0, matches.ToList().FindIndex(item => item.Id == current));
+        var first = Math.Clamp(at - window / 2, 0, Math.Max(0, matches.Count - window));
+        var rail = new HBoxContainer();
+        rail.AddThemeConstantOverride("separation", 6);
+        page.AddChild(rail);
+        if (first > 0) RailNote(rail, $"{first} earlier");
+        var club = _world.Characters[career.CharacterId].ClubAffinity;
+        foreach (var fixture in matches.Skip(first).Take(window))
         {
-            _careerGroup = groups[(int)index].Id;
-            RefreshPersonalCareer();
-        };
-        var organization = groups[list.Selected];
+            var away = _world.SupporterVenueOf(club, fixture) == MatchdayVenue.Away;
+            var booked = career.Trips.Any(item => item.FixtureId == fixture.Id);
+            var id = fixture.Id;
+            var post = new Button
+            {
+                Name = $"post-{fixture.Id.Value}",
+                Text = $"{fixture.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture)} · {(away ? "Away" : "Home")}"
+                    + (booked ? " · paid" : string.Empty),
+                ToggleMode = true,
+                ClipText = true,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(0, 50),
+                TooltipText = $"{FixtureLabel(fixture)}, {LongDate(fixture.Date)}"
+            };
+            post.SetPressedNoSignal(fixture.Id == current);
+            post.AddThemeFontSizeOverride("font_size", 19);
+            var idle = PaperStyle(Sheet, RuleInk, 8, 5);
+            idle.SetBorderWidthAll(0);
+            idle.BorderWidthTop = 3;
+            var here = PaperStyle(new Color("ece4d2"), Burgundy, 8, 5);
+            here.SetBorderWidthAll(0);
+            here.BorderWidthTop = 6;
+            post.AddThemeStyleboxOverride("normal", idle);
+            post.AddThemeStyleboxOverride("hover", here);
+            post.AddThemeStyleboxOverride("pressed", here);
+            post.AddThemeStyleboxOverride("hover_pressed", here);
+            post.AddThemeColorOverride("font_pressed_color", Ink);
+            post.AddThemeColorOverride("font_hover_pressed_color", Ink);
+            post.Pressed += () =>
+            {
+                _personalFixture = id;
+                RefreshPersonalCareer();
+                FocusCareer($"post-{id.Value}");
+            };
+            rail.AddChild(post);
+        }
+        var later = matches.Count - first - Math.Min(window, matches.Count - first);
+        if (later > 0) RailNote(rail, $"{later} later");
+    }
+
+    private void AddTripOffer(VBoxContainer page, Fixture match, PersonalTripOffer offer, decimal funds)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 16);
+        page.AddChild(row);
+        var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        text.AddThemeConstantOverride("separation", 4);
+        row.AddChild(text);
+        BoldLabel(text, offer.Label, 23, Ink);
+        OverviewLabel(text, $"{offer.Hours} hours on matchday", 19, Ink);
+        if (offer.UnavailableReason is { } reason) BoldLabel(text, reason, 19, Burgundy);
+        else OverviewLabel(text, $"{Money(funds - offer.Cost)} would remain", 19, MutedInk);
+        var key = $"trip-{offer.Travel}";
+        var book = AddButton(text, $"Pay {Money(offer.Cost)} and book", () => RunCareerAction(() =>
+        {
+            _personalFixture = match.Id;
+            _simulator.BookPersonalTrip(match.Id, offer.Travel);
+            return $"Booked {offer.Label} on the shared football calendar.";
+        }, key));
+        book.Name = key;
+        book.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        SetAvailability(book, offer.UnavailableReason);
+
+        var price = EditorialLabel(row, Money(offer.Cost), 38, offer.UnavailableReason is null ? Ink : MutedInk);
+        price.AutowrapMode = TextServer.AutowrapMode.Off;
+        price.HorizontalAlignment = HorizontalAlignment.Right;
+        price.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        Rule(page, RuleInk, 1);
+    }
+
+    /// <summary>Fan ID is an access condition for matches, so it sits on the ticket page. Shown only once registration exists.</summary>
+    private void AddCredentialLine(VBoxContainer page)
+    {
+        if (_world.ClubTransitions.Count == 0) return;
+        var reason = _simulator.PersonalRegistrationBlockedReason();
+        var grid = ActionGrid(page);
+        CareerActionRow(grid, "fan-id", $"Register personal Fan ID ({Money(ClubTransition.CredentialPrice)} units)", reason,
+            _simulator.RegisterPersonalCredential);
+    }
+
+    /// <summary>The supporter's standing in one group of their club, what they can commit to there, and the dated record.</summary>
+    private void BuildCareerProgression(VBoxContainer sheet, PersonalCareer career)
+    {
+        var groups = _simulator.CareerOrganizations();
+        var club = _world.Clubs[_world.Characters[career.CharacterId].ClubAffinity].Name;
+        if (groups.Count == 0)
+        {
+            EditorialLabel(sheet, "Supporter group", 30, Ink);
+            OverviewLabel(sheet, $"No supporter group backs {club} in this campaign.", 20, Ink);
+            return;
+        }
+
         var id = career.CharacterId;
+        if (_careerGroup is not { } wanted || groups.All(item => item.Id != wanted))
+            _careerGroup = (groups.FirstOrDefault(item => item.Members.TryGetValue(id, out var status)
+                && WorldState.IsCurrentMember(status)) ?? groups[0]).Id;
+        var organization = groups.First(item => item.Id == _careerGroup);
+
+        var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 16);
+        sheet.AddChild(head);
+        EditorialLabel(head, organization.Name, 30, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (groups.Count > 1)
+        {
+            var list = new OptionButton
+            {
+                Name = "career-group", SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                CustomMinimumSize = new Vector2(280, 0), ClipText = true, FitToLongestItem = false,
+                TooltipText = organization.Name
+            };
+            head.AddChild(list);
+            for (var index = 0; index < groups.Count; index++)
+            {
+                list.AddItem($"{club} group · {groups[index].Name}");
+                if (groups[index].Id == organization.Id) list.Select(index);
+            }
+            list.ItemSelected += index =>
+            {
+                _careerGroup = groups[(int)index].Id;
+                _careerAllPeople = false;
+                RefreshPersonalCareer();
+                FocusCareer("career-group");
+            };
+        }
+
+        var standing = new List<string>();
         if (organization.Members.TryGetValue(id, out var status))
         {
-            var authority = _simulator.AuthorityOf(organization.Id).FirstOrDefault(item => item.CharacterId == id);
-            CultureLabel(container).Text = $"{organization.Name} | {status}"
-                + (authority is null ? string.Empty : $" | Authority: {authority.Total}")
-                + (organization.LeaderId == id ? " | Holds office" : string.Empty);
+            standing.Add(CareerStatusLabel(status));
+            if (_simulator.AuthorityOf(organization.Id).FirstOrDefault(item => item.CharacterId == id) is { } authority)
+                standing.Add($"authority {authority.Total}");
+            if (organization.LeaderId == id) standing.Add("holds office");
         }
-        else CultureLabel(container).Text = $"Independent of {organization.Name}";
-        if (_simulator.OpenCandidacy(organization.Id, id) is { } bid)
-            CultureLabel(container).Text = $"Application since {FormatDate(bid.NominatedOn)}"
-                + (bid.Recommendation is { } recommendation ? $" | Sponsor: {CharacterName(recommendation.RecommenderId)}" : " | Awaiting support");
+        else standing.Add("Not on the register");
+        if (career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.Retire && item.OrganizationId == organization.Id) is { } retired)
+            standing.Add($"stepped back {OverviewDate(retired.On)}");
+        BoldLabel(sheet, string.Join(" · ", standing), 21, Ink);
+        Rule(sheet, Ink, 1);
 
-        foreach (var choice in _simulator.PersonalProgressionChoices(organization.Id))
-            SetAvailability(AddButton(container, choice.Label, () => RunCultureAction(() =>
-                _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position))), choice.UnavailableReason);
+        var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation", 32);
+        sheet.AddChild(columns);
+        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.3f };
+        var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        columns.AddChild(left);
+        columns.AddChild(right);
+
+        if (_simulator.OpenCandidacy(organization.Id, id) is { } bid)
+            FieldLine(left, "Application", $"Open since {OverviewDate(bid.NominatedOn)}. "
+                + (bid.Recommendation is { } recommendation
+                    ? $"{CharacterName(recommendation.RecommenderId)} vouched on {OverviewDate(recommendation.RecordedOn)}."
+                    : "No member has vouched yet.")
+                + (bid.Refusals.Count > 0 ? $" Declined to vouch: {string.Join(", ", bid.Refusals.Select(item => CharacterName(item.MemberId)))}." : string.Empty));
 
         var submitted = career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.StandForOffice
             && item.OrganizationId == organization.Id);
         if (submitted is not null && _world.LeadershipDecisions.FirstOrDefault(item => item.Id.Value == submitted.Subject) is { } decision)
-            CultureLabel(container).Text = decision.Outcome is { } outcome
-                ? $"{FormatDate(outcome.ConcludedOn)} leadership decision | {CharacterName(outcome.LeaderId)} holds office"
-                : "Leadership decision pending";
+            FieldLine(left, "Leadership", decision.Outcome is { } outcome
+                ? $"Decided {OverviewDate(outcome.ConcludedOn)}: {CharacterName(outcome.LeaderId)} holds office."
+                : $"Requested {OverviewDate(submitted.On)}; the decision is pending.");
 
-        foreach (var contact in _world.Relationships.Where(item => item.From == id && item.IsKnown
-                     && organization.Members.ContainsKey(item.To)).OrderByDescending(item => item.Trust).Take(4))
-            CultureLabel(container).Text = $"{CharacterName(contact.To)} | Your trust: {contact.Trust:+0;-0;0} | Affinity: {contact.Affinity:+0;-0;0}";
+        var choices = _simulator.PersonalProgressionChoices(organization.Id);
+        var roles = choices.Where(item => item.Counterpart is null)
+            .OrderBy(item => item.Kind is CareerCommitmentKind.Resign or CareerCommitmentKind.Retire).ToList();
+        if (roles.Count > 0)
+        {
+            BoldLabel(left, "In the group today", 21, Ink);
+            var grid = ActionGrid(left);
+            for (var index = 0; index < roles.Count; index++)
+                AddCareerChoice(grid, $"role-{roles[index].Kind}-{index}", roles[index].Label, roles[index], organization.Id);
+        }
+        BuildCareerPeople(left, career, organization, choices.Where(item => item.Counterpart is not null).ToList());
+
+        BoldLabel(right, "On record with the group", 21, Ink);
+        var record = career.Commitments.Where(item => item.OrganizationId == organization.Id).Reverse().Take(8).ToList();
+        if (record.Count == 0) OverviewLabel(right, "Nothing yet.", 19, MutedInk);
+        foreach (var commitment in record)
+            FieldLine(right, OverviewDate(commitment.On), OwnRecordText(commitment.RecordId, career.CharacterId));
     }
 
+    /// <summary>
+    /// People in the group, one row each: the supporter's known trust and affinity, and the actions offered with that person.
+    /// Known contacts come first by trust; the rest follow by name.
+    /// </summary>
+    private void BuildCareerPeople(VBoxContainer column, PersonalCareer career, Organization organization, IReadOnlyList<CareerChoice> choices)
+    {
+        var id = career.CharacterId;
+        var ties = _world.Relationships.Where(item => item.From == id && item.IsKnown && organization.Members.ContainsKey(item.To))
+            .GroupBy(item => item.To).ToDictionary(item => item.Key, item => item.Last());
+        var people = choices.Select(item => item.Counterpart!.Value).Concat(ties.Keys).Distinct()
+            .OrderByDescending(person => ties.TryGetValue(person, out var tie) ? tie.Trust : int.MinValue)
+            .ThenBy(person => CharacterName(person), StringComparer.Ordinal).ToList();
+        if (people.Count == 0) return;
+
+        BoldLabel(column, "People", 21, Ink);
+        var reasons = choices.Select(item => item.UnavailableReason).Distinct().ToList();
+        var shared = reasons.Count == 1 ? reasons[0] : null;
+        if (shared is not null) OverviewLabel(column, $"Not available now: {shared}", 18, Burgundy);
+
+        var grid = new GridContainer { Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 14);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        column.AddChild(grid);
+        var shown = _careerAllPeople ? people : people.Take(6).ToList();
+        foreach (var person in shown)
+        {
+            var name = BoldLabel(grid, CharacterName(person), 19, Ink);
+            name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            name.CustomMinimumSize = new Vector2(180, 0);
+            var tie = ties.TryGetValue(person, out var known)
+                ? $"Your trust {known.Trust:+0;-0;0} · affinity {known.Affinity:+0;-0;0}"
+                : "Not yet acquainted";
+            var status = organization.Members.TryGetValue(person, out var their) ? $"{CareerStatusLabel(their)} · " : string.Empty;
+            var detail = OverviewLabel(grid, status + tie, 18, MutedInk);
+            detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            detail.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            var actions = new HBoxContainer();
+            actions.AddThemeConstantOverride("separation", 6);
+            grid.AddChild(actions);
+            foreach (var choice in choices.Where(item => item.Counterpart == person))
+            {
+                var key = $"person-{choice.Kind}-{person.Value}";
+                var button = AddButton(actions, PersonActionLabel(choice.Kind), () => RunCareerAction(() =>
+                    _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position), key));
+                button.Name = key;
+                button.TooltipText = choice.Label;
+                SetAvailability(button, choice.UnavailableReason);
+                if (choice.UnavailableReason is { } reason && shared is null)
+                    OverviewLabel(actions, reason, 17, Burgundy).SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            }
+        }
+        if (people.Count > 6)
+            RoomLink(column, _careerAllPeople ? "Show fewer people" : $"Show all {people.Count} people", () =>
+            {
+                _careerAllPeople = !_careerAllPeople;
+                RefreshPersonalCareer();
+                FocusCareer("career-people-toggle");
+            }).Name = "career-people-toggle";
+    }
+
+    /// <summary>Records: recent days of the diary, tickets and passport stamps, and the personal ledger. Newest first.</summary>
     private void BuildPersonalRecords(VBoxContainer container, PersonalCareer career)
     {
+        var limit = _careerAllRecords ? int.MaxValue : 6;
+        var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation", 24);
+        container.AddChild(columns);
+        var days = Panel(columns, MinutesStyle(), 1f);
+        var travel = Panel(columns, MinutesStyle(), 1.2f);
+        var ledger = Panel(columns, MinutesStyle(), 0.9f);
+        var longest = 0;
+
+        EditorialLabel(days, "Recent days", 26, Ink);
+        var diary = career.Activities.Select(item => (item.On, Hours: item.Hours, Text: CampaignSimulator.ActivityLabel(item.Kind)))
+            .Concat(career.Commitments.Select(item => (item.On, item.Hours, Text: OwnRecordText(item.RecordId, career.CharacterId))))
+            .OrderByDescending(item => item.On).ToList();
+        longest = Math.Max(longest, diary.Count);
+        if (diary.Count == 0) OverviewLabel(days, "No activity or commitment recorded yet.", 19, MutedInk);
+        foreach (var entry in diary.Take(limit))
+            FieldLine(days, OverviewDate(entry.On), $"{entry.Text} ({entry.Hours} h)");
+
         var passport = _simulator.IndividualPassport(career.CharacterId);
-        CultureLabel(container).Text = $"Personal passport | {passport.HomeMatches} home, {passport.AwayMatches} away";
-        foreach (var entry in passport.Entries.TakeLast(6))
-            CultureLabel(container).Text = $"{FormatDate(entry.Date)} | {entry.Match} | {entry.Ground}, {entry.City} | {entry.With}";
-
-        var account = career.CharacterId.Value.ToString();
-        foreach (var payment in _world.Transactions.Where(item => item.Source == account || item.Destination == account).TakeLast(6).Reverse())
-            CultureLabel(container).Text = $"{FormatDate(payment.Date)} | {payment.Category} | {payment.Amount:+0.00;-0.00;0.00}";
-
-        foreach (var trip in career.Trips.TakeLast(6))
+        EditorialLabel(travel, "Tickets and passport", 26, Ink);
+        OverviewLabel(travel, $"{passport.Matches} matches attended · {passport.HomeMatches} home · {passport.AwayMatches} away"
+            + (passport.Grounds.Count > 0 ? $" · {passport.Grounds.Count} grounds" : string.Empty), 19, MutedInk);
+        var trips = career.Trips.Select(item => (Trip: item, Match: _world.Fixtures.SingleOrDefault(fixture => fixture.Id == item.FixtureId)))
+            .Where(item => item.Match is not null).OrderByDescending(item => item.Match!.Date).ToList();
+        longest = Math.Max(longest, trips.Count);
+        foreach (var (trip, match) in trips.Take(limit))
         {
-            var match = _world.Fixtures.Single(fixture => fixture.Id == trip.FixtureId);
-            var outcome = trip.Result switch
+            var (outcome, setback) = trip.Result switch
             {
-                PersonalTripResult.Attended => "Attended independently",
-                PersonalTripResult.AttendedWithGroup => "Attended with the organization",
-                PersonalTripResult.AccessDenied => "Denied entry",
-                PersonalTripResult.TimeConflict => "Schedule conflict",
-                PersonalTripResult.HealthConflict => "Missed for health reasons",
-                _ => "Booked"
+                PersonalTripResult.Attended => ("attended independently", false),
+                PersonalTripResult.AttendedWithGroup => ("attended with the organization", false),
+                PersonalTripResult.AccessDenied => ("denied entry", true),
+                PersonalTripResult.TimeConflict => ("missed: schedule conflict", true),
+                PersonalTripResult.HealthConflict => ("missed for health reasons", true),
+                _ => ($"booked {OverviewDate(trip.BookedOn)}, match to come", false)
             };
-            CultureLabel(container).Text = $"{FormatDate(match.Date)} | {FixtureLabel(match)} | {outcome} | paid {trip.Cost:0.00} units";
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 14);
+            travel.AddChild(line);
+            var date = OverviewLabel(line, OverviewDate(match!.Date), 19, MutedInk);
+            date.AutowrapMode = TextServer.AutowrapMode.Off;
+            date.CustomMinimumSize = new Vector2(80, 0);
+            var score = match.Result is { } result ? $" {result.HomeGoals}–{result.AwayGoals}" : string.Empty;
+            OverviewLabel(line, $"{FixtureLabel(match)}{score}. Paid {Money(trip.Cost)}; {outcome}.", 19, setback ? Burgundy : Ink)
+                .SizeFlagsHorizontal = SizeFlags.ExpandFill;
         }
+        if (passport.Entries.Count > 0)
+        {
+            Rule(travel, RuleInk, 1);
+            BoldLabel(travel, "Passport stamps", 19, Ink);
+            longest = Math.Max(longest, passport.Entries.Count);
+            foreach (var entry in passport.Entries.Reverse().Take(limit))
+                FieldLine(travel, OverviewDate(entry.Date), $"{entry.Match}{(entry.Score is { } score ? $" {score}" : string.Empty)} · "
+                    + $"{entry.Ground}, {entry.City} · {entry.With}");
+        }
+        else if (trips.Count == 0) OverviewLabel(travel, "No ticket booked and no match attended yet.", 19, MutedInk);
+
+        EditorialLabel(ledger, "Personal ledger", 26, Ink);
+        var account = career.CharacterId.Value.ToString();
+        var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).Reverse().ToList();
+        longest = Math.Max(longest, payments.Count);
+        foreach (var payment in payments.Take(limit))
+        {
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 12);
+            ledger.AddChild(line);
+            var date = OverviewLabel(line, OverviewDate(payment.Date), 19, MutedInk);
+            date.AutowrapMode = TextServer.AutowrapMode.Off;
+            date.CustomMinimumSize = new Vector2(80, 0);
+            OverviewLabel(line, payment.Category.StartsWith("Personal: ", StringComparison.Ordinal) ? payment.Category[10..] : payment.Category, 19, Ink)
+                .SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var amount = OverviewLabel(line, payment.Amount.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture), 19, Ink);
+            amount.AutowrapMode = TextServer.AutowrapMode.Off;
+            amount.HorizontalAlignment = HorizontalAlignment.Right;
+        }
+
+        if (longest > 6)
+            RoomLink(container, _careerAllRecords ? "Show recent records only" : "Show the full records", () =>
+            {
+                _careerAllRecords = !_careerAllRecords;
+                RefreshPersonalCareer();
+                FocusCareer("career-records-toggle");
+            }).Name = "career-records-toggle";
+    }
+
+    // ---- small parts of the book ----
+
+    /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
+    private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
+    {
+        foreach (var activity in career.Activities.Where(item => item.On == day))
+        {
+            var paid = activity.TransactionId is { } payment && _world.Transactions.FirstOrDefault(item => item.Id == payment) is { } line
+                ? $", paid {Money(-line.Amount)}" : string.Empty;
+            yield return (activity.Hours, CampaignSimulator.ActivityLabel(activity.Kind) + paid);
+        }
+        foreach (var commitment in career.Commitments.Where(item => item.On == day))
+            yield return (commitment.Hours, OwnRecordText(commitment.RecordId, career.CharacterId));
+        foreach (var trip in career.Trips.Where(item => item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup))
+            if (_world.Fixtures.SingleOrDefault(item => item.Id == trip.FixtureId) is { } fixture && fixture.Date == day)
+                yield return (trip.Hours, $"Match: {FixtureLabel(fixture)}");
+    }
+
+    /// <summary>One cell per hour: filled for hours already written into today, open for free hours.</summary>
+    private static void HourStrip(VBoxContainer parent, int booked, int free)
+    {
+        if (booked + free == 0) return;
+        var strip = new HBoxContainer();
+        strip.AddThemeConstantOverride("separation", 4);
+        parent.AddChild(strip);
+        for (var hour = 0; hour < booked + free; hour++)
+        {
+            var cell = new Godot.Panel { CustomMinimumSize = new Vector2(26, 22), MouseFilter = Control.MouseFilterEnum.Ignore };
+            var style = PaperStyle(hour < booked ? Ink : Sheet, Ink, 0, 0);
+            cell.AddThemeStyleboxOverride("panel", style);
+            strip.AddChild(cell);
+        }
+        var note = OverviewLabel(strip, $"  {booked} written in · {free} free", 18, MutedInk);
+        note.AutowrapMode = TextServer.AutowrapMode.Off;
+        note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+    }
+
+    private void ConditionFigure(GridContainer grid, string value, string caption)
+    {
+        var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        cell.AddThemeConstantOverride("separation", 0);
+        grid.AddChild(cell);
+        EditorialLabel(cell, value, 28, Ink).AutowrapMode = TextServer.AutowrapMode.Off;
+        OverviewLabel(cell, caption, 17, MutedInk);
+    }
+
+    private static GridContainer ActionGrid(VBoxContainer parent)
+    {
+        var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 14);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        parent.AddChild(grid);
+        return grid;
+    }
+
+    /// <summary>An action and, beside it, the simulation's reason when it cannot be taken now, so the reason is read without hovering.</summary>
+    private void CareerActionRow(GridContainer grid, string key, string label, string reason, Func<string> action)
+    {
+        var button = AddButton(grid, label, () => RunCareerAction(action, key));
+        button.Name = key;
+        button.Alignment = HorizontalAlignment.Left;
+        SetAvailability(button, reason);
+        var note = OverviewLabel(grid, reason ?? string.Empty, 18, Burgundy);
+        note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+    }
+
+    private void AddCareerChoice(GridContainer grid, string key, string label, CareerChoice choice, OrganizationId organization) =>
+        CareerActionRow(grid, key, label, choice.UnavailableReason,
+            () => _simulator.DoCareerChoice(choice.Kind, organization, choice.Counterpart, choice.Position));
+
+    private static VBoxContainer CareerSheet(VBoxContainer parent)
+    {
+        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        panel.AddThemeStyleboxOverride("panel", MinutesStyle());
+        parent.AddChild(panel);
+        var body = new VBoxContainer();
+        body.AddThemeConstantOverride("separation", 10);
+        panel.AddChild(body);
+        return body;
+    }
+
+    private static void RailNote(Container rail, string text)
+    {
+        var label = OverviewLabel(rail, text, 17, MutedInk);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+    }
+
+    /// <summary>The supporter's own record of a commitment, without the leading name the history line carries.</summary>
+    private string OwnRecordText(EventId recordId, CharacterId owner)
+    {
+        var text = _world.History.FirstOrDefault(item => item.Id == recordId)?.Description ?? "Record not found";
+        var prefix = $"{CharacterName(owner)}: ";
+        return text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
+    }
+
+    private static string PersonActionLabel(CareerCommitmentKind kind) => kind switch
+    {
+        CareerCommitmentKind.MeetSupporter => "Spend time",
+        CareerCommitmentKind.SeekSponsor => "Ask to vouch",
+        CareerCommitmentKind.Mentor => "Mentor",
+        _ => kind.ToString()
+    };
+
+    private static string CareerStatusLabel(MembershipStatus status) => status switch
+    {
+        MembershipStatus.Candidate => "Candidate",
+        MembershipStatus.NewMember => "New member",
+        MembershipStatus.RegularMember => "Regular member",
+        MembershipStatus.ActiveMember => "Active member",
+        MembershipStatus.Organizer => "Organizer",
+        MembershipStatus.Veteran => "Veteran",
+        MembershipStatus.InactiveMember => "Inactive member",
+        MembershipStatus.FormerMember => "Former member",
+        MembershipStatus.ExpelledMember => "Expelled",
+        _ => status.ToString()
+    };
+
+    private static string SkillLabel(CharacterSkill skill) => skill switch
+    {
+        CharacterSkill.CulturalWork => "Cultural work",
+        CharacterSkill.CommunityWork => "Community work",
+        _ => skill.ToString()
+    };
+
+    /// <summary>Personal commands validate before mutating, so a rejection leaves nothing paid or recorded.</summary>
+    private void RunCareerAction(Func<string> action, string focusKey = null)
+    {
+        try
+        {
+            var message = action();
+            _careerRejection = null;
+            RefreshAll();
+            _statusLabel.Text = message;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException or InvalidDataException)
+        {
+            _careerRejection = (_world.CurrentDate, exception.Message);
+            RefreshPersonalCareer();
+            _statusLabel.Text = $"Not done: {exception.Message}";
+        }
+        FocusCareer(focusKey);
+    }
+
+    /// <summary>
+    /// After a rebuild, returns focus to the control with the same key; if it is no longer usable, to another control of the same
+    /// group (work, activities, people...), then to the match shown on the rail. Never jumps to an unrelated binding action.
+    /// </summary>
+    private void FocusCareer(string key) => Callable.From(() =>
+    {
+        if (!_careerMode.IsVisibleInTree() || key is null) return;
+        var target = _careerMode.FindChild(key, true, false) as Control;
+        if (!IsUsable(target))
+        {
+            var dash = key.IndexOf('-');
+            target = dash > 0 ? FirstUsableNamed(_careerMode, key[..(dash + 1)]) : null;
+        }
+        (target ?? FirstPressed(_careerMode))?.GrabFocus();
+    }).CallDeferred();
+
+    private static bool IsUsable(Control control) => control is { Visible: true } && control is not BaseButton { Disabled: true };
+
+    private static Control FirstUsableNamed(Node node, string prefix)
+    {
+        foreach (var child in node.GetChildren())
+        {
+            if (child is Control control && control.Name.ToString().StartsWith(prefix, StringComparison.Ordinal) && IsUsable(control)) return control;
+            if (FirstUsableNamed(child, prefix) is { } found) return found;
+        }
+        return null;
     }
 }

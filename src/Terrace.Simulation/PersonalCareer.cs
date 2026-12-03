@@ -30,14 +30,20 @@ public sealed partial class CampaignSimulator
     private PersonalCareer ActiveCareer() => _world.Career is { IsPersonalMode: true } career
         ? career : throw new InvalidOperationException("Enter Personal career to do this.");
 
-    public void ChangePersonalEmployment(PersonalEmployment employment)
+    public string? PersonalEmploymentUnavailableReason(PersonalEmployment employment)
     {
         var career = ActiveCareer();
         if (!Enum.IsDefined(employment)) throw new ArgumentOutOfRangeException(nameof(employment));
-        if (career.Employment == employment) throw new InvalidOperationException("That work schedule is already in effect.");
-        if (_world.History.Any(item => item.Type == "PersonalEmploymentChanged" && item.Date == _world.CurrentDate
-                && item.RelatedEntityIds.Contains(career.CharacterId.Value)))
-            throw new InvalidOperationException("You can change your work schedule once a day.");
+        if (career.Employment == employment) return "That work schedule is already in effect.";
+        return _world.History.Any(item => item.Type == "PersonalEmploymentChanged" && item.Date == _world.CurrentDate
+                && item.RelatedEntityIds.Contains(career.CharacterId.Value))
+            ? "You can change your work schedule once a day." : null;
+    }
+
+    public void ChangePersonalEmployment(PersonalEmployment employment)
+    {
+        var career = ActiveCareer();
+        if (PersonalEmploymentUnavailableReason(employment) is { } reason) throw new InvalidOperationException(reason);
         career.Employment = employment;
         AddPersonalHistory("PersonalEmploymentChanged",
             $"{Name(career.CharacterId)} changed employment to {EmploymentLabel(employment)}.", career.CharacterId.Value);
@@ -63,14 +69,17 @@ public sealed partial class CampaignSimulator
         return baseHours;
     }
 
-    public int PersonalFreeHours(DateOnly day)
+    public int PersonalFreeHours(DateOnly day) => Math.Max(0, PersonalHoursBalance(day));
+
+    /// <summary>Time left under the current work schedule, including any shortfall from existing commitments.</summary>
+    public int PersonalHoursBalance(DateOnly day)
     {
         if (_world.Career is not { } career) return 0;
-        return Math.Max(0, PersonalDayHours(career, day)
+        return PersonalDayHours(career, day)
             - career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
             - career.Commitments.Where(item => item.On == day).Sum(item => item.Hours)
             - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
-                && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours));
+                && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
     }
 
     public string? PersonalActivityUnavailableReason(PersonalActionKind kind)

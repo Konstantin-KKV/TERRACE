@@ -20,10 +20,16 @@ public partial class MainScene
 
     private Label _authorityLabel = null!;
     private Label _factionLabel = null!;
+    private VBoxContainer _assemblyQuestion = null!;
+    private FoldableContainer _assemblyStatements = null!;
+    private Label _assemblyStanceText = null!;
+    private Label _consultReason = null!;
     private HFlowContainer _policyButtons = null!;
     private Label _governanceError = null!;
 
     private Label _leadershipLabel = null!;
+    private Control _leadershipSheet = null!;
+    private VBoxContainer _leadershipCandidates = null!;
     private Button _reviewButton = null!;
     private VBoxContainer _leadershipControls = null!;
     private OptionButton _termsLeaderSelector = null!;
@@ -182,19 +188,19 @@ public partial class MainScene
 
     private void BuildGovernanceSection(VBoxContainer section)
     {
-        section.AddChild(new Label
-        {
-            Text = "Authority is earned from the organization's own records. Money and office are not part of it. "
-                + "Blocs form around a disputed question from what members have declared; skill groups are not blocs.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        });
-        _authorityLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_authorityLabel);
-        section.AddChild(new HSeparator());
+        _assemblyQuestion = new VBoxContainer();
+        section.AddChild(_assemblyQuestion);
+        _assemblyStatements = new FoldableContainer { Title = "Members’ statements", Folded = true };
+        section.AddChild(_assemblyStatements);
+        _assemblyStanceText = OverviewLabel(_assemblyStatements, string.Empty, 20, Ink);
         _factionLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_factionLabel);
         _policyButtons = new HFlowContainer();
         section.AddChild(_policyButtons);
+        _consultReason = OverviewLabel(section, string.Empty, 19, MutedInk);
+        var authority = new FoldableContainer { Title = "Who has a say", Folded = true };
+        section.AddChild(authority);
+        _authorityLabel = OverviewLabel(authority, string.Empty, 20, Ink);
         _governanceError = NewErrorLabel(section);
     }
 
@@ -210,20 +216,37 @@ public partial class MainScene
                     ? $"  [{string.Join("; ", item.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"))}]"
                     : string.Empty)));
 
+        ClearChildren(_assemblyQuestion);
+        _assemblyStatements.Visible = view.Dispute is not null;
+        if (view.Dispute is null) _assemblyStatements.Folded = true;
         var lines = new List<string>();
         if (view.Dispute is { } dispute)
         {
-            lines.Add($"Disputed since {FormatDate(dispute.RaisedOn)}: {dispute.Title}  ({dispute.ForLabel} / {dispute.AgainstLabel})");
-            lines.AddRange(dispute.Stances.Select(stance => $"- {stance}"));
+            EditorialLabel(_assemblyQuestion, dispute.Title, 29, Ink);
+            OverviewLabel(_assemblyQuestion, $"Raised {OverviewDate(dispute.RaisedOn)}", 19, MutedInk);
+            var positions = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            positions.AddThemeConstantOverride("separation", 20);
+            _assemblyQuestion.AddChild(positions);
+            foreach (var (position, title) in new[] { (PolicyPosition.For, dispute.ForLabel), (PolicyPosition.Against, dispute.AgainstLabel) })
+            {
+                var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                positions.AddChild(column);
+                var bloc = view.Factions.SingleOrDefault(item => item.Position == position);
+                EditorialLabel(column, title, 23, bloc?.IncludesLeader == true ? Burgundy : Ink);
+                if (bloc is not null)
+                    OverviewLabel(column, $"{string.Join(", ", bloc.Members.Select(CharacterName))}\nAuthority weight {bloc.AuthorityWeight}", 20, Ink);
+            }
+            _assemblyStanceText.Text = string.Join("\n", dispute.Stances);
         }
-        lines.Add(view.FactionSummary);
+        if (view.Factions.Count == 0) lines.Add(view.FactionSummary);
         if (view.WorkingGroups.Count > 0)
         {
-            lines.Add("Working groups (skills and roles):");
-            lines.AddRange(view.WorkingGroups.Select(group => $"- {group.Label}: {string.Join(", ", group.Members.Select(CharacterName))}. {group.PoliticalNote}"));
+            _authorityLabel.Text += "\n\nWorking groups\n" + string.Join("\n",
+                view.WorkingGroups.Select(group => $"{group.Label}: {string.Join(", ", group.Members.Select(CharacterName))}. {group.PoliticalNote}"));
         }
         lines.AddRange(view.SettledPolicies);
         _factionLabel.Text = string.Join("\n", lines);
+        _factionLabel.Visible = lines.Count > 0;
 
         ClearChildren(_policyButtons);
         foreach (var policy in view.Policies)
@@ -244,6 +267,8 @@ public partial class MainScene
                 ? "Members were consulted. Nobody added anything."
                 : $"Members were consulted. On record now: {string.Join(", ", spoke.Select(CharacterName))}. Declared positions can shift the blocs.";
         })), view.ConsultUnavailableReason);
+        _consultReason.Text = view.Dispute is null ? string.Empty : view.ConsultUnavailableReason ?? string.Empty;
+        _consultReason.Visible = _consultReason.Text.Length > 0;
     }
 
     private void RunGovernance(Func<string> action)
@@ -268,8 +293,11 @@ public partial class MainScene
 
     private void BuildLeadershipSection(VBoxContainer section)
     {
+        _leadershipSheet = (Control)section.GetParent();
         _leadershipLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_leadershipLabel);
+        _leadershipCandidates = new VBoxContainer();
+        section.AddChild(_leadershipCandidates);
         _reviewButton = AddButton(section, "Open a leadership review", () => RunLeadership(() =>
         {
             _simulator.Execute(new CallLeadershipReviewCommand(GetSelectedOrganization().Id));
@@ -331,22 +359,34 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewLeadership(organization.Id);
-        var lines = new List<string> { view.Office, $"Who decides: {view.Deciders}" };
+        var lines = new List<string> { view.Office };
+        if (view.Open?.Summary.Contains(view.Deciders, StringComparison.Ordinal) != true)
+            lines.Add($"Who decides: {view.Deciders}");
         SetAvailability(_reviewButton, view.CallUnavailableReason);
         _reviewButton.Visible = view.Open is null;
         _leadershipControls.Visible = view.Open is not null;
+        var minutes = _leadershipSheet.GetParent();
+        var place = view.Open is null ? 2 : 1;
+        if (_leadershipSheet.GetIndex() != place) minutes.MoveChild(_leadershipSheet, place);
+        ClearChildren(_leadershipCandidates);
 
         if (view.Open is { } open)
         {
-            lines.Add($"OPEN DECISION: {open.Summary}");
-            lines.Add("Eligible candidates, from what the organization knows:");
+            OverviewLabel(_leadershipCandidates, open.Summary, 21, Ink);
+            var candidatesRow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            _leadershipCandidates.AddChild(candidatesRow);
             foreach (var candidate in open.Candidates)
-                lines.Add($"- {candidate.Name}{(candidate.IsIncumbent ? " (leader in office)" : string.Empty)}: authority {candidate.Authority}. "
-                    + $"{candidate.Platform} {string.Join(" ", candidate.Grounds)}");
-            lines.Add("Approaches:");
-            lines.AddRange(open.Approaches.Select(approach =>
-                $"- {approach.Label}: {(approach.UnavailableReason is { } reason ? $"not available - {reason}" : approach.Tradeoff)}"));
-            lines.AddRange(open.FailedAttempts);
+            {
+                var candidateSheet = new VBoxContainer { CustomMinimumSize = new Vector2(280, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                candidatesRow.AddChild(candidateSheet);
+                EditorialLabel(candidateSheet, candidate.Name, 23, candidate.IsIncumbent ? Burgundy : Ink);
+                OverviewLabel(candidateSheet, $"Authority {candidate.Authority}{(candidate.IsIncumbent ? " · in office" : string.Empty)}", 19, MutedInk);
+                OverviewLabel(candidateSheet, $"{candidate.Platform} {string.Join(" ", candidate.Grounds)}", 20, Ink);
+            }
+            foreach (var approach in open.Approaches)
+                OverviewLabel(_leadershipCandidates, $"{approach.Label} · {approach.UnavailableReason ?? approach.Tradeoff}", 20, Ink);
+            foreach (var refused in open.FailedAttempts)
+                OverviewLabel(_leadershipCandidates, refused, 20, Burgundy);
 
             // A different decision starts from its own defaults; the same one keeps what was being composed.
             if (_shownDecisionId != open.Id)

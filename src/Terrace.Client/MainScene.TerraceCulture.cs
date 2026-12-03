@@ -22,6 +22,8 @@ public partial class MainScene
     private SpinBox _elementWidth = null!;
     private SpinBox _elementHeight = null!;
     private GridContainer _designCanvas = null!;
+    private Label _designBoardName = null!;
+    private Label _designBoardSector = null!;
     private Label _designQuote = null!;
     private Label _designRecord = null!;
     private Button _addLayer = null!;
@@ -43,6 +45,12 @@ public partial class MainScene
     private SpinBox _bannerWidth = null!;
     private SpinBox _bannerHeight = null!;
     private Label _bannerQuote = null!;
+    private ColorRect _bannerCloth = null!;
+    private Label _bannerClothText = null!;
+    private Label _bannerClothSize = null!;
+    private Label _bannerBookingReason = null!;
+    private Button _bannerMatchdayLink = null!;
+    private BannerId? _justMadeBanner;
     private Button _makeBanner = null!;
     private OptionButton _bannerPicker = null!;
     private OptionButton _bannerFixture = null!;
@@ -56,15 +64,18 @@ public partial class MainScene
 
     private void BuildTerraceCulture(VBoxContainer right)
     {
-        BuildStandEditor(AddSection(right, "Stand design editor"));
-        BuildBannerArchive(AddSection(right, "Banner workshop & archive"));
-        var passports = AddSection(right, "Supporter passports");
+        EditorialLabel(right, "Terrace Workshop", 37, Ink);
+        var tabs = new TabContainer();
+        right.AddChild(tabs);
+        BuildStandEditor(AddDetailTab(tabs, "Stand designs"));
+        BuildBannerArchive(AddDetailTab(tabs, "Banners"));
+        var passports = AddDetailTab(tabs, "Passports");
         _passportHolder = CultureSelect(passports, "Passport holder");
         _passportHolder.ItemSelected += _ => ShowPassport();
         _passportSummary = CultureLabel(passports);
         _passportEntries = NewList(90);
         passports.AddChild(_passportEntries);
-        _cultureError = NewErrorLabel(passports);
+        _cultureError = NewErrorLabel(right);
     }
 
     private void BuildStandEditor(VBoxContainer section)
@@ -77,9 +88,23 @@ public partial class MainScene
         Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (sector.Label, sector.Id)), StandDesignCatalog.LowerBlock);
         _designSector.ItemSelected += _ => ShowDesign();
         _designName = DraftText(section, "Design name", StandDesignCatalog.MaximumNameLength, ShowDesign);
+        var bench = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        bench.AddThemeConstantOverride("separation", 20);
+        section.AddChild(bench);
+        var board = Panel(bench, PaperStyle(Ink, Ink, 18, 14), 1.65f);
+        _designBoardName = EditorialLabel(board, string.Empty, 31, Sheet);
+        _designBoardSector = OverviewLabel(board, string.Empty, 20, new Color("dfd8ca"));
         _designCanvas = new GridContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        section.AddChild(_designCanvas);
-        _designQuote = CultureLabel(section);
+        board.AddChild(_designCanvas);
+        var job = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        bench.AddChild(job);
+        EditorialLabel(job, "Work order", 25, Ink);
+        _designQuote = CultureLabel(job);
+        _saveDesign = AddButton(job, "Save stand design", SaveDesign);
+        _saveDesign.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        PrimaryStyle(_saveDesign);
+        _designRecord = CultureLabel(job);
+        EditorialLabel(section, "Layers", 23, Ink);
         _designLayerList = NewList(72);
         section.AddChild(_designLayerList);
         _designLayerList.ItemSelected += index => ReadLayer((int)index);
@@ -105,19 +130,39 @@ public partial class MainScene
         _lowerLayer = AddButton(actions, "Move layer down", () => MoveLayer(-1));
         _raiseLayer = AddButton(actions, "Move layer up", () => MoveLayer(1));
         _removeLayer = AddButton(actions, "Remove selected layer", RemoveLayer);
-        _saveDesign = AddButton(actions, "Save stand design", SaveDesign);
-        _designRecord = CultureLabel(section);
         SelectMaterials(string.Empty);
     }
 
     private void BuildBannerArchive(VBoxContainer section)
     {
+        var bench = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        bench.AddThemeConstantOverride("separation", 20);
+        section.AddChild(bench);
+        var clothBoard = Panel(bench, PaperStyle(Ink, Ink, 18, 14), 1.2f);
+        EditorialLabel(clothBoard, "Cloth and lettering", 26, Sheet);
+        _bannerCloth = new ColorRect { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, ClipContents = true };
+        clothBoard.AddChild(_bannerCloth);
+        _bannerClothText = new Label
+        {
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        _bannerClothText.AddThemeFontOverride("font", _editorialFont);
+        _bannerClothText.AddThemeFontSizeOverride("font_size", 25);
+        _bannerCloth.AddChild(_bannerClothText);
+        _bannerClothText.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _bannerClothSize = OverviewLabel(clothBoard, string.Empty, 20, Sheet);
+
+        var form = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.3f };
+        bench.AddChild(form);
         var text = new HFlowContainer();
-        section.AddChild(text);
+        form.AddChild(text);
         _bannerName = DraftText(text, "Banner name", BannerCatalog.MaximumNameLength, ShowBannerQuote);
+        _bannerName.CustomMinimumSize = new Vector2(190, 0);
         _bannerSlogan = DraftText(text, "Banner lettering", BannerCatalog.MaximumSloganLength, ShowBannerQuote);
+        _bannerSlogan.CustomMinimumSize = new Vector2(210, 0);
         var options = new HFlowContainer();
-        section.AddChild(options);
+        form.AddChild(options);
         _bannerMaker = CultureSelect(options, "Maker");
         _bannerMaterial = CultureEnum<BannerMaterial>(options, "Material", BannerCatalog.MaterialLabel);
         _bannerColour = CultureEnum<DesignColour>(options, "Fabric colour");
@@ -126,10 +171,13 @@ public partial class MainScene
             picker.ItemSelected += _ => ShowBannerQuote();
         _bannerWidth = CultureNumber(options, "Width (m)", BannerCatalog.MinimumWidth, BannerCatalog.MaximumWidth, 3, ShowBannerQuote);
         _bannerHeight = CultureNumber(options, "Height (m)", BannerCatalog.MinimumHeight, BannerCatalog.MaximumHeight, 1, ShowBannerQuote);
-        _bannerQuote = CultureLabel(section);
-        _makeBanner = AddButton(section, "Make banner", MakeBanner);
+        _bannerQuote = CultureLabel(form);
+        _makeBanner = AddButton(form, "Make banner", MakeBanner);
         _makeBanner.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        PrimaryStyle(_makeBanner);
 
+        section.AddChild(new HSeparator());
+        EditorialLabel(section, "Banner register", 26, Ink);
         var archive = new HFlowContainer();
         section.AddChild(archive);
         _bannerPicker = CultureSelect(archive, "Banner");
@@ -138,6 +186,11 @@ public partial class MainScene
         _bannerFixture.ItemSelected += _ => ShowBanner();
         _bookBanner = AddButton(archive, "Book banner for fixture", BookBanner);
         _retireBanner = AddButton(archive, "Retire banner", RetireBanner);
+        _bannerBookingReason = OverviewLabel(section, string.Empty, 19, MutedInk);
+        _bannerMatchdayLink = RoomLink(section, "Open matchday booking", () =>
+        {
+            if (Guid.TryParse(DraftField(_bannerFixture), out var fixtureId)) OpenMatchday(new FixtureId(fixtureId), legacy: true);
+        });
         _bannerRecord = CultureLabel(section);
     }
 
@@ -158,7 +211,9 @@ public partial class MainScene
         EnsureDraftSelection(_bannerMaker);
         ShowBannerQuote();
         var banners = _simulator.BannersOf(organization.Id);
-        Fill(_bannerPicker, banners.Select(item => (item.Name, item.Id.Value.ToString())), DraftField(_bannerPicker));
+        Fill(_bannerPicker, banners.Select(item => (item.Name, item.Id.Value.ToString())),
+            _justMadeBanner?.Value.ToString() ?? DraftField(_bannerPicker));
+        _justMadeBanner = null;
         EnsureDraftSelection(_bannerPicker);
         var upcoming = _simulator.UpcomingMatchdays(organization.Id);
         Fill(_bannerFixture, upcoming.Select(item => ($"{FormatDate(item.Date)} {FixtureLabel(item)}", item.Id.Value.ToString())), DraftField(_bannerFixture));
@@ -270,11 +325,18 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var sectorId = DraftField(_designSector);
         var quote = _simulator.EstimateStandDesign(organization.Id, sectorId, _draftLayers);
+        _designBoardName.Text = string.IsNullOrWhiteSpace(_designName.Text) ? "New stand design" : _designName.Text;
+        var sector = StandDesignCatalog.FindSector(sectorId);
+        _designBoardSector.Text = sector is null ? string.Empty : $"{sector.Label} · {sector.Columns} places across × {sector.Rows} rows";
         var lines = new List<string>
         {
-            $"Budget {quote.Budget:0.00} units | {quote.MinimumParticipants} participants | {quote.PreparationDays} days | Quality {quote.EstimatedQuality}/100"
+            $"{quote.Budget:0.##} units · {quote.MinimumParticipants} participants\n{quote.PreparationDays} days to prepare · quality estimate {quote.EstimatedQuality}/100"
         };
+        if (_simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(fixture => fixture.HomeClubId == organization.ClubId) is { } next)
+            lines.Add($"{OverviewDate(next.Date)} · {_simulator.ProjectedMatchdayMembers(organization.Id, next.Id).Count} own members projected for the ground");
         lines.AddRange(quote.Problems);
+        var saveReason = _simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers);
+        if (saveReason is not null && !lines.Contains(saveReason)) lines.Add(saveReason);
         _designQuote.Text = string.Join("\n", lines);
         _designLayerList.Clear();
         for (var index = 0; index < _draftLayers.Count; index++)
@@ -285,16 +347,15 @@ public partial class MainScene
         if (_selectedLayer >= 0) _designLayerList.Select(_selectedLayer);
         UpdateLayerControls();
 
-        var sector = StandDesignCatalog.FindSector(sectorId);
         if (sector is not null)
         {
             var validLayers = _draftLayers.Where(element => StandDesignGeometry.ElementProblem(element, sector.Rows, sector.Columns) is null).ToList();
             var top = StandDesignGeometry.Compose(sector.Rows, sector.Columns, validLayers);
             var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, validLayers);
             DrawCultureGrid(_designCanvas, pattern, (row, column) => top[row, column] < 0
-                ? null : StandDesignGeometry.Letter(validLayers[top[row, column]], row, column));
+                ? null : StandDesignGeometry.Letter(validLayers[top[row, column]], row, column), cellSize: 28);
         }
-        SetAvailability(_saveDesign, _simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
+        SetAvailability(_saveDesign, saveReason);
         _designRecord.Text = _editedDesign is { } id
             ? $"Saved revision {_simulator.GetStandDesign(id).Latest.Number}\n" + string.Join("\n",
                 _simulator.StandDesignUses(id).Select(use => $"{FormatDate(use.FixtureDate)} {use.Match} | revision {use.Revision}"))
@@ -325,14 +386,19 @@ public partial class MainScene
     private void ShowBannerQuote()
     {
         if (_bannerQuote is null) return;
-        var quote = _simulator.QuoteBanner(GetSelectedOrganization().Id, BannerDraft());
-        _bannerQuote.Text = $"Cost {quote.Cost:0.00} units | {quote.Carriers} carriers | Home wear {quote.HomeWear} | Away wear {quote.AwayWear}";
+        var draft = BannerDraft();
+        var quote = _simulator.QuoteBanner(GetSelectedOrganization().Id, draft);
+        DrawBannerCloth(draft.Colour, draft.TextColour, draft.WidthMetres, draft.HeightMetres, draft.Slogan, quote.Carriers);
+        _bannerQuote.Text = $"{quote.Cost:0.##} units · {quote.BalanceAfter:0.##} left after making it\nWear per use · home {quote.HomeWear}, away {quote.AwayWear}"
+            + (quote.UnavailableReason is { } reason ? $"\n{reason}" : string.Empty);
         SetAvailability(_makeBanner, quote.UnavailableReason);
     }
 
     private void ShowBanner()
     {
         var organization = GetSelectedOrganization();
+        _bannerBookingReason.Text = string.Empty;
+        _bannerMatchdayLink.Hide();
         if (!Guid.TryParse(DraftField(_bannerPicker), out var id))
         {
             _bannerRecord.Text = "No banners in the archive.";
@@ -342,18 +408,39 @@ public partial class MainScene
         }
         var bannerId = new BannerId(id);
         var banner = _simulator.GetBanner(bannerId);
+        if (string.IsNullOrWhiteSpace(_bannerName.Text) && string.IsNullOrWhiteSpace(_bannerSlogan.Text))
+            DrawBannerCloth(banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Slogan,
+                BannerCatalog.CarriersFor(banner.WidthMetres));
         _bannerRecord.Text = $"{banner.Name} | {banner.Status} | Condition {banner.Condition}/100\n"
             + string.Join("\n", _simulator.BannerRecord(bannerId));
         SetAvailability(_retireBanner, _simulator.BannerRetirementUnavailableReason(organization.Id, bannerId));
-        SetAvailability(_bookBanner, Guid.TryParse(DraftField(_bannerFixture), out var fixture)
-            ? _simulator.BannerBookingUnavailableReason(organization.Id, bannerId, new FixtureId(fixture))
-            : "No upcoming fixture.");
+        var fixtureId = Guid.TryParse(DraftField(_bannerFixture), out var fixture) ? new FixtureId(fixture) : (FixtureId?)null;
+        var reason = fixtureId is { } upcoming
+            ? _simulator.BannerBookingUnavailableReason(organization.Id, bannerId, upcoming)
+            : "No upcoming fixture.";
+        SetAvailability(_bookBanner, reason);
+        _bannerBookingReason.Text = reason ?? string.Empty;
+        _bannerMatchdayLink.Visible = banner.Status == BannerStatus.Active && fixtureId is { } pending
+            && _simulator.MatchdayPlanFor(organization.Id, pending) is null;
+    }
+
+    private void DrawBannerCloth(DesignColour fabric, DesignColour ink, int width, int height, string lettering, int carriers)
+    {
+        const int scale = 44;
+        _bannerCloth.Color = CultureCellColour(StandDesignGeometry.Code(fabric));
+        _bannerCloth.CustomMinimumSize = new Vector2(width * scale, height * scale);
+        _bannerCloth.TooltipText = lettering;
+        _bannerClothText.Text = lettering;
+        _bannerClothText.AddThemeColorOverride("font_color", CultureCellColour(StandDesignGeometry.Code(ink)));
+        _bannerClothSize.Text = $"{width} × {height} m · {carriers} {(carriers == 1 ? "carrier" : "carriers")}";
     }
 
     private void MakeBanner() => RunCultureAction(() =>
     {
         var draft = BannerDraft();
-        _simulator.Execute(new CreateBannerCommand(GetSelectedOrganization().Id, draft));
+        var group = GetSelectedOrganization().Id;
+        _simulator.Execute(new CreateBannerCommand(group, draft));
+        _justMadeBanner = _simulator.BannersOf(group).Last().Id;
         _bannerName.Text = string.Empty;
         _bannerSlogan.Text = string.Empty;
         return $"Made {draft.Name.Trim()} and recorded its cost.";
@@ -403,7 +490,7 @@ public partial class MainScene
         }
     }
 
-    private static void DrawCultureGrid(GridContainer grid, IReadOnlyList<string> pattern, Func<int, int, char?> letter = null)
+    private static void DrawCultureGrid(GridContainer grid, IReadOnlyList<string> pattern, Func<int, int, char?> letter = null, int cellSize = 16)
     {
         ClearChildren(grid);
         grid.Columns = Math.Max(1, pattern.Count == 0 ? 1 : pattern.Max(row => row.Length));
@@ -414,14 +501,14 @@ public partial class MainScene
             {
                 var cell = new ColorRect
                 {
-                    CustomMinimumSize = new Vector2(16, 15),
+                    CustomMinimumSize = new Vector2(cellSize, cellSize - 1),
                     Color = CultureCellColour(cells[column]),
                     MouseFilter = Control.MouseFilterEnum.Ignore
                 };
                 if (letter?.Invoke(row, column) is { } glyph)
                 {
                     var text = new Label { Text = glyph.ToString(), HorizontalAlignment = HorizontalAlignment.Center };
-                    text.AddThemeFontSizeOverride("font_size", 11);
+                    text.AddThemeFontSizeOverride("font_size", cellSize - 5);
                     text.AddThemeColorOverride("font_color", cells[column] is 'W' or 'Y' ? Colors.Black : Colors.White);
                     cell.AddChild(text);
                     text.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

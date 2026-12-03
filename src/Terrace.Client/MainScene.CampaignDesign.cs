@@ -68,6 +68,23 @@ public partial class MainScene
         theme.SetStylebox("panel", "TooltipPanel", PaperStyle(Sheet, RuleInk, 10, 8));
         theme.SetColor("font_color", "TooltipLabel", Ink);
         theme.SetStylebox("separator", "HSeparator", PaperStyle(RuleInk, RuleInk, 0, 0));
+        theme.SetStylebox("tab_selected", "TabContainer", PaperStyle(Sheet, Burgundy, 14, 8));
+        theme.SetStylebox("tab_unselected", "TabContainer", PaperStyle(CanvasPaper, RuleInk, 14, 8));
+        theme.SetStylebox("tab_hovered", "TabContainer", PaperStyle(new Color("e2d7c6"), RuleInk, 14, 8));
+        theme.SetStylebox("tab_focus", "TabContainer", FocusOutline());
+        theme.SetStylebox("panel", "TabContainer", PaperStyle(Sheet, RuleInk, 18, 12));
+        theme.SetColor("font_selected_color", "TabContainer", Ink);
+        theme.SetColor("font_unselected_color", "TabContainer", MutedInk);
+        theme.SetColor("font_hovered_color", "TabContainer", Ink);
+        theme.SetStylebox("title_panel", "FoldableContainer", PaperStyle(Sheet, RuleInk, 12, 6));
+        theme.SetStylebox("title_collapsed_panel", "FoldableContainer", PaperStyle(Sheet, RuleInk, 12, 6));
+        theme.SetStylebox("title_hover_panel", "FoldableContainer", PaperStyle(CanvasPaper, RuleInk, 12, 6));
+        theme.SetStylebox("title_collapsed_hover_panel", "FoldableContainer", PaperStyle(CanvasPaper, RuleInk, 12, 6));
+        theme.SetStylebox("panel", "FoldableContainer", PaperStyle(Sheet, RuleInk, 12, 6));
+        theme.SetStylebox("focus", "FoldableContainer", FocusOutline());
+        theme.SetColor("font_color", "FoldableContainer", Ink);
+        theme.SetColor("hover_font_color", "FoldableContainer", Ink);
+        theme.SetColor("collapsed_font_color", "FoldableContainer", MutedInk);
         theme.SetConstant("separation", "VBoxContainer", 12);
         theme.SetConstant("separation", "HBoxContainer", 10);
         return theme;
@@ -108,7 +125,10 @@ public partial class MainScene
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _organizationHeader = new Label { Text = "Organization" };
         header.AddChild(_organizationHeader);
-        _organizationSelector = new OptionButton { CustomMinimumSize = new Vector2(254, 0) };
+        _organizationSelector = new OptionButton
+        {
+            CustomMinimumSize = new Vector2(254, 0), ClipText = true, FitToLongestItem = false
+        };
         _organizationSelector.ItemSelected += OnOrganizationSelected;
         header.AddChild(_organizationSelector);
         _careerModeButton = AddButton(header, "Personal career", ToggleCareerMode);
@@ -129,9 +149,9 @@ public partial class MainScene
 
         foreach (var (workspace, label) in new[]
         {
-            (Workspace.Overview, "Group Room"), (Workspace.Group, "Group"), (Workspace.Matchday, "Matchday"),
-            (Workspace.Relationships, "Relationships"), (Workspace.Culture, "Terrace culture"),
-            (Workspace.World, "World"), (Workspace.Records, "Finances & history")
+            (Workspace.Overview, "Group Room"), (Workspace.Group, "Assembly"), (Workspace.Matchday, "Matchday"),
+            (Workspace.Relationships, "Relationships"), (Workspace.Culture, "Terrace Workshop"),
+            (Workspace.World, "World & calendar"), (Workspace.Records, "Ledger & archive")
         })
         {
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
@@ -141,6 +161,13 @@ public partial class MainScene
             unselected.SetBorderWidthAll(0);
             unselected.BorderWidthBottom = 1;
             button.AddThemeStyleboxOverride("normal", unselected);
+            var selected = PaperStyle(Sheet, Burgundy, 12, 8);
+            selected.SetBorderWidthAll(0);
+            selected.BorderWidthLeft = 4;
+            button.AddThemeStyleboxOverride("pressed", selected);
+            button.AddThemeStyleboxOverride("hover_pressed", selected);
+            button.AddThemeColorOverride("font_pressed_color", Ink);
+            button.AddThemeColorOverride("font_hover_pressed_color", Ink);
             button.ToggleMode = true;
             _navigationButtons.Add(workspace, button);
         }

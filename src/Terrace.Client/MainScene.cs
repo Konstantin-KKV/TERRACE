@@ -37,6 +37,7 @@ public partial class MainScene : Control
     private SpinBox _spendingAmount = null!;
     private LineEdit _spendingPurpose = null!;
     private ItemList _pendingEventList = null!;
+    private Control _assemblyAgenda = null!;
     private Label _pendingEventDetails = null!;
     private HFlowContainer _choiceButtons = null!;
     private Label _decisionError = null!;
@@ -131,13 +132,20 @@ public partial class MainScene : Control
         var world = CreateWorkspace(Workspace.World);
         var records = CreateWorkspace(Workspace.Records);
 
-        var personalSection = AddSection(campaignBody, "Personal career");
-        _careerPanel = (Control)personalSection.GetParent();
-        _careerMode = new VBoxContainer();
-        personalSection.AddChild(_careerMode);
+        _careerMode = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _careerPanel = _careerMode;
+        campaignBody.AddChild(_careerMode);
 
-        var organizationSection = AddSection(group, "Organization & governance");
-        _organizationDetails = new Label();
+        EditorialLabel(group, "Assembly and people", 37, Ink);
+        var assemblySpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        assemblySpread.AddThemeConstantOverride("separation", 20);
+        group.AddChild(assemblySpread);
+        var minutes = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
+        var roster = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        assemblySpread.AddChild(minutes);
+        assemblySpread.AddChild(roster);
+        var organizationSection = AddSection(roster, "Group constitution");
+        _organizationDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         organizationSection.AddChild(_organizationDetails);
         organizationSection.AddChild(new Label { Text = "Governance decision" });
         _governanceSelector = new OptionButton();
@@ -147,20 +155,21 @@ public partial class MainScene : Control
         organizationSection.AddChild(_governanceSelector);
         AddButton(organizationSection, "Adopt governance", DecideGovernance);
 
-        var membersSection = AddSection(group, "Members");
+        var membersSection = AddSection(roster, "Members");
         _memberList = NewList(140);
         _memberList.ItemSelected += OnMemberSelected;
         membersSection.AddChild(_memberList);
-        _memberProfile = new Label { Text = "Select a member to inspect their profile." };
+        _memberProfile = new Label { Text = "Select a member to inspect their profile.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         membersSection.AddChild(_memberProfile);
 
-        BuildRecruitmentSection(AddSection(group, "Recruitment"));
-        BuildGovernanceSection(AddSection(group, "Authority & factions"));
-        BuildLeadershipSection(AddSection(group, "Leadership decision"));
+        BuildRecruitmentSection(AddSection(roster, "Recruitment"));
+        BuildGovernanceSection(AddSection(minutes, "Authority and factions"));
+        BuildLeadershipSection(AddSection(minutes, "Leadership decision"));
         BuildBranchSection(AddSection(group, "Regional branches"));
 
-        var decisionsSection = AddSection(group, "Pending decisions");
-        group.MoveChild(decisionsSection.GetParent(), 0);
+        var decisionsSection = AddSection(minutes, "On the agenda");
+        _assemblyAgenda = (Control)decisionsSection.GetParent();
+        minutes.MoveChild(decisionsSection.GetParent(), 0);
         _pendingEventList = NewList(80);
         _pendingEventList.ItemSelected += OnPendingEventSelected;
         decisionsSection.AddChild(_pendingEventList);
@@ -172,16 +181,24 @@ public partial class MainScene : Control
         _decisionError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
         decisionsSection.AddChild(_decisionError);
 
-        var calendarSection = AddSection(matchday, "Football calendar");
-        _calendarList = NewList(120);
+        var calendarSection = BuildWorldFixtureSheet(world);
+        _calendarList = NewList(168);
+        _calendarList.ItemSelected += index => ShowWorldFixture((int)index);
         calendarSection.AddChild(_calendarList);
+        RoomLink(matchday, "Football calendar", () =>
+        {
+            ShowWorkspace(Workspace.World);
+            _calendarList.GrabFocus();
+        });
 
-        // Shown only when the campaign has a league season; older saves have none.
-        var seasonSection = AddSection(matchday, "League season");
-        _seasonPanel = (Control)seasonSection.GetParent();
+        var worldDetails = new TabContainer();
+        world.AddChild(worldDetails);
+        var seasonSection = AddDetailTab(worldDetails, "League table");
+        // Older saves can have no league season.
+        _seasonPanel = seasonSection;
         _seasonStatus = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         seasonSection.AddChild(_seasonStatus);
-        _standingsList = NewList(100);
+        _standingsList = NewList(135);
         seasonSection.AddChild(_standingsList);
 
         var matchdaySection = AddSection(matchday, "Bookings, partners and designs");
@@ -237,14 +254,13 @@ public partial class MainScene : Control
         BuildTerraceCulture(culture);
         BuildChantSection(AddSection(culture, "Chants & atmosphere"));
         BuildCommunitySections(culture);
-        BuildInternationalSection(AddSection(world, "World geography & supporter exchange"));
-        BuildInstitutions(AddSection(world, "Club ownership and regulations"));
-        BuildRegionalEconomy(AddSection(world, "Regional economy and depot crisis"));
-        BuildRelationshipEdition(AddSection(people, "Relationship Iceberg"));
+        BuildInternationalSection(AddDetailTab(worldDetails, "Supporter exchange"));
+        _worldClubRules = AddDetailTab(worldDetails, "Club rules");
+        BuildInstitutions(_worldClubRules);
+        BuildRegionalEconomy(AddDetailTab(worldDetails, "Regional economy"));
+        BuildRelationshipEdition(people);
 
-        var financeSection = AddSection(records, "Organization finances");
-        _balanceLabel = new Label();
-        financeSection.AddChild(_balanceLabel);
+        var financeSection = BuildLedgerSheet(records);
         var spendingRow = new HBoxContainer();
         financeSection.AddChild(spendingRow);
         _spendingAmount = new SpinBox { MinValue = 1, MaxValue = 1000, Step = 10, Value = 100, CustomMinimumSize = new Vector2(120, 0) };
@@ -252,13 +268,7 @@ public partial class MainScene : Control
         _spendingPurpose = new LineEdit { PlaceholderText = "Spending purpose", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spendingRow.AddChild(_spendingPurpose);
         AddButton(spendingRow, "Spend", SpendFunds);
-        _transactionList = NewList(120);
-        financeSection.AddChild(_transactionList);
         BuildBudgetSection(AddSection(records, "Budget & oversight"));
-
-        var historySection = AddSection(records, "Historical records");
-        _historyList = NewList(180);
-        historySection.AddChild(_historyList);
 
         _statusLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _statusLabel.AddThemeColorOverride("font_color", MutedInk);
@@ -515,11 +525,14 @@ public partial class MainScene : Control
         if (subjects.Count == 0)
         {
             _icebergSubjectId = null;
+            MarkRelationshipTier(null);
             _icebergTier.Text = "No other organization to assess.";
             _relationshipConfidence.Text = string.Empty;
+            _relationshipConfidence.Hide();
             RefreshRelationshipRequest(null);
             _icebergUncertainty.Text = _icebergAbove.Text = _icebergBelow.Text = _icebergTheirView.Text = _icebergClaimDetails.Text = string.Empty;
             _inquiryButton.Disabled = _meetingButton.Disabled = true;
+            ShowRelationshipActionReason(null, null);
             return;
         }
 
@@ -533,11 +546,14 @@ public partial class MainScene : Control
                 _icebergSubjectSelector.Select(index);
         }
 
+        _icebergSubjectSelector.TooltipText = _icebergSubjectSelector.Text;
         var view = _simulator.ViewIceberg(observer.Id, _icebergSubjectId!.Value);
         _icebergTier.Text = RelationshipTierPolicy.Label(view.Tier.Visible);
+        MarkRelationshipTier(view.Tier.Visible);
         _relationshipConfidence.Text = view.Tier.IfOpenClaimsHold is { } possible
             ? $"If open claims hold · {RelationshipTierPolicy.Label(possible)}"
             : string.Empty;
+        _relationshipConfidence.Visible = view.Tier.IfOpenClaimsHold is not null;
         RefreshRelationshipRequest(view.SubjectId);
         _icebergUncertainty.Text = view.Tier.Uncertainty
             + (view.Tier.Reasons.Count > 0 ? "\n" + string.Join("\n", view.Tier.Reasons.Select(reason => $"- {reason}")) : string.Empty);
@@ -547,6 +563,7 @@ public partial class MainScene : Control
 
         SetAvailability(_inquiryButton, view.InquiryUnavailableReason);
         SetAvailability(_meetingButton, view.MeetingUnavailableReason);
+        ShowRelationshipActionReason(view.InquiryUnavailableReason, view.MeetingUnavailableReason);
 
         if (view.Claims.Count == 0)
         {
@@ -838,6 +855,7 @@ public partial class MainScene : Control
     {
         _pendingEventList.Clear();
         var pending = _simulator.PendingPlayerEvents();
+        _assemblyAgenda.Visible = pending.Count > 0;
         if (pending.Count == 0)
         {
             _selectedPendingEventId = null;
@@ -962,6 +980,7 @@ public partial class MainScene : Control
     private void RefreshOrganization()
     {
         var organization = GetSelectedOrganization();
+        _organizationSelector.TooltipText = organization.Name;
         var club = _world.Clubs[organization.ClubId];
         _organizationDetails.Text =
             $"{organization.Name}\n{club.Name} - {club.City}\nMembers: {organization.Members.Count}    Governance: {GovernanceLabel(organization.Governance)}";
@@ -991,10 +1010,11 @@ public partial class MainScene : Control
     private void RefreshCalendar()
     {
         _calendarList.Clear();
-        var upcoming = _world.Fixtures
+        _calendarFixtures = _world.Fixtures
             .Where(fixture => fixture.Date >= _world.CurrentDate)
-            .OrderBy(fixture => fixture.Date);
-        foreach (var fixture in upcoming)
+            .OrderBy(fixture => fixture.Date)
+            .ToList();
+        foreach (var fixture in _calendarFixtures)
         {
             var home = _world.Clubs[fixture.HomeClubId].Name;
             var away = _world.Clubs[fixture.AwayClubId].Name;
@@ -1007,7 +1027,12 @@ public partial class MainScene : Control
             _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {round}{home} v {away}{result}{international}");
         }
         if (_calendarList.ItemCount == 0)
-            _calendarList.AddItem("No scheduled fixtures in the pilot calendar.");
+            _calendarList.SetItemSelectable(_calendarList.AddItem("No scheduled fixtures."), false);
+        var selected = _calendarFixtures.FindIndex(fixture => fixture.Id == _calendarFixtureId);
+        if (selected < 0 && _simulator.UpcomingMatchdays(GetSelectedOrganization().Id).FirstOrDefault() is { } ownFixture)
+            selected = _calendarFixtures.FindIndex(fixture => fixture.Id == ownFixture.Id);
+        if (_calendarFixtures.Count > 0) _calendarList.Select(Math.Max(0, selected));
+        ShowWorldFixture(Math.Max(0, selected));
 
         var next = _simulator.NextFixtureDate();
         _nextFixtureButton.Disabled = next is null;
@@ -1020,7 +1045,8 @@ public partial class MainScene : Control
     {
         _standingsList.Clear();
         var season = _world.Seasons.LastOrDefault();
-        _seasonPanel.Visible = season is not null;
+        var worldDetails = (TabContainer)_seasonPanel.GetParent();
+        worldDetails.SetTabHidden(worldDetails.GetTabIdxFromControl(_seasonPanel), season is null);
         if (season is null)
         {
             _seasonStatus.Text = string.Empty;
@@ -1068,33 +1094,40 @@ public partial class MainScene : Control
     private void RefreshFinance()
     {
         var organization = GetSelectedOrganization();
-        _balanceLabel.Text = $"Ordinary cash: {organization.Cash:0.00} units (restricted funds: see Budget & oversight)  |  Membership dues: 10 units per eligible member / month";
+        _balanceLabel.Text = organization.Cash.ToString("0.##");
         _spendingAmount.MaxValue = Math.Max(1, (double)organization.Cash);
         _spendingAmount.Editable = organization.Cash >= 1;
         _transactionList.Clear();
 
         var organizationId = organization.Id.Value.ToString();
-        var transactions = _world.Transactions
+        _ledgerEntries = _world.Transactions
             .Where(transaction => transaction.Source == organizationId || transaction.Destination == organizationId)
-            .OrderByDescending(transaction => transaction.Date)
-            .ThenByDescending(transaction => transaction.Id)
-            .Take(8);
-        foreach (var transaction in transactions)
+            .Reverse().OrderByDescending(transaction => transaction.Date).ToList();
+        foreach (var transaction in _ledgerEntries)
         {
             var direction = transaction.Amount >= 0 ? "+" : "-";
             var counterparty = transaction.Source == organizationId ? transaction.Destination : transaction.Source;
             _transactionList.AddItem($"{FormatDate(transaction.Date)}  {direction}{Math.Abs(transaction.Amount):0.00}  |  {transaction.Category} ({counterparty})");
         }
         if (_transactionList.ItemCount == 0)
-            _transactionList.AddItem("No transactions recorded yet.");
+            _transactionList.SetItemSelectable(_transactionList.AddItem("No transactions recorded yet."), false);
+        var selected = Math.Max(0, _ledgerEntries.FindIndex(item => item.Id == _ledgerEntryId));
+        if (_ledgerEntries.Count > 0) _transactionList.Select(selected);
+        ShowLedgerEntry(selected, remember: false);
     }
 
     private void RefreshHistory()
     {
         // Only the records the selected organization may see, in their observer-safe wording.
         _historyList.Clear();
-        foreach (var entry in _simulator.VisibleHistory(GetSelectedOrganization().Id).Take(12))
+        _archiveEntries = _simulator.VisibleHistory(GetSelectedOrganization().Id).ToList();
+        foreach (var entry in _archiveEntries)
             _historyList.AddItem($"{FormatDate(entry.Date)}  |  {entry.Text}");
+        if (_archiveEntries.Count == 0)
+            _historyList.SetItemSelectable(_historyList.AddItem("No records yet."), false);
+        var selected = Math.Max(0, _archiveEntries.FindIndex(item => item.Id == _archiveEntryId));
+        if (_archiveEntries.Count > 0) _historyList.Select(selected);
+        ShowArchiveEntry(selected, remember: false);
     }
 
     private void OnOrganizationSelected(long index)
@@ -1104,6 +1137,9 @@ public partial class MainScene : Control
         // Knowledge belongs to the organization: the iceberg restarts from the new organization's own view.
         _icebergSubjectId = null;
         _selectedClaimId = null;
+        _calendarFixtureId = null;
+        _ledgerEntryId = null;
+        _archiveEntryId = null;
         ResetPlanSelection();
         ResetCultureDraft();
         _chantAudio.Stop();
@@ -1236,9 +1272,16 @@ public partial class MainScene : Control
             _choosingCareer = false;
             _personalFixture = null;
             _careerGroup = null;
+            _careerCandidate = null;
+            _careerRejection = null;
+            _careerAllPeople = false;
+            _careerAllRecords = false;
             _world = restoredWorld;
             _simulator = new CampaignSimulator(_world);
             _lastAdvanceFrom = null;
+            _calendarFixtureId = null;
+            _ledgerEntryId = null;
+            _archiveEntryId = null;
             ResetPlanSelection();
             ResetCultureDraft();
             _chantAudio.Stop();
@@ -1295,16 +1338,14 @@ public partial class MainScene : Control
     private static ItemList NewList(float minimumHeight) =>
         new() { CustomMinimumSize = new Vector2(0, minimumHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
-    private static VBoxContainer AddSection(VBoxContainer parent, string title)
+    private VBoxContainer AddSection(VBoxContainer parent, string title)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         parent.AddChild(panel);
         var content = new VBoxContainer();
         panel.AddChild(content);
         content.AddThemeConstantOverride("separation", 10);
-        var heading = new Label { Text = title };
-        heading.AddThemeFontSizeOverride("font_size", 28);
-        content.AddChild(heading);
+        EditorialLabel(content, title, 26, Ink);
         return content;
     }
 
