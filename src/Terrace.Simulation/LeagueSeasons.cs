@@ -282,6 +282,7 @@ public sealed partial class CampaignSimulator
     private LeagueSeason? PlanNextPilotSeason()
     {
         if (!_recurringPilotSeasons) return null;
+        if (PilotPyramid.IsEnrolled(_world)) return PlanNextPyramidSeasons();
         var seasons = _world.Seasons.Where(season => season.CompetitionId == PilotLeagueCalendar.CompetitionId).ToList();
         if (seasons.Count == 0 || !seasons[^1].IsComplete) return null;
 

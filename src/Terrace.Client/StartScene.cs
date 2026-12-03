@@ -33,6 +33,9 @@ public partial class StartScene : Control
             ["continue"] = ("Continue campaign", "Продолжить кампанию"),
             ["saved"] = ("Saved {0}", "Сохранено {0}"),
             ["new"] = ("New campaign", "Новая кампания"),
+            ["format"] = ("Campaign format", "Формат кампании"),
+            ["format-classic"] = ("Classic pilot", "Пилотная лига"),
+            ["format-two-divisions"] = ("Two divisions", "Два дивизиона"),
             ["seed"] = ("Campaign seed (optional)", "Сид кампании (необязательно)"),
             ["seed-placeholder"] = ("Default", "По умолчанию"),
             ["seed-invalid"] = ("The seed must be a whole number from -2147483648 to 2147483647.",
@@ -51,6 +54,8 @@ public partial class StartScene : Control
     private Label _savedDetail = null!;
     private Control _continueRule = null!;
     private Button _new = null!;
+    private Label _formatLabel = null!;
+    private OptionButton _format = null!;
     private Label _seedLabel = null!;
     private LineEdit _seed = null!;
     private OptionButton _language = null!;
@@ -178,8 +183,28 @@ public partial class StartScene : Control
 
         _new = new Button { Name = "start-new", Alignment = HorizontalAlignment.Left };
         _new.Pressed += StartNewCampaign;
-        content.AddChild(_new);
-        content.AddChild(Gap(14));
+
+        var formatRow = new HBoxContainer();
+        formatRow.AddThemeConstantOverride("separation", 16);
+        content.AddChild(formatRow);
+        _formatLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _formatLabel.AddThemeColorOverride("font_color", MutedInk);
+        _formatLabel.AddThemeFontSizeOverride("font_size", 20);
+        formatRow.AddChild(_formatLabel);
+        _format = new OptionButton { Name = "start-format", CustomMinimumSize = new Vector2(232, 0) };
+        _format.AddThemeColorOverride("font_color", Ink);
+        _format.AddThemeColorOverride("font_hover_color", Ink);
+        _format.AddThemeColorOverride("font_focus_color", Ink);
+        _format.AddThemeColorOverride("font_pressed_color", Ink);
+        _format.AddThemeStyleboxOverride("normal", Flat(FieldStock, Rule, 1, 14, 8));
+        _format.AddThemeStyleboxOverride("hover", Flat(StockHover, Rule, 1, 14, 8));
+        _format.AddThemeStyleboxOverride("pressed", Flat(StockHover, Ink, 1, 14, 8));
+        _format.AddThemeStyleboxOverride("focus", FocusOutline());
+        _format.AddItem(string.Empty, 0);
+        _format.AddItem(string.Empty, 1);
+        _format.Select(0);
+        formatRow.AddChild(_format);
+        content.AddChild(Gap(10));
 
         var seedRow = new HBoxContainer();
         seedRow.AddThemeConstantOverride("separation", 16);
@@ -194,6 +219,7 @@ public partial class StartScene : Control
         seedRow.AddChild(_seed);
 
         content.AddChild(Gap(14));
+        content.AddChild(_new);
         _error = new Label
         {
             Name = "start-error",
@@ -227,6 +253,9 @@ public partial class StartScene : Control
         }
 
         _new.Text = T("new");
+        _formatLabel.Text = T("format");
+        _format.SetItemText(0, T("format-classic"));
+        _format.SetItemText(1, T("format-two-divisions"));
         _seedLabel.Text = T("seed");
         _seed.PlaceholderText = T("seed-placeholder");
         _error.Text = _errorKey is null ? string.Empty : T(_errorKey);
@@ -237,8 +266,9 @@ public partial class StartScene : Control
     {
         var chain = new List<Control>();
         if (_continue.Visible) chain.Add(_continue);
-        chain.Add(_new);
+        chain.Add(_format);
         chain.Add(_seed);
+        chain.Add(_new);
         chain.Add(_language);
 
         for (var index = 0; index < chain.Count; index++)
@@ -265,7 +295,7 @@ public partial class StartScene : Control
             return;
         }
 
-        Launch(seed: null, resume: true);
+        Launch(seed: null, resume: true, twoDivisions: false);
     }
 
     private void StartNewCampaign()
@@ -279,10 +309,10 @@ public partial class StartScene : Control
             return;
         }
 
-        Launch(seed, resume: false);
+        Launch(seed, resume: false, twoDivisions: _format.GetSelectedId() == 1);
     }
 
-    private void Launch(int? seed, bool resume)
+    private void Launch(int? seed, bool resume, bool twoDivisions)
     {
         if (GD.Load<PackedScene>(MainScenePath)?.Instantiate() is not MainScene main)
         {
@@ -291,7 +321,7 @@ public partial class StartScene : Control
         }
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
-        main.ConfigureLaunch(seed, resume, _russian);
+        main.ConfigureLaunch(seed, resume, _russian, twoDivisions);
 
         var tree = GetTree();
         var replacingSelf = tree.CurrentScene == this;

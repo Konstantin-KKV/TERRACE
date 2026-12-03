@@ -333,4 +333,148 @@ public static class CampaignFactory
         });
         return world;
     }
+
+    public const string FoundryDivisionName = "Foundry Division";
+
+    // Fixed lower-tier identifiers. Club suffixes 05-07 and venue suffixes 06-07 are taken by the lazily added international
+    // sides and grounds (PilotWorldGeography), so the Foundry Division uses suffixes 08-0b in both namespaces.
+    public static readonly ClubId LamplightersTownClubId = new(Guid.Parse("10000000-0000-0000-0000-000000000008"));
+    public static readonly ClubId DrawbridgeMarinersClubId = new(Guid.Parse("10000000-0000-0000-0000-000000000009"));
+    public static readonly ClubId KettleHillRangersClubId = new(Guid.Parse("10000000-0000-0000-0000-00000000000a"));
+    public static readonly ClubId AnvilWanderersClubId = new(Guid.Parse("10000000-0000-0000-0000-00000000000b"));
+    public static readonly VenueId LanternYardVenueId = new(Guid.Parse("73000000-0000-0000-0000-000000000008"));
+    public static readonly VenueId TidegateLaneVenueId = new(Guid.Parse("73000000-0000-0000-0000-000000000009"));
+    public static readonly VenueId TanneryCloseVenueId = new(Guid.Parse("73000000-0000-0000-0000-00000000000a"));
+    public static readonly VenueId BellowsRoadVenueId = new(Guid.Parse("73000000-0000-0000-0000-00000000000b"));
+
+    /// <summary>The two-division pilot campaign with the normal pilot seed, <see cref="PilotRandomSeed"/>.</summary>
+    public static WorldState CreateTwoDivisionCampaign() => CreateTwoDivisionCampaign(PilotRandomSeed);
+
+    /// <summary>
+    /// The pilot campaign exactly as <see cref="CreateNewCampaign(int)"/> builds it, plus a fictional lower tier, the Foundry Division.
+    /// Nothing already in the world is changed. See <see cref="AddFoundryDivision"/> for the clubs, grounds, and fixtures.
+    /// </summary>
+    public static WorldState CreateTwoDivisionCampaign(int randomSeed)
+    {
+        var world = CreateNewCampaign(randomSeed);
+        AddFoundryDivision(world);
+        return world;
+    }
+
+    /// <summary>
+    /// Fictional lower tier for the two-division pilot. It has one club in each of the existing host cities of the four pilot league
+    /// clubs, taken in pilot league participant order. Each city is read from that club's recorded home venue, and each new
+    /// club gets its own ground in the same city:
+    /// <list type="bullet">
+    /// <item>Lamplighters Town (…0008), Lantern Yard (venue …0008): Red Stars' city.</item>
+    /// <item>Drawbridge Mariners (…0009), Tidegate Lane (venue …0009): White Borough's city.</item>
+    /// <item>Kettle Hill Rangers (…000a), Tannery Close (venue …000a): Volga Rovers' city.</item>
+    /// <item>Anvil Wanderers (…000b), Bellows Road (venue …000b): Ural Foundry's city.</item>
+    /// </list>
+    /// The founding season (<see cref="PilotPyramid.SecondFoundingSeasonId"/>, competition <see cref="PilotPyramid.SecondCompetitionId"/>)
+    /// has the same name as the pilot league season, so the two seasons share boundaries. It uses the pilot league's own pattern:
+    /// the circle-method pairings A-B, C-D | A-C, B-D | A-D, B-C, each first leg hosted by the first club and its return in the
+    /// next round. The rounds fall on the six dates of the pilot league's founding season, read from its fixtures, so every
+    /// ordered pairing appears exactly once and every club plays once per round, three times at home and three away. Slot N is
+    /// <see cref="PilotPyramid.SecondFixtureIdFor"/>(0, N), numbered by pairing then leg as in the pilot league, so slot N is played
+    /// on the same date as pilot league fixture N. Fixtures carry no venue override, so the calendar and matchday views resolve
+    /// the host club's home venue. No supporter organization, character, or history record is added, and no world identifier
+    /// is drawn. Every identifier and name is checked before anything is added.
+    /// </summary>
+    private static void AddFoundryDivision(WorldState world)
+    {
+        var entrants = new[]
+        {
+            (Id: LamplightersTownClubId, Name: "Lamplighters Town", VenueId: LanternYardVenueId, Ground: "Lantern Yard"),
+            (Id: DrawbridgeMarinersClubId, Name: "Drawbridge Mariners", VenueId: TidegateLaneVenueId, Ground: "Tidegate Lane"),
+            (Id: KettleHillRangersClubId, Name: "Kettle Hill Rangers", VenueId: TanneryCloseVenueId, Ground: "Tannery Close"),
+            (Id: AnvilWanderersClubId, Name: "Anvil Wanderers", VenueId: BellowsRoadVenueId, Ground: "Bellows Road")
+        };
+
+        var upper = world.Seasons.SingleOrDefault(season => season.Id == PilotSeasonId && season.CompetitionId == PilotLeagueId)
+            ?? throw new InvalidOperationException("The Foundry Division needs the pilot league's founding season.");
+        if (upper.Participants.Count != entrants.Length)
+            throw new InvalidOperationException($"The Foundry Division needs exactly {entrants.Length} pilot league host clubs.");
+        var roundDates = upper.FixtureIds
+            .Select(id => world.Fixtures.Single(fixture => fixture.Id == id).Date)
+            .Distinct()
+            .OrderBy(date => date)
+            .ToList();
+        const int roundCount = 6;
+        if (roundDates.Count != roundCount)
+            throw new InvalidOperationException($"The Foundry Division needs the pilot league's {roundCount} round dates.");
+
+        var cities = new List<WorldCity>();
+        foreach (var hostId in upper.Participants)
+        {
+            var host = world.Clubs[hostId];
+            if (host.HomeVenueId is not { } hostVenueId || !world.Venues.TryGetValue(hostVenueId, out var hostVenue)
+                || !world.Cities.TryGetValue(hostVenue.CityId, out var city))
+                throw new InvalidOperationException($"{host.Name} has no recorded home city for the Foundry Division.");
+            cities.Add(city);
+        }
+
+        var (a, b, c, d) = (entrants[0].Id, entrants[1].Id, entrants[2].Id, entrants[3].Id);
+        var pairings = new[] { (a, b), (c, d), (a, c), (b, d), (a, d), (b, c) };
+        var planned = new List<Fixture>();
+        for (var index = 0; index < pairings.Length; index++)
+        {
+            var (host, visitor) = pairings[index];
+            var firstLegRound = index / 2 * 2;
+            planned.Add(Planned(2 * index + 1, host, visitor, firstLegRound));
+            planned.Add(Planned(2 * index + 2, visitor, host, firstLegRound + 1));
+        }
+
+        var added = entrants.Select(entrant => entrant.Id.Value)
+            .Concat(entrants.Select(entrant => entrant.VenueId.Value))
+            .Concat(planned.Select(fixture => fixture.Id.Value))
+            .Append(PilotPyramid.SecondFoundingSeasonId.Value)
+            .Append(PilotPyramid.SecondCompetitionId.Value)
+            .ToList();
+        var taken = world.Clubs.Keys.Select(id => id.Value)
+            .Concat(world.Venues.Keys.Select(id => id.Value))
+            .Concat(world.Cities.Keys.Select(id => id.Value))
+            .Concat(world.Countries.Keys.Select(id => id.Value))
+            .Concat(world.Organizations.Keys.Select(id => id.Value))
+            .Concat(world.Characters.Keys.Select(id => id.Value))
+            .Concat(world.Fixtures.Select(fixture => fixture.Id.Value))
+            .Concat(world.Seasons.Select(season => season.Id.Value))
+            .Concat(world.Seasons.Select(season => season.CompetitionId.Value))
+            .ToHashSet();
+        if (added.Contains(Guid.Empty) || added.Distinct().Count() != added.Count || added.Any(taken.Contains))
+            throw new InvalidOperationException("A Foundry Division identifier is empty, repeated, or already in use.");
+
+        var clubNames = new HashSet<string>(world.Clubs.Values.Select(club => club.Name), StringComparer.OrdinalIgnoreCase);
+        var groundNames = new HashSet<string>(world.Venues.Values.Select(venue => venue.Name)
+            .Concat(world.Clubs.Values.Select(club => club.Ground).OfType<string>()), StringComparer.OrdinalIgnoreCase);
+        if (entrants.Any(entrant => !clubNames.Add(entrant.Name) || !groundNames.Add(entrant.Ground)))
+            throw new InvalidOperationException("A Foundry Division club or ground name is already in use.");
+
+        for (var index = 0; index < entrants.Length; index++)
+        {
+            var (id, name, venueId, ground) = entrants[index];
+            var city = cities[index];
+            world.Venues.Add(venueId, new WorldVenue(venueId, city.Id, ground, DataProvenance.Fictional));
+            world.Clubs.Add(id, new FootballClub(id, name, city.Name)
+            {
+                Provenance = DataProvenance.Fictional,
+                Ground = ground,
+                HomeVenueId = venueId
+            });
+        }
+
+        world.Fixtures.AddRange(planned);
+        world.AddSeason(new LeagueSeason(PilotPyramid.SecondFoundingSeasonId, PilotPyramid.SecondCompetitionId, FoundryDivisionName,
+            upper.Name, entrants.Select(entrant => entrant.Id).ToList(), planned.Select(fixture => fixture.Id).ToList())
+        {
+            Provenance = DataProvenance.Fictional
+        });
+
+        Fixture Planned(int slot, ClubId home, ClubId away, int round) =>
+            new(PilotPyramid.SecondFixtureIdFor(0, slot), home, away, roundDates[round])
+            {
+                Kind = FootballFixtureKind.Club,
+                Provenance = DataProvenance.Fictional
+            };
+    }
 }

@@ -84,21 +84,22 @@ public partial class MainScene : Control
     private int? _launchSeed;
     private bool? _launchRussian;
     private bool _launchResume;
+    private bool _launchTwoDivisions;
     private bool _confirmBeforeReplacingSave;
     private ConfirmationDialog _replaceSaveDialog;
 
-    internal void ConfigureLaunch(int? seed, bool resume, bool russian)
+    internal void ConfigureLaunch(int? seed, bool resume, bool russian, bool twoDivisions)
     {
         _launchSeed = seed;
         _launchRussian = russian;
         _launchResume = resume;
+        _launchTwoDivisions = twoDivisions;
     }
 
     public override void _Ready()
     {
-        _world = _launchSeed is int seed
-            ? CampaignFactory.CreateNewCampaign(seed)
-            : CampaignFactory.CreateNewCampaign();
+        var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
+        _world = _launchTwoDivisions ? CampaignFactory.CreateTwoDivisionCampaign(seed) : CampaignFactory.CreateNewCampaign(seed);
         _simulator = CampaignSimulator.ForLivePilot(_world);
         ReadLanguage();
         if (_launchRussian is bool russian) _russian = russian;
@@ -1177,8 +1178,18 @@ public partial class MainScene : Control
             var finished = _russian || record is null ? Ui("table-completed", season.DisplayName,
                 string.Join(", ", status.Champions.Select(champion => _world.Clubs[champion].Name))) : record.Description;
             _seasonStatus.Text = Ui("table-final", FormatDate(season.CompletedOn!.Value)) + "\n" + finished;
-            if (scheduled is not null && _simulator.SeasonStatus(scheduled.Id) is { FixturesPlayed: 0, NextRoundDate: { } opening })
-                _seasonStatus.Text += "\n" + Ui("table-upcoming-season", scheduled.DisplayName, FormatDate(opening));
+            if (scheduled is not null)
+            {
+                if (_world.History.Any(entry => entry.Type == PilotPyramid.DecisionHistoryType && entry.RelatedEntityIds.Contains(season.Id.Value)))
+                {
+                    var leaving = season.Participants.Except(scheduled.Participants).Select(ClubTableName).ToArray();
+                    var joining = scheduled.Participants.Except(season.Participants).Select(ClubTableName).ToArray();
+                    _seasonStatus.Text += "\n" + (leaving.Length == 0 ? Ui("table-no-exchange")
+                        : Ui("table-exchange", string.Join(", ", leaving), string.Join(", ", joining)));
+                }
+                if (_simulator.SeasonStatus(scheduled.Id) is { FixturesPlayed: 0, NextRoundDate: { } opening })
+                    _seasonStatus.Text += "\n" + Ui("table-upcoming-season", scheduled.DisplayName, FormatDate(opening));
+            }
         }
         else
         {
@@ -1198,6 +1209,8 @@ public partial class MainScene : Control
                 row.Played, row.Won, row.Drawn, row.Lost, row.GoalsFor, row.GoalsAgainst, row.GoalDifference, row.Points) + marker);
         }
     }
+
+    private string ClubTableName(ClubId id) => _world.Clubs[id].Name;
 
     private static string ProvenanceLabel(DataProvenance provenance) => provenance switch
     {

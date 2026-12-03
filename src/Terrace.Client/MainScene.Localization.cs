@@ -161,6 +161,9 @@ public partial class MainScene
             ["table-final"] = ("FINAL RESULT ({0})", "ИТОГ СЕЗОНА ({0})"),
             ["table-completed"] = ("{0} completed. Title · {1}", "{0} завершён. Титул · {1}"),
             ["table-upcoming-season"] = ("Season complete. Next: {0} begins {1}.", "Следующий сезон · {0}, начало {1}."),
+            ["table-no-exchange"] = ("No change of division · shared place at a promotion or relegation boundary.",
+                "Состав дивизионов прежний · на границе повышения или вылета команды поделили место."),
+            ["table-exchange"] = ("Leaving the division · {0}  |  Joining · {1}", "Покидает дивизион · {0}  |  Входит · {1}"),
             ["table-progress"] = ("{0} ({1}): {2} of {3} rounds played, {4} of {5} fixtures.\nNext round: {6}  |  Final round: {7}\nRanking: points (3 win, 1 draw), goal difference, goals scored, then head-to-head among level clubs.",
                 "{0} ({1}) · Туры {2} из {3}, матчи {4} из {5}.\nСледующий тур · {6}  |  Последний тур · {7}\nПорядок мест · очки (3 за победу, 1 за ничью), разница мячей, голы, затем личные встречи."),
             ["table-provenance-Fictional"] = ("fictional", "вымышленный"),
@@ -302,6 +305,7 @@ public partial class MainScene
             ["archive-count"] = ("{0} records", "Всего записей: {0}"),
             ["archive-filtered-count"] = ("Showing {0} of {1} records", "Найдено: {0} из {1}"),
             ["archive-display-confirmed"] = ("Choreography confirmed", "Оформление подтверждено"),
+            ["archive-division-decision"] = ("Promotion and relegation", "Повышение и вылет"),
             ["archive-display-record"] = ("{0} confirmed {1} for {2} on {3}. Paid {4}. Participants needed: {5}.", "{0}: подтверждено оформление «{1}» на матч {2}, {3}. Оплачено {4}. Нужно участников: {5}.")
         };
 }

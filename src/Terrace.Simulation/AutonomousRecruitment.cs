@@ -21,13 +21,16 @@ public sealed partial class CampaignSimulator
             || date.Day > PilotLeagueCalendar.WindowDay + PilotLeagueCalendar.MaxShiftDays)
             return;
 
-        var (season, opening) = SupportedIntakeSeasons()
-            .FirstOrDefault(entry => entry.Opening == date || entry.Opening.AddDays(-1) == date);
-        if (season is null) return;
-        var eve = opening.AddDays(-1);
+        var active = SupportedIntakeSeasons()
+            .Where(entry => entry.Opening == date || entry.Opening.AddDays(-1) == date)
+            .ToList();
+        if (active.Count == 0) return;
+        var eligibleClubs = active.SelectMany(entry => entry.Season.Participants).ToHashSet();
+        var eveClubs = active.Where(entry => entry.Opening.AddDays(-1) == date)
+            .SelectMany(entry => entry.Season.Participants).ToHashSet();
 
         var recruiters = _world.Organizations.Values
-            .Where(organization => season.Participants.Contains(organization.ClubId) && CanSimulateMembershipFor(organization))
+            .Where(organization => eligibleClubs.Contains(organization.ClubId) && CanSimulateMembershipFor(organization))
             .OrderBy(organization => organization.Id.Value)
             .Select(organization => organization.Id)
             .ToList();
@@ -41,9 +44,9 @@ public sealed partial class CampaignSimulator
                 continue; // its own bid is completed before any further nomination
             }
 
-            if (date != eve) continue;
+            if (!eveClubs.Contains(organization.ClubId)) continue;
             // One bid per organization per season eve, whoever placed it; also what makes a repeated call or reload harmless.
-            if (_world.MembershipCandidacies.Any(item => item.OrganizationId == organizationId && item.NominatedOn == eve)) continue;
+            if (_world.MembershipCandidacies.Any(item => item.OrganizationId == organizationId && item.NominatedOn == date)) continue;
             if (ChooseAutonomousNomination(organization) is not { } choice) continue;
 
             NominateCandidate(organizationId, choice.Candidate, nominatedByNpc: true);

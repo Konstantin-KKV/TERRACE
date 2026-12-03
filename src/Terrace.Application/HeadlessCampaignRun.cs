@@ -118,13 +118,14 @@ public static class HeadlessCampaignRun
         RunLongHorizon(years, seed, recurringPilotSeasons, out _);
 
     /// <summary>Returns the same deterministic report and exposes its final world for optional diagnostics.</summary>
-    public static string RunLongHorizon(int years, int seed, bool recurringPilotSeasons, out WorldState finalWorld)
+    public static string RunLongHorizon(int years, int seed, bool recurringPilotSeasons, out WorldState finalWorld,
+        bool twoDivisions = false)
     {
         if (!LongHorizonYears.Contains(years))
             throw new ArgumentException($"years must be one of {string.Join(", ", LongHorizonYears)}, not {years}.");
 
-        var world = CampaignFactory.CreateNewCampaign(seed);
-        var simulator = recurringPilotSeasons ? CampaignSimulator.ForLivePilot(world) : new CampaignSimulator(world);
+        var world = twoDivisions ? CampaignFactory.CreateTwoDivisionCampaign(seed) : CampaignFactory.CreateNewCampaign(seed);
+        var simulator = recurringPilotSeasons || twoDivisions ? CampaignSimulator.ForLivePilot(world) : new CampaignSimulator(world);
         var start = world.CurrentDate;
         var end = start.AddYears(years);
         var fixturesAtStart = world.Fixtures.Count;
@@ -136,9 +137,10 @@ public static class HeadlessCampaignRun
         void Line(FormattableString text) => output.AppendLine(FormattableString.Invariant(text));
 
         var player = world.SelectedOrganizationId is { } selectedId ? world.Organizations[selectedId].Name : "(none)";
-        var flag = recurringPilotSeasons ? " --recurring" : string.Empty;
+        var flag = twoDivisions ? " --two-divisions" : recurringPilotSeasons ? " --recurring" : string.Empty;
         Line($"TERRACE long-horizon diagnostic (--years {years} --seed {seed}{flag}): {start:yyyy-MM-dd} -> {end:yyyy-MM-dd}; seed={world.RandomSeed}; player={player}");
-        var scheduling = recurringPilotSeasons ? "recurring pilot seasons enabled" : "no generated seasons or fixtures";
+        var scheduling = twoDivisions ? "recurring seasons in two divisions"
+            : recurringPilotSeasons ? "recurring pilot seasons enabled" : "no generated seasons or fixtures";
         Line($"Scope: current pilot simulation advanced day by day, checkpoint every year; no player actions (the player organization's decisions stay pending); {scheduling}.");
         Checkpoint("Start", start, null);
 
@@ -163,7 +165,7 @@ public static class HeadlessCampaignRun
         var played = world.Fixtures.Count(fixture => fixture.Result is not null);
         var playedAfterCalendar = lastFixture is { } last ? world.Fixtures.Count(fixture => fixture.Result is not null && fixture.Date > last) : 0;
         Line($"Football: pilot calendar {(firstFixture is { } first ? first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-")} to {(lastFixture is { } final ? final.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-")}; fixtures played {played}/{world.Fixtures.Count}; fixtures added during run={world.Fixtures.Count - fixturesAtStart}; seasons added during run={world.Seasons.Count - seasonsAtStart}");
-        if (recurringPilotSeasons)
+        if (recurringPilotSeasons || twoDivisions)
         {
             Line($"Football: played after the original calendar={playedAfterCalendar}; completed seasons={world.Seasons.Count(season => season.IsComplete)}");
             var plans = world.MatchdayPlans;
@@ -199,6 +201,11 @@ public static class HeadlessCampaignRun
         Line($"Events by definition ({world.TriggeredEvents.Count}):");
         foreach (var group in world.TriggeredEvents.GroupBy(item => item.DefinitionId.Value).OrderBy(group => group.Key, StringComparer.Ordinal))
             Line($"  {group.Key}: triggered={group.Count()}; resolved={group.Count(item => item.ResolvedOn is not null)}; pending={group.Count(item => item.ResolvedOn is null)}; last {group.Max(item => item.TriggeredOn):yyyy-MM-dd}");
+        if (twoDivisions)
+        {
+            var decisions = world.History.Count(item => item.Type == PilotPyramid.DecisionHistoryType);
+            Line($"Divisions: final competitions={world.Seasons.Select(season => season.CompetitionId).Distinct().Count()}; boundaries={decisions}");
+        }
         finalWorld = world;
         return output.ToString();
 

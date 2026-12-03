@@ -142,12 +142,13 @@ public partial class MainScene
         filters.AddChild(_archiveYear);
         _archiveSearch = new LineEdit
         {
-            PlaceholderText = Ui("archive-search"), ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill
+            Name = "archive-search", PlaceholderText = Ui("archive-search"), ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         _archiveSearch.TextChanged += _ => ApplyArchiveFilter();
         filters.AddChild(_archiveSearch);
         _archiveCount = OverviewLabel(archive, string.Empty, 18, MutedInk);
         _historyList = NewList(175);
+        _historyList.Name = "archive-records";
         _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
         archive.AddChild(_historyList);
         // The selected record reads as a filed sheet: burgundy spine, record kind, date, then the full wording.
@@ -258,8 +259,12 @@ public partial class MainScene
         _historyList.GetItemMetadata(row) is { VariantType: Variant.Type.Int } index ? index.AsInt32() : row;
 
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
-    private string ArchiveKind(string type) => type == "ChoreographyConfirmed" ? Ui("archive-display-confirmed")
-        : string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()));
+    private string ArchiveKind(string type) => type switch
+    {
+        "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
+        PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
+        _ => string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()))
+    };
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {

@@ -7,14 +7,14 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 /// <summary>
-/// Generational intake policy (pilot, reversible; spec sections 26 and 81). Each generated season of the repository pilot league
+/// Generational intake policy (pilot, reversible; spec sections 26 and 81). Each generated season of a supported domestic division
 /// opening in <see cref="FirstIntakeYear"/> or later brings one newly adult, simulated supporter per participant club. That
 /// supporter is 18 on the season's first-round date and supports that club. They have no membership, relationship edges, beliefs,
 /// recruitment background, hidden motive or skills. They are an ordinary unaffiliated supporter, and existing rules decide what
 /// becomes of them.
 ///
-/// Identifiers are fixed by opening year and participant slot (the 1-based position in the season's participant list), never
-/// drawn from the world sequence. Characters use 31000000-0000-0000-YYYY-SSSSSSSSSSSS and their arrival records use
+/// Identifiers are fixed by opening year and participant slot. The first division uses slots 1–4 and the second uses 5–8.
+/// Characters use 31000000-0000-0000-YYYY-SSSSSSSSSSSS and their arrival records use
 /// 31100000-0000-0000-YYYY-SSSSSSSSSSSS. Neither namespace overlaps the pilot fixtures (40000000-…), seasons (51000000-…) or
 /// hand-authored characters (30000000-…).
 ///
@@ -128,7 +128,8 @@ public sealed partial class CampaignSimulator
         if (!firstDayAdvanced && !_world.Fixtures.Any(fixture => fixture.Date == date)) return;
         var supported = SupportedIntakeSeasons();
         var due = firstDayAdvanced
-            ? supported.Where(entry => entry.Opening <= date).OrderBy(entry => entry.Opening).TakeLast(1)
+            ? supported.Where(entry => entry.Opening <= date).GroupBy(entry => entry.Season.CompetitionId)
+                .Select(group => group.MaxBy(entry => entry.Opening))
             : supported.Where(entry => entry.Opening == date);
         foreach (var (season, opening) in due.ToList())
             AdmitSeasonIntake(season, opening, date);
@@ -139,6 +140,9 @@ public sealed partial class CampaignSimulator
         && date.Day >= PilotLeagueCalendar.WindowDay
         && date.Day <= PilotLeagueCalendar.WindowDay + PilotLeagueCalendar.MaxShiftDays;
 
+    private bool IsLiveDomesticCompetition(CompetitionId id) => id == PilotLeagueCalendar.CompetitionId
+        || (id == PilotPyramid.SecondCompetitionId && PilotPyramid.IsEnrolled(_world));
+
     /// <summary>Generated pilot seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
     private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons()
     {
@@ -148,11 +152,15 @@ public sealed partial class CampaignSimulator
             fixtureDates.TryAdd(fixture.Id, fixture.Date);
         foreach (var season in _world.Seasons)
         {
-            if (season.CompetitionId != PilotLeagueCalendar.CompetitionId || season.Id == PilotLeagueCalendar.FoundingSeasonId) continue;
+            if (!IsLiveDomesticCompetition(season.CompetitionId) || season.Id == PilotLeagueCalendar.FoundingSeasonId
+                || season.Id == PilotPyramid.SecondFoundingSeasonId) continue;
             var dates = season.FixtureIds.Select(id => fixtureDates.TryGetValue(id, out var day) ? day : (DateOnly?)null).ToList();
             if (dates.Count == 0 || dates.Any(item => item is null)) continue;
             var opening = dates.Min()!.Value;
-            if (opening.Year < SupporterIntake.FirstIntakeYear || season.Id != PilotLeagueCalendar.SeasonIdFor(opening.Year)) continue;
+            if (opening.Year < SupporterIntake.FirstIntakeYear) continue;
+            var generatedId = season.CompetitionId == PilotLeagueCalendar.CompetitionId
+                ? PilotLeagueCalendar.SeasonIdFor(opening.Year) : PilotPyramid.SecondSeasonIdFor(opening.Year);
+            if (season.Id != generatedId) continue;
             result.Add((season, opening));
         }
 
@@ -162,9 +170,11 @@ public sealed partial class CampaignSimulator
     private void AdmitSeasonIntake(LeagueSeason season, DateOnly opening, DateOnly arrival)
     {
         var year = opening.Year;
+        var offset = season.CompetitionId == PilotPyramid.SecondCompetitionId ? PilotLeagueCalendar.ParticipantCount : 0;
         var slots = season.Participants
-            .Select((club, index) => (Club: club, CharacterId: SupporterIntake.CharacterIdFor(year, index + 1),
-                HistoryId: SupporterIntake.HistoryIdFor(year, index + 1), Slot: index + 1))
+            .Select((club, index) => (Club: club, Slot: offset + index + 1))
+            .Select(entry => (entry.Club, CharacterId: SupporterIntake.CharacterIdFor(year, entry.Slot),
+                HistoryId: SupporterIntake.HistoryIdFor(year, entry.Slot), entry.Slot))
             .ToList();
 
         var historyIds = _world.History.Select(item => item.Id).ToHashSet();

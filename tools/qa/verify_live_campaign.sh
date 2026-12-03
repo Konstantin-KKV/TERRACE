@@ -37,6 +37,8 @@ run_godot workshop_museum_route 'GODOT WORKSHOP PASS' "$log_dir/workshop-en.log"
 run_godot workshop_museum_route 'GODOT WORKSHOP PASS' "$log_dir/workshop-ru.log" --language=ru
 run_godot start_menu_route 'GODOT START PASS' "$log_dir/start-en.log"
 run_godot start_menu_route 'GODOT START PASS' "$log_dir/start-ru.log" --language=ru
+run_godot two_division_route 'GODOT DIVISIONS PASS' "$log_dir/divisions-en.log"
+run_godot two_division_route 'GODOT DIVISIONS PASS' "$log_dir/divisions-ru.log" --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 for seed in 2026 99; do
@@ -51,5 +53,10 @@ for seed in 2026 99; do
     grep -q '^NPC succession: steppedBack=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q '^NPC community: events=[1-9][0-9]*; completed=[1-9][0-9]*; artifacts=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q 'saveBytes=[1-9]' "$log_dir/recurring-$seed.metrics"
+    dotnet "$harness" --years 5 --seed "$seed" --two-divisions --metrics > "$log_dir/divisions-$seed.txt" 2> "$log_dir/divisions-$seed.metrics"
+    dotnet "$harness" --years 5 --seed "$seed" --two-divisions > "$log_dir/divisions-$seed.repeat"
+    cmp "$log_dir/divisions-$seed.txt" "$log_dir/divisions-$seed.repeat"
+    grep -q '^Final .*fixtures=120; seasonsCompleted=10;' "$log_dir/divisions-$seed.txt"
+    grep -q '^Divisions: final competitions=2; boundaries=5$' "$log_dir/divisions-$seed.txt"
 done
 printf 'Live pilot checks passed.\n'
