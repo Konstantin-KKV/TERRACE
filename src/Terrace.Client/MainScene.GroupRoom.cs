@@ -256,12 +256,6 @@ public partial class MainScene
         unit.HorizontalAlignment = HorizontalAlignment.Right;
         Rule(minutes, Ink, 2);
 
-        if (LatestPlayedRecord(organization) is { } since) FieldLine(minutes, RoomText("minutes.last_match"), since);
-
-        // Commitments already paid for coming fixtures, each with its actual confirmation date.
-        foreach (var record in CommittedRecords(organization, upcoming, item?.Fixture))
-            AddStampedRecord(minutes, record.Text, record.Stamp);
-
         if (item is { } open)
             BuildRoomItem(minutes, organization, open.Fixture, open.Display, options);
         else
@@ -274,6 +268,9 @@ public partial class MainScene
             review.Disabled = upcoming.Count == 0;
         }
 
+        if (LatestPlayedRecord(organization) is { } since) FieldLine(minutes, RoomText("minutes.last_match"), since);
+        foreach (var record in CommittedRecords(organization, upcoming, item?.Fixture))
+            AddStampedRecord(minutes, record.Text, record.Stamp);
         BuildRoomLater(minutes, organization, item?.Fixture, upcoming);
     }
 
@@ -303,6 +300,14 @@ public partial class MainScene
         _roomDecision = new VBoxContainer();
         _roomDecision.AddThemeConstantOverride("separation", 8);
         minutes.AddChild(_roomDecision);
+
+        var fixtureLinks = new HFlowContainer();
+        minutes.AddChild(fixtureLinks);
+        RoomLink(fixtureLinks, Ui("matchday-plan-link"), () => OpenMatchday(fixture.Id)).Name = "room-open-fixture-plan";
+        var exchange = _simulator.InternationalProgramsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
+        if (exchange is not null && ExchangeCounterpart(organization.Id, exchange) is { } counterpart)
+            RoomLink(fixtureLinks, Ui("matchday-partner-link", OrganizationName(counterpart)), () => OpenRelationshipsFor(counterpart))
+                .Name = "room-open-partner";
     }
 
     private void AddRoomOptionRow(VBoxContainer list, RoomOption option, ButtonGroup group)
@@ -564,7 +569,8 @@ public partial class MainScene
     /// <summary>Moves keyboard focus to the first enabled control in a rebuilt screen, after the rebuild has settled.</summary>
     private static void FocusFirstIn(Control root) => Callable.From(() =>
     {
-        if (FirstFocusable(root) is { } target) target.GrabFocus();
+        if (IsInstanceValid(root) && root.IsVisibleInTree() && FirstFocusable(root) is { } target && target.IsVisibleInTree())
+            target.GrabFocus();
     }).CallDeferred();
 
     private static Control FirstFocusable(Node node)

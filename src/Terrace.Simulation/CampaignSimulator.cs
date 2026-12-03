@@ -222,7 +222,10 @@ public sealed partial class CampaignSimulator
             _world.AdvanceDate(date);
             // A save whose pilot season completed before recurring seasons existed resumes on the first day advanced.
             if (date.DayNumber == start.DayNumber + 1)
+            {
                 PlanNextPilotSeason();
+                PlanNextVeylandSeason();
+            }
             // Newcomers arrive before anything else happens on the day, and in particular before its fixtures are settled.
             AdmitSupporterIntake(date, firstDayAdvanced: date.DayNumber == start.DayNumber + 1);
             AdvanceNpcRecruitment(date);
@@ -268,6 +271,7 @@ public sealed partial class CampaignSimulator
                 if (completedToday > 0)
                 {
                     PlanNextPilotSeason();
+                    PlanNextVeylandSeason();
                     PlanNpcCommunityEvents(date);
                 }
             }

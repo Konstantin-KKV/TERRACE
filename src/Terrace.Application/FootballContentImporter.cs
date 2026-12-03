@@ -112,7 +112,10 @@ public static class FootballContentImporter
                 || idText.StartsWith("31000000-0000-", StringComparison.Ordinal)
                 || idText.StartsWith("31100000-0000-", StringComparison.Ordinal)
                 || idText.StartsWith("20000000-0000-0002-", StringComparison.Ordinal)
-                || idText.StartsWith("30000000-0000-0002-", StringComparison.Ordinal))
+                || idText.StartsWith("30000000-0000-0002-", StringComparison.Ordinal)
+                || idText.StartsWith("20000000-0000-0003-", StringComparison.Ordinal)
+                || idText.StartsWith("30000000-0000-0003-", StringComparison.Ordinal)
+                || id == VeylandLeague.Competition.Value)
                 throw new InvalidDataException($"{where} id {id} is in a reserved generated identifier range.");
             packIds[id] = $"{table}[{index}]";
             return id;

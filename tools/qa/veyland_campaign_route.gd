@@ -1,0 +1,146 @@
+extends SceneTree
+
+const COMPETITION := "50000000-0000-0000-0000-000000000003"
+const BREAKWATER := "20000000-0000-0002-0000-000000000001"
+
+var russian: bool
+var snapshot_path: String
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func check(condition: bool, message: String) -> bool:
+    if not condition:
+        printerr(message)
+        quit(1)
+    return condition
+
+func press(en: String, ru: String) -> bool:
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and not button.disabled and button.text == (ru if russian else en):
+            button.pressed.emit()
+            return true
+    return check(false, "Missing enabled action: " + en)
+
+func activate_focused_menu_action(en: String, ru: String) -> bool:
+    await process_frame
+    var focused := root.gui_get_focus_owner() as Button
+    if not check(focused != null and focused.text == (ru if russian else en), "The menu did not focus " + en):
+        return false
+    for pressed in [true, false]:
+        var key := InputEventKey.new()
+        key.keycode = KEY_ENTER
+        key.pressed = pressed
+        root.push_input(key)
+    return true
+
+func save() -> Dictionary:
+    if not press("Save", "Сохранить"):
+        return {}
+    var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot_path))
+    return data if data is Dictionary else {}
+
+func veyland_seasons(snapshot: Dictionary) -> Array:
+    return snapshot.get("Seasons", []).filter(func(item: Dictionary) -> bool: return item["CompetitionId"] == COMPETITION)
+
+func capture(filename: String) -> bool:
+    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if destination.is_empty() or DisplayServer.get_name() == "headless":
+        return true
+    await process_frame
+    await RenderingServer.frame_post_draw
+    return check(root.get_texture().get_image().save_png(destination.path_join(filename)) == OK, "Screenshot failed: " + filename)
+
+func run() -> void:
+    var args := OS.get_cmdline_user_args()
+    var split_process := args.has("--prepare") or args.has("--continue")
+    var continuing := args.has("--continue")
+    var identity := OS.get_environment("TERRACE_QA_RUN_ID") if split_process else str(OS.get_process_id())
+    var legal := RegEx.new()
+    legal.compile("^[A-Za-z0-9_-]+$")
+    if not check(legal.search(identity) != null, "The QA run identifier is missing or malformed."):
+        return
+    var isolated := "terrace-codex-veyland-" + identity
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
+    snapshot_path = ProjectSettings.globalize_path("user://campaign-save.json")
+    if not check(snapshot_path.get_base_dir().get_file() == isolated and FileAccess.file_exists(snapshot_path) == continuing,
+        "Expected a fresh isolated save for preparation and its presence for Continue."):
+        return
+    russian = args.has("--language=ru")
+    var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
+    if not check(change_scene_to_file(menu) == OK, "Startup scene is unavailable."):
+        return
+    await scene_changed
+
+    if not continuing:
+        if not await prepare_campaign():
+            return
+        if split_process:
+            print("GODOT VEYLAND PREPARED: paid booking and home result saved.")
+            quit()
+            return
+        var exit_to_menu := current_scene.find_child("campaign-main-menu", true, false) as Button
+        if not check(exit_to_menu != null and exit_to_menu.is_visible_in_tree(), "Missing return to menu."):
+            return
+        exit_to_menu.pressed.emit()
+        var dialog := current_scene.find_child("leave-campaign", true, false) as ConfirmationDialog
+        if not check(dialog != null and dialog.visible, "The return confirmation was not shown."):
+            return
+        dialog.get_ok_button().pressed.emit()
+        await scene_changed
+
+    if not await activate_focused_menu_action("Continue campaign", "Продолжить кампанию"):
+        return
+    await scene_changed
+    var resumed := save()
+    if not check(resumed.get("SelectedOrganizationId") == BREAKWATER and veyland_seasons(resumed).size() == 1
+        and resumed.get("CurrentDate") == "2026-07-10" and resumed.get("Choreographies", []).size() == 1,
+        "Continue did not recover Breakwater, the home result and the saved display."):
+        return
+    for round_number in range(6):
+        if not press("To next fixture", "К матчу"):
+            return
+    var progressed := save()
+    var seasons := veyland_seasons(progressed)
+    if not check(seasons.size() == 2 and seasons[0].get("CompletedOn") != null and seasons[1]["Name"] == "2027"
+        and seasons[1]["FixtureIds"].size() == 12 and progressed.get("CurrentDate", "").begins_with("2027"),
+        "The foreign season did not complete and start its own second calendar."):
+        return
+    print("GODOT VEYLAND PASS: foreign group, atlas, paid display, Continue and the next season.")
+    quit()
+
+func prepare_campaign() -> bool:
+    var format := current_scene.find_child("start-format", true, false) as OptionButton
+    if not check(format != null and format.get_item_index(2) >= 0, "The foreign league is unavailable in the start menu."):
+        return false
+    format.select(format.get_item_index(2))
+    if not await activate_focused_menu_action("New campaign", "Новая кампания"):
+        return false
+    await scene_changed
+    if not press("World & calendar", "Мир и календарь"):
+        return false
+    var cities := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
+    var ground := current_scene.find_child("world-atlas-fixture", true, false) as Button
+    if not check(cities != null and cities.visible and cities.item_count == 5 and cities.text == "Breakwater"
+        and ground != null and ground.is_visible_in_tree() and not ground.disabled, "The atlas did not open Breakwater and its next match."):
+        return false
+    if not await capture("veyland-atlas.png"):
+        return false
+    ground.pressed.emit()
+    if not press("Compare options in the Group Room  →", "Сравнить варианты в штабе  →"):
+        return false
+    var selected := false
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and button.toggle_mode and not button.disabled and button.text == ("Флаги по секторам" if russian else "Coordinated flags"):
+            button.button_pressed = true
+            selected = true
+            break
+    if not check(selected, "The home group could not select the flags display."):
+        return false
+    if not press("Pay 60 and confirm Coordinated flags", "Внести 60 и утвердить «Флаги по секторам»") or not press("To next fixture", "К матчу"):
+        return false
+    var played := save()
+    var displays: Array = played.get("Choreographies", [])
+    return check(played.get("CurrentDate") == "2026-07-10" and displays.size() == 1 and displays[0].get("Outcome") != null,
+        "The paid flags display did not produce a recorded result.")

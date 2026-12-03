@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "veyland-league",
+  "source": "Fictional TERRACE supplement completing the four-club Veyland league alongside Breakwater Athletic (pack veyland-supporter-exchange). Adds three cities, grounds and clubs in the existing country Veyland; no new country, no map coordinates and no real venue claims.",
+  "cities": [
+    { "id": "72000000-0000-0001-0000-000000000002", "countryId": "71000000-0000-0001-0000-000000000001", "name": "Stellbridge", "provenance": "fictional" },
+    { "id": "72000000-0000-0001-0000-000000000003", "countryId": "71000000-0000-0001-0000-000000000001", "name": "Greyfell", "provenance": "fictional" },
+    { "id": "72000000-0000-0001-0000-000000000004", "countryId": "71000000-0000-0001-0000-000000000001", "name": "Oxholme", "provenance": "fictional" }
+  ],
+  "venues": [
+    { "id": "73000000-0000-0001-0000-000000000002", "cityId": "72000000-0000-0001-0000-000000000002", "name": "Sidings Road", "provenance": "fictional" },
+    { "id": "73000000-0000-0001-0000-000000000003", "cityId": "72000000-0000-0001-0000-000000000003", "name": "Cutter's Brow", "provenance": "fictional" },
+    { "id": "73000000-0000-0001-0000-000000000004", "cityId": "72000000-0000-0001-0000-000000000004", "name": "Drovers Field", "provenance": "fictional" }
+  ],
+  "clubs": [
+    { "id": "10000000-0000-0001-0000-000000000002", "venueId": "73000000-0000-0001-0000-000000000002", "name": "Stellbridge United", "provenance": "fictional" },
+    { "id": "10000000-0000-0001-0000-000000000003", "venueId": "73000000-0000-0001-0000-000000000003", "name": "Greyfell Rovers", "provenance": "fictional" },
+    { "id": "10000000-0000-0001-0000-000000000004", "venueId": "73000000-0000-0001-0000-000000000004", "name": "Oxholme Town", "provenance": "fictional" }
+  ]
+}

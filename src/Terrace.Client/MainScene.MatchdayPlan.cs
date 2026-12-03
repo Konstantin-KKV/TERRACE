@@ -198,7 +198,10 @@ public partial class MainScene
         // Money: what was paid for this day, each payment stamped with the date it was actually made.
         var display = displayFixture ? _simulator.ChoreographyFor(organization.Id, fixture.Id) : null;
         var booking = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
+        var exchange = _simulator.InternationalProgramsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         var payments = new List<(string Label, decimal Cost, DateOnly On)>();
+        if (exchange?.OrganizerId == organization.Id)
+            payments.Add((Ui("matchday-exchange-arrangement"), exchange.Cost, exchange.AgreedOn));
         if (display is not null)
             payments.Add((LayoutName(display.LayoutId, display.LayoutLabel), display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
         if (booking is not null)
@@ -233,9 +236,9 @@ public partial class MainScene
         var quote = booking is null && !played ? _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id) : Array.Empty<MatchdayPlanPreview>();
         string bookingStatus;
         if (booking?.Outcome is { } went)
-            bookingStatus = $"{OptionLabel(booking.OptionId)}: {went.Attendance} of {went.EligibleRoster} members attended.";
+            bookingStatus = Ui("matchday-booking-actual", OptionLabel(booking.OptionId), went.Attendance, went.EligibleRoster);
         else if (booking is not null)
-            bookingStatus = $"{OptionLabel(booking.OptionId)}, confirmed {MatchDate(booking.ConfirmedOn)}. Settled on matchday.";
+            bookingStatus = Ui("matchday-booking-confirmed", OptionLabel(booking.OptionId), MatchDate(booking.ConfirmedOn));
         else if (played)
             bookingStatus = Ui("matchday-not-booked");
         else
@@ -251,6 +254,12 @@ public partial class MainScene
 
         if (display?.Outcome?.RelationshipHistoryId is { } relation)
             OverviewLabel(ticket, HistoryText(relation), 21, Ink);
+
+        var partner = exchange is not null ? ExchangeCounterpart(organization.Id, exchange)
+            : display?.Partner is { } joint ? display.OrganizationId == organization.Id ? joint.OrganizationId : display.OrganizationId : null;
+        if (partner is { } counterpart)
+            RoomLink(ticket, Ui("matchday-partner-link", OrganizationName(counterpart)), () => OpenRelationshipsFor(counterpart))
+                .Name = "matchday-open-partner";
 
         var legacy = RoomLink(ticket, Ui("matchday-bookings-link"), FocusLegacyMatchday);
         legacy.TooltipText = Ui("matchday-bookings-tip");

@@ -41,6 +41,13 @@ func visit_button(partner: String) -> Button:
             return button
     return null
 
+func selected_relationship_is(partner: String) -> bool:
+    var picker := current_scene.find_child("relationship-subject", true, false) as OptionButton
+    var waterline := current_scene.find_child("relationship-waterline", true, false) as Control
+    return check(picker != null and picker.is_visible_in_tree() and picker.selected >= 0
+        and picker.get_item_metadata(picker.selected) == partner
+        and waterline != null and waterline.is_visible_in_tree(), "The exact partner and its relationship iceberg were not opened.")
+
 func save_state() -> Dictionary:
     if not press("Save", "Сохранить"):
         return {}
@@ -92,6 +99,14 @@ func run() -> void:
         return
     if not press_named("exchange-open-matchday") or not press("Compare options in the Group Room  →", "Сравнить варианты в штабе  →"):
         return
+    if not press_named("room-open-partner") or not selected_relationship_is(BREAKWATER):
+        return
+    if not press("Group Room", "Штаб") or not press_named("room-open-fixture-plan"):
+        return
+    if not check(label_contains("Exchange arrangement" if not russian else "Организация обмена"), "The dated exchange payment is missing from Matchday."):
+        return
+    if not press("Compare options in the Group Room  →", "Сравнить варианты в штабе  →"):
+        return
     if not check(label_contains("Бронь до" if russian else "Book by"), "The group travel choice did not show the actual booking deadline."):
         return
 
@@ -127,6 +142,10 @@ func run() -> void:
         if relation["From"] == settled["OrganizerId"] and relation["To"] == BREAKWATER:
             changed = relation["Trust"] == 10
     if not check(changed, "The supported visit did not award the projected trust."):
+        return
+    if not press("Matchday", "День матча") or not press_named("matchday-open-partner") or not selected_relationship_is(BREAKWATER):
+        return
+    if not await capture("exchange-relationship.png"):
         return
     if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange"):
         return

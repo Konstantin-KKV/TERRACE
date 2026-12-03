@@ -7,13 +7,13 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 /// <summary>
-/// Generational intake policy (pilot, reversible; spec sections 26 and 81). Each generated season of a supported domestic division
+/// Generational intake policy (pilot, reversible; spec sections 26 and 81). Each generated season of a supported competition
 /// opening in <see cref="FirstIntakeYear"/> or later brings one newly adult, simulated supporter per participant club. That
 /// supporter is 18 on the season's first-round date and supports that club. They have no membership, relationship edges, beliefs,
 /// recruitment background, hidden motive or skills. They are an ordinary unaffiliated supporter, and existing rules decide what
 /// becomes of them.
 ///
-/// Identifiers are fixed by opening year and participant slot. The first division uses slots 1–4 and the second uses 5–8.
+/// Identifiers are fixed by opening year and participant slot. The domestic divisions use slots 1–8 and Veyland uses 9–12.
 /// Characters use 31000000-0000-0000-YYYY-SSSSSSSSSSSS and their arrival records use
 /// 31100000-0000-0000-YYYY-SSSSSSSSSSSS. Neither namespace overlaps the pilot fixtures (40000000-…), seasons (51000000-…) or
 /// hand-authored characters (30000000-…).
@@ -43,6 +43,12 @@ public static class SupporterIntake
     {
         "Zaitsev", "Sorokin", "Tikhonov", "Gusev", "Krylov", "Nazarov", "Frolov", "Yegorov", "Belyaev", "Gerasimov", "Lapin", "Davydov"
     };
+
+    private static readonly string[] VeylandGivenNames =
+        ["Anwen", "Bren", "Carys", "Dale", "Edie", "Finn", "Gwen", "Ivo", "Joan", "Kit", "Lena", "Noel", "Robin", "Seren", "Tara", "Wynn"];
+
+    private static readonly string[] VeylandSurnames =
+        ["Arden", "Beck", "Cain", "Dacre", "Ellis", "Field", "Gale", "Hale", "Ives", "Keel", "Lowe", "North", "Prior", "Reed", "Shaw", "Ward"];
 
     public static int NameCombinations => GivenNames.Length * SurnameStems.Length;
 
@@ -91,6 +97,24 @@ public static class SupporterIntake
         var (given, feminine) = GivenNames[r];
         var stem = SurnameStems[(q + r) % SurnameStems.Length];
         return $"{given} {(feminine ? stem + "a" : stem)}";
+    }
+
+    internal static string VeylandNameFor(uint draw, ISet<string> taken)
+    {
+        var combinations = VeylandGivenNames.Length * VeylandSurnames.Length;
+        var start = (int)(draw % (uint)combinations);
+        for (var step = 0; step < combinations; step++)
+        {
+            var candidate = ComposeVeyland((start + step) % combinations);
+            if (!taken.Contains(candidate)) return candidate;
+        }
+        return ComposeVeyland(start);
+
+        static string ComposeVeyland(int index)
+        {
+            var (surname, given) = Math.DivRem(index, VeylandGivenNames.Length);
+            return $"{VeylandGivenNames[given]} {VeylandSurnames[surname]}";
+        }
     }
 
     internal static (uint Name, uint Birth) Draws(int randomSeed, int year, int slot)
@@ -152,13 +176,14 @@ public sealed partial class CampaignSimulator
             fixtureDates.TryAdd(fixture.Id, fixture.Date);
         foreach (var season in _world.Seasons)
         {
-            if (!IsLiveDomesticCompetition(season.CompetitionId) || season.Id == PilotLeagueCalendar.FoundingSeasonId
-                || season.Id == PilotPyramid.SecondFoundingSeasonId) continue;
+            var veyland = season.CompetitionId == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world);
+            if ((!veyland && !IsLiveDomesticCompetition(season.CompetitionId)) || season.Id == PilotLeagueCalendar.FoundingSeasonId
+                || season.Id == PilotPyramid.SecondFoundingSeasonId || season.Id == VeylandLeague.FoundingSeason) continue;
             var dates = season.FixtureIds.Select(id => fixtureDates.TryGetValue(id, out var day) ? day : (DateOnly?)null).ToList();
             if (dates.Count == 0 || dates.Any(item => item is null)) continue;
             var opening = dates.Min()!.Value;
             if (opening.Year < SupporterIntake.FirstIntakeYear) continue;
-            var generatedId = season.CompetitionId == PilotLeagueCalendar.CompetitionId
+            var generatedId = veyland ? VeylandLeague.SeasonIdFor(opening.Year) : season.CompetitionId == PilotLeagueCalendar.CompetitionId
                 ? PilotLeagueCalendar.SeasonIdFor(opening.Year) : PilotPyramid.SecondSeasonIdFor(opening.Year);
             if (season.Id != generatedId) continue;
             result.Add((season, opening));
@@ -170,7 +195,9 @@ public sealed partial class CampaignSimulator
     private void AdmitSeasonIntake(LeagueSeason season, DateOnly opening, DateOnly arrival)
     {
         var year = opening.Year;
-        var offset = season.CompetitionId == PilotPyramid.SecondCompetitionId ? PilotLeagueCalendar.ParticipantCount : 0;
+        var veyland = season.CompetitionId == VeylandLeague.Competition;
+        var offset = veyland ? 2 * PilotLeagueCalendar.ParticipantCount
+            : season.CompetitionId == PilotPyramid.SecondCompetitionId ? PilotLeagueCalendar.ParticipantCount : 0;
         var slots = season.Participants
             .Select((club, index) => (Club: club, Slot: offset + index + 1))
             .Select(entry => (entry.Club, CharacterId: SupporterIntake.CharacterIdFor(year, entry.Slot),
@@ -211,7 +238,7 @@ public sealed partial class CampaignSimulator
         foreach (var slot in slots)
         {
             var (nameDraw, birthDraw) = SupporterIntake.Draws(_world.RandomSeed, year, slot.Slot);
-            var name = SupporterIntake.NameFor(nameDraw, taken);
+            var name = veyland ? SupporterIntake.VeylandNameFor(nameDraw, taken) : SupporterIntake.NameFor(nameDraw, taken);
             taken.Add(name);
             var character = new Character(slot.CharacterId, name, SupporterIntake.BirthDateFor(opening, birthDraw), slot.Club)
             {

@@ -85,7 +85,7 @@ public partial class MainScene : Control
     private int? _launchSeed;
     private bool? _launchRussian;
     private bool _launchResume;
-    private bool _launchTwoDivisions;
+    private CampaignFormat _launchFormat;
     private int _saveSlot = 1;
     private bool _confirmBeforeReplacingSave;
     private ConfirmationDialog _replaceSaveDialog;
@@ -99,19 +99,24 @@ public partial class MainScene : Control
         _ => throw new ArgumentOutOfRangeException(nameof(slot))
     };
 
-    internal void ConfigureLaunch(int? seed, bool resume, bool russian, bool twoDivisions, int saveSlot = 1)
+    internal void ConfigureLaunch(int? seed, bool resume, bool russian, CampaignFormat format, int saveSlot = 1)
     {
         _launchSeed = seed;
         _launchRussian = russian;
         _launchResume = resume;
-        _launchTwoDivisions = twoDivisions;
+        _launchFormat = format;
         _saveSlot = Math.Clamp(saveSlot, 1, SaveSlotCount);
     }
 
     public override void _Ready()
     {
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
-        _world = _launchTwoDivisions ? CampaignFactory.CreateTwoDivisionCampaign(seed) : CampaignFactory.CreateNewCampaign(seed);
+        _world = _launchFormat switch
+        {
+            CampaignFormat.Veyland => VeylandCampaign.Create(seed),
+            CampaignFormat.TwoDivisions => CampaignFactory.CreateTwoDivisionCampaign(seed),
+            _ => CampaignFactory.CreateNewCampaign(seed)
+        };
         _simulator = CampaignSimulator.ForLivePilot(_world);
         ReadLanguage();
         if (_launchRussian is bool russian) _russian = russian;

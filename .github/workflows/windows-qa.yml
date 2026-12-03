@@ -1,0 +1,85 @@
+name: Windows game QA
+
+on:
+  push:
+    branches: [codex/directive-2-baseline]
+    paths: ['src/**', 'tools/qa/**', '.github/workflows/windows-qa.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exported-game:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Install checked Godot editor and Windows template
+        shell: pwsh
+        run: |
+          $release = 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable'
+          $editorZip = Join-Path $env:RUNNER_TEMP 'godot-editor.zip'
+          $templatesZip = Join-Path $env:RUNNER_TEMP 'godot-templates.tpz'
+          curl.exe --fail --location --retry 3 "$release/Godot_v4.7.2-stable_mono_win64.zip" --output $editorZip
+          if ($LASTEXITCODE -ne 0) { throw 'Editor download failed.' }
+          curl.exe --fail --location --retry 3 "$release/Godot_v4.7.2-stable_mono_export_templates.tpz" --output $templatesZip
+          if ($LASTEXITCODE -ne 0) { throw 'Template download failed.' }
+          if ((Get-FileHash $editorZip).Hash -ne 'a2a48473a7414c5f19fab690518caebb738c09ef9601f6bd2388676a7f53b3c0' -or
+              (Get-FileHash $templatesZip).Hash -ne '92f8681e349ef1f90891b792da95e3b2b0bd1ed610b78018c58feb2d87e15a9d') {
+            throw 'Unexpected Godot download checksum.'
+          }
+          $editor = Join-Path $env:RUNNER_TEMP 'godot-editor'
+          Expand-Archive $editorZip $editor
+          $godot = Get-ChildItem $editor -Recurse -Filter '*_console.exe' | Select-Object -First 1
+          if (-not $godot) { throw 'Godot console editor executable was not found.' }
+          "GODOT_EDITOR=$($godot.FullName)" >> $env:GITHUB_ENV
+          $templates = Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable.mono'
+          New-Item -ItemType Directory -Force $templates | Out-Null
+          $bundle = [IO.Compression.ZipFile]::OpenRead($templatesZip)
+          try {
+            foreach ($name in @('version.txt', 'windows_release_x86_64.exe')) {
+              $entry = $bundle.Entries | Where-Object { $_.Name -eq $name } | Select-Object -First 1
+              if (-not $entry) { throw "Template entry missing: $name" }
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $templates $name), $true)
+            }
+          } finally { $bundle.Dispose() }
+      - name: Build and export the Windows executable
+        shell: pwsh
+        run: |
+          $project = Join-Path $env:GITHUB_WORKSPACE 'src/Terrace.Client'
+          $scenario = Join-Path $project 'veyland_campaign_route.gd'
+          Copy-Item 'tools/qa/veyland_campaign_route.gd' $scenario
+          & $env:GODOT_EDITOR --headless --path $project --editor --import
+          if ($LASTEXITCODE -ne 0) { throw 'Godot import failed.' }
+          $build = Join-Path $env:RUNNER_TEMP 'terrace-windows'
+          New-Item -ItemType Directory -Force $build | Out-Null
+          & $env:GODOT_EDITOR --headless --path $project --export-release 'Windows QA x64' (Join-Path $build 'TERRACE.exe')
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $build 'TERRACE.pck'))) { throw 'Windows export failed.' }
+          "TERRACE_WINDOWS_BUILD=$build" >> $env:GITHUB_ENV
+      - name: Play a fixture and reopen the saved season in a new Windows process
+        shell: pwsh
+        run: |
+          $game = Join-Path $env:TERRACE_WINDOWS_BUILD 'TERRACE.exe'
+          foreach ($language in @('en', 'ru')) {
+            $env:TERRACE_QA_RUN_ID = "$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT-$language"
+            foreach ($stage in @('prepare', 'continue')) {
+              $log = Join-Path $env:RUNNER_TEMP "terrace-$language-$stage.log"
+              $arguments = '--headless --log-file "{0}" --script res://veyland_campaign_route.gd --quit-after 950 -- --{1} --language={2}' -f $log, $stage, $language
+              $process = Start-Process -FilePath $game -WorkingDirectory $env:TERRACE_WINDOWS_BUILD -ArgumentList $arguments -PassThru
+              if (-not $process.WaitForExit(60000)) {
+                $process.Kill()
+                throw "The exported game did not finish: $language/$stage."
+              }
+              if (-not (Test-Path $log)) { throw "The exported game wrote no log: $language/$stage." }
+              $output = Get-Content $log -Raw
+              Write-Output $output
+              $marker = if ($stage -eq 'prepare') { 'GODOT VEYLAND PREPARED' } else { 'GODOT VEYLAND PASS' }
+              if ($process.ExitCode -ne 0 -or -not $output.Contains($marker) -or $output -match '(?m)^\s*(SCRIPT )?ERROR:') {
+                throw "The exported game did not pass: $language/$stage."
+              }
+            }
+          }

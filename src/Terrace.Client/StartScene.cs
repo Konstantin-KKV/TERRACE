@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland }
+
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
 /// exists) and New (with an optional 32-bit seed), plus a small EN/RU selector. Launches MainScene through
@@ -43,6 +45,7 @@ public partial class StartScene : Control
             ["format"] = ("Campaign format", "Формат кампании"),
             ["format-classic"] = ("Classic pilot", "Пилотная лига"),
             ["format-two-divisions"] = ("Two divisions", "Два дивизиона"),
+            ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
             ["seed"] = ("Campaign seed (optional)", "Сид кампании (необязательно)"),
             ["seed-placeholder"] = ("Default", "По умолчанию"),
             ["seed-invalid"] = ("The seed must be a whole number from -2147483648 to 2147483647.",
@@ -233,6 +236,7 @@ public partial class StartScene : Control
         StyleField(_format);
         _format.AddItem(string.Empty, 0);
         _format.AddItem(string.Empty, 1);
+        _format.AddItem(string.Empty, (int)CampaignFormat.Veyland);
         _format.Select(0);
         formatRow.AddChild(_format);
         content.AddChild(Gap(10));
@@ -298,6 +302,7 @@ public partial class StartScene : Control
         _formatLabel.Text = T("format");
         _format.SetItemText(0, T("format-classic"));
         _format.SetItemText(1, T("format-two-divisions"));
+        _format.SetItemText((int)CampaignFormat.Veyland, T("format-veyland"));
         _seedLabel.Text = T("seed");
         _seed.PlaceholderText = T("seed-placeholder");
         _error.Text = _errorKey is null ? string.Empty : T(_errorKey);
@@ -338,7 +343,7 @@ public partial class StartScene : Control
             return;
         }
 
-        Launch(seed: null, resume: true, twoDivisions: false);
+        Launch(seed: null, resume: true, CampaignFormat.Classic);
     }
 
     private void StartNewCampaign()
@@ -352,10 +357,10 @@ public partial class StartScene : Control
             return;
         }
 
-        Launch(seed, resume: false, twoDivisions: _format.GetSelectedId() == 1);
+        Launch(seed, resume: false, (CampaignFormat)_format.GetSelectedId());
     }
 
-    private void Launch(int? seed, bool resume, bool twoDivisions)
+    private void Launch(int? seed, bool resume, CampaignFormat format)
     {
         if (GD.Load<PackedScene>(MainScenePath)?.Instantiate() is not MainScene main)
         {
@@ -364,7 +369,7 @@ public partial class StartScene : Control
         }
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
-        main.ConfigureLaunch(seed, resume, _russian, twoDivisions, _slot);
+        main.ConfigureLaunch(seed, resume, _russian, format, _slot);
 
         var tree = GetTree();
         var replacingSelf = tree.CurrentScene == this;

@@ -23,7 +23,9 @@ public partial class MainScene
     private Label _atlasFixtureDetail = null!;
     private Button _atlasFixtureButton = null!;
     private Label _atlasUnplotted = null!;
+    private OptionButton _atlasDirectory = null!;
     private List<AtlasCity> _atlasCities = [];
+    private List<AtlasCity> _atlasDirectoryCities = [];
     // Kept across language rebuilds and campaign loads; resolved again by exact city name on every refresh.
     private string _atlasCity;
     private FixtureId? _atlasFixtureId;
@@ -63,6 +65,12 @@ public partial class MainScene
         var sheet = new VBoxContainer();
         sheet.AddThemeConstantOverride("separation", 8);
         inspector.AddChild(sheet);
+        _atlasDirectory = new OptionButton { Name = "world-atlas-city-directory", ClipText = true, FitToLongestItem = false };
+        _atlasDirectory.ItemSelected += index =>
+        {
+            if (index > 0) ChooseAtlasCity(_atlasDirectoryCities[(int)index - 1].Name);
+        };
+        sheet.AddChild(_atlasDirectory);
         _atlasCityTitle = EditorialLabel(sheet, string.Empty, 32, Ink);
         _atlasFacts = new VBoxContainer();
         _atlasFacts.AddThemeConstantOverride("separation", 6);
@@ -85,13 +93,23 @@ public partial class MainScene
     {
         _atlasFixtureId = null;
         _atlasCities = _atlasView.HasMap ? PlottedAtlasCities(PilotAtlasData.Cities) : [];
+        _atlasDirectoryCities = VeylandLeague.IsEnrolled(_world) ? _world.Cities.Values
+            .Where(city => city.CountryId == InternationalExchangeCatalogue.VeylandCountry)
+            .OrderBy(city => city.Name, StringComparer.Ordinal)
+            .Select(city => new AtlasCity(city.Name, new HashSet<CityId> { city.Id }, Vector2.Zero)).ToList() : [];
         _atlasRoot.Visible = _atlasCities.Count > 0;
         if (_atlasCities.Count == 0) return;
 
-        if (_atlasCity is null || _atlasCities.All(city => city.Name != _atlasCity))
+        _atlasDirectory.Clear();
+        _atlasDirectory.AddItem(AtlasUi("veyland-directory"));
+        foreach (var city in _atlasDirectoryCities)
+            _atlasDirectory.AddItem(AtlasCityLabel(city.Name));
+        _atlasDirectory.Visible = _atlasDirectoryCities.Count > 0;
+        if (_atlasCity is null || !_atlasCities.Concat(_atlasDirectoryCities).Any(city => city.Name == _atlasCity))
             _atlasCity = DefaultAtlasCity();
         _atlasView.SetPlaces(_atlasCities.Select(city => new PilotAtlasView.Place(city.Name, AtlasCityLabel(city.Name), city.Point)).ToList(),
             _atlasCity);
+        _atlasDirectory.Select(_atlasDirectoryCities.FindIndex(city => city.Name == _atlasCity) + 1);
 
         var unplotted = UnplottedPlaceNames();
         _atlasUnplotted.Visible = unplotted.Count > 0;
@@ -101,15 +119,17 @@ public partial class MainScene
 
     private void ChooseAtlasCity(string name)
     {
-        if (_atlasCities.All(city => city.Name != name)) return;
+        var directoryIndex = _atlasDirectoryCities.FindIndex(city => city.Name == name);
+        if (directoryIndex < 0 && _atlasCities.All(city => city.Name != name)) return;
         _atlasCity = name;
         _atlasView.Select(name);
+        _atlasDirectory.Select(directoryIndex + 1);
         ShowAtlasCity();
     }
 
     private void ShowAtlasCity()
     {
-        var city = _atlasCities.FirstOrDefault(item => item.Name == _atlasCity);
+        var city = _atlasCities.Concat(_atlasDirectoryCities).FirstOrDefault(item => item.Name == _atlasCity);
         ClearChildren(_atlasFacts);
         _atlasFixtureId = null;
         if (city is null) return;
@@ -218,6 +238,9 @@ public partial class MainScene
     private string DefaultAtlasCity()
     {
         var organization = GetSelectedOrganization();
+        if (_world.Clubs.TryGetValue(organization.ClubId, out var selectedClub)
+            && _atlasDirectoryCities.FirstOrDefault(city => ClubIsIn(selectedClub, city)) is { } foreignHome)
+            return foreignHome.Name;
         foreach (var fixture in _simulator.UpcomingMatchdays(organization.Id))
             if (_atlasCities.FirstOrDefault(city => FixtureIsIn(fixture, city)) is { } host)
                 return host.Name;
@@ -246,7 +269,7 @@ public partial class MainScene
 
     private List<string> UnplottedPlaceNames()
     {
-        return _calendarFixtures.Where(fixture => _atlasCities.All(city => !FixtureIsIn(fixture, city)))
+        return _calendarFixtures.Where(fixture => _atlasCities.Concat(_atlasDirectoryCities).All(city => !FixtureIsIn(fixture, city)))
             .Select(fixture => _world.VenueOf(fixture).City)
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.Ordinal)
@@ -281,6 +304,7 @@ public partial class MainScene
         {
             ["title"] = ("Host cities", "Города матчей"),
             ["canvas-scope"] = ("European Russia and the Urals · Natural Earth", "Европейская часть России и Урал · Natural Earth"),
+            ["veyland-directory"] = ("Veyland · select a host city", "Вейланд · выбрать город"),
             ["unplotted"] = ("Other host cities in the calendar: {0}.", "Другие города матчей в календаре: {0}."),
             ["select-tip"] = ("Show {0} beside the map", "Показать: {0}"),
             ["clubs"] = ("Clubs", "Клубы"),

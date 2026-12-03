@@ -179,6 +179,18 @@ public partial class MainScene
         _pendingEventList.GrabFocus();
     }
 
+    private void OpenRelationshipsFor(OrganizationId subject)
+    {
+        _icebergSubjectId = subject;
+        _selectedClaimId = null;
+        RefreshIceberg();
+        ShowWorkspace(Workspace.Relationships);
+        _icebergSubjectSelector.GrabFocus();
+    }
+
+    private OrganizationId? ExchangeCounterpart(OrganizationId observer, InternationalProgram program) =>
+        program.OrganizerId == observer ? program.PartnerId : program.OrganizerId;
+
     /// <summary>A full-width action whose label wraps instead of clipping when Russian copy runs long.</summary>
     private static Button RelationshipButton(Container container, string name, string text, Action action)
     {
