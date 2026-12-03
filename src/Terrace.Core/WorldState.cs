@@ -271,24 +271,43 @@ public sealed partial class WorldState
         return added;
     }
 
-    /// <summary>
-    /// Adds one stamp after checking it against the attendance record. Rejected: a stamp whose plan is missing, unresolved, or of
-    /// another organization or fixture; a supporter the plan's outcome does not list as an attendee; a second stamp for the same
-    /// supporter and fixture; and details (date, home or away, host club, record) that differ from the plan and fixture.
-    /// </summary>
+    public void StampPersonalTrip(PersonalTripId id)
+    {
+        var career = Career ?? throw new InvalidOperationException("The personal career is missing.");
+        var trip = career.Trips.Single(item => item.Id == id);
+        var fixture = Fixtures.Single(item => item.Id == trip.FixtureId);
+        if (_stamped.Contains((career.CharacterId, fixture.Id))) return;
+        var (ground, city) = VenueOf(fixture);
+        AddPassportStamp(new PassportStamp(career.CharacterId, null, fixture.Id, null, fixture.Date, trip.Venue,
+            fixture.HomeClubId, ground, city, trip.OutcomeId ?? throw new InvalidOperationException("This trip has not resolved."))
+        {
+            PersonalTripId = id,
+            Country = CountryOf(fixture)?.Name
+        });
+    }
+
+    /// <summary>Validates an attendance-linked stamp and enforces a single entry per supporter and fixture.</summary>
     public void AddPassportStamp(PassportStamp stamp)
     {
-        var plan = MatchdayPlans.SingleOrDefault(item => item.Id == stamp.PlanId);
-        if (plan is null || plan.OrganizationId != stamp.OrganizationId || plan.FixtureId != stamp.FixtureId)
-            throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} has no matching matchday plan.");
-        if (plan.Outcome is not { } outcome)
-            throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} refers to a plan whose match has not been attended yet.");
-        if (!outcome.Attendees.Contains(stamp.CharacterId))
-            throw new InvalidOperationException($"Supporter {stamp.CharacterId.Value} did not attend fixture {stamp.FixtureId.Value}; it cannot be stamped.");
         var fixture = Fixtures.SingleOrDefault(item => item.Id == stamp.FixtureId);
-        if (fixture is null || fixture.HomeClubId != stamp.HostClubId || stamp.Venue != plan.Venue || stamp.Date != outcome.ResolvedOn
-            || stamp.HistoryId != outcome.HistoryId || string.IsNullOrWhiteSpace(stamp.Ground) || string.IsNullOrWhiteSpace(stamp.City))
-            throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} does not match the attended match.");
+        if (fixture is null || fixture.HomeClubId != stamp.HostClubId || string.IsNullOrWhiteSpace(stamp.Ground) || string.IsNullOrWhiteSpace(stamp.City))
+            throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} has no matching site or match.");
+        if (stamp.PersonalTripId is { } tripId)
+        {
+            var trip = Career?.Trips.SingleOrDefault(item => item.Id == tripId);
+            if (stamp.OrganizationId is not null || stamp.PlanId is not null || Career?.CharacterId != stamp.CharacterId
+                || trip?.Result != PersonalTripResult.Attended || trip.FixtureId != stamp.FixtureId || trip.Venue != stamp.Venue
+                || stamp.Date != fixture.Date || trip.OutcomeId != stamp.HistoryId)
+                throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} has no matching personal attendance.");
+        }
+        else
+        {
+            var plan = MatchdayPlans.SingleOrDefault(item => item.Id == stamp.PlanId);
+            if (plan is null || plan.OrganizationId != stamp.OrganizationId || plan.FixtureId != stamp.FixtureId
+                || plan.Venue != stamp.Venue || plan.Outcome is not { } outcome || !outcome.Attendees.Contains(stamp.CharacterId)
+                || stamp.Date != outcome.ResolvedOn || stamp.HistoryId != outcome.HistoryId)
+                throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} has no matching group attendance.");
+        }
         if (!_stamped.Add((stamp.CharacterId, stamp.FixtureId)))
             throw new InvalidOperationException($"Supporter {stamp.CharacterId.Value} already holds a stamp for fixture {stamp.FixtureId.Value}.");
         _passportStamps.Add(stamp);

@@ -193,16 +193,16 @@ public static class StandDesignGeometry
 // ----------------------------------------------------------------------------------------------------------------------
 
 /// <summary>
-/// One attended match in a supporter's passport. A stamp exists only for a member listed as an attendee of a resolved
-/// <see cref="MatchdayPlan"/>, and at most once per supporter and fixture (see <see cref="WorldState.AddPassportStamp"/>). The
+/// One attended match in a supporter's passport. It references a resolved group plan or an independent trip,
+/// at most once per supporter and fixture (see <see cref="WorldState.AddPassportStamp"/>). The
 /// ground and city are copied on the day so the stamp keeps saying where the match was. An organization's passport is the set of
 /// stamps earned with it. <see cref="HistoryId"/> is the plan's matchday outcome record.
 /// </summary>
 public sealed record PassportStamp(
     CharacterId CharacterId,
-    OrganizationId OrganizationId,
+    OrganizationId? OrganizationId,
     FixtureId FixtureId,
-    MatchdayPlanId PlanId,
+    MatchdayPlanId? PlanId,
     DateOnly Date,
     MatchdayVenue Venue,
     ClubId HostClubId,
@@ -211,6 +211,7 @@ public sealed record PassportStamp(
     EventId HistoryId)
 {
     public string? Country { get; init; }
+    public PersonalTripId? PersonalTripId { get; init; }
 }
 
 // ----------------------------------------------------------------------------------------------------------------------

@@ -38,5 +38,6 @@
 - Third milestone passed. The fictional depot crisis changes regional prices, household income and dues. Two responses and the passage of time shape recovery. The playable Phase 4 gate is complete.
 
 ## Phase 5 — Personal career
+- First milestone passed. Personal mode uses the shared calendar and simulation with a separate wallet, life commitments, independent match attendance and an evidence-backed passport.
 
 ## Phase 6 — Global content and release preparation

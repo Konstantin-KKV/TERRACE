@@ -1,0 +1,49 @@
+namespace Terrace.Core;
+
+public enum PersonalEmployment { Unemployed, PartTime, FullTime }
+public enum PersonalActionKind { Rest, Family, Study, Volunteer }
+public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress }
+public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict }
+public readonly record struct PersonalTripId(Guid Value);
+
+public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn, EventId StartedId)
+{
+    public const decimal OpeningSavings = 100m;
+    public const int EducationTarget = 3;
+
+    public bool IsPersonalMode { get; set; }
+    public PersonalEmployment Employment { get; set; } = PersonalEmployment.PartTime;
+    public int Health { get; set; } = 80;
+    public int FamilySupport { get; set; } = 55;
+    public int Reputation { get; set; }
+    public int EducationSessions { get; set; }
+    public List<PersonalActivity> Activities { get; init; } = new();
+    public List<PersonalTrip> Trips { get; init; } = new();
+}
+
+public sealed record PersonalActivity(PersonalActionKind Kind, DateOnly On, int Hours, EventId RecordId, Guid? TransactionId);
+
+public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, PersonalTravel Travel, DateOnly BookedOn,
+    decimal Cost, int Hours, MatchdayVenue Venue, Guid TransactionId, EventId BookedId)
+{
+    public PersonalTripResult? Result { get; init; }
+    public EventId? OutcomeId { get; init; }
+}
+
+public sealed partial class WorldState
+{
+    public PersonalCareer? Career { get; private set; }
+
+    public void StartPersonalCareer(PersonalCareer career)
+    {
+        if (Career is not null || !Characters.ContainsKey(career.CharacterId))
+            throw new InvalidOperationException("The campaign cannot start this personal career.");
+        Career = career;
+    }
+
+    public decimal PersonalBalance(CharacterId characterId)
+    {
+        var account = characterId.Value.ToString();
+        return Transactions.Sum(payment => payment.Source == account || payment.Destination == account ? payment.Amount : 0m);
+    }
+}

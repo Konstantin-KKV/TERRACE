@@ -51,11 +51,13 @@ public sealed partial class WorldState
     public WorldCountry? CountryOf(Fixture fixture) =>
         GroundIdOf(fixture) is { } venue ? CountryOf(venue) : null;
 
-    public MatchdayVenue? SupporterVenueOf(Organization organization, Fixture fixture)
+    public MatchdayVenue? SupporterVenueOf(Organization organization, Fixture fixture) => SupporterVenueOf(organization.ClubId, fixture);
+
+    public MatchdayVenue? SupporterVenueOf(ClubId clubId, Fixture fixture)
     {
-        if (fixture.HomeClubId == organization.ClubId) return MatchdayVenue.Home;
-        if (fixture.AwayClubId == organization.ClubId) return MatchdayVenue.Away;
-        if (fixture.Kind != FootballFixtureKind.NationalFriendly || CountryOf(organization.ClubId) is not { } country) return null;
+        if (fixture.HomeClubId == clubId) return MatchdayVenue.Home;
+        if (fixture.AwayClubId == clubId) return MatchdayVenue.Away;
+        if (fixture.Kind != FootballFixtureKind.NationalFriendly || CountryOf(clubId) is not { } country) return null;
         if (CountryOf(fixture.HomeClubId)?.Id == country.Id) return MatchdayVenue.Home;
         return CountryOf(fixture.AwayClubId)?.Id == country.Id ? MatchdayVenue.Away : null;
     }

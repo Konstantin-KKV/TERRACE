@@ -2,7 +2,9 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 14. Optional `EconomicCrises` store the depot funding dispute, locality, staged dates and historical records, response, hearing result, and recovery. The loader verifies the chronology and links, including the mutual aid transaction. Older saves have ordinary economic rates until a scenario starts. Existing paid plans retain their original amounts.
+`JsonCampaignStore` writes format version 15. Optional `PersonalCareer` stores the selected character, mode, life circumstances, activities and trip records. The existing ledger stores personal outgoings and pay against the character ID. A personal passport stamp references a completed `PersonalTripId`. Group stamps keep their original organization and matchday plan references. Earlier campaigns have no personal career until one begins.
+
+Version 14 adds a regional economy. Optional `EconomicCrises` store the depot funding dispute, locality, staged dates and historical records, response, hearing result, and recovery. The loader verifies the chronology and links, including the mutual aid transaction. Older saves have ordinary economic rates until a scenario starts. Existing paid plans retain their original amounts.
 
 Version 13 adds club institutions. Optional `ClubTransitions` store the ownership timeline, supporter credentials, separate federation review, and boycott decisions with their results. The loader validates referenced clubs, organizers, characters, fixtures, dates, fees and historical records. Earlier saves load with no active ownership or regulatory case.
 

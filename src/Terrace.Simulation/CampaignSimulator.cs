@@ -176,6 +176,7 @@ public sealed partial class CampaignSimulator
             _world.AdvanceDate(date);
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
+            AdvancePersonalCareer(date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();
             foreach (var fixture in _world.Fixtures.Where(f => f.Date == date && f.Result is null).ToList())
             {
@@ -188,6 +189,7 @@ public sealed partial class CampaignSimulator
                 RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
                 RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
                 ResolveMatchdayPlans(resolved, history);
+                ResolvePersonalTrip(resolved);
                 ResolveChoreographies(resolved, history);
                 // Draws identifiers only when a banner was booked for this fixture.
                 ResolveBannerBookings(resolved, history);

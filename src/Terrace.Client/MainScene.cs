@@ -106,10 +106,12 @@ public partial class MainScene : Control
         header.AddChild(title);
         _dateLabel = new Label();
         header.AddChild(_dateLabel);
-        header.AddChild(new Label { Text = "Organization" });
+        _organizationHeader = new Label { Text = "Organization" };
+        header.AddChild(_organizationHeader);
         _organizationSelector = new OptionButton { CustomMinimumSize = new Vector2(260, 0) };
         _organizationSelector.ItemSelected += OnOrganizationSelected;
         header.AddChild(_organizationSelector);
+        _careerModeButton = AddButton(header, "Personal career", ToggleCareerMode);
         AddButton(header, "+1 day", () => AdvanceTime(1));
         AddButton(header, "+7 days", () => AdvanceTime(7));
         _nextFixtureButton = AddButton(header, "To next fixture", AdvanceToNextFixture);
@@ -131,7 +133,14 @@ public partial class MainScene : Control
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill
         };
-        campaignScroll.AddChild(columns);
+        var campaignBody = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        campaignScroll.AddChild(campaignBody);
+        campaignBody.AddChild(columns);
+        _organizationMode = columns;
+        var personalSection = AddSection(campaignBody, "Personal career");
+        _careerPanel = (Control)personalSection.GetParent();
+        _careerMode = new VBoxContainer();
+        personalSection.AddChild(_careerMode);
         var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         columns.AddChild(left);
@@ -285,6 +294,7 @@ public partial class MainScene : Control
         RefreshInternationalSection();
         RefreshInstitutions();
         RefreshRegionalEconomy();
+        RefreshPersonalCareer();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }
@@ -1255,6 +1265,8 @@ public partial class MainScene : Control
             if (restoredWorld.SelectedOrganizationId is null)
                 restoredWorld.SelectOrganization(restoredWorld.Organizations.Values.OrderBy(item => item.Name).First().Id);
 
+            _choosingCareer = false;
+            _personalFixture = null;
             _world = restoredWorld;
             _simulator = new CampaignSimulator(_world);
             ResetCultureDraft();

@@ -11,7 +11,7 @@ public sealed record PassportEntry(
     MatchdayVenue Venue,
     string Ground,
     string City,
-    OrganizationId OrganizationId,
+    OrganizationId? OrganizationId,
     string With,
     int Party)
 {
@@ -65,17 +65,19 @@ public sealed partial class CampaignSimulator
             .GroupBy(stamp => (stamp.FixtureId, stamp.OrganizationId)));
     }
 
-    private PassportView Passport(string holder, IEnumerable<IGrouping<(FixtureId FixtureId, OrganizationId OrganizationId), PassportStamp>> matches)
+    private PassportView Passport(string holder, IEnumerable<IGrouping<(FixtureId FixtureId, OrganizationId? OrganizationId), PassportStamp>> matches)
     {
         var entries = matches
             .Select(match =>
             {
                 var stamp = match.First();
                 var fixture = _world.Fixtures.SingleOrDefault(item => item.Id == stamp.FixtureId);
-                var party = _world.PassportStamps.Count(item => item.FixtureId == stamp.FixtureId && item.OrganizationId == stamp.OrganizationId);
+                var party = stamp.OrganizationId is { } id
+                    ? _world.PassportStamps.Count(item => item.FixtureId == stamp.FixtureId && item.OrganizationId == id)
+                    : 1;
                 return new PassportEntry(stamp.FixtureId, stamp.Date, fixture is null ? "an unrecorded match" : FixtureLabel(fixture),
                     fixture?.Result is { } score ? $"{score.HomeGoals}-{score.AwayGoals}" : null, stamp.Venue, stamp.Ground, stamp.City,
-                    stamp.OrganizationId, OrganizationNameOf(stamp.OrganizationId), party) { Country = stamp.Country };
+                    stamp.OrganizationId, stamp.OrganizationId is { } group ? OrganizationNameOf(group) : "Independent", party) { Country = stamp.Country };
             })
             .OrderBy(entry => entry.Date)
             .ThenBy(entry => entry.FixtureId.Value)

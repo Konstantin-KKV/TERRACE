@@ -1,0 +1,260 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason);
+
+public sealed partial class CampaignSimulator
+{
+    public IReadOnlyList<Character> CareerChoices() => _world.Characters.Values
+        .Where(character => _world.Clubs.ContainsKey(character.ClubAffinity) && character.Age(_world.CurrentDate) >= 16)
+        .OrderBy(character => character.Name, StringComparer.Ordinal).ToList();
+
+    public void BeginPersonalCareer(CharacterId id)
+    {
+        if (_world.Career is not null || CareerChoices().All(character => character.Id != id))
+            throw new InvalidOperationException("Choose an eligible supporter to begin.");
+        var character = GetCharacter(id);
+        var date = _world.CurrentDate;
+        var history = AddHistory(date, "PersonalCareerStarted", $"{character.Name} began a personal career with savings of {PersonalCareer.OpeningSavings:0.00} units.", id.Value);
+        _world.StartPersonalCareer(new PersonalCareer(id, date, history.Id) { IsPersonalMode = true });
+        PersonalPayment(id, PersonalCareer.OpeningSavings, "Starting savings");
+    }
+
+    public void SetPersonalMode(bool active)
+    {
+        if (_world.Career is not { } career) throw new InvalidOperationException("A personal career has not begun.");
+        career.IsPersonalMode = active;
+    }
+
+    private PersonalCareer ActiveCareer() => _world.Career is { IsPersonalMode: true } career
+        ? career : throw new InvalidOperationException("Enter Personal career to do this.");
+
+    public void ChangePersonalEmployment(PersonalEmployment employment)
+    {
+        var career = ActiveCareer();
+        if (!Enum.IsDefined(employment)) throw new ArgumentOutOfRangeException(nameof(employment));
+        if (career.Employment == employment) throw new InvalidOperationException("That work schedule is already in effect.");
+        if (_world.History.Any(item => item.Type == "PersonalEmploymentChanged" && item.Date == _world.CurrentDate
+                && item.RelatedEntityIds.Contains(career.CharacterId.Value)))
+            throw new InvalidOperationException("You can change your work schedule once a day.");
+        career.Employment = employment;
+        AddHistory(_world.CurrentDate, "PersonalEmploymentChanged",
+            $"{Name(career.CharacterId)} changed employment to {EmploymentLabel(employment)}.", career.CharacterId.Value);
+    }
+
+    public static string EmploymentLabel(PersonalEmployment employment) => employment switch
+    {
+        PersonalEmployment.FullTime => "Full-time shifts",
+        PersonalEmployment.PartTime => "Part-time shifts",
+        _ => "Between jobs"
+    };
+
+    private static int PersonalDayHours(PersonalCareer career, DateOnly day)
+    {
+        var baseHours = day.DayOfWeek switch
+        {
+            DayOfWeek.Saturday => 10,
+            DayOfWeek.Sunday => 8,
+            _ => career.Employment switch { PersonalEmployment.FullTime => 4, PersonalEmployment.PartTime => 7, _ => 10 }
+        };
+        // Weekend household responsibilities and low family support both take time out of the plan.
+        if (day.DayOfWeek == DayOfWeek.Sunday) baseHours -= career.FamilySupport >= 50 ? 2 : 4;
+        return baseHours;
+    }
+
+    public int PersonalFreeHours(DateOnly day)
+    {
+        if (_world.Career is not { } career) return 0;
+        return Math.Max(0, PersonalDayHours(career, day)
+            - career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
+            - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
+                && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours));
+    }
+
+    public string? PersonalActivityUnavailableReason(PersonalActionKind kind)
+    {
+        var career = ActiveCareer();
+        var (hours, cost) = ActivityTerms(kind);
+        if (career.Activities.Any(item => item.Kind == kind && item.On == _world.CurrentDate))
+            return "You have already done this today.";
+        if (PersonalFreeHours(_world.CurrentDate) < hours) return $"This takes {hours} free hours.";
+        if (_world.PersonalBalance(career.CharacterId) < cost) return $"This costs {cost:0.00} units from your personal funds.";
+        if (kind == PersonalActionKind.Study && career.EducationSessions >= PersonalCareer.EducationTarget)
+            return "The logistics course is complete.";
+        return null;
+    }
+
+    public void DoPersonalActivity(PersonalActionKind kind)
+    {
+        var career = ActiveCareer();
+        if (PersonalActivityUnavailableReason(kind) is { } reason) throw new InvalidOperationException(reason);
+        var (hours, cost) = ActivityTerms(kind);
+        Guid? payment = cost == 0 ? null : PersonalPayment(career.CharacterId, -cost, ActivityLabel(kind));
+        switch (kind)
+        {
+            case PersonalActionKind.Rest:
+                career.Health = Math.Min(100, career.Health + 18);
+                break;
+            case PersonalActionKind.Family:
+                career.FamilySupport = Math.Min(100, career.FamilySupport + 15);
+                break;
+            case PersonalActionKind.Study:
+                career.EducationSessions++;
+                if (career.EducationSessions == PersonalCareer.EducationTarget)
+                    GetCharacter(career.CharacterId).Skills.Add(CharacterSkill.Logistics);
+                break;
+            case PersonalActionKind.Volunteer:
+                career.Reputation = Math.Min(100, career.Reputation + 5);
+                career.Health = Math.Max(0, career.Health - 6);
+                break;
+        }
+        var references = payment is { } id ? new[] { career.CharacterId.Value, id } : new[] { career.CharacterId.Value };
+        var history = AddHistory(_world.CurrentDate, "PersonalActivity", $"{Name(career.CharacterId)}: {ActivityLabel(kind)} ({hours} hours).", references);
+        career.Activities.Add(new PersonalActivity(kind, _world.CurrentDate, hours, history.Id, payment));
+    }
+
+    public static string ActivityLabel(PersonalActionKind kind) => kind switch
+    {
+        PersonalActionKind.Rest => "Rest",
+        PersonalActionKind.Family => "Spend time with family",
+        PersonalActionKind.Study => "Study logistics",
+        PersonalActionKind.Volunteer => "Volunteer at the terrace workshop",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    private static (int Hours, decimal Cost) ActivityTerms(PersonalActionKind kind) => kind switch
+    {
+        PersonalActionKind.Rest => (2, 0m),
+        PersonalActionKind.Family => (3, 5m),
+        PersonalActionKind.Study => (3, 12m),
+        PersonalActionKind.Volunteer => (3, 0m),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    public IReadOnlyList<Fixture> UpcomingPersonalFixtures()
+    {
+        var club = GetCharacter(ActiveCareer().CharacterId).ClubAffinity;
+        return _world.Fixtures.Where(item => item.Result is null && item.Date > _world.CurrentDate
+                && _world.SupporterVenueOf(club, item) is not null)
+            .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
+    }
+
+    public IReadOnlyList<PersonalTripOffer> PersonalTripOffers(FixtureId id)
+    {
+        var career = ActiveCareer();
+        var fixture = GetFixture(id);
+        return _world.SupporterVenueOf(GetCharacter(career.CharacterId).ClubAffinity, fixture) switch
+        {
+            MatchdayVenue.Home => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.HomeTicket) },
+            MatchdayVenue.Away => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.AwayRail),
+                QuotePersonalTrip(career, fixture, PersonalTravel.AwayExpress) },
+            _ => []
+        };
+    }
+
+    public void BookPersonalTrip(FixtureId id, PersonalTravel travel)
+    {
+        var career = ActiveCareer();
+        var fixture = GetFixture(id);
+        var offer = QuotePersonalTrip(career, fixture, travel);
+        if (offer.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
+        var character = GetCharacter(career.CharacterId);
+        var key = new PersonalTripId(_world.NextDeterministicGuid());
+        var payment = PersonalPayment(character.Id, -offer.Cost, offer.Label);
+        var history = AddHistory(_world.CurrentDate, "PersonalTripBooked",
+            $"{character.Name} booked {offer.Label} for {FixtureLabel(fixture)} ({offer.Cost:0.00} units).",
+            key.Value, character.Id.Value, fixture.Id.Value, payment);
+        career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
+            _world.SupporterVenueOf(character.ClubAffinity, fixture)!.Value, payment, history.Id));
+    }
+
+    private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel)
+    {
+        var (label, amount, hours, side) = travel switch
+        {
+            PersonalTravel.HomeTicket => ("Home ticket", 22m, 3, MatchdayVenue.Home),
+            PersonalTravel.AwayRail => ("Away rail ticket", 46m, 7, MatchdayVenue.Away),
+            PersonalTravel.AwayExpress => ("Away express ticket", 75m, 4, MatchdayVenue.Away),
+            _ => throw new ArgumentOutOfRangeException(nameof(travel))
+        };
+        var character = GetCharacter(career.CharacterId);
+        var cost = _world.EconomyAt(character.ClubAffinity, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
+        string? reason = null;
+        if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(character.ClubAffinity, fixture) != side)
+            reason = "This ticket does not serve the upcoming fixture.";
+        else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
+            reason = "You have already booked this match.";
+        else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
+        else if (PersonalFreeHours(fixture.Date) < hours) reason = $"Your current schedule cannot spare {hours} hours on matchday.";
+        else if (career.Health < MinimumTripHealth(travel)) reason = "You need to rest before taking this trip.";
+        else if (_world.PersonalBalance(character.Id) < cost) reason = $"Your personal funds do not cover the {cost:0.00} unit ticket.";
+        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason);
+    }
+
+    private bool PersonalAccess(PersonalCareer career, Fixture fixture)
+    {
+        var id = career.CharacterId;
+        var club = GetCharacter(id).ClubAffinity;
+        return !_world.RequiresIdentification(fixture, id)
+            && (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(club, fixture.Date))
+            && !_world.Organizations.Values.Any(organization => organization.Members.TryGetValue(id, out var status)
+                && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id));
+    }
+
+    private static int MinimumTripHealth(PersonalTravel travel) => travel == PersonalTravel.AwayRail ? 40 : 25;
+
+    private void ResolvePersonalTrip(Fixture fixture)
+    {
+        if (_world.Career is not { } career) return;
+        var index = career.Trips.FindIndex(item => item.FixtureId == fixture.Id && item.Result is null);
+        if (index < 0) return;
+        var id = career.CharacterId;
+        var trip = career.Trips[index];
+        var result = HasAttended(id, fixture.Id) ? PersonalTripResult.AttendedWithGroup
+            : !PersonalAccess(career, fixture) ? PersonalTripResult.AccessDenied
+            : PersonalDayHours(career, fixture.Date) < trip.Hours ? PersonalTripResult.TimeConflict
+            : career.Health < MinimumTripHealth(trip.Travel) ? PersonalTripResult.HealthConflict
+            : PersonalTripResult.Attended;
+        var summary = result switch
+        {
+            PersonalTripResult.Attended => "attended on a personal ticket",
+            PersonalTripResult.AttendedWithGroup => "attended with the organization on the same matchday",
+            PersonalTripResult.AccessDenied => "could not enter under the current access rules",
+            PersonalTripResult.TimeConflict => "missed the match because of a time conflict",
+            _ => "missed the match to protect their health"
+        };
+        var history = AddHistory(fixture.Date, "PersonalTripResolved",
+            $"{Name(id)} {summary}: {FixtureLabel(fixture)}. The personal ticket was already paid.",
+            trip.Id.Value, fixture.Id.Value, id.Value);
+        career.Trips[index] = trip with { Result = result, OutcomeId = history.Id };
+        if (result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
+        {
+            career.Reputation = Math.Min(100, career.Reputation + (trip.Venue == MatchdayVenue.Away ? 5 : 3));
+            career.Health = Math.Max(0, career.Health - (trip.Venue == MatchdayVenue.Away ? 12 : 5));
+            AddMemories(new[] { id }, history, $"Attended {FixtureLabel(fixture)} during a personal career.", 3, true);
+            if (result == PersonalTripResult.Attended) _world.StampPersonalTrip(trip.Id);
+        }
+    }
+
+    private void AdvancePersonalCareer(DateOnly date)
+    {
+        if (_world.Career is not { } career) return;
+        if (date.DayOfWeek != DayOfWeek.Monday) return;
+        var earnings = career.Employment switch { PersonalEmployment.FullTime => 52m, PersonalEmployment.PartTime => 30m, _ => 0m };
+        var character = GetCharacter(career.CharacterId);
+        if (earnings > 0) PersonalPayment(character.Id, _world.EconomyAt(character.ClubAffinity, date).HouseholdIncome * earnings, "Weekly pay");
+        career.Health = Math.Clamp(career.Health + (career.Employment == PersonalEmployment.FullTime ? -8 : 3), 0, 100);
+        if (!career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
+            career.FamilySupport = Math.Max(0, career.FamilySupport - 8);
+    }
+
+    private Guid PersonalPayment(CharacterId id, decimal amount, string category)
+    {
+        var transaction = _world.NextDeterministicGuid();
+        var account = id.Value.ToString();
+        _world.Transactions.Add(new FinancialTransaction(transaction, _world.CurrentDate, amount,
+            amount < 0 ? account : "Personal income", amount < 0 ? category : account, $"Personal: {category}"));
+        return transaction;
+    }
+}
