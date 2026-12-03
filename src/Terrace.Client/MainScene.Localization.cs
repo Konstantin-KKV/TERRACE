@@ -253,6 +253,14 @@ public partial class MainScene
             ["ledger-travel"] = ("Away travel", "Выезд"),
             ["ledger-preparation"] = ("Matchday preparation", "Подготовка к матчу"),
             ["ledger-group-expense"] = ("Organizational expense", "Расход группы"),
+            ["ledger-operations"] = ("Group operating costs", "Текущие расходы группы"),
+            ["ledger-operations-recurring"] = ("Monthly running costs", "Ежемесячное содержание группы"),
+            ["budget-recurring-breakdown"] = (
+                "Monthly at current membership and rates · dues {0:0.00} · operating costs {1:0.00} · retained {2:0.00}",
+                "За месяц при текущем составе и ставках · взносы {0:0.00} · текущие расходы {1:0.00} · в кассу {2:0.00}"),
+            ["budget-operations-policy"] = (
+                "The first eight paying members' dues stay with the group. Running costs use 90% of the additional dues.",
+                "Взносы первых восьми плательщиков остаются в кассе. Из дополнительных взносов 90% уходит на содержание группы."),
             ["calendar"] = ("Football calendar", "Календарь матчей"),
             ["calendar-matchday"] = ("Open matchday →", "Открыть день матча →"),
             ["calendar-rules"] = ("Read club rules ↓", "Условия допуска ↓"),

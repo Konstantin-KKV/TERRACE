@@ -61,10 +61,14 @@ public sealed partial class WorldState
         return rates;
     }
 
-    public decimal MonthlyDues(Organization organization, DateOnly date)
+    public decimal MonthlyDues(Organization organization, DateOnly date) => MonthlyDues(organization, date, int.MaxValue);
+
+    public decimal MonthlyDues(Organization organization, DateOnly date, int memberCap)
     {
-        var dues = organization.Members.Count(member => member.Value is MembershipStatus.ActiveMember
-            or MembershipStatus.Organizer or MembershipStatus.RegularMember) * 10m;
+        ArgumentOutOfRangeException.ThrowIfNegative(memberCap);
+        var payingMembers = organization.Members.Count(member => member.Value is MembershipStatus.ActiveMember
+            or MembershipStatus.Organizer or MembershipStatus.RegularMember);
+        var dues = Math.Min(payingMembers, memberCap) * 10m;
         return decimal.Round(dues * EconomyAt(organization.ClubId, date, organization.Id).DuesRate, 2);
     }
 }

@@ -205,6 +205,8 @@ public static class HeadlessCampaignRun
         {
             var decisions = world.History.Count(item => item.Type == PilotPyramid.DecisionHistoryType);
             Line($"Divisions: final competitions={world.Seasons.Select(season => season.CompetitionId).Distinct().Count()}; boundaries={decisions}");
+            var operations = world.Transactions.Where(item => item.Category == CampaignSimulator.OperatingCostLedgerCategory).ToList();
+            Line($"Group operations: payments={operations.Count}; spent={-operations.Sum(item => item.Amount):0.00}");
         }
         finalWorld = world;
         return output.ToString();

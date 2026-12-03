@@ -35,6 +35,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | B-002 Next seasons | Codex specifies, Claude Code implements | Two distinct season transitions with preserved standings, deterministic IDs, player calendar and reload parity | Define eligible competition schedules and collision handling before expanding formats |
 | B-003 NPC economy and decisions | Codex + Claude Code | Accepted pilot: paid match bookings, bounded pending prompts, ledger reconciliation and reload checks | Extend autonomous decisions beyond attendance and spending |
 | B-004 Supporter intake | Claude Code + Codex | Accepted pilot: dated cohorts in the normal career chooser, seed repeatability, reload without duplicates and measured save growth | Give the new supporters routes into groups and connect older members to succession |
+| B-005 Group finances and diary growth | Opus implementation, Fable review, Codex integration | Two-division groups pay recurring costs as membership grows. The ledger, attendance and decisions persist. Repeated 50-year runs and bilingual budget checks passed | Tune the expanded economy against different human strategies and larger club populations |
 | C-001 Membership renewal | Codex + Claude Code | NPC admission and leadership handover are accepted for the pilot. Supporter cohorts have no automatic affiliation | Connect earned mentorship and organizer responsibilities to the generated cohorts |
 | C-002 Newcomer career | Claude Code authors, Codex verifies | A generated Red Stars supporter earned the organizer role through the existing career commands and recovered it from a save | Exercise the full player route in the native client |
 | C-003 NPC newcomer progression | Codex + Claude Code | A generated NPC built trust at home fixtures, earned admission and took on an organizer role after actual work with a mentor. Native roster and reload passed | Measure long-run treasury and population balance as groups grow |
@@ -50,6 +51,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | G-002a Competition tables | Codex | The calendar can reopen a completed season on its own table. The usual view still shows the just-finished table until the new season starts | Verify the competition picker against a playable two-division campaign |
 | G-002b Two-division campaign | Fable review, Opus content, Codex implementation and QA | The optional eight-club campaign schedules both leagues, promotes and relegates clubs from final tables and resumes from a v16 save. EN/RU Godot routes follow a relegated club into the next season | Add distinct groups for new clubs, leagues in more countries and scalable imports |
 | G-002c Playable club groups | Opus content, Codex verification | Four selectable groups with 14 named supporters. EN/RU Godot routes book and resolve a new group's away trip after reload | Tune multi-group treasury growth and save size before expanding beyond the regional pilot |
+| G-003a Football geography packs | Opus implementation, Codex integration | The playable Foundry clubs and grounds load from a validated v1 pack. Import and reload tests preserve geography and provenance | Build competition and historical content packs on top of the geography format |
 | H-001 Supporter culture expansion | Codex + Claude Code | Autonomous groups can pay for a gathering after the season. Its collectible, provenance and tradition persist. The native archive opens the matching item in both languages | Extend the types of traditions and culture activities in section 161 and revisit the long-run economy |
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
 | I-002 Large saves | Codex | Compact streamed v16 JSON. Verified replacement, blocked-write cleanup, legacy Unicode signatures and full campaign reload | Reduce the underlying growth of personal memories and test interrupted saves on Windows |
@@ -258,3 +260,23 @@ A group can select one to four banners or souvenirs and open one exhibition at a
 The persistence test combines a banner and a souvenir, checks rejected ownership and duplicate selections without drawing identifiers, and reloads the exhibition before and after closure. The Godot route uses two actual event mementos, checks their ordered saved identifiers and follows the completed exhibition into the register after reload.
 
 The .NET suite passed 280 tests. The Godot regression and live pilot diagnostics passed. Windowed exhibition checks passed at 1280×720 in Russian and 1920×1080 in English. Opus implemented the engine at high effort. The independent Fable review timed out and Codex completed the code review and runtime verification.
+
+## Accepted operating ledger and relevant diary entries B-005
+
+The expanded domestic campaign charges group operations monthly from ordinary cash. The first eight paying members fund the group's activities in full. Operating costs use 90% of additional dues. The budget displays the gross dues, expected charge and retained income at today's roster and rates. Group receipts and the ledger keep the amount and date. The campaign charges no debt and spends no restricted money on this rule.
+
+Public scorelines and the dues entries stay in the campaign's shared records. New personal diary entries reflect attendance and involvement. Routine NPC dues reviews and match reflections keep memories for the members affected, the leader if eligible, and an eligible active player career. Player choices keep their existing diary coverage. Older snapshots retain all their prior entries.
+
+- The two 50-year expanded reports repeated byte for byte. Each played 1,200 fixtures, completed 100 seasons and kept over 200 resolved community events. Final ordinary cash was about 38.3–38.6 thousand units, compared with about 468–476 thousand before the change.
+- Both final snapshots reloaded at 71–72 MB, down from 124–125 MB. At seed 2026 personal diary entries fell from 352,758 to 138,633. Both 50-year classic reports match the earlier reports byte for byte.
+- Godot selected a group with an actual recurring expense and verified the bilingual budget and receipt after reload. The full automated build passed 291 tests, including the content import checks below.
+
+## Accepted geography import G-003a
+
+The v1 JSON pack contains countries, cities, venues and clubs with explicit provenance and a source note. Links may refer to another entry in the pack or an existing world entry. Import validates all tables before publication and rejects duplicate identifiers, duplicate properties, unknown fields, missing references and reserved simulation identifiers. Provenance is supplied by the pack author. The importer validates its format and leaves factual verification to the research process.
+
+The bundled Foundry pack now supplies its four clubs and grounds to the live campaign, while existing careers use the records already in their saves. The persistence test imports a fictional country and uses its club's ground for an away fixture before and after reload. A synthetic pack with 24 countries, 768 cities and 3,072 clubs and grounds validated in about 0.20 seconds including CLI startup. This measurement covers import, with larger simulated campaigns still to be verified.
+
+```sh
+dotnet run --project tools/Terrace.SimulationHarness -- --validate-content src/Terrace.Application/Content/foundry-2026.json
+```

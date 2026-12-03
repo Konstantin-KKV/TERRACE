@@ -8,6 +8,25 @@ using Terrace.Persistence;
 // The report on standard output is deterministic;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The runs themselves live in Terrace.Application so automated tests can verify the same output.
+if (args.FirstOrDefault() == "--validate-content")
+{
+    if (args.Length != 2) return Fail("Provide one JSON file: --validate-content <path>.");
+    try
+    {
+        using var pack = File.OpenRead(args[1]);
+        var staging = CampaignFactory.CreateNewCampaign();
+        var counts = (staging.Countries.Count, staging.Cities.Count, staging.Venues.Count);
+        var clubs = FootballContentImporter.Import(staging, pack);
+        Console.WriteLine($"Content pack valid. Added {staging.Countries.Count - counts.Item1} countries, "
+            + $"{staging.Cities.Count - counts.Item2} cities, {staging.Venues.Count - counts.Item3} venues and {clubs.Count} clubs.");
+        return 0;
+    }
+    catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+    {
+        return Fail(exception.Message);
+    }
+}
+
 if (args.Length <= 1)
 {
     var mode = args.SingleOrDefault() ?? "--month";

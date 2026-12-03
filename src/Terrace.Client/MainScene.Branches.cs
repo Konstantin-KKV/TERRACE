@@ -12,6 +12,7 @@ using Terrace.Simulation;
 /// </summary>
 public partial class MainScene
 {
+    private Label _budgetProjection = null!;
     private Label _branchLabel = null!;
     private VBoxContainer _foundingControls = null!;
     private OptionButton _siteSelector = null!;
@@ -353,6 +354,8 @@ public partial class MainScene
             Text = Ui("budget-rules"),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
+        _budgetProjection = OverviewLabel(section, string.Empty, 22, Ink);
+        _budgetProjection.Name = "budget-projection";
         _budgetLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_budgetLabel);
         section.AddChild(new Label { Text = "Budget expenses" });
@@ -377,6 +380,14 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewFinances(organization.Id);
         var lines = new List<string> { $"Ordinary cash {view.OrdinaryCash:0.00}  |  restricted funds {view.RestrictedTotal:0.00}  |  total {view.OrdinaryCash + view.RestrictedTotal:0.00}" };
+        _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world);
+        if (_budgetProjection.Visible)
+        {
+            var dues = _world.MonthlyDues(organization, _world.CurrentDate);
+            var operations = _simulator.MonthlyOperatingCost(organization.Id, _world.CurrentDate);
+            _budgetProjection.Text = Ui("budget-recurring-breakdown", dues, operations, dues - operations);
+            _budgetProjection.TooltipText = Ui("budget-operations-policy");
+        }
         foreach (var fund in view.Funds)
         {
             lines.Add($"- {fund.Label}: {fund.Balance:0.00}{(fund.IsOpen ? string.Empty : " (closed)")}");

@@ -28,6 +28,7 @@ public sealed partial class CampaignSimulator
     private readonly bool _autonomousSuccession;
     private readonly bool _autonomousMentorship;
     private readonly bool _autonomousCommunityEvents;
+    private readonly bool _participantDiaries;
 
     /// <param name="world">The campaign state this simulator advances.</param>
     /// <param name="recurringPilotSeasons">
@@ -60,6 +61,7 @@ public sealed partial class CampaignSimulator
         _autonomousSuccession = autonomousSuccession;
         _autonomousMentorship = autonomousMentorship;
         _autonomousCommunityEvents = autonomousCommunityEvents;
+        _participantDiaries = PilotPyramid.IsEnrolled(world);
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
@@ -236,8 +238,11 @@ public sealed partial class CampaignSimulator
                 var history = AddHistory(date, "FixtureResult",
                     $"{ClubName(resolved.HomeClubId)} v {ClubName(resolved.AwayClubId)}: {resolved.Result!.Value.HomeGoals}-{resolved.Result!.Value.AwayGoals}",
                     resolved.Id.Value, resolved.HomeClubId.Value, resolved.AwayClubId.Value);
-                RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
-                RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
+                if (!_participantDiaries)
+                {
+                    RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
+                    RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
+                }
                 ResolveMatchdayPlans(resolved, history);
                 RecordNpcMatchdayIntroductions(resolved);
                 AdvanceNpcMatchdayRoles(resolved);
@@ -278,7 +283,9 @@ public sealed partial class CampaignSimulator
                     _world.Transactions.Add(new FinancialTransaction(_world.NextDeterministicGuid(), date, income, "Members", organization.Id.Value.ToString(), "Membership dues"));
                     var history = AddHistory(date, "MembershipIncome",
                         $"{organization.Name} received {income:0.00} in membership dues.", organization.Id.Value);
-                    RememberForOrganization(organization, history, "Membership dues were collected.");
+                    if (!_participantDiaries)
+                        RememberForOrganization(organization, history, "Membership dues were collected.");
+                    PayMonthlyOperatingCosts(organization.Id, date);
                     TriggerEvents(EventTriggerKind.MembershipIncome, history, organization.Id);
                     membershipIncome += income;
                 }
@@ -566,7 +573,9 @@ public sealed partial class CampaignSimulator
             new[] { leaderId.Value, current.Id.Value }, new[] { leaderId });
     }
 
-    public void ResolveEvent(TriggeredEventId eventId, string choiceId)
+    public void ResolveEvent(TriggeredEventId eventId, string choiceId) => ResolveEvent(eventId, choiceId, automatic: false);
+
+    private void ResolveEvent(TriggeredEventId eventId, string choiceId, bool automatic)
     {
         if (string.IsNullOrWhiteSpace(choiceId)) throw new ArgumentException("An event choice is required.", nameof(choiceId));
         var index = _world.TriggeredEvents.FindIndex(e => e.Id == eventId);
@@ -592,10 +601,25 @@ public sealed partial class CampaignSimulator
         if (triggered.CounterpartOrganizationId is { } counterpartId)
             related.Add(counterpartId.Value);
         var history = AddHistory(_world.CurrentDate, "EventResolved", $"{definition.Title}: {choice.Label}.", related.ToArray());
-        AddMemories(triggered.EligibleCharacters, history, choice.Label, 3, true);
+        AddMemories(EventMemoryRecipients(triggered, choice, automatic), history, choice.Label, 3, true);
         // Inter-organization consequences reference the resolution record, so they are applied after it exists.
         foreach (var effect in choice.Effects)
             ApplyCounterpartEffect(triggered, effect, history);
+    }
+
+    private IEnumerable<CharacterId> EventMemoryRecipients(TriggeredEvent triggered, EventChoice choice, bool automatic)
+    {
+        var eligible = triggered.EligibleCharacters;
+        if (!_participantDiaries || !automatic
+            || (triggered.DefinitionId != DuesReviewDefinition && triggered.DefinitionId != FixtureReflectionDefinition)
+            || choice.Effects.Any(effect => effect.Kind != EventEffectKind.RelationshipChange))
+            return eligible;
+
+        // The group keeps the full record. Personal diaries keep the leader, active career and the people affected by the choice.
+        var leader = GetOrganization(triggered.OrganizationId).LeaderId;
+        var career = _world.Career?.CharacterId;
+        var affected = choice.Effects.Count > 0 ? eligible.Take(2) : Enumerable.Empty<CharacterId>();
+        return affected.Concat(eligible.Where(id => id == leader || id == career));
     }
 
     private static bool CanLead(MembershipStatus status) =>
@@ -813,7 +837,7 @@ public sealed partial class CampaignSimulator
             var preferredChoice = definition.Id.Value == "leadership-crisis"
                 ? available.FirstOrDefault(choice => choice.Id == "elect-successor") ?? available[0]
                 : available[0];
-            Execute(new ResolveEventCommand(pending.Id, preferredChoice.Id));
+            ResolveEvent(pending.Id, preferredChoice.Id, automatic: true);
         }
     }
 

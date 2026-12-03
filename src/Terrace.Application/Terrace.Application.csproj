@@ -5,6 +5,10 @@
     <ProjectReference Include="..\Terrace.Simulation\Terrace.Simulation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Content/foundry-2026.json" LogicalName="Terrace.Content.foundry-2026.json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>

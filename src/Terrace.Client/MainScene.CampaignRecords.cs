@@ -195,6 +195,7 @@ public partial class MainScene
         "Away travel" => Ui("ledger-travel"),
         "Matchday preparation" => Ui("ledger-preparation"),
         "Organizational expense" => Ui("ledger-group-expense"),
+        CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
         _ => category
     };
 
@@ -202,6 +203,7 @@ public partial class MainScene
     {
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
         if (!_russian) return counterparty;
+        if (transaction.Category == CampaignSimulator.OperatingCostLedgerCategory) return Ui("ledger-operations-recurring");
         if (transaction.Category == ChoreographyCatalog.LedgerCategory && _world.Choreographies.FirstOrDefault(item =>
                 item.TransactionId == transaction.Id || item.Partner?.TransactionId == transaction.Id) is { } display)
             return LayoutName(display.LayoutId, display.LayoutLabel);
@@ -265,6 +267,7 @@ public partial class MainScene
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
         CampaignSimulator.MuseumExhibitionClosedHistoryType => Ui("archive-exhibition-closed"),
+        CampaignSimulator.OperatingCostHistoryType => Ui("ledger-operations"),
         _ => string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()))
     };
 

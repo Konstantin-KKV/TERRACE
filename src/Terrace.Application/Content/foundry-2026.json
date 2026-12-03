@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "foundry-2026-clubs",
+  "source": "Fictional TERRACE pilot clubs and grounds, authored for the Foundry Division.",
+  "venues": [
+    { "id": "73000000-0000-0000-0000-000000000008", "cityId": "72000000-0000-0000-0000-000000000001", "name": "Lantern Yard", "provenance": "fictional" },
+    { "id": "73000000-0000-0000-0000-000000000009", "cityId": "72000000-0000-0000-0000-000000000002", "name": "Tidegate Lane", "provenance": "fictional" },
+    { "id": "73000000-0000-0000-0000-00000000000a", "cityId": "72000000-0000-0000-0000-000000000003", "name": "Tannery Close", "provenance": "fictional" },
+    { "id": "73000000-0000-0000-0000-00000000000b", "cityId": "72000000-0000-0000-0000-000000000004", "name": "Bellows Road", "provenance": "fictional" }
+  ],
+  "clubs": [
+    { "id": "10000000-0000-0000-0000-000000000008", "venueId": "73000000-0000-0000-0000-000000000008", "name": "Lamplighters Town", "provenance": "fictional" },
+    { "id": "10000000-0000-0000-0000-000000000009", "venueId": "73000000-0000-0000-0000-000000000009", "name": "Drawbridge Mariners", "provenance": "fictional" },
+    { "id": "10000000-0000-0000-0000-00000000000a", "venueId": "73000000-0000-0000-0000-00000000000a", "name": "Kettle Hill Rangers", "provenance": "fictional" },
+    { "id": "10000000-0000-0000-0000-00000000000b", "venueId": "73000000-0000-0000-0000-00000000000b", "name": "Anvil Wanderers", "provenance": "fictional" }
+  ]
+}
