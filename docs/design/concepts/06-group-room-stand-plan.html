@@ -159,9 +159,8 @@ nav a[aria-current]{color:var(--stock);border-bottom:2px solid var(--club)}
 .stub .t{display:block;height:100%;border:1.5px solid var(--ink);background:#d2d6c6;padding:.45rem .6rem;transition:transform .18s cubic-bezier(.2,.7,.3,1),opacity .18s}
 .stub .t b{display:block;font-size:.95rem}
 .stub .t em{display:block;font-style:normal;font-size:.8rem;color:var(--ink-2)}
-.stub .hold{position:absolute;left:.7rem;right:0;bottom:0;height:3px;width:0;background:var(--ink)}
-.stub[aria-disabled="true"]{cursor:not-allowed}
-.stub[aria-disabled="true"] .t{background:none;border-style:dashed;color:var(--ink-2)}
+.stub:disabled{cursor:not-allowed}
+.stub:disabled .t{background:none;border-style:dashed;color:var(--ink-2)}
 .stub.gone{cursor:default;border-left-style:solid}
 .stub.gone .t{transform:translate(130%,-25%) rotate(16deg);opacity:0}
 .stamp{position:absolute;right:.6rem;bottom:.2rem;transform:rotate(-6deg);border:3px solid var(--stamp);outline:1px solid var(--stamp);outline-offset:3px;
@@ -261,7 +260,7 @@ nav a[aria-current]{color:var(--stock);border-bottom:2px solid var(--club)}
         <p class="sum">209 − 140 = 69</p>
         <p class="archived">Entered in the archive: card stripes, first shown 10 July 2026 against White Borough.</p>
       </div>
-      <div class="stamp">Paid<span>140</span>10 Jul</div>
+      <div class="stamp">Paid<span>140</span>1 Jul</div>
     </div>
     <div class="matter">
       <span class="no">2</span>
@@ -290,7 +289,7 @@ nav a[aria-current]{color:var(--stock);border-bottom:2px solid var(--club)}
       <div class="val" id="decVal"></div>
       <div class="after" id="decAfter"></div>
     </div>
-    <button class="stub" id="stub"><span class="t"><b id="stubB">Tear to decide</b><em id="stubE">choose A or B first</em></span><span class="hold"></span></button>
+    <button class="stub" id="stub" type="button"><span class="t"><b id="stubB">Confirm display</b><em id="stubE">Choose a display first</em></span></button>
   </div>
 
   <div class="later" id="later">
@@ -459,21 +458,21 @@ function render(){
   if(state==="open"){
     $("#decLab").textContent="Decided on item 1";
     val.className="val pencil"; val.textContent = sel ? OPT[sel].label+"?" : ""; after.textContent="";
-    stub.setAttribute("aria-disabled", sel ? "false" : "true");
-    $("#stubB").textContent="Tear to decide";
-    $("#stubE").textContent = sel ? "drag right or hold Enter" : "choose A or B first";
-    stub.setAttribute("aria-label", sel ? `Commit to ${OPT[sel].label} for ${OPT[sel].cost}. Drag the stub right or hold Enter.` : "Cannot commit yet: choose A or B first");
+    stub.disabled = !sel;
+    $("#stubB").textContent = sel ? `Confirm for ${OPT[sel].cost}` : "Confirm display";
+    $("#stubE").textContent = sel ? `${BAL - OPT[sel].cost} units left` : "Choose a display first";
+    stub.setAttribute("aria-label", sel ? `Commit to ${OPT[sel].label} for ${OPT[sel].cost}. ${BAL - OPT[sel].cost} units left.` : "Cannot commit yet: choose A or B first");
   } else if(state==="committed"){
     const o=OPT[chosen], left=BAL-o.cost;
     $("#decLab").textContent="Decided on item 1";
     val.className="val"; val.textContent=o.label;
     after.innerHTML=`<b>Binding.</b> ${o.cost} is paid and will not come back. `+(left<RAIL?"Rail to 24 July is not covered.":"Rail to 24 July is still covered.");
-    stub.classList.add("gone"); stub.setAttribute("aria-disabled","true"); stub.setAttribute("aria-label","Already decided"); $("#stubB").textContent="Tear to decide"; $("#stubE").textContent="drag right or hold Enter";
-    const s=document.createElement("div"); s.className="stamp drop"; s.innerHTML=`Paid<span>${o.cost}</span>10 Jul`; $(".decided").appendChild(s);
+    stub.classList.add("gone"); stub.disabled = true; stub.setAttribute("aria-label","Already decided");
+    const s=document.createElement("div"); s.className="stamp drop"; s.innerHTML=`Paid<span>${o.cost}</span>1 Jul`; $(".decided").appendChild(s);
   } else {
     $("#decLab").textContent="Decided on item 2";
     val.className="val"; val.textContent=""; after.textContent="Neither option can be paid for from 69.";
-    stub.setAttribute("aria-disabled","true");
+    stub.disabled = true;
     $("#stubB").textContent="Cannot decide"; $("#stubE").textContent="no option is covered";
     stub.setAttribute("aria-label","Cannot commit: no travel option is covered by 69");
   }
@@ -531,7 +530,7 @@ $$(".person").forEach(function(b){ b.addEventListener("click", function(){ retur
 $("#kittyBtn").addEventListener("click", function(){ returnFocus = $("#kittyBtn"); openOverlay("ledger"); });
 document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("#overlay").hidden) closeOverlay(); });
 
-function commit(){ if(!sel) return; chosen=sel; state="committed"; render(); }
+function commit(){ if(state !== "open" || !sel) return; chosen=sel; state="committed"; render(); }
 
 $$("#partDisplay .opt").forEach(o=>{
   o.addEventListener("click",()=>{ if(state!=="open") return; sel=o.dataset.opt; render(); });
@@ -543,22 +542,7 @@ $$("#partDisplay .opt").forEach(o=>{
   });
 });
 
-(()=>{
-  const stub=$("#stub"), t=stub.querySelector(".t"), bar=stub.querySelector(".hold");
-  let x0=null, timer=null, t0=0;
-  const ok=()=>state==="open" && sel;
-  stub.addEventListener("pointerdown",e=>{ if(!ok()) return; e.preventDefault(); stub.focus(); x0=e.clientX; stub.setPointerCapture(e.pointerId); t.style.transition="none"; });
-  stub.addEventListener("pointermove",e=>{ if(x0===null) return; const dx=Math.max(0,e.clientX-x0); t.style.transform=`translateX(${dx}px) rotate(${Math.min(dx/10,12)}deg)`; });
-  const end=e=>{ if(x0===null) return; const dx=e.clientX-x0; x0=null; t.style.transition=""; t.style.transform=""; if(dx>stub.offsetWidth*.5) commit(); };
-  stub.addEventListener("pointerup",end); stub.addEventListener("pointercancel",end);
-  stub.addEventListener("keydown",e=>{
-    if(e.key!=="Enter"&&e.key!==" ") return; e.preventDefault();
-    if(timer||!ok()) return; t0=performance.now();
-    timer=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/700); bar.style.width=(p*100)+"%";
-      if(p>=1){clearInterval(timer);timer=null;bar.style.width="0";commit();}},16);
-  });
-  stub.addEventListener("keyup",()=>{ if(timer){clearInterval(timer);timer=null;bar.style.width="0";} });
-})();
+$("#stub").addEventListener("click",commit);
 
 $$(".review button").forEach(b=>b.addEventListener("click",()=>{
   const s=b.dataset.state;

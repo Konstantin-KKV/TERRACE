@@ -62,3 +62,16 @@ Only two pages were opened and read directly: the Rome banner photo page and the
 7. **Rules live on the plan.** From the second pass: zones where banners are allowed, buffer zones, flag rows and things that must stay uncovered are drawn as layers on the stand plan of the relevant stadium.
 8. **A display has a place and a time.** Seats on the plan and, where it matters, a minute on the match clock or an anniversary.
 9. **Banners are archived objects.** Wording, length, makers, fixture and season are recorded when a banner is first used, and the record stays when the banner is retired.
+
+## Interface references for the Godot production pass
+
+These references are for studying layout, information order, and the role of the object in a supporter group. TERRACE uses its own artwork, clubs, and copy.
+
+| Reference | What carries meaning | Application in TERRACE |
+|---|---|---|
+| [National Football Museum, 1966 Memory Trail, page 6](https://www.nationalfootballmuseum.com/wp-content/uploads/2017/01/1966-Memory-Trail-final.pdf#page=6) | The Hillsborough match ticket distinguishes the event from the venue and entrance through type hierarchy. | The ground view leads with fixture and date, with recorded venue or access information directly beneath. A payment uses its own recorded date. |
+| [British Library and Leeds Libraries, Voice of the Fans](https://secretlibraryleeds.net/past-exhibitions/voice-of-the-fans/) and [Huddersfield Town Supporters Association, fanzine archive](https://htafc-heritage.com/collections/5/fanzines) | An independently edited supporter publication leads with a specific question or viewpoint. Cheap printing encourages clear hierarchy and restrained use of colour. | The Group Room is a sheet written for its own members. Begin with the current question and show positions only when the game has a record of them. Use a single strong decision action, compact supporting lines, and the current group's own terms and records. |
+| [Japan Football Association, official stadium banner map for Japan–Mongolia in 2019](https://www.jfa.jp/samuraiblue/worldcup_2022/2nd_q/20191010/img/banner_eng.pdf#page=1) | A simple venue diagram separates where signs can be placed, where they cannot, and a zone for visiting supporters. | Layer rules on a schematic only if the venue or event has a rule in the simulation. Keep explanatory text with the meaningful shape. |
+| [UEFA, Celtic supporters' memorial banner for Miklós Fehér](https://www.uefa.com/news-media/news/01bb-0e6db8686dc7-d0aea9a04d0a-1000--celtic-stage-feher-tribute/) | A banner has an intended audience, a reason to exist, people who made it happen, and sometimes a financial or historical trail. | A display is a dated object with a roster and outcome. Show the difference between needed, expected, and actual people. Link a completed display to its historical record where the player can find it. |
+
+For the first two screens, these sources suggest three compositional choices: make the Group Room read like a live agenda, let a small stand schematic explain the expected participation gap, and give the stadium view the hierarchy of a match ticket combined with an actual record of the day. All three are useful at small window sizes without period-styled textures.
