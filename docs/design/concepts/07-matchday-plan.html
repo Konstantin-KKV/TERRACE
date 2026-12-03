@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERRACE — Matchday Planning (concept 07: plan of the day)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@400;700&family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
+<!--
+  Concept 07. Matchday Planning after the owner's decision of 3 December 2026 (docs/design/SCREEN_STRUCTURE.md):
+  options are compared and chosen in the Group Room (concept 06). This screen is the plan of the day at the ground.
+
+  Composition, different from the Group Room on purpose:
+    plan of the group's block, large, with a locator of the whole ground
+    match clock band under the plan: before kick-off, 0'-90', after
+    the day's ticket on the right: what is committed, paid, held, and the outcome
+  No minutes and no option comparison here. An open item links back to the Group Room.
+
+  Shared grammar: calendar rail, pencil / ink / stamp, money as the largest type, documents over the plan, rules as a layer.
+
+  Pilot data only, from docs/design/FIRST_SCREEN_BRIEF.md. The brief gives no kick-off time, no minute for the display
+  and no arrival times; those fields say so instead of being filled in.
+-->
+<style>
+:root{
+  --spread:#151613; --spread-line:#3a3c36;
+  --stock:#dfe2d5; --ink:#161613; --ink-2:#4b4d45;
+  --club:#cc2a1f; --stamp:#5a3f99;
+  --pencil:#4e5b6c; --pencil-light:#a9b5c4; --set-aside:#7d8076;
+  --narrow:"PT Sans Narrow","Arial Narrow",sans-serif;
+  --sans:"PT Sans","Segoe UI",sans-serif;
+  --serif:"PT Serif",Georgia,serif;
+  font-size:clamp(11px,1vw,20px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--spread);color:var(--stock);font-family:var(--sans);line-height:1.35;
+  display:grid;grid-template-columns:minmax(0,1fr) 29rem;grid-template-rows:minmax(0,1fr) auto;height:100vh;overflow:hidden}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+[hidden]{display:none!important}
+.skip{position:absolute;left:-999px;top:0;background:var(--stock);color:var(--ink);padding:.4rem .8rem;z-index:9}
+.skip:focus{left:1rem}
+
+/* ---------- left: the ground ---------- */
+.ground{position:relative;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;padding:1.3rem 2rem 0 2.4rem;min-width:0}
+.top{display:flex;align-items:baseline;gap:2.4rem}
+.wordmark{font-family:var(--narrow);font-weight:700;font-size:1.5rem;line-height:1}
+.wordmark span{font-family:var(--sans);font-weight:400;font-size:.95rem;color:var(--pencil-light);margin-left:.7rem}
+nav{margin-left:auto;display:flex;gap:1.5rem;font-size:.95rem}
+nav a{color:var(--pencil-light);text-decoration:none;padding-bottom:.2rem}
+nav a[aria-current]{color:var(--stock);border-bottom:2px solid var(--club)}
+nav a.dead{cursor:not-allowed}
+.rail{position:relative;height:3.6rem;margin-top:1rem}
+.rail::before{content:"";position:absolute;left:0;right:0;top:1.2rem;height:3px;background:var(--stock)}
+.rail .m{position:absolute;left:0;top:0;font-size:.8rem;color:var(--pencil-light)}
+.post{position:absolute;top:.6rem}
+.post::before{content:"";display:block;width:3px;height:1.4rem;background:var(--stock)}
+.post span{display:block;white-space:nowrap;font-size:.85rem;margin-top:.15rem;color:var(--pencil-light)}
+.post b{font-family:var(--narrow);font-size:1rem;color:var(--stock)}
+.post.here::before{width:6px;height:1.8rem;margin-top:-.2rem;background:var(--club)}
+.post.here span{color:var(--stock)}
+.post.right span{transform:translateX(calc(-100% + 6px));text-align:right}
+.layers{display:flex;gap:.7rem;align-items:baseline;margin-top:.9rem;font-size:.9rem;color:var(--pencil-light);flex-wrap:wrap}
+.layers button{background:none;border:1.5px solid var(--pencil-light);color:var(--stock);padding:.2rem .6rem;cursor:pointer}
+.layers button[aria-pressed="true"]{background:var(--stock);color:var(--spread)}
+.layers .n{margin-left:.4rem}
+.plan{min-height:0;display:flex;align-items:center;justify-content:center}
+.plan svg{width:100%;height:100%;display:block}
+.plan text{font-family:var(--sans);fill:var(--stock)}
+.plan .narrow{font-family:var(--narrow);font-weight:700}
+
+/* match clock band */
+.clock{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.35rem 1rem;padding:.7rem 0 1rem;border-top:1px solid var(--spread-line);font-size:.9rem}
+.clock .lab{color:var(--pencil-light);align-self:center}
+.track{position:relative;height:2.1rem}
+.scale{position:relative;height:1.7rem;border-bottom:3px solid var(--stock)}
+.scale .z{position:absolute;bottom:.25rem;font-size:.8rem;color:var(--pencil-light);white-space:nowrap}
+.tick{position:absolute;bottom:-3px;width:2px;height:.7rem;background:var(--stock);transform:translateX(-1px)}
+.tick.big{width:4px;height:1.1rem;transform:translateX(-2px)}
+.tick span{position:absolute;bottom:1.15rem;left:50%;transform:translateX(-50%);font-family:var(--narrow);font-weight:700;font-size:.95rem;color:var(--stock);white-space:nowrap}
+.zone{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,var(--spread-line) 0 2px,transparent 2px 7px)}
+.mark{position:absolute;top:.2rem;height:1.7rem;display:flex;align-items:center;padding:0 .6rem;white-space:nowrap;font-size:.9rem;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mark.pencil{border:1.5px dashed var(--pencil-light);color:var(--pencil-light);font-style:italic}
+.mark.ink{background:var(--stock);color:var(--ink)}
+.mark.plain{color:var(--pencil-light);padding:0}
+.mark b{font-weight:700;margin-right:.4rem}
+
+/* overlay documents */
+.overlay{position:absolute;right:2rem;top:9.5rem;width:27rem;background:var(--stock);color:var(--ink);padding:1.2rem 1.4rem 1.1rem;box-shadow:0 0 0 1px var(--ink);z-index:5}
+.overlay h2{font-family:var(--serif);font-size:1.5rem;line-height:1.15;margin-bottom:.6rem;padding-right:6rem}
+.overlay dl{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.35rem 1rem;margin:0 0 .9rem;font-size:.95rem}
+.overlay dt{color:var(--ink-2)}
+.overlay dd{margin:0}
+.overlay .acts{display:flex;gap:.8rem;align-items:center;border-top:1px solid var(--ink);padding-top:.7rem;flex-wrap:wrap}
+.overlay .acts button{background:none;border:1.5px dashed var(--ink);color:var(--ink-2);padding:.3rem .7rem;cursor:not-allowed}
+.overlay .acts .why{font-size:.85rem;color:var(--ink-2);flex-basis:100%}
+.overlay .close{position:absolute;right:.8rem;top:.6rem;background:none;border:0;font-size:.9rem;cursor:pointer;text-decoration:underline}
+.unstated{display:inline-block;min-width:9rem;border-bottom:1.5px dotted var(--ink-2);color:var(--ink-2)}
+
+/* ---------- right: the day's ticket ---------- */
+.ticket{position:relative;background:var(--stock);color:var(--ink);padding:1.5rem 2rem 1.2rem 2.4rem;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ticket::before{content:"";position:absolute;left:.7rem;top:0;bottom:0;border-left:2px dashed var(--ink-2)}
+.t-head{border-bottom:2px solid var(--ink);padding-bottom:.6rem}
+.t-head .doc{font-size:.85rem;color:var(--ink-2)}
+.t-head h1{font-family:var(--serif);font-weight:700;font-size:1.7rem;line-height:1.1;margin-top:.15rem}
+.t-head .date{display:flex;align-items:baseline;gap:.8rem;margin-top:.3rem}
+.t-head .date b{font-family:var(--narrow);font-weight:700;font-size:3.4rem;line-height:.9}
+.t-head .date span{font-size:.95rem}
+.fields{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.25rem 1rem;padding:.65rem 0;border-bottom:1px solid var(--ink);font-size:.95rem;margin:0}
+.fields dt{color:var(--ink-2)}
+.fields dd{margin:0}
+.miss{color:var(--ink-2)}
+.linkish{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em;font:inherit;color:inherit}
+.person{white-space:nowrap}
+
+.money{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.2rem 1rem;padding:.7rem 0 .8rem;border-bottom:1px solid var(--ink);position:relative}
+.money .big{font-family:var(--narrow);font-weight:700;font-size:4.6rem;line-height:.85;text-align:right}
+.money .big.pencil{color:var(--pencil);font-style:italic;font-size:2rem;line-height:1.1}
+.money .l{font-size:.95rem}
+.money .bal{grid-column:1/-1;font-size:.95rem;color:var(--ink-2)}
+.money .bal b{font-family:var(--narrow);font-size:1.25rem;color:var(--ink)}
+.stamp{position:absolute;left:0;top:.7rem;transform:rotate(-6deg);border:3px solid var(--stamp);outline:1px solid var(--stamp);outline-offset:3px;
+  color:var(--stamp);font-family:var(--narrow);font-weight:700;text-transform:uppercase;text-align:center;line-height:1;padding:.3rem .55rem;
+  font-size:.85rem;letter-spacing:.06em;mix-blend-mode:multiply;filter:url(#rough);pointer-events:none}
+.stamp span{display:block;font-size:1.7rem;letter-spacing:0}
+
+.list{margin:0;padding:0;list-style:none}
+.list li{display:grid;grid-template-columns:1.8rem minmax(0,1fr);gap:0 .3rem;padding:.6rem 0;border-bottom:1px solid var(--ink-2)}
+.list .no{font-family:var(--narrow);font-weight:700;font-size:1.5rem;line-height:1}
+.list .what,.list .st,.back{display:block}
+.list .what{font-weight:700}
+.list .st{font-size:.95rem;margin-top:.1rem}
+.list .st.pencil{color:var(--pencil);font-style:italic}
+.list .aside{color:var(--ink-2)}
+.back{display:inline-block;margin-top:.35rem;font-size:.95rem;color:var(--ink);font-weight:700}
+.outcome{margin-top:auto;border-top:2px solid var(--ink);padding-top:.6rem;font-size:.95rem}
+.outcome h2{font-family:var(--serif);font-size:1.2rem;margin-bottom:.25rem}
+.outcome .warn{padding-left:1.1rem;position:relative;margin-top:.35rem}
+.outcome .warn::before{content:"";position:absolute;left:0;top:.2rem;width:.7rem;height:.9rem;background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 4px)}
+.outcome .pending{color:var(--ink-2)}
+
+/* review strip (concept only) */
+.review{grid-column:1/-1;display:flex;gap:1.1rem;align-items:center;padding:.45rem 2.4rem;border-top:1px solid var(--spread-line);font-size:.8rem;color:var(--pencil-light)}
+.review button{background:none;border:0;border-bottom:1px solid transparent;cursor:pointer;color:var(--pencil-light);padding:.1rem 0}
+.review button[aria-pressed="true"]{color:var(--stock);border-bottom-color:var(--stock)}
+.review .r{margin-left:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#ticket">Skip to the day's ticket</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/>
+    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.55"/>
+    <feComposite in="SourceGraphic" operator="in"/></filter>
+  <pattern id="hatchRule" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="3" height="10" fill="#a9b5c4" opacity=".55"/></pattern>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="#3a3c36"/></pattern>
+</svg>
+
+<section class="ground" aria-label="Plan of the day">
+  <div class="top">
+    <div class="wordmark">North Stand Collective<span>Moscow, supporters of Red Stars</span></div>
+    <nav aria-label="Screens">
+      <a href="06-group-room-stand-plan.html" id="toRoom">Group Room</a>
+      <a href="#" aria-current="page">Matchday Planning</a>
+      <a href="#" class="dead" aria-disabled="true" title="Not part of this concept">People</a>
+      <a href="#" class="dead" aria-disabled="true" title="Not part of this concept">Ledger</a>
+    </nav>
+  </div>
+  <div class="rail" aria-label="Fixtures, July 2026">
+    <span class="m">July 2026</span>
+    <div class="post here" style="left:30%"><span><b>10 Jul</b>, home v White Borough (this plan)</span></div>
+    <div class="post right" style="left:76.6%"><span><b>24 Jul</b>, return fixture</span></div>
+  </div>
+  <div class="layers" role="group" aria-label="Layers on the plan">
+    <button data-layer="display" aria-pressed="true">Display</button>
+    <button data-layer="people" aria-pressed="true">People</button>
+    <button data-layer="rules" aria-pressed="false">Stadium rules</button>
+    <span class="n" id="rulesNote" hidden>Example only. No rules are recorded for this stadium in the pilot.</span>
+  </div>
+  <div class="plan"><svg id="plan" viewBox="40 10 940 540" role="img" aria-labelledby="planDesc"><desc id="planDesc"></desc></svg></div>
+
+  <div class="clock" aria-label="Match clock">
+    <span></span>
+    <div class="scale" id="scale"></div>
+    <span class="lab">Display</span>
+    <div class="track" id="laneDisplay"></div>
+    <span class="lab">Group</span>
+    <div class="track" id="laneGroup"></div>
+  </div>
+  <div class="overlay" id="overlay" role="dialog" aria-modal="false" aria-labelledby="ovTitle" hidden></div>
+</section>
+
+<section class="ticket" id="ticket" tabindex="-1" aria-label="The day's ticket">
+  <div class="t-head">
+    <div class="doc">Matchday plan</div>
+    <h1>Red Stars v White Borough</h1>
+    <div class="date"><b>10 Jul</b><span>2026, home. North Stand.</span></div>
+  </div>
+  <dl class="fields">
+    <dt>Kick-off</dt><dd class="miss">time not in the pilot</dd>
+    <dt id="peopleLab">Available</dt><dd><button class="linkish person" data-person="0">Mikhail Orlov</button>, <button class="linkish person" data-person="1">Aida Karimova</button></dd>
+    <dt>Arrival</dt><dd class="miss">not recorded in the pilot</dd>
+  </dl>
+
+  <div class="money" id="money"></div>
+
+  <ol class="list" id="list"></ol>
+
+  <div class="outcome" id="outcome"></div>
+</section>
+
+<div class="review" role="group" aria-label="Concept review states">
+  <span>Concept 07, review state:</span>
+  <button data-state="open" aria-pressed="true">Open</button>
+  <button data-state="committed" aria-pressed="false">Committed (card stripes)</button>
+  <button data-state="resolved" aria-pressed="false">Resolved</button>
+  <span class="r">Fictional pilot data. PT Serif, PT Sans, PT Sans Narrow.</span>
+</div>
+
+<script>
+const BAL=209, COST=140, RAIL=90;
+const PEOPLE=[{full:"Mikhail Orlov",short:"Orlov M.",seat:5},{full:"Aida Karimova",short:"Karimova A.",seat:6}];
+let state="open";
+const L={display:true,people:true,rules:false};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const NS="http://www.w3.org/2000/svg", svg=$("#plan");
+const C={stock:"#dfe2d5",dim:"#5a5d55",pencil:"#a9b5c4",club:"#cc2a1f",line:"#3a3c36"};
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);if(text!=null)e.textContent=text;return e;}
+function fit(t,max){ if(t.getComputedTextLength()<=max) return; let s=t.textContent; while(s.length>2 && t.getComputedTextLength()>max){ s=s.slice(0,-1); t.textContent=s+"…"; } }
+
+/* ============ the group's block, with a locator of the ground ============ */
+const COLS=14, ROWS=6, SW=52, SH=34, PX=60, PY=60, X0=(1000-COLS*PX)/2+4, Y0=150, GROUP_ROW=3;
+const sx=c=>X0+c*PX, sy=r=>Y0+r*PY;
+const CARDS=[5,6,7,8];
+
+function drawBlock(g){
+  [X0-44, X0+COLS*PX+4].forEach(x=>el("rect",{x,y:Y0-14,width:34,height:ROWS*PY,fill:"url(#hatch)"},g));
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+    el("rect",{x:sx(c),y:sy(r),width:SW,height:SH,fill:"none",stroke:C.dim,"stroke-width":1.5},g);
+  const yb=sy(ROWS-1)+SH+22;
+  el("line",{x1:X0-44,y1:yb,x2:X0+COLS*PX+38,y2:yb,stroke:C.stock,"stroke-width":3},g);
+  el("text",{x:X0-44,y:yb+28,"font-size":16,fill:C.pencil},g,"Front barrier, pitch beyond");
+  // locator: the whole ground, four stands around the pitch, the group's block marked
+  const G=el("g",{transform:"translate(800,14)"},g);
+  el("rect",{x:40,y:26,width:100,height:62,fill:"none",stroke:C.pencil,"stroke-width":1.2},G);
+  el("line",{x1:90,y1:26,x2:90,y2:88,stroke:C.pencil,"stroke-width":1},G);
+  el("rect",{x:40,y:2,width:100,height:18,fill:"none",stroke:C.stock,"stroke-width":1.5},G);
+  el("rect",{x:40,y:94,width:100,height:18,fill:"none",stroke:C.dim,"stroke-width":1.5},G);
+  el("rect",{x:14,y:26,width:20,height:62,fill:"none",stroke:C.dim,"stroke-width":1.5},G);
+  el("rect",{x:146,y:26,width:20,height:62,fill:"none",stroke:C.dim,"stroke-width":1.5},G);
+  el("rect",{x:80,y:4,width:20,height:14,fill:C.club},G);
+  el("text",{x:90,y:130,"text-anchor":"middle","font-size":15,fill:C.pencil},G,"Block in the North Stand");
+  if(L.rules){
+    const R=el("g",{},g);
+    el("rect",{x:X0-44,y:yb-10,width:COLS*PX+82,height:20,fill:"url(#hatchRule)"},R);
+    el("text",{x:X0+COLS*PX+38,y:yb+28,"text-anchor":"end","font-size":16,fill:C.stock},R,"Example: nothing may cover the barrier");
+    const bx=sx(11)-4, bw=3*PX+4;
+    el("rect",{x:bx,y:Y0-10,width:bw,height:ROWS*PY+4,fill:"url(#hatchRule)",stroke:C.stock,"stroke-width":1.5,"stroke-dasharray":"6 5"},R);
+    el("text",{x:bx+bw/2,y:Y0-18,"text-anchor":"middle","font-size":16,fill:C.stock},R,"Example: buffer zone");
+  }
+}
+
+function drawDay(g){
+  const r=GROUP_ROW, y=sy(r), resolved=state==="resolved";
+  let caption;
+  if(L.people) PEOPLE.forEach((p,i)=>{
+    const x=sx(p.seat), cx=x+SW/2;
+    el("rect",{x:x+3,y:y+3,width:SW-6,height:SH-6,fill:C.stock},g);
+    const ly=y+SH+24+i*26;
+    if(i>0) el("line",{x1:cx,y1:y+SH,x2:cx,y2:ly-16,stroke:C.stock,"stroke-width":1},g);
+    const t=el("text",{x:i===0?cx+SW/2-2:cx-SW/2+2,y:ly,"text-anchor":i===0?"end":"start","font-size":18,"font-weight":700,fill:C.stock},g,p.short);
+    fit(t,220);
+  });
+  if(state==="open"){
+    caption="Nothing is committed for 10 July yet.";
+  } else {
+    if(L.display) CARDS.forEach((c,i)=>{
+      const held=i<2, x=sx(c)-2, w=SW+4, h=58, top=y-h+SH;
+      if(!held) el("rect",{x,y:top,width:w,height:h,fill:"none",stroke:resolved?C.stock:C.club,"stroke-width":resolved?1.5:2.5,"stroke-dasharray":resolved?"3 5":""},g);
+      else el("rect",{x,y:top,width:w,height:h,fill:i%2===0?C.club:C.stock,stroke:C.club,"stroke-width":2.5},g);
+      el("text",{x:x+w/2,y:top-10,"text-anchor":"middle","font-size":18,class:"narrow",fill:resolved&&!held?C.stock:C.club},g,String(i+1));
+    });
+    if(L.display) el("text",{x:sx(CARDS[3])+SW+16,y:y+4,"font-size":19},g, resolved ? "3 and 4 stayed empty" : "3 and 4: paid, nobody to hold");
+    caption = resolved ? "Card stripes as shown on 10 July: two of four." : "Card stripes, paid. Two of four positions held.";
+  }
+  el("text",{x:X0-44,y:96,"font-size":22,fill:C.stock},g,caption);
+  if(state==="open") el("text",{x:X0-44,y:124,"font-size":17,fill:C.pencil},g,"The display is decided in the Group Room, item 1.");
+  $("#planDesc").textContent = caption + " Seats of the group: " + PEOPLE.map(p=>p.full).join(" and ") + ".";
+}
+
+let layer;
+function drawPlan(){
+  layer?.remove(); layer=el("g",{});
+  drawBlock(el("g",{},layer)); drawDay(el("g",{},layer));
+}
+
+/* ============ match clock band ============ */
+// before kick-off 0-12%, the match 12-88% (0'-90'), after 88-100%
+const pos=m=>12+m*(76/90);
+function drawClock(){
+  const s=$("#scale"); s.innerHTML="";
+  const z=(cls,l,w)=>{const d=document.createElement("div");d.className="zone";d.style.left=l+"%";d.style.width=w+"%";s.appendChild(d);};
+  z("",0,12); z("",88,12);
+  const lab=(t,l,a)=>{const d=document.createElement("span");d.className="z";d.style.left=l+"%";if(a)d.style.transform="translateX(-100%)";d.textContent=t;s.appendChild(d);};
+  lab("Before kick-off",0.5); lab("After",99.5,true);
+  [0,15,30,45,60,75,90].forEach(m=>{const t=document.createElement("div");t.className="tick"+(m%45===0?" big":"");t.style.left=pos(m)+"%";
+    t.innerHTML=`<span>${m===45?"45′ half-time":m+"′"}</span>`;s.appendChild(t);});
+
+  const ld=$("#laneDisplay"), lg=$("#laneGroup"); ld.innerHTML=""; lg.innerHTML="";
+  const mark=(lane,cls,html,left)=>{const d=document.createElement("div");d.className="mark "+cls;d.style.left=left+"%";d.innerHTML=html;lane.appendChild(d);};
+  if(state==="open") mark(ld,"plain","Nothing committed.",pos(0));
+  else if(state==="committed") mark(ld,"pencil","<b>Card stripes</b> minute in the match not set",pos(0));
+  else mark(ld,"ink","<b>Card stripes, 2 of 4</b> shown 10 July; the minute was not recorded",pos(0));
+  mark(lg,"plain", state==="resolved" ? "Two people took part. Times inside the match are not recorded in the pilot." : "Two available. Times inside the match are not recorded in the pilot.",pos(0));
+}
+
+/* ============ the ticket ============ */
+function renderTicket(){
+  const m=$("#money"), resolved=state==="resolved";
+  if(state==="open"){
+    m.innerHTML=`<span class="l">Paid for this day</span><span class="big pencil">nothing yet</span>
+      <span class="bal">Group holds <b>209</b></span>`;
+  } else {
+    m.innerHTML=`<div class="stamp">Paid<span>140</span>10 Jul</div>
+      <span class="l" style="padding-left:7rem">Paid for this day, binding</span><span class="big">140</span>
+      <span class="bal" style="padding-left:7rem">Group holds <b>69</b> after it</span>`;
+  }
+  const room=`06-group-room-stand-plan.html#${state}`;
+  const display = state==="open"
+    ? `<span class="what">Display</span><span class="st pencil">Not decided. Flags (60) or card stripes (140) are on the agenda.</span>
+       <a class="back" href="${room}">Decide in the Group Room, item 1</a>`
+    : state==="committed"
+    ? `<span class="what">Card stripes</span><span class="st">Four positions in one row. Two people available to hold them.</span>`
+    : `<span class="what">Card stripes</span><span class="st">Shown incomplete: two of four held.</span>`;
+  $("#list").innerHTML=
+    `<li><span class="no">1</span><div>${display}</div></li>
+     <li><span class="no">2</span><div><span class="what aside">Home banner preparation</span><span class="st aside">A separate paid commitment. Not decided on this route.</span></div></li>`;
+  $("#peopleLab").textContent = resolved ? "Took part" : "Available";
+
+  const o=$("#outcome");
+  if(!resolved){
+    o.innerHTML=`<h2>Outcome</h2><p class="pending">Recorded here after the match.</p>`;
+  } else {
+    o.innerHTML=`<h2>Outcome</h2>
+      <p>The display needed four people; two took part.</p>
+      <p>Entered in the archive: card stripes, first shown 10 July 2026 against White Borough.</p>
+      <p class="warn"><b>Next fixture.</b> Rail to 24 July costs 90; the group holds 69.</p>
+      <a class="back" href="${room}">Travel is item 2 in the Group Room</a>`;
+  }
+}
+
+function render(){
+  $$(".review button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.state===state));
+  $("#toRoom").href="06-group-room-stand-plan.html#"+state;
+  try{ history.replaceState(null,"","#"+state); }catch(e){}
+  renderTicket(); drawClock(); drawPlan();
+  if(!$("#overlay").hidden) openOverlay(lastArg,false);
+}
+
+/* ============ person card over the plan ============ */
+let lastArg=null, returnFocus=null;
+function closeOverlay(){ $("#overlay").hidden=true; lastArg=null; if(returnFocus) returnFocus.focus(); }
+function openOverlay(i,focus){
+  if(focus===undefined) focus=true;
+  const p=PEOPLE[i], ov=$("#overlay"); lastArg=i;
+  ov.innerHTML=`<button class="close" id="ovClose">Close (Esc)</button>
+    <h2 id="ovTitle">${p.full}</h2>
+    <dl><dt>In the group</dt><dd>Member</dd>
+    <dt>10 July</dt><dd>${state==="resolved"?"Took part":"Available"}${state==="open"?"":"; holds card "+(i+1)}</dd>
+    <dt>Arrival</dt><dd><span class="unstated">not recorded</span></dd></dl>
+    <div class="acts"><button aria-disabled="true">Open in People</button>
+    <span class="why">The People screen is not part of this concept.</span></div>`;
+  ov.hidden=false;
+  $("#ovClose").addEventListener("click",closeOverlay);
+  if(focus) $("#ovClose").focus();
+}
+$$(".person").forEach(b=>b.addEventListener("click",()=>{returnFocus=b;openOverlay(+b.dataset.person);}));
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#overlay").hidden) closeOverlay(); });
+
+$$(".layers button").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.dataset.layer; L[k]=!L[k]; b.setAttribute("aria-pressed",String(L[k]));
+  $("#rulesNote").hidden=!L.rules; drawPlan();
+}));
+$$("nav a.dead").forEach(a=>a.addEventListener("click",e=>e.preventDefault()));
+$$(".review button").forEach(b=>b.addEventListener("click",()=>{ state=b.dataset.state; render(); }));
+
+const h=location.hash.slice(1); if(["open","committed","resolved"].includes(h)) state=h;
+document.fonts.ready.then(render);
+render();
+</script>
+</body>
+</html>

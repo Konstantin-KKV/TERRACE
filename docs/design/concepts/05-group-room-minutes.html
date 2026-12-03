@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERRACE — Group Room (concept 05: minutes, pencil, ink, stamp)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=PT+Mono&family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
+<!--
+  Concept 05 — "Things of the group".
+  The Group Room is the minutes of a meeting: one agenda item, the people at the table,
+  and the cash slip. Marks carry status:
+    pencil (grey-blue)  = projection, can still change
+    ink (black)         = what happened
+    stamp (club red)    = binding commitment
+    dotted blank        = unknown; never filled with invented opinion
+  Committing = tearing the stub off the chosen line (drag, or hold Enter/Space).
+  All data is the fictional pilot from docs/design/FIRST_SCREEN_BRIEF.md.
+-->
+<style>
+:root{
+  --paper:#e4ded0;
+  --paper-hi:#ece7db;
+  --ink:#1a1a17;
+  --ink-2:#4a4a43;
+  --rule:#b9b2a1;
+  --pencil:#5d6a78;
+  --club:#b3261e;
+  --club-ink:#8e1c16;
+  --serif:"PT Serif",Georgia,serif;
+  --sans:"PT Sans","Segoe UI",sans-serif;
+  --mono:"PT Mono",ui-monospace,Menlo,monospace;
+  font-size:clamp(12px,1vw,20px);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:1rem;line-height:1.4;
+  display:grid;grid-template-rows:auto auto 1fr auto;min-height:100vh}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* ---------- masthead: plain line, no bar ---------- */
+.mast{display:flex;align-items:baseline;gap:2.5rem;padding:1.1rem 3rem .6rem;border-bottom:2px solid var(--ink)}
+.mast .group{font-family:var(--serif);font-weight:700;font-size:1.35rem;letter-spacing:.01em}
+.mast .group small{font-family:var(--sans);font-weight:400;font-size:.9rem;color:var(--ink-2);margin-left:.6rem}
+.mast nav{display:flex;gap:1.6rem;margin-left:auto;font-size:.95rem}
+.mast nav a{color:var(--ink-2);text-decoration:none;padding:.2rem 0}
+.mast nav a[aria-current]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--club)}
+
+/* ---------- calendar rail: the barrier of the stand ---------- */
+.rail{position:relative;height:4.2rem;margin:0 3rem;}
+.rail::before{content:"";position:absolute;left:0;right:0;top:1.35rem;height:3px;background:var(--ink)}
+.rail .month{position:absolute;left:0;top:.2rem;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.post{position:absolute;top:.75rem;transform:translateX(-1px)}
+.post::before{content:"";display:block;width:3px;height:1.5rem;background:var(--ink)}
+.post span{display:block;white-space:nowrap;font-size:.85rem;margin-top:.15rem}
+.post b{font-family:var(--serif)}
+.post.next::before{background:var(--club);width:5px;height:1.9rem;margin-top:-.2rem}
+.post.done::before{background:var(--ink-2)}
+.post.done span{color:var(--ink-2)}
+
+/* ---------- page grid: minutes + slip. not three panels ---------- */
+main{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:0 3.5rem;padding:.6rem 3rem 0;min-height:0}
+
+.minutes{display:flex;flex-direction:column;min-height:0}
+.item-no{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:1rem;align-items:baseline}
+.item-no .deadline{color:var(--club-ink);font-weight:700;letter-spacing:.08em}
+.question{font-family:var(--serif);font-weight:700;font-size:3.1rem;line-height:1.06;letter-spacing:-.015em;margin:.35rem 0 .5rem;max-width:30ch}
+.lead{font-size:1.05rem;color:var(--ink-2);max-width:62ch;margin-bottom:1.1rem}
+
+/* option lines — protocol rows with a ticket stub */
+.lines{border-top:1px solid var(--ink)}
+.line{position:relative;display:grid;grid-template-columns:2.2rem minmax(0,1fr) 7.5rem 11rem;
+  align-items:center;column-gap:1.4rem;padding:1rem 0;border-bottom:1px solid var(--rule)}
+.line .letter{font-family:var(--serif);font-size:1.5rem;color:var(--ink-2)}
+.line h3{font-family:var(--sans);font-weight:700;font-size:1.25rem}
+.line .need{margin-top:.2rem;font-size:.95rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.seats{display:inline-flex;gap:3px}
+.seats i{width:.8rem;height:.8rem;border:1.5px solid var(--ink);display:block}
+.seats i.f{background:var(--ink)}
+.pencil{font-family:var(--sans);font-style:italic;color:var(--pencil);font-size:.95rem;margin-top:.25rem}
+.pencil::before{content:"≈ ";font-style:normal}
+.cost{font-family:var(--serif);font-weight:700;font-size:2.6rem;text-align:right;font-variant-numeric:lining-nums tabular-nums}
+.cost small{display:block;font-family:var(--sans);font-weight:400;font-size:.75rem;color:var(--ink-2);letter-spacing:.06em;text-transform:uppercase}
+.line.not-chosen{color:var(--ink-2)}
+.line.not-chosen h3,.line.not-chosen .cost{text-decoration:line-through;text-decoration-thickness:1px}
+.line.not-chosen .pencil{visibility:hidden}
+
+/* stub: perforated, tearable */
+.stub{position:relative;height:4.4rem;border-left:2px dashed var(--ink);padding-left:.9rem;display:flex;align-items:center;
+  touch-action:none;user-select:none;cursor:grab;background:transparent;border-top:0;border-right:0;border-bottom:0;text-align:left;width:100%}
+.stub .ticket{position:relative;display:block;width:100%;height:100%;background:var(--paper-hi);border:1.5px solid var(--ink);
+  padding:.45rem .7rem;transition:transform .18s cubic-bezier(.2,.7,.3,1),opacity .18s}
+.stub .ticket b{display:block;font-size:.95rem}
+.stub .ticket em{display:block;font-style:normal;font-size:.78rem;color:var(--ink-2)}
+.stub .hold{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--club)}
+.stub:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.stub.gone{cursor:default}
+.stub.gone .ticket{transform:translate(140%,-20%) rotate(14deg);opacity:0}
+.stub.gone::after{content:"";position:absolute;left:-2px;top:0;bottom:0;width:6px;
+  background:repeating-linear-gradient(180deg,var(--ink) 0 4px,transparent 4px 7px)}
+
+/* the stamp */
+.stamp{position:absolute;right:1.2rem;top:50%;transform:translateY(-50%) rotate(-5deg);
+  border:3px solid var(--club);outline:1px solid var(--club);outline-offset:3px;color:var(--club);
+  font-family:var(--sans);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.95rem;
+  padding:.35rem .7rem;line-height:1.15;text-align:center;filter:url(#rough);mix-blend-mode:multiply;pointer-events:none}
+.stamp span{display:block;font-family:var(--serif);font-size:1.7rem;letter-spacing:.02em}
+.stamp.drop{animation:drop .14s ease-out}
+@keyframes drop{from{transform:translateY(-50%) rotate(-5deg) scale(1.25);opacity:0}to{transform:translateY(-50%) rotate(-5deg) scale(1);opacity:1}}
+
+.binding{margin-top:.9rem;font-size:.95rem;border-left:3px solid var(--club);padding:.1rem 0 .1rem .8rem;max-width:70ch}
+
+/* table — people */
+.table{margin-top:auto;padding-top:1.1rem}
+.table h2{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-family:var(--sans);color:var(--ink-2);font-weight:400;margin-bottom:.55rem;display:flex;gap:1rem}
+.table h2 b{color:var(--ink);font-weight:700}
+.chairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4rem;border-top:3px solid var(--ink);padding-top:.8rem}
+.chair{display:grid;grid-template-columns:4.4rem minmax(0,1fr);gap:.8rem;align-items:start;min-width:0}
+.portrait{width:4.4rem;height:5.2rem;border:1.5px solid var(--ink);position:relative;overflow:hidden;background:var(--paper-hi)}
+.portrait svg{width:100%;height:100%;display:block}
+.portrait figcaption{position:absolute;left:0;right:0;bottom:0;font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;background:var(--paper-hi);text-align:center;border-top:1px solid var(--ink)}
+.chair .name{font-weight:700;font-size:1.02rem;overflow-wrap:anywhere}
+.chair .role{font-size:.85rem;color:var(--ink-2)}
+.blank{margin-top:.35rem;font-size:.85rem;color:var(--ink-2);border-bottom:1.5px dotted var(--ink-2);padding-bottom:.1rem}
+.blank small{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.chair.empty .portrait{border-style:dashed;background:transparent}
+.chair.empty .name{font-weight:400;color:var(--ink-2)}
+
+/* further agenda */
+.further{margin-top:1rem;border-top:1px solid var(--rule);padding-top:.6rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem;font-size:.92rem}
+.further b{font-family:var(--serif);margin-right:.4rem}
+.further p{color:var(--ink-2)}
+
+/* record (resolved) */
+.record{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:.7rem 0;margin-bottom:1rem;display:grid;grid-template-columns:7rem minmax(0,1fr);gap:1.2rem}
+.record .date{font-family:var(--serif);font-weight:700;font-size:1.15rem}
+.record p{font-size:1.02rem}
+.trail{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem .7rem;margin-top:.45rem;font-size:.95rem}
+.trail .n{font-family:var(--mono);font-weight:700}
+.trail .arr{color:var(--ink-2)}
+
+.line.unaffordable .cost{color:var(--ink-2)}
+.reason{font-size:.92rem;margin-top:.25rem}
+.reason b{color:var(--club-ink)}
+.stub[aria-disabled="true"]{cursor:not-allowed}
+.stub[aria-disabled="true"] .ticket{background:transparent;border-style:dashed;color:var(--ink-2)}
+
+/* ---------- the cash slip ---------- */
+.slip{align-self:start;background:var(--paper-hi);border:1.5px solid var(--ink);border-top:0;padding:1rem 1.2rem 1.6rem;font-family:var(--mono);font-size:.95rem;position:relative}
+.slip::after{content:"";position:absolute;left:-1.5px;right:-1.5px;bottom:-.6rem;height:.6rem;
+  background:linear-gradient(135deg,var(--paper-hi) 33%,transparent 33%) 0 0/.8rem .8rem,linear-gradient(225deg,var(--paper-hi) 33%,transparent 33%) 0 0/.8rem .8rem}
+.slip h2{font-family:var(--sans);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin-bottom:.15rem}
+.slip .sub{font-family:var(--sans);font-size:.8rem;color:var(--ink-2);margin-bottom:.8rem}
+.slip .row{display:flex;justify-content:space-between;gap:.8rem;padding:.28rem 0}
+.slip .row.sum{border-top:1px solid var(--ink);margin-top:.2rem;padding-top:.45rem;font-weight:700}
+.slip .row.big{font-family:var(--serif);font-size:1.9rem;font-weight:700;border-top:2px solid var(--ink);margin-top:.4rem}
+.slip .p{color:var(--pencil);font-style:italic}
+.slip .x{color:var(--ink-2);text-decoration:line-through}
+.slip .note{font-family:var(--sans);font-size:.8rem;color:var(--ink-2);margin-top:.15rem 0 .4rem}
+.slip .gap{height:.8rem}
+.slip .legend{font-family:var(--sans);font-size:.75rem;color:var(--ink-2);margin-top:1.1rem;border-top:1px dotted var(--ink-2);padding-top:.5rem;display:grid;gap:.15rem}
+.slip .legend .p{font-family:var(--sans)}
+.slip .legend .s{color:var(--club);font-weight:700}
+
+/* ---------- review strip (concept only) ---------- */
+.review{display:flex;gap:1rem;align-items:center;padding:.55rem 3rem;margin-top:1rem;border-top:1px solid var(--rule);font-size:.8rem;color:var(--ink-2)}
+.review button{background:none;border:0;border-bottom:1px solid transparent;padding:.1rem 0;cursor:pointer;color:var(--ink-2)}
+.review button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.review .keys{margin-left:auto}
+
+@media (max-height:760px){
+  .question{font-size:2.5rem}
+  .line{padding:.7rem 0}
+  .cost{font-size:2.2rem}
+  .lead{margin-bottom:.7rem}
+  .rail{height:3.7rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/>
+    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.55"/>
+    <feComposite in="SourceGraphic" operator="in"/></filter>
+  <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="#b3261e"/></pattern>
+</svg>
+
+<header class="mast">
+  <div class="group">North Stand Collective <small>Moscow · Red Stars</small></div>
+  <nav aria-label="Screens">
+    <a href="#" aria-current="page">Group Room</a>
+    <a href="#" title="Not part of this concept">Matchday Planning</a>
+    <a href="#" title="Not part of this concept">People</a>
+    <a href="#" title="Not part of this concept">Ledger</a>
+  </nav>
+</header>
+
+<div class="rail" aria-label="Fixtures in July 2026">
+  <span class="month">July 2026</span>
+  <!-- positions proportional to day of month: (day-1)/30 -->
+  <div class="post next" id="post10" style="left:30%"><span><b>10 Jul</b> · Red Stars v White Borough · home</span></div>
+  <div class="post" id="post24" style="left:76.6%"><span><b>24 Jul</b> · White Borough v Red Stars · return</span></div>
+</div>
+
+<main>
+  <section class="minutes" aria-live="polite">
+
+    <!-- ============ OPEN / COMMITTED ============ -->
+    <div id="itemDisplay">
+      <div class="item-no"><span>Agenda · item 1</span><span class="deadline" id="dl1">Decide before 10 July</span></div>
+      <h1 class="question">What does the stand show against White Borough?</h1>
+      <p class="lead" id="lead1">Two members are available. Whatever is paid now comes out of the same 209 that has to carry the group to the return fixture on 24 July.</p>
+
+      <div class="lines" role="list">
+        <div class="line" role="listitem" data-opt="flags" data-cost="60" data-need="2">
+          <span class="letter">A</span>
+          <div>
+            <h3>Coordinated flags</h3>
+            <div class="need"><span class="seats" aria-hidden="true"><i class="f"></i><i class="f"></i></span> Needs 2 people · 2 available</div>
+            <div class="pencil">Leaves 149. Rail on 24 July (90) still possible, 59 after.</div>
+          </div>
+          <div class="cost">60<small>units</small></div>
+          <button class="stub" data-for="flags" aria-label="Commit to coordinated flags for 60. Hold Enter or drag the stub right."><span class="ticket"><b>Tear to commit</b><em>drag → or hold Enter</em></span><span class="hold"></span></button>
+        </div>
+
+        <div class="line" role="listitem" data-opt="cards" data-cost="140" data-need="4">
+          <span class="letter">B</span>
+          <div>
+            <h3>Solo card display — stripes</h3>
+            <div class="need"><span class="seats" aria-hidden="true"><i class="f"></i><i class="f"></i><i></i><i></i></span> Needs 4 people · 2 available</div>
+            <div class="pencil">Leaves 69. Rail on 24 July (90) out of reach.</div>
+          </div>
+          <div class="cost">140<small>units</small></div>
+          <button class="stub" data-for="cards" aria-label="Commit to the solo card display for 140. Hold Enter or drag the stub right."><span class="ticket"><b>Tear to commit</b><em>drag → or hold Enter</em></span><span class="hold"></span></button>
+        </div>
+      </div>
+      <p class="binding" id="binding" hidden></p>
+    </div>
+
+    <!-- ============ RESOLVED ============ -->
+    <div id="itemTravel" hidden>
+      <div class="record">
+        <div class="date">10 Jul<br><small style="font-family:var(--sans);font-weight:400;font-size:.8rem;color:var(--ink-2)">recorded</small></div>
+        <div>
+          <p><b>Card stripes, incomplete.</b> Two people took part; the display needed four.</p>
+          <div class="trail" aria-label="How the balance got here">
+            <span>Balance</span><span class="n">209</span><span class="arr">→</span>
+            <span>paid for card stripes</span><span class="n">−140</span><span class="arr">→</span>
+            <span>now</span><span class="n">69</span>
+          </div>
+        </div>
+      </div>
+      <div class="item-no"><span>Agenda · item 1</span><span class="deadline">Before 24 July</span></div>
+      <h1 class="question">How does the group get to the return fixture?</h1>
+      <p class="lead">The group holds 69. Neither booking is covered by that balance.</p>
+      <div class="lines" role="list">
+        <div class="line unaffordable" role="listitem">
+          <span class="letter">A</span>
+          <div><h3>Rail booking</h3>
+            <div class="reason"><b>Not available:</b> needs 21 more than the 69 the group holds.</div></div>
+          <div class="cost">90<small>units</small></div>
+          <button class="stub" aria-disabled="true" aria-label="Rail booking unavailable: needs 21 more than the group holds"><span class="ticket"><b>Cannot commit</b><em>short 21</em></span></button>
+        </div>
+        <div class="line unaffordable" role="listitem">
+          <span class="letter">B</span>
+          <div><h3>Coach</h3>
+            <div class="reason"><b>Not available:</b> needs 211 more than the 69 the group holds.</div></div>
+          <div class="cost">280<small>units</small></div>
+          <button class="stub" aria-disabled="true" aria-label="Coach unavailable: needs 211 more than the group holds"><span class="ticket"><b>Cannot commit</b><em>short 211</em></span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ the table ============ -->
+    <div class="table">
+      <h2><span>At the table</span><b id="headcount">2 of 4 seats filled for the card display</b></h2>
+      <div class="chairs">
+        <div class="chair">
+          <figure class="portrait" style="margin:0"><svg viewBox="0 0 44 52" aria-hidden="true"><rect width="44" height="52" fill="url(#dots)" opacity=".55"/><text x="22" y="30" text-anchor="middle" font-family="PT Serif,Georgia,serif" font-weight="700" font-size="16" fill="#1a1a17">МО</text></svg><figcaption>portrait pending</figcaption></figure>
+          <div><div class="name">Mikhail Orlov</div><div class="role">member · available</div>
+            <div class="blank"><small>position on this item</small>not stated</div></div>
+        </div>
+        <div class="chair">
+          <figure class="portrait" style="margin:0"><svg viewBox="0 0 44 52" aria-hidden="true"><rect width="44" height="52" fill="url(#dots)" opacity=".55"/><text x="22" y="30" text-anchor="middle" font-family="PT Serif,Georgia,serif" font-weight="700" font-size="16" fill="#1a1a17">АК</text></svg><figcaption>portrait pending</figcaption></figure>
+          <div><div class="name">Aida Karimova</div><div class="role">member · available</div>
+            <div class="blank"><small>position on this item</small>not stated</div></div>
+        </div>
+        <div class="chair empty" data-empty>
+          <div class="portrait" aria-hidden="true"></div>
+          <div><div class="name">Seat 3 — empty</div><div class="role">no member available</div></div>
+        </div>
+        <div class="chair empty" data-empty>
+          <div class="portrait" aria-hidden="true"></div>
+          <div><div class="name">Seat 4 — empty</div><div class="role">no member available</div></div>
+        </div>
+      </div>
+
+      <div class="further" id="further">
+        <div><b>2</b>Home banner preparation<p>A separate paid commitment. Not decided by item 1.</p></div>
+        <div><b>3</b>Travel to 24 July<p>Rail 90 · coach 280. Depends on what item 1 leaves.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ cash slip ============ -->
+  <aside class="slip" aria-label="Group cash" aria-live="polite">
+    <h2>Cash</h2>
+    <div class="sub">North Stand Collective</div>
+    <div id="slipBody"></div>
+    <div class="legend">
+      <span><span class="p">pencil</span> — projection, can change</span>
+      <span>ink — happened</span>
+      <span><span class="s">stamp</span> — paid, binding</span>
+    </div>
+  </aside>
+</main>
+
+<div class="review" role="group" aria-label="Concept review states">
+  <span>Concept 05 · review state:</span>
+  <button data-state="open" aria-pressed="true">Open</button>
+  <button data-state="committed" aria-pressed="false">Committed (card stripes)</button>
+  <button data-state="resolved" aria-pressed="false">Resolved</button>
+  <span class="keys">Fictional pilot data · PT Serif / PT Sans / PT Mono</span>
+</div>
+
+<script>
+const BAL = 209, RAIL = 90, COACH = 280;
+const opts = { flags:{name:"Flags", cost:60}, cards:{name:"Card stripes", cost:140} };
+let state = "open", chosen = null, preview = null;
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const row = (l, r, cls="") => `<div class="row ${cls}"><span>${l}</span><span>${r}</span></div>`;
+
+function slip(){
+  let h = row("Balance", BAL);
+  if (state === "open"){
+    const o = preview && opts[preview];
+    if (o){
+      const left = BAL - o.cost;
+      h += `<div class="p">${row(o.name+" · 10 Jul", "−"+o.cost)}${row("would leave", left, "sum")}</div>`;
+      h += `<div class="gap"></div>`;
+      h += left >= RAIL
+        ? `<div class="p">${row("Rail · 24 Jul", "−"+RAIL)}${row("would leave", left-RAIL, "sum")}</div>`
+        : `<div class="p">${row("Rail · 24 Jul", RAIL)}</div><div class="note">short ${RAIL-left} after this choice</div>`;
+    } else {
+      h += `<div class="note" style="margin:.4rem 0">Point at a line to pencil it in.</div>`;
+      h += `<div class="p">${row("Rail · 24 Jul", RAIL)}</div>`;
+    }
+  } else {
+    const o = opts[chosen];
+    const left = BAL - o.cost;
+    h += row(o.name+" · paid", "−"+o.cost);
+    h += row("Now", left, "big");
+    h += `<div class="gap"></div>`;
+    h += left >= RAIL
+      ? `<div class="p">${row("Rail · 24 Jul", "−"+RAIL)}${row("would leave", left-RAIL, "sum")}</div>`
+      : `${row("Rail · 24 Jul", RAIL)}<div class="note">not covered · short ${RAIL-left}</div>`;
+  }
+  h += `<div class="x">${row("Coach · 24 Jul", COACH)}</div><div class="note">beyond the balance</div>`;
+  $("#slipBody").innerHTML = h;
+}
+
+function render(){
+  $$(".review button").forEach(b => b.setAttribute("aria-pressed", b.dataset.state === state));
+  const resolved = state === "resolved";
+  $("#itemDisplay").hidden = resolved;
+  $("#itemTravel").hidden = !resolved;
+  $("#post10").className = "post" + (resolved ? " done" : " next");
+  $("#post24").className = "post" + (resolved ? " next" : "");
+  $("#further").hidden = resolved;
+
+  $$(".line[data-opt]").forEach(l => {
+    const isChosen = l.dataset.opt === chosen, stub = l.querySelector(".stub");
+    l.classList.toggle("not-chosen", state !== "open" && !isChosen);
+    stub.classList.toggle("gone", state !== "open" && isChosen);
+    stub.disabled = state !== "open";
+    stub.style.visibility = (state !== "open" && !isChosen) ? "hidden" : "";
+    l.querySelector(".stamp")?.remove();
+    if (state !== "open" && isChosen){
+      const s = document.createElement("div");
+      s.className = "stamp drop"; s.innerHTML = `Paid<span>${opts[chosen].cost}</span>10 Jul`;
+      l.appendChild(s);
+    }
+    l.querySelector(".pencil").style.color = (state !== "open" && isChosen) ? "var(--ink)" : "";
+  });
+
+  const b = $("#binding");
+  if (state === "committed"){
+    const o = opts[chosen], left = BAL - o.cost;
+    b.hidden = false;
+    b.innerHTML = `<b>Binding.</b> ${o.cost} is paid and will not come back. ${left} remains` +
+      (chosen === "cards" ? `; 2 of the 4 people the display needs are available.` : `.`) +
+      (left < RAIL ? ` Rail on 24 July (90) is not covered.` : ``);
+    $("#lead1").textContent = "The choice is made. The display happens on 10 July.";
+    $("#dl1").textContent = "Committed · display on 10 July";
+  } else {
+    b.hidden = true;
+    $("#lead1").textContent = "Two members are available. Whatever is paid now comes out of the same 209 that has to carry the group to the return fixture on 24 July.";
+    $("#dl1").textContent = "Decide before 10 July";
+  }
+  const hc = $("#headcount");
+  hc.textContent = resolved ? "Two people took part on 10 July"
+    : state === "committed" && chosen === "flags" ? "2 of 2 seats filled for the flags"
+    : "2 of 4 seats filled for the card display";
+  $$("[data-empty]").forEach(c => c.hidden = state === "committed" && chosen === "flags");
+  // the review strip's Resolved state only exists for the card route described in the brief
+  $('.review [data-state="resolved"]').disabled = chosen === "flags";
+  $('.review [data-state="resolved"]').title = chosen === "flags" ? "The brief defines an outcome only for the card-display route" : "";
+  slip();
+}
+
+function commit(opt){ chosen = opt; state = "committed"; preview = null; render(); }
+
+/* pencil preview on hover / focus */
+$$(".line[data-opt]").forEach(l => {
+  const on = () => { if (state === "open"){ preview = l.dataset.opt; slip(); } };
+  const off = () => { if (state === "open"){ preview = null; slip(); } };
+  l.addEventListener("pointerenter", on); l.addEventListener("pointerleave", off);
+  l.addEventListener("focusin", on); l.addEventListener("focusout", off);
+});
+
+/* tear: drag right, or hold Enter/Space */
+$$(".stub[data-for]").forEach(stub => {
+  const ticket = stub.querySelector(".ticket"), bar = stub.querySelector(".hold");
+  let x0 = null, timer = null, t0 = 0;
+  stub.addEventListener("pointerdown", e => { if (state!=="open") return; e.preventDefault(); stub.focus(); x0 = e.clientX; stub.setPointerCapture(e.pointerId); ticket.style.transition="none"; });
+  stub.addEventListener("pointermove", e => {
+    if (x0 === null) return;
+    const dx = Math.max(0, e.clientX - x0);
+    ticket.style.transform = `translateX(${dx}px) rotate(${Math.min(dx/12,10)}deg)`;
+  });
+  const end = e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null; ticket.style.transition=""; ticket.style.transform="";
+    if (dx > stub.offsetWidth * .55) commit(stub.dataset.for);
+  };
+  stub.addEventListener("pointerup", end); stub.addEventListener("pointercancel", end);
+  stub.addEventListener("keydown", e => {
+    if ((e.key==="Enter"||e.key===" ") && !timer && state==="open"){
+      e.preventDefault(); t0 = performance.now();
+      timer = setInterval(() => {
+        const p = Math.min(1,(performance.now()-t0)/700); bar.style.width = (p*100)+"%";
+        if (p>=1){ clearInterval(timer); timer=null; bar.style.width="0"; commit(stub.dataset.for); }
+      }, 16);
+    } else if (e.key===" "||e.key==="Enter") e.preventDefault();
+  });
+  stub.addEventListener("keyup", e => { if (timer){ clearInterval(timer); timer=null; bar.style.width="0"; } });
+});
+
+$$(".review button").forEach(b => b.addEventListener("click", () => {
+  const s = b.dataset.state;
+  if (s === "open"){ state="open"; chosen=null; }
+  else { if (!chosen || s==="resolved") chosen = chosen || "cards"; if (s==="resolved") chosen="cards"; state = s; }
+  render();
+}));
+
+render();
+</script>
+</body>
+</html>

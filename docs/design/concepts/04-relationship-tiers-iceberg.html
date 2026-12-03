@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TERRACE — Relationship Tiers</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20221f;
+      --dark: #292c27;
+      --paper: #eee7d7;
+      --paper-deep: #e0d7c3;
+      --rule: #bdb39e;
+      --muted: #565b50;
+      --light: #f8f2e3;
+      --light-muted: #ced0c1;
+      --brick: #9c362d;
+      --brick-dark: #7d2721;
+      --green: #355648;
+      --green-pale: #dce5d6;
+      --bay: #193436;
+      --water: #25454a;
+      --soft-blue: #c1d9d3;
+      font-family: "PT Sans", "Segoe UI", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    button, a { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid #ca7e42; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    h1, h2, h3, .wordmark, .tier-letter, .grade {
+      font-family: "PT Serif", Georgia, serif;
+      font-weight: 700;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2.4rem, 4vw, 4rem); line-height: 1.08; letter-spacing: -.025em; }
+    h2 { font-size: clamp(1.7rem, 3vw, 2.85rem); line-height: 1.13; }
+    p { line-height: 1.5; }
+    .masthead {
+      min-height: 64px; display: flex; flex-wrap: wrap; align-items: center;
+      gap: 12px clamp(1.1rem, 4vw, 4.2rem); background: var(--ink); color: var(--light);
+      padding: 10px clamp(1.1rem, 4.5vw, 4.8rem);
+    }
+    .wordmark { font-size: 1.5rem; letter-spacing: .03em; text-decoration: none; }
+    .masthead nav { display: flex; gap: 1.4rem; align-items: center; }
+    .masthead nav a { text-decoration: none; padding: 8px 0; }
+    .masthead nav a[aria-current] { border-bottom: 3px solid #ce6659; }
+    .date { margin-inline-start: auto; font-size: .9rem; font-weight: 700; }
+    main { width: min(1540px, 100%); margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.9rem) clamp(1.1rem, 4.5vw, 4.8rem) 2.7rem; }
+    .kicker { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .13em; }
+    .intro { margin-top: .65rem; color: var(--muted); font-size: 1.14rem; }
+    .heading { display: grid; gap: .55rem; }
+    .levels {
+      display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-top: 1.45rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .levels button {
+      background: none; border: 0; border-bottom: 3px solid transparent;
+      color: var(--muted); font-weight: 700; padding: .67rem 0;
+    }
+    .levels button[aria-pressed="true"] { border-color: var(--brick); color: var(--ink); }
+    .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 32%); gap: clamp(1rem, 3vw, 3.2rem); margin-top: 1.2rem; align-items: start; }
+    .tier-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .tier-table th, .tier-table td { border-bottom: 1px solid var(--rule); padding: .67rem clamp(.35rem, 1.25vw, 1.1rem); vertical-align: middle; }
+    .tier-table thead th { font-size: .7rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+    .tier-table tbody th { white-space: nowrap; }
+    .tier-table .featured { background: var(--green-pale); color: var(--green); }
+    .tier-letter { font-size: 1.29rem; width: 3.6rem; }
+    .tier-table a { font-weight: 700; text-underline-offset: .26em; }
+    .summary { background: var(--dark); color: var(--light); padding: clamp(1rem, 2.7vw, 2.8rem); }
+    .summary .kicker, .summary p { color: var(--light-muted); }
+    .summary h2 { margin: .55rem 0; }
+    .summary .status { font-size: 1.1rem; color: var(--light); font-weight: 700; }
+    .summary p + p { margin-top: .8rem; }
+    .summary .divider { margin: 1rem 0; border-top: 1px solid #62685d; }
+    .actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin-top: 1rem; }
+    .action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: .57rem .95rem; color: var(--light); background: var(--brick); text-decoration: none; border: 1px solid var(--brick); font-weight: 700; }
+    .action:hover { background: var(--brick-dark); }
+    .action.secondary { color: var(--ink); background: transparent; border-color: var(--muted); }
+    .action.secondary:hover { background: var(--paper-deep); }
+    .action:focus-visible { outline-color: #bf7238; }
+    .footnote { margin-top: .85rem; color: var(--muted); font-size: .9rem; }
+    .detail { display: grid; grid-template-columns: minmax(250px, 27%) minmax(0, 1fr); gap: 0; border: 1px solid var(--rule); }
+    .iceberg { background: var(--bay); color: var(--light); display: flex; flex-direction: column; min-width: 0; }
+    .iceberg .caption { padding: clamp(1rem, 2.4vw, 2rem); }
+    .iceberg .caption .kicker { color: var(--soft-blue); }
+    .iceberg h2 { font-size: clamp(1.5rem, 2.5vw, 2.6rem); margin-top: .4rem; }
+    .water {
+      position: relative; overflow: hidden; min-height: 210px; height: clamp(220px, 31vh, 360px);
+      display: grid; grid-template-rows: 34% auto; isolation: isolate;
+      background: linear-gradient(to bottom, #617b7c 0 34%, var(--water) 34% 100%);
+    }
+    .water::before, .water::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+    .water::before { background: #e6e1d0; clip-path: polygon(20% 34%, 37% 14%, 51% 9%, 62% 20%, 74% 24%, 82% 34%); }
+    .water::after {
+      background: linear-gradient(145deg, #a2beba, #385c61 80%);
+      clip-path: polygon(14% 34%, 86% 34%, 92% 49%, 73% 80%, 58% 89%, 47% 77%, 36% 86%, 18% 63%, 7% 48%);
+    }
+    .mode-one, .mode-two { font-size: .72rem; color: white; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; align-self: end; padding: .5rem .85rem; text-shadow: 0 1px 3px #122425, 0 1px 5px #122425; }
+    .mode-two { align-self: start; border-top: 2px solid #d6efeb; }
+    .iceberg .grade { font-size: clamp(1.3rem, 2.35vw, 2rem); margin-bottom: .4rem; }
+    .iceberg .caption p { font-size: .92rem; color: var(--soft-blue); }
+    .evidence { padding: clamp(1.1rem, 3.2vw, 3.3rem); min-width: 0; }
+    .evidence h1 { font-size: clamp(2rem, 3.4vw, 3.7rem); margin: .4rem 0 1.15rem; }
+    .public-note { padding: .85rem 1rem; background: var(--paper-deep); }
+    .source { color: var(--muted); font-size: .88rem; margin-top: .27rem; }
+    .public-note .kicker { margin-bottom: .35rem; }
+    .below { margin: 1.2rem 0 .45rem; color: var(--green); }
+    .evidence-line {
+      display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .55rem 1rem;
+      padding: .77rem .88rem; border-top: 1px solid var(--rule);
+    }
+    .evidence-line.confirmed { background: var(--green-pale); border: 0; }
+    .evidence-line .status { font-weight: 700; color: var(--green); }
+    .evidence-line.rumor .status { color: var(--brick-dark); }
+    .evidence-line.unknown .status { color: var(--muted); }
+    .evidence-line h3 { font: inherit; font-weight: 700; line-height: 1.35; }
+    .evidence-line.unknown h3 { font-weight: 400; }
+    @media (min-width: 801px) and (max-height: 820px) {
+      main { padding-block: 1.35rem; }
+      .levels { margin-top: 1rem; }
+      .tier-table th, .tier-table td { padding-block: .43rem; }
+    }
+    @media (max-width: 800px) {
+      .board, .detail { grid-template-columns: 1fr; }
+      .water { height: 190px; min-height: 0; }
+      .iceberg .caption { padding: 1rem 1.2rem; }
+    }
+    @media (max-width: 440px) {
+      .masthead { gap: .45rem 1rem; }
+      .masthead nav { gap: .65rem; font-size: .88rem; }
+      .date { margin-inline-start: 0; }
+      .tier-table { font-size: .88rem; }
+      .evidence-line { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="#tiers">TERRACE</a>
+    <nav aria-label="Campaign">
+      <a href="https://www.figma.com/design/jWLmZW6utikZjAr3p9OoHK?node-id=5-194">Away trip</a>
+      <a href="#tiers" aria-current="page">Relationships</a>
+    </nav>
+    <span class="date" id="date">20 JUL 2026</span>
+  </header>
+  <main>
+    <section id="tiers" aria-labelledby="tiers-title">
+      <div class="heading">
+        <p class="kicker">North Stand Collective / Diplomacy</p>
+        <h1 id="tiers-title">Relationship tiers</h1>
+      </div>
+      <p class="intro" id="scope-description">Public standing between supporter organizations.</p>
+      <div class="levels" role="group" aria-label="Relationship level">
+        <button type="button" data-scope="organizations" aria-pressed="true">Organizations</button>
+        <button type="button" data-scope="people" aria-pressed="false">People</button>
+        <button type="button" data-scope="fanbases" aria-pressed="false">Fan bases</button>
+      </div>
+      <div class="board">
+        <div>
+          <table class="tier-table" aria-label="Public relationship tiers">
+            <thead>
+              <tr><th scope="col">Tier</th><th scope="col">Public standing</th><th scope="col" id="entity-column">Known organizations</th></tr>
+            </thead>
+            <tbody id="tier-rows"></tbody>
+          </table>
+          <p class="footnote" id="scope-footnote">Organization ties have their own tier. Personal friendships and relations between fan bases can differ.</p>
+        </div>
+        <aside class="summary" aria-labelledby="summary-name">
+          <p class="kicker" id="summary-kicker">Selected organization</p>
+          <h2 id="summary-name">Northern Circle</h2>
+          <p class="status" id="summary-tier">B · Sympathy</p>
+          <div class="divider" aria-hidden="true"></div>
+          <p id="summary-text">The groups have opened talks about shared travel. No public alliance is in place.</p>
+          <div class="actions">
+            <a class="action" href="#iceberg" id="open-iceberg">Open relationship iceberg</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section id="iceberg" class="detail" aria-labelledby="iceberg-title" hidden>
+      <aside class="iceberg" aria-label="Relationship visibility">
+        <div class="caption">
+          <p class="kicker">Relationship iceberg</p>
+          <h2>Northern Circle</h2>
+        </div>
+        <div class="water" aria-hidden="true">
+          <span class="mode-one">Public</span>
+          <span class="mode-two">Below the surface</span>
+        </div>
+        <div class="caption">
+          <div class="grade">B · Sympathy</div>
+          <p id="tier-caption">Public tier</p>
+        </div>
+      </aside>
+      <div class="evidence">
+        <p class="kicker">Organization relationship / Northern Circle</p>
+        <h1 id="iceberg-title">What we actually know</h1>
+        <div class="public-note">
+          <p class="kicker">Above the surface / Public</p>
+          <p><strong>The groups have announced talks about shared travel.</strong></p>
+          <p class="source">Source: joint notice · 20 Jul</p>
+        </div>
+        <p class="kicker below">Below the surface / Known to your organization</p>
+        <div class="evidence-line confirmed">
+          <p class="status">Confirmed</p>
+          <div>
+            <h3>16 seats for 160 units. One slot for a joint banner.</h3>
+            <p class="source" id="offer-source">Source: booking offer · 20 Jul</p>
+          </div>
+        </div>
+        <div class="evidence-line rumor">
+          <p class="status">Unconfirmed</p>
+          <div>
+            <h3 id="rumor-title">Aida suspects they also want a public endorsement.</h3>
+            <p class="source" id="rumor-source">Source: Aida Karimova · one source</p>
+          </div>
+        </div>
+        <div class="evidence-line unknown">
+          <p class="status">Unknown</p>
+          <div><h3>How much support this offer has inside Northern Circle.</h3></div>
+        </div>
+        <div class="actions">
+          <a class="action" href="#written-reply" id="check-terms">Ask for written terms</a>
+          <a class="action" href="https://www.figma.com/design/jWLmZW6utikZjAr3p9OoHK?node-id=5-235" id="open-treasury" hidden>Review pooled budget in Figma</a>
+          <a class="action secondary" href="#tiers">Back to relationship tiers</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tiers = [
+      ['S', 'Brotherhood'], ['A', 'Strong alliance'], ['B', 'Sympathy'], ['C', 'Neutrality'],
+      ['D', 'Antipathy'], ['E', 'Active conflict'], ['F', 'Historical hostility'], ['?', 'Unknown']
+    ];
+    const scopes = {
+      organizations: {
+        description: 'Public standing between supporter organizations.',
+        entity: 'Known organizations',
+        footer: 'Organization ties have their own tier. Personal friendships and relations between fan bases can differ.',
+        entries: {B: 'Northern Circle', C: 'Railway Terrace Group', '?': 'South End Assembly'},
+        summary: ['Selected organization', 'Northern Circle', 'B · Sympathy', 'The groups have opened talks about shared travel. The next decision is whether to verify the terms.']
+      },
+      people: {
+        description: 'Known personal ties from Aida Karimova’s perspective.',
+        entity: 'Known people',
+        footer: 'A personal tie belongs to a pair of characters. The other person can see the relationship differently.',
+        entries: {A: 'Mikhail Orlov', C: 'Nikita Lebedev', '?': 'Elena Sokolova'},
+        summary: ['Personal tie', 'Mikhail Orlov', 'A · Strong alliance', 'Mikhail and Aida have worked together on matchdays. Their personal tie carries no mandate to speak for the whole group.']
+      },
+      fanbases: {
+        description: 'Broader relationships between the supporters of football clubs.',
+        entity: 'Known fan bases',
+        footer: 'Club-wide ties are broader than any one group’s agreements or rivalries.',
+        entries: {C: 'White Borough supporters', '?': 'Green South supporters'},
+        summary: ['Club-wide tie', 'White Borough supporters', 'C · Neutrality', 'The upcoming away fixture is known. A single travel agreement between organizations does not settle the broader relationship.']
+      }
+    };
+    const byId = id => document.getElementById(id);
+    const levelButtons = [...document.querySelectorAll('button[data-scope]')];
+
+    function renderTiers(level) {
+      const scope = scopes[level];
+      if (!scope) return;
+      levelButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scope === level)));
+      byId('scope-description').textContent = scope.description;
+      byId('entity-column').textContent = scope.entity;
+      byId('scope-footnote').textContent = scope.footer;
+      ['summary-kicker', 'summary-name', 'summary-tier', 'summary-text'].forEach((id, index) => {
+        byId(id).textContent = scope.summary[index];
+      });
+
+      const organizationView = level === 'organizations';
+      byId('open-iceberg').hidden = !organizationView;
+      const selectedGrade = scope.summary[2].split(' ')[0];
+      const rows = tiers.map(([letter, name]) => {
+        const row = document.createElement('tr');
+        row.classList.toggle('featured', letter === selectedGrade);
+        const grade = document.createElement('th');
+        grade.scope = 'row';
+        grade.className = 'tier-letter';
+        grade.textContent = letter;
+        const standing = document.createElement('td');
+        standing.textContent = name;
+        const entity = document.createElement('td');
+        if (organizationView && letter === 'B') {
+          const link = document.createElement('a');
+          link.href = '#iceberg';
+          link.textContent = scope.entries[letter];
+          entity.append(link);
+        } else {
+          entity.textContent = scope.entries[letter] ?? '';
+        }
+        row.append(grade, standing, entity);
+        return row;
+      });
+      byId('tier-rows').replaceChildren(...rows);
+    }
+
+    function renderRoute() {
+      const route = location.hash.slice(1);
+      const checked = route === 'written-reply';
+      const detail = route === 'iceberg' || checked;
+      byId('tiers').hidden = detail;
+      byId('iceberg').hidden = !detail;
+      byId('date').textContent = checked ? '21 JUL 2026' : '20 JUL 2026';
+      byId('iceberg-title').textContent = checked ? 'What the reply confirms' : 'What we actually know';
+      byId('tier-caption').textContent = checked ? 'Public tier unchanged' : 'Public tier';
+      byId('offer-source').textContent = checked ? 'Source: written reply from Northern Circle · 21 Jul' : 'Source: booking offer · 20 Jul';
+      byId('rumor-title').textContent = checked ? 'The reply says nothing about a public endorsement.' : 'Aida suspects they also want a public endorsement.';
+      byId('rumor-source').textContent = checked ? 'Aida’s interpretation remains unverified.' : 'Source: Aida Karimova · one source';
+      byId('check-terms').hidden = checked;
+      byId('open-treasury').hidden = !checked;
+    }
+
+    levelButtons.forEach(button => button.addEventListener('click', () => renderTiers(button.dataset.scope)));
+    addEventListener('hashchange', () => {
+      renderRoute();
+      const heading = document.querySelector('main section:not([hidden]) h1');
+      heading.tabIndex = -1;
+      heading.focus();
+    });
+    renderTiers('organizations');
+    renderRoute();
+  </script>
+</body>
+</html>

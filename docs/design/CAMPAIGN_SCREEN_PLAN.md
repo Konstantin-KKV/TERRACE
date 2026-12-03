@@ -15,10 +15,12 @@ Review each screen for repeated card grids, decorative badges, invented microcop
 
 ## Screen map
 
+Options are compared and chosen in the Group Room; Matchday Planning shows the committed plan of the day at the ground. Owner decision of 3 December 2026, recorded in `SCREEN_STRUCTURE.md`.
+
 | Screen | Player question | First layer | Further detail |
 |---|---|---|---|
-| Group Room | What needs attention today? | One live dilemma, its deadline, people and available funds | Secondary decisions and recent consequences |
-| Matchday Planning | What can we afford and who will be there? | Comparable plans, their requirements and new balance | Roster, access, partner terms, and actual outcome |
+| Group Room | What needs attention today, and which option do we take? | One live dilemma, its deadline, people, available funds, and the options side by side with their requirements and new balance | Secondary decisions and recent consequences |
+| Matchday Planning | Where does everything stand, and when does it happen? | The stand plan of the ground with every commitment placed (displays, banners, flags, people) and a match clock from 0' to 90' | Stadium rules as layers, roster, access, arrival and departure, partner terms, and actual outcome |
 | Assembly and People | Who wants what and who has a say? | The question, stated positions and voting authority | Membership, memories, motives and previous decisions |
 | Relationships | Can I rely on this group? | Directional tier, its plain-language basis and an available action | The evidence iceberg, source dates, uncertainty, corroboration and contradictions |
 | Terrace Workshop | What are we making and how will it be used? | Current object, makers, materials, capacity and deadline | Revisions, appearances, condition and provenance |
