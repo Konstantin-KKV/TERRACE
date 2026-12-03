@@ -3,558 +3,337 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TERRACE — Group Room (concept 06: stand plan and minutes)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@400;700&family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
+<title>TERRACE — Group Room (concept 06, revision 4)</title>
 <!--
-  Concept 06, revision 2. Follows docs/design/REFERENCE_NOTES.md and the first block of
-  docs/design/CONCEPT_06_REVIEW.md (items 1–5, 9, 12, 16).
+  Concept 06, revision 4. The group's working sheet. Comparison and confirmation stay here
+  (owner decision, SCREEN_STRUCTURE.md, option A). Concept 07 shows the day at the ground.
+  State in the hash: #open  #committed-cards  #committed-flags  #resolved-cards  #resolved-flags
+  (#committed and #resolved alone mean the card-stripes route.)
 
-  Left half follows the question on the agenda:
-    item about the display -> close view of the group's block, with a small locator of the stand
-    item about travel      -> fare lines: how much of each fare the cash covers
-  Right half: the minutes on tinted ticket stock. Money is the largest type.
+  Dates (pilot): the home display can be confirmed through 9 July; 1 July is the sample day the
+  payment was actually made; the match is 10 July; on the flags route rail was booked 10 July
+  after the match, leaving 59.
 
-  Colour has one meaning each:
-    club colour   identity, and the display once it is paid (graphics only, never small text)
-    stamp violet  a binding payment. Chosen for function: distinct from any club colour and from warnings.
-                  Not tied to any one country's office tradition; the game covers supporters worldwide.
-    pencil        projection, can still change
-    ink           what happened; warnings are ink, bold, with a hatched mark, not a colour
-    grey + strike an option set aside
+  Focal point: a drawn swatch of what the group would hold up, built from the same places as the
+  head count, so the gap in the stripes is the two missing people. Original drawing, no imagery.
 
-  Pilot data only, from docs/design/FIRST_SCREEN_BRIEF.md.
+  Colour: ink for facts, blue-grey italic for projections, red for the club and paid money.
+  Fictional pilot data only, from docs/design/FIRST_SCREEN_BRIEF.md.
 -->
 <style>
+@font-face{font-family:"Terrace PT Sans";src:url("../../../src/Terrace.Client/fonts/PT_Sans-Web-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Terrace PT Serif";src:url("../../../src/Terrace.Client/fonts/PT_Serif-Web-Regular.ttf") format("truetype");font-display:swap}
 :root{
-  --spread:#151613;
-  --spread-2:#262823;
-  --spread-line:#3a3c36;
-  --stock:#dfe2d5;
-  --ink:#161613;
-  --ink-2:#4b4d45;
-  --club:#cc2a1f;
-  --stamp:#5a3f99;
-  --pencil:#4e5b6c;          /* 5.26:1 on stock */
-  --pencil-light:#a9b5c4;    /* 8.73:1 on spread */
-  --set-aside:#7d8076;
-  --narrow:"PT Sans Narrow","Arial Narrow",sans-serif;
-  --sans:"PT Sans","Segoe UI",sans-serif;
-  --serif:"PT Serif",Georgia,serif;
-  font-size:clamp(11px,1vw,20px);
+  --paper:#f3f3ee; --paper-2:#e4e6dd; --rule:#a3a69b;
+  --ink:#191a17; --ink-2:#4a4c45;
+  --pencil:#3f5068;      /* 7.3:1 on paper */
+  --club:#b3241a;        /* 6.0:1 on paper */
+  --sans:"Terrace PT Sans","PT Sans","Segoe UI",sans-serif;
+  --serif:"Terrace PT Serif","PT Serif",Georgia,serif;
+  font-size:clamp(15px,1.05vw,19px);
 }
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--spread);color:var(--stock);font-family:var(--sans);line-height:1.35;
-  display:grid;grid-template-columns:minmax(0,1fr) 41rem;grid-template-rows:minmax(0,1fr) auto;height:100vh;overflow:hidden}
-h1,h2,p{margin:0}
-button{font:inherit;color:inherit}
-:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.3;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+ol,ul{padding:0;list-style:none}
+button{font:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.pencil{color:var(--pencil);font-style:italic}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* ---------------- left: the plan ---------------- */
-.stand{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);padding:1.3rem 2rem 0 2.4rem;min-width:0}
-.top{display:flex;align-items:baseline;gap:2.4rem}
-.wordmark{font-family:var(--narrow);font-weight:700;font-size:1.5rem;line-height:1}
-.wordmark span{font-family:var(--sans);font-weight:400;font-size:.95rem;color:var(--pencil-light);margin-left:.7rem}
-nav{margin-left:auto;display:flex;gap:1.5rem;font-size:.95rem}
-nav a{color:var(--pencil-light);text-decoration:none;padding-bottom:.2rem}
-nav a[aria-current]{color:var(--stock);border-bottom:2px solid var(--club)}
-.plan{min-height:0;display:flex;align-items:center;justify-content:center}
-.stand{grid-template-rows:auto auto auto minmax(0,1fr)}
-/* calendar rail: the barrier of the stand, fixtures as posts */
-.rail{position:relative;height:3.6rem;margin-top:1rem}
-.rail::before{content:"";position:absolute;left:0;right:0;top:1.2rem;height:3px;background:var(--stock)}
-.rail .m{position:absolute;left:0;top:0;font-size:.8rem;color:var(--pencil-light)}
-.post{position:absolute;top:.6rem}
-.post::before{content:"";display:block;width:3px;height:1.4rem;background:var(--stock)}
-.post span{display:block;white-space:nowrap;font-size:.85rem;margin-top:.15rem;color:var(--pencil-light)}
-.post b{font-family:var(--narrow);font-size:1rem;color:var(--stock)}
-.post.next::before{width:6px;height:1.8rem;margin-top:-.2rem;background:var(--club)}
-.post.next span{color:var(--stock)}
-.post.done::before{background:var(--set-aside)}
-.post.right span{transform:translateX(calc(-100% + 6px));text-align:right}
-/* documents laid over the plan: a person, a ledger extract */
-.overlay{position:absolute;left:2.4rem;top:7.5rem;width:30rem;background:var(--stock);color:var(--ink);padding:1.2rem 1.4rem 1.1rem;
-  box-shadow:0 0 0 1px var(--ink);z-index:5}
-.overlay h2{font-family:var(--serif);font-size:1.5rem;line-height:1.15;margin-bottom:.6rem;padding-right:6rem}
-.overlay dl{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.35rem 1rem;margin:0 0 .9rem;font-size:.95rem}
-.overlay dt{color:var(--ink-2)}
-.overlay dd{margin:0}
-.overlay .acts{display:flex;gap:.8rem;align-items:center;border-top:1px solid var(--ink);padding-top:.7rem;flex-wrap:wrap}
-.overlay .acts button{background:none;border:1.5px solid var(--ink);padding:.3rem .7rem;cursor:pointer}
-.overlay .acts button[aria-disabled="true"]{border-style:dashed;color:var(--ink-2);cursor:not-allowed}
-.overlay .acts .why{font-size:.85rem;color:var(--ink-2);flex-basis:100%}
-.overlay .close{position:absolute;right:.8rem;top:.6rem;background:none;border:0;font-size:.9rem;cursor:pointer;text-decoration:underline}
-.overlay table{width:100%;border-collapse:collapse;font-size:.95rem;margin-bottom:.9rem}
-.overlay td{border-bottom:1px solid var(--ink-2);padding:.35rem 0;vertical-align:top}
-.overlay td.n{font-family:var(--narrow);font-weight:700;font-size:1.2rem;text-align:right;white-space:nowrap;padding-left:1rem}
-.overlay td.p{color:var(--pencil);font-style:italic}
-.linkish{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em;font:inherit;color:inherit}
-.kitty .linkish{text-decoration:none;border-bottom:3px solid transparent}
-.kitty .linkish:hover,.kitty .linkish:focus-visible{border-bottom-color:var(--ink)}
-.layers{display:flex;gap:1rem;align-items:baseline;margin-top:1rem;font-size:.9rem;color:var(--pencil-light)}
-.layers button{background:none;border:1.5px solid var(--pencil-light);color:var(--stock);padding:.2rem .6rem;cursor:pointer}
-.layers button[aria-pressed="true"]{background:var(--stock);color:var(--spread)}
-.record .archived{font-size:.95rem;margin-top:.3rem;color:var(--ink-2)}
-.plan svg{width:100%;height:100%;display:block}
-.plan text{font-family:var(--sans);fill:var(--stock)}
-.plan .narrow{font-family:var(--narrow);font-weight:700}
+/* masthead with the dates in it: one band, not two */
+.mast{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1.4rem;padding:.55rem 1.6rem .4rem;background:var(--ink);color:var(--paper)}
+.mast .group{font-family:var(--serif);font-weight:700;font-size:1.35rem}
+.mast .club{font-size:.9rem;opacity:.85}
+.mast .club i{display:inline-block;width:.65rem;height:.65rem;background:var(--club);margin-right:.35rem;box-shadow:0 0 0 1px var(--paper)}
+.mast nav{margin-left:auto;display:flex;gap:1.2rem}
+.mast nav a{text-underline-offset:.2em}
+.mast nav a[aria-current]{text-decoration:none;font-weight:700;border-bottom:3px solid var(--club)}
+.rail{display:flex;flex-wrap:wrap;gap:.1rem 1.6rem;padding:.3rem 1.6rem;font-size:.9rem;color:var(--ink-2);border-bottom:1px solid var(--rule)}
+.rail li{display:flex;gap:.4rem;align-items:baseline}
+.rail b{color:var(--ink)}
+.rail li.now{color:var(--ink);font-weight:700}
+.rail li.now::before{content:"";align-self:center;width:.5rem;height:.5rem;background:var(--club)}
+.rail li.past{text-decoration:line-through;text-decoration-color:var(--rule)}
 
-/* ---------------- right: the minutes ---------------- */
-.sheet{background:var(--stock);color:var(--ink);padding:1.6rem 2.2rem 1.2rem;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;border-bottom:2px solid var(--ink);padding-bottom:.7rem}
-.head .doc{font-family:var(--serif);font-size:1.05rem}
-.head .doc small{display:block;font-family:var(--sans);font-size:.85rem;color:var(--ink-2);margin-top:.15rem}
-.kitty{text-align:right;line-height:1}
-.kitty .n{font-family:var(--narrow);font-weight:700;font-size:5.2rem;letter-spacing:-.02em;display:block}
-.kitty .l{font-size:.85rem;color:var(--ink-2)}
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 17.5rem;align-items:start}
+.agenda{padding:.8rem 1.6rem .8rem;min-width:0}
+.side{border-left:1px solid var(--rule);background:var(--paper-2);padding:.8rem 1.1rem;display:flex;flex-direction:column;gap:.75rem;font-size:.9rem;align-self:stretch}
 
-.present{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:.25rem 1rem;padding:.7rem 0;border-bottom:1px solid var(--ink);font-size:.95rem;margin:0}
-.present dt{color:var(--ink-2)}
-.present dd{margin:0}
-.person{white-space:nowrap}
-.unstated{display:inline-block;min-width:11rem;border-bottom:1.5px dotted var(--ink-2);color:var(--ink-2)}
+.q{display:flex;flex-wrap:wrap;gap:.1rem 1.2rem;align-items:baseline}
+.q h1{font-family:var(--serif);font-size:1.7rem;line-height:1.15}
+.q .due{font-weight:700;white-space:nowrap}
+.q .due.past{font-weight:400;color:var(--ink-2)}
 
-.matter{padding:.9rem 0 .5rem;display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:0 .4rem}
-.matter .no{font-family:var(--narrow);font-weight:700;font-size:2.2rem;line-height:1}
-.matter h1{font-family:var(--serif);font-weight:700;font-size:1.85rem;line-height:1.15}
-.matter .when{grid-column:2;margin-top:.3rem;font-size:.95rem;font-weight:700}
+/* the two answers */
+.choices{display:grid;grid-template-columns:1fr 1fr;margin-top:.6rem;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink)}
+.choice{position:relative;padding:.6rem 1rem .7rem 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .8rem;align-content:start}
+.choice + .choice{padding-left:1rem;padding-right:0;border-left:1px solid var(--rule)}
+.choice label{display:flex;gap:.5rem;align-items:baseline;font-weight:700;font-size:1.15rem;cursor:pointer}
+.choice input{width:1.05rem;height:1.05rem;margin:0;accent-color:var(--ink);transform:translateY(.12rem)}
+.choice .cost{font-family:var(--serif);font-weight:700;font-size:1.7rem;line-height:1;text-align:right}
+.choice.set-aside{color:var(--ink-2)}
+.choice.set-aside .cost,.choice.set-aside label span{text-decoration:line-through;text-decoration-thickness:2px}
+.choice.set-aside .swatch{opacity:.45}
+.choice.chosen::before{content:"";position:absolute;left:0;right:0;top:-3px;height:6px;background:var(--club)}
 
-.record{padding:.8rem 6.5rem .8rem 0;border-bottom:1px solid var(--ink);display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:0 .4rem;position:relative}
-.record .no{font-family:var(--narrow);font-weight:700;font-size:2.2rem;line-height:1;color:var(--ink-2)}
-.record .sum{font-family:var(--narrow);font-size:1.5rem;font-weight:700;margin-top:.2rem}
+/* swatch + head count, side by side: the focal point */
+.crew{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3rem 1rem;align-items:center;margin:.9rem 0 .65rem}
+.swatch{display:block;height:5.2rem;width:auto}
+.count .big{font-family:var(--serif);font-weight:700;font-size:2.4rem;line-height:1}
+.count .big.gap{color:var(--club)}
+.count .of{font-size:1rem}
+.count ul{margin-top:.25rem;font-size:.9rem}
+.count li{overflow-wrap:anywhere}
+.count li.miss{font-weight:700}
 
-.opts{border-top:1px solid var(--ink)}
-.opt{display:grid;grid-template-columns:2.2rem minmax(0,1fr) auto;gap:.1rem .4rem;align-items:start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ink-2);
-  padding:.75rem 0 .7rem;cursor:pointer}
-.opt .letter{font-family:var(--narrow);font-weight:700;font-size:1.6rem;line-height:1.1;width:1.7rem;height:1.7rem;border:1.5px solid var(--ink);display:grid;place-items:center;margin-top:.15rem}
-.opt[aria-checked="true"] .letter{background:var(--ink);color:var(--stock)}
-.opt .what{font-weight:700;font-size:1.1rem;display:block}
-.opt .need{font-size:.95rem;margin-top:.15rem;display:block}
-.opt .calc{grid-column:2/4;font-family:var(--narrow);font-size:1.35rem;color:var(--pencil);margin-top:.25rem;font-style:italic}
-.opt .calc.ink{color:var(--ink);font-style:normal}
-.opt .cost{font-family:var(--narrow);font-weight:700;font-size:3.6rem;line-height:.9;text-align:right}
-.opt.aside-opt{color:var(--set-aside);cursor:default}
-.opt.aside-opt .letter{border-color:var(--set-aside)}
-.opt.aside-opt .what,.opt.aside-opt .cost{text-decoration:line-through;text-decoration-thickness:2px}
-.opt.aside-opt .calc{visibility:hidden}
-.opt[aria-disabled="true"]{cursor:not-allowed}
-.opt[aria-disabled="true"] .cost{color:var(--ink-2)}
-.warn{grid-column:2/4;font-size:.95rem;margin-top:.25rem;padding-left:1.1rem;position:relative}
-.warn::before{content:"";position:absolute;left:0;top:.2rem;width:.7rem;height:.9rem;
-  background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 4px)}
-.warn b{font-weight:700}
+.money{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:.35rem;font-size:.95rem}
+.money li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;align-items:baseline;padding:.05rem 0}
+.money .v{text-align:right;white-space:nowrap}
+.money .key{font-size:1.05rem}
+.money .key .v{font-family:var(--serif);font-weight:700;font-size:1.9rem;line-height:1.05}
+.money .key .v.short{color:var(--club)}
+.money .minor{color:var(--ink-2);font-size:.85rem}
+.short{font-weight:700}
 
-.note{font-size:.9rem;color:var(--ink-2);padding:.5rem 0 0}
+.decide{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.6rem 0;border-bottom:1px solid var(--rule)}
+.confirm{background:var(--ink);color:var(--paper);border:2px solid var(--ink);padding:.4rem 1rem;font-weight:700;cursor:pointer}
+.confirm[aria-disabled="true"]{background:none;color:var(--ink-2);border-style:dashed;cursor:not-allowed}
+.decide .why{font-size:.9rem;color:var(--ink-2)}
+.decide .lab{font-weight:700}
+.paid-box{border:2px solid var(--club);color:var(--club);font-weight:700;padding:.05rem .45rem;white-space:nowrap}
 
-/* decision line + stub, directly after the options */
-.decided{display:grid;grid-template-columns:minmax(0,1fr) 10rem;gap:1rem;align-items:end;padding-top:1.1rem;position:relative}
-.decided .lab{font-size:.9rem;color:var(--ink-2)}
-.decided .val{border-bottom:1.5px solid var(--ink);min-height:2.4rem;font-family:var(--serif);font-size:1.25rem;padding:.3rem 0 .15rem}
-.decided .val.pencil{color:var(--pencil);font-style:italic}
-.decided .after{font-size:.95rem;margin-top:.35rem;min-height:1.3rem}
-.stub{position:relative;height:4.6rem;border:0;border-left:2px dashed var(--ink);padding:0 0 0 .7rem;background:none;cursor:grab;touch-action:none;user-select:none;text-align:left}
-.stub .t{display:block;height:100%;border:1.5px solid var(--ink);background:#d2d6c6;padding:.45rem .6rem;transition:transform .18s cubic-bezier(.2,.7,.3,1),opacity .18s}
-.stub .t b{display:block;font-size:.95rem}
-.stub .t em{display:block;font-style:normal;font-size:.8rem;color:var(--ink-2)}
-.stub:disabled{cursor:not-allowed}
-.stub:disabled .t{background:none;border-style:dashed;color:var(--ink-2)}
-.stub.gone{cursor:default;border-left-style:solid}
-.stub.gone .t{transform:translate(130%,-25%) rotate(16deg);opacity:0}
-.stamp{position:absolute;right:.6rem;bottom:.2rem;transform:rotate(-6deg);border:3px solid var(--stamp);outline:1px solid var(--stamp);outline-offset:3px;
-  color:var(--stamp);font-family:var(--narrow);font-weight:700;text-transform:uppercase;text-align:center;line-height:1;padding:.35rem .6rem;
-  font-size:1rem;letter-spacing:.06em;mix-blend-mode:multiply;filter:url(#rough);pointer-events:none}
-.stamp span{display:block;font-size:2.2rem;letter-spacing:0}
-.stamp.drop{animation:drop .14s ease-out}
-@keyframes drop{from{transform:rotate(-6deg) scale(1.3);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
-.record .stamp{bottom:auto;top:.6rem;right:0;font-size:.8rem}
-.record .stamp span{font-size:1.5rem}
+/* last fixture, as a record above the new question */
+.done{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1rem;align-items:center;padding:0 0 .6rem;margin-bottom:.6rem;border-bottom:1px solid var(--rule)}
+.done .swatch{height:3.6rem}
+.done h2{font-family:var(--serif);font-size:1.1rem}
+.done p{font-size:.9rem}
 
-.later{margin-top:auto;border-top:1px solid var(--ink);padding-top:.55rem;font-size:.9rem;display:grid;grid-template-columns:2rem 6rem minmax(0,1fr);gap:.3rem .4rem}
-.later .d{font-family:var(--narrow);font-weight:700}
-.later .d.none{font-family:var(--sans);font-weight:400;color:var(--ink-2)}
-.later b{font-family:var(--narrow);font-size:1.1rem;margin-right:.4rem}
+.fare{grid-column:1/-1;margin:.35rem 0 .1rem}
+.bar{position:relative;height:.9rem;border:2px solid var(--ink)}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.bar-l{display:flex;justify-content:space-between;font-size:.85rem;color:var(--ink-2);margin-top:.1rem}
 
-/* ---------------- review strip (concept only) ---------------- */
-.review{grid-column:1/-1;display:flex;gap:1.1rem;align-items:center;padding:.45rem 2.4rem;border-top:1px solid var(--spread-line);font-size:.8rem;color:var(--pencil-light)}
-.review button{background:none;border:0;border-bottom:1px solid transparent;cursor:pointer;color:var(--pencil-light);padding:.1rem 0}
-.review button[aria-pressed="true"]{color:var(--stock);border-bottom-color:var(--stock)}
-.review button:disabled{opacity:.45;cursor:not-allowed}
+.next{margin-top:.6rem;font-size:.9rem;color:var(--ink-2)}
+.next li{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:.6rem;padding:.2rem 0;border-top:1px solid var(--rule)}
+.next .d{font-weight:700;color:var(--ink)}
+
+.side h2{font-size:.9rem;font-weight:700;margin-bottom:.2rem}
+.cash .big{font-family:var(--serif);font-weight:700;font-size:2.8rem;line-height:1}
+.cash .sub{color:var(--ink-2)}
+.people li{padding:.15rem 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+.people .st{color:var(--ink-2)}
+.ledger{width:100%;border-collapse:collapse}
+.ledger td{padding:.2rem 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.ledger td:first-child{white-space:nowrap;padding-right:.5rem;color:var(--ink-2)}
+.ledger td.n{text-align:right;white-space:nowrap;padding-left:.5rem}
+.ledger tr.paid td.n{color:var(--club);font-weight:700}
+.ledger tr.bal td{font-weight:700;border-bottom:2px solid var(--ink)}
+
+.review{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;padding:.3rem 1.6rem;border-top:1px solid var(--rule);font-size:.8rem;color:var(--ink-2)}
+.review button{background:none;border:1px solid var(--rule);padding:.05rem .45rem;cursor:pointer;color:var(--ink)}
+.review button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .review .r{margin-left:auto}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:1100px){.work{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--rule)}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/>
-    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.55"/>
-    <feComposite in="SourceGraphic" operator="in"/></filter>
-  <pattern id="hatchRule" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="3" height="10" fill="#a9b5c4" opacity=".55"/></pattern>
-  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="#3a3c36"/></pattern>
-</svg>
+<header class="mast">
+  <span class="group">North Stand Collective</span>
+  <span class="club"><i aria-hidden="true"></i>Red Stars, Moscow</span>
+  <nav aria-label="Screens">
+    <a href="#" aria-current="page">Group Room</a>
+    <a href="07-matchday-plan.html" id="toMatchday">Matchday, 10 July</a>
+  </nav>
+</header>
+<ol class="rail" aria-label="Dates, July 2026">
+  <li id="r1"><b>1 Jul</b> today</li>
+  <li id="r9"><b>9 Jul</b> last day to confirm the display</li>
+  <li id="r10"><b>10 Jul</b> home v White Borough</li>
+  <li id="r24"><b>24 Jul</b> away at White Borough</li>
+</ol>
 
-<section class="stand" aria-label="Plan">
-  <div class="top">
-    <div class="wordmark">North Stand Collective<span>Moscow, supporters of Red Stars</span></div>
-    <nav aria-label="Screens">
-      <a href="#" aria-current="page">Group Room</a>
-      <a href="07-matchday-plan.html" id="toMatchday">Matchday Planning</a>
-      <a href="#" title="Not part of this concept">People</a>
-      <a href="#" title="Not part of this concept">Ledger</a>
-    </nav>
-  </div>
-  <div class="rail" aria-label="Fixtures, July 2026">
-    <span class="m">July 2026</span>
-    <!-- positions proportional to the day: (day-1)/30 -->
-    <div class="post" id="post10" style="left:30%"><span><b>10 Jul</b>, home v White Borough</span></div>
-    <div class="post right" id="post24" style="left:76.6%"><span><b>24 Jul</b>, return fixture</span></div>
-  </div>
-  <div class="layers" id="layers"><button id="rulesBtn" aria-pressed="false">Stadium rules layer</button><span>Example only. No rules are recorded for this stadium in the pilot.</span></div>
-  <div class="overlay" id="overlay" role="dialog" aria-modal="false" aria-labelledby="ovTitle" hidden></div>
-  <div class="plan"><svg id="plan" viewBox="0 0 1000 640" role="img" aria-labelledby="planDesc"><desc id="planDesc"></desc></svg></div>
-</section>
-
-<section class="sheet" aria-label="Minutes">
-  <div class="head">
-    <div class="doc">Minutes of the group<small id="docSub">Before the home fixture, 10 July 2026</small></div>
-    <div class="kitty"><button class="linkish n" id="kittyBtn" aria-label="Open the ledger extract"><span id="kitty">209</span></button><span class="l">units held by the group</span></div>
-  </div>
-
-  <dl class="present">
-    <dt>Available</dt><dd><button class="linkish person" data-person="0">Mikhail Orlov</button>, <button class="linkish person" data-person="1">Aida Karimova</button></dd>
-    <dt id="sinceLab">Since last minutes</dt><dd id="since">An expense recorded through the client. Balance now 209.</dd>
-    <dt id="viewsLab">Views on item 1</dt><dd><span class="unstated">not recorded</span></dd>
-  </dl>
-
-  <!-- open / committed -->
-  <div id="partDisplay">
-    <div class="matter">
-      <span class="no">1</span>
-      <h1>What does the stand show against White Borough?</h1>
-      <span class="when" id="when1">Decide before 10 July</span>
-    </div>
-    <div class="opts" role="radiogroup" aria-label="Options for item 1">
-      <button class="opt" role="radio" aria-checked="false" data-opt="flags">
-        <span class="letter">A</span>
-        <span><span class="what">Coordinated flags</span><span class="need">Needs 2 people, 2 available</span></span>
-        <span class="cost">60</span>
-        <span class="calc">209 − 60 = <b>149</b>, rail to 24 July (90) leaves 59</span>
-      </button>
-      <button class="opt" role="radio" aria-checked="false" data-opt="cards">
-        <span class="letter">B</span>
-        <span><span class="what">Solo card display, stripes</span><span class="need">Needs 4 people, 2 available</span></span>
-        <span class="cost">140</span>
-        <span class="calc">209 − 140 = <b>69</b>, rail to 24 July (90) is 21 short</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- resolved -->
-  <div id="partTravel" hidden>
-    <div class="record">
-      <span class="no">1</span>
-      <div>
-        <p><b>10 July.</b> Card stripes shown incomplete. Two people took part; the display needed four.</p>
-        <p class="sum">209 − 140 = 69</p>
-        <p class="archived">Entered in the archive: card stripes, first shown 10 July 2026 against White Borough.</p>
-      </div>
-      <div class="stamp">Paid<span>140</span>1 Jul</div>
-    </div>
-    <div class="matter">
-      <span class="no">2</span>
-      <h1>How does the group get to the return fixture?</h1>
-      <span class="when">Before 24 July</span>
-    </div>
-    <div class="opts" role="radiogroup" aria-label="Options for item 2">
-      <button class="opt" role="radio" aria-checked="false" aria-disabled="true">
-        <span class="letter">A</span>
-        <span class="what">Rail booking</span>
-        <span class="cost">90</span>
-        <span class="warn"><b>Not available.</b> 21 more than the 69 the group holds.</span>
-      </button>
-      <button class="opt" role="radio" aria-checked="false" aria-disabled="true">
-        <span class="letter">B</span>
-        <span class="what">Coach</span>
-        <span class="cost">280</span>
-        <span class="warn"><b>Not available.</b> 211 more than the 69 the group holds.</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="decided">
-    <div>
-      <div class="lab" id="decLab">Decided on item 1</div>
-      <div class="val" id="decVal"></div>
-      <div class="after" id="decAfter"></div>
-    </div>
-    <button class="stub" id="stub" type="button"><span class="t"><b id="stubB">Confirm display</b><em id="stubE">Choose a display first</em></span></button>
-  </div>
-
-  <div class="later" id="later">
-    <b>2</b><span class="d">24 Jul</span><span>Travel to the return fixture. Rail 90, coach 280; depends on what item 1 leaves.</span>
-    <b>3</b><span class="d none">no date</span><span>Home banner preparation. A separate paid commitment, not decided by item 1.</span>
-  </div>
-</section>
+<div class="work">
+  <main class="agenda" id="agenda"></main>
+  <aside class="side" aria-label="Working context">
+    <section class="cash" aria-labelledby="cashH"><h2 id="cashH">In the kitty</h2>
+      <div class="big num" id="cash">209</div><div class="sub" id="cashSub"></div></section>
+    <section aria-labelledby="pplH"><h2 id="pplH">Who's in</h2><ul class="people" id="people"></ul></section>
+    <section aria-labelledby="ledH"><h2 id="ledH">Ledger</h2><table class="ledger" id="ledger"><tbody></tbody></table></section>
+  </aside>
+</div>
+<p class="sr" aria-live="polite" id="live"></p>
 
 <div class="review" role="group" aria-label="Concept review states">
-  <span>Concept 06 rev. 2, review state:</span>
-  <button data-state="open" aria-pressed="true">Open</button>
-  <button data-state="committed" aria-pressed="false">Committed (card stripes)</button>
-  <button data-state="resolved" aria-pressed="false">Resolved</button>
-  <span class="r">Fictional pilot data. PT Serif, PT Sans, PT Sans Narrow.</span>
+  <span>Concept 06 rev. 4 · state:</span>
+  <button data-state="open">Open</button>
+  <button data-state="committed">Committed</button>
+  <button data-state="resolved">Resolved</button>
+  <span>route:</span>
+  <button data-route="cards">Card stripes</button>
+  <button data-route="flags">Flags</button>
+  <span class="r">Fictional pilot data. PT Serif and PT Sans.</span>
 </div>
 
 <script>
 const BAL=209, RAIL=90, COACH=280;
-const OPT={flags:{label:"A, coordinated flags",cost:60},cards:{label:"B, solo card display, stripes",cost:140}};
-const PEOPLE=[{full:"Mikhail Orlov",short:"Orlov M.",seat:5},{full:"Aida Karimova",short:"Karimova A.",seat:6}];
-let state="open", sel=null, chosen=null, rules=false;
+const OPT={
+  flags:{name:"Flags",long:"coordinated flags",cost:60,need:2},
+  cards:{name:"Card stripes",long:"solo card stripes",cost:140,need:4}
+};
+const PEOPLE=["Mikhail Orlov","Aida Karimova"];
+let state="open", route="cards", sel=null;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const NS="http://www.w3.org/2000/svg", svg=$("#plan");
-const C={stock:"#dfe2d5",dim:"#5a5d55",pencil:"#a9b5c4",club:"#cc2a1f",line:"#3a3c36"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const RED="#b3241a", INK="#191a17", PAPER="#f3f3ee", GREY="#7d8076";
 
-function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);if(text!=null)e.textContent=text;return e;}
-/* fit a label into a width: shorten with an ellipsis rather than overlap */
-function fit(t,max){ if(t.getComputedTextLength()<=max) return; let s=t.textContent; while(s.length>2 && t.getComputedTextLength()>max){ s=s.slice(0,-1); t.textContent=s+"…"; } }
-
-/* ============ close view of the group's block ============ */
-const COLS=14, ROWS=6, SW=52, SH=34, PX=60, PY=60, X0=(1000-COLS*PX)/2+4, Y0=150, GROUP_ROW=3;
-const sx=c=>X0+c*PX, sy=r=>Y0+r*PY;
-const CARDS=[5,6,7,8], FLAGS=[5,6];
-
-function drawBlock(g){
-  // stairs either side of the block
-  [X0-44, X0+COLS*PX+4].forEach(x=>{
-    el("rect",{x,y:Y0-14,width:34,height:ROWS*PY,fill:"url(#hatch)"},g);
-  });
-  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
-    el("rect",{x:sx(c),y:sy(r),width:SW,height:SH,fill:"none",stroke:C.dim,"stroke-width":1.5},g);
-  // front barrier and pitch side
-  const yb=sy(ROWS-1)+SH+22;
-  el("line",{x1:X0-44,y1:yb,x2:X0+COLS*PX+38,y2:yb,stroke:C.stock,"stroke-width":3},g);
-  el("text",{x:X0-44,y:yb+28,"font-size":16,fill:C.pencil},g,"Front barrier, pitch beyond");
-  // locator: the whole stand, block marked
-  const L=el("g",{transform:"translate(770,22)"},g);
-  el("path",{d:"M0 0 H190 L180 62 H10 Z",fill:"none",stroke:C.stock,"stroke-width":1.5},L);
-  for(let i=1;i<4;i++) el("line",{x1:i*47.5,y1:0,x2:i*47.5-(i-2)*3,y2:62,stroke:C.line,"stroke-width":1},L);
-  el("rect",{x:78,y:14,width:34,height:30,fill:C.club},L);
-  el("text",{x:0,y:84,"font-size":15,fill:C.pencil},L,"Group's block in the North Stand");
-  if(rules){
-    // EXAMPLE rules, not pilot data: shows how stadium rules sit on the plan as layers
-    const R=el("g",{},g);
-    el("rect",{x:X0-44,y:yb-10,width:COLS*PX+82,height:20,fill:"url(#hatchRule)"},R);
-    el("text",{x:X0+COLS*PX+38,y:yb+28,"text-anchor":"end","font-size":16,fill:C.stock},R,"Example: nothing may cover the barrier");
-    const bx=sx(11)-4, bw=3*PX+4;
-    el("rect",{x:bx,y:Y0-10,width:bw,height:ROWS*PY+4,fill:"url(#hatchRule)",stroke:C.stock,"stroke-width":1.5,"stroke-dasharray":"6 5"},R);
-    el("text",{x:bx+bw/2,y:Y0-18,"text-anchor":"middle","font-size":16,fill:C.stock},R,"Example: buffer zone, moves each match");
+/* Drawn swatch. Stripes: one held card per place, red / white alternating, the empty places as
+   dashed outlines with a gap. Flags: one flag per place on its pole, red with a white diagonal. */
+function swatch(k, filled, painted){
+  const o=OPT[k];
+  let s="";
+  if(k==="cards"){
+    const w=34,h=70,g=4;
+    for(let i=0;i<o.need;i++){
+      const x=4+i*(w+g);
+      if(i<filled) s+=`<rect x="${x}" y="6" width="${w}" height="${h}" fill="${!painted?"none":i%2?PAPER:RED}" stroke="${painted?(i%2?INK:RED):INK}" stroke-width="2" ${painted?"":'stroke-dasharray="5 3"'}/>`
+        + `<line x1="${x+w/2}" y1="${6+h}" x2="${x+w/2}" y2="${6+h+8}" stroke="${INK}" stroke-width="2"/>`;
+      else s+=`<rect x="${x}" y="6" width="${w}" height="${h}" fill="none" stroke="${GREY}" stroke-width="2" stroke-dasharray="2 4"/><text x="${x+w/2}" y="46" text-anchor="middle" font-family="Terrace PT Sans,PT Sans,sans-serif" font-size="20" font-weight="700" fill="${RED}">?</text>`;
+    }
+    return `<svg class="swatch" viewBox="0 0 ${8+o.need*(w+g)} 86" aria-hidden="true">${s}</svg>`;
   }
+  for(let i=0;i<o.need;i++){
+    const x=6+i*58;
+    s+=`<line x1="${x}" y1="4" x2="${x}" y2="82" stroke="${INK}" stroke-width="3"/>`;
+    if(i<filled) s+= painted
+      ? `<path d="M${x} 6 h46 v32 h-46 z" fill="${RED}"/><path d="M${x} 38 L${x+46} 6 h0 v9 L${x+12} 38 z" fill="${PAPER}"/>`
+      : `<path d="M${x} 6 h46 v32 h-46 z" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="5 3"/>`;
+  }
+  return `<svg class="swatch" viewBox="0 0 ${o.need*58} 86" aria-hidden="true">${s}</svg>`;
 }
 
-function drawFormation(g){
-  const showing = state==="open" ? sel : chosen;
-  const inked = state!=="open";
-  const col = inked ? C.club : C.pencil;
-  const dash = inked ? "" : "5 4";
-  const r=GROUP_ROW, y=sy(r);
-  let caption="The group's seats. Choose an option to see it on the block.";
-  // people sit in their seats, names directly under them
-  PEOPLE.forEach((p,i)=>{
-    const x=sx(p.seat), cx=x+SW/2;
-    el("rect",{x:x+3,y:y+3,width:SW-6,height:SH-6,fill:C.stock},g);
-    const ly=y+SH+24+i*26;
-    if(i>0) el("line",{x1:cx,y1:y+SH,x2:cx,y2:ly-16,stroke:C.stock,"stroke-width":1},g);
-    const t=el("text",{x:cx,y:ly,"text-anchor":i===0?"end":"start","font-size":18,"font-weight":700,fill:C.stock},g,p.short);
-    if(i===0) t.setAttribute("x",cx+SW/2-2); else t.setAttribute("x",cx-SW/2+2);
-    fit(t,220);
-  });
+function crew(k, painted, took){
+  const o=OPT[k], have=Math.min(o.need,PEOPLE.length), miss=o.need-have;
+  const names=PEOPLE.slice(0,have).map(p=>`<li>${esc(p)}</li>`).join("")
+    + (miss?`<li class="miss">${miss} places without holders</li>`:"");
+  return `<div class="crew">${swatch(k,have,painted)}
+    <div class="count"><span class="big num${miss?" gap":""}">${have} of ${o.need}</span>
+    <span class="of">${took?"took part":"hands"}</span><ul>${names}</ul></div></div>`;
+}
+const fmt=n=>n<0?`${-n} short`:`${n} left`;
 
-  if(showing==="flags"){
-    FLAGS.forEach(c=>{ const x=sx(c)+SW/2;
-      el("line",{x1:x,y1:y,x2:x,y2:y-74,stroke:col,"stroke-width":2.5,"stroke-dasharray":dash},g);
-      el("rect",{x,y:y-74,width:46,height:28,fill:inked?col:"none",stroke:col,"stroke-width":2,"stroke-dasharray":dash},g); });
-    caption = inked ? "Flags, paid. Both available people hold one." : "Flags, proposed: both available people hold one.";
-  }
-  if(showing==="cards"){
-    const resolved=state==="resolved";
-    CARDS.forEach((c,i)=>{
-      const held=i<2, x=sx(c)-2, w=SW+4, h=58, top=y-h+SH;
-      if(resolved && !held){
-        el("rect",{x,y:top,width:w,height:h,fill:"none",stroke:C.stock,"stroke-width":1.5,"stroke-dasharray":"3 5"},g);
-      } else if(inked && !held){
-        el("rect",{x,y:top,width:w,height:h,fill:"none",stroke:col,"stroke-width":2.5},g);
-      } else {
-        el("rect",{x,y:top,width:w,height:h,fill:inked?(i%2===0?col:C.stock):"none",stroke:col,"stroke-width":2.5,"stroke-dasharray":dash},g);
-      }
-      el("text",{x:x+w/2,y:top-10,"text-anchor":"middle","font-size":18,class:"narrow",fill:resolved&&!held?C.stock:col},g,String(i+1));
-    });
-    const ex=sx(CARDS[3])+SW+16;
-    const t=el("text",{x:ex,y:y+4,"font-size":19,fill:resolved?C.stock:col,"font-style":inked?"normal":"italic"},g,
-      resolved ? "3 and 4 stayed empty" : inked ? "3 and 4: paid, nobody to hold" : "3 and 4: nobody available");
-    caption = resolved ? "Card stripes as shown on 10 July: two of four."
-            : inked ? "Card stripes, paid. Two of four positions held."
-            : "Card stripes, proposed: four positions in one row.";
-  }
-  el("text",{x:X0-44,y:96,"font-size":22,fill:state==="open"?C.pencil:C.stock,"font-style":state==="open"&&showing?"italic":"normal"},g,caption);
-  if(showing){
-    const when = state==="resolved" ? "" : "Moment in the match: not set";
-    el("text",{x:X0-44,y:124,"font-size":17,fill:C.pencil},g,when);
-  }
-  $("#planDesc").textContent=caption;
+function choiceBlock(k){
+  const o=OPT[k], after=BAL-o.cost, rail=after-RAIL, coach=after-COACH;
+  const open=state==="open", chosen=!open&&k===route, aside=!open&&k!==route;
+  const proj=open?" pencil":"";
+  return `<div class="choice${chosen?" chosen":""}${aside?" set-aside":""}">
+    <label>${open?`<input type="radio" name="opt" value="${k}"${sel===k?" checked":""}>`:""}<span>${o.name}</span></label>
+    <span class="cost num">${o.cost}</span>
+    ${crew(k, chosen, false)}
+    <ul class="money num">
+      <li class="key"><span>Rail to the away, 90</span><span class="v${rail<0?" short":proj}">${fmt(rail)}</span></li>
+      <li class="minor"><span>Kitty 209 − ${o.cost} = ${after}${rail>=0?`; then rail 90 leaves ${rail}`:""}. Coach 280: ${fmt(coach)}</span><span></span></li>
+    </ul>
+  </div>`;
 }
 
-/* ============ fare lines (travel question) ============ */
-function drawFares(g){
-  const held=BAL-OPT.cards.cost, xa=170, xb=860, W=xb-xa;
-  el("text",{x:xa-20,y:96,"font-size":22,fill:C.stock},g,"How far 69 goes on each fare.");
-  el("text",{x:xa-20,y:124,"font-size":16,fill:C.pencil},g,"Line length is the fare, not the distance.");
-  [["Rail",RAIL,250],["Coach",COACH,430]].forEach(([name,cost,y])=>{
-    const k=Math.min(1,held/cost), xm=xa+W*k;
-    el("text",{x:xa-20,y:y-40,"font-size":30,class:"narrow"},g,`${name}, ${cost}`);
-    el("line",{x1:xa,y1:y,x2:xm,y2:y,stroke:C.stock,"stroke-width":8},g);
-    el("line",{x1:xm,y1:y,x2:xb,y2:y,stroke:C.pencil,"stroke-width":3,"stroke-dasharray":"8 7"},g);
-    el("circle",{cx:xa,cy:y,r:9,fill:C.stock},g);
-    el("circle",{cx:xb,cy:y,r:9,fill:"none",stroke:C.stock,"stroke-width":3},g);
-    el("line",{x1:xm,y1:y-18,x2:xm,y2:y+18,stroke:C.stock,"stroke-width":3},g);
-    el("text",{x:xm,y:y+44,"text-anchor":"middle","font-size":17},g,"69 runs out here");
-    el("text",{x:(xm+xb)/2,y:y-14,"text-anchor":"middle","font-size":18,"font-weight":700,fill:C.pencil},g,`${cost-held} short`);
-  });
-  el("text",{x:xa,y:176,"text-anchor":"middle","font-size":17},g,"Moscow");
-  el("text",{x:xb,y:154,"text-anchor":"middle","font-size":17},g,"Away ground");
-  el("text",{x:xb,y:176,"text-anchor":"middle","font-size":15,fill:C.pencil},g,"White Borough, 24 July");
-  $("#planDesc").textContent="Fare lines: 69 covers part of the rail fare of 90 and part of the coach fare of 280.";
+function displayItem(){
+  const open=state==="open";
+  let dec;
+  if(open){
+    const ready=!!sel;
+    dec=`<div class="decide">
+      <button class="confirm" id="confirm" aria-disabled="${!ready}" aria-describedby="why">${ready?`Pay ${OPT[sel].cost} and go with ${OPT[sel].name.toLowerCase()}`:"Pick one first"}</button>
+      <span class="why" id="why">${ready?"Paid today, 1 July. No refunds.":"Tick flags or card stripes."} Can be confirmed until 9 July.</span></div>`;
+  } else {
+    const o=OPT[route];
+    dec=`<div class="decide"><span class="lab">${o.name}, settled.</span><span class="paid-box">Paid ${o.cost} · 1 Jul</span><span class="why">No refunds. Kitty now ${BAL-o.cost}.</span></div>`;
+  }
+  return `<section aria-labelledby="q1">
+    <div class="q"><h1 id="q1">What do we put up against White Borough?</h1>
+      <span class="due${open?"":" past"}">${open?"Confirm by 9 July":"Home, 10 July"}</span></div>
+    <div class="choices"${open?' role="radiogroup" aria-labelledby="q1"':""}>${choiceBlock("flags")}${choiceBlock("cards")}</div>
+    ${dec}</section>`;
 }
 
-let layer;
-function drawPlan(){
-  layer?.remove(); layer=el("g",{});
-  $("#layers").style.visibility = state==="resolved" ? "hidden" : "";
-  if(state==="resolved"){ svg.setAttribute("viewBox","60 60 900 460"); drawFares(layer); return; }
-  svg.setAttribute("viewBox","40 10 940 520");
-  const g=el("g",{},layer); drawBlock(g); drawFormation(el("g",{},layer));
+function travelItem(){
+  const o=OPT[route], held=BAL-o.cost;
+  const rec=`<div class="done">${swatch(route,PEOPLE.length,true)}
+    <div><h2>10 July: ${o.name.toLowerCase()}, ${route==="cards"?"2 of 4 held":"2 of 2 held"}</h2>
+    <p>${route==="cards"?"Two places stayed empty. ":""}Paid ${o.cost} on 1 July. Recorded in the match history.</p></div></div>`;
+  let body;
+  if(route==="cards"){
+    const fare=(name,cost)=>`<div class="choice set-aside">
+      <label><span>${name}</span></label><span class="cost num">${cost}</span>
+      <ul class="money num" style="border:0"><li class="key"><span>We hold ${held}</span><span class="v short">${cost-held} short</span></li></ul>
+      <div class="fare" aria-hidden="true"><div class="bar"><i style="width:${Math.min(100,held/cost*100)}%"></i></div>
+      <div class="bar-l"><span>${held}</span><span>${cost}</span></div></div></div>`;
+    body=`<div class="choices">${fare("Rail",RAIL)}${fare("Coach",COACH)}</div>
+      <div class="decide"><button class="confirm" aria-disabled="true" aria-describedby="why2">Book the trip</button>
+      <span class="why" id="why2">Neither fare is covered by 69. Rail needs 21 more.</span></div>`;
+  } else {
+    body=`<div class="decide"><span class="lab">Rail, booked.</span><span class="paid-box">Paid 90 · 10 Jul</span>
+      <span class="why">Booked after the match. Kitty now 59. Coach (280) not needed.</span></div>`;
+  }
+  return rec+`<section aria-labelledby="q2"><div class="q"><h1 id="q2">How do we get to White Borough?</h1><span class="due">Away, 24 July</span></div>${body}</section>`;
 }
 
-/* ============ sheet ============ */
-function render(){
-  $$(".review button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.state===state));
-  const resolved=state==="resolved";
-  $("#partDisplay").hidden=resolved; $("#partTravel").hidden=!resolved; $("#later").hidden=resolved;
-  $("#docSub").textContent = resolved ? "After the home fixture, 10 July 2026" : "Before the home fixture, 10 July 2026";
-  $("#viewsLab").textContent = resolved ? "Views on item 2" : "Views on item 1";
-  $("#kitty").textContent = state==="open" ? BAL : BAL-OPT[chosen].cost;
-
-  $$("#partDisplay .opt").forEach(o=>{
-    const k=o.dataset.opt, isChosen=k===chosen;
-    o.setAttribute("aria-checked", state==="open" ? String(k===sel) : String(isChosen));
-    o.classList.toggle("aside-opt", state!=="open" && !isChosen);
-    o.querySelector(".calc").classList.toggle("ink", state!=="open" && isChosen);
-    o.tabIndex = state==="open" ? 0 : -1;
-  });
-  $("#when1").textContent = state==="committed" ? "Decided. Display on 10 July" : "Decide before 10 July";
-
-  const val=$("#decVal"), after=$("#decAfter"), stub=$("#stub");
-  $(".decided .stamp")?.remove(); stub.classList.remove("gone");
+function renderSide(){
+  const o=OPT[route];
+  let cash=BAL, sub="as of 1 July";
+  if(state==="committed"){cash=BAL-o.cost; sub=`after ${o.cost} paid 1 July`;}
+  if(state==="resolved"){cash=BAL-o.cost-(route==="flags"?RAIL:0); sub=route==="flags"?"after rail, 10 July":"after 10 July";}
+  $("#cash").textContent=cash; $("#cashSub").textContent=sub;
+  const st=state==="resolved"?"took part 10 July":"free for 10 July";
+  $("#people").innerHTML=PEOPLE.map(p=>`<li>${esc(p)} <span class="st">· ${st}</span></li>`).join("")
+    +`<li class="st">Nobody else free. Views on the question not recorded.</li>`;
+  let rows=`<tr><td>earlier</td><td>Client expense, amount not in brief</td><td class="n">—</td></tr>`;
   if(state==="open"){
-    $("#decLab").textContent="Decided on item 1";
-    val.className="val pencil"; val.textContent = sel ? OPT[sel].label+"?" : ""; after.textContent="";
-    stub.disabled = !sel;
-    $("#stubB").textContent = sel ? `Confirm for ${OPT[sel].cost}` : "Confirm display";
-    $("#stubE").textContent = sel ? `${BAL - OPT[sel].cost} units left` : "Choose a display first";
-    stub.setAttribute("aria-label", sel ? `Commit to ${OPT[sel].label} for ${OPT[sel].cost}. ${BAL - OPT[sel].cost} units left.` : "Cannot commit yet: choose A or B first");
-  } else if(state==="committed"){
-    const o=OPT[chosen], left=BAL-o.cost;
-    $("#decLab").textContent="Decided on item 1";
-    val.className="val"; val.textContent=o.label;
-    after.innerHTML=`<b>Binding.</b> ${o.cost} is paid and will not come back. `+(left<RAIL?"Rail to 24 July is not covered.":"Rail to 24 July is still covered.");
-    stub.classList.add("gone"); stub.disabled = true; stub.setAttribute("aria-label","Already decided");
-    const s=document.createElement("div"); s.className="stamp drop"; s.innerHTML=`Paid<span>${o.cost}</span>1 Jul`; $(".decided").appendChild(s);
+    rows+=`<tr class="bal"><td>1 Jul</td><td>Balance</td><td class="n">209</td></tr>`;
+    if(sel) rows+=`<tr><td class="pencil">1 Jul?</td><td class="pencil">${OPT[sel].name}</td><td class="n pencil">−${OPT[sel].cost}</td></tr>`;
   } else {
-    $("#decLab").textContent="Decided on item 2";
-    val.className="val"; val.textContent=""; after.textContent="Neither option can be paid for from 69.";
-    stub.disabled = true;
-    $("#stubB").textContent="Cannot decide"; $("#stubE").textContent="no option is covered";
-    stub.setAttribute("aria-label","Cannot commit: no travel option is covered by 69");
+    let bal=BAL-o.cost;
+    rows+=`<tr class="paid"><td>1 Jul</td><td>${o.name} for 10 July</td><td class="n">−${o.cost}</td></tr>`;
+    if(state==="resolved"&&route==="flags"){rows+=`<tr class="paid"><td>10 Jul</td><td>Rail for 24 July</td><td class="n">−90</td></tr>`; bal-=RAIL;}
+    rows+=`<tr class="bal"><td></td><td>Balance</td><td class="n">${bal}</td></tr>`;
   }
-  const rb=$('.review [data-state="resolved"]');
-  rb.disabled = chosen==="flags"; rb.title = chosen==="flags" ? "The brief defines an outcome only for the card-display route" : "";
-  $("#toMatchday").href = "07-matchday-plan.html#" + (state === "committed" && chosen === "flags" ? "open" : state);
-  $("#post10").className = "post" + (resolved ? " done" : " next");
-  $("#post24").className = "post right" + (resolved ? " next" : "");
-  const since = $("#since");
-  if (state === "open") since.textContent = "An expense recorded through the client. Balance now 209.";
-  else if (state === "committed") since.textContent = "An expense recorded through the client, then " + OPT[chosen].cost + " paid for " + (chosen === "cards" ? "card stripes" : "flags") + ". Balance now " + (BAL - OPT[chosen].cost) + ".";
-  $("#sinceLab").hidden = resolved; since.hidden = resolved;
-  if (!$("#overlay").hidden) openOverlay(lastOverlay.kind, lastOverlay.arg, false);
-  drawPlan();
+  $("#ledger tbody").innerHTML=rows;
 }
 
-/* ---------- documents laid over the plan ---------- */
-let lastOverlay = {kind: null, arg: null}, returnFocus = null;
-function closeOverlay(){ $("#overlay").hidden = true; lastOverlay = {kind: null, arg: null}; if (returnFocus) returnFocus.focus(); }
-function openOverlay(kind, arg, focus){
-  if (focus === undefined) focus = true;
-  const ov = $("#overlay"); lastOverlay = {kind: kind, arg: arg};
-  const item = state === "resolved" ? "item 2" : "item 1";
-  let html = '<button class="close" id="ovClose">Close (Esc)</button>';
-  if (kind === "person"){
-    const p = PEOPLE[arg];
-    html += '<h2 id="ovTitle">' + p.full + '</h2>'
-      + '<dl><dt>In the group</dt><dd>Member</dd>'
-      + '<dt>This fixture</dt><dd>' + (state === "resolved" ? "Two people took part on 10 July" : "Available for 10 July") + '</dd>'
-      + '<dt>View on ' + item + '</dt><dd><span class="unstated">not recorded</span></dd></dl>'
-      + '<div class="acts"><button aria-disabled="true">Ask about ' + item + '</button><button aria-disabled="true">Open in People</button>'
-      + '<span class="why">Neither action exists in the current game build. Asking for a view is a question for the simulation, noted in the handoff.</span></div>';
-  } else {
-    let rows = '<tr><td>Expense recorded through the client</td><td class="n">amount not in brief</td></tr>';
-    if (state === "open"){
-      rows += '<tr><td><b>Balance</b></td><td class="n">209</td></tr>';
-      if (sel) rows += '<tr><td class="p">If ' + OPT[sel].label + ' is chosen</td><td class="n p">−' + OPT[sel].cost + '</td></tr>';
-    } else {
-      const o = OPT[chosen];
-      rows += '<tr><td>Balance before item 1</td><td class="n">209</td></tr>'
-        + '<tr><td>' + (chosen === "cards" ? "Card stripes" : "Flags") + ' for 10 July, binding</td><td class="n">−' + o.cost + '</td></tr>'
-        + '<tr><td><b>Balance</b></td><td class="n">' + (BAL - o.cost) + '</td></tr>';
-      if (state === "resolved") rows += '<tr><td class="p">Rail to 24 July would need</td><td class="n p">90</td></tr>';
-    }
-    html += '<h2 id="ovTitle">Ledger, extract</h2><table>' + rows + '</table>'
-      + '<div class="acts"><button aria-disabled="true">Open the Ledger</button>'
-      + '<span class="why">The amount of the client expense is not given in the pilot brief. The Ledger screen is not part of this concept.</span></div>';
-  }
-  ov.innerHTML = html;
-  ov.hidden = false;
-  $("#ovClose").addEventListener("click", closeOverlay);
-  if (focus) $("#ovClose").focus();
+function nextList(){
+  const rows = state==="resolved" ? [] : [["24 Jul","Travel to the away. Rail 90, coach 280."]];
+  rows.push(["no date","Home banner prep. Paid separately, not part of this."]);
+  return `<ul class="next" aria-label="Coming up">${rows.map(r=>`<li><span class="d">${r[0]}</span><span>${r[1]}</span></li>`).join("")}</ul>`;
 }
-$$(".person").forEach(function(b){ b.addEventListener("click", function(){ returnFocus = b; openOverlay("person", +b.dataset.person); }); });
-$("#kittyBtn").addEventListener("click", function(){ returnFocus = $("#kittyBtn"); openOverlay("ledger"); });
-document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("#overlay").hidden) closeOverlay(); });
 
-function commit(){ if(state !== "open" || !sel) return; chosen=sel; state="committed"; render(); }
-
-$$("#partDisplay .opt").forEach(o=>{
-  o.addEventListener("click",()=>{ if(state!=="open") return; sel=o.dataset.opt; render(); });
-  o.addEventListener("keydown",e=>{
-    if(state!=="open") return;
-    if(["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key)){
-      e.preventDefault(); sel = sel==="flags" ? "cards" : "flags"; render(); $(`.opt[data-opt="${sel}"]`).focus();
-    }
+function render(){
+  $("#agenda").innerHTML=(state==="resolved"?travelItem():displayItem())+nextList();
+  renderSide();
+  $$(".review [data-state]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.state===state)));
+  $$(".review [data-route]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.route===route&&state!=="open")); b.disabled=state==="open";});
+  $("#r1").className=state==="open"?"now":"past";
+  $("#r9").className=state==="open"?"":"past";
+  $("#r10").className=state==="committed"?"now":state==="resolved"?"past":"";
+  $("#r24").className=state==="resolved"?"now":"";
+  const h=state==="open"?"open":`${state}-${route}`;
+  $("#toMatchday").href="07-matchday-plan.html#"+h;
+  try{history.replaceState(null,"","#"+h);}catch(e){}
+  $$('input[name="opt"]').forEach(r=>r.addEventListener("change",()=>{sel=r.value;render();$(`input[value="${sel}"]`).focus();}));
+  const c=$("#confirm");
+  if(c) c.addEventListener("click",()=>{
+    if(c.getAttribute("aria-disabled")==="true"){$("#live").textContent="Tick flags or card stripes first.";return;}
+    route=sel; state="committed"; render();
+    $("#live").textContent=`${OPT[route].name} confirmed. Paid ${OPT[route].cost} on 1 July. Kitty now ${BAL-OPT[route].cost}.`;
+    const d=$(".decide"); d.setAttribute("tabindex","-1"); d.focus();
   });
-});
-
-$("#stub").addEventListener("click",commit);
-
-$$(".review button").forEach(b=>b.addEventListener("click",()=>{
-  const s=b.dataset.state;
-  if(s==="open"){state="open";chosen=null;sel=null;}
-  else { if(s==="resolved"||!chosen) chosen="cards"; sel=chosen; state=s; }
-  render();
-}));
-
-$("#rulesBtn").addEventListener("click",()=>{ rules=!rules; $("#rulesBtn").setAttribute("aria-pressed",String(rules)); render(); });
-const h0 = location.hash.slice(1);
-if (h0 === "committed" || h0 === "resolved") { chosen = "cards"; sel = "cards"; state = h0; }
-document.fonts.ready.then(render);
+}
+$$(".review [data-state]").forEach(b=>b.addEventListener("click",()=>{state=b.dataset.state;if(state==="open")sel=null;render();}));
+$$(".review [data-route]").forEach(b=>b.addEventListener("click",()=>{route=b.dataset.route;render();}));
+const m=location.hash.slice(1).match(/^(open|committed|resolved)(?:-(cards|flags))?$/);
+if(m){state=m[1];route=m[2]||"cards";}
 render();
 </script>
 </body>

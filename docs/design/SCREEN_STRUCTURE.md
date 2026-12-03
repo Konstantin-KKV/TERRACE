@@ -82,3 +82,9 @@ Matchday uses the day ticket and an attendance schematic from concept 07. The pl
 Relationships gives the observer's tier, public sources, and the observer's own evidence distinct places. An open request links directly to the decision it concerns. The native pass keeps claims and their sources inside the existing observer-specific projection.
 
 The visual check used the card display at 1280×720 and the flags route at 1920×1080. The flags route booked the following rail trip and left 59 units. The card display had two of four participants and left a 21-unit shortfall. Both routes were saved and reloaded. A third route confirmed a joint display directly in the Group Room. Both groups paid their agreed shares and all four participants took part. The relationship route changed a tier and unlocked an alternative after corroboration. The assembly, workshop, ledger, personal career, and world views still await their dedicated layouts.
+
+## Group Room and Matchday revision
+
+The Group Room opens on the decision for the next fixture. The display sketch counts available and empty places. Each option shows the projected turnout and the difference it makes to the next away fare before payment. The projected names use the same eligibility rules as the match outcome, including fixture permits and the group's boycott.
+
+Matchday opens on the fixture and its payment record. The commitment date sits on the ticket, and the sketch shows actual turnout beside the planned pattern after the fixture. The prototypes for 06 and 07 share the paper, ink and typefaces. Their compositions follow the work of each screen. The match-clock experiment described above was dropped in this revision.

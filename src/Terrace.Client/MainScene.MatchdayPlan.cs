@@ -57,15 +57,21 @@ public partial class MainScene
             return;
         }
 
-        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        spread.AddThemeConstantOverride("separation", 0);
-        _matchdayGround.AddChild(spread);
-        var ground = Panel(spread, PlanSpreadStyle(), 1.25f);
-        var ticket = Panel(spread, TicketStyle(), 1f);
+        var rail = new PanelContainer();
+        rail.AddThemeStyleboxOverride("panel", PaperStyle(TerracePlanView.Spread, TerracePlanView.Spread, 18, 8));
+        _matchdayGround.AddChild(rail);
+        var fixtureStrip = new VBoxContainer();
+        rail.AddChild(fixtureStrip);
+        BuildFixtureRail(fixtureStrip, organization, fixture.Id, ChoosePlanFixture, fixtures);
 
-        BuildFixtureRail(ground, organization, fixture.Id, ChoosePlanFixture, fixtures);
-        BuildGroundPlan(ground, organization, fixture);
+        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        spread.AddThemeConstantOverride("separation", 24);
+        _matchdayGround.AddChild(spread);
+        var ticket = Panel(spread, TicketStyle(), 1.32f);
+        var ground = Panel(spread, PlanSpreadStyle(), 1f);
+        ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         BuildTicket(ticket, organization, fixture);
+        BuildGroundPlan(ground, organization, fixture);
     }
 
     private void ChoosePlanFixture(FixtureId id)
@@ -87,11 +93,9 @@ public partial class MainScene
     private void BuildGroundPlan(VBoxContainer ground, Organization organization, Fixture fixture)
     {
         var caption = SpreadLabel(ground, string.Empty, 25, TerracePlanView.Stock, serif: true);
-        var plan = new TerracePlanView { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 280) };
+        var plan = new TerracePlanView { CustomMinimumSize = new Vector2(0, 232) };
         ground.AddChild(plan);
-        var people = SpreadLabel(ground, string.Empty, 19, TerracePlanView.Stock);
-        SpreadLabel(ground, $"{GroundName(fixture)}: the group's places in order. Not a seat allocation.", 18, TerracePlanView.Pencil);
-        AddPlanLegend(ground);
+        var people = SpreadLabel(ground, string.Empty, 21, TerracePlanView.Stock);
 
         var played = fixture.Result is not null;
         var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
@@ -103,8 +107,9 @@ public partial class MainScene
             {
                 plan.Show(new TerracePlanView.Sketch(display.Pattern, display.MinimumParticipants, outcome.Participants,
                     TerracePlanView.Mark.Actual, outcome.Result == ChoreographyResult.Complete));
-                caption.Text = $"{display.LayoutLabel} as shown on {OverviewDate(fixture.Date)}: {outcome.Participants} of {display.MinimumParticipants} needed.";
-                people.Text = ParticipantLine(display, outcome);
+                caption.Text = $"{outcome.Participants} of {display.MinimumParticipants} took part";
+                people.Text = ParticipantLine(display, outcome)
+                    + (outcome.Result == ChoreographyResult.Complete ? string.Empty : " The outline shows the planned pattern.");
             }
             else
             {
@@ -166,8 +171,7 @@ public partial class MainScene
         var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
         var (groundName, city) = _world.VenueOf(fixture);
 
-        OverviewLabel(ticket, "Matchday plan", 18, MutedInk);
-        EditorialLabel(ticket, FixtureLabel(fixture), 30, Ink);
+        EditorialLabel(ticket, FixtureLabel(fixture), 40, Ink);
         var date = new HBoxContainer();
         date.AddThemeConstantOverride("separation", 14);
         ticket.AddChild(date);
@@ -219,12 +223,11 @@ public partial class MainScene
         Rule(ticket, RuleInk, 1);
 
         // Commitments of the day, numbered as on a ticket.
-        var number = 1;
         if (displayFixture)
         {
             (string, Action) displayAction = default;
             if (!played && display is null) displayAction = ("Compare options in the Group Room", () => OpenRoomFor(fixture.Id));
-            TicketItem(ticket, number++, "Display", DisplayStatus(organization, fixture, display), displayAction);
+            TicketItem(ticket, "Display", DisplayStatus(organization, fixture, display), displayAction);
         }
         var bookingLabel = venue == MatchdayVenue.Home ? fixture.Kind == FootballFixtureKind.NationalFriendly ? "Allocation" : "Banner and stand materials" : "Travel";
         var quote = booking is null && !played ? _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id) : Array.Empty<MatchdayPlanPreview>();
@@ -244,25 +247,10 @@ public partial class MainScene
             if (venue == MatchdayVenue.Away) bookingAction = ("Compare options in the Group Room", () => OpenRoomFor(fixture.Id));
             else bookingAction = ("Book it below", FocusLegacyMatchday);
         }
-        TicketItem(ticket, number, bookingLabel, bookingStatus, bookingAction);
+        TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
 
-        // Outcome, in the record's own words.
-        Rule(ticket, Ink, 2);
-        EditorialLabel(ticket, "Outcome", 24, Ink);
-        if (!played)
-            OverviewLabel(ticket, $"Recorded when the match is played on {LongDate(fixture.Date)}.", 19, MutedInk);
-        else
-        {
-            var records = new List<string>();
-            if (display?.Outcome is { } shown)
-            {
-                records.Add(HistoryText(shown.HistoryId));
-                if (shown.RelationshipHistoryId is { } relation) records.Add(HistoryText(relation));
-            }
-            if (booking?.Outcome is { } settled) records.Add(HistoryText(settled.HistoryId));
-            if (records.Count == 0) records.Add("The group had nothing committed for this match.");
-            foreach (var record in records) OverviewLabel(ticket, record, 19, Ink);
-        }
+        if (display?.Outcome?.RelationshipHistoryId is { } relation)
+            OverviewLabel(ticket, HistoryText(relation), 21, Ink);
 
         var legacy = RoomLink(ticket, "Bookings, partners and designs for any fixture", FocusLegacyMatchday);
         legacy.TooltipText = "Cross-border and national options, joint proposals, saved stand designs, and the full matchday record.";
@@ -281,20 +269,11 @@ public partial class MainScene
         return $"{display.LayoutLabel}, confirmed {LongDate(display.ConfirmedOn)}. Needs {display.MinimumParticipants}.{joint}";
     }
 
-    private void TicketItem(VBoxContainer ticket, int number, string title, string status, (string Text, Action Go) action)
+    private void TicketItem(VBoxContainer ticket, string title, string status, (string Text, Action Go) action)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 12);
-        ticket.AddChild(row);
-        var no = EditorialLabel(row, number.ToString(), 30, Ink);
-        no.AutowrapMode = TextServer.AutowrapMode.Off;
-        no.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 4);
-        row.AddChild(body);
-        BoldLabel(body, title, 20, Ink);
-        OverviewLabel(body, status, 19, Ink);
-        if (action.Text is not null) RoomLink(body, action.Text, action.Go);
+        BoldLabel(ticket, title, 23, Ink);
+        OverviewLabel(ticket, status, 21, Ink);
+        if (action.Text is not null) RoomLink(ticket, action.Text, action.Go);
         Rule(ticket, RuleInk, 1);
     }
 

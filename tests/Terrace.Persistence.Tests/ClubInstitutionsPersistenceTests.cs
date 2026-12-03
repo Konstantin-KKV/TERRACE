@@ -64,13 +64,16 @@ public sealed class ClubInstitutionsPersistenceTests
         Assert.False(simulator.ProposeBoycott(NorthStand).Approved);
         Assert.Throws<InvalidOperationException>(() => simulator.ProposeBoycott(NorthStand));
         Assert.NotNull(simulator.MatchdayPlanUnavailableReason(NorthStand, PilotHome, MatchdayPlanCatalog.HomeBanner));
+        Assert.Empty(simulator.ProjectedMatchdayMembers(NorthStand, PilotHome));
         Assert.Equal(2, simulator.RequestSupporterCredentials(NorthStand));
+        Assert.Equal(2, simulator.ProjectedMatchdayMembers(NorthStand, PilotHome).Count);
         Assert.Throws<InvalidOperationException>(() => simulator.RequestSupporterCredentials(NorthStand));
         Assert.Null(simulator.MatchdayPlanUnavailableReason(NorthStand, PilotHome, MatchdayPlanCatalog.HomeBanner));
         simulator.ConfirmMatchdayPlan(NorthStand, PilotHome, MatchdayPlanCatalog.HomeBanner);
         simulator.RecruitMember(NorthStand, Dmitri);
         Assert.Equal(1, simulator.RequestSupporterCredentials(NorthStand));
         Assert.True(simulator.ProposeBoycott(NorthStand).Approved);
+        var expectedAttendee = Assert.Single(simulator.ProjectedMatchdayMembers(NorthStand, PilotHome));
         Assert.NotNull(simulator.BoycottUnavailableReason(NorthStand));
 
         var home = world.Fixtures.Single(fixture => fixture.Id == PilotHome);
@@ -80,6 +83,7 @@ public sealed class ClubInstitutionsPersistenceTests
         Assert.Equal(2, settled.Result.Participation.Count);
         Assert.Equal(8, world.AdministrationStanding(NorthStand, transition.ClubId));
         Assert.Equal(1, simulator.MatchdayPlanFor(NorthStand, PilotHome)!.Outcome!.Attendance);
+        Assert.Equal(expectedAttendee, Assert.Single(simulator.MatchdayPlanFor(NorthStand, PilotHome)!.Outcome!.Attendees));
         Assert.Single(world.PassportStamps);
         Assert.True(world.ClubCompetitionSuspended(transition.ClubId, world.CurrentDate));
         var futureHome = simulator.UpcomingMatchdays(NorthStand).First(fixture => fixture.HomeClubId == transition.ClubId);

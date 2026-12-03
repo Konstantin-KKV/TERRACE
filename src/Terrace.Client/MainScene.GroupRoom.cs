@@ -15,14 +15,13 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private static readonly Color StampViolet = new("5a3f99");
-    private static readonly Color PencilInk = new("4e5b6c");
 
     /// <summary>One row of the comparison. <see cref="Reason"/> is the simulation's own reason when it cannot be confirmed now.</summary>
     private sealed record RoomOption(
-        string Key, string Letter, string Label, string Need, decimal Price, decimal After, string Calc, string Reason,
+        string Key, string Label, string Need, decimal Price, decimal After, string FollowUp, bool AtRisk, string Reason,
         TerracePlanView.Sketch Sketch, string ConfirmText, Action Confirm);
 
-    private readonly List<(RoomOption Option, Button Letter, PanelContainer Row)> _roomRows = new();
+    private readonly List<(RoomOption Option, Button Choice, PanelContainer Row)> _roomRows = new();
     private string _roomChoice;
     private bool _roomJointOptions;
     private FixtureId? _roomFixtureId;
@@ -51,11 +50,12 @@ public partial class MainScene
         if (item is null) _roomFixtureId = null;
 
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        spread.AddThemeConstantOverride("separation", 0);
+        spread.AddThemeConstantOverride("separation", 24);
         _overview.AddChild(spread);
 
         var place = Panel(spread, PlanSpreadStyle(), 1f);
-        var minutes = Panel(spread, MinutesStyle(), 1.45f);
+        ((Control)place.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var minutes = Panel(spread, MinutesStyle(), 1.55f);
 
         var options = item is { } open ? RoomOptions(organization, open.Fixture, open.Display, upcoming) : new List<RoomOption>();
         if (options.All(option => option.Key != _roomChoice)) _roomChoice = null;
@@ -96,7 +96,6 @@ public partial class MainScene
     private List<RoomOption> RoomOptions(Organization organization, Fixture fixture, bool display, IReadOnlyList<Fixture> upcoming)
     {
         var rows = new List<RoomOption>();
-        var cash = organization.Cash;
         if (display)
         {
             var nextAway = upcoming.FirstOrDefault(item => item.Date > fixture.Date
@@ -116,8 +115,7 @@ public partial class MainScene
                     + (partnerName is null ? string.Empty
                         : $" {preview.OrganizerParticipants} from us and {preview.PartnerParticipants} from them. Their share is {Money(preview.PartnerCost)}.")
                     + (preview.ProjectedQuality is { } quality ? $" Projected quality {quality} of 100." : string.Empty);
-                var calc = $"{Money(cash)} − {Money(preview.OrganizerCost)} = {Money(preview.BalanceAfter)}."
-                    + TravelConsequence(organization, nextAway, preview.BalanceAfter);
+                var (followUp, atRisk) = TravelConsequence(organization, nextAway, preview.BalanceAfter);
                 var layoutId = layout.Id;
                 var fixtureId = fixture.Id;
                 var key = preview.PartnerId is { } partnerId ? $"{layoutId}/{partnerId.Value}" : layoutId;
@@ -126,7 +124,7 @@ public partial class MainScene
                 Action choose = preview.PartnerId is { } target
                     ? () => ProposeRoomDisplay(fixtureId, layoutId, target)
                     : () => ConfirmRoomDisplay(fixtureId, layoutId, layout.Label);
-                rows.Add(new RoomOption(key, Letter(index), label, need, preview.OrganizerCost, preview.BalanceAfter, calc,
+                rows.Add(new RoomOption(key, label, need, preview.OrganizerCost, preview.BalanceAfter, followUp, atRisk,
                     preview.UnavailableReason, new TerracePlanView.Sketch(layout.Pattern, layout.MinimumParticipants, preview.ProjectedParticipants,
                         TerracePlanView.Mark.Projected, preview.ProjectedResult == ChoreographyResult.Complete), confirm, choose));
             }
@@ -142,35 +140,33 @@ public partial class MainScene
             var need = $"{seats}. {preview.ProjectedAttendance} of {preview.EligibleRoster} available members projected to go.";
             // Cross-border bookings have their own lead time; the catalog's own wording states it.
             if (IsCrossBorder(option.Id)) need += $" {option.Summary}";
-            var calc = $"{Money(cash)} − {Money(option.Cost)} = {Money(preview.BalanceAfter)}.";
             var optionId = option.Id;
             var fixtureId = fixture.Id;
-            rows.Add(new RoomOption(optionId, Letter(index), option.Label, need, option.Cost, preview.BalanceAfter, calc, preview.UnavailableReason,
+            rows.Add(new RoomOption(optionId, option.Label, need, option.Cost, preview.BalanceAfter, string.Empty, false, preview.UnavailableReason,
                 new TerracePlanView.Sketch(Array.Empty<string>(), option.Capacity ?? preview.EligibleRoster, preview.ProjectedAttendance,
                     TerracePlanView.Mark.Projected, true),
                 $"Pay {Money(option.Cost)} and book {option.Label}",
                 () => ConfirmRoomTravel(fixtureId, optionId, option.Label)));
         }
         return rows;
-
-        static string Letter(int index) => ((char)('A' + Math.Min(index, 25))).ToString();
     }
 
     /// <summary>What a display price leaves for the next away trip, from today's quote for the rail booking of that fixture.</summary>
-    private string TravelConsequence(Organization organization, Fixture nextAway, decimal after)
+    private (string Text, bool AtRisk) TravelConsequence(Organization organization, Fixture nextAway, decimal after)
     {
-        if (nextAway is null) return string.Empty;
+        if (nextAway is null) return (string.Empty, false);
         var date = OverviewDate(nextAway.Date);
         if (_simulator.MatchdayPlanFor(organization.Id, nextAway.Id) is { } booked)
-            return $" Travel to {date} is already paid ({Money(booked.Cost)}).";
+            return ($"Travel on {date} is already paid · {Money(booked.Cost)}", false);
         var travel = _simulator.PreviewMatchdayOptions(organization.Id, nextAway.Id);
         var rail = travel.FirstOrDefault(item => item.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
             ?? travel.OrderBy(item => item.Option.Cost).FirstOrDefault();
-        if (rail is null) return string.Empty;
+        if (rail is null) return (string.Empty, false);
         var fare = rail.Option.Cost;
-        return after >= fare
-            ? $" {rail.Option.Label} to {date} ({Money(fare)}) would leave {Money(after - fare)}."
-            : $" {rail.Option.Label} to {date} ({Money(fare)}) would be {Money(fare - after)} short.";
+        var balance = after - fare;
+        return balance >= 0
+            ? ($"{rail.Option.Label} · {date} · {Money(balance)} left after fare", false)
+            : ($"{rail.Option.Label} · {date} · {Money(-balance)} short", true);
     }
 
     private void BuildRoomPlace(VBoxContainer place, Organization organization, (Fixture Fixture, bool Display)? item,
@@ -179,25 +175,22 @@ public partial class MainScene
         var open = upcoming.Where(fixture => IsOpenDisplay(organization, fixture) || IsOpenTravel(organization, fixture)).ToList();
         if (open.Count > 1)
         {
-            SpreadLabel(place, "Fixtures with an open decision", 18, TerracePlanView.Pencil);
             BuildFixtureRail(place, organization, item?.Fixture.Id, fixture =>
             {
                 _roomFixtureId = fixture;
                 _roomChoice = null;
                 BuildGroupRoom();
                 FocusPressedIn(_overview);
-            }, open);
+            }, open, compact: true);
         }
 
         if (item is { Display: false } travel)
         {
             var fixture = travel.Fixture;
-            SpreadLabel(place, $"How far {Money(organization.Cash)} goes on each fare", 26, TerracePlanView.Stock, serif: true);
-            SpreadLabel(place, $"Away at {_world.Clubs[fixture.HomeClubId].Name}, {OverviewDate(fixture.Date)}. "
-                + "The line is the price, not the distance.", 19, TerracePlanView.Pencil);
+            SpreadLabel(place, $"Away at {_world.Clubs[fixture.HomeClubId].Name}", 32, TerracePlanView.Stock, serif: true);
+            SpreadLabel(place, $"{OverviewDate(fixture.Date)} · {Money(organization.Cash)} available for travel", 21, TerracePlanView.Pencil);
             foreach (var option in options)
             {
-                place.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
                 SpreadLabel(place, $"{option.Label}, {Money(option.Price)}", 22, TerracePlanView.Stock, bold: true);
                 var line = new FareLineView();
                 line.Show(organization.Cash, option.Price);
@@ -209,11 +202,17 @@ public partial class MainScene
         }
 
         var ground = item is { } shown ? GroundName(shown.Fixture) : upcoming.Select(GroundName).FirstOrDefault();
-        _roomPlanCaption = SpreadLabel(place, string.Empty, 24, TerracePlanView.Stock, serif: true);
-        _roomPlan = new TerracePlanView { SizeFlagsVertical = SizeFlags.ExpandFill };
+        SpreadLabel(place, ground ?? "Home ground", 32, TerracePlanView.Stock, serif: true);
+        _roomPlanCaption = SpreadLabel(place, string.Empty, 22, TerracePlanView.Stock, bold: true);
+        _roomPlan = new TerracePlanView { CompactPattern = true, CustomMinimumSize = new Vector2(0, 193) };
         place.AddChild(_roomPlan);
-        SpreadLabel(place, $"{ground ?? "Home ground"}: the group's places in order. Not a seat allocation.", 18, TerracePlanView.Pencil);
-        AddPlanLegend(place);
+        if (item is { Display: true } display)
+        {
+            var people = _simulator.ProjectedMatchdayMembers(organization.Id, display.Fixture.Id);
+            if (people.Count != 0)
+                SpreadLabel(place, $"Our group today · {Names(people.Take(5))}"
+                    + (people.Count > 5 ? $" · +{people.Count - 5}" : string.Empty), 21, TerracePlanView.Stock);
+        }
 
         if (item is null)
         {
@@ -243,28 +242,20 @@ public partial class MainScene
         var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         title.AddThemeConstantOverride("separation", 2);
         head.AddChild(title);
-        EditorialLabel(title, "Minutes of the group", 24, Ink);
-        OverviewLabel(title, $"{organization.Name}, {_world.Clubs[organization.ClubId].Name} supporters. Meeting of {LongDate(_world.CurrentDate)}.", 19, MutedInk);
+        EditorialLabel(title, organization.Name, 33, Ink);
+        OverviewLabel(title, $"{_world.Clubs[organization.ClubId].Name} supporters", 20, MutedInk);
         var money = new VBoxContainer();
         money.AddThemeConstantOverride("separation", 0);
         head.AddChild(money);
-        var cash = EditorialLabel(money, Money(organization.Cash), 58, Ink);
+        var cash = EditorialLabel(money, Money(organization.Cash), 46, Ink);
         cash.AutowrapMode = TextServer.AutowrapMode.Off;
         cash.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, "units held by the group", 18, MutedInk);
+        var unit = OverviewLabel(money, "in the group’s cash box", 19, MutedInk);
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
         Rule(minutes, Ink, 2);
 
-        // Who is in the group, by name. Projections below are counts from the simulation, not a guess at who will come.
-        var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value))
-            .OrderByDescending(entry => entry.Key == organization.LeaderId)
-            .ThenBy(entry => CharacterName(entry.Key), StringComparer.Ordinal)
-            .Select(entry => CharacterName(entry.Key) + (entry.Key == organization.LeaderId ? " (leads the group)" : string.Empty))
-            .ToList();
-        FieldLine(minutes, "Members", members.Count == 0 ? "No current members." : string.Join(", ", members));
         if (LatestPlayedRecord(organization) is { } since) FieldLine(minutes, "Last match", since);
-        Rule(minutes, RuleInk, 1);
 
         // Commitments already paid for coming fixtures, each with its actual confirmation date.
         foreach (var record in CommittedRecords(organization, upcoming, item?.Fixture))
@@ -287,20 +278,15 @@ public partial class MainScene
 
     private void BuildRoomItem(VBoxContainer minutes, Organization organization, Fixture fixture, bool display, IReadOnlyList<RoomOption> options)
     {
-        var heading = new HBoxContainer();
-        heading.AddThemeConstantOverride("separation", 14);
-        minutes.AddChild(heading);
-        var number = EditorialLabel(heading, "1", 40, Ink);
-        number.AutowrapMode = TextServer.AutowrapMode.Off;
         var titles = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        titles.AddThemeConstantOverride("separation", 2);
-        heading.AddChild(titles);
+        titles.AddThemeConstantOverride("separation", 4);
+        minutes.AddChild(titles);
         var opponent = _world.Clubs[fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId].Name;
-        EditorialLabel(titles, display ? $"What does the stand show against {opponent}?" : $"How does the group get to {opponent}?", 31, Ink);
+        EditorialLabel(titles, display ? "What can we put on the stand?" : $"How do we get to {opponent}?", 43, Ink);
         // Displays and domestic bookings close the day before the match. Cross-border trips need more notice, stated per option.
         var deadline = options.Any(option => IsCrossBorder(option.Key))
-            ? $"Away match on {LongDate(fixture.Date)}. Each booking states how far ahead it must be made."
-            : $"Confirm by {LongDate(fixture.Date.AddDays(-1))}. {(display ? "Home" : "Away")} match on {LongDate(fixture.Date)}.";
+            ? $"{LongDate(fixture.Date)} · Away at {opponent} · Check the booking deadlines below"
+            : $"{OverviewDate(fixture.Date)} · {opponent} · Decide by {OverviewDate(fixture.Date.AddDays(-1))}";
         BoldLabel(titles, deadline, 20, Ink);
 
         var group = new ButtonGroup();
@@ -330,20 +316,19 @@ public partial class MainScene
         text.AddThemeConstantOverride("separation", 3);
         line.AddChild(text);
 
-        // The option's own name is the focusable choice; the letter only keeps the minutes' order.
         var letter = new Button
         {
-            Text = $"{option.Letter}   {option.Label}",
+            Text = option.Label,
             ToggleMode = true,
             ButtonGroup = group,
             Alignment = HorizontalAlignment.Left,
             CustomMinimumSize = new Vector2(0, 46),
             SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
             Disabled = option.Reason is not null,
-            TooltipText = option.Reason ?? $"Select {option.Label} to see it on the plan and the payment it needs."
+            TooltipText = option.Reason ?? $"{Money(GetSelectedOrganization().Cash)} − {Money(option.Price)} = {Money(option.After)}"
         };
         letter.AddThemeFontOverride("font", BoldFont);
-        letter.AddThemeFontSizeOverride("font_size", 22);
+        letter.AddThemeFontSizeOverride("font_size", 24);
         letter.AddThemeStyleboxOverride("normal", PaperStyle(Sheet, Ink, 14, 6));
         letter.AddThemeStyleboxOverride("hover", PaperStyle(new Color("e2d7c6"), Ink, 14, 6));
         letter.AddThemeStyleboxOverride("pressed", PaperStyle(Ink, Ink, 14, 6));
@@ -361,18 +346,20 @@ public partial class MainScene
         };
         text.AddChild(letter);
 
-        OverviewLabel(text, option.Need, 19, Ink);
+        OverviewLabel(text, option.Need, 21, Ink);
         var cash = GetSelectedOrganization().Cash;
         if (option.Reason is { } reason && IsShortfallOnly(reason, option.Price, cash))
             // One statement for money: the fare line on the left draws it, this says it.
             BoldLabel(text, $"Not available: {Money(option.Price - cash)} short of {Money(option.Price)}.", 21, Ink);
         else
         {
-            OverviewLabel(text, option.Calc, 19, PencilInk);
-            if (option.Reason is { } other) BoldLabel(text, $"Not available. {other}", 19, Ink);
+            if (option.FollowUp.Length != 0)
+                BoldLabel(text, option.FollowUp, 23, option.AtRisk ? Burgundy : Ink);
+            else OverviewLabel(text, $"{Money(option.After)} left after booking", 21, MutedInk);
+            if (option.Reason is { } other) BoldLabel(text, other, 21, Burgundy);
         }
 
-        var price = EditorialLabel(line, Money(option.Price), 46, option.Reason is null ? Ink : MutedInk);
+        var price = EditorialLabel(line, Money(option.Price), 38, option.Reason is null ? Ink : MutedInk);
         price.AutowrapMode = TextServer.AutowrapMode.Off;
         price.HorizontalAlignment = HorizontalAlignment.Right;
         price.SizeFlagsVertical = SizeFlags.ShrinkBegin;
@@ -401,32 +388,26 @@ public partial class MainScene
             if (selected.Option is { } chosen)
             {
                 _roomPlan.Show(chosen.Sketch);
-                _roomPlanCaption.Text = $"{chosen.Label}, proposed: {chosen.Sketch.Filled} of {chosen.Sketch.Places} places held.";
+                _roomPlanCaption.Text = $"{chosen.Label} · {chosen.Sketch.Filled} available / {chosen.Sketch.Places} needed";
             }
             else
             {
-                var available = _roomRows[0].Option.Sketch.Filled;
-                _roomPlan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), 0, available, TerracePlanView.Mark.Projected, true));
-                _roomPlanCaption.Text = $"{available} {(available == 1 ? "member" : "members")} projected to stand with the group. Choose an option to see it on the block.";
+                var example = _roomRows.Select(entry => entry.Option)
+                    .OrderByDescending(option => option.Sketch.Places - option.Sketch.Filled).First();
+                _roomPlan.Show(example.Sketch);
+                _roomPlanCaption.Text = $"{example.Label} would need {example.Sketch.Places} · {example.Sketch.Filled} available";
             }
         }
 
         if (_roomDecision is null) return;
         ClearChildren(_roomDecision);
         Rule(_roomDecision, Ink, 1);
-        if (selected.Option is not { } pick)
-        {
-            OverviewLabel(_roomDecision, _roomRows.Count > 0 && _roomRows.All(entry => entry.Option.Reason is not null)
-                ? "None of these can be confirmed today. The reason is given under each option."
-                : "Choose an option to see the payment it needs.", 20, MutedInk);
-            return;
-        }
+        if (selected.Option is not { } pick) return;
 
-        EditorialLabel(_roomDecision, $"Proposed: {pick.Letter}, {pick.Label}", 26, PencilInk);
         var terms = pick.Key.Contains("/", StringComparison.Ordinal)
             ? $"If the partner agrees, {Money(pick.Price)} is paid from our funds and {Money(pick.After)} remains."
             : $"The payment is binding. {Money(pick.Price)} leaves {Money(pick.After)}.";
-        OverviewLabel(_roomDecision, terms, 19, Ink);
+        OverviewLabel(_roomDecision, terms, 21, Ink);
         var confirm = AddButton(_roomDecision, pick.ConfirmText, pick.Confirm);
         confirm.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(confirm);
@@ -715,34 +696,9 @@ public partial class MainScene
         return label;
     }
 
-    private static void AddPlanLegend(VBoxContainer parent)
-    {
-        var legend = new HFlowContainer();
-        legend.AddThemeConstantOverride("h_separation", 18);
-        parent.AddChild(legend);
-        foreach (var (text, fill, border) in new[]
-                 {
-                     ("Projected, can change", TerracePlanView.Pencil with { A = 0.35f }, TerracePlanView.Pencil),
-                     ("Paid places", TerracePlanView.Spread, TerracePlanView.Stock),
-                     ("As it happened", TerracePlanView.Stock, TerracePlanView.Stock)
-                 })
-        {
-            var entry = new HBoxContainer();
-            entry.AddThemeConstantOverride("separation", 8);
-            legend.AddChild(entry);
-            var swatch = new PanelContainer { CustomMinimumSize = new Vector2(20, 20), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-            var style = new StyleBoxFlat { BgColor = fill, BorderColor = border };
-            style.SetBorderWidthAll(2);
-            swatch.AddThemeStyleboxOverride("panel", style);
-            entry.AddChild(swatch);
-            var label = OverviewLabel(entry, text, 18, TerracePlanView.Pencil);
-            label.AutowrapMode = TextServer.AutowrapMode.Off;
-        }
-    }
-
     /// <summary>Fixtures as posts on a rail, in date order; the one shown is pressed.</summary>
     private void BuildFixtureRail(VBoxContainer parent, Organization organization, FixtureId? current, Action<FixtureId> choose,
-        IReadOnlyList<Fixture> fixtures)
+        IReadOnlyList<Fixture> fixtures, bool compact = false)
     {
         if (fixtures.Count == 0) return;
         // A short window over the whole calendar, centred on the fixture shown: one row of large posts at any width. Picking an
@@ -764,7 +720,8 @@ public partial class MainScene
             var id = fixture.Id;
             var post = new Button
             {
-                Text = $"{OverviewDate(fixture.Date)}  {opponent}",
+                Text = compact ? $"{OverviewDate(fixture.Date)} · {CultureInfo.InvariantCulture.TextInfo.ToTitleCase(venue)}"
+                    : $"{OverviewDate(fixture.Date)}  {opponent}",
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,

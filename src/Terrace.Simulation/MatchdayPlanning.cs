@@ -71,6 +71,14 @@ public sealed partial class CampaignSimulator
     public MatchdayPlan? MatchdayPlanFor(OrganizationId organizationId, FixtureId fixtureId) =>
         _world.MatchdayPlans.SingleOrDefault(plan => plan.OrganizationId == organizationId && plan.FixtureId == fixtureId);
 
+    /// <summary>Current eligible members in the same order used for a matchday projection.</summary>
+    public IReadOnlyList<CharacterId> ProjectedMatchdayMembers(OrganizationId organizationId, FixtureId fixtureId)
+    {
+        var organization = GetOrganization(organizationId);
+        var fixture = GetFixture(fixtureId);
+        return VenueOf(organization, fixture) is null ? [] : FixtureRoster(organization, fixture);
+    }
+
     /// <summary>Options matching the fixture's venue for this organization, each previewed against current state.</summary>
     public IReadOnlyList<MatchdayPlanPreview> PreviewMatchdayOptions(OrganizationId organizationId, FixtureId fixtureId)
     {

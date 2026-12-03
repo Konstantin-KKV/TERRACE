@@ -24,6 +24,7 @@ public partial class TerracePlanView : Control
     public static readonly Color Club = new("c0392b");
 
     private Sketch _sketch;
+    public bool CompactPattern { get; set; }
 
     public TerracePlanView()
     {
@@ -49,21 +50,23 @@ public partial class TerracePlanView : Control
         var slots = Math.Max(sketch.Places, sketch.Filled);
 
         // Display pattern, top part.
-        var barrierY = hasPattern ? height * 0.52f : height * 0.18f;
+        var barrierY = height * (CompactPattern ? 0.37f : 0.52f);
         if (hasPattern)
         {
             var rows = sketch.Pattern.Count;
             var columns = 1;
             foreach (var row in sketch.Pattern) columns = Math.Max(columns, row.Length);
-            var cell = Math.Min((width * 0.86f) / columns, (barrierY - 28f) / rows);
-            var origin = new Vector2((width - cell * columns) / 2f, (barrierY - 14f - cell * rows) / 2f + 4f);
+            var swatchWidth = width * (CompactPattern ? 0.60f : 0.86f);
+            var cell = Math.Min(swatchWidth / columns, (barrierY - 24f) / rows);
+            var origin = new Vector2((width - cell * columns) / 2f, (barrierY - 12f - cell * rows) / 2f + 3f);
+            var air = Math.Min(1.5f, cell / 4f);
             var outlineOnly = sketch.Mark == Mark.Actual && !sketch.Complete;
             for (var r = 0; r < rows; r++)
             {
                 for (var c = 0; c < columns; c++)
                 {
                     var glyph = c < sketch.Pattern[r].Length ? sketch.Pattern[r][c] : '.';
-                    var rect = new Rect2(origin + new Vector2(c * cell, r * cell), new Vector2(cell - 2f, cell - 2f));
+                    var rect = new Rect2(origin + new Vector2(c * cell, r * cell), new Vector2(cell - air, cell - air));
                     if (glyph == '.')
                     {
                         DrawRect(rect, Dim, false, 1f);
@@ -85,17 +88,20 @@ public partial class TerracePlanView : Control
         }
 
         // Front barrier between the display and the people who hold it.
-        DrawLine(new Vector2(8f, barrierY), new Vector2(width - 8f, barrierY), Stock, 3f);
+        if (hasPattern && !CompactPattern)
+            DrawLine(new Vector2(8f, barrierY), new Vector2(width - 8f, barrierY), Stock, 2f);
 
         // A compact row counts places without assigning specific seats. Large groups show an aggregate and the exact tally.
         if (slots == 0) return;
-        const float gap = 10f;
+        const float gap = 14f;
         const float minimumTile = 26f;
         var tilesAcross = Math.Max(1, (int)((width - 24f + gap) / (minimumTile + gap)));
         var visible = Math.Min(slots, Math.Min(tilesAcross, 12));
         var overflow = slots > visible;
-        var size = Math.Min(64f, (width - 24f - gap * (visible - 1)) / visible);
-        var top = barrierY + 34f;
+        var tileLimit = hasPattern && !CompactPattern ? 60f : 104f;
+        var size = Math.Min(tileLimit, (width - 24f - gap * (visible - 1)) / visible);
+        var top = hasPattern ? barrierY + (CompactPattern ? 14f : 27f) : Math.Max(10f, (height - size) / 2f);
+        size = Math.Min(size, height - top - 8f);
         var left = (width - (size * visible + gap * (visible - 1))) / 2f;
         for (var index = 0; index < visible; index++)
         {
@@ -113,8 +119,8 @@ public partial class TerracePlanView : Control
             switch (sketch.Mark)
             {
                 case Mark.Projected when filled:
-                    DrawRect(rect, Pencil with { A = 0.35f });
-                    DrawDashedOutline(rect, Pencil, 2f);
+                    DrawRect(rect, Stock with { A = 0.85f });
+                    DrawDashedOutline(rect, Stock, 2f);
                     break;
                 case Mark.Projected:
                     DrawHatch(rect, Dim);
@@ -138,9 +144,9 @@ public partial class TerracePlanView : Control
 
             if (!needed && filled)
                 DrawLine(rect.Position + new Vector2(0f, size + 6f), rect.Position + new Vector2(size, size + 6f), Pencil, 2f);
-            if (font is not null)
-                DrawString(font, new Vector2(rect.Position.X, rect.Position.Y - 8f), (index + 1).ToString(),
-                    HorizontalAlignment.Center, size, 18, filled && sketch.Mark == Mark.Actual ? Stock : Pencil);
+            if (font is not null && !filled && size >= 55)
+                DrawString(font, new Vector2(rect.Position.X, rect.Position.Y + size / 2f + 6f), CompactPattern ? "Missing" : "Empty",
+                    HorizontalAlignment.Center, size, 18, Stock);
         }
     }
 

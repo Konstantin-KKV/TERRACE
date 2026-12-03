@@ -1204,7 +1204,7 @@ public partial class MainScene : Control
         try
         {
             _campaignStore.Save(_world, ProjectSettings.GlobalizePath(SavePath));
-            _statusLabel.Text = $"Campaign saved to {SavePath}.";
+            _statusLabel.Text = "Campaign saved.";
         }
         catch (IOException exception)
         {
@@ -1244,7 +1244,7 @@ public partial class MainScene : Control
             _chantAudio.Stop();
             _rankingTarget = string.Empty;
             RefreshAll();
-            _statusLabel.Text = $"Campaign loaded from {SavePath}.";
+            _statusLabel.Text = "Campaign loaded.";
         }
         catch (IOException exception)
         {
