@@ -7,7 +7,7 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private const string LanguageSettingsPath = "user://interface.cfg";
+    internal const string LanguageSettingsPath = "user://interface.cfg";
     private static readonly CultureInfo RussianCulture = CultureInfo.GetCultureInfo("ru-RU");
     private bool _russian;
     private CultureInfo UiCulture => _russian ? RussianCulture : CultureInfo.InvariantCulture;
@@ -161,6 +161,10 @@ public partial class MainScene
             ["language-changed"] = ("Interface language changed.", "Язык интерфейса изменён."),
             ["language-failed"] = ("The interface language changed for this session. The preference could not be saved.", "Язык изменён для текущего сеанса. Не удалось сохранить настройку."),
             ["saved"] = ("Campaign saved.", "Кампания сохранена."),
+            ["replace-save-title"] = ("Replace saved campaign", "Замена сохранения"),
+            ["replace-save-question"] = ("Replace the saved campaign with this one?", "Заменить сохранённую кампанию текущей?"),
+            ["replace-save-accept"] = ("Replace", "Заменить"),
+            ["replace-save-cancel"] = ("Cancel", "Отмена"),
             ["loaded"] = ("Campaign loaded.", "Кампания загружена."),
             ["expense-purpose"] = ("Spending purpose", "Назначение расхода"),
             ["spend"] = ("Spend", "Оплатить"),

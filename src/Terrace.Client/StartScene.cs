@@ -1,0 +1,432 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Godot;
+
+/// <summary>
+/// Native start menu (F-001). Offers Continue (only when the campaign save exists) and New (with an optional
+/// 32-bit seed), plus a small EN/RU selector. Launches MainScene through <see cref="MainScene.ConfigureLaunch"/>.
+/// It never reads, writes or deletes the campaign save; it only checks that the file exists.
+/// </summary>
+public partial class StartScene : Control
+{
+    private const string SavePath = MainScene.SavePath;
+    private const string LanguageSettingsPath = MainScene.LanguageSettingsPath;
+    private const string MainScenePath = "res://MainScene.tscn";
+
+    // Asphalt spread, cool ticket stock, ink, and one flat club ink (see docs/design/REFERENCE_NOTES.md).
+    private static readonly Color Asphalt = new("1b1c18");
+    private static readonly Color Stock = new("e4e2d6");
+    private static readonly Color StockHover = new("d5d3c5");
+    private static readonly Color FieldStock = new("eeede4");
+    private static readonly Color Ink = new("242420");
+    private static readonly Color InkHover = new("3b3b35");
+    private static readonly Color MutedInk = new("5d6057");
+    private static readonly Color Rule = new("b0ae9f");
+    private static readonly Color GroundRule = new("5d6057");
+    private static readonly Color ClubInk = new("773630");
+    private static readonly CultureInfo RussianCulture = CultureInfo.GetCultureInfo("ru-RU");
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> Text =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["continue"] = ("Continue campaign", "Продолжить кампанию"),
+            ["saved"] = ("Saved {0}", "Сохранено {0}"),
+            ["new"] = ("New campaign", "Новая кампания"),
+            ["seed"] = ("Campaign seed (optional)", "Сид кампании (необязательно)"),
+            ["seed-placeholder"] = ("Default", "По умолчанию"),
+            ["seed-invalid"] = ("The seed must be a whole number from -2147483648 to 2147483647.",
+                "Сид должен быть целым числом от -2147483648 до 2147483647."),
+            ["save-missing"] = ("No saved campaign was found.", "Сохранённая кампания не найдена."),
+            ["launch-failed"] = ("The campaign could not be opened.", "Не удалось открыть кампанию."),
+            ["language-failed"] = ("The language choice could not be saved.", "Не удалось сохранить выбор языка.")
+        };
+
+    private bool _russian;
+    private bool _launching;
+    private string _errorKey;
+    private Font _serif = null!;
+    private Font _sans = null!;
+    private Button _continue = null!;
+    private Label _savedDetail = null!;
+    private Control _continueRule = null!;
+    private Button _new = null!;
+    private Label _seedLabel = null!;
+    private LineEdit _seed = null!;
+    private OptionButton _language = null!;
+    private Label _error = null!;
+
+    private CultureInfo UiCulture => _russian ? RussianCulture : CultureInfo.InvariantCulture;
+
+    public override void _Ready()
+    {
+        ReadLanguage();
+        BuildInterface();
+        RefreshContinue();
+        ApplyText();
+        LinkFocus();
+        Callable.From(() =>
+        {
+            if (IsInsideTree() && !_launching)
+                (_continue.Visible ? _continue : _new).GrabFocus();
+        }).CallDeferred();
+        GD.Print($"TERRACE start menu ready: save={(_continue.Visible ? "present" : "absent")}");
+    }
+
+    /// <summary>Blank means "use the existing default" (null). Accepts an optional sign; rejects anything else.</summary>
+    internal static bool TryParseSeed(string text, out int? seed)
+    {
+        seed = null;
+        var trimmed = text.Trim();
+        if (trimmed.Length == 0) return true;
+        if (!int.TryParse(trimmed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value))
+            return false;
+        seed = value;
+        return true;
+    }
+
+    private void ReadLanguage()
+    {
+        var settings = new ConfigFile();
+        if (settings.Load(LanguageSettingsPath) == Error.Ok)
+            _russian = settings.GetValue("interface", "language", "en").AsString() == "ru";
+
+        foreach (var argument in OS.GetCmdlineUserArgs())
+        {
+            if (argument == "--language=ru") _russian = true;
+            if (argument == "--language=en") _russian = false;
+        }
+    }
+
+    private void BuildInterface()
+    {
+        _serif = GD.Load<Font>("res://fonts/PT_Serif-Web-Regular.ttf");
+        _sans = GD.Load<Font>("res://fonts/PT_Sans-Web-Regular.ttf");
+        Theme = BuildTheme();
+
+        var ground = new ColorRect { Color = Asphalt, MouseFilter = MouseFilterEnum.Ignore };
+        ground.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(ground);
+
+        var margin = new MarginContainer();
+        margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        margin.AddThemeConstantOverride("margin_left", 132);
+        margin.AddThemeConstantOverride("margin_top", 48);
+        margin.AddThemeConstantOverride("margin_right", 64);
+        margin.AddThemeConstantOverride("margin_bottom", 72);
+        AddChild(margin);
+
+        var page = new VBoxContainer();
+        page.AddThemeConstantOverride("separation", 0);
+        margin.AddChild(page);
+
+        var top = new HBoxContainer();
+        page.AddChild(top);
+        top.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        _language = new OptionButton
+        {
+            Name = "start-language",
+            TooltipText = "Language / Язык",
+            CustomMinimumSize = new Vector2(92, 0)
+        };
+        _language.AddItem("EN");
+        _language.AddItem("RU");
+        _language.Select(_russian ? 1 : 0);
+        _language.ItemSelected += index => ChangeLanguage(index == 1);
+        StyleLanguage(_language);
+        top.AddChild(_language);
+
+        page.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
+
+        var row = new HBoxContainer();
+        page.AddChild(row);
+        var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0) };
+        sheet.AddThemeStyleboxOverride("panel", Flat(Stock, Stock, 0, 52, 44));
+        row.AddChild(sheet);
+        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+
+        page.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.25f });
+
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 0);
+        sheet.AddChild(content);
+
+        var title = new Label { Text = "TERRACE" };
+        title.AddThemeFontOverride("font", _serif);
+        title.AddThemeFontSizeOverride("font_size", 92);
+        title.AddThemeColorOverride("font_color", Ink);
+        content.AddChild(title);
+        content.AddChild(RuleLine(Ink, 3));
+        content.AddChild(Gap(32));
+
+        _continue = new Button { Name = "start-continue", Alignment = HorizontalAlignment.Left };
+        StyleAction(_continue, primary: true);
+        _continue.Pressed += ContinueCampaign;
+        content.AddChild(_continue);
+        _savedDetail = new Label { Name = "start-continue-saved" };
+        _savedDetail.AddThemeColorOverride("font_color", MutedInk);
+        _savedDetail.AddThemeFontSizeOverride("font_size", 20);
+        content.AddChild(_savedDetail);
+
+        var continueRule = new VBoxContainer();
+        continueRule.AddThemeConstantOverride("separation", 0);
+        continueRule.AddChild(Gap(22));
+        continueRule.AddChild(RuleLine(Rule, 1));
+        continueRule.AddChild(Gap(22));
+        content.AddChild(continueRule);
+        _continueRule = continueRule;
+
+        _new = new Button { Name = "start-new", Alignment = HorizontalAlignment.Left };
+        _new.Pressed += StartNewCampaign;
+        content.AddChild(_new);
+        content.AddChild(Gap(14));
+
+        var seedRow = new HBoxContainer();
+        seedRow.AddThemeConstantOverride("separation", 16);
+        content.AddChild(seedRow);
+        _seedLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
+        _seedLabel.AddThemeColorOverride("font_color", MutedInk);
+        _seedLabel.AddThemeFontSizeOverride("font_size", 20);
+        seedRow.AddChild(_seedLabel);
+        _seed = new LineEdit { Name = "start-seed", CustomMinimumSize = new Vector2(232, 0), MaxLength = 16 };
+        _seed.TextChanged += _ => ClearError();
+        _seed.TextSubmitted += _ => StartNewCampaign();
+        seedRow.AddChild(_seed);
+
+        content.AddChild(Gap(14));
+        _error = new Label
+        {
+            Name = "start-error",
+            Visible = false,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(536, 0)
+        };
+        _error.AddThemeColorOverride("font_color", ClubInk);
+        _error.AddThemeFontSizeOverride("font_size", 20);
+        content.AddChild(_error);
+    }
+
+    private void RefreshContinue()
+    {
+        var exists = FileAccess.FileExists(SavePath);
+        _continue.Visible = exists;
+        _continue.Disabled = !exists;
+        _savedDetail.Visible = exists && FileAccess.GetModifiedTime(SavePath) > 0;
+        _continueRule.Visible = exists;
+        // The first visible action is the inked one.
+        StyleAction(_new, primary: !exists);
+    }
+
+    private void ApplyText()
+    {
+        _continue.Text = T("continue");
+        if (_savedDetail.Visible)
+        {
+            var stamp = DateTimeOffset.FromUnixTimeSeconds((long)FileAccess.GetModifiedTime(SavePath)).LocalDateTime;
+            _savedDetail.Text = T("saved", stamp.ToString("d MMMM yyyy, HH:mm", UiCulture));
+        }
+
+        _new.Text = T("new");
+        _seedLabel.Text = T("seed");
+        _seed.PlaceholderText = T("seed-placeholder");
+        _error.Text = _errorKey is null ? string.Empty : T(_errorKey);
+        _error.Visible = _errorKey is not null;
+    }
+
+    private void LinkFocus()
+    {
+        var chain = new List<Control>();
+        if (_continue.Visible) chain.Add(_continue);
+        chain.Add(_new);
+        chain.Add(_seed);
+        chain.Add(_language);
+
+        for (var index = 0; index < chain.Count; index++)
+        {
+            var current = chain[index];
+            var next = chain[(index + 1) % chain.Count];
+            var previous = chain[(index + chain.Count - 1) % chain.Count];
+            current.FocusNext = current.GetPathTo(next);
+            current.FocusPrevious = current.GetPathTo(previous);
+            current.FocusNeighborBottom = current.GetPathTo(next);
+            current.FocusNeighborTop = current.GetPathTo(previous);
+        }
+    }
+
+    private void ContinueCampaign()
+    {
+        if (_launching) return;
+        if (!FileAccess.FileExists(SavePath))
+        {
+            RefreshContinue();
+            LinkFocus();
+            ShowError("save-missing");
+            _new.GrabFocus();
+            return;
+        }
+
+        Launch(seed: null, resume: true);
+    }
+
+    private void StartNewCampaign()
+    {
+        if (_launching) return;
+        if (!TryParseSeed(_seed.Text, out var seed))
+        {
+            ShowError("seed-invalid");
+            _seed.GrabFocus();
+            _seed.SelectAll();
+            return;
+        }
+
+        Launch(seed, resume: false);
+    }
+
+    private void Launch(int? seed, bool resume)
+    {
+        if (GD.Load<PackedScene>(MainScenePath)?.Instantiate() is not MainScene main)
+        {
+            ShowError("launch-failed");
+            return;
+        }
+
+        // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
+        main.ConfigureLaunch(seed, resume, _russian);
+
+        var tree = GetTree();
+        var replacingSelf = tree.CurrentScene == this;
+        _launching = true;
+        var error = tree.ChangeSceneToNode(main);
+        if (error != Error.Ok)
+        {
+            _launching = false;
+            main.Free();
+            ShowError("launch-failed");
+            GD.PushError($"TERRACE start menu could not open MainScene: {error}");
+            return;
+        }
+
+        GD.Print($"TERRACE start menu launch: resume={resume.ToString().ToLowerInvariant()} seed={(seed?.ToString(CultureInfo.InvariantCulture) ?? "default")}");
+        if (!replacingSelf) QueueFree();
+    }
+
+    private void ChangeLanguage(bool russian)
+    {
+        if (_russian == russian) return;
+        _russian = russian;
+        ApplyText();
+
+        // Only an explicit choice is persisted; other keys in the file are kept.
+        var settings = new ConfigFile();
+        settings.Load(LanguageSettingsPath);
+        settings.SetValue("interface", "language", russian ? "ru" : "en");
+        var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
+        if (error == Error.Ok) error = settings.Save(LanguageSettingsPath);
+        if (error != Error.Ok) ShowError("language-failed");
+        _language.GrabFocus();
+    }
+
+    private void ShowError(string key)
+    {
+        _errorKey = key;
+        _error.Text = T(key);
+        _error.Visible = true;
+    }
+
+    private void ClearError()
+    {
+        if (_errorKey is null) return;
+        _errorKey = null;
+        _error.Text = string.Empty;
+        _error.Visible = false;
+    }
+
+    private string T(string key, params object[] args)
+    {
+        var entry = Text[key];
+        var template = _russian ? entry.Russian : entry.English;
+        return args.Length == 0 ? template : string.Format(UiCulture, template, args);
+    }
+
+    private Theme BuildTheme()
+    {
+        var theme = new Theme { DefaultFont = _sans, DefaultFontSize = 24 };
+        theme.SetColor("font_color", "Label", Ink);
+
+        theme.SetColor("font_color", "LineEdit", Ink);
+        theme.SetColor("font_placeholder_color", "LineEdit", MutedInk);
+        theme.SetColor("caret_color", "LineEdit", Ink);
+        theme.SetColor("selection_color", "LineEdit", new Color(ClubInk, 0.3f));
+        theme.SetStylebox("normal", "LineEdit", Flat(FieldStock, Rule, 1, 14, 8));
+        theme.SetStylebox("focus", "LineEdit", FocusOutline());
+
+        theme.SetStylebox("panel", "PopupMenu", Flat(Stock, Ink, 1, 10, 6));
+        theme.SetStylebox("hover", "PopupMenu", Flat(StockHover, StockHover, 0, 10, 6));
+        theme.SetColor("font_color", "PopupMenu", Ink);
+        theme.SetColor("font_hover_color", "PopupMenu", Ink);
+        theme.SetStylebox("panel", "TooltipPanel", Flat(Stock, Ink, 1, 10, 6));
+        theme.SetColor("font_color", "TooltipLabel", Ink);
+        return theme;
+    }
+
+    private static void StyleAction(Button button, bool primary)
+    {
+        var fill = primary ? Ink : Stock;
+        var text = primary ? Stock : Ink;
+        button.CustomMinimumSize = new Vector2(0, 64);
+        button.AddThemeFontSizeOverride("font_size", 28);
+        button.AddThemeStyleboxOverride("normal", Flat(fill, Ink, 2, 22, 10));
+        button.AddThemeStyleboxOverride("hover", Flat(primary ? InkHover : StockHover, Ink, 2, 22, 10));
+        button.AddThemeStyleboxOverride("pressed", Flat(ClubInk, ClubInk, 2, 22, 10));
+        button.AddThemeStyleboxOverride("disabled", Flat(Stock, Rule, 1, 22, 10));
+        button.AddThemeStyleboxOverride("focus", FocusOutline());
+        foreach (var color in new[] { "font_color", "font_hover_color", "font_focus_color" })
+            button.AddThemeColorOverride(color, text);
+        button.AddThemeColorOverride("font_pressed_color", Stock);
+        button.AddThemeColorOverride("font_hover_pressed_color", Stock);
+        button.AddThemeColorOverride("font_disabled_color", MutedInk);
+    }
+
+    private static void StyleLanguage(OptionButton button)
+    {
+        button.AddThemeFontSizeOverride("font_size", 20);
+        button.AddThemeStyleboxOverride("normal", Flat(Asphalt, GroundRule, 1, 12, 6));
+        button.AddThemeStyleboxOverride("hover", Flat(InkHover, GroundRule, 1, 12, 6));
+        button.AddThemeStyleboxOverride("pressed", Flat(InkHover, Stock, 1, 12, 6));
+        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Stock };
+        focus.SetBorderWidthAll(2);
+        focus.SetExpandMarginAll(3);
+        button.AddThemeStyleboxOverride("focus", focus);
+        foreach (var color in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color" })
+            button.AddThemeColorOverride(color, Stock);
+    }
+
+    private static StyleBoxFlat Flat(Color fill, Color border, int borderWidth, int horizontal, int vertical)
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = fill,
+            BorderColor = border,
+            ContentMarginLeft = horizontal,
+            ContentMarginRight = horizontal,
+            ContentMarginTop = vertical,
+            ContentMarginBottom = vertical
+        };
+        style.SetBorderWidthAll(borderWidth);
+        return style;
+    }
+
+    private static StyleBoxFlat FocusOutline()
+    {
+        var style = new StyleBoxFlat { DrawCenter = false, BorderColor = ClubInk };
+        style.SetBorderWidthAll(3);
+        style.SetExpandMarginAll(4);
+        return style;
+    }
+
+    private static ColorRect RuleLine(Color color, int height) =>
+        new() { Color = color, CustomMinimumSize = new Vector2(0, height), MouseFilter = MouseFilterEnum.Ignore };
+
+    private static Control Gap(int height) =>
+        new() { CustomMinimumSize = new Vector2(0, height), MouseFilter = MouseFilterEnum.Ignore };
+}

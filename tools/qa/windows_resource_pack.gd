@@ -1,7 +1,7 @@
 extends SceneTree
 
 func _initialize() -> void:
-    for resource in ["res://MainScene.tscn.remap", "res://fonts/PT-Sans-OFL.txt", "res://fonts/PT-Serif-OFL.txt", "res://project.binary"]:
+    for resource in ["res://StartScene.tscn.remap", "res://MainScene.tscn.remap", "res://fonts/PT-Sans-OFL.txt", "res://fonts/PT-Serif-OFL.txt", "res://project.binary"]:
         if not FileAccess.file_exists(resource):
             printerr("Missing exported resource: ", resource)
             quit(1)

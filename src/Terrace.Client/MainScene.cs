@@ -12,7 +12,7 @@ using Terrace.Simulation;
 [GlobalClass]
 public partial class MainScene : Control
 {
-    private const string SavePath = "user://campaign-save.json";
+    internal const string SavePath = "user://campaign-save.json";
     private static readonly GovernanceKind[] GovernanceChoices =
     {
         GovernanceKind.SingleLeader,
@@ -77,14 +77,31 @@ public partial class MainScene : Control
     private Control _seasonPanel = null!;
     private Label _seasonStatus = null!;
     private ItemList _standingsList = null!;
+    private int? _launchSeed;
+    private bool? _launchRussian;
+    private bool _launchResume;
+    private bool _confirmBeforeReplacingSave;
+    private ConfirmationDialog _replaceSaveDialog;
+
+    internal void ConfigureLaunch(int? seed, bool resume, bool russian)
+    {
+        _launchSeed = seed;
+        _launchRussian = russian;
+        _launchResume = resume;
+    }
 
     public override void _Ready()
     {
-        _world = CampaignFactory.CreateNewCampaign();
+        _world = _launchSeed is int seed
+            ? CampaignFactory.CreateNewCampaign(seed)
+            : CampaignFactory.CreateNewCampaign();
         _simulator = CampaignSimulator.ForLivePilot(_world);
         ReadLanguage();
+        if (_launchRussian is bool russian) _russian = russian;
         BuildInterface();
         RefreshAll();
+        _confirmBeforeReplacingSave = _launchRussian.HasValue;
+        if (_launchResume) LoadCampaign();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
     }
 
@@ -1294,10 +1311,37 @@ public partial class MainScene : Control
 
     private void SaveCampaign()
     {
+        var path = ProjectSettings.GlobalizePath(SavePath);
+        if (_confirmBeforeReplacingSave && File.Exists(path))
+        {
+            if (_replaceSaveDialog is null)
+            {
+                _replaceSaveDialog = new ConfirmationDialog { Name = "replace-campaign-save" };
+                _replaceSaveDialog.Confirmed += () =>
+                {
+                    if (WriteCampaignSave(path)) _confirmBeforeReplacingSave = false;
+                };
+                AddChild(_replaceSaveDialog);
+            }
+
+            _replaceSaveDialog.Title = Ui("replace-save-title");
+            _replaceSaveDialog.DialogText = Ui("replace-save-question");
+            _replaceSaveDialog.OkButtonText = Ui("replace-save-accept");
+            _replaceSaveDialog.CancelButtonText = Ui("replace-save-cancel");
+            _replaceSaveDialog.PopupCentered();
+            return;
+        }
+
+        if (WriteCampaignSave(path)) _confirmBeforeReplacingSave = false;
+    }
+
+    private bool WriteCampaignSave(string path)
+    {
         try
         {
-            _campaignStore.Save(_world, ProjectSettings.GlobalizePath(SavePath));
+            _campaignStore.Save(_world, path);
             _statusLabel.Text = Ui("saved");
+            return true;
         }
         catch (IOException exception)
         {
@@ -1307,6 +1351,7 @@ public partial class MainScene : Control
         {
             _statusLabel.Text = $"Save failed: {exception.Message}";
         }
+        return false;
     }
 
     private void LoadCampaign()
@@ -1346,6 +1391,7 @@ public partial class MainScene : Control
             _rankingTarget = string.Empty;
             RefreshAll();
             _statusLabel.Text = Ui("loaded");
+            _confirmBeforeReplacingSave = false;
         }
         catch (IOException exception)
         {

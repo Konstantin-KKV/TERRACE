@@ -42,7 +42,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked in the native client in English and Russian at both resolutions | Extend the bilingual catalogs and evidence to the other core screens and existing engine records |
 | E-002 Archive navigation | Claude Code proposes, Codex implements and verifies | Accepted pilot: year navigation, search over authorized records, and fixture links verified in Godot | Extend the visual system once Claude Design access or a reviewed replacement is available |
 | E-003 Relationship Iceberg | Codex + Claude Code | Bilingual controls and tier scale, with a native route through inquiry, independent corroboration, reload and observer switch | Localize remaining source prose and extend the same treatment to council and player tier lists |
-| F Expanded interfaces | Open after the core route | Pilot workshop, culture, career and passport have existing routes | Verify the museum, main menu and campaign creation against section 159 |
+| F-001 Campaign entry | Codex + Claude Code | Native EN/RU startup menu. New campaign validates the optional seed, Continue restores the save, and replacing an existing save requires confirmation | Review museum, campaign setup options and the remaining interfaces in section 159 |
 | G Geographic and global expansion | G-001a pilot atlas accepted | Four host cities on a native map, with fixture-calendar and Matchday handoffs verified in both languages | Extend city detail, zoom, layers, competition formats, imports and larger worlds against section 160 |
 | H-001 Supporter culture expansion | Codex + Claude Code | Autonomous groups can pay for a gathering after the season. Its collectible, provenance and tradition persist. The native archive opens the matching item in both languages | Extend the types of traditions and culture activities in section 161 and revisit the long-run economy |
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
@@ -196,3 +196,11 @@ After a pilot season, eligible autonomous groups can schedule a gathering from t
 
 - The persistence scenario reloads a paid gathering before the event, then verifies one charge and the saved item and source after completion. The native route switches the observer, reloads the campaign and follows an older event to its exact collectible in English and Russian. The full suite passed 267 tests.
 - Two repeated 50-year seeds each completed 47 gatherings and produced 47 collectibles. Gathering costs totaled 2,362.50 units. A tradition began on 20 September 2028. Both runs completed 600 fixtures and reloaded a save of about 32.8 MB. Total dues reached 162,950 units, so long-run treasury balance remains open.
+
+## Accepted native campaign entry F-001
+
+The Godot startup screen offers a new campaign with an optional signed 32-bit seed and a Continue action when a saved campaign exists. It uses PT Serif and PT Sans from the installed game assets. The game receives the language selected at entry. Creating a campaign leaves the previous save intact until the player explicitly confirms replacement.
+
+The native route uses the configured startup scene, rejects an out-of-range seed, saves a campaign with seed −72, resumes the next day and verifies both cancellation and confirmation of replacement. The scenario passed in English at 1280×720 and in Russian at 1920×1080 with windowed captures. The game still uses one save slot. Campaign presets and management of multiple saves remain open.
+
+The local Windows x64 export contains the startup scene and campaign scene. The resource pack check passed on macOS. A Windows playthrough is still pending.

@@ -33,6 +33,8 @@ run_godot relationship_iceberg_route 'GODOT ICEBERG PASS' "$log_dir/iceberg-en.l
 run_godot relationship_iceberg_route 'GODOT ICEBERG PASS' "$log_dir/iceberg-ru.log" --language=ru
 run_godot community_archive_route 'GODOT COMMUNITY PASS' "$log_dir/community-en.log"
 run_godot community_archive_route 'GODOT COMMUNITY PASS' "$log_dir/community-ru.log" --language=ru
+run_godot start_menu_route 'GODOT START PASS' "$log_dir/start-en.log"
+run_godot start_menu_route 'GODOT START PASS' "$log_dir/start-ru.log" --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 for seed in 2026 99; do
