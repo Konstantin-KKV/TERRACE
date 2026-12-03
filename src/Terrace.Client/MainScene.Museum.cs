@@ -36,6 +36,7 @@ public partial class MainScene
     private void BuildMuseum(VBoxContainer parent)
     {
         EditorialLabel(parent, MuseumUi("heading"), 37, Ink);
+        BuildMuseumExhibition(parent);
 
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 22);
@@ -96,6 +97,7 @@ public partial class MainScene
             _museumOwner = owner;
             _museumSelection = null;
             _museumShelf = MuseumShelf.All;
+            ResetMuseumExhibitionDraft();
         }
 
         var all = owner is { } id ? MuseumEntries(id) : new List<MuseumEntry>();
@@ -137,6 +139,7 @@ public partial class MainScene
         }
 
         ShowMuseumObject(shown.SingleOrDefault(entry => entry.Id == _museumSelection), all.Count == 0);
+        RefreshMuseumExhibition(all);
     }
 
     private void OpenMuseumCollectible(CollectibleId id)
@@ -163,8 +166,9 @@ public partial class MainScene
     {
         if (row < 0 || row >= _museumList.ItemCount || !Guid.TryParse(_museumList.GetItemMetadata(row).AsString(), out var id)) return;
         _museumSelection = id;
-        var entry = _world.SelectedOrganizationId is { } owner ? MuseumEntries(owner).SingleOrDefault(item => item.Id == id) : null;
-        ShowMuseumObject(entry, false);
+        var collection = _museumOwner is { } owner ? MuseumEntries(owner) : new List<MuseumEntry>();
+        ShowMuseumObject(collection.SingleOrDefault(item => item.Id == id), false);
+        RefreshMuseumExhibition(collection);
     }
 
     /// <summary>The group's own objects, oldest accession first. Banners enter on the day they were made, souvenirs on the day they were acquired.</summary>

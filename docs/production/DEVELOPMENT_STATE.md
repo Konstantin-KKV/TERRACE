@@ -44,6 +44,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | E-003 Relationship Iceberg | Codex + Claude Code | Bilingual controls and tier scale, with a native route through inquiry, independent corroboration, reload and observer switch | Localize remaining source prose and extend the same treatment to council and player tier lists |
 | F-001 Campaign entry | Codex + Claude Code | Native EN/RU startup menu. New campaign validates the optional seed, Continue restores the save, and replacing an existing save requires confirmation | Review museum, campaign setup options and the remaining interfaces in section 159 |
 | F-002a Museum collection | Codex + Claude Code | The workshop archive opens the exact event collectible in the museum. Its source persists after reload and stays scoped to the owning group | Add exhibitions and extend the collection beyond banners and souvenirs |
+| F-002b Museum exhibitions | Opus implementation, Codex integration and QA | The owning group can curate one exhibition with up to four objects. Godot verifies opening, reload, closing, and the archived dates in EN and RU | Extend artifact types and give exhibitions effects beyond the group's history |
 | F-003 Workshop localization | Codex + Claude Code | The EN/RU workshop makes and saves a banner which the museum displays with its actual provenance | Localize remaining simulation validation and authored records |
 | G Geographic and global expansion | G-001a pilot atlas accepted | Four host cities on a native map, with fixture-calendar and Matchday handoffs verified in both languages | Extend city detail, zoom, layers, competition formats, imports and larger worlds against section 160 |
 | G-002a Competition tables | Codex | The calendar can reopen a completed season on its own table. The usual view still shows the just-finished table until the new season starts | Verify the competition picker against a playable two-division campaign |
@@ -249,3 +250,11 @@ The store writes compact JSON in a sibling temporary file and flushes it before 
 The expanded 50-year saves fell from 154–156 MB to 124–125 MB and reloaded on the same path. Both reports match the earlier version byte for byte. The number of stored memories and the economic outcomes are unchanged by this storage change.
 
 The final build passed 279 .NET tests, the full Godot regression and the repeatable pilot diagnostics. The current Windows x64 export passed its resource pack check on macOS. A Windows playthrough is pending.
+
+## Accepted museum exhibitions F-002b
+
+A group can select one to four banners or souvenirs and open one exhibition at a time. Opening and closure are separate internal history records. The register keeps their dates and the original order of objects. Acquisition dates distinguish objects with the same name. The exhibition survives a reload in v16 and stays visible only in its owning group's museum and archive. Opening does not charge the treasury.
+
+The persistence test combines a banner and a souvenir, checks rejected ownership and duplicate selections without drawing identifiers, and reloads the exhibition before and after closure. The Godot route uses two actual event mementos, checks their ordered saved identifiers and follows the completed exhibition into the register after reload.
+
+The .NET suite passed 280 tests. The Godot regression and live pilot diagnostics passed. Windowed exhibition checks passed at 1280×720 in Russian and 1920×1080 in English. Opus implemented the engine at high effort. The independent Fable review timed out and Codex completed the code review and runtime verification.

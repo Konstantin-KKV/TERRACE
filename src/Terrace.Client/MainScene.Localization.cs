@@ -306,6 +306,8 @@ public partial class MainScene
             ["archive-filtered-count"] = ("Showing {0} of {1} records", "Найдено: {0} из {1}"),
             ["archive-display-confirmed"] = ("Choreography confirmed", "Оформление подтверждено"),
             ["archive-division-decision"] = ("Promotion and relegation", "Повышение и вылет"),
+            ["archive-exhibition-opened"] = ("Exhibition opened", "Выставка открыта"),
+            ["archive-exhibition-closed"] = ("Exhibition closed", "Выставка закрыта"),
             ["archive-display-record"] = ("{0} confirmed {1} for {2} on {3}. Paid {4}. Participants needed: {5}.", "{0}: подтверждено оформление «{1}» на матч {2}, {3}. Оплачено {4}. Нужно участников: {5}.")
         };
 }

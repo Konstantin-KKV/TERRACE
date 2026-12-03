@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private readonly List<Guid> _exhibitionDraft = new();
+    private EventId? _shownExhibitionId;
+    private Label _exhibitionCaption = null!;
+    private Label _exhibitionObjects = null!;
+    private Button _exhibitionPick = null!;
+    private Button _exhibitionOpen = null!;
+    private Button _exhibitionClose = null!;
+    private OptionButton _exhibitionRegister = null!;
+
+    private void BuildMuseumExhibition(VBoxContainer parent)
+    {
+        var caseFile = AddSection(parent, ExhibitionUi("heading"));
+        _exhibitionCaption = OverviewLabel(caseFile, string.Empty, 20, Ink);
+        _exhibitionCaption.Name = "museum-exhibition-record";
+        _exhibitionObjects = OverviewLabel(caseFile, string.Empty, 18, MutedInk);
+        _exhibitionObjects.Name = "museum-exhibition-objects";
+
+        var actions = new HFlowContainer();
+        caseFile.AddChild(actions);
+        _exhibitionPick = AddButton(actions, ExhibitionUi("add"), EditMuseumExhibitionDraft);
+        _exhibitionPick.Name = "museum-exhibition-pick";
+        _exhibitionOpen = AddButton(actions, ExhibitionUi("open"), OpenMuseumExhibition);
+        _exhibitionOpen.Name = "museum-exhibition-open";
+        PrimaryStyle(_exhibitionOpen);
+        _exhibitionClose = AddButton(actions, ExhibitionUi("close"), CloseMuseumExhibition);
+        _exhibitionClose.Name = "museum-exhibition-close";
+
+        _exhibitionRegister = new OptionButton { Name = "museum-exhibition-register" };
+        _exhibitionRegister.ItemSelected += _ =>
+        {
+            _shownExhibitionId = Guid.TryParse(DraftField(_exhibitionRegister), out var id) ? new EventId(id) : null;
+            RefreshMuseum();
+        };
+        actions.AddChild(_exhibitionRegister);
+    }
+
+    private void ResetMuseumExhibitionDraft()
+    {
+        _exhibitionDraft.Clear();
+        _shownExhibitionId = null;
+    }
+
+    private void RefreshMuseumExhibition(IReadOnlyList<MuseumEntry> collection)
+    {
+        var owner = GetSelectedOrganization().Id;
+        var exhibitions = _simulator.MuseumExhibitionsOf(owner);
+        var active = exhibitions.FirstOrDefault(entry => entry.ClosedOn is null);
+        var shown = exhibitions.FirstOrDefault(entry => entry.Id == _shownExhibitionId);
+        var entries = collection.ToDictionary(item => item.Id);
+        _exhibitionDraft.RemoveAll(id => !entries.ContainsKey(id));
+        if (active is not null) _exhibitionDraft.Clear();
+
+        Fill(_exhibitionRegister, new[] { (ExhibitionUi("current"), string.Empty) }
+            .Concat(exhibitions.Where(entry => entry.ClosedOn is not null)
+                .OrderByDescending(entry => entry.OpenedOn)
+                .Select(entry => (ExhibitionUi("register-date", MatchDate(entry.OpenedOn), MatchDate(entry.ClosedOn!.Value)),
+                    entry.Id.Value.ToString()))), shown?.Id.Value.ToString() ?? string.Empty);
+        _exhibitionRegister.Visible = _exhibitionRegister.ItemCount > 1;
+        shown ??= active;
+        var drafting = shown is null;
+        var remove = _museumSelection is { } selected && _exhibitionDraft.Contains(selected);
+        _exhibitionPick.Visible = drafting && collection.Count > 0;
+        _exhibitionPick.Text = ExhibitionUi(remove ? "remove" : "add");
+        _exhibitionPick.Disabled = _museumSelection is null
+            || (!remove && _exhibitionDraft.Count == CampaignSimulator.MaximumExhibitionArtifacts);
+        _exhibitionOpen.Visible = drafting && collection.Count > 0;
+        _exhibitionOpen.Disabled = _exhibitionDraft.Count == 0;
+        _exhibitionClose.Visible = shown is { ClosedOn: null };
+        _exhibitionCaption.Text = shown is null ? ExhibitionUi(collection.Count == 0 ? "empty" : "draft", _exhibitionDraft.Count,
+                CampaignSimulator.MaximumExhibitionArtifacts)
+            : shown.ClosedOn is { } closed
+                ? ExhibitionUi("closed-date", MatchDate(shown.OpenedOn), MatchDate(closed))
+                : ExhibitionUi("open-date", MatchDate(shown.OpenedOn));
+        _exhibitionObjects.Text = string.Join("\n", (shown?.ArtifactIds ?? _exhibitionDraft)
+            .Select(id => entries.TryGetValue(id, out var item)
+                ? ExhibitionUi("object", item.Name, MatchDate(item.AccessionedOn))
+                : ExhibitionUi("not-held")));
+        _exhibitionObjects.Visible = _exhibitionObjects.Text.Length > 0;
+    }
+
+    private void EditMuseumExhibitionDraft()
+    {
+        if (_museumSelection is not { } id) return;
+        if (!_exhibitionDraft.Remove(id) && _exhibitionDraft.Count < CampaignSimulator.MaximumExhibitionArtifacts)
+            _exhibitionDraft.Add(id);
+        RefreshMuseum();
+    }
+
+    private void OpenMuseumExhibition()
+    {
+        RunCultureAction(() =>
+        {
+            _simulator.OpenMuseumExhibition(GetSelectedOrganization().Id, _exhibitionDraft);
+            ResetMuseumExhibitionDraft();
+            return ExhibitionUi("just-opened");
+        });
+    }
+
+    private void CloseMuseumExhibition()
+    {
+        var owner = GetSelectedOrganization().Id;
+        var active = _simulator.MuseumExhibitionsOf(owner).FirstOrDefault(entry => entry.ClosedOn is null);
+        if (active is null) return;
+        RunCultureAction(() =>
+        {
+            _simulator.CloseMuseumExhibition(owner, active.Id);
+            _shownExhibitionId = active.Id;
+            return ExhibitionUi("just-closed");
+        });
+    }
+
+    private string ExhibitionUi(string key, params object[] args) => LocalText(ExhibitionText, key, args);
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> ExhibitionText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["heading"] = ("Exhibition", "Выставка"),
+            ["add"] = ("Add selected object", "Добавить выбранный предмет"),
+            ["remove"] = ("Remove selected object", "Убрать выбранный предмет"),
+            ["open"] = ("Open exhibition", "Открыть выставку"),
+            ["close"] = ("Close exhibition", "Закрыть выставку"),
+            ["current"] = ("Current exhibition", "Текущая выставка"),
+            ["register-date"] = ("{0} – {1}", "{0} – {1}"),
+            ["empty"] = ("Add to your collection to put on an exhibition.", "Пополните коллекцию, чтобы устроить выставку."),
+            ["draft"] = ("Objects selected · {0} of {1}", "Выбрано предметов · {0} из {1}"),
+            ["open-date"] = ("Open since {0}", "Открыта с {0}"),
+            ["closed-date"] = ("Displayed from {0} to {1}", "Прошла с {0} по {1}"),
+            ["object"] = ("{0} · accessioned {1}", "{0} · поступление {1}"),
+            ["not-held"] = ("Object no longer held", "Предмет больше не хранится в коллекции"),
+            ["just-opened"] = ("Exhibition opened.", "Выставка открыта."),
+            ["just-closed"] = ("Exhibition closed and filed.", "Выставка закрыта и внесена в архив.")
+        };
+}

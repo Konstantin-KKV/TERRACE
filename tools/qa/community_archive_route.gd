@@ -123,6 +123,8 @@ func run() -> void:
         if root.get_texture().get_image().save_png(destination.path_join("museum-collection.png")) != OK:
             fail("Could not save the museum screen.")
             return
+    if not await exercise_exhibition(museum, artifact["Id"], destination):
+        return
     if not select_group(0):
         return
     for row in museum.item_count:
@@ -132,8 +134,71 @@ func run() -> void:
     if museum_title.text.contains(artifact["Name"]):
         fail("The previous group's object stayed open after switching groups.")
         return
+    var register := scene.find_child("museum-exhibition-register", true, false) as OptionButton
+    if register == null or register.visible:
+        fail("The previous group's exhibition register stayed visible.")
+        return
     scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT COMMUNITY PASS: event, exact museum accession, provenanced reload and group isolation.")
+    print("GODOT COMMUNITY PASS: event, exact museum accession, opened and archived exhibition after reload, and group isolation.")
     quit()
+
+func exercise_exhibition(museum: ItemList, first_artifact: String, destination: String) -> bool:
+    if not press("Add selected object", "Добавить выбранный предмет"):
+        return false
+    var second_artifact := ""
+    for row in museum.item_count:
+        var id := str(museum.get_item_metadata(row))
+        if id == first_artifact:
+            continue
+        museum.select(row)
+        museum.item_selected.emit(row)
+        second_artifact = id
+        break
+    if second_artifact.is_empty():
+        fail("The exhibition route needs a second earned artifact.")
+        return false
+    if not press("Add selected object", "Добавить выбранный предмет") or not press("Open exhibition", "Открыть выставку") or not press("Save", "Сохранить"):
+        return false
+    var opened: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot_path))
+    var opening := exhibition_record(opened, "MuseumExhibitionOpened")
+    if opening.get("RelatedEntityIds") != [opened["SelectedOrganizationId"], first_artifact, second_artifact]:
+        fail("The opening record did not persist both selected objects in order.")
+        return false
+    if not press("Load", "Загрузить"):
+        return false
+    var record := scene.find_child("museum-exhibition-record", true, false) as Label
+    if record == null or not record.text.begins_with("Открыта с" if russian else "Open since"):
+        fail("The exhibition was lost on reload.")
+        return false
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        await process_frame
+        await RenderingServer.frame_post_draw
+        if root.get_texture().get_image().save_png(destination.path_join("museum-exhibition.png")) != OK:
+            fail("Could not save the exhibition screen.")
+            return false
+    if not press("+1 day", "+1 день") or not press("Close exhibition", "Закрыть выставку") or not press("Save", "Сохранить"):
+        return false
+    var closed: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot_path))
+    var closing := exhibition_record(closed, "MuseumExhibitionClosed")
+    if closing.get("RelatedEntityIds") != [opened["SelectedOrganizationId"], opening["Id"]] or closing.get("Date") == opening["Date"]:
+        fail("Closing lost the opening record or its distinct date.")
+        return false
+    var register := scene.find_child("museum-exhibition-register", true, false) as OptionButton
+    if not press("Load", "Загрузить") or register == null or not register.visible or register.item_count != 2:
+        fail("The closed exhibition could not be found in the register after reload.")
+        return false
+    register.select(1)
+    register.item_selected.emit(1)
+    if not record.text.begins_with("Прошла с" if russian else "Displayed from"):
+        fail("The exhibition register lost the opening and closing dates.")
+        return false
+    return true
+
+func exhibition_record(snapshot: Variant, kind: String) -> Dictionary:
+    if snapshot is Dictionary:
+        for event in snapshot.get("History", []):
+            if event["Type"] == kind:
+                return event
+    return {}

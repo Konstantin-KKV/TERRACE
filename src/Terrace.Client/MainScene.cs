@@ -1439,6 +1439,7 @@ public partial class MainScene : Control
             ResetCultureDraft();
             _chantAudio.Stop();
             _rankingTarget = string.Empty;
+            ResetMuseumExhibitionDraft();
             RefreshAll();
             _statusLabel.Text = Ui("loaded");
             _confirmBeforeReplacingSave = false;

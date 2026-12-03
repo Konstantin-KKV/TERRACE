@@ -263,6 +263,8 @@ public partial class MainScene
     {
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
+        CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
+        CampaignSimulator.MuseumExhibitionClosedHistoryType => Ui("archive-exhibition-closed"),
         _ => string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()))
     };
 
