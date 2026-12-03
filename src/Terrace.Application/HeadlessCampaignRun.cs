@@ -124,9 +124,7 @@ public static class HeadlessCampaignRun
             throw new ArgumentException($"years must be one of {string.Join(", ", LongHorizonYears)}, not {years}.");
 
         var world = CampaignFactory.CreateNewCampaign(seed);
-        var simulator = new CampaignSimulator(world, recurringPilotSeasons,
-            autonomousMatchdayPlanning: recurringPilotSeasons, boundRecurringAgenda: recurringPilotSeasons,
-            generateSupporterIntake: recurringPilotSeasons);
+        var simulator = recurringPilotSeasons ? CampaignSimulator.ForLivePilot(world) : new CampaignSimulator(world);
         var start = world.CurrentDate;
         var end = start.AddYears(years);
         var fixturesAtStart = world.Fixtures.Count;
@@ -171,6 +169,7 @@ public static class HeadlessCampaignRun
             var plans = world.MatchdayPlans;
             Line($"NPC matchday commitments: paid={plans.Count}; spent={plans.Sum(plan => plan.Cost):0.00}; attendance={plans.Sum(plan => plan.Outcome?.Attendance ?? 0)}");
             Line($"Supporter intake: arrivals={world.History.Count(item => item.Type == SupporterIntake.HistoryType)}; total characters={world.Characters.Count}");
+            Line($"NPC recruitment: admitted={world.MembershipCandidacies.Count(item => item.Status == CandidacyStatus.Admitted)}");
             if (simulator.PilotSeasonPlanningProblem is { } problem)
                 Line($"Scheduling problem: {problem}");
             if (simulator.SupporterIntakeProblem is { } intakeProblem)

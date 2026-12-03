@@ -202,11 +202,11 @@ public sealed partial class CampaignSimulator
     public string? NominationUnavailableReason(OrganizationId organizationId, CharacterId characterId) =>
         RecruitmentBlockedReason(GetOrganization(organizationId), GetCharacter(characterId));
 
-    private void OpenCandidacyFor(Organization organization, Character character, HistoricalEvent nomination)
+    private void OpenCandidacyFor(Organization organization, Character character, HistoricalEvent nomination, bool nominatedByNpc)
     {
         IntroduceBackgroundTies(character.Id);
         _world.MembershipCandidacies.Add(new MembershipCandidacy(new CandidacyId(_world.NextDeterministicGuid()), organization.Id, character.Id,
-            _world.CurrentDate, nomination.Id));
+            _world.CurrentDate, nomination.Id) { NominatedByNpc = nominatedByNpc });
     }
 
     private void IntroduceBackgroundTies(CharacterId characterId)

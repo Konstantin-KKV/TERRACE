@@ -116,6 +116,72 @@ public class RecurringPilotSeasonPersistenceTests
         });
     }
 
+    [Fact]
+    public void Npc_recommendation_survives_reload_before_the_opening_round()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        var npc = world.Organizations.Values.Single(item => item.Id != player);
+        var simulator = new CampaignSimulator(world, recurringPilotSeasons: true, autonomousRecruitment: true);
+        simulator.AdvanceTo(new DateOnly(2027, 7, 9));
+        var pending = Assert.Single(world.MembershipCandidacies);
+        Assert.Equal(npc.Id, pending.OrganizationId);
+        Assert.True(pending.NominatedByNpc);
+        Assert.NotNull(pending.Recommendation);
+        Assert.True(pending.IsOpen);
+
+        WithTempFile("npc-candidacy", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded, recurringPilotSeasons: true, autonomousRecruitment: true);
+            simulator.AdvanceTo(new DateOnly(2027, 7, 10));
+            resumed.AdvanceTo(new DateOnly(2027, 7, 10));
+
+            var result = Assert.Single(loaded.MembershipCandidacies);
+            Assert.Equal(pending.Id, result.Id);
+            Assert.True(result.NominatedByNpc);
+            Assert.Equal(CandidacyStatus.Admitted, result.Status);
+            Assert.Equal(AdmissionRoute.Recommendation, result.AdmittedBy);
+            Assert.Equal(MembershipStatus.RegularMember, loaded.Organizations[npc.Id].Members[result.CharacterId]);
+            Assert.DoesNotContain(result.CharacterId, loaded.Organizations[player].Members.Keys);
+            Assert.Equal(world.History.Select(record => record.Id), loaded.History.Select(record => record.Id));
+            Assert.Null(resumed.HistoryTextFor(result.ResolutionHistoryId!.Value, player));
+        });
+    }
+
+    [Fact]
+    public void Player_nomination_on_season_eve_stays_pending_after_switching_organizations_and_reloading()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        var npc = world.Organizations.Values.Single(item => item.Id != player);
+        var candidate = new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000007"));
+        world.SelectOrganization(npc.Id);
+        var simulator = new CampaignSimulator(world, recurringPilotSeasons: true);
+        simulator.AdvanceTo(new DateOnly(2027, 7, 9));
+        simulator.NominateCandidate(npc.Id, candidate);
+        Assert.True(simulator.SeekRecommendation(npc.Id, candidate, npc.LeaderId!.Value));
+        world.SelectOrganization(player);
+
+        WithTempFile("player-candidacy", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var snapshot = JsonNode.Parse(File.ReadAllText(path))!["MembershipCandidacies"]![0]!;
+            Assert.Null(snapshot["NominatedByNpc"]);
+            var loaded = store.Load(path);
+            var resumed = CampaignSimulator.ForLivePilot(loaded);
+            resumed.AdvanceTo(new DateOnly(2027, 7, 10));
+
+            var result = Assert.Single(loaded.MembershipCandidacies);
+            Assert.False(result.NominatedByNpc);
+            Assert.True(result.IsOpen);
+            Assert.Equal(MembershipStatus.Candidate, loaded.Organizations[npc.Id].Members[candidate]);
+        });
+    }
+
     private static void WithTempFile(string label, Action<string> body)
     {
         var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");

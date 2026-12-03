@@ -24,6 +24,7 @@ public sealed partial class CampaignSimulator
     private readonly bool _autonomousMatchdayPlanning;
     private readonly bool _boundRecurringAgenda;
     private readonly bool _generateSupporterIntake;
+    private readonly bool _autonomousRecruitment;
 
     /// <param name="world">The campaign state this simulator advances.</param>
     /// <param name="recurringPilotSeasons">
@@ -39,18 +40,25 @@ public sealed partial class CampaignSimulator
     /// When true, each generated pilot season from 2027 brings one newly adult simulated supporter per participant club on its
     /// first-round day (see <see cref="SupporterIntake"/>). Independent of the other options; off by default.
     /// </param>
+    /// <param name="autonomousRecruitment">Lets NPC organizations process qualified bids around the opening round.</param>
     public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false, bool autonomousMatchdayPlanning = false,
-        bool boundRecurringAgenda = false, bool generateSupporterIntake = false)
+        bool boundRecurringAgenda = false, bool generateSupporterIntake = false, bool autonomousRecruitment = false)
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
         _autonomousMatchdayPlanning = autonomousMatchdayPlanning;
         _boundRecurringAgenda = boundRecurringAgenda;
         _generateSupporterIntake = generateSupporterIntake;
+        _autonomousRecruitment = autonomousRecruitment;
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
     }
+
+    /// <summary>The rules used by the interactive pilot and reproducible live diagnostics.</summary>
+    public static CampaignSimulator ForLivePilot(WorldState world) =>
+        new(world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true,
+            generateSupporterIntake: true, autonomousRecruitment: true);
 
     public void Execute(CampaignCommand command)
     {
@@ -204,6 +212,7 @@ public sealed partial class CampaignSimulator
                 PlanNextPilotSeason();
             // Newcomers arrive before anything else happens on the day, and in particular before its fixtures are settled.
             AdmitSupporterIntake(date, firstDayAdvanced: date.DayNumber == start.DayNumber + 1);
+            AdvanceNpcRecruitment(date);
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
             AdvancePersonalCareer(date);
@@ -296,7 +305,10 @@ public sealed partial class CampaignSimulator
             new[] { characterId.Value, organizationId.Value }, new[] { characterId });
     }
 
-    public void NominateCandidate(OrganizationId organizationId, CharacterId characterId)
+    public void NominateCandidate(OrganizationId organizationId, CharacterId characterId) =>
+        NominateCandidate(organizationId, characterId, nominatedByNpc: false);
+
+    private void NominateCandidate(OrganizationId organizationId, CharacterId characterId, bool nominatedByNpc)
     {
         var organization = GetOrganization(organizationId);
         var character = GetCharacter(characterId);
@@ -305,7 +317,7 @@ public sealed partial class CampaignSimulator
         var nomination = RecordInternal(organization, "CandidateNominated", $"{character.Name} became a candidate for {organization.Name}.",
             new[] { characterId }, characterId.Value, organizationId.Value);
         // The record and memories keep their earlier identifiers; the bid itself is drawn after them.
-        OpenCandidacyFor(organization, character, nomination);
+        OpenCandidacyFor(organization, character, nomination, nominatedByNpc);
     }
 
     public void ChangeMembershipStatus(OrganizationId organizationId, CharacterId characterId, MembershipStatus status)

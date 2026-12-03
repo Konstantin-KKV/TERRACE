@@ -121,7 +121,7 @@ public sealed partial class JsonCampaignStore
                 c.Recommendation is { } given ? new RecommendationSnapshot(given.RecommenderId.Value, given.RecordedOn, given.HistoryId.Value) : null,
                 c.Refusals.Select(r => new RecommendationSnapshot(r.MemberId.Value, r.On, r.HistoryId.Value)).ToList(),
                 c.Waiver is { } waiver ? new RecommendationSnapshot(waiver.LeaderId.Value, waiver.On, waiver.HistoryId.Value) : null,
-                c.Status, c.AdmittedBy, c.ResolvedOn, c.ResolutionHistoryId?.Value)).ToList(),
+                c.Status, c.AdmittedBy, c.ResolvedOn, c.ResolutionHistoryId?.Value, c.NominatedByNpc)).ToList(),
             PolicyDisputes = world.PolicyDisputes.Select(d => new PolicyDisputeSnapshot(d.Id.Value, d.OrganizationId.Value, d.PolicyId, d.Title, d.Dimension,
                 d.ForWhenPositive, d.ForLabel, d.AgainstLabel, d.ForPrinciple, d.AgainstPrinciple, d.RaisedOn, d.RaisedHistoryId.Value,
                 d.DeclaredStances.Select(s => new DeclaredStanceSnapshot(s.CharacterId.Value, s.Position, s.DeclaredOn)).ToList(),
@@ -535,6 +535,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Membership candidacy {candidacy.Id} does not match the roster: its status, resolution, or a second open bid for the same member is inconsistent.");
         return new MembershipCandidacy(id, organizationId, characterId, candidacy.NominatedOn, new EventId(candidacy.NominationHistoryId))
         {
+            NominatedByNpc = candidacy.NominatedByNpc,
             Recommendation = candidacy.Recommendation is { } given
                 ? new CandidacyRecommendation(new CharacterId(given.CharacterId), given.On, new EventId(given.HistoryId)) : null,
             Refusals = (candidacy.Refusals ?? new()).Select(item => new RecommendationRefusal(new CharacterId(item.CharacterId), item.On, new EventId(item.HistoryId))).ToList(),
@@ -953,7 +954,9 @@ public sealed partial class JsonCampaignStore
     private sealed record RecommendationSnapshot(Guid CharacterId, DateOnly On, Guid HistoryId);
     private sealed record CandidacySnapshot(Guid Id, Guid OrganizationId, Guid CharacterId, DateOnly NominatedOn, Guid NominationHistoryId,
         RecommendationSnapshot? Recommendation, List<RecommendationSnapshot> Refusals, RecommendationSnapshot? Waiver, CandidacyStatus Status,
-        AdmissionRoute? AdmittedBy, DateOnly? ResolvedOn, Guid? ResolutionHistoryId);
+        AdmissionRoute? AdmittedBy, DateOnly? ResolvedOn, Guid? ResolutionHistoryId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        bool NominatedByNpc = false);
     private sealed record DeclaredStanceSnapshot(Guid CharacterId, PolicyPosition Position, DateOnly DeclaredOn);
     private sealed record PolicyDisputeSnapshot(Guid Id, Guid OrganizationId, string PolicyId, string Title, BeliefDimension Dimension, bool ForWhenPositive,
         string ForLabel, string AgainstLabel, string ForPrinciple, string AgainstPrinciple, DateOnly RaisedOn, Guid RaisedHistoryId,

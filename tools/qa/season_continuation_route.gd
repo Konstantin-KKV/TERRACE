@@ -99,6 +99,12 @@ func run() -> void:
         return
     if not action("Organization mode"):
         return
+    if not verify_npc_admission(second):
+        return
+    if not await capture("npc-admission"):
+        return
+    if not select_organization("North Stand Collective"):
+        return
     var champions := 0
     for event in second["History"]:
         if event["Type"] == "SeasonCompleted":
@@ -163,4 +169,35 @@ func verify_career_filter() -> bool:
                     return true
                 break
     fail("The club shortlist should isolate the new Volga Rovers supporter.")
+    return false
+
+func select_organization(name: String) -> bool:
+    for dropdown in scene.find_children("*", "OptionButton", true, false):
+        if not dropdown.is_visible_in_tree() or dropdown.item_count != 2:
+            continue
+        if dropdown.get_item_text(0) != "North Stand Collective" or dropdown.get_item_text(1) != "Railway Terrace Group":
+            continue
+        var index := 0 if name == "North Stand Collective" else 1
+        dropdown.select(index)
+        dropdown.item_selected.emit(index)
+        return true
+    fail("Could not switch organization.")
+    return false
+
+func verify_npc_admission(state: Dictionary) -> bool:
+    var bids: Array = state.get("MembershipCandidacies", [])
+    for bid in bids:
+        if bid["Status"] != 1 or bid["OrganizationId"] == state["SelectedOrganizationId"]:
+            continue
+        for character in state["Characters"]:
+            if character["Id"] == bid["CharacterId"]:
+                if not select_organization("Railway Terrace Group") or not action("Assembly"):
+                    return false
+                for list in scene.find_children("*", "ItemList", true, false):
+                    if not list.is_visible_in_tree():
+                        continue
+                    for index in list.item_count:
+                        if list.get_item_text(index).begins_with(character["Name"] + " - RegularMember"):
+                            return true
+    fail("The NPC admission was not recorded as ordinary membership in the assembly.")
     return false

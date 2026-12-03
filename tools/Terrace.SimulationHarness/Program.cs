@@ -6,7 +6,7 @@ using Terrace.Persistence;
 // Baselines: --month (default), --year, or --season (runs the pilot league season to completion).
 // Long-horizon diagnostic: --years 5|10|25|50 --seed <integer> [--metrics] [--recurring].
 // The report on standard output is deterministic;
-// --metrics adds elapsed time, memory and the serialized save size on standard error only.
+// --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The runs themselves live in Terrace.Application so automated tests can verify the same output.
 if (args.Length <= 1)
 {
@@ -61,8 +61,15 @@ static long MeasureSave(WorldState world)
     try
     {
         var path = Path.Combine(directory.FullName, "campaign.json");
-        new JsonCampaignStore().Save(world, path);
-        return new FileInfo(path).Length;
+        var store = new JsonCampaignStore();
+        store.Save(world, path);
+        var length = new FileInfo(path).Length;
+        var loaded = store.Load(path);
+        if (loaded.CurrentDate != world.CurrentDate || loaded.IdentifierSequence != world.IdentifierSequence
+            || loaded.Characters.Count != world.Characters.Count || loaded.Fixtures.Count != world.Fixtures.Count
+            || loaded.History.Count != world.History.Count || loaded.Seasons.Count != world.Seasons.Count)
+            throw new InvalidDataException("Reloaded diagnostic save does not match the final world.");
+        return length;
     }
     finally
     {

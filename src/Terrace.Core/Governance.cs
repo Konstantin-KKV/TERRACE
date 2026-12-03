@@ -80,6 +80,7 @@ public sealed record MembershipCandidacy(
     DateOnly NominatedOn,
     EventId NominationHistoryId)
 {
+    public bool NominatedByNpc { get; init; }
     public CandidacyRecommendation? Recommendation { get; init; }
     public IReadOnlyList<RecommendationRefusal> Refusals { get; init; } = Array.Empty<RecommendationRefusal>();
     public AdmissionWaiver? Waiver { get; init; }
