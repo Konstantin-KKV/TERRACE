@@ -7,6 +7,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
+    /// Version 14 adds a regional economy and a dated depot crisis with selectable responses.
     /// Version 13 adds club ownership transitions, fictional identification rules, licensing reviews and boycotts.
     /// Version 12 adds geographic identities, international programs, national fixtures, and countries on passport stamps.
     /// Version 11 adds supporter community events, their collectible archive, and organization-owned player tier lists.
@@ -26,7 +27,7 @@ public sealed partial class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 13;
+    public const int CurrentFormatVersion = 14;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -48,6 +49,7 @@ public sealed partial class JsonCampaignStore
             Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
             ClubTransitions = world.ClubTransitions.Count == 0 ? null : world.ClubTransitions,
+            EconomicCrises = world.EconomicCrises.Count == 0 ? null : world.EconomicCrises,
             Clubs = world.Clubs.Values.Select(c => new ClubSnapshot(c.Id.Value, c.Name, c.City, c.Provenance, c.Ground, c.HomeVenueId?.Value)).ToList(),
             Organizations = world.Organizations.Values.Select(o => new OrganizationSnapshot(o.Id.Value, o.Name, o.ClubId.Value, o.Cash, o.Governance,
                 o.Members.ToDictionary(m => m.Key.Value, m => m.Value), o.Principles.ToList(), o.LeaderId?.Value, o.LeadershipConfidence, o.Provenance,
@@ -335,6 +337,7 @@ public sealed partial class JsonCampaignStore
         LoadCommunityState(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);
+        LoadRegionalEconomy(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         return world;
@@ -874,6 +877,8 @@ public sealed partial class JsonCampaignStore
         public List<InternationalProgramSnapshot>? InternationalPrograms { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ClubTransition>? ClubTransitions { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<EconomicCrisis>? EconomicCrises { get; init; }
         public List<OrganizationSnapshot> Organizations { get; init; } = new();
         public List<CharacterSnapshot> Characters { get; init; } = new();
         public List<FixtureSnapshot> Fixtures { get; init; } = new();

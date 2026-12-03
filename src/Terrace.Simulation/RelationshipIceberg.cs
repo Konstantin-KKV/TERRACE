@@ -210,7 +210,9 @@ public sealed partial class CampaignSimulator
     {
         "CampaignStarted", "FixtureResult", WorldState.SeasonCompletedHistoryType, "ChoreographyOutcome", "LeadershipSuccession",
         OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished",
-        "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved"
+        "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved",
+        "ClubTransferAnnounced", "ClubOwnershipChanged", "FederationClearanceGranted", "BoycottResolved",
+        "DepotCrisisAnnounced", "DepotServiceDisrupted", "DepotHearingHeld", "DepotRecoveryStarted", "DepotServiceStabilized"
     };
 
     /// <summary>

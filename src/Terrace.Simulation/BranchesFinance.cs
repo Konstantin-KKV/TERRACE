@@ -459,7 +459,7 @@ public sealed partial class CampaignSimulator
         foreach (var link in _world.RegionalBranches.Where(item => item.IsAffiliated).OrderBy(item => item.Id.Value).ToList())
         {
             if (!_world.Organizations.TryGetValue(link.BranchOrganizationId, out var branch) || !_world.Organizations.TryGetValue(link.ParentId, out var parent)) continue;
-            var dues = branch.Members.Count(entry => entry.Value is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.RegularMember) * 10m;
+            var dues = _world.MonthlyDues(branch, _world.CurrentDate);
             var amount = decimal.Round(dues * BranchPolicy.RemittancePercent(link.Autonomy) / 100m, 2);
             if (amount <= 0 || branch.Cash < amount) continue;
             Transfer(branch, parent, amount, BranchPolicy.RemittanceCategory);

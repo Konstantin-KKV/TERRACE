@@ -10,6 +10,7 @@ public static class PilotWorldGeography
     public static readonly ClubId DomesticSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000006"));
     public static readonly ClubId NorhavenSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000007"));
     public static readonly OrganizationId NorthportAssembly = new(Guid.Parse("20000000-0000-0000-0000-000000000003"));
+    public static readonly CityId Kalinovka = CityIdFor(5);
     private static readonly VenueId NorthportGround = VenueIdFor(6);
     private static readonly VenueId NationalGround = VenueIdFor(7);
     private static readonly string[] DomesticCities = { "Moscow", "Saint Petersburg", "Kazan", "Yekaterinburg", "Kalinovka" };

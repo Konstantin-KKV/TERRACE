@@ -35,6 +35,8 @@
 
 - Second Phase 4 milestone passed. A fictional ownership transfer changes stadium admission and federation eligibility. Registration, a licensing review, and a peaceful boycott give players different responses.
 
+- Third milestone passed. The fictional depot crisis changes regional prices, household income and dues. Two responses and the passage of time shape recovery. The playable Phase 4 gate is complete.
+
 ## Phase 5 — Personal career
 
 ## Phase 6 — Global content and release preparation

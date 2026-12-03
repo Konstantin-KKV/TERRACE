@@ -233,6 +233,7 @@ public partial class MainScene : Control
         BuildCommunitySections(right);
         BuildInternationalSection(AddSection(right, "World geography & supporter exchange"));
         BuildInstitutions(AddSection(right, "Club ownership and regulations"));
+        BuildRegionalEconomy(AddSection(right, "Regional economy and depot crisis"));
         BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
 
         var financeSection = AddSection(right, "Organization finances");
@@ -283,6 +284,7 @@ public partial class MainScene : Control
         RefreshCommunitySections();
         RefreshInternationalSection();
         RefreshInstitutions();
+        RefreshRegionalEconomy();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }

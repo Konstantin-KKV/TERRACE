@@ -81,6 +81,7 @@ public sealed partial class CampaignSimulator
 
         var roster = FixtureRoster(organization, fixture).Count;
         return AvailableMatchdayOptions(organization, fixture, venue.Value)
+            .Select(option => QuoteMatchdayOption(organization, option))
             .Select(option => new MatchdayPlanPreview(option, roster, SeatsFor(option.Capacity, roster),
                 organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option)))
             .ToList();
@@ -90,8 +91,11 @@ public sealed partial class CampaignSimulator
     /// Returns null when the option can be confirmed now, otherwise a player-facing reason. Missing organizations or fixtures throw
     /// <see cref="KeyNotFoundException"/>; unknown options throw <see cref="ArgumentException"/>.
     /// </summary>
-    public string? MatchdayPlanUnavailableReason(OrganizationId organizationId, FixtureId fixtureId, string optionId) =>
-        MatchdayPlanUnavailableReason(GetOrganization(organizationId), GetFixture(fixtureId), GetOption(optionId));
+    public string? MatchdayPlanUnavailableReason(OrganizationId organizationId, FixtureId fixtureId, string optionId)
+    {
+        var organization = GetOrganization(organizationId);
+        return MatchdayPlanUnavailableReason(organization, GetFixture(fixtureId), QuoteMatchdayOption(organization, GetOption(optionId)));
+    }
 
     /// <summary>
     /// Confirmation policy: a plan is a binding commitment. It is validated in full, then paid immediately and exactly once through
@@ -102,7 +106,7 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
-        var option = GetOption(optionId);
+        var option = QuoteMatchdayOption(organization, GetOption(optionId));
         if (MatchdayPlanUnavailableReason(organization, fixture, option) is { } reason)
             throw new InvalidOperationException(reason);
 
@@ -238,6 +242,12 @@ public sealed partial class CampaignSimulator
             && _world.CountryOf(fixture) is { } destination && origin.Id != destination.Id)
             return MatchdayPlanCatalog.CrossBorderOptions;
         return MatchdayPlanCatalog.PilotOptions.Where(option => option.Venue == venue);
+    }
+
+    private MatchdayPlanOption QuoteMatchdayOption(Organization organization, MatchdayPlanOption option)
+    {
+        var rates = _world.EconomyAt(organization.ClubId, _world.CurrentDate, organization.Id);
+        return option with { Cost = rates.Quote(option.Cost, option.Id != MatchdayPlanCatalog.HomeBanner) };
     }
 
     private static MatchdayPlanOption GetOption(string optionId)

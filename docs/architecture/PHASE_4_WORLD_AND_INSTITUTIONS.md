@@ -23,3 +23,11 @@ The federation opens a separate licensing review. Its suspension applies to the 
 A group can put a peaceful attendance boycott to a vote. Its governance determines the threshold and its members' stances determine support. A failed vote becomes history. In an approved boycott, eligible roster members who still support it stay away. Participation, group size and leadership confidence determine the club's response and change administration standing. A successful response suspends the trial at subsequent fixtures. Regulation, licensing and supporter attendance continue on the same calendar.
 
 The build passed with zero warnings and errors. All 161 tests passed and the no-action month, year and season traces remained byte-identical. An independent Godot run verified both vote outcomes, a paid booking with zero attendance, two different ways to change eligibility, a single attendance stamp during the boycott, and save/reload.
+
+## Regional economy and depot crisis
+
+Following the fictional Kalinovka depot funding dispute adds a two-month timeline to the existing campaign. During disruption and recovery, the region changes new travel and home material quotes, household income, and monthly dues. Branches remit their agreed share of the amount collected. Paid matchday bookings keep their recorded price.
+
+The initiating organization can pay for shared transport with another domestic group. The deal restores ordinary travel prices for the two groups and changes each direction of their relationship. Alternatively, a public hearing can accelerate recovery across the region if members, community work and club standing provide enough endorsements on the hearing date. The ordinary recovery timeline remains available if a petition fails or the group takes no action.
+
+The build passed with zero warnings and errors. The 164 automated tests passed, including a refused hearing and a resumed transport deal. The no-action month, year and season traces remained byte-identical. An independent Godot run verified both responses, continuity of locked costs and actual attendance, reduced dues, recovery, and reload. The same build also reran the ownership, admission and geography scenarios.

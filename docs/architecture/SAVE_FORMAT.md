@@ -2,7 +2,9 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 13. Optional `ClubTransitions` store the ownership timeline, supporter credentials, separate federation review, and boycott decisions with their results. The loader validates referenced clubs, organizers, characters, fixtures, dates, fees and historical records. Earlier saves load with no active ownership or regulatory case.
+`JsonCampaignStore` writes format version 14. Optional `EconomicCrises` store the depot funding dispute, locality, staged dates and historical records, response, hearing result, and recovery. The loader verifies the chronology and links, including the mutual aid transaction. Older saves have ordinary economic rates until a scenario starts. Existing paid plans retain their original amounts.
+
+Version 13 adds club institutions. Optional `ClubTransitions` store the ownership timeline, supporter credentials, separate federation review, and boycott decisions with their results. The loader validates referenced clubs, organizers, characters, fixtures, dates, fees and historical records. Earlier saves load with no active ownership or regulatory case.
 
 Version 12 adds world geography. `Countries`, `Cities`, and `Venues` store geographic identities and links. Clubs can name their home venue. Fixtures can name a location and a special fixture kind. Passport stamps copy the country at the time of attendance. `InternationalPrograms` connects the organizer, optional foreign partner, fixture, payment, and resolved attendance. Earlier saves retain their old location labels and passport details. The original fixture JSON omits new fields when they have their defaults.
 

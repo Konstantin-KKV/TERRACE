@@ -175,6 +175,7 @@ public sealed partial class CampaignSimulator
             date = date.AddDays(1);
             _world.AdvanceDate(date);
             AdvanceClubInstitutions(date);
+            AdvanceRegionalEconomy(date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();
             foreach (var fixture in _world.Fixtures.Where(f => f.Date == date && f.Result is null).ToList())
             {
@@ -207,8 +208,7 @@ public sealed partial class CampaignSimulator
             {
                 foreach (var organization in _world.Organizations.Values.OrderBy(o => o.Id.Value).ToList())
                 {
-                    var members = organization.Members.Count(status => status.Value is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.RegularMember);
-                    var income = members * 10m;
+                    var income = _world.MonthlyDues(organization, date);
                     if (income == 0) continue;
 
                     _world.Organizations[organization.Id] = organization with { Cash = organization.Cash + income };
