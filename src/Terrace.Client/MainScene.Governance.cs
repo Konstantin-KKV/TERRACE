@@ -56,7 +56,7 @@ public partial class MainScene
     {
         section.AddChild(new Label
         {
-            Text = "Nominating a supporter opens a bid; it does not admit. Select a supporter to see what the organization knows and what would qualify the bid.",
+            Text = Ui("assembly-bid-help"),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
         _candidateList = NewList(120);
@@ -79,7 +79,7 @@ public partial class MainScene
         if (listed.Count == 0)
         {
             _selectedSupporterId = null;
-            var empty = _candidateList.AddItem("No unaffiliated supporters of this club and no open bids.");
+            var empty = _candidateList.AddItem(Ui("assembly-no-bids"));
             _candidateList.SetItemSelectable(empty, false);
             _candidateProfile.Text = string.Empty;
             ClearChildren(_recruitButtons);
@@ -190,7 +190,7 @@ public partial class MainScene
     {
         _assemblyQuestion = new VBoxContainer();
         section.AddChild(_assemblyQuestion);
-        _assemblyStatements = new FoldableContainer { Title = "Members’ statements", Folded = true };
+        _assemblyStatements = new FoldableContainer { Title = Ui("assembly-statements"), Folded = true };
         section.AddChild(_assemblyStatements);
         _assemblyStanceText = OverviewLabel(_assemblyStatements, string.Empty, 20, Ink);
         _factionLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -198,7 +198,7 @@ public partial class MainScene
         _policyButtons = new HFlowContainer();
         section.AddChild(_policyButtons);
         _consultReason = OverviewLabel(section, string.Empty, 19, MutedInk);
-        var authority = new FoldableContainer { Title = "Who has a say", Folded = true };
+        var authority = new FoldableContainer { Title = Ui("assembly-who-has-a-say"), Folded = true };
         section.AddChild(authority);
         _authorityLabel = OverviewLabel(authority, string.Empty, 20, Ink);
         _governanceError = NewErrorLabel(section);
@@ -238,7 +238,7 @@ public partial class MainScene
             }
             _assemblyStanceText.Text = string.Join("\n", dispute.Stances);
         }
-        if (view.Factions.Count == 0) lines.Add(view.FactionSummary);
+        if (view.Factions.Count == 0) lines.Add(view.Dispute is null ? Ui("assembly-no-dispute") : view.FactionSummary);
         if (view.WorkingGroups.Count > 0)
         {
             _authorityLabel.Text += "\n\nWorking groups\n" + string.Join("\n",
@@ -252,7 +252,13 @@ public partial class MainScene
         foreach (var policy in view.Policies)
         {
             var policyId = policy.PolicyId;
-            var button = AddButton(_policyButtons, $"Raise: {policy.Title}", () => RunGovernance(() =>
+            var title = policyId switch
+            {
+                GovernancePolicy.ClubFundedMaterials => Ui("assembly-club-materials"),
+                GovernancePolicy.OpenTerraceAdmission => Ui("assembly-open-admission"),
+                _ => policy.Title
+            };
+            var button = AddButton(_policyButtons, Ui("assembly-raise", title), () => RunGovernance(() =>
             {
                 _simulator.Execute(new RaisePolicyQuestionCommand(organization.Id, policyId));
                 return "The question is now in front of the organization. Members with open views are on record; the rest have not said.";
@@ -260,7 +266,7 @@ public partial class MainScene
             SetAvailability(button, policy.UnavailableReason);
             if (policy.UnavailableReason is null) button.TooltipText = policy.Summary;
         }
-        SetAvailability(AddButton(_policyButtons, "Consult members", () => RunGovernance(() =>
+        SetAvailability(AddButton(_policyButtons, Ui("assembly-consult"), () => RunGovernance(() =>
         {
             var spoke = _simulator.ConsultMembers(organization.Id);
             return spoke.Count == 0
@@ -298,7 +304,7 @@ public partial class MainScene
         section.AddChild(_leadershipLabel);
         _leadershipCandidates = new VBoxContainer();
         section.AddChild(_leadershipCandidates);
-        _reviewButton = AddButton(section, "Open a leadership review", () => RunLeadership(() =>
+        _reviewButton = AddButton(section, Ui("assembly-open-review"), () => RunLeadership(() =>
         {
             _simulator.Execute(new CallLeadershipReviewCommand(GetSelectedOrganization().Id));
             return "A leadership decision is open. Choose how to settle it: by office, by negotiation, or by a vote.";
@@ -359,9 +365,15 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewLeadership(organization.Id);
-        var lines = new List<string> { view.Office };
+        var lines = new List<string> { organization.LeaderId is { } leaderId
+            ? Ui("assembly-office", CharacterName(leaderId), organization.LeadershipConfidence) : Ui("assembly-vacant") };
         if (view.Open?.Summary.Contains(view.Deciders, StringComparison.Ordinal) != true)
-            lines.Add($"Who decides: {view.Deciders}");
+            lines.Add(Ui("assembly-who-decides", _russian ? Ui(organization.Governance switch
+            {
+                GovernanceKind.SingleLeader => organization.LeaderId is null ? "assembly-decider-vacant" : "assembly-decider-leader",
+                GovernanceKind.CollectiveCouncil => "assembly-decider-council",
+                _ => "assembly-decider-democratic"
+            }) : view.Deciders));
         SetAvailability(_reviewButton, view.CallUnavailableReason);
         _reviewButton.Visible = view.Open is null;
         _leadershipControls.Visible = view.Open is not null;
@@ -433,7 +445,7 @@ public partial class MainScene
         else
         {
             _shownDecisionId = null;
-            lines.Add("No leadership decision is open.");
+            lines.Add(Ui("assembly-no-leadership-decision"));
         }
 
         if (view.Record.Count > 0)

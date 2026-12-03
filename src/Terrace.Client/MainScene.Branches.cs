@@ -379,7 +379,7 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewFinances(organization.Id);
-        var lines = new List<string> { $"Ordinary cash {view.OrdinaryCash:0.00}  |  restricted funds {view.RestrictedTotal:0.00}  |  total {view.OrdinaryCash + view.RestrictedTotal:0.00}" };
+        var lines = new List<string> { Ui("budget-balances", view.OrdinaryCash, view.RestrictedTotal, view.OrdinaryCash + view.RestrictedTotal) };
         _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world);
         if (_budgetProjection.Visible)
         {

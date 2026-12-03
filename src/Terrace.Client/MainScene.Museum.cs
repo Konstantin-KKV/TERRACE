@@ -24,6 +24,7 @@ public partial class MainScene
     private MuseumShelf _museumShelf = MuseumShelf.All;
 
     private ItemList _museumList = null!;
+    private Control _museumRegister = null!;
     private OptionButton _museumFilter = null!;
     private Control _museumFilterRow = null!;
     private Label _museumCount = null!;
@@ -44,6 +45,7 @@ public partial class MainScene
 
         // Left: the accession register, a ruled book read top to bottom in the order things arrived.
         var register = Panel(spread, PaperStyle(Sheet, RuleInk, 20, 18), 1f);
+        _museumRegister = (Control)register.GetParent();
         register.CustomMinimumSize = new Vector2(320, 0);
         EditorialLabel(register, MuseumUi("register"), 26, Ink);
         _museumCount = OverviewLabel(register, string.Empty, 18, MutedInk);
@@ -89,7 +91,7 @@ public partial class MainScene
 
     private void RefreshMuseum()
     {
-        if (_museumList is null || !_museumList.IsVisibleInTree()) return;
+        if (_museumTitle is null || !_museumTitle.IsVisibleInTree()) return;
         var owner = _world.SelectedOrganizationId;
         if (owner != _museumOwner)
         {
@@ -101,6 +103,7 @@ public partial class MainScene
         }
 
         var all = owner is { } id ? MuseumEntries(id) : new List<MuseumEntry>();
+        _museumRegister.Visible = all.Count > 0;
         var banners = all.Count(entry => entry.IsBanner);
         var souvenirs = all.Count - banners;
         _museumCount.Text = MuseumUi("count", all.Count);

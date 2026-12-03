@@ -28,6 +28,41 @@ public partial class MainScene
     private bool _careerAllPeople;
     private bool _careerAllRecords;
 
+    private string CareerUi(string key, params object[] args) => LocalText(CareerText, key, args);
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> CareerText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["chooser-title"] = ("Begin a personal career", "Начать личную карьеру"),
+            ["chooser-intro"] = ("Choose one supporter from this campaign. The book opens on {0} with {1} units of personal savings.",
+                "Выберите одного болельщика из этой кампании. Книга откроется {0}, личные сбережения — {1} ед."),
+            ["begin-career"] = ("Begin personal career", "Начать личную карьеру"),
+            ["no-eligible"] = ("This campaign has no eligible supporter.", "В этой кампании нет подходящего болельщика."),
+            ["all-clubs"] = ("All clubs", "Все клубы"),
+            ["supports"] = ("Supports", "Болеет за"),
+            ["age"] = ("Age", "Возраст"),
+            ["lives-in"] = ("Lives in", "Живёт в"),
+            ["groups"] = ("Groups", "Группы"),
+            ["no-groups"] = ("Not on any group's register", "Не числится ни в одной группе"),
+            ["begin-as"] = ("Begin as {0}", "Начать за: {0}"),
+            ["career-started"] = ("Personal career started in the current campaign.", "Личная карьера начата в текущей кампании."),
+            ["book-title"] = ("Shift and travel book", "Книга смен и выездов"),
+            ["book-owner"] = ("{0} · {1} supporter · age {2} · kept since {3}",
+                "{0} · болельщик {1} · возраст {2} · ведётся с {3}"),
+            ["funds-unit"] = ("units in personal funds", "ед. личных средств"),
+            ["not-done"] = ("Not done: {0} Nothing was paid or recorded.", "Не выполнено: {0} Ничего не оплачено и не записано."),
+            // "ч" (hours) reads correctly after any number, so Russian needs no plural forms here.
+            ["free-hour"] = ("free hour left today", "ч свободно сегодня"),
+            ["free-hours"] = ("free hours left today", "ч свободно сегодня"),
+            ["empty-day"] = ("Nothing is on today's page yet.", "На сегодняшней странице пока пусто."),
+            ["hours-short"] = ("{0} h", "{0} ч"),
+            ["work"] = ("Work", "Работа"),
+            ["no-pay"] = ("No pay received yet in this career.", "В этой карьере зарплата ещё не получена."),
+            ["last-pay"] = ("Last pay {0} on {1}.", "Последняя зарплата: {0}, {1}."),
+            ["work-changed"] = ("Work schedule changed to {0}.", "График работы изменён: {0}."),
+            ["time-today"] = ("Time today", "Время сегодня")
+        };
+
     private void ToggleCareerMode()
     {
         _careerRejection = null;
@@ -72,18 +107,18 @@ public partial class MainScene
     /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
     private void BuildCareerChooser()
     {
-        EditorialLabel(_careerMode, "Begin a personal career", 37, Ink);
-        OverviewLabel(_careerMode, $"Choose one supporter from this campaign. The book opens on {LongDate(_world.CurrentDate)} "
-            + $"with {Money(PersonalCareer.OpeningSavings)} units of personal savings.", 20, MutedInk);
+        EditorialLabel(_careerMode, CareerUi("chooser-title"), 37, Ink);
+        OverviewLabel(_careerMode, CareerUi("chooser-intro", LongDate(_world.CurrentDate), Money(PersonalCareer.OpeningSavings)),
+            20, MutedInk);
         Rule(_careerMode, Ink, 2);
 
         var sheet = CareerSheet(_careerMode);
         var eligible = _simulator.CareerChoices();
         if (eligible.Count == 0)
         {
-            var none = AddButton(sheet, "Begin personal career", () => { });
+            var none = AddButton(sheet, CareerUi("begin-career"), () => { });
             none.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            SetAvailability(none, "This campaign has no eligible supporter.");
+            SetAvailability(none, CareerUi("no-eligible"));
             return;
         }
 
@@ -95,7 +130,7 @@ public partial class MainScene
         {
             var clubFilter = new OptionButton { Name = "career-club", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
             sheet.AddChild(clubFilter);
-            clubFilter.AddItem("All clubs");
+            clubFilter.AddItem(CareerUi("all-clubs"));
             foreach (var id in clubs)
                 clubFilter.AddItem(_world.Clubs[id].Name);
             clubFilter.Select(_careerCandidateClub is { } selectedClub ? clubs.IndexOf(selectedClub) + 1 : 0);
@@ -130,20 +165,20 @@ public partial class MainScene
 
         var club = _world.Clubs[chosen.ClubAffinity];
         EditorialLabel(sheet, chosen.Name, 33, Ink);
-        FieldLine(sheet, "Supports", $"{club.Name}, {club.City}");
-        FieldLine(sheet, "Age", chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
-        if (chosen.Locality is { } locality) FieldLine(sheet, "Lives in", locality);
+        FieldLine(sheet, CareerUi("supports"), $"{club.Name}, {club.City}");
+        FieldLine(sheet, CareerUi("age"), chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
+        if (chosen.Locality is { } locality) FieldLine(sheet, CareerUi("lives-in"), locality);
         var groups = _world.Organizations.Values.Where(item => item.Members.ContainsKey(chosen.Id))
             .OrderBy(item => item.Name, StringComparer.Ordinal)
             .Select(item => $"{item.Name} ({MembershipStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
-        FieldLine(sheet, "Groups", groups.Count == 0 ? "Not on any group's register" : string.Join(", ", groups));
+        FieldLine(sheet, CareerUi("groups"), groups.Count == 0 ? CareerUi("no-groups") : string.Join(", ", groups));
 
-        var start = AddButton(sheet, $"Begin as {chosen.Name}", () => RunCareerAction(() =>
+        var start = AddButton(sheet, CareerUi("begin-as", chosen.Name), () => RunCareerAction(() =>
         {
             _simulator.BeginPersonalCareer(chosen.Id);
             _choosingCareer = false;
             _careerCandidate = null;
-            return "Personal career started in the current campaign.";
+            return CareerUi("career-started");
         }, "begin"));
         start.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(start);
@@ -157,10 +192,10 @@ public partial class MainScene
         var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         title.AddThemeConstantOverride("separation", 2);
         head.AddChild(title);
-        EditorialLabel(title, "Shift and travel book", 37, Ink);
+        EditorialLabel(title, CareerUi("book-title"), 37, Ink);
         var club = _world.Clubs[character.ClubAffinity];
-        OverviewLabel(title, $"{character.Name} · {club.Name} supporter · age {character.Age(_world.CurrentDate)} · "
-            + $"kept since {LongDate(career.StartedOn)}", 20, MutedInk);
+        OverviewLabel(title, CareerUi("book-owner", character.Name, club.Name,
+            character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 20, MutedInk);
 
         var money = new VBoxContainer();
         money.AddThemeConstantOverride("separation", 0);
@@ -168,21 +203,21 @@ public partial class MainScene
         var funds = EditorialLabel(money, Money(_world.PersonalBalance(character.Id)), 46, Ink);
         funds.AutowrapMode = TextServer.AutowrapMode.Off;
         funds.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, "units in personal funds", 19, MutedInk);
+        var unit = OverviewLabel(money, CareerUi("funds-unit"), 19, MutedInk);
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
         Rule(_careerMode, Ink, 2);
 
         // A rejected action is reported here, where the player is looking, until the day changes.
         if (_careerRejection is { } rejected && rejected.On == _world.CurrentDate)
-            BoldLabel(_careerMode, $"Not done: {rejected.Message} Nothing was paid or recorded.", 21, Burgundy);
+            BoldLabel(_careerMode, CareerUi("not-done", rejected.Message), 21, Burgundy);
     }
 
     /// <summary>The day page: date, free hours, what today already holds, work, and what can still be done today.</summary>
     private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career)
     {
         var today = _world.CurrentDate;
-        EditorialLabel(page, today.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture), 33, Ink);
+        EditorialLabel(page, today.ToString("dddd, d MMMM yyyy", UiCulture), 33, Ink);
 
         var entries = DayEntries(career, today).ToList();
         var free = _simulator.PersonalFreeHours(today);
@@ -192,21 +227,21 @@ public partial class MainScene
         page.AddChild(hours);
         var figure = EditorialLabel(hours, free.ToString(CultureInfo.InvariantCulture), 46, Ink);
         figure.AutowrapMode = TextServer.AutowrapMode.Off;
-        var caption = OverviewLabel(hours, free == 1 ? "free hour left today" : "free hours left today", 21, Ink);
+        var caption = OverviewLabel(hours, CareerUi(free == 1 ? "free-hour" : "free-hours"), 21, Ink);
         caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         HourStrip(page, booked, free);
 
-        if (entries.Count == 0) OverviewLabel(page, "Nothing is on today's page yet.", 19, MutedInk);
+        if (entries.Count == 0) OverviewLabel(page, CareerUi("empty-day"), 19, MutedInk);
         foreach (var entry in entries)
-            FieldLine(page, $"{entry.Hours} h", entry.Text);
+            FieldLine(page, CareerUi("hours-short", entry.Hours.ToString(CultureInfo.InvariantCulture)), entry.Text);
 
         Rule(page, RuleInk, 1);
-        BoldLabel(page, "Work", 21, Ink);
+        BoldLabel(page, CareerUi("work"), 21, Ink);
         var account = career.CharacterId.Value.ToString();
         var pay = _world.Transactions.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
         OverviewLabel(page, $"{CampaignSimulator.EmploymentLabel(career.Employment)}. "
-            + (pay is null ? "No pay received yet in this career." : $"Last pay {Money(pay.Amount)} on {OverviewDate(pay.Date)}."), 19, Ink);
+            + (pay is null ? CareerUi("no-pay") : CareerUi("last-pay", Money(pay.Amount), OverviewDate(pay.Date))), 19, Ink);
         var work = new HBoxContainer();
         work.AddThemeConstantOverride("separation", 8);
         page.AddChild(work);
@@ -218,7 +253,7 @@ public partial class MainScene
             var shift = AddButton(work, label, () => RunCareerAction(() =>
             {
                 _simulator.ChangePersonalEmployment(employment);
-                return $"Work schedule changed to {label}.";
+                return CareerUi("work-changed", label);
             }, key));
             shift.Name = key;
             var current = employment == career.Employment;
@@ -231,7 +266,7 @@ public partial class MainScene
         if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
 
         Rule(page, RuleInk, 1);
-        BoldLabel(page, "Time today", 21, Ink);
+        BoldLabel(page, CareerUi("time-today"), 21, Ink);
         var activities = ActionGrid(page);
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {

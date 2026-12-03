@@ -16,6 +16,7 @@ jobs:
     env:
       DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
       MSBUILDDISABLENODEREUSE: '1'
+      UseSharedCompilation: 'false'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -61,6 +62,11 @@ jobs:
           $project = Join-Path $env:GITHUB_WORKSPACE 'src/Terrace.Client'
           $scenario = Join-Path $project 'veyland_campaign_route.gd'
           Copy-Item 'tools/qa/veyland_campaign_route.gd' $scenario
+          # Official release templates disable command-line script overrides. Only this disposable
+          # checkout selects the test loop. The ordinary project still opens the game normally.
+          $settings = Join-Path $project 'project.godot'
+          $config = Get-Content -Raw $settings
+          $config -replace '(?m)^\[application\]\r?$', "[application]`nrun/main_loop_type=`"VeylandQaLoop`"" | Set-Content -Encoding utf8 $settings
           & $env:GODOT_EDITOR --headless --path $project --editor --import
           if ($LASTEXITCODE -ne 0) { throw 'Godot import failed.' }
       - name: Export the Windows executable
@@ -81,7 +87,7 @@ jobs:
             $env:TERRACE_QA_RUN_ID = "$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT-$language"
             foreach ($stage in @('prepare', 'continue')) {
               $log = Join-Path $env:RUNNER_TEMP "terrace-$language-$stage.log"
-              $arguments = '--headless --log-file "{0}" --script res://veyland_campaign_route.gd --quit-after 950 -- --{1} --language={2}' -f $log, $stage, $language
+              $arguments = '--headless --log-file "{0}" --quit-after 950 -- --{1} --language={2}' -f $log, $stage, $language
               $process = Start-Process -FilePath $game -WorkingDirectory $env:TERRACE_WINDOWS_BUILD -ArgumentList $arguments -PassThru
               if (-not $process.WaitForExit(60000)) {
                 $process.Kill()
@@ -92,7 +98,7 @@ jobs:
               Write-Output $output
               $marker = if ($stage -eq 'prepare') { 'GODOT VEYLAND PREPARED' } else { 'GODOT VEYLAND PASS' }
               if ($process.ExitCode -ne 0 -or -not $output.Contains($marker) -or $output -match '(?m)^\s*(SCRIPT )?ERROR:') {
-                throw "The exported game did not pass: $language/$stage."
+                throw "The exported game did not pass: $language/$stage (exit $($process.ExitCode))."
               }
             }
           }

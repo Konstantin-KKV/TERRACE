@@ -337,8 +337,8 @@ public partial class MainScene
         };
         if (_simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(fixture => fixture.HomeClubId == organization.ClubId) is { } next)
             lines.Add(WorkshopUi("design-next-home", OverviewDate(next.Date), _simulator.ProjectedMatchdayMembers(organization.Id, next.Id).Count));
-        lines.AddRange(quote.Problems);
-        var saveReason = _simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers);
+        lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
+        var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
         if (saveReason is not null && !lines.Contains(saveReason)) lines.Add(saveReason);
         _designQuote.Text = string.Join("\n", lines);
         _designLayerList.Clear();
@@ -594,6 +594,13 @@ public partial class MainScene
     /// names, banner records and simulator reasons are player or campaign records and are shown as recorded. The English column
     /// reproduces the earlier literals exactly.
     /// </summary>
+    private string WorkshopDesignReason(string message) => message switch
+    {
+        "A design needs a name." => WorkshopUi("design-needs-name"),
+        "A design needs at least one element." => WorkshopUi("design-needs-element"),
+        _ => message
+    };
+
     private static readonly IReadOnlyDictionary<string, (string English, string Russian)> WorkshopText =
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
@@ -605,6 +612,8 @@ public partial class MainScene
             // ---- stand design editor ----
             ["saved-design"] = ("Saved design", "Сохранённый эскиз"),
             ["new-design"] = ("New design", "Новый эскиз"),
+            ["design-needs-name"] = ("Name the design to save it.", "Дайте эскизу название, чтобы сохранить его."),
+            ["design-needs-element"] = ("Add at least one element to the stand.", "Добавьте хотя бы один элемент на схему трибуны."),
             ["sector"] = ("Sector", "Сектор"),
             ["design-name"] = ("Design name", "Название эскиза"),
             ["new-stand-design"] = ("New stand design", "Новый эскиз трибуны"),

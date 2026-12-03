@@ -263,6 +263,7 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        "CampaignStarted" => Ui("archive-start-kind"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
@@ -273,6 +274,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (_russian && entry.Type == "CampaignStarted" && entry.Text == "A new campaign began with fictional pilot organizations, characters, and clubs.")
+            return Ui("archive-start-record");
         if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
         if (display is null || display.Partner is not null) return entry.Text;

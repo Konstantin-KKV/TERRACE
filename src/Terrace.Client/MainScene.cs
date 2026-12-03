@@ -177,7 +177,7 @@ public partial class MainScene : Control
         _careerPanel = _careerMode;
         campaignBody.AddChild(_careerMode);
 
-        EditorialLabel(group, "Assembly and people", 37, Ink);
+        EditorialLabel(group, Ui("assembly-title"), 37, Ink);
         var assemblySpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         assemblySpread.AddThemeConstantOverride("separation", 20);
         group.AddChild(assemblySpread);
@@ -185,30 +185,28 @@ public partial class MainScene : Control
         var roster = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         assemblySpread.AddChild(minutes);
         assemblySpread.AddChild(roster);
-        var organizationSection = AddSection(roster, "Group constitution");
+        var organizationSection = AddSection(roster, Ui("assembly-constitution"));
         _organizationDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         organizationSection.AddChild(_organizationDetails);
-        organizationSection.AddChild(new Label { Text = "Governance decision" });
+        organizationSection.AddChild(new Label { Text = Ui("assembly-governance") });
         _governanceSelector = new OptionButton();
-        _governanceSelector.AddItem("Single leader");
-        _governanceSelector.AddItem("Collective council");
-        _governanceSelector.AddItem("Democratic");
+        foreach (var governance in GovernanceChoices) _governanceSelector.AddItem(GovernanceLabel(governance));
         organizationSection.AddChild(_governanceSelector);
-        AddButton(organizationSection, "Adopt governance", DecideGovernance);
+        AddButton(organizationSection, Ui("assembly-adopt-governance"), DecideGovernance);
 
-        var membersSection = AddSection(roster, "Members");
+        var membersSection = AddSection(roster, Ui("assembly-members"));
         _memberList = NewList(140);
         _memberList.ItemSelected += OnMemberSelected;
         membersSection.AddChild(_memberList);
         _memberProfile = new Label { Text = "Select a member to inspect their profile.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         membersSection.AddChild(_memberProfile);
 
-        BuildRecruitmentSection(AddSection(roster, "Recruitment"));
-        BuildGovernanceSection(AddSection(minutes, "Authority and factions"));
-        BuildLeadershipSection(AddSection(minutes, "Leadership decision"));
-        BuildBranchSection(AddSection(group, "Regional branches"));
+        BuildRecruitmentSection(AddSection(roster, Ui("assembly-recruitment")));
+        BuildGovernanceSection(AddSection(minutes, Ui("assembly-authority")));
+        BuildLeadershipSection(AddSection(minutes, Ui("assembly-leadership")));
+        BuildBranchSection(AddSection(group, Ui("assembly-branches")));
 
-        var decisionsSection = AddSection(minutes, "On the agenda");
+        var decisionsSection = AddSection(minutes, Ui("assembly-agenda"));
         _assemblyAgenda = (Control)decisionsSection.GetParent();
         minutes.MoveChild(decisionsSection.GetParent(), 0);
         _pendingEventList = NewList(80);
@@ -1102,8 +1100,8 @@ public partial class MainScene : Control
         var organization = GetSelectedOrganization();
         _organizationSelector.TooltipText = organization.Name;
         var club = _world.Clubs[organization.ClubId];
-        _organizationDetails.Text =
-            $"{organization.Name}\n{club.Name} - {club.City}\nMembers: {organization.Members.Count}    Governance: {GovernanceLabel(organization.Governance)}";
+        _organizationDetails.Text = Ui("assembly-group-details", organization.Name, club.Name, club.City,
+            organization.Members.Count, GovernanceLabel(organization.Governance));
         var selectedGovernance = Array.IndexOf(GovernanceChoices, organization.Governance);
         _governanceSelector.Select(selectedGovernance);
         _dateLabel.Text = $"  {FormatDate(_world.CurrentDate)}";
@@ -1528,11 +1526,11 @@ public partial class MainScene : Control
 
     private static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd");
 
-    private static string GovernanceLabel(GovernanceKind governance) => governance switch
+    private string GovernanceLabel(GovernanceKind governance) => governance switch
     {
-        GovernanceKind.SingleLeader => "Single leader",
-        GovernanceKind.CollectiveCouncil => "Collective council",
-        GovernanceKind.Democratic => "Democratic",
+        GovernanceKind.SingleLeader => Ui("assembly-single-leader"),
+        GovernanceKind.CollectiveCouncil => Ui("assembly-collective-council"),
+        GovernanceKind.Democratic => Ui("assembly-democratic"),
         _ => governance.ToString()
     };
 

@@ -1,17 +1,19 @@
 extends SceneTree
+class_name VeylandQaLoop
 
 const COMPETITION := "50000000-0000-0000-0000-000000000003"
 const BREAKWATER := "20000000-0000-0002-0000-000000000001"
 
 var russian: bool
 var snapshot_path: String
+var split_process: bool
 
 func _initialize() -> void:
     run.call_deferred()
 
 func check(condition: bool, message: String) -> bool:
     if not condition:
-        printerr(message)
+        push_error(message)
         quit(1)
     return condition
 
@@ -23,6 +25,10 @@ func press(en: String, ru: String) -> bool:
     return check(false, "Missing enabled action: " + en)
 
 func activate_focused_menu_action(en: String, ru: String) -> bool:
+    # The windowed/native route sends Enter. The two-process export route uses the same button action
+    # independently of the hosted runner's keyboard focus and desktop service.
+    if split_process:
+        return press(en, ru)
     await process_frame
     var focused := root.gui_get_focus_owner() as Button
     if not check(focused != null and focused.text == (ru if russian else en), "The menu did not focus " + en):
@@ -53,7 +59,7 @@ func capture(filename: String) -> bool:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    var split_process := args.has("--prepare") or args.has("--continue")
+    split_process = args.has("--prepare") or args.has("--continue")
     var continuing := args.has("--continue")
     var identity := OS.get_environment("TERRACE_QA_RUN_ID") if split_process else str(OS.get_process_id())
     var legal := RegEx.new()
@@ -68,6 +74,7 @@ func run() -> void:
         "Expected a fresh isolated save for preparation and its presence for Continue."):
         return
     russian = args.has("--language=ru")
+    print("GODOT VEYLAND QA: " + ("continue" if continuing else "prepare") + (" RU" if russian else " EN"))
     var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
     if not check(change_scene_to_file(menu) == OK, "Startup scene is unavailable."):
         return
