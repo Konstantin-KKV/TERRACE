@@ -58,7 +58,7 @@ public sealed partial class JsonCampaignStore
                 o.Members.ToDictionary(m => m.Key.Value, m => m.Value), o.Principles.ToList(), o.LeaderId?.Value, o.LeadershipConfidence, o.Provenance,
                 o.Locality, o.Seat)).ToList(),
             Characters = world.Characters.Values.Select(c => new CharacterSnapshot(c.Id.Value, c.Name, c.BirthDate, c.ClubAffinity.Value, c.Skills.ToList(), c.Provenance,
-                c.Locality)).ToList(),
+                c.Locality, c.SteppedBackOn)).ToList(),
             Fixtures = world.Fixtures.Select(f => new FixtureSnapshot(f.Id.Value, f.HomeClubId.Value, f.AwayClubId.Value, f.Date,
                 f.Result is null ? null : new MatchResultSnapshot(f.Result.Value.HomeGoals, f.Result.Value.AwayGoals), f.Provenance, f.Kind, f.VenueId?.Value)).ToList(),
             Relationships = world.Relationships.Select(r => new RelationshipSnapshot(r.From.Value, r.To.Value, r.Trust, r.Affinity, r.IsKnown)).ToList(),
@@ -188,7 +188,8 @@ public sealed partial class JsonCampaignStore
             {
                 Skills = character.Skills?.ToHashSet() ?? new(),
                 Provenance = character.Provenance ?? DataProvenance.Unverified,
-                Locality = character.Locality
+                Locality = character.Locality,
+                SteppedBackOn = character.SteppedBackOn
             };
         foreach (var organization in snapshot.Organizations)
         {
@@ -1001,7 +1002,8 @@ public sealed partial class JsonCampaignStore
         Dictionary<Guid, MembershipStatus> Members, List<string>? Principles = null, Guid? LeaderId = null, int? LeadershipConfidence = null,
         DataProvenance? Provenance = null, string? Locality = null, string? Seat = null);
     private sealed record CharacterSnapshot(Guid Id, string Name, DateOnly BirthDate, Guid ClubAffinityId, List<CharacterSkill>? Skills = null,
-        DataProvenance? Provenance = null, string? Locality = null);
+        DataProvenance? Provenance = null, string? Locality = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? SteppedBackOn = null);
     private sealed record FixtureSnapshot(Guid Id, Guid HomeClubId, Guid AwayClubId, DateOnly Date, MatchResultSnapshot? Result,
         DataProvenance? Provenance = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] FootballFixtureKind Kind = FootballFixtureKind.Club,

@@ -1000,7 +1000,7 @@ public partial class MainScene : Control
 
         foreach (var member in members)
         {
-            var index = _memberList.AddItem($"{member.Character.Name} - {member.Status}");
+            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}");
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
         }
 
@@ -1326,9 +1326,10 @@ public partial class MainScene : Control
 
     private string FormatProfile(Character character, MembershipStatus? status)
     {
-        var membership = status is null ? "Prospective member" : $"Member status: {status}";
+        var membership = status is { } held ? $"Member status: {MembershipStatusLabel(held)}" : "Prospective member";
         var club = _world.Clubs.TryGetValue(character.ClubAffinity, out var foundClub) ? foundClub.Name : character.ClubAffinity.Value.ToString();
-        return $"{character.Name}  |  age {character.Age(_world.CurrentDate)}\nClub affinity: {club}\n{membership}";
+        var profile = $"{character.Name}  |  age {character.Age(_world.CurrentDate)}\nClub affinity: {club}\n{membership}";
+        return character.SteppedBackOn is { } steppedBack ? $"{profile}\nStepped back from office on {FormatDate(steppedBack)}." : profile;
     }
 
     private static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd");

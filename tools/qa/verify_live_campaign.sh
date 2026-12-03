@@ -32,6 +32,7 @@ for seed in 2026 99; do
     grep -q '^NPC matchday commitments: paid=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q '^Supporter intake: arrivals=196;' "$log_dir/recurring-$seed.txt"
     grep -q '^NPC recruitment: admitted=[1-9]' "$log_dir/recurring-$seed.txt"
+    grep -q '^NPC succession: steppedBack=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q 'saveBytes=[1-9]' "$log_dir/recurring-$seed.metrics"
 done
 printf 'Live pilot checks passed.\n'

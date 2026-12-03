@@ -25,6 +25,7 @@ public sealed partial class CampaignSimulator
     private readonly bool _boundRecurringAgenda;
     private readonly bool _generateSupporterIntake;
     private readonly bool _autonomousRecruitment;
+    private readonly bool _autonomousSuccession;
 
     /// <param name="world">The campaign state this simulator advances.</param>
     /// <param name="recurringPilotSeasons">
@@ -41,8 +42,10 @@ public sealed partial class CampaignSimulator
     /// first-round day (see <see cref="SupporterIntake"/>). Independent of the other options; off by default.
     /// </param>
     /// <param name="autonomousRecruitment">Lets NPC organizations process qualified bids around the opening round.</param>
+    /// <param name="autonomousSuccession">Lets NPC leaders step back when a prepared successor is available.</param>
     public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false, bool autonomousMatchdayPlanning = false,
-        bool boundRecurringAgenda = false, bool generateSupporterIntake = false, bool autonomousRecruitment = false)
+        bool boundRecurringAgenda = false, bool generateSupporterIntake = false, bool autonomousRecruitment = false,
+        bool autonomousSuccession = false)
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
@@ -50,6 +53,7 @@ public sealed partial class CampaignSimulator
         _boundRecurringAgenda = boundRecurringAgenda;
         _generateSupporterIntake = generateSupporterIntake;
         _autonomousRecruitment = autonomousRecruitment;
+        _autonomousSuccession = autonomousSuccession;
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
@@ -58,7 +62,7 @@ public sealed partial class CampaignSimulator
     /// <summary>The rules used by the interactive pilot and reproducible live diagnostics.</summary>
     public static CampaignSimulator ForLivePilot(WorldState world) =>
         new(world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true,
-            generateSupporterIntake: true, autonomousRecruitment: true);
+            generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true);
 
     public void Execute(CampaignCommand command)
     {
@@ -483,6 +487,7 @@ public sealed partial class CampaignSimulator
         && character.ClubAffinity == organization.ClubId
         && organization.Members.TryGetValue(characterId, out var status)
         && CanLead(status)
+        && character.SteppedBackOn is null
         && !(_world.Career is { IsRetired: true } career && career.CharacterId == characterId);
 
     /// <summary>Eligible members other than the current leader, in deterministic NPC preference order.</summary>
@@ -654,7 +659,12 @@ public sealed partial class CampaignSimulator
             }
 
             var leader = _world.Characters[leaderId];
-            if (organization.LeadershipConfidence > 35 && leader.Age(date) < 65)
+            if (TryStepBackNpcLeader(organization, leader, date))
+            {
+                CheckLeadershipVacancy(date, GetOrganization(organization.Id));
+                continue;
+            }
+            if (organization.LeadershipConfidence > 35 && leader.Age(date) < RetirementCrisisAge)
                 continue;
             if (!organization.Members.Any(entry => WorldState.IsCurrentMember(entry.Value)))
                 continue;

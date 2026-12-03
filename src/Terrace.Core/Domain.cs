@@ -8,6 +8,8 @@ public sealed record Character(CharacterId Id, string Name, DateOnly BirthDate, 
     public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
     /// <summary>Where the character lives. Null means the home city of their club (and is what older saves load as).</summary>
     public string? Locality { get; init; }
+    /// <summary>When the supporter gave up eligibility for formal office while keeping membership and influence.</summary>
+    public DateOnly? SteppedBackOn { get; init; }
 
     public int Age(DateOnly date) => date.Year - BirthDate.Year - (date.Month < BirthDate.Month || (date.Month == BirthDate.Month && date.Day < BirthDate.Day) ? 1 : 0);
 }

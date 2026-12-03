@@ -77,6 +77,8 @@ func run() -> void:
     destination = OS.get_environment("TERRACE_CAPTURE_DIR")
     if not await capture("season-continuation"):
         return
+    if not seed_handover_boundary():
+        return
     if not action("Load") or not action("+1 day"):
         return
     var reloaded := save_state()
@@ -103,6 +105,10 @@ func run() -> void:
         return
     if not await capture("npc-admission"):
         return
+    if not verify_npc_handover(second):
+        return
+    if not await capture("npc-succession"):
+        return
     if not select_organization("North Stand Collective"):
         return
     var champions := 0
@@ -118,7 +124,7 @@ func run() -> void:
     scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT CONTINUATION PASS: 2 completed seasons, 36 distinct scheduled fixtures across 3 seasons, original record unchanged after reload.")
+    print("GODOT CONTINUATION PASS: 2 completed seasons, 36 distinct fixtures, supporter intake, NPC admission and leadership handover.")
     quit()
 
 func capture(name: String) -> bool:
@@ -197,7 +203,42 @@ func verify_npc_admission(state: Dictionary) -> bool:
                     if not list.is_visible_in_tree():
                         continue
                     for index in list.item_count:
-                        if list.get_item_text(index).begins_with(character["Name"] + " - RegularMember"):
+                        if list.get_item_text(index) == character["Name"] + " - Regular member":
                             return true
     fail("The NPC admission was not recorded as ordinary membership in the assembly.")
+    return false
+
+func seed_handover_boundary() -> bool:
+    # Move the existing leader's 65th birthday to the second season's opening in this isolated QA save.
+    var earlier_birth_date := '"BirthDate": "1995-02-20"'
+    var original := FileAccess.get_file_as_string(snapshot_path)
+    if original.count(earlier_birth_date) != 1:
+        fail("The isolated handover fixture failed its birth date check.")
+        return false
+    var file := FileAccess.open(snapshot_path, FileAccess.WRITE)
+    if file == null:
+        fail("Could not stage the isolated handover snapshot.")
+        return false
+    file.store_string(original.replace(earlier_birth_date, '"BirthDate": "1962-07-10"'))
+    file.close()
+    return true
+
+func verify_npc_handover(state: Dictionary) -> bool:
+    var historical_handover := false
+    for event in state["History"]:
+        if event["Type"] == "NpcLeaderSteppedBack" and event["Date"] == "2027-07-10":
+            historical_handover = true
+    if not historical_handover or not visible_label("Led by Elena Sokolova"):
+        fail("The assembly did not show the successor elected after the recorded handover.")
+        return false
+    for list in scene.find_children("*", "ItemList", true, false):
+        if not list.is_visible_in_tree():
+            continue
+        for index in list.item_count:
+            if list.get_item_text(index) == "Pavel Morozov - Veteran":
+                list.select(index)
+                list.item_selected.emit(index)
+                if visible_label("Stepped back from office on 2027-07-10"):
+                    return true
+    fail("The predecessor and the date he stepped back were missing from the assembly profile.")
     return false

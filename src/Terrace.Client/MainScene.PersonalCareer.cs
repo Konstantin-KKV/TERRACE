@@ -135,7 +135,7 @@ public partial class MainScene
         if (chosen.Locality is { } locality) FieldLine(sheet, "Lives in", locality);
         var groups = _world.Organizations.Values.Where(item => item.Members.ContainsKey(chosen.Id))
             .OrderBy(item => item.Name, StringComparer.Ordinal)
-            .Select(item => $"{item.Name} ({CareerStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
+            .Select(item => $"{item.Name} ({MembershipStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
         FieldLine(sheet, "Groups", groups.Count == 0 ? "Not on any group's register" : string.Join(", ", groups));
 
         var start = AddButton(sheet, $"Begin as {chosen.Name}", () => RunCareerAction(() =>
@@ -467,7 +467,7 @@ public partial class MainScene
         var standing = new List<string>();
         if (organization.Members.TryGetValue(id, out var status))
         {
-            standing.Add(CareerStatusLabel(status));
+            standing.Add(MembershipStatusLabel(status));
             if (_simulator.AuthorityOf(organization.Id).FirstOrDefault(item => item.CharacterId == id) is { } authority)
                 standing.Add($"authority {authority.Total}");
             if (organization.LeaderId == id) standing.Add("holds office");
@@ -551,7 +551,7 @@ public partial class MainScene
             var tie = ties.TryGetValue(person, out var known)
                 ? $"Your trust {known.Trust:+0;-0;0} · affinity {known.Affinity:+0;-0;0}"
                 : "Not yet acquainted";
-            var status = organization.Members.TryGetValue(person, out var their) ? $"{CareerStatusLabel(their)} · " : string.Empty;
+            var status = organization.Members.TryGetValue(person, out var their) ? $"{MembershipStatusLabel(their)} · " : string.Empty;
             var detail = OverviewLabel(grid, status + tie, 18, MutedInk);
             detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             detail.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -772,7 +772,7 @@ public partial class MainScene
         _ => kind.ToString()
     };
 
-    private static string CareerStatusLabel(MembershipStatus status) => status switch
+    private static string MembershipStatusLabel(MembershipStatus status) => status switch
     {
         MembershipStatus.Candidate => "Candidate",
         MembershipStatus.NewMember => "New member",

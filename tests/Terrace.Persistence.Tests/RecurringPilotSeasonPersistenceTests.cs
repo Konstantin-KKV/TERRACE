@@ -182,6 +182,40 @@ public class RecurringPilotSeasonPersistenceTests
         });
     }
 
+    [Fact]
+    public void The_handover_keeps_the_veteran_and_history_after_reloading()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var selected = world.SelectedOrganizationId!.Value;
+        var organization = world.Organizations.Values.Single(item => item.Id != selected);
+        var predecessor = organization.LeaderId!.Value;
+        var successor = organization.Members.Single(item => item.Value == MembershipStatus.ActiveMember).Key;
+        world.Characters[predecessor] = world.Characters[predecessor] with { BirthDate = new DateOnly(1962, 7, 10) };
+        var simulator = CampaignSimulator.ForLivePilot(world);
+        simulator.AdvanceTo(new DateOnly(2027, 7, 9));
+
+        WithTempFile("npc-succession", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            CampaignSimulator.ForLivePilot(loaded).AdvanceTo(new DateOnly(2027, 7, 10));
+            store.Save(loaded, path);
+            loaded = store.Load(path);
+            var resumed = CampaignSimulator.ForLivePilot(loaded);
+            resumed.AdvanceTo(new DateOnly(2027, 7, 11));
+
+            Assert.Equal(new DateOnly(2027, 7, 10), loaded.Characters[predecessor].SteppedBackOn);
+            Assert.Equal(MembershipStatus.Veteran, loaded.Organizations[organization.Id].Members[predecessor]);
+            Assert.Equal(successor, loaded.Organizations[organization.Id].LeaderId);
+            Assert.False(resumed.IsEligibleLeader(organization.Id, predecessor));
+            var handover = Assert.Single(loaded.History, item => item.Type == "NpcLeaderSteppedBack");
+            Assert.Contains(loaded.Memories, item => item.CharacterId == predecessor && item.HistoricalEventId == handover.Id);
+            Assert.NotNull(resumed.HistoryTextFor(handover.Id, organization.Id));
+            Assert.Null(resumed.HistoryTextFor(handover.Id, selected));
+        });
+    }
+
     private static void WithTempFile(string label, Action<string> body)
     {
         var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");

@@ -27,7 +27,7 @@ public sealed partial class CampaignSimulator
         var eve = opening.AddDays(-1);
 
         var recruiters = _world.Organizations.Values
-            .Where(organization => season.Participants.Contains(organization.ClubId) && MayRecruitAutonomously(organization))
+            .Where(organization => season.Participants.Contains(organization.ClubId) && CanSimulateMembershipFor(organization))
             .OrderBy(organization => organization.Id.Value)
             .Select(organization => organization.Id)
             .ToList();
@@ -51,7 +51,7 @@ public sealed partial class CampaignSimulator
         }
     }
 
-    private bool MayRecruitAutonomously(Organization organization)
+    private bool CanSimulateMembershipFor(Organization organization)
     {
         if (organization.Id == _world.SelectedOrganizationId || IsPlayerControlled(organization.Id)) return false;
         if (_world.Career is { } career && organization.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status))
