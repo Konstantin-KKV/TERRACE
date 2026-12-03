@@ -25,6 +25,8 @@ run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/flags.log" flags
 run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/cards-ru.log" russian
 run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/flags-ru.log" flags russian
 run_godot season_continuation_route 'GODOT CONTINUATION PASS' "$log_dir/seasons.log"
+run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-en.log"
+run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-ru.log" --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 for seed in 2026 99; do

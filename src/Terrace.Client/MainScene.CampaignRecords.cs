@@ -59,8 +59,8 @@ public partial class MainScene
         _calendarFixtureDetail = OverviewLabel(summary, string.Empty, 21, new Color("dfd8ca"));
         var actions = new HFlowContainer();
         summary.AddChild(actions);
-        _calendarMatchday = AddButton(actions, "Open matchday →", () => OpenMatchday(_calendarFixtureId));
-        _calendarAccess = AddButton(actions, "Read club rules ↓", () =>
+        _calendarMatchday = AddButton(actions, Ui("calendar-matchday"), () => OpenMatchday(_calendarFixtureId));
+        _calendarAccess = AddButton(actions, Ui("calendar-rules"), () =>
         {
             var tabs = (TabContainer)_worldClubRules.GetParent();
             tabs.CurrentTab = tabs.GetTabIdxFromControl(_worldClubRules);
@@ -79,27 +79,27 @@ public partial class MainScene
         if (fixture is null)
         {
             _calendarStamp.Text = OverviewDate(_world.CurrentDate);
-            _calendarFixtureTitle.Text = "No fixtures on the calendar";
+            _calendarFixtureTitle.Text = Ui("calendar-empty");
             _calendarFixtureDetail.Text = string.Empty;
             return;
         }
 
-        _calendarStamp.Text = fixture.Date.ToString("d MMM\nyyyy", CultureInfo.InvariantCulture);
+        _calendarStamp.Text = fixture.Date.ToString("d MMM\nyyyy", UiCulture);
         _calendarFixtureTitle.Text = FixtureLabel(fixture);
         var venue = _world.VenueOf(fixture);
         var matchday = _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, fixture.Id);
         var facts = new List<string> { $"{venue.Ground} · {venue.City}" };
         if (matchday is { } ownVenue)
-            facts.Add(ownVenue.ToString());
+            facts.Add(_russian ? Ui(ownVenue == MatchdayVenue.Home ? "home" : "away") : ownVenue.ToString());
         if (_world.StadiumIdentificationOn(fixture) is { } policy)
         {
-            facts.Add("Fan ID required at the ground");
+            facts.Add(Ui("calendar-fan-id"));
             if (policy.TransferOn > _world.CurrentDate)
-                facts.Add($"Registration opens {OverviewDate(policy.TransferOn)}");
+                facts.Add(Ui("calendar-registration", OverviewDate(policy.TransferOn)));
             _calendarAccess.Visible = _simulator.DomesticInstitutionOf(GetSelectedOrganization().Id)?.Id == policy.Id;
         }
         if (fixture.Result is { } score)
-            facts.Add($"Result {score.HomeGoals}–{score.AwayGoals}");
+            facts.Add(Ui("calendar-result", score.HomeGoals, score.AwayGoals));
         _calendarFixtureDetail.Text = string.Join("   /   ", facts);
         _calendarMatchday.Visible = matchday is not null;
     }

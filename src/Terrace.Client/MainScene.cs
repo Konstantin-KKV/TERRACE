@@ -182,6 +182,7 @@ public partial class MainScene : Control
         _decisionError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
         decisionsSection.AddChild(_decisionError);
 
+        BuildWorldAtlas(world);
         var calendarSection = BuildWorldFixtureSheet(world);
         _calendarList = NewList(168);
         _calendarList.ItemSelected += index => ShowWorldFixture((int)index);
@@ -194,7 +195,7 @@ public partial class MainScene : Control
 
         var worldDetails = new TabContainer();
         world.AddChild(worldDetails);
-        var seasonSection = AddDetailTab(worldDetails, "League table");
+        var seasonSection = AddDetailTab(worldDetails, Ui("calendar-table"));
         // Older saves can have no league season.
         _seasonPanel = seasonSection;
         _seasonStatus = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -255,10 +256,10 @@ public partial class MainScene : Control
         BuildTerraceCulture(culture);
         BuildChantSection(AddSection(culture, "Chants & atmosphere"));
         BuildCommunitySections(culture);
-        BuildInternationalSection(AddDetailTab(worldDetails, "Supporter exchange"));
-        _worldClubRules = AddDetailTab(worldDetails, "Club rules");
+        BuildInternationalSection(AddDetailTab(worldDetails, Ui("calendar-supporter-exchange")));
+        _worldClubRules = AddDetailTab(worldDetails, Ui("calendar-club-rules"));
         BuildInstitutions(_worldClubRules);
-        BuildRegionalEconomy(AddDetailTab(worldDetails, "Regional economy"));
+        BuildRegionalEconomy(AddDetailTab(worldDetails, Ui("calendar-regional-economy")));
         BuildRelationshipEdition(people);
 
         var financeSection = BuildLedgerSheet(records);
@@ -291,6 +292,7 @@ public partial class MainScene : Control
         ShowError(_branchError, string.Empty);
         RefreshBranches();
         RefreshCalendar();
+        RefreshWorldAtlas();
         RefreshSeason();
         RefreshFinance();
         ShowError(_budgetError, string.Empty);
@@ -1026,18 +1028,16 @@ public partial class MainScene : Control
             .ToList();
         foreach (var fixture in _calendarFixtures)
         {
-            var home = _world.Clubs[fixture.HomeClubId].Name;
-            var away = _world.Clubs[fixture.AwayClubId].Name;
             var result = fixture.Result is { } score ? $"  {score.HomeGoals}-{score.AwayGoals}" : string.Empty;
             var round = _simulator.SeasonRoundOf(fixture.Id) is { } placement
-                ? $"{placement.Season.CompetitionName} R{placement.Round}  |  "
+                ? Ui("calendar-round", placement.Season.CompetitionName, placement.Round)
                 : string.Empty;
             var international = fixture.Kind == FootballFixtureKind.Club ? string.Empty
-                : $"  |  {(fixture.Kind == FootballFixtureKind.NationalFriendly ? "National friendly" : "Club exchange")} in {_world.VenueOf(fixture).City}";
-            _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {round}{home} v {away}{result}{international}");
+                : Ui(fixture.Kind == FootballFixtureKind.NationalFriendly ? "calendar-national" : "calendar-exchange", _world.VenueOf(fixture).City);
+            _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {round}{FixtureLabel(fixture)}{result}{international}");
         }
         if (_calendarList.ItemCount == 0)
-            _calendarList.SetItemSelectable(_calendarList.AddItem("No scheduled fixtures."), false);
+            _calendarList.SetItemSelectable(_calendarList.AddItem(Ui("calendar-no-scheduled")), false);
         var selected = _calendarFixtures.FindIndex(fixture => fixture.Id == _calendarFixtureId);
         if (selected < 0 && _simulator.UpcomingMatchdays(GetSelectedOrganization().Id).FirstOrDefault() is { } ownFixture)
             selected = _calendarFixtures.FindIndex(fixture => fixture.Id == ownFixture.Id);

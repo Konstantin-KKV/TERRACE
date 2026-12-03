@@ -140,9 +140,9 @@ public partial class MainScene
                 var seats = booking.Capacity ?? preview?.EligibleRoster ?? 0;
                 plan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), seats, preview?.ProjectedAttendance ?? 0,
                     TerracePlanView.Mark.Committed, true));
-                caption.Text = $"{OptionLabel(booking.OptionId)}, paid. " + (booking.Capacity is { } capacity ? $"{capacity} seats." : Ui("matchday-no-limit"));
-                people.Text = preview is null ? "Who goes is settled on matchday."
-                    : $"Projection from today's members: {preview.ProjectedAttendance} of {preview.EligibleRoster} go. Who goes is settled on matchday.";
+                caption.Text = Ui("matchday-travel-paid", OptionLabel(booking.OptionId), booking.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit"));
+                people.Text = preview is null ? Ui("matchday-travel-unknown")
+                    : Ui("matchday-travel-projected", preview.ProjectedAttendance, preview.EligibleRoster);
             }
             return;
         }
@@ -160,8 +160,8 @@ public partial class MainScene
             ? _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id).FirstOrDefault(item => item.PartnerId is null)?.OrganizerParticipants
             : _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault()?.EligibleRoster;
         plan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), 0, available ?? 0, TerracePlanView.Mark.Projected, true));
-        caption.Text = displayFixture ? $"Nothing is committed for the display on {OverviewDate(fixture.Date)}." : $"No travel is booked for {OverviewDate(fixture.Date)}.";
-        people.Text = available is { } count ? $"{count} {(count == 1 ? "member" : "members")} projected to be available today." : string.Empty;
+        caption.Text = Ui(displayFixture ? "matchday-display-open" : "matchday-travel-open", OverviewDate(fixture.Date));
+        people.Text = available is { } count ? Ui(count == 1 ? "matchday-projected-one" : "matchday-projected-many", count) : string.Empty;
     }
 
     private void BuildTicket(VBoxContainer ticket, Organization organization, Fixture fixture)
