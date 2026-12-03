@@ -25,6 +25,7 @@ public partial class TerracePlanView : Control
 
     private Sketch _sketch;
     public bool CompactPattern { get; set; }
+    public string UnfilledLabel { get; set; } = string.Empty;
 
     public TerracePlanView()
     {
@@ -145,7 +146,7 @@ public partial class TerracePlanView : Control
             if (!needed && filled)
                 DrawLine(rect.Position + new Vector2(0f, size + 6f), rect.Position + new Vector2(size, size + 6f), Pencil, 2f);
             if (font is not null && !filled && size >= 55)
-                DrawString(font, new Vector2(rect.Position.X, rect.Position.Y + size / 2f + 6f), CompactPattern ? "Missing" : "Empty",
+                DrawString(font, new Vector2(rect.Position.X, rect.Position.Y + size / 2f + 6f), UnfilledLabel,
                     HorizontalAlignment.Center, size, 18, Stock);
         }
     }

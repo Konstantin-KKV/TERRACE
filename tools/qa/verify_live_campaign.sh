@@ -15,12 +15,15 @@ run_godot() {
     local route="$1" marker="$2" log="$3"
     shift 3
     "$godot" --headless --path src/Terrace.Client \
-        --script "$root/tools/qa/$route.gd" --quit-after 950 -- "$@" | tee "$log"
+        --script "$root/tools/qa/$route.gd" --quit-after 950 -- "$@" 2>&1 | tee "$log"
     grep -Fq "$marker" "$log"
+    if grep -Fq 'Missing interface key:' "$log"; then return 1; fi
 }
 
 run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/cards.log"
 run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/flags.log" flags
+run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/cards-ru.log" russian
+run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/flags-ru.log" flags russian
 run_godot season_continuation_route 'GODOT CONTINUATION PASS' "$log_dir/seasons.log"
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll

@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private const string LanguageSettingsPath = "user://interface.cfg";
+    private static readonly CultureInfo RussianCulture = CultureInfo.GetCultureInfo("ru-RU");
+    private bool _russian;
+    private CultureInfo UiCulture => _russian ? RussianCulture : CultureInfo.InvariantCulture;
+
+    private void ReadLanguage()
+    {
+        var settings = new ConfigFile();
+        if (settings.Load(LanguageSettingsPath) == Error.Ok)
+            _russian = settings.GetValue("interface", "language", "en").AsString() == "ru";
+
+        foreach (var argument in OS.GetCmdlineUserArgs())
+        {
+            if (argument == "--language=ru") _russian = true;
+            if (argument == "--language=en") _russian = false;
+        }
+    }
+
+    private void AddLanguageSelector(Container header)
+    {
+        var language = new OptionButton { Name = "interface-language", TooltipText = "Language / Язык" };
+        language.AddItem("EN");
+        language.AddItem("RU");
+        language.Select(_russian ? 1 : 0);
+        language.ItemSelected += index => Callable.From(() => ChangeLanguage(index == 1)).CallDeferred();
+        header.AddChild(language);
+    }
+
+    private void ChangeLanguage(bool russian)
+    {
+        if (_russian == russian) return;
+        var workspace = Workspace.Overview;
+        foreach (var entry in _workspaces)
+            if (entry.Value.Visible) workspace = entry.Key;
+
+        var search = _archiveSearch.Text;
+        var year = _archiveYear.GetSelectedId();
+        var expense = _spendingAmount.Value;
+        var purpose = _spendingPurpose.Text;
+        _russian = russian;
+
+        ClearChildren(this);
+        _workspaces.Clear();
+        _navigationButtons.Clear();
+        _relationshipScale.Clear();
+        BuildInterface();
+        RefreshAll();
+        ShowWorkspace(workspace);
+        _archiveSearch.Text = search;
+        _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(year)));
+        ApplyArchiveFilter();
+        _spendingAmount.Value = expense;
+        _spendingPurpose.Text = purpose;
+
+        var settings = new ConfigFile();
+        settings.SetValue("interface", "language", russian ? "ru" : "en");
+        var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
+        if (error == Error.Ok) error = settings.Save(LanguageSettingsPath);
+        _statusLabel.Text = error == Error.Ok ? Ui("language-changed") : Ui("language-failed");
+        if (FindChild("interface-language", true, false) is Control selector) selector.GrabFocus();
+    }
+
+    private string LocalText(IReadOnlyDictionary<string, (string English, string Russian)> catalog, string key, params object[] args)
+    {
+        if (!catalog.TryGetValue(key, out var entry))
+        {
+            GD.PushError($"Missing interface key: {key}");
+            return key;
+        }
+
+        var template = _russian && !string.IsNullOrEmpty(entry.Russian) ? entry.Russian : entry.English;
+        return args.Length == 0 ? template : string.Format(UiCulture, template, args);
+    }
+
+    private string Ui(string key, params object[] args) => LocalText(InterfaceText, key, args);
+
+    private string MatchDate(DateOnly date) => date.ToString("d MMMM yyyy", UiCulture);
+
+    private string LayoutName(string id, string label) => id switch
+    {
+        ChoreographyCatalog.CoordinatedFlags => Ui("flags"),
+        ChoreographyCatalog.CardStripes => Ui("cards"),
+        _ => label
+    };
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> InterfaceText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["organization"] = ("Organization", "Группа"),
+            ["career"] = ("Personal career", "Личная карьера"),
+            ["organization-mode"] = ("Organization mode", "Режим группы"),
+            ["one-day"] = ("+1 day", "+1 день"),
+            ["one-week"] = ("+7 days", "+7 дней"),
+            ["next-fixture"] = ("To next fixture", "К матчу"),
+            ["save"] = ("Save", "Сохранить"),
+            ["load"] = ("Load", "Загрузить"),
+            ["nav-room"] = ("Group Room", "Штаб"),
+            ["nav-assembly"] = ("Assembly", "Собрание"),
+            ["nav-matchday"] = ("Matchday", "День матча"),
+            ["nav-relationships"] = ("Relationships", "Отношения"),
+            ["nav-workshop"] = ("Terrace Workshop", "Мастерская"),
+            ["nav-world"] = ("World & calendar", "Мир и календарь"),
+            ["nav-ledger"] = ("Ledger & archive", "Касса и архив"),
+            ["language-changed"] = ("Interface language changed.", "Язык интерфейса изменён."),
+            ["language-failed"] = ("The interface language changed for this session. The preference could not be saved.", "Язык изменён для текущего сеанса. Не удалось сохранить настройку."),
+            ["saved"] = ("Campaign saved.", "Кампания сохранена."),
+            ["loaded"] = ("Campaign loaded.", "Кампания загружена."),
+            ["expense-purpose"] = ("Spending purpose", "Назначение расхода"),
+            ["spend"] = ("Spend", "Оплатить"),
+            ["expense-recorded"] = ("Recorded expense for {0}.", "Расход группы {0} внесён в кассу."),
+            ["flags"] = ("Coordinated flags", "Флаги по секторам"),
+            ["cards"] = ("Card stripes", "Полосы из карточек"),
+            ["banner"] = ("Banner and stand materials", "Баннер и материалы для трибуны"),
+            ["rail"] = ("Group rail tickets", "Групповые билеты на поезд"),
+            ["coach"] = ("Chartered coach", "Заказной автобус"),
+            ["foreign-rail"] = ("Cross-border rail", "Международный поезд"),
+            ["foreign-coach"] = ("Cross-border charter", "Международный автобус"),
+            ["national"] = ("National supporters' allocation", "Места для болельщиков сборной"),
+            ["display-complete"] = ("complete display", "полное оформление"),
+            ["display-partial"] = ("incomplete display", "неполное оформление"),
+            ["display-missed"] = ("not shown", "оформление не состоялось"),
+            ["v"] = ("{0} v {1}", "{0} — {1}"),
+            ["ground-empty"] = ("Empty", "Пусто"),
+            ["ground-missing"] = ("Missing", "Не хватило"),
+            ["group-selected"] = ("Selected {0}. Decisions waiting: {1}. Other organizations' pending events are decided automatically on the next advance.",
+                "Группа {0}. Открытые решения: {1}. Другие группы ответят на свои события, когда время пойдёт дальше."),
+            ["no-next-fixture"] = ("No unplayed fixtures remain in the calendar. Use +1 day or +7 days to continue.",
+                "Несыгранных матчей в календаре нет. Чтобы продолжить, нажмите «+1 день» или «+7 дней»."),
+            ["advance"] = ("Advanced {0} day(s). Fixtures played: {1}. ", "Прошло дней: {0}. Сыграно матчей: {1}. "),
+            ["advance-personal"] = ("Personal funds: {0:0.00} units.", "Личные средства: {0:0.00}."),
+            ["advance-group"] = ("Membership income received: {0:0.00} units. Decisions waiting: {1}.", "В кассу поступили взносы на {0:0.00}. Открытые решения: {1}."),
+            ["advance-matchday"] = (" Matchday outcomes recorded: {0} (see the Matchday plan).", " Записано итогов матчей: {0}."),
+            ["advance-display"] = (" Choreography outcomes recorded: {0} (see Choreography record).", " Записано итогов оформления трибуны: {0}."),
+            ["advance-relations"] = (" Relations with another organization changed (see Relationship Iceberg and Historical records).", " Изменились отношения с другой группой."),
+            ["advance-season"] = (" The league season is complete: see League season for the final result.", " Сезон завершён. Итоги открываются в календаре."),
+            ["matchday-no-calendar"] = ("The club has no fixtures in the calendar.", "В календаре клуба нет матчей."),
+            ["matchday-outline"] = (" The outline shows the planned pattern.", " Контур показывает задуманный рисунок."),
+            ["matchday-holders-unknown"] = ("No projection is available for these terms today. Who takes part is settled on matchday.", "Пока неизвестно, сколько мест займут. Состав уточнится в день матча."),
+            ["matchday-no-limit"] = ("No seat limit.", "Без ограничения мест."),
+            ["matchday-no-display"] = ("No display was prepared for this match.", "К этому матчу оформление не готовили."),
+            ["matchday-no-booking"] = ("Nothing was booked for this match.", "К этому матчу ничего не бронировали."),
+            ["matchday-no-attendance"] = ("The group had nothing committed, so no attendance was recorded for it.", "Группа ничего не бронировала, поэтому явка не учитывалась."),
+            ["home"] = ("home", "дома"),
+            ["away"] = ("away", "в гостях"),
+            ["matchday-members"] = ("Members", "Состав группы"),
+            ["matchday-no-members"] = ("No current members.", "В группе пока никого нет."),
+            ["matchday-access"] = ("Access", "Допуск"),
+            ["matchday-fan-id"] = ("Fan ID is required at this ground. ", "На этот стадион нужен Fan ID. "),
+            ["matchday-id-held"] = ("Every member holds one.", "Он есть у всех в группе."),
+            ["matchday-unpaid"] = ("Nothing paid for this day", "Оплат по этому матчу нет"),
+            ["matchday-paid"] = ("Paid for this day, binding", "Расходы по матчу оплачены"),
+            ["matchday-compare"] = ("Compare options in the Group Room", "Сравнить варианты в штабе"),
+            ["matchday-display"] = ("Display", "Оформление"),
+            ["matchday-allocation"] = ("Allocation", "Квота мест"),
+            ["matchday-home-banner"] = ("Banner and stand materials", "Баннер и материалы для трибуны"),
+            ["matchday-travel"] = ("Travel", "Выезд"),
+            ["matchday-not-booked"] = ("Nothing was booked.", "Брони не было."),
+            ["matchday-not-served"] = ("No option serves this match.", "На этот матч вариантов нет."),
+            ["matchday-book"] = ("Book it below", "Забронировать ниже"),
+            ["matchday-bookings-link"] = ("Bookings, partners and designs for any fixture", "Бронь, партнёры и эскизы по матчам"),
+            ["matchday-bookings-tip"] = ("Cross-border and national options, joint proposals, saved stand designs, and the full matchday record.", "Международные матчи, матчи сборных, совместные предложения, эскизы и полная история."),
+            ["matchday-no-preparation"] = ("No display was prepared.", "Оформление не готовили."),
+            ["matchday-pending"] = ("Not decided.", "Решение ещё открыто."),
+            ["matchday-no-participants"] = ("Nobody took part.", "Никто не участвовал."),
+            ["matchday-nobody"] = ("nobody", "никто"),
+            ["matchday-bookings-title"] = ("Bookings, partners and designs", "Бронь, партнёры и эскизы"),
+            ["matchday-back"] = ("Back to the plan", "Назад к схеме"),
+            ["ledger-title"] = ("Ledger and archive", "Касса и архив"),
+            ["ledger-cashbook"] = ("Cashbook", "Кассовая книга"),
+            ["ledger-available"] = ("available to spend", "свободно в кассе"),
+            ["ledger-no-transactions"] = ("No transactions recorded yet.", "Операций пока нет."),
+            ["ledger-display"] = ("Choreography", "Оформление трибуны"),
+            ["ledger-travel"] = ("Away travel", "Выезд"),
+            ["ledger-preparation"] = ("Matchday preparation", "Подготовка к матчу"),
+            ["ledger-group-expense"] = ("Organizational expense", "Расход группы"),
+            ["calendar"] = ("Football calendar", "Календарь матчей"),
+            ["budget"] = ("Budget & oversight", "Бюджет и ревизия"),
+            ["budget-rules"] = ("Restricted money is held apart from ordinary cash and may only be spent on its purpose. Donated money is bound to its purpose; money allocated by headquarters can be redirected only by a self-governing branch, on its own responsibility.",
+                "Целевые средства хранятся отдельно и расходуются по назначению. Пожертвования сохраняют своё назначение. Перенаправить средства штаба может только самостоятельное отделение под свою ответственность."),
+            ["matchday-quote"] = ("Not booked. Quoted today: {0}.", "Брони нет. Сегодня предлагают: {0}."),
+            ["ledger-fixture"] = ("Open the paid fixture", "Открыть оплаченный матч"),
+            ["archive-title"] = ("Campaign archive", "Архив кампании"),
+            ["archive-year-tip"] = ("Show one calendar year", "Записи за один календарный год"),
+            ["archive-search"] = ("Search these records", "Поиск по архиву"),
+            ["archive-fixture"] = ("Open the fixture record", "Открыть запись матча"),
+            ["ledger-expense"] = ("Record an expense", "Внести расход"),
+            ["archive-all-years"] = ("All years", "Все годы"),
+            ["archive-empty"] = ("No records yet.", "Записей пока нет."),
+            ["archive-no-match"] = ("No records match.", "Ничего не найдено."),
+            ["matchday-participated"] = ("{0} of {1} took part", "Участвовали {0} из {1}"),
+            ["matchday-display-paid"] = ("{0}, paid. {1} places needed.", "{0}. Оплачено. Нужно участников: {1}."),
+            ["matchday-holders"] = ("Projection from today's members: {0} of {1} places held. Who takes part is settled on matchday.", "По текущему составу занято {0} мест из {1}. Участие уточнится в день матча."),
+            ["matchday-went"] = ("{0}: {1} of {2} members went.", "{0}. Поехали {1} из {2}."),
+            ["matchday-names-went"] = ("Went: {0}.", "Поехали: {0}."),
+            ["matchday-left"] = (" Did not go: {0}.", " Остались: {0}."),
+            ["matchday-ground"] = ("{0}, {1}. {2}, {3}.", "{0} · {1}. {2}, {3}."),
+            ["matchday-score"] = ("Result: {0} {1}–{2} {3}", "Счёт: {0} {1}–{2} {3}"),
+            ["matchday-bal"] = ("The group holds {0} now.", "Сейчас в кассе {0}."),
+            ["matchday-stamp"] = ("Paid {0}, {1}", "Оплачено {0} · {1}"),
+            ["matchday-display-status"] = ("{0}: {1}. {2} of {3} needed took part.", "{0}: {1}. Участвовали {2} из {3}."),
+            ["matchday-display-on"] = ("{0}, confirmed {1}. Needs {2}.{3}", "{0}. Подтверждено {1}. Нужно участников: {2}.{3}"),
+            ["matchday-participants"] = ("Took part: {0}.", "Участвовали: {0}."),
+            ["archive-count"] = ("{0} records", "Всего записей: {0}"),
+            ["archive-filtered-count"] = ("Showing {0} of {1} records", "Найдено: {0} из {1}"),
+            ["archive-display-confirmed"] = ("Choreography confirmed", "Оформление подтверждено"),
+            ["archive-display-record"] = ("{0} confirmed {1} for {2} on {3}. Paid {4}. Participants needed: {5}.", "{0}: подтверждено оформление «{1}» на матч {2}, {3}. Оплачено {4}. Нужно участников: {5}.")
+        };
+}

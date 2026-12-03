@@ -350,8 +350,7 @@ public partial class MainScene
     {
         section.AddChild(new Label
         {
-            Text = "Restricted money is held apart from ordinary cash and may only be spent on its purpose. Donated money is bound to its purpose; "
-                + "money allocated by headquarters can be redirected only by a self-governing branch, on its own responsibility.",
+            Text = Ui("budget-rules"),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
         _budgetLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };

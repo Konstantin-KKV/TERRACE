@@ -82,6 +82,7 @@ public partial class MainScene : Control
     {
         _world = CampaignFactory.CreateNewCampaign();
         _simulator = CampaignSimulator.ForLivePilot(_world);
+        ReadLanguage();
         BuildInterface();
         RefreshAll();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
@@ -185,7 +186,7 @@ public partial class MainScene : Control
         _calendarList = NewList(168);
         _calendarList.ItemSelected += index => ShowWorldFixture((int)index);
         calendarSection.AddChild(_calendarList);
-        RoomLink(matchday, "Football calendar", () =>
+        RoomLink(matchday, Ui("calendar"), () =>
         {
             ShowWorkspace(Workspace.World);
             _calendarList.GrabFocus();
@@ -201,11 +202,11 @@ public partial class MainScene : Control
         _standingsList = NewList(135);
         seasonSection.AddChild(_standingsList);
 
-        var matchdaySection = AddSection(matchday, "Bookings, partners and designs");
+        var matchdaySection = AddSection(matchday, Ui("matchday-bookings-title"));
         matchday.MoveChild(matchdaySection.GetParent(), 0);
         _legacyMatchday = (Control)matchdaySection.GetParent();
         _legacyMatchday.Visible = false;
-        RoomLink(matchdaySection, "Back to the plan", LeaveLegacyMatchday);
+        RoomLink(matchdaySection, Ui("matchday-back"), LeaveLegacyMatchday);
         _matchdayList = NewList(70);
         _matchdayList.ItemSelected += OnMatchdaySelected;
         matchdaySection.AddChild(_matchdayList);
@@ -265,10 +266,10 @@ public partial class MainScene : Control
         financeSection.AddChild(spendingRow);
         _spendingAmount = new SpinBox { MinValue = 1, MaxValue = 1000, Step = 10, Value = 100, CustomMinimumSize = new Vector2(120, 0) };
         spendingRow.AddChild(_spendingAmount);
-        _spendingPurpose = new LineEdit { PlaceholderText = "Spending purpose", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _spendingPurpose = new LineEdit { PlaceholderText = Ui("expense-purpose"), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spendingRow.AddChild(_spendingPurpose);
-        AddButton(spendingRow, "Spend", SpendFunds);
-        BuildBudgetSection(AddSection(records, "Budget & oversight"));
+        AddButton(spendingRow, Ui("spend"), SpendFunds);
+        BuildBudgetSection(AddSection(records, Ui("budget")));
 
         _statusLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _statusLabel.AddThemeColorOverride("font_color", MutedInk);
@@ -675,11 +676,11 @@ public partial class MainScene : Control
         _icebergError.Visible = message.Length > 0;
     }
 
-    private static string ResultLabel(ChoreographyResult result) => result switch
+    private string ResultLabel(ChoreographyResult result) => result switch
     {
-        ChoreographyResult.Complete => "complete display",
-        ChoreographyResult.Partial => "incomplete display",
-        _ => "not shown"
+        ChoreographyResult.Complete => Ui("display-complete"),
+        ChoreographyResult.Partial => Ui("display-partial"),
+        _ => Ui("display-missed")
     };
 
     /// <summary>The record as the selected organization may see it; never the raw description of a record it cannot see.</summary>
@@ -835,12 +836,21 @@ public partial class MainScene : Control
     }
 
     private string FixtureLabel(Fixture fixture) =>
-        $"{_world.Clubs[fixture.HomeClubId].Name} v {_world.Clubs[fixture.AwayClubId].Name}";
+        Ui("v", _world.Clubs[fixture.HomeClubId].Name, _world.Clubs[fixture.AwayClubId].Name);
 
     private string CharacterName(CharacterId id) =>
         _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString();
 
-    private static string OptionLabel(string optionId) => MatchdayPlanCatalog.Find(optionId)?.Label ?? optionId;
+    private string OptionLabel(string optionId) => optionId switch
+    {
+        MatchdayPlanCatalog.HomeBanner => Ui("banner"),
+        MatchdayPlanCatalog.AwayRail => Ui("rail"),
+        MatchdayPlanCatalog.AwayCharter => Ui("coach"),
+        MatchdayPlanCatalog.InternationalRail => Ui("foreign-rail"),
+        MatchdayPlanCatalog.InternationalCoach => Ui("foreign-coach"),
+        MatchdayPlanCatalog.NationalStand => Ui("national"),
+        _ => MatchdayPlanCatalog.Find(optionId)?.Label ?? optionId
+    };
 
     private static void ClearChildren(Node container)
     {
@@ -1105,7 +1115,7 @@ public partial class MainScene : Control
     private void RefreshFinance()
     {
         var organization = GetSelectedOrganization();
-        _balanceLabel.Text = organization.Cash.ToString("0.##");
+        _balanceLabel.Text = Money(organization.Cash);
         _spendingAmount.MaxValue = Math.Max(1, (double)organization.Cash);
         _spendingAmount.Editable = organization.Cash >= 1;
         _transactionList.Clear();
@@ -1117,11 +1127,11 @@ public partial class MainScene : Control
         foreach (var transaction in _ledgerEntries)
         {
             var direction = transaction.Amount >= 0 ? "+" : "-";
-            var counterparty = transaction.Source == organizationId ? transaction.Destination : transaction.Source;
-            _transactionList.AddItem($"{FormatDate(transaction.Date)}  {direction}{Math.Abs(transaction.Amount):0.00}  |  {transaction.Category} ({counterparty})");
+            var counterparty = LedgerCounterparty(transaction, organization.Id);
+            _transactionList.AddItem($"{FormatDate(transaction.Date)}  {direction}{Math.Abs(transaction.Amount).ToString("0.00", UiCulture)}  |  {LedgerCategoryText(transaction.Category)} ({counterparty})");
         }
         if (_transactionList.ItemCount == 0)
-            _transactionList.SetItemSelectable(_transactionList.AddItem("No transactions recorded yet."), false);
+            _transactionList.SetItemSelectable(_transactionList.AddItem(Ui("ledger-no-transactions")), false);
         var selected = Math.Max(0, _ledgerEntries.FindIndex(item => item.Id == _ledgerEntryId));
         if (_ledgerEntries.Count > 0) _transactionList.Select(selected);
         ShowLedgerEntry(selected, remember: false);
@@ -1150,8 +1160,7 @@ public partial class MainScene : Control
         _chantAudio.Stop();
         _rankingTarget = string.Empty;
         RefreshAll();
-        _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}. Decisions waiting: {_simulator.PendingPlayerEvents().Count}. "
-            + "Other organizations' pending events are decided automatically on the next advance.";
+        _statusLabel.Text = Ui("group-selected", GetSelectedOrganization().Name, _simulator.PendingPlayerEvents().Count);
     }
 
     private void OnMemberSelected(long index)
@@ -1169,7 +1178,7 @@ public partial class MainScene : Control
         if (_simulator.NextFixtureDate() is { } next)
             AdvanceTo(next);
         else
-            _statusLabel.Text = "No unplayed fixtures remain in the calendar. Use +1 day or +7 days to continue.";
+            _statusLabel.Text = Ui("no-next-fixture");
     }
 
     private void AdvanceTo(DateOnly target)
@@ -1192,17 +1201,16 @@ public partial class MainScene : Control
         PlayLatestNewChant(previousDate);
         if (_world.Career is { IsPersonalMode: true } career)
         {
-            _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
-                + $"Personal funds: {_world.PersonalBalance(career.CharacterId):0.00} units.";
+            _statusLabel.Text = Ui("advance", result.DaysAdvanced, result.FixturesResolved)
+                + Ui("advance-personal", _world.PersonalBalance(career.CharacterId));
             return;
         }
-        _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
-            + $"Membership income received: {result.TotalMembershipIncome:0.00} units. "
-            + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
-            + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see the Matchday plan)." : string.Empty)
-            + (displays > 0 ? $" Choreography outcomes recorded: {displays} (see Choreography record)." : string.Empty)
-            + (relationChanges > 0 ? " Relations with another organization changed (see Relationship Iceberg and Historical records)." : string.Empty)
-            + (result.SeasonsCompleted > 0 ? " The league season is complete: see League season for the final result." : string.Empty);
+        _statusLabel.Text = Ui("advance", result.DaysAdvanced, result.FixturesResolved)
+            + Ui("advance-group", result.TotalMembershipIncome, _simulator.PendingPlayerEvents().Count)
+            + (settled > 0 ? Ui("advance-matchday", settled) : string.Empty)
+            + (displays > 0 ? Ui("advance-display", displays) : string.Empty)
+            + (relationChanges > 0 ? Ui("advance-relations") : string.Empty)
+            + (result.SeasonsCompleted > 0 ? Ui("advance-season") : string.Empty);
     }
 
     private void DecideGovernance()
@@ -1228,7 +1236,7 @@ public partial class MainScene : Control
         {
             _simulator.Execute(new SpendCommand(organization.Id, (decimal)_spendingAmount.Value, _spendingPurpose.Text));
             RefreshAll();
-            _statusLabel.Text = $"Recorded expense for {organization.Name}.";
+            _statusLabel.Text = Ui("expense-recorded", organization.Name);
         }
         catch (ArgumentException exception)
         {
@@ -1245,7 +1253,7 @@ public partial class MainScene : Control
         try
         {
             _campaignStore.Save(_world, ProjectSettings.GlobalizePath(SavePath));
-            _statusLabel.Text = "Campaign saved.";
+            _statusLabel.Text = Ui("saved");
         }
         catch (IOException exception)
         {
@@ -1293,7 +1301,7 @@ public partial class MainScene : Control
             _chantAudio.Stop();
             _rankingTarget = string.Empty;
             RefreshAll();
-            _statusLabel.Text = "Campaign loaded.";
+            _statusLabel.Text = Ui("loaded");
         }
         catch (IOException exception)
         {

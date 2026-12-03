@@ -37,8 +37,13 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | B-004 Supporter intake | Claude Code + Codex | Accepted pilot: dated cohorts in the normal career chooser, seed repeatability, reload without duplicates and measured save growth | Give the new supporters routes into groups and connect older members to succession |
 | C-001 Membership renewal | Codex + Claude Code | NPC admission and leadership handover are accepted for the pilot. Supporter cohorts have no automatic affiliation | Connect earned mentorship and organizer responsibilities to the generated cohorts |
 | D-001 Art direction | Codex + Claude Code critique | Three distinct layouts with the same campaign state and verified prototype interaction | Compare in context with a native character, relationship view and matchday handoff |
-| E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked from live native views at both resolutions; English route verified | Add Russian language resources and verify the whole route in both locales |
+| E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked in the native client in English and Russian at both resolutions | Extend the bilingual catalogs and evidence to the other core screens and existing engine records |
 | E-002 Archive navigation | Claude Code proposes, Codex implements and verifies | Accepted pilot: year navigation, search over authorized records, and fixture links verified in Godot | Extend the visual system once Claude Design access or a reviewed replacement is available |
+| F Expanded interfaces | Open after the core route | Pilot workshop, culture, career and passport have existing routes | Verify the museum, main menu and campaign creation against section 159 |
+| G Geographic and global expansion | Open | Dated regional and international fixtures exist in the pilot | Build a geographic navigation surface, then verify cities, competition expansion, imports and larger worlds against section 160 |
+| H Supporter culture expansion | Open | Pilot display, chants, artifacts and community events have existing mechanics | Verify organizational traditions and broader culture against section 161 |
+| I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks | Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
+| J Commercial release preparation | Approval gate for external actions | The directive permits internal prerequisites | Track asset rights, packaging, store materials and separate owner authorization for consequential external steps under section 163 |
 
 ## Verification from the original baseline
 
@@ -133,3 +138,13 @@ The live pilot checks for a prepared successor when a sitting NPC leader reaches
 - Both 50-year live seeds produced two admissions, one handover and 600 matches. Both repeated reports matched byte for byte and the saved campaigns reloaded at about 6.30 MB. Both runs took about 2.0 seconds on the baseline machine. The frozen month, season, year and 50-year reports are unchanged.
 - Starting a personal career as the former leader preserves the veteran role and its date. The Godot route follows Pavel from Assembly to Personal Career, mentors Dmitri, saves the commitment and shows its outcome in the diary. Reasons for disabled actions wrap underneath the buttons. Persistence coverage verifies the commitment after reload and the guard against resuming active duties.
 - The scenario demonstrates handover to an existing active member. Long-run advancement from generated newcomer to organizer and broader mentorship remain open.
+
+## Accepted English and Russian matchday route E-001-RU
+
+The interface language can be selected in the campaign header. It is stored as a local preference outside the campaign. Switching languages keeps the current campaign and workspace. The same saved match can be opened in either language.
+
+- The Godot route covers the Group Room, its paid decision, stadium ticket and attendance, travel shortfall or booking, and archive search back to the same fixture. Both scenarios passed in English and Russian. Windowed flags runs were inspected at 1280×720 and 1920×1080. The narrow fixture strip uses short local dates and venue labels.
+- The archive renders solo display confirmations from persisted terms and searches both the translated and original text. Existing source descriptions, authored names and records without a structured translation retain their wording. Assembly, career, workshop, diplomacy and other routes require their own localization and layout review.
+- The visual treatment follows the supplied reference sheet's two-column Group Room, clear cash and participant comparisons, stadium plan and date-stamped ticket. PT Sans and PT Serif are bundled with OFL notices and were checked with actual Cyrillic text in Godot. This route uses the repository type system. The alternate families in the art pack remain proposals.
+- The route glossary uses **штаб** for Group Room, **оформление трибуны** for display, **выезд** for away travel, **кассовая книга** for cashbook and **взнос** for a group's contribution. Dates and amounts follow the interface locale. Positional quantities keep Russian UI labels readable without embedding case endings in generated names.
+- The direct Claude app and browser callbacks both failed to start, and the plugin search returned no Claude Design connection. Claude Code implemented the Group Room catalog. Codex integrated the language switch, Matchday and archive, then independently rendered and exercised the route.

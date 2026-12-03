@@ -53,7 +53,7 @@ public partial class MainScene
         var fixture = PlanFixture(organization, fixtures);
         if (fixture is null)
         {
-            OverviewLabel(_matchdayGround, "The club has no fixtures in the calendar.", 22, MutedInk);
+            OverviewLabel(_matchdayGround, Ui("matchday-no-calendar"), 22, MutedInk);
             return;
         }
 
@@ -93,7 +93,7 @@ public partial class MainScene
     private void BuildGroundPlan(VBoxContainer ground, Organization organization, Fixture fixture)
     {
         var caption = SpreadLabel(ground, string.Empty, 25, TerracePlanView.Stock, serif: true);
-        var plan = new TerracePlanView { CustomMinimumSize = new Vector2(0, 232) };
+        var plan = new TerracePlanView { UnfilledLabel = Ui("ground-empty"), CustomMinimumSize = new Vector2(0, 232) };
         ground.AddChild(plan);
         var people = SpreadLabel(ground, string.Empty, 21, TerracePlanView.Stock);
 
@@ -107,19 +107,19 @@ public partial class MainScene
             {
                 plan.Show(new TerracePlanView.Sketch(display.Pattern, display.MinimumParticipants, outcome.Participants,
                     TerracePlanView.Mark.Actual, outcome.Result == ChoreographyResult.Complete));
-                caption.Text = $"{outcome.Participants} of {display.MinimumParticipants} took part";
+                caption.Text = Ui("matchday-participated", outcome.Participants, display.MinimumParticipants);
                 people.Text = ParticipantLine(display, outcome)
-                    + (outcome.Result == ChoreographyResult.Complete ? string.Empty : " The outline shows the planned pattern.");
+                    + (outcome.Result == ChoreographyResult.Complete ? string.Empty : Ui("matchday-outline"));
             }
             else
             {
                 var projected = ProjectedHolders(organization, fixture, display);
                 plan.Show(new TerracePlanView.Sketch(display.Pattern, display.MinimumParticipants, projected ?? 0,
                     TerracePlanView.Mark.Committed, projected >= display.MinimumParticipants));
-                caption.Text = $"{display.LayoutLabel}, paid. {display.MinimumParticipants} places needed.";
+                caption.Text = Ui("matchday-display-paid", LayoutName(display.LayoutId, display.LayoutLabel), display.MinimumParticipants);
                 people.Text = projected is { } holders
-                    ? $"Projection from today's members: {holders} of {display.MinimumParticipants} places held. Who takes part is settled on matchday."
-                    : "No projection is available for these terms today. Who takes part is settled on matchday.";
+                    ? Ui("matchday-holders", holders, display.MinimumParticipants)
+                    : Ui("matchday-holders-unknown");
             }
             return;
         }
@@ -130,9 +130,9 @@ public partial class MainScene
             {
                 plan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), booking.Capacity ?? went.EligibleRoster, went.Attendance,
                     TerracePlanView.Mark.Actual, true));
-                caption.Text = $"{OptionLabel(booking.OptionId)}: {went.Attendance} of {went.EligibleRoster} members went.";
-                people.Text = $"Went: {Names(went.Attendees)}."
-                    + (went.LeftBehind.Count > 0 ? $" Did not go: {Names(went.LeftBehind)}." : string.Empty);
+                caption.Text = Ui("matchday-went", OptionLabel(booking.OptionId), went.Attendance, went.EligibleRoster);
+                people.Text = Ui("matchday-names-went", Names(went.Attendees))
+                    + (went.LeftBehind.Count > 0 ? Ui("matchday-left", Names(went.LeftBehind)) : string.Empty);
             }
             else
             {
@@ -140,7 +140,7 @@ public partial class MainScene
                 var seats = booking.Capacity ?? preview?.EligibleRoster ?? 0;
                 plan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), seats, preview?.ProjectedAttendance ?? 0,
                     TerracePlanView.Mark.Committed, true));
-                caption.Text = $"{OptionLabel(booking.OptionId)}, paid. " + (booking.Capacity is { } capacity ? $"{capacity} seats." : "No seat limit.");
+                caption.Text = $"{OptionLabel(booking.OptionId)}, paid. " + (booking.Capacity is { } capacity ? $"{capacity} seats." : Ui("matchday-no-limit"));
                 people.Text = preview is null ? "Who goes is settled on matchday."
                     : $"Projection from today's members: {preview.ProjectedAttendance} of {preview.EligibleRoster} go. Who goes is settled on matchday.";
             }
@@ -150,8 +150,8 @@ public partial class MainScene
         if (played)
         {
             plan.Visible = false;
-            caption.Text = displayFixture ? "No display was prepared for this match." : "Nothing was booked for this match.";
-            people.Text = "The group had nothing committed, so no attendance was recorded for it.";
+            caption.Text = displayFixture ? Ui("matchday-no-display") : Ui("matchday-no-booking");
+            people.Text = Ui("matchday-no-attendance");
             return;
         }
 
@@ -177,21 +177,21 @@ public partial class MainScene
         ticket.AddChild(date);
         var day = EditorialLabel(date, OverviewDate(fixture.Date), 52, Ink);
         day.AutowrapMode = TextServer.AutowrapMode.Off;
-        var where = OverviewLabel(date, $"{fixture.Date.Year}, {(venue == MatchdayVenue.Home ? "home" : "away")}. {groundName}, {city}.", 19, Ink);
+        var where = OverviewLabel(date, Ui("matchday-ground", fixture.Date.Year, venue == MatchdayVenue.Home ? Ui("home") : Ui("away"), groundName, city), 19, Ink);
         where.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         where.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         if (fixture.Result is { } result)
-            BoldLabel(ticket, $"Result: {_world.Clubs[fixture.HomeClubId].Name} {result.HomeGoals}–{result.AwayGoals} {_world.Clubs[fixture.AwayClubId].Name}", 20, Ink);
+            BoldLabel(ticket, Ui("matchday-score", _world.Clubs[fixture.HomeClubId].Name, result.HomeGoals, result.AwayGoals, _world.Clubs[fixture.AwayClubId].Name), 20, Ink);
         Rule(ticket, Ink, 2);
 
         var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
             .OrderBy(CharacterName, StringComparer.Ordinal).ToList();
-        FieldLine(ticket, "Members", members.Count == 0 ? "No current members." : string.Join(", ", members.Select(CharacterName)));
+        FieldLine(ticket, Ui("matchday-members"), members.Count == 0 ? Ui("matchday-no-members") : string.Join(", ", members.Select(CharacterName)));
         if (_world.StadiumIdentificationOn(fixture) is not null)
         {
             var without = members.Where(id => _world.RequiresIdentification(fixture, id)).ToList();
-            FieldLine(ticket, "Access", "Fan ID is required at this ground. "
-                + (without.Count == 0 ? "Every member holds one." : $"Without one: {Names(without)}."));
+            FieldLine(ticket, Ui("matchday-access"), Ui("matchday-fan-id")
+                + (without.Count == 0 ? Ui("matchday-id-held") : $"Without one: {Names(without)}."));
         }
         Rule(ticket, RuleInk, 1);
 
@@ -200,7 +200,7 @@ public partial class MainScene
         var booking = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
         var payments = new List<(string Label, decimal Cost, DateOnly On)>();
         if (display is not null)
-            payments.Add((display.LayoutLabel, display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
+            payments.Add((LayoutName(display.LayoutId, display.LayoutLabel), display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
         if (booking is not null)
             payments.Add((OptionLabel(booking.OptionId), booking.Cost, booking.ConfirmedOn));
         var money = new HBoxContainer();
@@ -208,8 +208,8 @@ public partial class MainScene
         ticket.AddChild(money);
         var paidText = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         money.AddChild(paidText);
-        OverviewLabel(paidText, payments.Count == 0 ? "Nothing paid for this day" : "Paid for this day, binding", 19, Ink);
-        OverviewLabel(paidText, $"The group holds {Money(organization.Cash)} now.", 19, MutedInk);
+        OverviewLabel(paidText, payments.Count == 0 ? Ui("matchday-unpaid") : Ui("matchday-paid"), 19, Ink);
+        OverviewLabel(paidText, Ui("matchday-bal", Money(organization.Cash)), 19, MutedInk);
         var total = EditorialLabel(money, Money(payments.Sum(item => item.Cost)), 50, payments.Count == 0 ? MutedInk : Ink);
         total.AutowrapMode = TextServer.AutowrapMode.Off;
         foreach (var (label, cost, on) in payments)
@@ -218,7 +218,7 @@ public partial class MainScene
             line.AddThemeConstantOverride("separation", 12);
             ticket.AddChild(line);
             OverviewLabel(line, label, 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            AddStamp(line, $"Paid {Money(cost)}, {LongDate(on)}");
+            AddStamp(line, Ui("matchday-stamp", Money(cost), MatchDate(on)));
         }
         Rule(ticket, RuleInk, 1);
 
@@ -226,47 +226,47 @@ public partial class MainScene
         if (displayFixture)
         {
             (string, Action) displayAction = default;
-            if (!played && display is null) displayAction = ("Compare options in the Group Room", () => OpenRoomFor(fixture.Id));
-            TicketItem(ticket, "Display", DisplayStatus(organization, fixture, display), displayAction);
+            if (!played && display is null) displayAction = (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id));
+            TicketItem(ticket, Ui("matchday-display"), DisplayStatus(organization, fixture, display), displayAction);
         }
-        var bookingLabel = venue == MatchdayVenue.Home ? fixture.Kind == FootballFixtureKind.NationalFriendly ? "Allocation" : "Banner and stand materials" : "Travel";
+        var bookingLabel = venue == MatchdayVenue.Home ? fixture.Kind == FootballFixtureKind.NationalFriendly ? Ui("matchday-allocation") : Ui("matchday-home-banner") : Ui("matchday-travel");
         var quote = booking is null && !played ? _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id) : Array.Empty<MatchdayPlanPreview>();
         string bookingStatus;
         if (booking?.Outcome is { } went)
             bookingStatus = $"{OptionLabel(booking.OptionId)}: {went.Attendance} of {went.EligibleRoster} members attended.";
         else if (booking is not null)
-            bookingStatus = $"{OptionLabel(booking.OptionId)}, confirmed {LongDate(booking.ConfirmedOn)}. Settled on matchday.";
+            bookingStatus = $"{OptionLabel(booking.OptionId)}, confirmed {MatchDate(booking.ConfirmedOn)}. Settled on matchday.";
         else if (played)
-            bookingStatus = "Nothing was booked.";
+            bookingStatus = Ui("matchday-not-booked");
         else
-            bookingStatus = quote.Count == 0 ? "No option serves this match."
-                : $"Not booked. Quoted today: {string.Join(", ", quote.Select(item => $"{item.Option.Label} {Money(item.Option.Cost)}"))}.";
+            bookingStatus = quote.Count == 0 ? Ui("matchday-not-served")
+                : Ui("matchday-quote", string.Join(", ", quote.Select(item => $"{OptionLabel(item.Option.Id)} {Money(item.Option.Cost)}")));
         (string, Action) bookingAction = default;
         if (booking is null && !played && quote.Count > 0)
         {
-            if (venue == MatchdayVenue.Away) bookingAction = ("Compare options in the Group Room", () => OpenRoomFor(fixture.Id));
-            else bookingAction = ("Book it below", FocusLegacyMatchday);
+            if (venue == MatchdayVenue.Away) bookingAction = (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id));
+            else bookingAction = (Ui("matchday-book"), FocusLegacyMatchday);
         }
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
 
         if (display?.Outcome?.RelationshipHistoryId is { } relation)
             OverviewLabel(ticket, HistoryText(relation), 21, Ink);
 
-        var legacy = RoomLink(ticket, "Bookings, partners and designs for any fixture", FocusLegacyMatchday);
-        legacy.TooltipText = "Cross-border and national options, joint proposals, saved stand designs, and the full matchday record.";
+        var legacy = RoomLink(ticket, Ui("matchday-bookings-link"), FocusLegacyMatchday);
+        legacy.TooltipText = Ui("matchday-bookings-tip");
     }
 
     private string DisplayStatus(Organization organization, Fixture fixture, Choreography display)
     {
         if (display is null)
-            return fixture.Result is not null ? "No display was prepared." : "Not decided.";
+            return fixture.Result is not null ? Ui("matchday-no-preparation") : Ui("matchday-pending");
         var joint = display.Partner is { } partner
             ? $" Jointly with {OrganizationName(display.OrganizationId == organization.Id ? partner.OrganizationId : display.OrganizationId)}."
             : string.Empty;
         if (display.Outcome is { } outcome)
-            return $"{display.LayoutLabel}: {ResultLabel(outcome.Result)}. {outcome.Participants} of {display.MinimumParticipants} needed took part."
+            return Ui("matchday-display-status", LayoutName(display.LayoutId, display.LayoutLabel), ResultLabel(outcome.Result), outcome.Participants, display.MinimumParticipants)
                 + (outcome.Quality is { } quality ? $" Scored {quality} of 100." : string.Empty) + joint;
-        return $"{display.LayoutLabel}, confirmed {LongDate(display.ConfirmedOn)}. Needs {display.MinimumParticipants}.{joint}";
+        return Ui("matchday-display-on", LayoutName(display.LayoutId, display.LayoutLabel), MatchDate(display.ConfirmedOn), display.MinimumParticipants, joint);
     }
 
     private void TicketItem(VBoxContainer ticket, string title, string status, (string Text, Action Go) action)
@@ -279,8 +279,8 @@ public partial class MainScene
 
     private string ParticipantLine(Choreography display, ChoreographyOutcome outcome)
     {
-        if (outcome.Participants == 0) return "Nobody took part.";
-        var line = outcome.OrganizerParticipants.Count > 0 ? $"Took part: {Names(outcome.OrganizerParticipants)}." : string.Empty;
+        if (outcome.Participants == 0) return Ui("matchday-no-participants");
+        var line = outcome.OrganizerParticipants.Count > 0 ? Ui("matchday-participants", Names(outcome.OrganizerParticipants)) : string.Empty;
         if (outcome.PartnerParticipants.Count > 0 && display.Partner is { } partner)
             line += $" From {OrganizationName(partner.OrganizationId)}: {Names(outcome.PartnerParticipants)}.";
         var empty = display.MinimumParticipants - outcome.Participants;
@@ -291,7 +291,7 @@ public partial class MainScene
     private string Names(IEnumerable<CharacterId> ids)
     {
         var names = ids.Select(CharacterName).ToList();
-        return names.Count == 0 ? "nobody" : string.Join(", ", names);
+        return names.Count == 0 ? Ui("matchday-nobody") : string.Join(", ", names);
     }
 
     /// <summary>Opens the Matchday plan on a fixture; with <paramref name="legacy"/> it moves on to the booking controls below.</summary>

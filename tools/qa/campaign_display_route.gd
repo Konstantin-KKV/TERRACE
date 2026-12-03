@@ -6,6 +6,10 @@ extends SceneTree
 var scene: Node
 var snapshot_path: String
 var destination: String
+var russian := false
+
+func caption(english: String, translated: String) -> String:
+    return translated if russian else english
 
 func _initialize() -> void:
     run.call_deferred()
@@ -47,7 +51,7 @@ func capture(name: String) -> void:
         fail("Capture failed: " + name)
 
 func snapshot() -> Dictionary:
-    if not press("Save"):
+    if not press(caption("Save", "Сохранить")):
         return {}
     var payload := FileAccess.get_file_as_string(snapshot_path)
     var parsed: Variant = JSON.parse_string(payload)
@@ -67,6 +71,7 @@ func run() -> void:
         fail("TERRACE_CAPTURE_DIR must name an existing absolute directory.")
         return
     var flags := OS.get_cmdline_user_args().has("flags")
+    russian = OS.get_cmdline_user_args().has("russian")
     var isolated := "terrace-codex-native-design-" + str(OS.get_process_id())
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
@@ -77,11 +82,14 @@ func run() -> void:
     scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
     root.add_child(scene)
     await process_frame
-    if not press("Ledger & archive"):
+    if russian:
+        if not await switch_language(1, "RU"):
+            return
+    if not press(caption("Ledger & archive", "Касса и архив")):
         return
     var description: LineEdit
     for field in scene.find_children("*", "LineEdit", true, false):
-        if field.is_visible_in_tree() and field.placeholder_text == "Spending purpose":
+        if field.is_visible_in_tree() and field.placeholder_text == caption("Spending purpose", "Назначение расхода"):
             description = field
             break
     if description == null:
@@ -89,34 +97,34 @@ func run() -> void:
         return
     var inputs := description.get_parent().find_children("*", "SpinBox", false, false)
     inputs[0].value = 790
-    description.text = "Workshop rent and materials already paid (design playtest)"
-    if not press("Spend") or not press("Group Room"):
+    description.text = caption("Workshop rent and materials already paid (design playtest)", "Аренда мастерской и материалы")
+    if not press(caption("Spend", "Оплатить")) or not press(caption("Group Room", "Штаб")):
         return
-    if not text_visible("209") or not text_visible("Coordinated flags") or not text_visible("Card stripes") or not text_visible("21 short"):
+    if not text_visible("209") or not text_visible(caption("Coordinated flags", "Флаги по секторам")) or not text_visible(caption("Card stripes", "Полосы из карточек")) or not text_visible(caption("21 short", "не хватает 21")):
         fail("The open room does not show both real alternatives and their cash consequences.")
         return
-    if not choose_room_option("Coordinated flags" if flags else "Card stripes"):
+    if not choose_room_option(caption("Coordinated flags", "Флаги по секторам") if flags else caption("Card stripes", "Полосы из карточек")):
         return
     await capture("01-open-room")
-    if not press("Pay 60 and confirm Coordinated flags" if flags else "Pay 140 and confirm Card stripes"):
+    if not press(caption("Pay 60 and confirm Coordinated flags", "Внести 60 и утвердить «Флаги по секторам»") if flags else caption("Pay 140 and confirm Card stripes", "Внести 140 и утвердить «Полосы из карточек»")):
         return
     if not text_visible("149" if flags else "69"):
         fail("The room did not refresh its balance.")
         return
     await capture("02-committed-room")
-    if not press("Matchday"):
+    if not press(caption("Matchday", "День матча")):
         return
-    if not text_visible("1 July 2026"):
+    if not text_visible(caption("1 July 2026", "1 июля 2026")):
         fail("Expected the real payment date on the stadium plan.")
         return
     await capture("03-committed-ground")
-    if heading_visible("Bookings, partners and designs") or not press("Bookings, partners and designs for any fixture  →"):
+    if heading_visible(caption("Bookings, partners and designs", "Бронь, партнёры и эскизы")) or not press(caption("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")):
         fail("Detailed booking controls should open on request.")
         return
-    if not heading_visible("Bookings, partners and designs") or not press("Back to the plan  →"):
+    if not heading_visible(caption("Bookings, partners and designs", "Бронь, партнёры и эскизы")) or not press(caption("Back to the plan  →", "Назад к схеме  →")):
         fail("The player should be able to return from detailed booking controls.")
         return
-    if not press("Save") or not press("Load") or not press("To next fixture"):
+    if not press(caption("Save", "Сохранить")) or not press(caption("Load", "Загрузить")) or not press(caption("To next fixture", "К матчу")):
         return
     var after := snapshot()
     var records: Array = after.get("Choreographies", [])
@@ -129,45 +137,83 @@ func run() -> void:
         fail("The display outcome did not match the selected route.")
         return
     await capture("04-outcome-ground")
-    if not press("Group Room"):
+    if not press(caption("Group Room", "Штаб")):
         return
-    if not text_visible("incomplete display" if not flags else "complete display"):
+    if not text_visible(caption("incomplete display", "неполное оформление") if not flags else caption("complete display", "полное оформление")):
         fail("The room did not carry the match outcome forwards.")
         return
     await capture("05-next-decision-room")
     if flags:
-        if not choose_room_option("Group rail tickets") or not press("Pay 90 and book Group rail tickets"):
+        if not choose_room_option(caption("Group rail tickets", "Групповые билеты на поезд")) or not press(caption("Pay 90 and book Group rail tickets", "Оплатить 90 и забронировать «Групповые билеты на поезд»")):
             return
         var boarded := snapshot()
         if boarded.get("Organizations", []).is_empty() or boarded["Organizations"][0]["Cash"] != 59:
             fail("Rail booking should leave 59 units.")
             return
-    elif not text_visible("21 short"):
+    elif not text_visible(caption("21 short", "не хватает 21")):
         fail("The rail shortfall is missing.")
         return
-    if not press("Ledger & archive") or not filter_archive(flags):
+    if not press(caption("Ledger & archive", "Касса и архив")) or not filter_archive(flags):
         return
     await capture("06-filtered-archive")
     if not verify_archive(flags):
         return
+    if russian and not await verify_language_roundtrip():
+        return
     scene.queue_free()
     await process_frame
     await process_frame
-    print("NATIVE DESIGN PASS: open choice, actual payment date, save and reload, recorded attendance, and the next away decision. Flags route: ", flags)
+    print("NATIVE DESIGN PASS: open choice, actual payment date, save and reload, recorded attendance, and the next away decision. Flags route: ", flags, "; locale: ", ("RU" if russian else "EN"))
     quit()
+
+func switch_language(index: int, code: String) -> bool:
+    var language := scene.find_child("interface-language", true, false) as OptionButton
+    if language == null or language.get_item_text(index) != code:
+        fail("Missing interface language: " + code)
+        return false
+    language.select(index)
+    language.item_selected.emit(index)
+    await process_frame
+    await process_frame
+    var preferences := ConfigFile.new()
+    if preferences.load("user://interface.cfg") != OK or preferences.get_value("interface", "language") != code.to_lower():
+        fail("The selected interface language was not saved.")
+        return false
+    return true
+
+func verify_language_roundtrip() -> bool:
+    var previous := snapshot()
+    if previous.is_empty() or not await switch_language(0, "EN"):
+        return false
+    russian = false
+    if not text_visible("Matchday") or snapshot() != previous:
+        fail("Switching language changed the ongoing campaign.")
+        return false
+    if not await switch_language(1, "RU"):
+        return false
+    russian = true
+    scene.queue_free()
+    await process_frame
+    scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
+    root.add_child(scene)
+    await process_frame
+    if not text_visible("Касса и архив") or not press("Загрузить") or snapshot() != previous:
+        fail("The saved language or campaign did not survive re-opening the game.")
+        return false
+    return true
 
 func filter_archive(flags: bool) -> bool:
     for field in scene.find_children("*", "LineEdit", true, false):
-        if not field.is_visible_in_tree() or field.placeholder_text != "Search these records":
+        if not field.is_visible_in_tree() or field.placeholder_text != caption("Search these records", "Поиск по архиву"):
             continue
         field.text = "record-does-not-exist"
         field.text_changed.emit(field.text)
-        if text_visible("Open the fixture record"):
+        if text_visible(caption("Open the fixture record", "Открыть запись матча")):
             fail("An empty archive search kept a stale fixture link.")
             return false
-        field.text = "confirmed the choreography " + ("Coordinated flags" if flags else "Card stripes")
+        field.text = caption("confirmed the choreography ", "подтверждено оформление «") + (caption("Coordinated flags", "Флаги по секторам") if flags else caption("Card stripes", "Полосы из карточек"))
         field.text_changed.emit(field.text)
-        if text_visible("Showing 1 of ") and text_visible("Open the fixture record"):
+        if text_visible(caption("Showing 1 of ", "Найдено: 1 из ")) and text_visible(caption("Open the fixture record", "Открыть запись матча")):
             return true
         fail("The archive filter did not isolate the paid display.")
         return false
@@ -175,17 +221,17 @@ func filter_archive(flags: bool) -> bool:
     return false
 
 func verify_archive(flags: bool) -> bool:
-    var layout := "Coordinated flags" if flags else "Card stripes"
+    var layout := caption("Coordinated flags", "Флаги по секторам") if flags else caption("Card stripes", "Полосы из карточек")
     for list in scene.find_children("*", "ItemList", true, false):
         if not list.is_visible_in_tree():
             continue
         for index in list.item_count:
-            if list.get_item_text(index).contains("confirmed the choreography " + layout):
+            if list.get_item_text(index).contains(caption("confirmed the choreography ", "подтверждено оформление «") + layout):
                 list.select(index)
                 list.item_selected.emit(index)
-                if not press("Open the fixture record  →"):
+                if not press(caption("Open the fixture record  →", "Открыть запись матча  →")):
                     return false
-                if text_visible("2 of 2 took part" if flags else "2 of 4 took part"):
+                if text_visible(caption("2 of 2 took part", "Участвовали 2 из 2") if flags else caption("2 of 4 took part", "Участвовали 2 из 4")):
                     return true
                 fail("The archive opened the wrong fixture outcome.")
                 return false

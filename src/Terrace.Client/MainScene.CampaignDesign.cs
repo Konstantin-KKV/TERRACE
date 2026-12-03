@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -123,7 +122,7 @@ public partial class MainScene
         _dateLabel.AddThemeColorOverride("font_color", MutedInk);
         header.AddChild(_dateLabel);
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        _organizationHeader = new Label { Text = "Organization" };
+        _organizationHeader = new Label { Text = Ui("organization") };
         header.AddChild(_organizationHeader);
         _organizationSelector = new OptionButton
         {
@@ -131,12 +130,13 @@ public partial class MainScene
         };
         _organizationSelector.ItemSelected += OnOrganizationSelected;
         header.AddChild(_organizationSelector);
-        _careerModeButton = AddButton(header, "Personal career", ToggleCareerMode);
-        AddButton(header, "+1 day", () => AdvanceTime(1));
-        AddButton(header, "+7 days", () => AdvanceTime(7));
-        _nextFixtureButton = AddButton(header, "To next fixture", AdvanceToNextFixture);
-        AddButton(header, "Save", SaveCampaign);
-        AddButton(header, "Load", LoadCampaign);
+        _careerModeButton = AddButton(header, Ui("career"), ToggleCareerMode);
+        AddButton(header, Ui("one-day"), () => AdvanceTime(1));
+        AddButton(header, Ui("one-week"), () => AdvanceTime(7));
+        _nextFixtureButton = AddButton(header, Ui("next-fixture"), AdvanceToNextFixture);
+        AddButton(header, Ui("save"), SaveCampaign);
+        AddButton(header, Ui("load"), LoadCampaign);
+        AddLanguageSelector(header);
         page.AddChild(new HSeparator());
     }
 
@@ -149,9 +149,9 @@ public partial class MainScene
 
         foreach (var (workspace, label) in new[]
         {
-            (Workspace.Overview, "Group Room"), (Workspace.Group, "Assembly"), (Workspace.Matchday, "Matchday"),
-            (Workspace.Relationships, "Relationships"), (Workspace.Culture, "Terrace Workshop"),
-            (Workspace.World, "World & calendar"), (Workspace.Records, "Ledger & archive")
+            (Workspace.Overview, Ui("nav-room")), (Workspace.Group, Ui("nav-assembly")), (Workspace.Matchday, Ui("nav-matchday")),
+            (Workspace.Relationships, Ui("nav-relationships")), (Workspace.Culture, Ui("nav-workshop")),
+            (Workspace.World, Ui("nav-world")), (Workspace.Records, Ui("nav-ledger"))
         })
         {
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
@@ -211,5 +211,5 @@ public partial class MainScene
         return label;
     }
 
-    private static string OverviewDate(DateOnly date) => date.ToString("d MMM", CultureInfo.InvariantCulture);
+    private string OverviewDate(DateOnly date) => date.ToString("d MMM", UiCulture);
 }

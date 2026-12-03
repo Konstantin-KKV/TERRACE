@@ -43,7 +43,7 @@ public partial class MainScene
 
     private VBoxContainer BuildWorldFixtureSheet(VBoxContainer world)
     {
-        EditorialLabel(world, "Football calendar", 37, Ink);
+        EditorialLabel(world, Ui("calendar"), 37, Ink);
         var fixtureStrip = new PanelContainer();
         fixtureStrip.AddThemeStyleboxOverride("panel", PaperStyle(Ink, Ink, 19, 13));
         world.AddChild(fixtureStrip);
@@ -106,7 +106,7 @@ public partial class MainScene
 
     private VBoxContainer BuildLedgerSheet(VBoxContainer records)
     {
-        EditorialLabel(records, "Ledger and archive", 37, Ink);
+        EditorialLabel(records, Ui("ledger-title"), 37, Ink);
         var binding = new PanelContainer();
         binding.AddThemeStyleboxOverride("panel", PaperStyle(Sheet, RuleInk, 20, 15));
         records.AddChild(binding);
@@ -116,33 +116,33 @@ public partial class MainScene
 
         var cashbook = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddChild(cashbook);
-        EditorialLabel(cashbook, "Cashbook", 28, Ink);
+        EditorialLabel(cashbook, Ui("ledger-cashbook"), 28, Ink);
         var balance = new HBoxContainer();
         cashbook.AddChild(balance);
         _balanceLabel = EditorialLabel(balance, string.Empty, 38, Ink);
         _balanceLabel.AutowrapMode = TextServer.AutowrapMode.Off;
-        var balanceCaption = OverviewLabel(balance, "available to spend", 21, MutedInk);
+        var balanceCaption = OverviewLabel(balance, Ui("ledger-available"), 21, MutedInk);
         balanceCaption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         balanceCaption.VerticalAlignment = VerticalAlignment.Center;
         _transactionList = NewList(175);
         _transactionList.ItemSelected += index => ShowLedgerEntry((int)index);
         cashbook.AddChild(_transactionList);
         _ledgerDetail = OverviewLabel(cashbook, string.Empty, 21, Ink);
-        _ledgerMatchday = RoomLink(cashbook, "Open the paid fixture", () => OpenMatchday(_ledgerFixtureId));
+        _ledgerMatchday = RoomLink(cashbook, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
 
         spread.AddChild(new VSeparator());
         var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.15f };
         spread.AddChild(archive);
-        EditorialLabel(archive, "Campaign archive", 28, Ink);
+        EditorialLabel(archive, Ui("archive-title"), 28, Ink);
         // Navigation over the observer's own visible records only: a year index and a plain-text search.
         var filters = new HBoxContainer();
         archive.AddChild(filters);
-        _archiveYear = new OptionButton { CustomMinimumSize = new Vector2(150, 0), TooltipText = "Show one calendar year" };
+        _archiveYear = new OptionButton { CustomMinimumSize = new Vector2(150, 0), TooltipText = Ui("archive-year-tip") };
         _archiveYear.ItemSelected += _ => ApplyArchiveFilter();
         filters.AddChild(_archiveYear);
         _archiveSearch = new LineEdit
         {
-            PlaceholderText = "Search these records", ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill
+            PlaceholderText = Ui("archive-search"), ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         _archiveSearch.TextChanged += _ => ApplyArchiveFilter();
         filters.AddChild(_archiveSearch);
@@ -163,9 +163,9 @@ public partial class MainScene
         _archiveKind = OverviewLabel(record, string.Empty, 18, MutedInk);
         _archiveDate = EditorialLabel(record, string.Empty, 24, Burgundy);
         _archiveDetail = OverviewLabel(record, string.Empty, 21, Ink);
-        _archiveMatchday = RoomLink(record, "Open the fixture record", () => OpenMatchday(_archiveFixtureId));
+        _archiveMatchday = RoomLink(record, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
 
-        return AddSection(records, "Record an expense");
+        return AddSection(records, Ui("ledger-expense"));
     }
 
     private void ShowLedgerEntry(int index, bool remember = true)
@@ -177,8 +177,7 @@ public partial class MainScene
         if (entry is not null)
         {
             var organization = GetSelectedOrganization().Id;
-            var counterparty = entry.Source == organization.Value.ToString() ? entry.Destination : entry.Source;
-            _ledgerDetail.Text = $"{OverviewDate(entry.Date)} · {entry.Category}\n{counterparty}";
+            _ledgerDetail.Text = $"{OverviewDate(entry.Date)} · {LedgerCategoryText(entry.Category)}\n{LedgerCounterparty(entry, organization)}";
             _ledgerFixtureId = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == organization
                     && plan.TransactionId == entry.Id)?.FixtureId
                 ?? _world.Choreographies.FirstOrDefault(display =>
@@ -189,11 +188,33 @@ public partial class MainScene
             && _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, _ledgerFixtureId.Value) is not null;
     }
 
+    private string LedgerCategoryText(string category) => category switch
+    {
+        ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
+        "Away travel" => Ui("ledger-travel"),
+        "Matchday preparation" => Ui("ledger-preparation"),
+        "Organizational expense" => Ui("ledger-group-expense"),
+        _ => category
+    };
+
+    private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
+    {
+        var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
+        if (!_russian) return counterparty;
+        if (transaction.Category == ChoreographyCatalog.LedgerCategory && _world.Choreographies.FirstOrDefault(item =>
+                item.TransactionId == transaction.Id || item.Partner?.TransactionId == transaction.Id) is { } display)
+            return LayoutName(display.LayoutId, display.LayoutLabel);
+        if (transaction.Category is "Away travel" or "Matchday preparation"
+            && _world.MatchdayPlans.FirstOrDefault(item => item.TransactionId == transaction.Id) is { } plan)
+            return OptionLabel(plan.OptionId);
+        return counterparty;
+    }
+
     private void RefreshArchiveYears()
     {
         var chosenYear = _archiveYear.Selected > 0 ? _archiveYear.GetItemId(_archiveYear.Selected) : 0;
         _archiveYear.Clear();
-        _archiveYear.AddItem("All years", 0);
+        _archiveYear.AddItem(Ui("archive-all-years"), 0);
         foreach (var year in _archiveEntries.Select(entry => entry.Date.Year).Distinct().OrderDescending())
             _archiveYear.AddItem(year.ToString(CultureInfo.InvariantCulture), year);
         _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(chosenYear)));
@@ -211,18 +232,20 @@ public partial class MainScene
         {
             var entry = _archiveEntries[index];
             if (shownYear != 0 && entry.Date.Year != shownYear) continue;
-            if (query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+            var text = ArchiveText(entry);
+            if (query.Length > 0 && !text.Contains(query, StringComparison.OrdinalIgnoreCase)
+                && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
-            var row = _historyList.AddItem($"{FormatDate(entry.Date)}  |  {entry.Text}");
+            var row = _historyList.AddItem($"{FormatDate(entry.Date)}  |  {text}");
             _historyList.SetItemMetadata(row, index);
             if (entry.Id == _archiveEntryId) selectedRow = row;
         }
         var shown = _historyList.ItemCount;
         _archiveCount.Text = shown == _archiveEntries.Count
-            ? $"{shown} records"
-            : $"Showing {shown} of {_archiveEntries.Count} records";
+            ? Ui("archive-count", shown)
+            : Ui("archive-filtered-count", shown, _archiveEntries.Count);
         if (shown == 0)
-            _historyList.SetItemSelectable(_historyList.AddItem(_archiveEntries.Count == 0 ? "No records yet." : "No records match."), false);
+            _historyList.SetItemSelectable(_historyList.AddItem(_archiveEntries.Count == 0 ? Ui("archive-empty") : Ui("archive-no-match")), false);
         else
         {
             _historyList.Select(selectedRow);
@@ -235,8 +258,19 @@ public partial class MainScene
         _historyList.GetItemMetadata(row) is { VariantType: Variant.Type.Int } index ? index.AsInt32() : row;
 
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
-    private static string ArchiveKind(string type) =>
-        string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()));
+    private string ArchiveKind(string type) => type == "ChoreographyConfirmed" ? Ui("archive-display-confirmed")
+        : string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()));
+
+    private string ArchiveText(VisibleHistoryEntry entry)
+    {
+        if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
+        var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
+        if (display is null || display.Partner is not null) return entry.Text;
+        var fixture = _world.Fixtures.FirstOrDefault(item => item.Id == display.FixtureId);
+        if (fixture is null) return entry.Text;
+        return Ui("archive-display-record", OrganizationName(display.OrganizationId), LayoutName(display.LayoutId, display.LayoutLabel),
+            FixtureLabel(fixture), MatchDate(fixture.Date), Money(display.Cost), display.MinimumParticipants);
+    }
 
     private void ShowArchiveEntry(int index, bool remember = true)
     {
@@ -245,7 +279,7 @@ public partial class MainScene
         _archiveFile.Visible = entry is not null;
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
-        _archiveDetail.Text = entry?.Text ?? string.Empty;
+        _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry);
         _archiveFixtureId = null;
         if (entry is not null && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } record)
         {

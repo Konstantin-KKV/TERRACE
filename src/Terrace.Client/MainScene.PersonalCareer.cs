@@ -47,7 +47,7 @@ public partial class MainScene
         _organizationHeader.Visible = !active;
         _organizationSelector.Visible = !active;
         _careerPanel.Visible = active;
-        _careerModeButton.Text = active ? "Organization mode" : "Personal career";
+        _careerModeButton.Text = active ? Ui("organization-mode") : Ui("career");
         if (!active) return;
 
         ClearChildren(_careerMode);

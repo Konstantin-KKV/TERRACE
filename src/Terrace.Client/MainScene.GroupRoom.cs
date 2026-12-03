@@ -107,23 +107,24 @@ public partial class MainScene
             {
                 var preview = displays[index];
                 var layout = preview.Layout;
-                var outcome = preview.ProjectedResult == ChoreographyResult.Complete ? "complete display"
-                    : preview.ProjectedResult == ChoreographyResult.Partial ? "incomplete display" : "not shown";
+                var outcome = RoomText(preview.ProjectedResult == ChoreographyResult.Complete ? "outcome.complete"
+                    : preview.ProjectedResult == ChoreographyResult.Partial ? "outcome.partial" : "outcome.none");
+                var displayName = LayoutName(layout.Id, layout.Label);
                 var partnerName = preview.PartnerId is { } partner ? OrganizationName(partner) : null;
-                var label = partnerName is null ? layout.Label : $"{layout.Label} with {partnerName}";
-                var need = $"Needs {layout.MinimumParticipants} people. {preview.ProjectedParticipants} projected: {outcome}."
+                var label = partnerName is null ? displayName : RoomText("option.with_partner", displayName, partnerName);
+                var need = RoomText("option.need_display", layout.MinimumParticipants, preview.ProjectedParticipants, outcome)
                     + (partnerName is null ? string.Empty
-                        : $" {preview.OrganizerParticipants} from us and {preview.PartnerParticipants} from them. Their share is {Money(preview.PartnerCost)}.")
-                    + (preview.ProjectedQuality is { } quality ? $" Projected quality {quality} of 100." : string.Empty);
+                        : RoomText("option.need_partner", preview.OrganizerParticipants, preview.PartnerParticipants, Money(preview.PartnerCost)))
+                    + (preview.ProjectedQuality is { } quality ? RoomText("option.quality", quality) : string.Empty);
                 var (followUp, atRisk) = TravelConsequence(organization, nextAway, preview.BalanceAfter);
                 var layoutId = layout.Id;
                 var fixtureId = fixture.Id;
                 var key = preview.PartnerId is { } partnerId ? $"{layoutId}/{partnerId.Value}" : layoutId;
-                var confirm = partnerName is null ? $"Pay {Money(preview.OrganizerCost)} and confirm {layout.Label}"
-                    : $"Propose {layout.Label} to {partnerName}";
+                var confirm = partnerName is null ? RoomText("confirm.display", Money(preview.OrganizerCost), displayName)
+                    : RoomText("confirm.propose", displayName, partnerName);
                 Action choose = preview.PartnerId is { } target
                     ? () => ProposeRoomDisplay(fixtureId, layoutId, target)
-                    : () => ConfirmRoomDisplay(fixtureId, layoutId, layout.Label);
+                    : () => ConfirmRoomDisplay(fixtureId, layoutId, displayName);
                 rows.Add(new RoomOption(key, label, need, preview.OrganizerCost, preview.BalanceAfter, followUp, atRisk,
                     preview.UnavailableReason, new TerracePlanView.Sketch(layout.Pattern, layout.MinimumParticipants, preview.ProjectedParticipants,
                         TerracePlanView.Mark.Projected, preview.ProjectedResult == ChoreographyResult.Complete), confirm, choose));
@@ -136,17 +137,18 @@ public partial class MainScene
         {
             var preview = previews[index];
             var option = preview.Option;
-            var seats = option.Capacity is { } capacity ? $"{capacity} seats" : "No seat limit";
-            var need = $"{seats}. {preview.ProjectedAttendance} of {preview.EligibleRoster} available members projected to go.";
+            var seats = option.Capacity is { } capacity ? RoomText("seats.count", capacity) : RoomText("seats.unlimited");
+            var need = RoomText("option.need_travel", seats, preview.ProjectedAttendance, preview.EligibleRoster);
             // Cross-border bookings have their own lead time; the catalog's own wording states it.
             if (IsCrossBorder(option.Id)) need += $" {option.Summary}";
             var optionId = option.Id;
+            var travelName = OptionLabel(option.Id);
             var fixtureId = fixture.Id;
-            rows.Add(new RoomOption(optionId, option.Label, need, option.Cost, preview.BalanceAfter, string.Empty, false, preview.UnavailableReason,
+            rows.Add(new RoomOption(optionId, travelName, need, option.Cost, preview.BalanceAfter, string.Empty, false, preview.UnavailableReason,
                 new TerracePlanView.Sketch(Array.Empty<string>(), option.Capacity ?? preview.EligibleRoster, preview.ProjectedAttendance,
                     TerracePlanView.Mark.Projected, true),
-                $"Pay {Money(option.Cost)} and book {option.Label}",
-                () => ConfirmRoomTravel(fixtureId, optionId, option.Label)));
+                RoomText("confirm.travel", Money(option.Cost), travelName),
+                () => ConfirmRoomTravel(fixtureId, optionId, travelName)));
         }
         return rows;
     }
@@ -157,7 +159,7 @@ public partial class MainScene
         if (nextAway is null) return (string.Empty, false);
         var date = OverviewDate(nextAway.Date);
         if (_simulator.MatchdayPlanFor(organization.Id, nextAway.Id) is { } booked)
-            return ($"Travel on {date} is already paid · {Money(booked.Cost)}", false);
+            return (RoomText("followup.paid", date, Money(booked.Cost)), false);
         var travel = _simulator.PreviewMatchdayOptions(organization.Id, nextAway.Id);
         var rail = travel.FirstOrDefault(item => item.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
             ?? travel.OrderBy(item => item.Option.Cost).FirstOrDefault();
@@ -165,8 +167,8 @@ public partial class MainScene
         var fare = rail.Option.Cost;
         var balance = after - fare;
         return balance >= 0
-            ? ($"{rail.Option.Label} · {date} · {Money(balance)} left after fare", false)
-            : ($"{rail.Option.Label} · {date} · {Money(-balance)} short", true);
+            ? (RoomText("followup.left", OptionLabel(rail.Option.Id), date, Money(balance)), false)
+            : (RoomText("followup.short", OptionLabel(rail.Option.Id), date, Money(-balance)), true);
     }
 
     private void BuildRoomPlace(VBoxContainer place, Organization organization, (Fixture Fixture, bool Display)? item,
@@ -187,31 +189,31 @@ public partial class MainScene
         if (item is { Display: false } travel)
         {
             var fixture = travel.Fixture;
-            SpreadLabel(place, $"Away at {_world.Clubs[fixture.HomeClubId].Name}", 32, TerracePlanView.Stock, serif: true);
-            SpreadLabel(place, $"{OverviewDate(fixture.Date)} · {Money(organization.Cash)} available for travel", 21, TerracePlanView.Pencil);
+            SpreadLabel(place, RoomText("place.away_title", _world.Clubs[fixture.HomeClubId].Name), 32, TerracePlanView.Stock, serif: true);
+            SpreadLabel(place, RoomText("place.away_cash", OverviewDate(fixture.Date), Money(organization.Cash)), 21, TerracePlanView.Pencil);
             foreach (var option in options)
             {
-                SpreadLabel(place, $"{option.Label}, {Money(option.Price)}", 22, TerracePlanView.Stock, bold: true);
+                SpreadLabel(place, RoomText("place.option_price", option.Label, Money(option.Price)), 22, TerracePlanView.Stock, bold: true);
                 var line = new FareLineView();
                 line.Show(organization.Cash, option.Price);
                 place.AddChild(line);
                 // The shortfall itself is stated once, in the option row of the minutes.
-                if (option.After >= 0) SpreadLabel(place, $"Covered, {Money(option.After)} would remain.", 19, TerracePlanView.Stock);
+                if (option.After >= 0) SpreadLabel(place, RoomText("place.covered", Money(option.After)), 19, TerracePlanView.Stock);
             }
             return;
         }
 
         var ground = item is { } shown ? GroundName(shown.Fixture) : upcoming.Select(GroundName).FirstOrDefault();
-        SpreadLabel(place, ground ?? "Home ground", 32, TerracePlanView.Stock, serif: true);
+        SpreadLabel(place, ground ?? RoomText("place.home_ground"), 32, TerracePlanView.Stock, serif: true);
         _roomPlanCaption = SpreadLabel(place, string.Empty, 22, TerracePlanView.Stock, bold: true);
-        _roomPlan = new TerracePlanView { CompactPattern = true, CustomMinimumSize = new Vector2(0, 193) };
+        _roomPlan = new TerracePlanView { CompactPattern = true, UnfilledLabel = Ui("ground-missing"), CustomMinimumSize = new Vector2(0, 193) };
         place.AddChild(_roomPlan);
         if (item is { Display: true } display)
         {
             var people = _simulator.ProjectedMatchdayMembers(organization.Id, display.Fixture.Id);
             if (people.Count != 0)
-                SpreadLabel(place, $"Our group today · {Names(people.Take(5))}"
-                    + (people.Count > 5 ? $" · +{people.Count - 5}" : string.Empty), 21, TerracePlanView.Stock);
+                SpreadLabel(place, RoomText("place.group_today", Names(people.Take(5)))
+                    + (people.Count > 5 ? RoomText("place.more_people", people.Count - 5) : string.Empty), 21, TerracePlanView.Stock);
         }
 
         if (item is null)
@@ -223,12 +225,12 @@ public partial class MainScene
                 var projected = ProjectedHolders(organization, next, committed);
                 _roomPlan.Show(new TerracePlanView.Sketch(committed.Pattern, committed.MinimumParticipants, projected ?? 0,
                     TerracePlanView.Mark.Committed, projected >= committed.MinimumParticipants));
-                _roomPlanCaption.Text = $"{committed.LayoutLabel} for {OverviewDate(next.Date)}, paid.";
+                _roomPlanCaption.Text = RoomText("place.committed", LayoutName(committed.LayoutId, committed.LayoutLabel), OverviewDate(next.Date));
             }
             else
             {
                 _roomPlan.Visible = false;
-                _roomPlanCaption.Text = "No display is planned for the coming fixtures.";
+                _roomPlanCaption.Text = RoomText("place.nothing_planned");
             }
         }
     }
@@ -243,19 +245,19 @@ public partial class MainScene
         title.AddThemeConstantOverride("separation", 2);
         head.AddChild(title);
         EditorialLabel(title, organization.Name, 33, Ink);
-        OverviewLabel(title, $"{_world.Clubs[organization.ClubId].Name} supporters", 20, MutedInk);
+        OverviewLabel(title, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 20, MutedInk);
         var money = new VBoxContainer();
         money.AddThemeConstantOverride("separation", 0);
         head.AddChild(money);
         var cash = EditorialLabel(money, Money(organization.Cash), 46, Ink);
         cash.AutowrapMode = TextServer.AutowrapMode.Off;
         cash.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, "in the group’s cash box", 19, MutedInk);
+        var unit = OverviewLabel(money, RoomText("minutes.cash_unit"), 19, MutedInk);
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
         Rule(minutes, Ink, 2);
 
-        if (LatestPlayedRecord(organization) is { } since) FieldLine(minutes, "Last match", since);
+        if (LatestPlayedRecord(organization) is { } since) FieldLine(minutes, RoomText("minutes.last_match"), since);
 
         // Commitments already paid for coming fixtures, each with its actual confirmation date.
         foreach (var record in CommittedRecords(organization, upcoming, item?.Fixture))
@@ -265,11 +267,11 @@ public partial class MainScene
             BuildRoomItem(minutes, organization, open.Fixture, open.Display, options);
         else
         {
-            EditorialLabel(minutes, "No fixture decision is open.", 30, Ink);
+            EditorialLabel(minutes, RoomText("minutes.none_open"), 30, Ink);
             OverviewLabel(minutes, upcoming.Count == 0
-                ? "There are no unplayed fixtures for the club in the calendar."
-                : "Every coming fixture already has its display or travel committed. Review them in Matchday.", 20, MutedInk);
-            var review = RoomLink(minutes, "Open the matchday plan", () => OpenMatchday(upcoming.FirstOrDefault()?.Id));
+                ? RoomText("minutes.no_fixtures")
+                : RoomText("minutes.all_committed"), 20, MutedInk);
+            var review = RoomLink(minutes, RoomText("minutes.open_plan"),() => OpenMatchday(upcoming.FirstOrDefault()?.Id));
             review.Disabled = upcoming.Count == 0;
         }
 
@@ -282,11 +284,11 @@ public partial class MainScene
         titles.AddThemeConstantOverride("separation", 4);
         minutes.AddChild(titles);
         var opponent = _world.Clubs[fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId].Name;
-        EditorialLabel(titles, display ? "What can we put on the stand?" : $"How do we get to {opponent}?", 43, Ink);
+        EditorialLabel(titles, display ? RoomText("item.display_title") : RoomText("item.travel_title", opponent), 43, Ink);
         // Displays and domestic bookings close the day before the match. Cross-border trips need more notice, stated per option.
         var deadline = options.Any(option => IsCrossBorder(option.Key))
-            ? $"{LongDate(fixture.Date)} · Away at {opponent} · Check the booking deadlines below"
-            : $"{OverviewDate(fixture.Date)} · {opponent} · Decide by {OverviewDate(fixture.Date.AddDays(-1))}";
+            ? RoomText("item.deadline_cross", MatchDate(fixture.Date), opponent)
+            : RoomText("item.deadline", OverviewDate(fixture.Date), opponent, OverviewDate(fixture.Date.AddDays(-1)));
         BoldLabel(titles, deadline, 20, Ink);
 
         var group = new ButtonGroup();
@@ -350,12 +352,12 @@ public partial class MainScene
         var cash = GetSelectedOrganization().Cash;
         if (option.Reason is { } reason && IsShortfallOnly(reason, option.Price, cash))
             // One statement for money: the fare line on the left draws it, this says it.
-            BoldLabel(text, $"Not available: {Money(option.Price - cash)} short of {Money(option.Price)}.", 21, Ink);
+            BoldLabel(text, RoomText("row.short", Money(option.Price - cash), Money(option.Price)), 21, Ink);
         else
         {
             if (option.FollowUp.Length != 0)
                 BoldLabel(text, option.FollowUp, 23, option.AtRisk ? Burgundy : Ink);
-            else OverviewLabel(text, $"{Money(option.After)} left after booking", 21, MutedInk);
+            else OverviewLabel(text, RoomText("row.left_after", Money(option.After)), 21, MutedInk);
             if (option.Reason is { } other) BoldLabel(text, other, 21, Burgundy);
         }
 
@@ -388,14 +390,14 @@ public partial class MainScene
             if (selected.Option is { } chosen)
             {
                 _roomPlan.Show(chosen.Sketch);
-                _roomPlanCaption.Text = $"{chosen.Label} · {chosen.Sketch.Filled} available / {chosen.Sketch.Places} needed";
+                _roomPlanCaption.Text = RoomText("plan.selected", chosen.Label, chosen.Sketch.Filled, chosen.Sketch.Places);
             }
             else
             {
                 var example = _roomRows.Select(entry => entry.Option)
                     .OrderByDescending(option => option.Sketch.Places - option.Sketch.Filled).First();
                 _roomPlan.Show(example.Sketch);
-                _roomPlanCaption.Text = $"{example.Label} would need {example.Sketch.Places} · {example.Sketch.Filled} available";
+                _roomPlanCaption.Text = RoomText("plan.example", example.Label, example.Sketch.Places, example.Sketch.Filled);
             }
         }
 
@@ -405,8 +407,8 @@ public partial class MainScene
         if (selected.Option is not { } pick) return;
 
         var terms = pick.Key.Contains("/", StringComparison.Ordinal)
-            ? $"If the partner agrees, {Money(pick.Price)} is paid from our funds and {Money(pick.After)} remains."
-            : $"The payment is binding. {Money(pick.Price)} leaves {Money(pick.After)}.";
+            ? RoomText("terms.joint", Money(pick.Price), Money(pick.After))
+            : RoomText("terms.binding", Money(pick.Price), Money(pick.After));
         OverviewLabel(_roomDecision, terms, 21, Ink);
         var confirm = AddButton(_roomDecision, pick.ConfirmText, pick.Confirm);
         confirm.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -417,7 +419,7 @@ public partial class MainScene
     {
         var joint = _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id).Where(preview => preview.PartnerId is not null).ToList();
         if (joint.Count == 0) return;
-        RoomLink(minutes, _roomJointOptions ? "Hide joint options" : "Compare joint displays", () =>
+        RoomLink(minutes, RoomText(_roomJointOptions ? "joint.hide" : "joint.compare"), () =>
         {
             _roomJointOptions = !_roomJointOptions;
             _roomChoice = null;
@@ -432,20 +434,23 @@ public partial class MainScene
         var lines = new List<(string Date, string Text, string Action, Action Go)>();
         var pending = _simulator.PendingPlayerEvents();
         if (pending.Count > 0)
-            lines.Add((OverviewDate(pending[0].TriggeredOn), pending.Count == 1 ? EventTitle(pending[0]) : $"{EventTitle(pending[0])} and {pending.Count - 1} more",
-                "Open in Group", () => ShowWorkspace(Workspace.Group)));
+            lines.Add((OverviewDate(pending[0].TriggeredOn),
+                pending.Count == 1 ? EventTitle(pending[0]) : RoomText("later.events_more", EventTitle(pending[0]), pending.Count - 1),
+                RoomText("later.open_group"), () => ShowWorkspace(Workspace.Group)));
 
         var homeBanner = upcoming.FirstOrDefault(fixture => fixture.Kind != FootballFixtureKind.NationalFriendly
             && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home
             && _simulator.MatchdayPlanFor(organization.Id, fixture.Id) is null);
         if (homeBanner is not null && _simulator.PreviewMatchdayOptions(organization.Id, homeBanner.Id).FirstOrDefault() is { } banner)
-            lines.Add((OverviewDate(homeBanner.Date), $"{banner.Option.Label}, quoted {Money(banner.Option.Cost)}. A separate commitment from the display.",
-                "Matchday", () => OpenMatchday(homeBanner.Id, legacy: true)));
+            lines.Add((OverviewDate(homeBanner.Date), RoomText("later.banner", OptionLabel(banner.Option.Id), Money(banner.Option.Cost)),
+                RoomText("later.matchday"), () => OpenMatchday(homeBanner.Id, legacy: true)));
 
         var following = upcoming.FirstOrDefault(fixture => itemFixture is null || fixture.Date > itemFixture.Date);
         if (following is not null)
-            lines.Add((OverviewDate(following.Date), $"{FixtureLabel(following)}, {(_simulator.MatchdayVenueFor(organization.Id, following.Id) == MatchdayVenue.Home ? "home" : "away")}.",
-                "Plan", () => OpenMatchday(following.Id)));
+            lines.Add((OverviewDate(following.Date),
+                RoomText(_simulator.MatchdayVenueFor(organization.Id, following.Id) == MatchdayVenue.Home ? "later.following_home" : "later.following_away",
+                    FixtureLabel(following)),
+                RoomText("later.plan"), () => OpenMatchday(following.Id)));
         if (lines.Count == 0) return;
 
         Rule(minutes, Ink, 1);
@@ -474,17 +479,18 @@ public partial class MainScene
                 var paid = display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost;
                 var projected = ProjectedHolders(organization, fixture, display);
                 var with = display.Partner is { } partner
-                    ? $" Jointly with {OrganizationName(display.OrganizationId == organization.Id ? partner.OrganizationId : display.OrganizationId)}."
+                    ? RoomText("record.jointly", OrganizationName(display.OrganizationId == organization.Id ? partner.OrganizationId : display.OrganizationId))
                     : string.Empty;
-                yield return ($"{OverviewDate(fixture.Date)}, {FixtureLabel(fixture)}: {display.LayoutLabel}.{with} Needs {display.MinimumParticipants}; "
-                    + (projected is { } count ? $"{count} projected from today's members." : "no projection for this design today.")
-                    + " Binding.", $"Paid {Money(paid)}\n{OverviewDate(display.ConfirmedOn)}");
+                var projection = projected is { } count ? RoomText("record.projected", count) : RoomText("record.no_projection");
+                yield return (RoomText("record.display", OverviewDate(fixture.Date), FixtureLabel(fixture), LayoutName(display.LayoutId, display.LayoutLabel), with,
+                        display.MinimumParticipants, projection),
+                    RoomText("record.stamp", Money(paid), OverviewDate(display.ConfirmedOn)));
             }
             if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } plan)
             {
-                var seats = plan.Capacity is { } capacity ? $"{capacity} seats." : "No seat limit.";
-                yield return ($"{OverviewDate(fixture.Date)}, {FixtureLabel(fixture)}: {OptionLabel(plan.OptionId)}. {seats} Binding.",
-                    $"Paid {Money(plan.Cost)}\n{OverviewDate(plan.ConfirmedOn)}");
+                var seats = plan.Capacity is { } capacity ? RoomText("seats.count", capacity) : RoomText("seats.unlimited");
+                yield return (RoomText("record.travel", OverviewDate(fixture.Date), FixtureLabel(fixture), OptionLabel(plan.OptionId), seats),
+                    RoomText("record.stamp", Money(plan.Cost), OverviewDate(plan.ConfirmedOn)));
             }
         }
     }
@@ -509,16 +515,16 @@ public partial class MainScene
         var score = fixture.Result is { } result ? $" {result.HomeGoals}–{result.AwayGoals}" : string.Empty;
         var parts = new List<string>();
         if (_simulator.ChoreographyFor(organization.Id, fixture.Id) is { Outcome: { } shown } display)
-            parts.Add($"{display.LayoutLabel}: {ResultLabel(shown.Result)}, {shown.Participants} of {display.MinimumParticipants} needed took part.");
+            parts.Add(RoomText("latest.display", LayoutName(display.LayoutId, display.LayoutLabel), ResultLabel(shown.Result), shown.Participants, display.MinimumParticipants));
         if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { Outcome: { } went } plan)
-            parts.Add($"{OptionLabel(plan.OptionId)}: {went.Attendance} of {went.EligibleRoster} members attended.");
-        if (parts.Count == 0) parts.Add("The group had nothing committed.");
-        return $"{OverviewDate(fixture.Date)}, {FixtureLabel(fixture)}{score}. {string.Join(" ", parts)}";
+            parts.Add(RoomText("latest.travel", OptionLabel(plan.OptionId), went.Attendance, went.EligibleRoster));
+        if (parts.Count == 0) parts.Add(RoomText("latest.nothing"));
+        return RoomText("latest.line", OverviewDate(fixture.Date), FixtureLabel(fixture), score, string.Join(" ", parts));
     }
 
     private void ConfirmRoomDisplay(FixtureId fixtureId, string layoutId, string label) => RunRoomCommitment(
         () => _simulator.Execute(new ConfirmChoreographyCommand(GetSelectedOrganization().Id, fixtureId, layoutId)),
-        $"{GetSelectedOrganization().Name} confirmed {label}. The payment was recorded in the ledger with today's date.");
+        RoomText("status.confirmed", GetSelectedOrganization().Name, label));
 
     private void ProposeRoomDisplay(FixtureId fixtureId, string layoutId, OrganizationId partnerId) => RunRoomCommitment(() =>
     {
@@ -528,7 +534,7 @@ public partial class MainScene
 
     private void ConfirmRoomTravel(FixtureId fixtureId, string optionId, string label) => RunRoomCommitment(
         () => _simulator.Execute(new ConfirmMatchdayPlanCommand(GetSelectedOrganization().Id, fixtureId, optionId)),
-        $"{GetSelectedOrganization().Name} booked {label}. The payment was recorded in the ledger with today's date.");
+        RoomText("status.booked", GetSelectedOrganization().Name, label));
 
     private void RunRoomCommitment(Action command, string message) => RunRoomCommitment(() =>
     {
@@ -551,7 +557,8 @@ public partial class MainScene
         {
             // Commands validate before mutating; nothing was paid.
             BuildGroupRoom();
-            _statusLabel.Text = $"Not confirmed: {exception.Message} No funds were spent.";
+            // The exception text is the simulation's own validation message and is shown as given.
+            _statusLabel.Text = RoomText("status.not_confirmed", exception.Message);
         }
     }
 
@@ -711,25 +718,26 @@ public partial class MainScene
         rail.AddThemeConstantOverride("separation", 8);
         parent.AddChild(rail);
         if (first > 0)
-            RailCount(rail, $"{first} earlier");
+            RailCount(rail, RoomText("rail.earlier", first));
         foreach (var fixture in shown)
         {
-            var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home ? "home" : "away";
+            var home = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
+            var venue = RoomText(home ? "rail.venue_home" : "rail.venue_away");
             var opponent = _world.Clubs[fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId].Name;
             var score = fixture.Result is { } result ? $", {result.HomeGoals}–{result.AwayGoals}" : string.Empty;
             var id = fixture.Id;
             var post = new Button
             {
-                Text = compact ? $"{OverviewDate(fixture.Date)} · {CultureInfo.InvariantCulture.TextInfo.ToTitleCase(venue)}"
+                Text = compact ? $"{(_russian ? fixture.Date.ToString("dd.MM", UiCulture) : OverviewDate(fixture.Date))} · {RoomText(home ? "rail.home" : "rail.away")}"
                     : $"{OverviewDate(fixture.Date)}  {opponent}",
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 CustomMinimumSize = new Vector2(0, 54),
-                TooltipText = $"{FixtureLabel(fixture)}, {venue}, {LongDate(fixture.Date)}{score}"
+                TooltipText = RoomText("rail.tooltip", FixtureLabel(fixture), venue, MatchDate(fixture.Date), score)
             };
             post.SetPressedNoSignal(fixture.Id == current);
-            post.AddThemeFontSizeOverride("font_size", 21);
+            post.AddThemeFontSizeOverride("font_size", compact ? 18 : 21);
             var idle = PaperStyle(TerracePlanView.Spread, TerracePlanView.Dim, 10, 5);
             idle.SetBorderWidthAll(0);
             idle.BorderWidthTop = 3;
@@ -752,7 +760,7 @@ public partial class MainScene
         }
         var later = fixtures.Count - first - shown.Count;
         if (later > 0)
-            RailCount(rail, $"{later} later");
+            RailCount(rail, RoomText("rail.later", later));
     }
 
     private static void RailCount(Container rail, string text)
@@ -774,7 +782,7 @@ public partial class MainScene
 
     private string GroundName(Fixture fixture) => _world.VenueOf(fixture).Ground;
 
-    private static string Money(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private string Money(decimal value) => value.ToString("0.##", UiCulture);
 
-    private static string LongDate(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+    private string LongDate(DateOnly date) => MatchDate(date);
 }
