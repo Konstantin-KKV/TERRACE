@@ -16,7 +16,10 @@
 - Initial mechanics foundation: directional ties, personal memories, skill/role-derived factions, membership transitions, leadership confidence/succession, and condition-triggered pilot events
 - First Relationship Iceberg milestone: configurable S-F/Unknown tiers from separate trust, affinity, reliability, partnerships, obligations, and grievances; per-organization knowledge claims with sources and evidence; paid inquiries, open meetings, second-source and direct corroboration; one hidden financial-pressure motive with simulation effects; observer-filtered history (see `docs/architecture/PHASE_2_MECHANICS_FOUNDATION.md`)
 - Second milestone: candidate recruitment with grounds and three qualifying routes, authority from recorded conduct, political factions formed from declared stances on a disputed policy, and one leadership decision settled by office, negotiation, or vote according to governance; save format v7 (see `docs/architecture/PHASE_2_MECHANICS_FOUNDATION.md`)
-- Regional operations, factional splits, expanded finance, coalition politics, more motive kinds with effects, and deliberately misleading sources remain future work
+- Third milestone: one regional branch at a locality distinct from headquarters, with local members, local leadership, selectable autonomy, and accountable local finances. It adds restricted allocations versus ordinary grants, restricted fundraising, budget expenses, internal review, a negotiated or contested split in which both organizations continue, and save format v8 (see `docs/architecture/PHASE_2_MECHANICS_FOUNDATION.md`)
+- All three pilot milestones passed automated and independent Godot checks.
+- Beyond the playable pilot: more sites, nested or multiple branches per locality, NPC-initiated branches and splits, branch mergers, budget planning across periods, personal finances, coalition politics, more motive kinds with effects, and deliberately misleading sources
+- Later phases keep their own scope. Infrastructure and city locations (sections 54-55) belong to Phase 4. Macroeconomic parameters (section 53) and global geography belong to Phase 4. Personal money and career belong to Phase 5.
 
 ## Phase 3 — Terrace culture
 - Choreography, banners, chants, passports, artifacts, events, and tier lists

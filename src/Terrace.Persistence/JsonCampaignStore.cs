@@ -6,6 +6,9 @@ namespace Terrace.Persistence;
 public sealed class JsonCampaignStore
 {
     /// <summary>
+    /// Version 8 adds regional branches and financial oversight: organization and character localities, an organization's seat,
+    /// branch links (with autonomy, requests, refused proposals, and split), refused founding proposals, restricted funds, budget
+    /// expense payments, and financial reviews. Versions 1-7 load with none of them (localities fall back to the club's city).
     /// Version 7 adds recruitment and governance: supporter backgrounds, character beliefs, membership candidacies, policy
     /// disputes with declared stances, and leadership decisions. Versions 1-6 load with none of them.
     /// Version 6 adds the Relationship Iceberg: relationship facts, hidden motives, information leads, and each organization's
@@ -16,7 +19,7 @@ public sealed class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 7;
+    public const int CurrentFormatVersion = 8;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -35,8 +38,10 @@ public sealed class JsonCampaignStore
             SelectedOrganizationId = world.SelectedOrganizationId?.Value,
             Clubs = world.Clubs.Values.Select(c => new ClubSnapshot(c.Id.Value, c.Name, c.City, c.Provenance)).ToList(),
             Organizations = world.Organizations.Values.Select(o => new OrganizationSnapshot(o.Id.Value, o.Name, o.ClubId.Value, o.Cash, o.Governance,
-                o.Members.ToDictionary(m => m.Key.Value, m => m.Value), o.Principles.ToList(), o.LeaderId?.Value, o.LeadershipConfidence, o.Provenance)).ToList(),
-            Characters = world.Characters.Values.Select(c => new CharacterSnapshot(c.Id.Value, c.Name, c.BirthDate, c.ClubAffinity.Value, c.Skills.ToList(), c.Provenance)).ToList(),
+                o.Members.ToDictionary(m => m.Key.Value, m => m.Value), o.Principles.ToList(), o.LeaderId?.Value, o.LeadershipConfidence, o.Provenance,
+                o.Locality, o.Seat)).ToList(),
+            Characters = world.Characters.Values.Select(c => new CharacterSnapshot(c.Id.Value, c.Name, c.BirthDate, c.ClubAffinity.Value, c.Skills.ToList(), c.Provenance,
+                c.Locality)).ToList(),
             Fixtures = world.Fixtures.Select(f => new FixtureSnapshot(f.Id.Value, f.HomeClubId.Value, f.AwayClubId.Value, f.Date,
                 f.Result is null ? null : new MatchResultSnapshot(f.Result.Value.HomeGoals, f.Result.Value.AwayGoals), f.Provenance)).ToList(),
             Relationships = world.Relationships.Select(r => new RelationshipSnapshot(r.From.Value, r.To.Value, r.Trust, r.Affinity, r.IsKnown)).ToList(),
@@ -102,7 +107,27 @@ public sealed class JsonCampaignStore
                         o.Ballots.Select(b => new LeadershipBallotSnapshot(b.VoterId.Value, b.ChoiceId?.Value, b.Weight)).ToList(),
                         o.Terms is null ? null : ToSnapshot(o.Terms),
                         o.Disagreements.Select(x => new LeadershipDisagreementSnapshot(x.CharacterId.Value, x.Reason, x.Voiced)).ToList(),
-                        o.ConcludedOn, o.HistoryId.Value, o.SuccessionHistoryId?.Value))).ToList()
+                        o.ConcludedOn, o.HistoryId.Value, o.SuccessionHistoryId?.Value))).ToList(),
+            RegionalBranches = world.RegionalBranches.Select(b => new RegionalBranchSnapshot(b.Id.Value, b.ParentId.Value, b.BranchOrganizationId.Value,
+                b.SiteId, b.Locality, b.Venue, b.FoundedOn, b.FoundingHistoryId.Value, b.Autonomy,
+                b.AutonomyChanges.Select(c => new AutonomyChangeSnapshot(c.On, c.From, c.To, c.HistoryId.Value)).ToList(),
+                b.Requests.Select(r => new RedesignationRequestSnapshot(r.On, r.FundId.Value, r.FromPurposeId, r.ToPurposeId, r.Granted, r.Consent, r.Required,
+                    r.Withheld.Select(id => id.Value).ToList(), r.HistoryId.Value)).ToList(),
+                b.FailedIndependence.Select(a => new IndependenceAttemptSnapshot(a.On, a.Settlement, a.LocalSupport, a.LocalRequired, a.HistoryId.Value)).ToList(),
+                b.Split is not { } s ? null : new BranchSplitSnapshot(s.On, s.Kind, s.Settlement, s.FormerName, s.LocalSupport, s.LocalRequired, s.ParentConsent,
+                    s.ParentRequired, s.SettledAmount, s.ObligationId?.Value, s.HistoryId.Value),
+                b.Provenance)).ToList(),
+            BranchFoundingAttempts = world.BranchFoundingAttempts.Select(a => new FoundingAttemptSnapshot(a.ParentId.Value, a.SiteId, a.LocalLeaderId.Value,
+                a.Autonomy, a.On, a.Founders, a.FoundersRequired, a.Consent, a.Required, a.HistoryId.Value)).ToList(),
+            RestrictedFunds = world.RestrictedFunds.Select(f => new RestrictedFundSnapshot(f.Id.Value, f.HolderId.Value, f.PurposeId, f.Source, f.GrantorId?.Value,
+                f.CreatedOn, f.Movements.Select(m => new FundMovementSnapshot(m.On, m.Kind, m.Amount, m.Description, m.TransactionId, m.HistoryId.Value,
+                    m.ExpenseId, m.FundingPurposeId)).ToList(),
+                f.Redesignations.Select(r => new FundRedesignationSnapshot(r.On, r.FromPurposeId, r.ToPurposeId, r.HistoryId.Value)).ToList(), f.ClosedOn)).ToList(),
+            ExpensePayments = world.ExpensePayments.Select(p => new ExpensePaymentSnapshot(p.OrganizationId.Value, p.ExpenseId, p.PaidOn, p.Amount, p.Source,
+                p.FundId?.Value, p.OffPurpose, p.TransactionId, p.HistoryId.Value)).ToList(),
+            FinancialReviews = world.FinancialReviews.Select(r => new FinancialReviewSnapshot(r.Id.Value, r.ReviewerId.Value, r.On, r.TreasurerId?.Value,
+                r.Findings.Select(f => new ReviewFindingSnapshot(f.FundId.Value, f.HolderId.Value, f.TransactionId, f.Amount, f.Established)).ToList(),
+                r.HistoryId.Value)).ToList()
         };
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
@@ -127,7 +152,8 @@ public sealed class JsonCampaignStore
             world.Characters[new CharacterId(character.Id)] = new Character(new CharacterId(character.Id), character.Name, character.BirthDate, new ClubId(character.ClubAffinityId))
             {
                 Skills = character.Skills?.ToHashSet() ?? new(),
-                Provenance = character.Provenance ?? DataProvenance.Unverified
+                Provenance = character.Provenance ?? DataProvenance.Unverified,
+                Locality = character.Locality
             };
         foreach (var organization in snapshot.Organizations)
         {
@@ -136,7 +162,9 @@ public sealed class JsonCampaignStore
                 Principles = organization.Principles ?? new(),
                 LeaderId = organization.LeaderId is { } leaderId ? new CharacterId(leaderId) : null,
                 LeadershipConfidence = organization.LeadershipConfidence ?? 100,
-                Provenance = organization.Provenance ?? DataProvenance.Unverified
+                Provenance = organization.Provenance ?? DataProvenance.Unverified,
+                Locality = organization.Locality,
+                Seat = organization.Seat
             };
             foreach (var member in organization.Members)
                 restored.Members[new CharacterId(member.Key)] = member.Value;
@@ -246,7 +274,160 @@ public sealed class JsonCampaignStore
             world.PolicyDisputes.Add(FromDisputeSnapshot(dispute, world));
         foreach (var decision in snapshot.LeadershipDecisions ?? new())
             world.LeadershipDecisions.Add(FromDecisionSnapshot(decision, world));
+
+        // Older saves get no branches or restricted money: nothing is invented about where groups meet or what they owe each other.
+        if (snapshot.FormatVersion < 8 && (snapshot.RegionalBranches is { Count: > 0 } || snapshot.BranchFoundingAttempts is { Count: > 0 }
+                || snapshot.RestrictedFunds is { Count: > 0 } || snapshot.ExpensePayments is { Count: > 0 } || snapshot.FinancialReviews is { Count: > 0 }))
+            throw new InvalidDataException(
+                $"Format version {snapshot.FormatVersion} cannot contain regional branches, restricted funds, expense payments, or financial reviews.");
+        foreach (var branch in snapshot.RegionalBranches ?? new())
+            world.RegionalBranches.Add(FromBranchSnapshot(branch, world));
+        foreach (var attempt in snapshot.BranchFoundingAttempts ?? new())
+        {
+            if (!world.Organizations.ContainsKey(new OrganizationId(attempt.ParentId)) || !world.Characters.ContainsKey(new CharacterId(attempt.LocalLeaderId))
+                || !Enum.IsDefined(attempt.Autonomy) || string.IsNullOrWhiteSpace(attempt.SiteId))
+                throw new InvalidDataException($"A branch founding attempt of organization {attempt.ParentId} refers to a missing organization or leader, or is incomplete.");
+            world.BranchFoundingAttempts.Add(new BranchFoundingAttempt(new OrganizationId(attempt.ParentId), attempt.SiteId, new CharacterId(attempt.LocalLeaderId),
+                attempt.Autonomy, attempt.On, attempt.Founders, attempt.FoundersRequired, attempt.Consent, attempt.Required, new EventId(attempt.HistoryId)));
+        }
+        foreach (var fund in snapshot.RestrictedFunds ?? new())
+            world.RestrictedFunds.Add(FromFundSnapshot(fund, world));
+        foreach (var payment in snapshot.ExpensePayments ?? new())
+            world.ExpensePayments.Add(FromPaymentSnapshot(payment, world));
+        foreach (var review in snapshot.FinancialReviews ?? new())
+            world.FinancialReviews.Add(FromReviewSnapshot(review, world));
+        foreach (var branch in world.RegionalBranches)
+            ValidateSplitObligation(branch, world);
         return world;
+    }
+
+    /// <summary>
+    /// A saved branch link is rejected when it would duplicate a branch, attach one organization to two founders, make an organization
+    /// its own branch, or change the club a branch supports: a branch and its founder always support the same club.
+    /// </summary>
+    private static RegionalBranch FromBranchSnapshot(RegionalBranchSnapshot branch, WorldState world)
+    {
+        var id = new RegionalBranchId(branch.Id);
+        var parentId = new OrganizationId(branch.ParentId);
+        var branchId = new OrganizationId(branch.BranchOrganizationId);
+        if (world.RegionalBranches.Any(existing => existing.Id == id || existing.BranchOrganizationId == branchId
+                || (existing.ParentId == parentId && existing.SiteId == branch.SiteId)))
+            throw new InvalidDataException($"Regional branch {branch.Id} is duplicated, or its organization or site already has a branch link.");
+        if (parentId == branchId || !world.Organizations.TryGetValue(parentId, out var parent) || !world.Organizations.TryGetValue(branchId, out var organization))
+            throw new InvalidDataException($"Regional branch {branch.Id} refers to a missing organization or to one organization twice.");
+        if (parent.ClubId != organization.ClubId)
+            throw new InvalidDataException($"Regional branch {branch.Id} supports a different club from the organization that founded it.");
+        if (!Enum.IsDefined(branch.Autonomy) || string.IsNullOrWhiteSpace(branch.SiteId) || string.IsNullOrWhiteSpace(branch.Locality)
+            || (branch.AutonomyChanges ?? new()).Any(change => !Enum.IsDefined(change.From) || !Enum.IsDefined(change.To))
+            || (branch.FailedIndependence ?? new()).Any(attempt => !Enum.IsDefined(attempt.Settlement) || attempt.LocalSupport >= attempt.LocalRequired)
+            || (branch.Requests ?? new()).Any(request => request.Granted != request.Consent >= request.Required || request.Withheld.Any(member => !world.Characters.ContainsKey(new CharacterId(member)))))
+            throw new InvalidDataException($"Regional branch {branch.Id} has an unknown autonomy or settlement, or a request or attempt whose answer does not match its counts.");
+        BranchSplit? split = null;
+        if (branch.Split is { } saved)
+        {
+            if (!Enum.IsDefined(saved.Kind) || !Enum.IsDefined(saved.Settlement) || saved.LocalSupport < saved.LocalRequired
+                || (saved.Kind == SplitKind.Negotiated) != (saved.ParentConsent >= saved.ParentRequired) || saved.SettledAmount < 0
+                || (saved.ObligationId is not null) != (saved.Settlement == AllocationSettlement.RepayLater && saved.SettledAmount > 0))
+                throw new InvalidDataException($"Regional branch {branch.Id} has a split that its members did not back, whose kind does not match the consent, or whose settlement is inconsistent.");
+            split = new BranchSplit(saved.On, saved.Kind, saved.Settlement, saved.FormerName, saved.LocalSupport, saved.LocalRequired, saved.ParentConsent,
+                saved.ParentRequired, saved.SettledAmount, saved.ObligationId is { } obligation ? new RelationshipFactId(obligation) : null, new EventId(saved.HistoryId));
+        }
+        return new RegionalBranch(id, parentId, branchId, branch.SiteId, branch.Locality, branch.Venue ?? string.Empty, branch.FoundedOn, new EventId(branch.FoundingHistoryId))
+        {
+            Autonomy = branch.Autonomy,
+            AutonomyChanges = (branch.AutonomyChanges ?? new()).Select(change => new BranchAutonomyChange(change.On, change.From, change.To, new EventId(change.HistoryId))).ToList(),
+            Requests = (branch.Requests ?? new()).Select(request => new FundRedesignationRequest(request.On, new RestrictedFundId(request.FundId), request.FromPurposeId,
+                request.ToPurposeId, request.Granted, request.Consent, request.Required, request.Withheld.Select(member => new CharacterId(member)).ToList(),
+                new EventId(request.HistoryId))).ToList(),
+            FailedIndependence = (branch.FailedIndependence ?? new()).Select(attempt => new BranchIndependenceAttempt(attempt.On, attempt.Settlement, attempt.LocalSupport,
+                attempt.LocalRequired, new EventId(attempt.HistoryId))).ToList(),
+            Split = split,
+            Provenance = branch.Provenance ?? DataProvenance.Simulated
+        };
+    }
+
+    private static void ValidateSplitObligation(RegionalBranch branch, WorldState world)
+    {
+        if (branch.Split?.ObligationId is not { } obligationId) return;
+        if (!world.RelationshipFacts.Any(fact => fact.Id == obligationId && fact.Kind == RelationshipFactKind.Obligation
+                && fact.From == branch.BranchOrganizationId && fact.To == branch.ParentId))
+            throw new InvalidDataException($"Regional branch {branch.Id.Value} refers to a repayment obligation that does not exist.");
+    }
+
+    /// <summary>
+    /// A saved fund is rejected when it could be spent twice or hold money it never received: duplicate IDs, a missing or identical
+    /// holder and grantor, an allocation without a grantor, a negative balance, a reused transaction, or a closed fund with money left.
+    /// </summary>
+    private static RestrictedFund FromFundSnapshot(RestrictedFundSnapshot fund, WorldState world)
+    {
+        var id = new RestrictedFundId(fund.Id);
+        var holder = new OrganizationId(fund.HolderId);
+        OrganizationId? grantor = fund.GrantorId is { } grantorId ? new OrganizationId(grantorId) : null;
+        if (world.RestrictedFunds.Any(existing => existing.Id == id) || !world.Organizations.ContainsKey(holder) || !Enum.IsDefined(fund.Source)
+            || string.IsNullOrWhiteSpace(fund.PurposeId))
+            throw new InvalidDataException($"Restricted fund {fund.Id} is duplicated, incomplete, or held by a missing organization.");
+        if ((fund.Source == FundSource.Allocation) != grantor is not null || (grantor is { } giver && (giver == holder || !world.Organizations.ContainsKey(giver))))
+            throw new InvalidDataException($"Restricted fund {fund.Id} has a grantor that is missing, is its holder, or does not match its source.");
+        var movements = (fund.Movements ?? new()).Select(m => new FundMovement(m.On, m.Kind, m.Amount, m.Description ?? string.Empty, m.TransactionId, new EventId(m.HistoryId))
+        {
+            ExpenseId = m.ExpenseId,
+            FundingPurposeId = m.FundingPurposeId
+        }).ToList();
+        var used = world.RestrictedFunds.SelectMany(existing => existing.Movements).Select(m => m.TransactionId).ToHashSet();
+        if (movements.Any(m => !Enum.IsDefined(m.Kind) || m.Amount <= 0 || used.Contains(m.TransactionId))
+            || movements.Select(m => m.TransactionId).Distinct().Count() != movements.Count)
+            throw new InvalidDataException($"Restricted fund {fund.Id} has a movement of unknown kind, a non-positive amount, or a reused transaction.");
+        var account = holder.Value.ToString();
+        foreach (var movement in movements)
+        {
+            if (movement.Kind == FundMovementKind.Credit && string.IsNullOrWhiteSpace(movement.FundingPurposeId))
+                throw new InvalidDataException($"Restricted fund {fund.Id} has a credit without its original purpose.");
+            var incoming = movement.Kind is FundMovementKind.Credit or FundMovementKind.Released;
+            if (!world.Transactions.Any(transaction => transaction.Id == movement.TransactionId && transaction.Date == movement.On
+                    && (incoming ? transaction.Destination == account && transaction.Amount == movement.Amount
+                        : transaction.Source == account && transaction.Amount == -movement.Amount)))
+                throw new InvalidDataException($"Restricted fund {fund.Id} has a movement without its matching ledger entry.");
+        }
+        var restored = new RestrictedFund(id, holder, fund.PurposeId, fund.Source, grantor, fund.CreatedOn)
+        {
+            Movements = movements,
+            Redesignations = (fund.Redesignations ?? new()).Select(r => new FundRedesignation(r.On, r.FromPurposeId, r.ToPurposeId, new EventId(r.HistoryId))).ToList(),
+            ClosedOn = fund.ClosedOn
+        };
+        if (restored.Balance < 0 || (restored.ClosedOn is not null && restored.Balance != 0))
+            throw new InvalidDataException($"Restricted fund {fund.Id} has a negative balance, or is closed with money left in it.");
+        return restored;
+    }
+
+    private static ExpensePayment FromPaymentSnapshot(ExpensePaymentSnapshot payment, WorldState world)
+    {
+        var organizationId = new OrganizationId(payment.OrganizationId);
+        if (!world.Organizations.ContainsKey(organizationId) || string.IsNullOrWhiteSpace(payment.ExpenseId) || !Enum.IsDefined(payment.Source) || payment.Amount <= 0
+            || world.ExpensePayments.Any(existing => existing.OrganizationId == organizationId && existing.ExpenseId == payment.ExpenseId))
+            throw new InvalidDataException($"Expense payment {payment.ExpenseId} of organization {payment.OrganizationId} is duplicated, incomplete, or refers to a missing organization.");
+        if ((payment.Source == PaymentSource.RestrictedFund) != payment.FundId is not null
+            || (payment.FundId is { } fundId && !world.RestrictedFunds.Any(fund => fund.Id.Value == fundId && fund.HolderId == organizationId
+                && fund.Movements.Any(m => m.TransactionId == payment.TransactionId))))
+            throw new InvalidDataException($"Expense payment {payment.ExpenseId} of organization {payment.OrganizationId} refers to a fund it was not paid from.");
+        return new ExpensePayment(organizationId, payment.ExpenseId, payment.PaidOn, payment.Amount, payment.Source,
+            payment.FundId is { } id ? new RestrictedFundId(id) : null, payment.OffPurpose, payment.TransactionId, new EventId(payment.HistoryId));
+    }
+
+    private static FinancialReview FromReviewSnapshot(FinancialReviewSnapshot review, WorldState world)
+    {
+        var id = new FinancialReviewId(review.Id);
+        var reviewer = new OrganizationId(review.ReviewerId);
+        if (world.FinancialReviews.Any(existing => existing.Id == id) || !world.Organizations.ContainsKey(reviewer)
+            || (review.TreasurerId is { } treasurer && !world.Characters.ContainsKey(new CharacterId(treasurer))))
+            throw new InvalidDataException($"Financial review {review.Id} is duplicated or refers to a missing organization or treasurer.");
+        var findings = (review.Findings ?? new()).Select(f => new ReviewFinding(new RestrictedFundId(f.FundId), new OrganizationId(f.HolderId), f.TransactionId, f.Amount, f.Established)).ToList();
+        if (findings.Any(f => f.Established != review.TreasurerId is not null
+                || !world.RestrictedFunds.Any(fund => fund.Id == f.FundId && fund.HolderId == f.HolderId && fund.Movements.Any(m => m.TransactionId == f.TransactionId && m.Kind == FundMovementKind.OffPurposeSpend))))
+            throw new InvalidDataException($"Financial review {review.Id} has a finding that does not match a recorded off-purpose spend or its treasurer.");
+        var earlier = world.FinancialReviews.Where(existing => existing.ReviewerId == reviewer).SelectMany(existing => existing.Findings).Where(f => f.Established).Select(f => f.TransactionId).ToHashSet();
+        if (findings.Any(f => f.Established && earlier.Contains(f.TransactionId)))
+            throw new InvalidDataException($"Financial review {review.Id} establishes a finding its organization had already established.");
+        return new FinancialReview(id, reviewer, review.On, review.TreasurerId is { } keeper ? new CharacterId(keeper) : null, findings, new EventId(review.HistoryId));
     }
 
     private static bool Bounded(params int[] values) => values.All(value => value is >= -100 and <= 100);
@@ -663,7 +844,33 @@ public sealed class JsonCampaignStore
         public List<CandidacySnapshot>? MembershipCandidacies { get; init; }
         public List<PolicyDisputeSnapshot>? PolicyDisputes { get; init; }
         public List<LeadershipDecisionSnapshot>? LeadershipDecisions { get; init; }
+        public List<RegionalBranchSnapshot>? RegionalBranches { get; init; }
+        public List<FoundingAttemptSnapshot>? BranchFoundingAttempts { get; init; }
+        public List<RestrictedFundSnapshot>? RestrictedFunds { get; init; }
+        public List<ExpensePaymentSnapshot>? ExpensePayments { get; init; }
+        public List<FinancialReviewSnapshot>? FinancialReviews { get; init; }
     }
+
+    private sealed record AutonomyChangeSnapshot(DateOnly On, BranchAutonomy From, BranchAutonomy To, Guid HistoryId);
+    private sealed record RedesignationRequestSnapshot(DateOnly On, Guid FundId, string FromPurposeId, string ToPurposeId, bool Granted, int Consent, int Required,
+        List<Guid> Withheld, Guid HistoryId);
+    private sealed record IndependenceAttemptSnapshot(DateOnly On, AllocationSettlement Settlement, int LocalSupport, int LocalRequired, Guid HistoryId);
+    private sealed record BranchSplitSnapshot(DateOnly On, SplitKind Kind, AllocationSettlement Settlement, string FormerName, int LocalSupport, int LocalRequired,
+        int ParentConsent, int ParentRequired, decimal SettledAmount, Guid? ObligationId, Guid HistoryId);
+    private sealed record RegionalBranchSnapshot(Guid Id, Guid ParentId, Guid BranchOrganizationId, string SiteId, string Locality, string? Venue, DateOnly FoundedOn,
+        Guid FoundingHistoryId, BranchAutonomy Autonomy, List<AutonomyChangeSnapshot>? AutonomyChanges, List<RedesignationRequestSnapshot>? Requests,
+        List<IndependenceAttemptSnapshot>? FailedIndependence, BranchSplitSnapshot? Split, DataProvenance? Provenance);
+    private sealed record FoundingAttemptSnapshot(Guid ParentId, string SiteId, Guid LocalLeaderId, BranchAutonomy Autonomy, DateOnly On, int Founders,
+        int FoundersRequired, int Consent, int Required, Guid HistoryId);
+    private sealed record FundMovementSnapshot(DateOnly On, FundMovementKind Kind, decimal Amount, string? Description, Guid TransactionId, Guid HistoryId,
+        string? ExpenseId, string? FundingPurposeId);
+    private sealed record FundRedesignationSnapshot(DateOnly On, string FromPurposeId, string ToPurposeId, Guid HistoryId);
+    private sealed record RestrictedFundSnapshot(Guid Id, Guid HolderId, string PurposeId, FundSource Source, Guid? GrantorId, DateOnly CreatedOn,
+        List<FundMovementSnapshot>? Movements, List<FundRedesignationSnapshot>? Redesignations, DateOnly? ClosedOn);
+    private sealed record ExpensePaymentSnapshot(Guid OrganizationId, string ExpenseId, DateOnly PaidOn, decimal Amount, PaymentSource Source, Guid? FundId,
+        bool OffPurpose, Guid TransactionId, Guid HistoryId);
+    private sealed record ReviewFindingSnapshot(Guid FundId, Guid HolderId, Guid TransactionId, decimal Amount, bool Established);
+    private sealed record FinancialReviewSnapshot(Guid Id, Guid ReviewerId, DateOnly On, Guid? TreasurerId, List<ReviewFindingSnapshot>? Findings, Guid HistoryId);
 
     private sealed record SupporterBackgroundSnapshot(Guid CharacterId, RecruitmentSource Source, string PublicRecord, string StatedMotivation,
         List<BackgroundTieSnapshot> Ties, DataProvenance? Provenance);
@@ -716,9 +923,9 @@ public sealed class JsonCampaignStore
     private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null);
     private sealed record OrganizationSnapshot(Guid Id, string Name, Guid ClubId, decimal Cash, GovernanceKind Governance,
         Dictionary<Guid, MembershipStatus> Members, List<string>? Principles = null, Guid? LeaderId = null, int? LeadershipConfidence = null,
-        DataProvenance? Provenance = null);
+        DataProvenance? Provenance = null, string? Locality = null, string? Seat = null);
     private sealed record CharacterSnapshot(Guid Id, string Name, DateOnly BirthDate, Guid ClubAffinityId, List<CharacterSkill>? Skills = null,
-        DataProvenance? Provenance = null);
+        DataProvenance? Provenance = null, string? Locality = null);
     private sealed record FixtureSnapshot(Guid Id, Guid HomeClubId, Guid AwayClubId, DateOnly Date, MatchResultSnapshot? Result,
         DataProvenance? Provenance = null);
     private sealed record MatchResultSnapshot(int HomeGoals, int AwayGoals);

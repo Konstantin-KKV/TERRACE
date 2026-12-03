@@ -181,6 +181,65 @@ public static class CampaignFactory
             new DateOnly(2026, 6, 1)) { Provenance = DataProvenance.Fictional });
     }
 
+    public static readonly CharacterId PilotVeraId = new(Guid.Parse("30000000-0000-0000-0000-000000000009"));
+    public static readonly CharacterId PilotYuriId = new(Guid.Parse("30000000-0000-0000-0000-00000000000a"));
+    public static readonly CharacterId PilotTimurId = new(Guid.Parse("30000000-0000-0000-0000-00000000000b"));
+
+    /// <summary>
+    /// Fictional Red Stars supporters in Kalinovka, a fictional rail town away from the club's city, for the regional-branch pilot.
+    /// They belong to no organization. Like the rest of the pilot background, nothing here draws an identifier or adds a member,
+    /// relationship edge, or record, so a campaign in which nobody founds a branch plays out exactly as before.
+    /// <list type="bullet">
+    /// <item>Vera Antonova is known to Aida Karimova (a known, warm tie), so North Stand Collective can admit her on Aida's word and she
+    /// can then lead a local branch. She openly favours supporter independence.</item>
+    /// <item>Yuri Gromov and Timur Rakhimov get on with Vera. Yuri privately leans slightly toward independence; Timur openly does not.
+    /// Timur keeps accounts (finance skill).</item>
+    /// </list>
+    /// </summary>
+    private static void AddPilotKalinovka(WorldState world, ClubId redStars, IReadOnlyList<Character> characters)
+    {
+        const string kalinovka = "Kalinovka";
+        var aida = characters[1].Id;
+        world.Characters[PilotVeraId] = new Character(PilotVeraId, "Vera Antonova", new DateOnly(1994, 3, 14), redStars)
+        {
+            Skills = new() { CharacterSkill.Strategy, CharacterSkill.CommunityWork }, Provenance = DataProvenance.Fictional, Locality = kalinovka
+        };
+        world.Characters[PilotYuriId] = new Character(PilotYuriId, "Yuri Gromov", new DateOnly(1989, 10, 2), redStars)
+        {
+            Skills = new() { CharacterSkill.CulturalWork }, Provenance = DataProvenance.Fictional, Locality = kalinovka
+        };
+        world.Characters[PilotTimurId] = new Character(PilotTimurId, "Timur Rakhimov", new DateOnly(2004, 6, 21), redStars)
+        {
+            Skills = new() { CharacterSkill.Finance, CharacterSkill.Logistics }, Provenance = DataProvenance.Fictional, Locality = kalinovka
+        };
+
+        world.CharacterBeliefs.Add(new CharacterBelief(PilotVeraId, BeliefDimension.SupporterIndependence, 55, true));
+        world.CharacterBeliefs.Add(new CharacterBelief(PilotVeraId, BeliefDimension.Traditionalism, -10, false));
+        world.CharacterBeliefs.Add(new CharacterBelief(PilotYuriId, BeliefDimension.SupporterIndependence, 15, false));
+        world.CharacterBeliefs.Add(new CharacterBelief(PilotYuriId, BeliefDimension.Traditionalism, 20, false));
+        world.CharacterBeliefs.Add(new CharacterBelief(PilotTimurId, BeliefDimension.SupporterIndependence, -30, true));
+        world.CharacterBeliefs.Add(new CharacterBelief(PilotTimurId, BeliefDimension.Traditionalism, -20, false));
+
+        world.SupporterBackgrounds.Add(new SupporterBackground(PilotVeraId, RecruitmentSource.CommunityActivity,
+            "Drives the Kalinovka supporters' minibus to every home match and runs a youth football session at the rail depot.",
+            "\"Kalinovka has enough of us now for a group of its own, if North Stand will have us.\"")
+        {
+            Ties = new[] { new BackgroundTie(aida, PilotVeraId, 35, 25, true), new BackgroundTie(PilotVeraId, aida, 30, 20, true) }
+        });
+        world.SupporterBackgrounds.Add(new SupporterBackground(PilotYuriId, RecruitmentSource.MatchGoingSupporter,
+            "Has travelled in from Kalinovka for home matches for fifteen years; paints the minibus flags.",
+            "\"I go where Vera's minibus goes.\"")
+        {
+            Ties = new[] { new BackgroundTie(PilotYuriId, PilotVeraId, 30, 25, true) }
+        });
+        world.SupporterBackgrounds.Add(new SupporterBackground(PilotTimurId, RecruitmentSource.YoungSupporter,
+            "Keeps the minibus kitty in a school exercise book that balances to the kopeck.",
+            "\"Someone has to count the money.\"")
+        {
+            Ties = new[] { new BackgroundTie(PilotTimurId, PilotVeraId, 20, 15, true) }
+        });
+    }
+
     public static WorldState CreateNewCampaign()
     {
         var world = new WorldState(new DateOnly(2026, 7, 1), 2026);
@@ -200,14 +259,16 @@ public static class CampaignFactory
             "North Stand Collective", redStars.Id, 1000m, GovernanceKind.Democratic)
         {
             Principles = new() { "Mutual support", "Member accountability" },
-            Provenance = DataProvenance.Fictional
+            Provenance = DataProvenance.Fictional,
+            Seat = "the supporters' room under the north stand"
         };
         var railwayTerrace = new Organization(
             new OrganizationId(Guid.Parse("20000000-0000-0000-0000-000000000002")),
             "Railway Terrace Group", redStars.Id, 620m, GovernanceKind.CollectiveCouncil)
         {
             Principles = new() { "Independent organization", "Shared responsibility" },
-            Provenance = DataProvenance.Fictional
+            Provenance = DataProvenance.Fictional,
+            Seat = "a back room of the station cafe"
         };
         world.Organizations[northStand.Id] = northStand;
         world.Organizations[railwayTerrace.Id] = railwayTerrace;
@@ -251,6 +312,7 @@ public static class CampaignFactory
 
         AddPilotIceberg(world, northStand, railwayTerrace, characters);
         AddPilotSociety(world, northStand, characters);
+        AddPilotKalinovka(world, redStars.Id, characters);
         world.SelectOrganization(northStand.Id);
         world.History.Add(new HistoricalEvent(new EventId(world.NextDeterministicGuid()), world.CurrentDate, "CampaignStarted",
             "A new campaign began with fictional pilot organizations, characters, and clubs.",

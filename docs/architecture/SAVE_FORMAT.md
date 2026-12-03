@@ -2,7 +2,26 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 7. Version 7 is version 6 plus recruitment and governance state:
+`JsonCampaignStore` writes format version 8. Version 8 is version 7 plus regional branches and financial oversight:
+
+- Optional fields on existing records: `Organizations[].Locality` and `Organizations[].Seat`, and `Characters[].Locality`. A missing locality means the club's city.
+- `RegionalBranches`: ID, founding organization (`ParentId`), branch organization, site ID, locality, venue, founding date and history ID, autonomy, autonomy changes, re-designation requests (fund, from/to purpose, granted, consent, required, withheld, history ID), refused independence proposals, the split once it happened (date, kind, settlement, former name, local support and requirement, headquarters' consent and requirement, settled amount, repayment obligation ID, history ID), and provenance. The branch itself is an ordinary entry in `Organizations`.
+- `BranchFoundingAttempts`: proposals that did not go ahead (founding organization, site, proposed leader, autonomy, date, founders and requirement, consent and requirement, history ID).
+- `RestrictedFunds`: ID, holder, purpose, source (`Allocation` or `Fundraising`), grantor, creation date, movements (date, kind, positive amount, description, ledger transaction ID, history ID, expense ID, original purpose on credits), re-designations, and closing date. Restricted balances are not part of `Cash`.
+- `ExpensePayments`: organization, catalog expense, date, amount, source, fund, off-purpose flag, transaction ID, history ID.
+- `FinancialReviews`: ID, reviewing organization, date, treasurer, findings (fund, holder, transaction ID, amount, established), history ID.
+
+Version 8 load rules (any violation rejects the whole load with `InvalidDataException`):
+
+- A branch link must have a unique ID; join two different existing organizations that support the same club; be the only link of its branch organization and the only link of its founder at that site; use known autonomy and settlement values; and record each request and refused proposal with an answer that matches its counts. A split requires the branch members' backing, a kind that matches headquarters' consent, and a repayment obligation exactly when unspent money was kept to be repaid. That obligation must exist as an `Obligation` from the branch to its founder.
+- A fund must have a unique ID and an existing holder. It has a grantor exactly when it is an allocation, and that grantor must be a different existing organization. Movements must have known kinds and positive amounts, match their ledger entries, and use unique transaction IDs. Credits retain their original purpose. A fund's balance must not be negative, and a closed fund must be empty.
+- An organization pays each catalog expense at most once. A payment from a fund must match a movement of that fund.
+- A review must have a unique ID and an existing organization and treasurer. Each finding must match an off-purpose movement. A finding is established exactly when a treasurer was present. An organization cannot establish the same spend twice.
+- A file declaring version 1-7 that contains any of these lists non-empty is rejected. Versions 1-7 load with none of them. Localities fall back to the club's city. No branch, fund, or Kalinovka pilot supporter is added to an older campaign. Re-saving writes version 8 with empty lists.
+
+A branch in mid-disagreement (allocation, off-purpose spend, refused request) resumes after load with the same availability reasons and projections. Repeating a founding, allocation, payment, or request that is already recorded is rejected without drawing identifiers. A split reloads with both organizations, their records, and any open repayment obligation, and continues identically.
+
+Version 7 is version 6 plus recruitment and governance state:
 
 - `SupporterBackgrounds`: character, recruitment source, public record, stated motivation, background ties (`From`, `To`, trust, affinity, known flag), and provenance.
 - `CharacterBeliefs`: character, dimension, value (−100..100), and whether it is declared.
@@ -82,7 +101,7 @@ Version 2 preserves the Phase 1 campaign data and additionally persists:
 
 ## Compatibility
 
-Version 1, 2, 3, 4, 5, and 6 saves remain readable. Missing recruitment and governance lists load as empty. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
+Version 1, 2, 3, 4, 5, 6, and 7 saves remain readable. Missing branch, fund, payment, and review lists load as empty, and missing localities and seats as absent. Missing recruitment and governance lists load as empty. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
 
 - Missing organization principles become empty; missing leader remains unset; missing confidence becomes 100.
 - Missing character skills, memories, event definitions, and triggered events become empty.

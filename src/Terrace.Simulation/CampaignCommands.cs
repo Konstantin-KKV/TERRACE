@@ -44,3 +44,19 @@ public sealed record DecideLeadershipByOfficeCommand(OrganizationId Organization
 public sealed record NegotiateLeadershipCommand(OrganizationId OrganizationId, LeadershipSettlementTerms Terms) : CampaignCommand;
 /// <summary>Puts two or more eligible candidates to a formal vote of those who decide.</summary>
 public sealed record HoldLeadershipVoteCommand(OrganizationId OrganizationId, IReadOnlyList<CharacterId> Ballot) : CampaignCommand;
+/// <summary>The founding organization proposes a branch at a catalog site under a local leader; locals and its own deciders must agree.</summary>
+public sealed record FoundBranchCommand(OrganizationId ParentId, string SiteId, CharacterId LocalLeaderId, BranchAutonomy Autonomy) : CampaignCommand;
+/// <summary>Headquarters changes an affiliated branch's autonomy.</summary>
+public sealed record SetBranchAutonomyCommand(OrganizationId ParentId, OrganizationId BranchId, BranchAutonomy Autonomy) : CampaignCommand;
+/// <summary>Headquarters gives an affiliated branch money: restricted to a purpose, or (PurposeId null) as ordinary cash.</summary>
+public sealed record AllocateBranchBudgetCommand(OrganizationId ParentId, OrganizationId BranchId, decimal Amount, string? PurposeId) : CampaignCommand;
+/// <summary>Members give toward one purpose; the money is restricted to it.</summary>
+public sealed record HoldFundraiserCommand(OrganizationId OrganizationId, string PurposeId) : CampaignCommand;
+/// <summary>Pays a catalog budget expense from a restricted fund, or (FundId null) from ordinary cash.</summary>
+public sealed record PayBudgetExpenseCommand(OrganizationId OrganizationId, string ExpenseId, RestrictedFundId? FundId) : CampaignCommand;
+/// <summary>A branch asks headquarters to let allocated money be spent on another purpose.</summary>
+public sealed record RequestFundRedesignationCommand(OrganizationId BranchId, RestrictedFundId FundId, string PurposeId) : CampaignCommand;
+/// <summary>A branch proposes to break away, with terms for unspent allocations.</summary>
+public sealed record ProposeBranchIndependenceCommand(OrganizationId BranchId, AllocationSettlement Settlement) : CampaignCommand;
+/// <summary>An organization reviews the restricted money it holds and the allocations it made to its branches.</summary>
+public sealed record ConductFinancialReviewCommand(OrganizationId OrganizationId) : CampaignCommand;

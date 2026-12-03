@@ -13,7 +13,8 @@ public class CampaignSimulatorTests
 
         Assert.Equal(new DateOnly(2026, 7, 1), world.CurrentDate);
         Assert.Equal(2, world.Organizations.Count);
-        Assert.Equal(8, world.Characters.Count);
+        // Eight original pilot characters plus three unaffiliated Kalinovka supporters for the regional-branch pilot.
+        Assert.Equal(11, world.Characters.Count);
         // The pilot calendar is now one four-club league season (12 fixtures); see LeagueSeasonTests for the schedule itself.
         Assert.Equal(4, world.Clubs.Count);
         Assert.Equal(12, world.Fixtures.Count);

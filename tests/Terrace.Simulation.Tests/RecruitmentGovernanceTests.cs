@@ -110,8 +110,9 @@ public class RecruitmentGovernanceTests
         Assert.Empty(world.MembershipCandidacies);
         Assert.Empty(world.PolicyDisputes);
         Assert.Empty(world.LeadershipDecisions);
-        Assert.Equal(4, world.SupporterBackgrounds.Count);
-        Assert.Equal(16, world.CharacterBeliefs.Count);
+        // Includes the three Kalinovka supporters of the regional-branch pilot.
+        Assert.Equal(7, world.SupporterBackgrounds.Count);
+        Assert.Equal(22, world.CharacterBeliefs.Count);
         Assert.All(world.SupporterBackgrounds, background => Assert.Equal(DataProvenance.Fictional, background.Provenance));
         Assert.All(world.CharacterBeliefs, belief => Assert.Equal(DataProvenance.Fictional, belief.Provenance));
         Assert.Single(world.History);

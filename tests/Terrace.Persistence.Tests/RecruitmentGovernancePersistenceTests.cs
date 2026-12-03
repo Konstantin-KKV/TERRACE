@@ -53,7 +53,7 @@ public class RecruitmentGovernancePersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(7, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Equal(3, json["MembershipCandidacies"]!.AsArray().Count);
             Assert.Single(json["PolicyDisputes"]!.AsArray());
             Assert.Single(json["LeadershipDecisions"]!.AsArray()[0]!["FailedAttempts"]!.AsArray());

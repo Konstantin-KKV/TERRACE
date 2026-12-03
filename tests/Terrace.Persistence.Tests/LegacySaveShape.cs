@@ -22,10 +22,37 @@ internal static class LegacySaveShape
         "10000000-0000-0000-0000-000000000002"
     };
 
+    private static readonly HashSet<string> KalinovkaIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "30000000-0000-0000-0000-000000000009",
+        "30000000-0000-0000-0000-00000000000a",
+        "30000000-0000-0000-0000-00000000000b"
+    };
+
     public static void Downgrade(JsonObject snapshot, int version)
     {
-        if (version is < 1 or > 6) throw new ArgumentOutOfRangeException(nameof(version));
+        if (version is < 1 or > 7) throw new ArgumentOutOfRangeException(nameof(version));
         snapshot["FormatVersion"] = version;
+        // Format 8 fields: branch and restricted-money lists, localities and seats, and the Kalinovka pilot supporters (with their
+        // backgrounds and beliefs) that no older build authored. They draw no identifiers, so the rest of the save is unchanged.
+        snapshot.Remove("RegionalBranches");
+        snapshot.Remove("BranchFoundingAttempts");
+        snapshot.Remove("RestrictedFunds");
+        snapshot.Remove("ExpensePayments");
+        snapshot.Remove("FinancialReviews");
+        foreach (var organization in snapshot["Organizations"]!.AsArray())
+        {
+            organization!.AsObject().Remove("Locality");
+            organization.AsObject().Remove("Seat");
+        }
+        foreach (var character in snapshot["Characters"]!.AsArray())
+            character!.AsObject().Remove("Locality");
+        RemoveWhere(snapshot["Characters"]!.AsArray(), item => KalinovkaIds.Contains(item["Id"]!.GetValue<string>()));
+        if (snapshot["SupporterBackgrounds"] is JsonArray backgrounds)
+            RemoveWhere(backgrounds, item => KalinovkaIds.Contains(item["CharacterId"]!.GetValue<string>()));
+        if (snapshot["CharacterBeliefs"] is JsonArray beliefs)
+            RemoveWhere(beliefs, item => KalinovkaIds.Contains(item["CharacterId"]!.GetValue<string>()));
+        if (version == 7) return;
         // Format 7 fields: recruitment and governance lists, and the pilot ambition motive that no older build authored.
         // Nothing else in a no-action campaign differs: the format 7 pilot data draws no identifiers and adds no records.
         snapshot.Remove("SupporterBackgrounds");

@@ -106,6 +106,30 @@ public sealed partial class CampaignSimulator
             case HoldLeadershipVoteCommand vote:
                 HoldLeadershipVote(vote.OrganizationId, vote.Ballot);
                 break;
+            case FoundBranchCommand found:
+                FoundBranch(found.ParentId, found.SiteId, found.LocalLeaderId, found.Autonomy);
+                break;
+            case SetBranchAutonomyCommand autonomy:
+                SetBranchAutonomy(autonomy.ParentId, autonomy.BranchId, autonomy.Autonomy);
+                break;
+            case AllocateBranchBudgetCommand allocation:
+                AllocateBranchBudget(allocation.ParentId, allocation.BranchId, allocation.Amount, allocation.PurposeId);
+                break;
+            case HoldFundraiserCommand fundraiser:
+                HoldFundraiser(fundraiser.OrganizationId, fundraiser.PurposeId);
+                break;
+            case PayBudgetExpenseCommand expense:
+                PayBudgetExpense(expense.OrganizationId, expense.ExpenseId, expense.FundId);
+                break;
+            case RequestFundRedesignationCommand redesignation:
+                RequestFundRedesignation(redesignation.BranchId, redesignation.FundId, redesignation.PurposeId);
+                break;
+            case ProposeBranchIndependenceCommand independence:
+                ProposeBranchIndependence(independence.BranchId, independence.Settlement);
+                break;
+            case ConductFinancialReviewCommand review:
+                ConductFinancialReview(review.OrganizationId);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -165,6 +189,9 @@ public sealed partial class CampaignSimulator
                     TriggerEvents(EventTriggerKind.MembershipIncome, history, organization.Id);
                     membershipIncome += income;
                 }
+
+                // Draws identifiers only when an affiliated branch exists and remits.
+                RemitBranchDues();
             }
 
             // Consumes identifiers only when an inter-organization obligation falls due.

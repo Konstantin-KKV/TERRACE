@@ -6,6 +6,8 @@ public sealed record Character(CharacterId Id, string Name, DateOnly BirthDate, 
 {
     public HashSet<CharacterSkill> Skills { get; init; } = new();
     public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
+    /// <summary>Where the character lives. Null means the home city of their club (and is what older saves load as).</summary>
+    public string? Locality { get; init; }
 
     public int Age(DateOnly date) => date.Year - BirthDate.Year - (date.Month < BirthDate.Month || (date.Month == BirthDate.Month && date.Day < BirthDate.Day) ? 1 : 0);
 }
@@ -23,6 +25,10 @@ public sealed record Organization(OrganizationId Id, string Name, ClubId ClubId,
     public CharacterId? LeaderId { get; init; }
     public int LeadershipConfidence { get; init; } = 100;
     public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
+    /// <summary>Where the organization is based. Null means the home city of its club (and is what older saves load as).</summary>
+    public string? Locality { get; init; }
+    /// <summary>The organization's meeting place, if one is recorded.</summary>
+    public string? Seat { get; init; }
 }
 
 public enum GovernanceKind { SingleLeader, CollectiveCouncil, Democratic }

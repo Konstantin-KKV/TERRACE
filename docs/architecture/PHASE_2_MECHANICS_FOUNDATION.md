@@ -267,3 +267,78 @@ Independent Godot runs exercised nomination, blocked premature admission, record
 - Only the selected organization nominates and admits. NPC organizations do not recruit.
 - A settlement can concede one policy position and one role. There are no multi-round counter-offers, coalitions between blocs, or splits.
 - Beliefs do not drift, and authority has no decay.
+
+## Regional branches, a split, and financial oversight (final scoped milestone)
+
+### Scope
+
+This milestone covers one fictional site, Kalinovka (venue: "the rail depot social club"), a locality distinct from the club's city. Three fictional local supporters are added to the pilot. Vera Antonova is the leader candidate, and she holds a declared independence belief of 55. Yuri Gromov holds a private independence belief of 15 and a tradition belief of 20. Timur Rakhimov holds a declared independence belief of -30 and has the Finance skill. The pilot adds no identifiers or records until the player acts, so the no-action harness baselines are unchanged.
+
+### Founding
+
+- `FoundBranchCommand` (selected organization only) needs:
+  - at least 3 willing local founders, meaning local supporters with trust of at least 0 toward the proposed leader;
+  - a proposed leader who is an eligible local founder;
+  - consent from headquarters under its governance rule;
+  - no existing branch of the same founder at that site.
+- A failed proposal is recorded as a `BranchFoundingAttempt` and as a restricted history entry.
+- When the founding succeeds:
+  - The branch is a new ordinary `Organization` with a Democratic structure, its own `Locality` and `Seat`, and the same football club. A branch never changes club loyalty.
+  - The leader becomes Organizer and is appointed through the existing leadership rules (confidence 70).
+  - Any founders who were members of headquarters become `FormerMember` there, so the roster stays unique.
+  - A public `BranchFounded` record is written.
+
+### Autonomy and money
+
+- Autonomy is either Supervised or SelfGoverning. Only headquarters can change it, and each change is recorded.
+- Monthly remittance to headquarters is 50% of a supervised branch's monthly dues and 20% of a self-governing branch's. It is ledgered under "Branch remittance". If the branch's cash is short, the remittance is skipped.
+- `AllocateBranchBudgetCommand` gives one of two choices, up to 1000:
+  - an ordinary cash grant, ledgered under "Branch grant (ordinary cash)";
+  - a restricted allocation to a purpose (away travel or local banner), held in a `RestrictedFund` outside `Cash`.
+  A second allocation for the original purpose on the same day is rejected, including after re-designation and reload.
+- `HoldFundraiserCommand` raises 15 per member into a restricted fundraising fund. An organization can run one fundraiser every 28 days.
+- `PayBudgetExpenseCommand` pays a catalog expense (away coach 150, banner 80) either from cash or from a fund. Each organization can pay each expense only once. Fundraised money is always bound to its purpose. A supervised branch cannot spend an allocation for any other purpose. A self-governing branch can, and that spend is recorded only internally.
+
+### Internal review
+
+- `ConductFinancialReviewCommand` can be run once every 28 days.
+- An off-purpose spend is established only if the reviewing organization has a member with the Finance skill to act as treasurer. Each spend is established only once.
+- When headquarters establishes a branch's misuse, headquarters records a grievance of 25 and the organization relationship shifts. The branch leader's confidence falls by 10. Only the affected branch and headquarters see the specific finding. The reviewing organization keeps the complete report in its own records.
+- When a branch establishes its own misuse, its leader's confidence falls by 5.
+
+### Disagreement and split
+
+- `RequestFundRedesignationCommand` asks headquarters to re-purpose an allocation. Headquarters members refuse if their tradition belief is 25 or higher and their trust in the branch leader is below 40. The refusal is recorded on the branch link.
+- `ProposeBranchIndependenceCommand` chooses a settlement for unspent restricted money: `ReturnUnspent`, `RepayLater` (a 28-day obligation, settled by existing obligation repayment), or `KeepAsFinalGrant`.
+  - The branch members back the proposal if their independence belief is at least 25, or at least 0 after a refused request.
+  - Without that backing, the attempt is recorded and the leader's confidence falls by 10.
+  - If headquarters consents to the terms, the split is **Negotiated**, with a positive relationship shift.
+  - Otherwise it is **Contested**. Headquarters records a grievance of 30, plus 20 if the funds were kept, and the relationship worsens.
+- In either case, a public `OrganizationSplit` record is written, and the branch is renamed "Kalinovka Supporters' Union". It keeps the same organization ID, roster, ledger, history, and club. Headquarters retains its own identity and records, and any settlement is entered in both books. The link closes and `BranchSplit` is set once, and play continues as either organization in the same world.
+
+### Client
+
+- The `MainScene.Branches.cs` file adds a "Regional branches" section with these controls:
+  - founding: site, leader, and autonomy, with a live projection;
+  - headquarters: autonomy and allocation, choosing ordinary cash or a restricted purpose;
+  - branch: re-designation requests and a break-away proposal with the settlement choice and a projection.
+- It also adds a "Budget & oversight" section with funds, commitments, reviews, payment-source buttons for each expense, fundraisers, and the review button.
+- The balance label now reads "Ordinary cash".
+- Unavailable actions are disabled, with the simulation's reason as a tooltip. The client reads only view records.
+
+### Verification
+
+The solution builds with zero warnings and errors, and all 148 automated tests pass (116 simulation, 32 persistence). Tests cover remittances, the two types of split, repayment, older saves, duplicate allocation after re-designation, and rejection of movements that lack a matching ledger entry. Independent executable month, year, and season runs matched the original outputs.
+
+Independent headless Godot runs exercised founding, local leadership, HQ grants and restricted allocations, a rejected request, changing autonomy, using funds, an internal review with a treasurer, and both forms of independence. A negotiated split returned unspent allocations. A contested split released the unspent allocation, preserved restricted donations, and caused a grievance. Both organizations remained selectable after separation, and save/reload preserved each outcome exactly. The Phase 1 season, relationship inquiry and payment decisions, and the contested leadership vote passed again in Godot.
+
+The fictional campaign satisfies the playable Phase 2 gate in section 125 of the master specification. Its working scenarios cover directed relationships and scoped knowledge, personal memories, authority, faction politics, candidate admission, a leadership decision, a branch and split, and traceable financial decisions. Final visual assessment remains pending.
+
+### Known limitations and remaining Phase 2 depth
+
+- There is one catalog site, and a founder can have only one branch there. Branches cannot merge or rejoin.
+- NPC organizations never found branches, request re-designation, or propose independence.
+- Headquarters answers through its members' consent rules; the player does not answer requests as headquarters.
+- A remittance is skipped silently when cash is short. Donations are not drawn from members' personal money, because personal finances belong to Phase 5.
+- Budgets are not planned across periods, and there is a single review per 28 days without sampling.
+- Later phases: city infrastructure and locations, as well as macroeconomics, belong to Phase 4. Personal money and career belong to Phase 5.

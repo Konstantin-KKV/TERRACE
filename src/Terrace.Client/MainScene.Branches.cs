@@ -1,0 +1,449 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+/// <summary>
+/// Regional branches (founding, autonomy, allocations, a branch's requests and its decision to break away) and budget oversight
+/// (restricted funds, expenses, fundraising, internal review). Every line, option, availability reason, and projection comes from
+/// the simulation's views of the selected organization (ViewBranches, ViewFinances and the previews); this file holds no rules.
+/// </summary>
+public partial class MainScene
+{
+    private Label _branchLabel = null!;
+    private VBoxContainer _foundingControls = null!;
+    private OptionButton _siteSelector = null!;
+    private OptionButton _localLeaderSelector = null!;
+    private OptionButton _foundingAutonomySelector = null!;
+    private Label _foundingPreview = null!;
+    private Button _foundButton = null!;
+    private VBoxContainer _parentControls = null!;
+    private OptionButton _branchTargetSelector = null!;
+    private Button _autonomyButton = null!;
+    private SpinBox _allocationAmount = null!;
+    private OptionButton _allocationKindSelector = null!;
+    private Button _allocateButton = null!;
+    private VBoxContainer _affiliationControls = null!;
+    private HFlowContainer _redesignationButtons = null!;
+    private OptionButton _settlementSelector = null!;
+    private Label _independencePreview = null!;
+    private Button _independenceButton = null!;
+    private Label _branchError = null!;
+    private string _siteId = string.Empty;
+    private CharacterId? _localLeaderId;
+    private BranchAutonomy _foundingAutonomy = BranchAutonomy.Supervised;
+    private OrganizationId? _branchTargetId;
+    private string _allocationKind = string.Empty;
+    private AllocationSettlement _settlement = AllocationSettlement.ReturnUnspent;
+
+    private Label _budgetLabel = null!;
+    private HFlowContainer _expenseButtons = null!;
+    private HFlowContainer _fundraiserButtons = null!;
+    private Button _reviewBooksButton = null!;
+    private Label _budgetError = null!;
+
+    // ----------------------------------------------------------------------------------------------------------------------
+    // Regional branches
+    // ----------------------------------------------------------------------------------------------------------------------
+
+    private void BuildBranchSection(VBoxContainer section)
+    {
+        section.AddChild(new Label
+        {
+            Text = "A branch is its own organization in another locality, with local members, a local leader, and its own books. "
+                + "It stays tied to headquarters until it breaks away; it never changes the club its members support.",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        });
+        _branchLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_branchLabel);
+
+        _foundingControls = new VBoxContainer();
+        section.AddChild(_foundingControls);
+        _foundingControls.AddChild(new HSeparator());
+        _foundingControls.AddChild(new Label { Text = "Found a branch" });
+        var founding = new HFlowContainer();
+        _foundingControls.AddChild(founding);
+        founding.AddChild(new Label { Text = "Site" });
+        _siteSelector = new OptionButton();
+        _siteSelector.ItemSelected += index =>
+        {
+            _siteId = _siteSelector.GetItemMetadata((int)index).AsString();
+            _localLeaderId = null;
+            RefreshBranches();
+        };
+        founding.AddChild(_siteSelector);
+        founding.AddChild(new Label { Text = "Local leader" });
+        _localLeaderSelector = new OptionButton();
+        _localLeaderSelector.ItemSelected += index =>
+        {
+            var value = _localLeaderSelector.GetItemMetadata((int)index).AsString();
+            _localLeaderId = value.Length == 0 ? null : new CharacterId(Guid.Parse(value));
+            RefreshFoundingPreview();
+        };
+        founding.AddChild(_localLeaderSelector);
+        founding.AddChild(new Label { Text = "Autonomy" });
+        _foundingAutonomySelector = NewAutonomySelector(autonomy =>
+        {
+            _foundingAutonomy = autonomy;
+            RefreshFoundingPreview();
+        });
+        founding.AddChild(_foundingAutonomySelector);
+        _foundingPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _foundingControls.AddChild(_foundingPreview);
+        _foundButton = AddButton(_foundingControls, "Propose the branch", FoundBranch);
+        _foundButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+
+        _parentControls = new VBoxContainer();
+        section.AddChild(_parentControls);
+        _parentControls.AddChild(new HSeparator());
+        _parentControls.AddChild(new Label { Text = "Our branches: autonomy and money" });
+        var target = new HFlowContainer();
+        _parentControls.AddChild(target);
+        target.AddChild(new Label { Text = "Branch" });
+        _branchTargetSelector = new OptionButton();
+        _branchTargetSelector.ItemSelected += index =>
+        {
+            _branchTargetId = new OrganizationId(Guid.Parse(_branchTargetSelector.GetItemMetadata((int)index).AsString()));
+            RefreshBranches();
+        };
+        target.AddChild(_branchTargetSelector);
+        _autonomyButton = AddButton(target, "Change autonomy", ChangeAutonomy);
+        var allocation = new HFlowContainer();
+        _parentControls.AddChild(allocation);
+        allocation.AddChild(new Label { Text = "Give" });
+        _allocationAmount = new SpinBox { MinValue = 10, MaxValue = (double)BranchPolicy.MaximumAllocation, Step = 10, Value = 200, CustomMinimumSize = new Vector2(110, 0) };
+        _allocationAmount.ValueChanged += _ => RefreshAllocationAvailability();
+        allocation.AddChild(_allocationAmount);
+        allocation.AddChild(new Label { Text = "as" });
+        _allocationKindSelector = new OptionButton();
+        _allocationKindSelector.AddItem("Ordinary cash (no strings, not reclaimable)");
+        _allocationKindSelector.SetItemMetadata(0, string.Empty);
+        foreach (var purpose in BranchPolicy.Purposes)
+        {
+            _allocationKindSelector.AddItem($"Restricted budget for {purpose.Label}");
+            _allocationKindSelector.SetItemMetadata(_allocationKindSelector.ItemCount - 1, purpose.Id);
+        }
+        _allocationKindSelector.ItemSelected += index =>
+        {
+            _allocationKind = _allocationKindSelector.GetItemMetadata((int)index).AsString();
+            RefreshAllocationAvailability();
+        };
+        allocation.AddChild(_allocationKindSelector);
+        _allocateButton = AddButton(allocation, "Allocate", AllocateBudget);
+
+        _affiliationControls = new VBoxContainer();
+        section.AddChild(_affiliationControls);
+        _affiliationControls.AddChild(new HSeparator());
+        _affiliationControls.AddChild(new Label { Text = "Ask headquarters to re-designate allocated money" });
+        _redesignationButtons = new HFlowContainer();
+        _affiliationControls.AddChild(_redesignationButtons);
+        _affiliationControls.AddChild(new Label { Text = "Break away from headquarters" });
+        var independence = new HFlowContainer();
+        _affiliationControls.AddChild(independence);
+        independence.AddChild(new Label { Text = "Unspent allocations" });
+        _settlementSelector = new OptionButton();
+        foreach (var settlement in Enum.GetValues<AllocationSettlement>())
+        {
+            _settlementSelector.AddItem(BranchPolicy.SettlementLabel(settlement));
+            _settlementSelector.SetItemMetadata(_settlementSelector.ItemCount - 1, settlement.ToString());
+        }
+        _settlementSelector.ItemSelected += index =>
+        {
+            _settlement = Enum.Parse<AllocationSettlement>(_settlementSelector.GetItemMetadata((int)index).AsString());
+            RefreshBranches();
+        };
+        independence.AddChild(_settlementSelector);
+        _independencePreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _affiliationControls.AddChild(_independencePreview);
+        _independenceButton = AddButton(_affiliationControls, "Propose to break away", ProposeIndependence);
+        _independenceButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _branchError = NewErrorLabel(section);
+    }
+
+    private static OptionButton NewAutonomySelector(Action<BranchAutonomy> selected)
+    {
+        var selector = new OptionButton();
+        foreach (var autonomy in Enum.GetValues<BranchAutonomy>())
+        {
+            selector.AddItem(BranchPolicy.AutonomyLabel(autonomy));
+            selector.SetItemMetadata(selector.ItemCount - 1, autonomy.ToString());
+        }
+        selector.ItemSelected += index => selected(Enum.Parse<BranchAutonomy>(selector.GetItemMetadata((int)index).AsString()));
+        return selector;
+    }
+
+    private void RefreshBranches()
+    {
+        var organization = GetSelectedOrganization();
+        var view = _simulator.ViewBranches(organization.Id);
+        var lines = new List<string> { view.Seat };
+
+        // Founding: only for an organization that is not itself an affiliated branch.
+        var canFoundAnywhere = view.Affiliation is not { Status: BranchStatus.Affiliated };
+        _foundingControls.Visible = canFoundAnywhere && view.Sites.Count > 0;
+        if (_foundingControls.Visible)
+        {
+            if (_siteId.Length == 0 || view.Sites.All(site => site.SiteId != _siteId)) _siteId = view.Sites[0].SiteId;
+            var site = view.Sites.Single(item => item.SiteId == _siteId);
+            Fill(_siteSelector, view.Sites.Select(item => ($"{item.Locality} ({item.Venue})", item.SiteId)), _siteId);
+            lines.Add($"Site {site.Locality}: {site.Summary}");
+            lines.Add(site.KnownLocals.Count > 0 ? $"Red Stars supporters known to live there: {string.Join(", ", site.KnownLocals)}." : "No supporters of our club are known to live there.");
+            if (site.UnavailableReason is { } siteReason) lines.Add($"Founding there: not possible now - {siteReason}");
+            if (_localLeaderId is { } chosen && site.Leaders.All(option => option.Id != chosen)) _localLeaderId = null;
+            _localLeaderId ??= site.Leaders.FirstOrDefault(option => option.UnavailableReason is null)?.Id ?? site.Leaders.FirstOrDefault()?.Id;
+            Fill(_localLeaderSelector, site.Leaders.Count == 0 ? new[] { ("Nobody eligible", string.Empty) } : site.Leaders.Select(option => (option.Name, option.Id.Value.ToString())),
+                _localLeaderId?.Value.ToString() ?? string.Empty);
+            Fill(_foundingAutonomySelector, Enum.GetValues<BranchAutonomy>().Select(autonomy => (BranchPolicy.AutonomyLabel(autonomy), autonomy.ToString())), _foundingAutonomy.ToString());
+            RefreshFoundingPreview();
+        }
+
+        // Headquarters' branches.
+        if (view.Branches.Count > 0)
+        {
+            lines.Add("Branches we founded:");
+            foreach (var branch in view.Branches)
+            {
+                lines.Add($"- {branch.Name} [{(branch.Status == BranchStatus.Affiliated ? BranchPolicy.AutonomyLabel(branch.Autonomy) : "independent")}]");
+                lines.AddRange(branch.Lines.Select(line => $"    {line}"));
+            }
+        }
+        var affiliated = view.Branches.Where(branch => branch.Status == BranchStatus.Affiliated).ToList();
+        _parentControls.Visible = affiliated.Count > 0;
+        if (affiliated.Count > 0)
+        {
+            if (_branchTargetId is not { } targetId || affiliated.All(branch => branch.BranchId != targetId)) _branchTargetId = affiliated[0].BranchId;
+            Fill(_branchTargetSelector, affiliated.Select(branch => (branch.Name, branch.BranchId.Value.ToString())), _branchTargetId!.Value.Value.ToString());
+            var target = affiliated.Single(branch => branch.BranchId == _branchTargetId);
+            var next = target.Autonomy == BranchAutonomy.Supervised ? BranchAutonomy.SelfGoverning : BranchAutonomy.Supervised;
+            _autonomyButton.Text = $"Make it {BranchPolicy.AutonomyLabel(next).ToLowerInvariant()}";
+            SetAvailability(_autonomyButton, target.AutonomyUnavailableReason);
+            if (target.AutonomyUnavailableReason is null) _autonomyButton.TooltipText = BranchPolicy.AutonomyRule(next);
+            RefreshAllocationAvailability();
+        }
+
+        // The selected organization's own affiliation, if it was founded as a branch.
+        _affiliationControls.Visible = view.Affiliation is { Status: BranchStatus.Affiliated };
+        if (view.Affiliation is { } own)
+        {
+            lines.Add(own.Status == BranchStatus.Affiliated ? $"Our affiliation with {own.ParentName}:" : "Our history as a branch:");
+            lines.AddRange(own.Lines.Select(line => $"- {line}"));
+            ClearChildren(_redesignationButtons);
+            foreach (var option in own.Redesignations)
+            {
+                var fundId = option.FundId;
+                var purposeId = option.ToPurposeId;
+                var button = AddButton(_redesignationButtons, option.Label, () => RequestRedesignation(fundId, purposeId));
+                SetAvailability(button, option.Preview.UnavailableReason);
+                if (option.Preview.UnavailableReason is null)
+                    button.TooltipText = option.Preview.Summary + "\n" + string.Join("\n", option.Preview.Lines);
+            }
+            if (own.Redesignations.Count == 0)
+                _redesignationButtons.AddChild(new Label { Text = "We hold no allocated money from headquarters." });
+            if (own.Independence.FirstOrDefault(option => option.Settlement == _settlement) is { } chosen)
+            {
+                Fill(_settlementSelector, own.Independence.Select(option => (option.Label, option.Settlement.ToString())), _settlement.ToString());
+                SetAvailability(_independenceButton, chosen.Preview.UnavailableReason);
+                _independencePreview.Text = chosen.Preview.UnavailableReason is { } blocked
+                    ? blocked
+                    : chosen.Preview.Summary + "\n" + string.Join("\n", chosen.Preview.Lines);
+            }
+        }
+        _branchLabel.Text = string.Join("\n", lines);
+    }
+
+    private void RefreshFoundingPreview()
+    {
+        var organization = GetSelectedOrganization();
+        if (_siteId.Length == 0) return;
+        var preview = _simulator.PreviewFounding(organization.Id, _siteId, _localLeaderId ?? default, _foundingAutonomy);
+        SetAvailability(_foundButton, preview.UnavailableReason);
+        _foundingPreview.Text = preview.UnavailableReason is { } reason
+            ? $"{BranchPolicy.AutonomyRule(_foundingAutonomy)}\nNot possible now: {reason}"
+            : preview.Summary + "\n" + string.Join("\n", preview.Lines.Select(line => $"  {line}"));
+    }
+
+    private void RefreshAllocationAvailability()
+    {
+        if (_branchTargetId is not { } branchId) return;
+        var reason = _simulator.AllocationUnavailableReason(GetSelectedOrganization().Id, branchId, (decimal)_allocationAmount.Value,
+            _allocationKind.Length == 0 ? null : _allocationKind);
+        SetAvailability(_allocateButton, reason);
+        if (reason is null)
+            _allocateButton.TooltipText = _allocationKind.Length == 0
+                ? "Becomes the branch's ordinary cash: it can spend it as it likes, and it is not returned if the branch breaks away."
+                : "Held apart in a restricted fund the branch answers to us for; unspent money is settled if the branch breaks away.";
+    }
+
+    private void FoundBranch() => RunBranchAction(() =>
+    {
+        var organization = GetSelectedOrganization();
+        var before = _world.RegionalBranches.Count;
+        _simulator.Execute(new FoundBranchCommand(organization.Id, _siteId, _localLeaderId ?? default, _foundingAutonomy));
+        if (_world.RegionalBranches.Count == before)
+            return $"The branch did not go ahead: {_simulator.HistoryTextFor(_world.BranchFoundingAttempts[^1].HistoryId, organization.Id)}";
+        var branch = _world.Organizations[_world.RegionalBranches[^1].BranchOrganizationId];
+        _branchTargetId = branch.Id;
+        return $"{branch.Name} was founded. Select it in the Organization list to act as the branch.";
+    });
+
+    private void ChangeAutonomy() => RunBranchAction(() =>
+    {
+        var organization = GetSelectedOrganization();
+        var link = _simulator.BranchLinkOf(_branchTargetId!.Value)!;
+        var next = link.Autonomy == BranchAutonomy.Supervised ? BranchAutonomy.SelfGoverning : BranchAutonomy.Supervised;
+        _simulator.Execute(new SetBranchAutonomyCommand(organization.Id, link.BranchOrganizationId, next));
+        return $"{OrganizationName(link.BranchOrganizationId)} is now {BranchPolicy.AutonomyLabel(next).ToLowerInvariant()}.";
+    });
+
+    private void AllocateBudget() => RunBranchAction(() =>
+    {
+        var organization = GetSelectedOrganization();
+        var amount = (decimal)_allocationAmount.Value;
+        _simulator.Execute(new AllocateBranchBudgetCommand(organization.Id, _branchTargetId!.Value, amount, _allocationKind.Length == 0 ? null : _allocationKind));
+        return _allocationKind.Length == 0
+            ? $"Granted {amount:0.00} units of ordinary cash to {OrganizationName(_branchTargetId!.Value)}."
+            : $"Allocated {amount:0.00} units to {OrganizationName(_branchTargetId!.Value)}, restricted to {BranchPolicy.PurposeLabel(_allocationKind)}.";
+    });
+
+    private void RequestRedesignation(RestrictedFundId fundId, string purposeId) => RunBranchAction(() =>
+    {
+        var organization = GetSelectedOrganization();
+        var granted = _simulator.RequestFundRedesignation(organization.Id, fundId, purposeId);
+        return granted
+            ? $"Headquarters agreed: the money can now be spent on {BranchPolicy.PurposeLabel(purposeId)}."
+            : "Headquarters refused. The refusal is on record for both organizations.";
+    });
+
+    private void ProposeIndependence() => RunBranchAction(() =>
+    {
+        var organization = GetSelectedOrganization();
+        var left = _simulator.ProposeBranchIndependence(organization.Id, _settlement);
+        var link = _simulator.BranchLinkOf(organization.Id)!;
+        return left
+            ? $"{link.Split!.FormerName} broke away {(link.Split.Kind == SplitKind.Negotiated ? "by agreement" : "over headquarters' objection")} and continues as {GetSelectedOrganization().Name}."
+            : "Our members did not back breaking away. The attempt is on record and leadership confidence fell.";
+    });
+
+    private void RunBranchAction(Func<string> action)
+    {
+        try
+        {
+            var message = action();
+            RefreshAll();
+            _statusLabel.Text = message;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            RefreshBranches();
+            ShowError(_branchError, $"Not done: {exception.Message}");
+            _statusLabel.Text = "Branch action rejected. Nothing was recorded.";
+        }
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------------
+    // Budget and oversight
+    // ----------------------------------------------------------------------------------------------------------------------
+
+    private void BuildBudgetSection(VBoxContainer section)
+    {
+        section.AddChild(new Label
+        {
+            Text = "Restricted money is held apart from ordinary cash and may only be spent on its purpose. Donated money is bound to its purpose; "
+                + "money allocated by headquarters can be redirected only by a self-governing branch, on its own responsibility.",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        });
+        _budgetLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_budgetLabel);
+        section.AddChild(new Label { Text = "Budget expenses" });
+        _expenseButtons = new HFlowContainer();
+        section.AddChild(_expenseButtons);
+        section.AddChild(new Label { Text = "Restricted fundraising" });
+        _fundraiserButtons = new HFlowContainer();
+        section.AddChild(_fundraiserButtons);
+        _reviewBooksButton = AddButton(section, "Hold an internal financial review", () => RunBudgetAction(() =>
+        {
+            var review = _simulator.ConductFinancialReview(GetSelectedOrganization().Id);
+            return review.Findings.Count == 0 ? "Review held: no irregularities found."
+                : review.TreasurerId is null ? "Review held: irregularities are indicated but could not be established."
+                : $"Review held: {review.Findings.Count} irregular spend(s) established.";
+        }));
+        _reviewBooksButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _budgetError = NewErrorLabel(section);
+    }
+
+    private void RefreshBudget()
+    {
+        var organization = GetSelectedOrganization();
+        var view = _simulator.ViewFinances(organization.Id);
+        var lines = new List<string> { $"Ordinary cash {view.OrdinaryCash:0.00}  |  restricted funds {view.RestrictedTotal:0.00}  |  total {view.OrdinaryCash + view.RestrictedTotal:0.00}" };
+        foreach (var fund in view.Funds)
+        {
+            lines.Add($"- {fund.Label}: {fund.Balance:0.00}{(fund.IsOpen ? string.Empty : " (closed)")}");
+            lines.AddRange(fund.Movements.Select(movement => $"    {movement}"));
+        }
+        lines.AddRange(view.GrantedAllocations.Select(line => $"- {line}"));
+        lines.Add("Report by category (ledger):");
+        lines.AddRange(view.Report.Count > 0 ? view.Report.Select(line => $"  {line}") : new[] { "  No entries yet." });
+        if (view.Commitments.Count > 0)
+        {
+            lines.Add("Commitments:");
+            lines.AddRange(view.Commitments.Select(line => $"  {line}"));
+        }
+        lines.Add($"Review: {view.ReviewScope}");
+        lines.AddRange(view.Reviews.Select(line => $"  {line}"));
+        _budgetLabel.Text = string.Join("\n", lines);
+
+        ClearChildren(_expenseButtons);
+        foreach (var expense in view.Expenses)
+        {
+            if (expense.PaidText is { } paid)
+            {
+                _expenseButtons.AddChild(new Label { Text = $"{expense.Label}: {paid}" });
+                continue;
+            }
+            foreach (var option in expense.Options)
+            {
+                var expenseId = expense.ExpenseId;
+                var fundId = option.FundId;
+                var button = AddButton(_expenseButtons, $"{expense.Label} ({expense.Cost:0}) - {option.Label}", () => RunBudgetAction(() =>
+                {
+                    var payment = _simulator.PayBudgetExpense(GetSelectedOrganization().Id, expenseId, fundId);
+                    return payment.OffPurpose
+                        ? "Paid from allocated money, off purpose, on our own responsibility. A review by headquarters can find it."
+                        : $"Paid {payment.Amount:0.00} units from {(payment.Source == PaymentSource.OrdinaryCash ? "ordinary cash" : "a restricted fund")}.";
+                }));
+                SetAvailability(button, option.UnavailableReason);
+                if (option.UnavailableReason is null) button.TooltipText = $"{expense.Summary} Purpose: {expense.PurposeLabel}.";
+            }
+        }
+        ClearChildren(_fundraiserButtons);
+        foreach (var fundraiser in view.Fundraisers)
+        {
+            var purposeId = fundraiser.PurposeId;
+            SetAvailability(AddButton(_fundraiserButtons, $"{fundraiser.Label} (about {fundraiser.ExpectedAmount:0})", () => RunBudgetAction(() =>
+            {
+                var fund = _simulator.HoldFundraiser(GetSelectedOrganization().Id, purposeId);
+                return $"Members gave. The fund for {BranchPolicy.PurposeLabel(fund.PurposeId)} now holds {fund.Balance:0.00}; donors restricted it to that purpose.";
+            })), fundraiser.UnavailableReason);
+        }
+        SetAvailability(_reviewBooksButton, view.ReviewUnavailableReason);
+    }
+
+    private void RunBudgetAction(Func<string> action)
+    {
+        try
+        {
+            var message = action();
+            RefreshAll();
+            _statusLabel.Text = message;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            RefreshBudget();
+            ShowError(_budgetError, $"Not done: {exception.Message}");
+            _statusLabel.Text = "Budget action rejected. Nothing was recorded.";
+        }
+    }
+}

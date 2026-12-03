@@ -41,6 +41,16 @@ public sealed class WorldState
     public List<PolicyDispute> PolicyDisputes { get; } = new();
     /// <summary>Leadership decisions, open or concluded, in the order they were opened.</summary>
     public List<LeadershipDecision> LeadershipDecisions { get; } = new();
+    /// <summary>Links between founding organizations and their branches, affiliated or split, in founding order.</summary>
+    public List<RegionalBranch> RegionalBranches { get; } = new();
+    /// <summary>Proposals to found a branch that did not go ahead.</summary>
+    public List<BranchFoundingAttempt> BranchFoundingAttempts { get; } = new();
+    /// <summary>Restricted balances (allocations and fundraising), open or closed, held outside organizations' ordinary cash.</summary>
+    public List<RestrictedFund> RestrictedFunds { get; } = new();
+    /// <summary>Budget expenses paid, one per organization and catalog expense.</summary>
+    public List<ExpensePayment> ExpensePayments { get; } = new();
+    /// <summary>Internal financial reviews and what they found.</summary>
+    public List<FinancialReview> FinancialReviews { get; } = new();
     private readonly List<LeagueSeason> _seasons = new();
     /// <summary>League seasons in the order they were added. Mutated only through <see cref="AddSeason"/> and <see cref="RecordSeasonCompletion"/>.</summary>
     public IReadOnlyList<LeagueSeason> Seasons => _seasons;

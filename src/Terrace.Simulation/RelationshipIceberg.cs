@@ -209,7 +209,7 @@ public sealed partial class CampaignSimulator
     private static readonly HashSet<string> PublicHistoryTypes = new(StringComparer.Ordinal)
     {
         "CampaignStarted", "FixtureResult", WorldState.SeasonCompletedHistoryType, "ChoreographyOutcome", "LeadershipSuccession",
-        OpenMeetingHistoryType
+        OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit"
     };
 
     /// <summary>

@@ -51,4 +51,14 @@ Truth and knowledge are separate types. Truth types describe what is the case; k
 - `HistoricalEvent.RestrictedTo` optionally limits a record to named organizations. `TriggeredEvent.CounterpartOrganizationId` names the other organization in a cooperation request. `EventChoice.RequiresCorroboratedTopic` gates a choice on the decider's evidence.
 - Tiers (`RelationshipTier`, `RelationshipTierPolicy`) and the `RelationshipIcebergView` are projections in `Terrace.Simulation`. Nothing about them is stored.
 
+## Phase 2 regional branches and financial oversight
+
+See `PHASE_2_MECHANICS_FOUNDATION.md` for the rules.
+
+- A branch is an ordinary `Organization`, with its own roster, leader, cash, ledger entries, events, and history. A `RegionalBranch` (`RegionalBranchId`) links it to its founding organization, with site, locality, venue, `BranchAutonomy`, appended requests and refused proposals, and a `BranchSplit` set once. A split only closes the link, so no organization is copied, and IDs and records continue on both sides.
+- `Organization.Locality` / `Seat` and `Character.Locality` place organizations and people. Null means the club's city.
+- `RestrictedFund` (`RestrictedFundId`) holds restricted money outside `Organization.Cash`, either from an `Allocation` by a grantor organization or from `Fundraising`. It has appended `FundMovement`s and `FundRedesignation`s, and its balance is derived. `Cash` is therefore always ordinary, unrestricted money.
+- `ExpensePayment` records a paid catalog expense, at most one per organization. `FinancialReview` (`FinancialReviewId`) records `ReviewFinding`s of off-purpose spending. A finding is established only when the review had a treasurer.
+- `BranchFoundingAttempt` records a proposal that did not go ahead.
+
 Fictional pilot content remains explicitly identified as fictional. This model is a first mechanics slice, not a final taxonomy for all relationship or faction types.

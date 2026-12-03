@@ -158,6 +158,7 @@ public partial class MainScene : Control
         BuildRecruitmentSection(AddSection(left, "Recruitment"));
         BuildGovernanceSection(AddSection(left, "Authority & factions"));
         BuildLeadershipSection(AddSection(left, "Leadership decision"));
+        BuildBranchSection(AddSection(left, "Regional branches"));
 
         var decisionsSection = AddSection(right, "Pending decisions");
         _pendingEventList = NewList(80);
@@ -246,6 +247,7 @@ public partial class MainScene : Control
         AddButton(spendingRow, "Spend", SpendFunds);
         _transactionList = NewList(120);
         financeSection.AddChild(_transactionList);
+        BuildBudgetSection(AddSection(right, "Budget & oversight"));
 
         var historySection = AddSection(right, "Historical records");
         _historyList = NewList(180);
@@ -263,9 +265,13 @@ public partial class MainScene : Control
         RefreshGovernance();
         ShowError(_leadershipError, string.Empty);
         RefreshLeadership();
+        ShowError(_branchError, string.Empty);
+        RefreshBranches();
         RefreshCalendar();
         RefreshSeason();
         RefreshFinance();
+        ShowError(_budgetError, string.Empty);
+        RefreshBudget();
         RefreshHistory();
         ClearDecisionError();
         RefreshPendingEvents();
@@ -1090,7 +1096,7 @@ public partial class MainScene : Control
     private void RefreshFinance()
     {
         var organization = GetSelectedOrganization();
-        _balanceLabel.Text = $"Balance: {organization.Cash:0.00} units  |  Membership dues: 10 units per eligible member / month";
+        _balanceLabel.Text = $"Ordinary cash: {organization.Cash:0.00} units (restricted funds: see Budget & oversight)  |  Membership dues: 10 units per eligible member / month";
         _spendingAmount.MaxValue = Math.Max(1, (double)organization.Cash);
         _spendingAmount.Editable = organization.Cash >= 1;
         _transactionList.Clear();
