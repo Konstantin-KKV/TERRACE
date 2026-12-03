@@ -15,6 +15,7 @@ public sealed class CampaignSimulationResult
 
 public sealed class CampaignSimulator
 {
+    private static readonly EventDefinitionId LeadershipCrisisDefinition = new("leadership-crisis");
     private readonly WorldState _world;
 
     public CampaignSimulator(WorldState world)
@@ -155,11 +156,11 @@ public sealed class CampaignSimulator
             throw new InvalidOperationException($"Membership cannot transition from {current} to {status}.");
 
         organization.Members[characterId] = status;
-        if (organization.LeaderId == characterId && status is MembershipStatus.FormerMember or MembershipStatus.ExpelledMember)
-            _world.Organizations[organizationId] = organization with { LeaderId = null, LeadershipConfidence = 0 };
         RecordOrganizationEvent(organization, "MembershipChanged",
             $"{character.Name} moved from {current} to {status} in {organization.Name}.",
             new[] { characterId.Value, organizationId.Value }, new[] { characterId });
+        if (organization.LeaderId == characterId && !IsEligibleLeader(organization, characterId))
+            VacateLeadership(organization);
     }
 
     public void SetRelationship(SetRelationshipCommand command)
@@ -221,21 +222,128 @@ public sealed class CampaignSimulator
             new[] { organizationId.Value }, organization.LeaderId is { } leaderId ? new[] { leaderId } : null);
     }
 
-    public void SetLeader(OrganizationId organizationId, CharacterId characterId)
+    public void SetLeader(OrganizationId organizationId, CharacterId characterId) =>
+        AppointLeader(GetOrganization(organizationId), characterId);
+
+    /// <summary>
+    /// The single leadership eligibility rule: an existing character who supports the organization's club and holds a
+    /// regular, active, organizer, or veteran membership in it. Candidates, inactive, former, and expelled members cannot lead.
+    /// </summary>
+    public bool IsEligibleLeader(OrganizationId organizationId, CharacterId characterId) =>
+        IsEligibleLeader(GetOrganization(organizationId), characterId);
+
+    /// <summary>
+    /// Returns null when the choice can currently be applied to the pending event, otherwise a player-facing reason.
+    /// <see cref="ResolveEvent"/> rejects unavailable choices before any mutation.
+    /// </summary>
+    public string? ChoiceUnavailableReason(TriggeredEventId eventId, string choiceId)
     {
-        var organization = GetOrganization(organizationId);
+        var triggered = _world.TriggeredEvents.FirstOrDefault(e => e.Id == eventId)
+            ?? throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
+        if (triggered.ResolvedOn is not null) return "This event has already been resolved.";
+        if (!_world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition))
+            throw new InvalidDataException($"Event definition {triggered.DefinitionId.Value} is missing.");
+        var choice = definition.Choices.SingleOrDefault(c => c.Id == choiceId)
+            ?? throw new ArgumentException($"Choice '{choiceId}' is not available for event '{definition.Id.Value}'.", nameof(choiceId));
+        return ChoiceUnavailableReason(triggered, choice);
+    }
+
+    private string? ChoiceUnavailableReason(TriggeredEvent triggered, EventChoice choice)
+    {
+        // Effects are checked in application order against a projected cash balance and leader, so a composite
+        // choice is accepted only if every effect will succeed when applied in sequence.
+        var organization = GetOrganization(triggered.OrganizationId);
+        var projectedCash = organization.Cash;
+        var projectedLeader = organization.LeaderId;
+        foreach (var effect in choice.Effects)
+        {
+            switch (effect.Kind)
+            {
+                case EventEffectKind.OrganizationFinance:
+                    projectedCash += effect.FinancialDelta;
+                    if (projectedCash < 0) return "An event consequence cannot overdraw organization funds.";
+                    break;
+                case EventEffectKind.LeadershipConfidence when projectedLeader is null:
+                    return $"{organization.Name} has no leader to express confidence in.";
+                case EventEffectKind.LeadershipSuccession:
+                    var candidates = SuccessionCandidates(organization, projectedLeader);
+                    if (candidates.Count == 0)
+                        return $"{organization.Name} has no member currently eligible to lead.";
+                    projectedLeader = candidates[0];
+                    break;
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsEligibleLeader(Organization organization, CharacterId characterId) =>
+        _world.Characters.TryGetValue(characterId, out var character)
+        && character.ClubAffinity == organization.ClubId
+        && organization.Members.TryGetValue(characterId, out var status)
+        && CanLead(status);
+
+    /// <summary>Eligible members other than the current leader, in deterministic NPC preference order.</summary>
+    private IReadOnlyList<CharacterId> SuccessionCandidates(Organization organization) =>
+        SuccessionCandidates(organization, organization.LeaderId);
+
+    private IReadOnlyList<CharacterId> SuccessionCandidates(Organization organization, CharacterId? leader) =>
+        organization.Members.Keys
+            .Where(id => id != leader && IsEligibleLeader(organization, id))
+            .OrderByDescending(id => LeadershipRank(organization.Members[id]))
+            .ThenBy(id => id.Value)
+            .ToList();
+
+    /// <summary>The only code path that fills leadership; used by direct commands and event consequences.</summary>
+    private void AppointLeader(Organization organization, CharacterId characterId)
+    {
         var character = GetCharacter(characterId);
         if (character.ClubAffinity != organization.ClubId)
             throw new InvalidOperationException($"{character.Name} does not support {organization.Name}'s club.");
-        if (!organization.Members.TryGetValue(characterId, out var status) || !CanLead(status))
+        if (!IsEligibleLeader(organization, characterId))
             throw new InvalidOperationException($"{character.Name} must be a current member to lead {organization.Name}.");
         if (organization.LeaderId == characterId)
             throw new InvalidOperationException($"{character.Name} already leads {organization.Name}.");
 
-        _world.Organizations[organizationId] = organization with { LeaderId = characterId, LeadershipConfidence = 70 };
-        RecordOrganizationEvent(organization, "LeadershipSuccession",
+        _world.Organizations[organization.Id] = organization with { LeaderId = characterId, LeadershipConfidence = 70 };
+        var appointment = RecordOrganizationEvent(organization, "LeadershipSuccession",
             $"{character.Name} succeeded to leadership of {organization.Name}.",
-            new[] { characterId.Value, organizationId.Value }, new[] { characterId });
+            new[] { characterId.Value, organization.Id.Value }, new[] { characterId });
+        SupersedePendingVacancyEvents(organization, appointment);
+    }
+
+    /// <summary>
+    /// Once the office is filled, still-pending events raised by a vacancy no longer describe the world. They are closed
+    /// with no selected choice (ResolvedOn set, SelectedChoiceId null) and an EventSuperseded record that links the event,
+    /// its original vacancy cause, and the appointment that filled the office. The event's own fields are otherwise kept.
+    /// </summary>
+    private void SupersedePendingVacancyEvents(Organization organization, HistoricalEvent appointment)
+    {
+        var vacancyCauses = _world.History.Where(h => h.Type == "LeadershipVacancyDetected").Select(h => h.Id).ToHashSet();
+        foreach (var stale in _world.TriggeredEvents
+                     .Where(e => e.OrganizationId == organization.Id && e.ResolvedOn is null && vacancyCauses.Contains(e.TriggeringHistoryId))
+                     .OrderBy(e => e.Id.Value)
+                     .ToList())
+        {
+            var index = _world.TriggeredEvents.IndexOf(stale);
+            _world.TriggeredEvents[index] = stale with { ResolvedOn = _world.CurrentDate };
+            var title = _world.EventDefinitions.TryGetValue(stale.DefinitionId, out var definition) ? definition.Title : stale.DefinitionId.Value;
+            var history = AddHistory(_world.CurrentDate, "EventSuperseded",
+                $"{title}: closed without a decision because the vacant office was filled.",
+                stale.Id.Value, organization.Id.Value, stale.TriggeringHistoryId.Value, appointment.Id.Value);
+            AddMemories(stale.EligibleCharacters, history, "The leadership question was settled by an appointment.", 2, true);
+        }
+    }
+
+    private void VacateLeadership(Organization organization)
+    {
+        var current = GetOrganization(organization.Id);
+        if (current.LeaderId is not { } leaderId) return;
+        _world.Organizations[organization.Id] = current with { LeaderId = null, LeadershipConfidence = 0 };
+        var name = _world.Characters.TryGetValue(leaderId, out var leader) ? leader.Name : leaderId.Value.ToString();
+        RecordOrganizationEvent(current, "LeadershipVacated",
+            $"{name} no longer leads {current.Name}; the office is vacant.",
+            new[] { leaderId.Value, current.Id.Value }, new[] { leaderId });
     }
 
     public void ResolveEvent(TriggeredEventId eventId, string choiceId)
@@ -252,13 +360,8 @@ public sealed class CampaignSimulator
             ?? throw new ArgumentException($"Choice '{choiceId}' is not available for event '{definition.Id.Value}'.", nameof(choiceId));
         foreach (var characterId in triggered.EligibleCharacters)
             GetCharacter(characterId);
-        var projectedCash = GetOrganization(triggered.OrganizationId).Cash;
-        foreach (var effect in choice.Effects.Where(effect => effect.Kind == EventEffectKind.OrganizationFinance))
-        {
-            projectedCash += effect.FinancialDelta;
-            if (projectedCash < 0)
-                throw new InvalidOperationException("An event consequence cannot overdraw organization funds.");
-        }
+        if (ChoiceUnavailableReason(triggered, choice) is { } reason)
+            throw new InvalidOperationException(reason);
 
         _world.TriggeredEvents[index] = triggered with { SelectedChoiceId = choice.Id, ResolvedOn = _world.CurrentDate };
         foreach (var effect in choice.Effects)
@@ -318,10 +421,23 @@ public sealed class CampaignSimulator
 
     private void CheckLeadershipCrises(DateOnly date)
     {
-        foreach (var organization in _world.Organizations.Values.OrderBy(o => o.Id.Value).ToList())
+        foreach (var listed in _world.Organizations.Values.OrderBy(o => o.Id.Value).ToList())
         {
-            if (organization.LeaderId is not { } leaderId || !_world.Characters.TryGetValue(leaderId, out var leader))
+            var organization = listed;
+            // States that predate the vacancy rule (or were edited outside commands) may hold an ineligible leader.
+            if (organization.LeaderId is { } heldBy && !IsEligibleLeader(organization, heldBy))
+            {
+                VacateLeadership(organization);
+                organization = GetOrganization(organization.Id);
+            }
+
+            if (organization.LeaderId is not { } leaderId)
+            {
+                CheckLeadershipVacancy(date, organization);
                 continue;
+            }
+
+            var leader = _world.Characters[leaderId];
             if (organization.LeadershipConfidence > 35 && leader.Age(date) < 65)
                 continue;
             if (!organization.Members.Any(entry => WorldState.IsCurrentMember(entry.Value)))
@@ -336,11 +452,29 @@ public sealed class CampaignSimulator
         }
     }
 
+    /// <summary>
+    /// A vacant office raises a leadership event only when someone can fill it and no leadership event is already pending.
+    /// Unlike the one-time confidence/retirement crisis, vacancies may recur after earlier crises were resolved.
+    /// </summary>
+    private void CheckLeadershipVacancy(DateOnly date, Organization organization)
+    {
+        if (SuccessionCandidates(organization).Count == 0) return;
+        if (_world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.ResolvedOn is null
+                && _world.EventDefinitions.TryGetValue(e.DefinitionId, out var definition)
+                && definition.Trigger == EventTriggerKind.LeadershipCrisis))
+            return;
+
+        var history = AddHistory(date, "LeadershipVacancyDetected",
+            $"{organization.Name} has a vacant leadership office.", organization.Id.Value);
+        TriggerEvents(EventTriggerKind.LeadershipCrisis, history, organization.Id, repeatAfterResolution: true);
+    }
+
     private void TriggerEvents(
         EventTriggerKind trigger,
         HistoricalEvent source,
         OrganizationId? onlyOrganization = null,
-        IReadOnlyCollection<ClubId>? onlyClubs = null)
+        IReadOnlyCollection<ClubId>? onlyClubs = null,
+        bool repeatAfterResolution = false)
     {
         foreach (var organization in _world.Organizations.Values
                      .Where(o => onlyOrganization is null || o.Id == onlyOrganization)
@@ -349,7 +483,8 @@ public sealed class CampaignSimulator
         {
             foreach (var definition in _world.EventDefinitions.Values.Where(d => d.Trigger == trigger).OrderBy(d => d.Id.Value))
             {
-                if (!definition.Repeatable && _world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.DefinitionId == definition.Id))
+                if (!definition.Repeatable && _world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.DefinitionId == definition.Id
+                        && (!repeatAfterResolution || definition.Id != LeadershipCrisisDefinition || e.ResolvedOn is null)))
                     continue;
                 if (_world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.DefinitionId == definition.Id && e.TriggeringHistoryId == source.Id))
                     continue;
@@ -398,18 +533,24 @@ public sealed class CampaignSimulator
 
     private void ResolvePendingEventsForNpcs()
     {
-        foreach (var pending in _world.TriggeredEvents
-                     .Where(e => e.ResolvedOn is null && !IsPlayerControlled(e.OrganizationId))
-                     .OrderBy(e => e.Id.Value)
-                     .ToList())
+        var pendingIndices = _world.TriggeredEvents
+            .Select((item, index) => (Item: item, Index: index))
+            .Where(entry => entry.Item.ResolvedOn is null && !IsPlayerControlled(entry.Item.OrganizationId))
+            .OrderBy(entry => entry.Item.Id.Value)
+            .Select(entry => entry.Index)
+            .ToArray();
+        foreach (var index in pendingIndices)
         {
+            // An earlier appointment in this pass can supersede another pending vacancy.
+            var pending = _world.TriggeredEvents[index];
+            if (pending.ResolvedOn is not null) continue;
+
             var definition = _world.EventDefinitions[pending.DefinitionId];
-            var hasSuccessor = pending.EligibleCharacters.Any(id => id != _world.Organizations[pending.OrganizationId].LeaderId
-                && _world.Organizations[pending.OrganizationId].Members.TryGetValue(id, out var status)
-                && CanLead(status));
-            var preferredChoice = definition.Id.Value == "leadership-crisis" && hasSuccessor
-                ? definition.Choices.FirstOrDefault(choice => choice.Id == "elect-successor") ?? definition.Choices[0]
-                : definition.Choices[0];
+            var available = definition.Choices.Where(choice => ChoiceUnavailableReason(pending, choice) is null).ToList();
+            if (available.Count == 0) continue; // stays pending until a choice becomes viable (e.g. a member becomes eligible)
+            var preferredChoice = definition.Id.Value == "leadership-crisis"
+                ? available.FirstOrDefault(choice => choice.Id == "elect-successor") ?? available[0]
+                : available[0];
             Execute(new ResolveEventCommand(pending.Id, preferredChoice.Id));
         }
     }
@@ -444,20 +585,8 @@ public sealed class CampaignSimulator
                 ApplyEventFinance(organization, effect.FinancialDelta);
                 break;
             case EventEffectKind.LeadershipSuccession:
-                var successor = triggered.EligibleCharacters
-                    .Where(id => id != organization.LeaderId
-                        && organization.Members.TryGetValue(id, out var status)
-                        && CanLead(status))
-                    .OrderByDescending(id => LeadershipRank(organization.Members[id]))
-                    .ThenBy(id => id.Value)
-                    .FirstOrDefault();
-                if (successor != default)
-                {
-                    _world.Organizations[organization.Id] = organization with { LeaderId = successor, LeadershipConfidence = 70 };
-                    AddHistory(_world.CurrentDate, "LeadershipSuccession",
-                        $"{_world.Characters[successor].Name} succeeded to leadership of {organization.Name}.",
-                        successor.Value, organization.Id.Value);
-                }
+                // Availability was checked before any mutation, so an eligible candidate exists.
+                AppointLeader(organization, SuccessionCandidates(organization)[0]);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(effect), effect.Kind, "Unsupported event effect.");
@@ -530,7 +659,7 @@ public sealed class CampaignSimulator
         AddMemories(characters, history, summary, 2, true);
     }
 
-    private void RecordOrganizationEvent(
+    private HistoricalEvent RecordOrganizationEvent(
         Organization organization,
         string type,
         string description,
@@ -544,6 +673,7 @@ public sealed class CampaignSimulator
             .Concat(additionalCharacters ?? Array.Empty<CharacterId>())
             .Distinct();
         AddMemories(characters, history, description, 3, true);
+        return history;
     }
 
     private HistoricalEvent AddHistory(DateOnly date, string type, string description, params Guid[] relatedIds)

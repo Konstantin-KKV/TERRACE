@@ -200,6 +200,48 @@ public class JsonCampaignStoreTests
         }
     }
 
+    [Fact]
+    public void Pending_player_vacancy_survives_save_reload_and_resolves_identically()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        var leader = world.Organizations[player].LeaderId!.Value;
+        var simulator = new CampaignSimulator(world);
+        simulator.Execute(new ChangeMembershipStatusCommand(player, leader, MembershipStatus.InactiveMember));
+        simulator.AdvanceTo(world.CurrentDate.AddDays(1));
+        var vacancy = Assert.Single(simulator.PendingPlayerEvents(), item => item.DefinitionId.Value == "leadership-crisis");
+
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-vacancy-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var loadedSimulator = new CampaignSimulator(loaded);
+            Assert.Null(loaded.Organizations[player].LeaderId);
+            Assert.Contains(loadedSimulator.PendingPlayerEvents(), item => item.Id == vacancy.Id);
+            Assert.NotNull(loadedSimulator.ChoiceUnavailableReason(vacancy.Id, "renew-confidence"));
+
+            simulator.Execute(new ResolveEventCommand(vacancy.Id, "elect-successor"));
+            loadedSimulator.Execute(new ResolveEventCommand(vacancy.Id, "elect-successor"));
+            var target = new DateOnly(2026, 8, 15);
+            simulator.AdvanceTo(target);
+            loadedSimulator.AdvanceTo(target);
+
+            Assert.NotNull(world.Organizations[player].LeaderId);
+            Assert.Equal(world.Organizations[player].LeaderId, loaded.Organizations[player].LeaderId);
+            Assert.Equal(world.Organizations[player].Cash, loaded.Organizations[player].Cash);
+            Assert.Equal(DescribeEvents(world), DescribeEvents(loaded));
+            Assert.Equal(world.History.Select(item => item.Id), loaded.History.Select(item => item.Id));
+            Assert.Equal(world.Memories, loaded.Memories);
+            Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static IEnumerable<string> DescribeEvents(WorldState world) =>
         world.TriggeredEvents.Select(item => $"{item.Id.Value}|{item.DefinitionId.Value}|{item.OrganizationId.Value}|{item.TriggeredOn}|"
             + $"{item.TriggeringHistoryId.Value}|{string.Join(",", item.EligibleCharacters)}|{item.SelectedChoiceId}|{item.ResolvedOn}");

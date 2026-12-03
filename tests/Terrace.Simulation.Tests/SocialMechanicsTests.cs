@@ -139,6 +139,8 @@ public class SocialMechanicsTests
                 world.Characters[character.Id] = character;
                 organization.Members[character.Id] = MembershipStatus.ActiveMember;
             }
+            // Led organizations, so leadership-vacancy events do not mix into this fixture-targeting check.
+            organization = organization with { LeaderId = organization.Members.Keys.First() };
             world.Organizations[organization.Id] = organization;
             organizationsByClub[club.Id] = organization;
         }

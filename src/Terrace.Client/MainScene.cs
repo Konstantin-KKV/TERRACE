@@ -209,6 +209,13 @@ public partial class MainScene : Control
             var eventId = triggered.Id;
             var choiceId = choice.Id;
             AddButton(_choiceButtons, choice.Label, () => SubmitEventChoice(eventId, choiceId));
+            // Availability comes from the simulation; an unavailable choice stays visible but cannot be submitted.
+            if (_simulator.ChoiceUnavailableReason(eventId, choiceId) is { } reason
+                && _choiceButtons.GetChild(_choiceButtons.GetChildCount() - 1) is Button button)
+            {
+                button.Disabled = true;
+                button.TooltipText = reason;
+            }
         }
     }
 
