@@ -77,6 +77,10 @@ public partial class MainScene : Control
     private Control _seasonPanel = null!;
     private Label _seasonStatus = null!;
     private ItemList _standingsList = null!;
+    private OptionButton _competitionPicker = null!;
+    private OptionButton _seasonPicker = null!;
+    private CompetitionId? _tableCompetition;
+    private SeasonId? _tableSeason;
     private int? _launchSeed;
     private bool? _launchRussian;
     private bool _launchResume;
@@ -216,7 +220,25 @@ public partial class MainScene : Control
         var seasonSection = AddDetailTab(worldDetails, Ui("calendar-table"));
         // Older saves can have no league season.
         _seasonPanel = seasonSection;
+        var seasonNavigation = new HFlowContainer();
+        seasonSection.AddChild(seasonNavigation);
+        _competitionPicker = new OptionButton { Name = "table-competition" };
+        _competitionPicker.ItemSelected += _ =>
+        {
+            _tableCompetition = Guid.TryParse(DraftField(_competitionPicker), out var id) ? new CompetitionId(id) : null;
+            _tableSeason = null;
+            RefreshSeason();
+        };
+        seasonNavigation.AddChild(_competitionPicker);
+        _seasonPicker = new OptionButton { Name = "table-season" };
+        _seasonPicker.ItemSelected += _ =>
+        {
+            _tableSeason = Guid.TryParse(DraftField(_seasonPicker), out var id) ? new SeasonId(id) : null;
+            RefreshSeason();
+        };
+        seasonNavigation.AddChild(_seasonPicker);
         _seasonStatus = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _seasonStatus.Name = "table-season-report";
         seasonSection.AddChild(_seasonStatus);
         _standingsList = NewList(135);
         seasonSection.AddChild(_standingsList);
@@ -272,7 +294,7 @@ public partial class MainScene : Control
         BuildMatchdayGround(matchday);
 
         BuildTerraceCulture(culture);
-        BuildChantSection(AddSection(culture, "Chants & atmosphere"));
+        BuildChantSection(AddSection(culture, ChantUi("heading")));
         BuildCommunitySections(culture);
         BuildMuseum(museum);
         BuildInternationalSection(AddDetailTab(worldDetails, Ui("calendar-supporter-exchange")));
@@ -1115,53 +1137,65 @@ public partial class MainScene : Control
     private void RefreshSeason()
     {
         _standingsList.Clear();
-        var season = _world.Seasons.LastOrDefault();
-        // Until a newly scheduled season plays its first round, the completed one (and its final result) stays on show.
-        LeagueSeason scheduled = null;
-        if (season is { IsComplete: false } && _world.Seasons.Count > 1
-            && _world.Seasons[^2] is { IsComplete: true } previous && previous.CompetitionId == season.CompetitionId
-            && _simulator.SeasonStatus(season.Id).FixturesPlayed == 0)
-        {
-            scheduled = season;
-            season = previous;
-        }
         var worldDetails = (TabContainer)_seasonPanel.GetParent();
-        worldDetails.SetTabHidden(worldDetails.GetTabIdxFromControl(_seasonPanel), season is null);
-        if (season is null)
+        worldDetails.SetTabHidden(worldDetails.GetTabIdxFromControl(_seasonPanel), _world.Seasons.Count == 0);
+        if (_world.Seasons.Count == 0)
         {
             _seasonStatus.Text = string.Empty;
             return;
         }
+
+        var competitions = _world.Seasons.GroupBy(item => item.CompetitionId).ToList();
+        var club = GetSelectedOrganization().ClubId;
+        var selectedCompetition = competitions.FirstOrDefault(group => group.Key == _tableCompetition)
+            ?? competitions.FirstOrDefault(group => group.Last().Participants.Contains(club))
+            ?? competitions[0];
+        _competitionPicker.Visible = competitions.Count > 1;
+        Fill(_competitionPicker, competitions.Select(group => (group.Last().CompetitionName, group.Key.Value.ToString())),
+            selectedCompetition.Key.Value.ToString());
+        var seasons = selectedCompetition.ToList();
+        var explicitSeason = seasons.FirstOrDefault(item => item.Id == _tableSeason);
+        _tableSeason = explicitSeason?.Id;
+        _seasonPicker.Visible = seasons.Count > 1;
+        Fill(_seasonPicker, new[] { (Ui("table-latest"), string.Empty) }
+            .Concat(seasons.AsEnumerable().Reverse().Select(item => (item.DisplayName, item.Id.Value.ToString()))),
+            explicitSeason?.Id.Value.ToString() ?? string.Empty);
+
+        var season = explicitSeason ?? seasons[^1];
+        // Keep the latest final result on show until the next season starts playing.
+        if (explicitSeason is null && season is { IsComplete: false } && seasons.Count > 1
+            && seasons[^2] is { IsComplete: true } previous && _simulator.SeasonStatus(season.Id).FixturesPlayed == 0)
+            season = previous;
+        var seasonIndex = seasons.IndexOf(season);
+        var scheduled = seasonIndex + 1 < seasons.Count ? seasons[seasonIndex + 1] : null;
 
         // Standings, rounds, and the champion are projected by the simulation; the client only formats them.
         var status = _simulator.SeasonStatus(season.Id);
         if (season.IsComplete)
         {
             var record = _world.History.SingleOrDefault(item => item.Id == season.CompletionHistoryId);
-            _seasonStatus.Text = $"FINAL RESULT ({FormatDate(season.CompletedOn!.Value)})\n"
-                + (record?.Description ?? $"{season.DisplayName} completed.")
-                + (scheduled is not null && _simulator.SeasonStatus(scheduled.Id).NextRoundDate is { } opening
-                    ? $"\nSeason complete. Next: {scheduled.DisplayName} begins {FormatDate(opening)}."
-                    : "\nSeason complete. No further league rounds are scheduled in this pilot; the calendar continues.");
+            var finished = _russian || record is null ? Ui("table-completed", season.DisplayName,
+                string.Join(", ", status.Champions.Select(champion => _world.Clubs[champion].Name))) : record.Description;
+            _seasonStatus.Text = Ui("table-final", FormatDate(season.CompletedOn!.Value)) + "\n" + finished;
+            if (scheduled is not null && _simulator.SeasonStatus(scheduled.Id) is { FixturesPlayed: 0, NextRoundDate: { } opening })
+                _seasonStatus.Text += "\n" + Ui("table-upcoming-season", scheduled.DisplayName, FormatDate(opening));
         }
         else
         {
-            _seasonStatus.Text = $"{season.DisplayName} ({ProvenanceLabel(season.Provenance)}): {status.RoundsPlayed} of {status.RoundsTotal} rounds played, "
-                + $"{status.FixturesPlayed} of {status.FixturesTotal} fixtures.\n"
-                + $"Next round: {(status.NextRoundDate is { } next ? FormatDate(next) : "-")}  |  Final round: {FormatDate(status.FinalRoundDate)}\n"
-                + "Ranking: points (3 win, 1 draw), goal difference, goals scored, then head-to-head among level clubs.";
+            _seasonStatus.Text = Ui("table-progress", season.DisplayName, Ui($"table-provenance-{season.Provenance}"),
+                status.RoundsPlayed, status.RoundsTotal, status.FixturesPlayed, status.FixturesTotal,
+                status.NextRoundDate is { } next ? FormatDate(next) : "—", FormatDate(status.FinalRoundDate));
         }
 
-        var playerClub = GetSelectedOrganization().ClubId;
         foreach (var row in status.Standings)
         {
             var position = row.SharedPosition ? $"={row.Position}" : $"{row.Position}.";
             var marker = status.Champions.Contains(row.ClubId)
-                ? (status.Champions.Count > 1 ? "  |  Co-champion" : "  |  Champion")
+                ? $"  |  {Ui(status.Champions.Count > 1 ? "table-shared-title" : "table-champion")}"
                 : string.Empty;
-            var own = row.ClubId == playerClub ? "  (your club)" : string.Empty;
-            _standingsList.AddItem($"{position} {_world.Clubs[row.ClubId].Name}{own}  |  P{row.Played} W{row.Won} D{row.Drawn} L{row.Lost}  |  "
-                + $"{row.GoalsFor}-{row.GoalsAgainst} ({row.GoalDifference:+0;-0;0})  |  {row.Points} pts{marker}");
+            var own = row.ClubId == club ? $"  ({Ui("table-your-club")})" : string.Empty;
+            _standingsList.AddItem(Ui("table-row", position, _world.Clubs[row.ClubId].Name, own,
+                row.Played, row.Won, row.Drawn, row.Lost, row.GoalsFor, row.GoalsAgainst, row.GoalDifference, row.Points) + marker);
         }
     }
 

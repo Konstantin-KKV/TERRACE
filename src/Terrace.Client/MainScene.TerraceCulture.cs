@@ -64,13 +64,13 @@ public partial class MainScene
 
     private void BuildTerraceCulture(VBoxContainer right)
     {
-        EditorialLabel(right, "Terrace Workshop", 37, Ink);
-        var tabs = new TabContainer();
+        EditorialLabel(right, Ui("nav-workshop"), 37, Ink);
+        var tabs = new TabContainer { Name = "workshop-tabs" };
         right.AddChild(tabs);
-        BuildStandEditor(AddDetailTab(tabs, "Stand designs"));
-        BuildBannerArchive(AddDetailTab(tabs, "Banners"));
-        var passports = AddDetailTab(tabs, "Passports");
-        _passportHolder = CultureSelect(passports, "Passport holder");
+        BuildStandEditor(WorkshopTab(tabs, "Stand designs", "tab-designs"));
+        BuildBannerArchive(WorkshopTab(tabs, "Banners", "tab-banners"));
+        var passports = WorkshopTab(tabs, "Passports", "tab-passports");
+        _passportHolder = CultureSelect(passports, WorkshopUi("passport-holder"));
         _passportHolder.ItemSelected += _ => ShowPassport();
         _passportSummary = CultureLabel(passports);
         _passportEntries = NewList(90);
@@ -82,12 +82,12 @@ public partial class MainScene
     {
         var header = new HFlowContainer();
         section.AddChild(header);
-        _designPicker = CultureSelect(header, "Saved design");
+        _designPicker = CultureSelect(header, WorkshopUi("saved-design"));
         _designPicker.ItemSelected += _ => LoadDesign(DraftField(_designPicker));
-        _designSector = CultureSelect(header, "Sector");
-        Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (sector.Label, sector.Id)), StandDesignCatalog.LowerBlock);
+        _designSector = CultureSelect(header, WorkshopUi("sector"));
+        Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (WorkshopSector(sector), sector.Id)), StandDesignCatalog.LowerBlock);
         _designSector.ItemSelected += _ => ShowDesign();
-        _designName = DraftText(section, "Design name", StandDesignCatalog.MaximumNameLength, ShowDesign);
+        _designName = DraftText(section, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
         var bench = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         bench.AddThemeConstantOverride("separation", 20);
         section.AddChild(bench);
@@ -98,38 +98,38 @@ public partial class MainScene
         board.AddChild(_designCanvas);
         var job = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         bench.AddChild(job);
-        EditorialLabel(job, "Work order", 25, Ink);
+        EditorialLabel(job, WorkshopUi("work-order"), 25, Ink);
         _designQuote = CultureLabel(job);
-        _saveDesign = AddButton(job, "Save stand design", SaveDesign);
+        _saveDesign = AddButton(job, WorkshopUi("save-design"), SaveDesign);
         _saveDesign.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(_saveDesign);
         _designRecord = CultureLabel(job);
-        EditorialLabel(section, "Layers", 23, Ink);
+        EditorialLabel(section, WorkshopUi("layers"), 23, Ink);
         _designLayerList = NewList(72);
         section.AddChild(_designLayerList);
         _designLayerList.ItemSelected += index => ReadLayer((int)index);
         var element = new HFlowContainer();
         section.AddChild(element);
-        _elementKind = CultureEnum<DesignElementKind>(element, "Element", StandDesignCatalog.KindLabel);
+        _elementKind = CultureEnum<DesignElementKind>(element, WorkshopUi("element"), WorkshopKind);
         _elementKind.ItemSelected += _ => SelectMaterials(DraftField(_elementMaterial));
-        _elementMaterial = CultureSelect(element, "Material");
-        _elementColour = CultureEnum<DesignColour>(element, "Colour");
-        _elementAccent = CultureSelect(element, "Second colour");
-        Fill(_elementAccent, new[] { ("None", string.Empty) }.Concat(Enum.GetValues<DesignColour>().Select(colour => (colour.ToString(), colour.ToString()))), string.Empty);
-        _elementShape = CultureEnum<DesignShape>(element, "Shape");
-        _elementLetters = DraftText(element, "Element text", StandDesignGeometry.MaximumTextLength);
-        _elementRow = CultureNumber(element, "Row", 1, 6, 1);
-        _elementColumn = CultureNumber(element, "Column", 1, 16, 1);
-        _elementWidth = CultureNumber(element, "Width", 1, 16, 3);
-        _elementHeight = CultureNumber(element, "Height", 1, 6, 1);
+        _elementMaterial = CultureSelect(element, WorkshopUi("material"));
+        _elementColour = CultureEnum<DesignColour>(element, WorkshopUi("colour"), WorkshopColour);
+        _elementAccent = CultureSelect(element, WorkshopUi("second-colour"));
+        Fill(_elementAccent, new[] { (WorkshopUi("none"), string.Empty) }.Concat(Enum.GetValues<DesignColour>().Select(colour => (WorkshopColour(colour), colour.ToString()))), string.Empty);
+        _elementShape = CultureEnum<DesignShape>(element, WorkshopUi("shape"), WorkshopShape);
+        _elementLetters = DraftText(element, WorkshopUi("element-text"), StandDesignGeometry.MaximumTextLength);
+        _elementRow = CultureNumber(element, WorkshopUi("row"), 1, 6, 1);
+        _elementColumn = CultureNumber(element, WorkshopUi("column"), 1, 16, 1);
+        _elementWidth = CultureNumber(element, WorkshopUi("width"), 1, 16, 3);
+        _elementHeight = CultureNumber(element, WorkshopUi("height"), 1, 6, 1);
 
         var actions = new HFlowContainer();
         section.AddChild(actions);
-        _addLayer = AddButton(actions, "Add layer", () => EditLayer(add: true));
-        _replaceLayer = AddButton(actions, "Replace selected layer", () => EditLayer(add: false));
-        _lowerLayer = AddButton(actions, "Move layer down", () => MoveLayer(-1));
-        _raiseLayer = AddButton(actions, "Move layer up", () => MoveLayer(1));
-        _removeLayer = AddButton(actions, "Remove selected layer", RemoveLayer);
+        _addLayer = AddButton(actions, WorkshopUi("add-layer"), () => EditLayer(add: true));
+        _replaceLayer = AddButton(actions, WorkshopUi("replace-layer"), () => EditLayer(add: false));
+        _lowerLayer = AddButton(actions, WorkshopUi("layer-down"), () => MoveLayer(-1));
+        _raiseLayer = AddButton(actions, WorkshopUi("layer-up"), () => MoveLayer(1));
+        _removeLayer = AddButton(actions, WorkshopUi("remove-layer"), RemoveLayer);
         SelectMaterials(string.Empty);
     }
 
@@ -139,7 +139,7 @@ public partial class MainScene
         bench.AddThemeConstantOverride("separation", 20);
         section.AddChild(bench);
         var clothBoard = Panel(bench, PaperStyle(Ink, Ink, 18, 14), 1.2f);
-        EditorialLabel(clothBoard, "Cloth and lettering", 26, Sheet);
+        EditorialLabel(clothBoard, WorkshopUi("cloth"), 26, Sheet);
         _bannerCloth = new ColorRect { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, ClipContents = true };
         clothBoard.AddChild(_bannerCloth);
         _bannerClothText = new Label
@@ -157,37 +157,40 @@ public partial class MainScene
         bench.AddChild(form);
         var text = new HFlowContainer();
         form.AddChild(text);
-        _bannerName = DraftText(text, "Banner name", BannerCatalog.MaximumNameLength, ShowBannerQuote);
+        _bannerName = DraftText(text, WorkshopUi("banner-name"), BannerCatalog.MaximumNameLength, ShowBannerQuote);
+        _bannerName.Name = "banner-name-input";
         _bannerName.CustomMinimumSize = new Vector2(190, 0);
-        _bannerSlogan = DraftText(text, "Banner lettering", BannerCatalog.MaximumSloganLength, ShowBannerQuote);
+        _bannerSlogan = DraftText(text, WorkshopUi("banner-lettering"), BannerCatalog.MaximumSloganLength, ShowBannerQuote);
+        _bannerSlogan.Name = "banner-lettering-input";
         _bannerSlogan.CustomMinimumSize = new Vector2(210, 0);
         var options = new HFlowContainer();
         form.AddChild(options);
-        _bannerMaker = CultureSelect(options, "Maker");
-        _bannerMaterial = CultureEnum<BannerMaterial>(options, "Material", BannerCatalog.MaterialLabel);
-        _bannerColour = CultureEnum<DesignColour>(options, "Fabric colour");
-        _bannerTextColour = CultureEnum<DesignColour>(options, "Letter colour", selected: DesignColour.White);
+        _bannerMaker = CultureSelect(options, WorkshopUi("maker"));
+        _bannerMaterial = CultureEnum<BannerMaterial>(options, WorkshopUi("material"), WorkshopBannerMaterial);
+        _bannerColour = CultureEnum<DesignColour>(options, WorkshopUi("fabric-colour"), WorkshopColour);
+        _bannerTextColour = CultureEnum<DesignColour>(options, WorkshopUi("letter-colour"), WorkshopColour, DesignColour.White);
         foreach (var picker in new[] { _bannerMaker, _bannerMaterial, _bannerColour, _bannerTextColour })
             picker.ItemSelected += _ => ShowBannerQuote();
-        _bannerWidth = CultureNumber(options, "Width (m)", BannerCatalog.MinimumWidth, BannerCatalog.MaximumWidth, 3, ShowBannerQuote);
-        _bannerHeight = CultureNumber(options, "Height (m)", BannerCatalog.MinimumHeight, BannerCatalog.MaximumHeight, 1, ShowBannerQuote);
+        _bannerWidth = CultureNumber(options, WorkshopUi("width-metres"), BannerCatalog.MinimumWidth, BannerCatalog.MaximumWidth, 3, ShowBannerQuote);
+        _bannerHeight = CultureNumber(options, WorkshopUi("height-metres"), BannerCatalog.MinimumHeight, BannerCatalog.MaximumHeight, 1, ShowBannerQuote);
         _bannerQuote = CultureLabel(form);
-        _makeBanner = AddButton(form, "Make banner", MakeBanner);
+        _makeBanner = AddButton(form, WorkshopUi("make-banner"), MakeBanner);
+        _makeBanner.Name = "banner-make";
         _makeBanner.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(_makeBanner);
 
         section.AddChild(new HSeparator());
-        EditorialLabel(section, "Banner register", 26, Ink);
+        EditorialLabel(section, WorkshopUi("register"), 26, Ink);
         var archive = new HFlowContainer();
         section.AddChild(archive);
-        _bannerPicker = CultureSelect(archive, "Banner");
-        _bannerFixture = CultureSelect(archive, "Fixture");
+        _bannerPicker = CultureSelect(archive, WorkshopUi("banner"));
+        _bannerFixture = CultureSelect(archive, WorkshopUi("fixture"));
         _bannerPicker.ItemSelected += _ => ShowBanner();
         _bannerFixture.ItemSelected += _ => ShowBanner();
-        _bookBanner = AddButton(archive, "Book banner for fixture", BookBanner);
-        _retireBanner = AddButton(archive, "Retire banner", RetireBanner);
+        _bookBanner = AddButton(archive, WorkshopUi("book-banner"), BookBanner);
+        _retireBanner = AddButton(archive, WorkshopUi("retire-banner"), RetireBanner);
         _bannerBookingReason = OverviewLabel(section, string.Empty, 19, MutedInk);
-        _bannerMatchdayLink = RoomLink(section, "Open matchday booking", () =>
+        _bannerMatchdayLink = RoomLink(section, WorkshopUi("open-booking"), () =>
         {
             if (Guid.TryParse(DraftField(_bannerFixture), out var fixtureId)) OpenMatchday(new FixtureId(fixtureId), legacy: true);
         });
@@ -200,7 +203,7 @@ public partial class MainScene
         var designs = _simulator.StandDesignsOf(organization.Id);
         if (_editedDesign is { } design && designs.All(item => item.Id != design))
             ResetCultureDraft();
-        Fill(_designPicker, new[] { ("New design", string.Empty) }.Concat(designs.Select(item => (item.Name, item.Id.Value.ToString()))),
+        Fill(_designPicker, new[] { (WorkshopUi("new-design"), string.Empty) }.Concat(designs.Select(item => (item.Name, item.Id.Value.ToString()))),
             _editedDesign?.Value.ToString() ?? string.Empty);
         ShowDesign();
 
@@ -220,8 +223,8 @@ public partial class MainScene
         EnsureDraftSelection(_bannerFixture);
         ShowBanner();
 
-        Fill(_passportHolder, new[] { ("Organization passport", string.Empty) }.Concat(organization.Members.Keys
-            .OrderBy(id => CharacterName(id), StringComparer.Ordinal).Select(id => (CharacterName(id) + " passport", id.Value.ToString()))),
+        Fill(_passportHolder, new[] { (WorkshopUi("organization-passport"), string.Empty) }.Concat(organization.Members.Keys
+            .OrderBy(id => CharacterName(id), StringComparer.Ordinal).Select(id => (WorkshopUi("person-passport", CharacterName(id)), id.Value.ToString()))),
             DraftField(_passportHolder));
         EnsureDraftSelection(_passportHolder);
         ShowPassport();
@@ -296,7 +299,7 @@ public partial class MainScene
     private void SelectMaterials(string current)
     {
         var kind = DraftEnum<DesignElementKind>(_elementKind);
-        Fill(_elementMaterial, StandDesignCatalog.MaterialsFor(kind).Select(material => (StandDesignCatalog.MaterialLabel(material), material.ToString())), current);
+        Fill(_elementMaterial, StandDesignCatalog.MaterialsFor(kind).Select(material => (WorkshopDesignMaterial(material), material.ToString())), current);
         EnsureDraftSelection(_elementMaterial);
         _elementLetters.Visible = kind == DesignElementKind.Text;
         _elementShape.GetParent<Control>().Visible = kind == DesignElementKind.Shape;
@@ -325,15 +328,15 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var sectorId = DraftField(_designSector);
         var quote = _simulator.EstimateStandDesign(organization.Id, sectorId, _draftLayers);
-        _designBoardName.Text = string.IsNullOrWhiteSpace(_designName.Text) ? "New stand design" : _designName.Text;
+        _designBoardName.Text = string.IsNullOrWhiteSpace(_designName.Text) ? WorkshopUi("new-stand-design") : _designName.Text;
         var sector = StandDesignCatalog.FindSector(sectorId);
-        _designBoardSector.Text = sector is null ? string.Empty : $"{sector.Label} · {sector.Columns} places across × {sector.Rows} rows";
+        _designBoardSector.Text = sector is null ? string.Empty : WorkshopUi("sector-size", WorkshopSector(sector), sector.Columns, sector.Rows);
         var lines = new List<string>
         {
-            $"{quote.Budget:0.##} units · {quote.MinimumParticipants} participants\n{quote.PreparationDays} days to prepare · quality estimate {quote.EstimatedQuality}/100"
+            WorkshopUi("design-quote", quote.Budget, quote.MinimumParticipants, quote.PreparationDays, quote.EstimatedQuality)
         };
         if (_simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(fixture => fixture.HomeClubId == organization.ClubId) is { } next)
-            lines.Add($"{OverviewDate(next.Date)} · {_simulator.ProjectedMatchdayMembers(organization.Id, next.Id).Count} own members projected for the ground");
+            lines.Add(WorkshopUi("design-next-home", OverviewDate(next.Date), _simulator.ProjectedMatchdayMembers(organization.Id, next.Id).Count));
         lines.AddRange(quote.Problems);
         var saveReason = _simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers);
         if (saveReason is not null && !lines.Contains(saveReason)) lines.Add(saveReason);
@@ -342,7 +345,7 @@ public partial class MainScene
         for (var index = 0; index < _draftLayers.Count; index++)
         {
             var element = _draftLayers[index];
-            _designLayerList.AddItem($"{index + 1}. {StandDesignCatalog.KindLabel(element.Kind)} | {element.Width} × {element.Height} | row {element.Row + 1}, column {element.Column + 1}");
+            _designLayerList.AddItem(WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1));
         }
         if (_selectedLayer >= 0) _designLayerList.Select(_selectedLayer);
         UpdateLayerControls();
@@ -357,8 +360,8 @@ public partial class MainScene
         }
         SetAvailability(_saveDesign, saveReason);
         _designRecord.Text = _editedDesign is { } id
-            ? $"Saved revision {_simulator.GetStandDesign(id).Latest.Number}\n" + string.Join("\n",
-                _simulator.StandDesignUses(id).Select(use => $"{FormatDate(use.FixtureDate)} {use.Match} | revision {use.Revision}"))
+            ? WorkshopUi("design-revision", _simulator.GetStandDesign(id).Latest.Number) + "\n" + string.Join("\n",
+                _simulator.StandDesignUses(id).Select(use => WorkshopUi("design-use", FormatDate(use.FixtureDate), WorkshopMatch(use.FixtureId, use.Match), use.Revision)))
             : string.Empty;
     }
 
@@ -368,7 +371,7 @@ public partial class MainScene
         _simulator.Execute(new SaveStandDesignCommand(organization.Id, _editedDesign, _designName.Text, DraftField(_designSector), _draftLayers.ToArray(), null));
         _editedDesign ??= _simulator.StandDesignsOf(organization.Id).Last().Id;
         _designName.Editable = false;
-        return $"Saved {_designName.Text}, revision {_simulator.GetStandDesign(_editedDesign.Value).Latest.Number}.";
+        return WorkshopUi("design-saved", _designName.Text, _simulator.GetStandDesign(_editedDesign.Value).Latest.Number);
     });
 
     private void UpdateLayerControls()
@@ -389,7 +392,7 @@ public partial class MainScene
         var draft = BannerDraft();
         var quote = _simulator.QuoteBanner(GetSelectedOrganization().Id, draft);
         DrawBannerCloth(draft.Colour, draft.TextColour, draft.WidthMetres, draft.HeightMetres, draft.Slogan, quote.Carriers);
-        _bannerQuote.Text = $"{quote.Cost:0.##} units · {quote.BalanceAfter:0.##} left after making it\nWear per use · home {quote.HomeWear}, away {quote.AwayWear}"
+        _bannerQuote.Text = WorkshopUi("banner-quote", quote.Cost, quote.BalanceAfter, quote.HomeWear, quote.AwayWear)
             + (quote.UnavailableReason is { } reason ? $"\n{reason}" : string.Empty);
         SetAvailability(_makeBanner, quote.UnavailableReason);
     }
@@ -401,9 +404,9 @@ public partial class MainScene
         _bannerMatchdayLink.Hide();
         if (!Guid.TryParse(DraftField(_bannerPicker), out var id))
         {
-            _bannerRecord.Text = "No banners in the archive.";
-            SetAvailability(_bookBanner, "Make a banner first.");
-            SetAvailability(_retireBanner, "Make a banner first.");
+            _bannerRecord.Text = WorkshopUi("no-banners");
+            SetAvailability(_bookBanner, WorkshopUi("make-first"));
+            SetAvailability(_retireBanner, WorkshopUi("make-first"));
             return;
         }
         var bannerId = new BannerId(id);
@@ -411,13 +414,13 @@ public partial class MainScene
         if (string.IsNullOrWhiteSpace(_bannerName.Text) && string.IsNullOrWhiteSpace(_bannerSlogan.Text))
             DrawBannerCloth(banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Slogan,
                 BannerCatalog.CarriersFor(banner.WidthMetres));
-        _bannerRecord.Text = $"{banner.Name} | {banner.Status} | Condition {banner.Condition}/100\n"
+        _bannerRecord.Text = WorkshopUi("banner-record", banner.Name, WorkshopBannerStatus(banner.Status), banner.Condition) + "\n"
             + string.Join("\n", _simulator.BannerRecord(bannerId));
         SetAvailability(_retireBanner, _simulator.BannerRetirementUnavailableReason(organization.Id, bannerId));
         var fixtureId = Guid.TryParse(DraftField(_bannerFixture), out var fixture) ? new FixtureId(fixture) : (FixtureId?)null;
         var reason = fixtureId is { } upcoming
             ? _simulator.BannerBookingUnavailableReason(organization.Id, bannerId, upcoming)
-            : "No upcoming fixture.";
+            : WorkshopUi("no-fixture");
         SetAvailability(_bookBanner, reason);
         _bannerBookingReason.Text = reason ?? string.Empty;
         _bannerMatchdayLink.Visible = banner.Status == BannerStatus.Active && fixtureId is { } pending
@@ -432,7 +435,7 @@ public partial class MainScene
         _bannerCloth.TooltipText = lettering;
         _bannerClothText.Text = lettering;
         _bannerClothText.AddThemeColorOverride("font_color", CultureCellColour(StandDesignGeometry.Code(ink)));
-        _bannerClothSize.Text = $"{width} × {height} m · {carriers} {(carriers == 1 ? "carrier" : "carriers")}";
+        _bannerClothSize.Text = WorkshopUi(carriers == 1 ? "cloth-size-one" : "cloth-size-many", width, height, carriers);
     }
 
     private void MakeBanner() => RunCultureAction(() =>
@@ -443,20 +446,20 @@ public partial class MainScene
         _justMadeBanner = _simulator.BannersOf(group).Last().Id;
         _bannerName.Text = string.Empty;
         _bannerSlogan.Text = string.Empty;
-        return $"Made {draft.Name.Trim()} and recorded its cost.";
+        return WorkshopUi("banner-made", draft.Name.Trim());
     });
 
     private void BookBanner() => RunCultureAction(() =>
     {
         _simulator.Execute(new BookBannerCommand(GetSelectedOrganization().Id, new BannerId(Guid.Parse(DraftField(_bannerPicker))),
             new FixtureId(Guid.Parse(DraftField(_bannerFixture)))));
-        return "Banner booked.";
+        return WorkshopUi("banner-booked");
     });
 
     private void RetireBanner() => RunCultureAction(() =>
     {
         _simulator.Execute(new RetireBannerCommand(GetSelectedOrganization().Id, new BannerId(Guid.Parse(DraftField(_bannerPicker)))));
-        return "Banner moved to the permanent archive.";
+        return WorkshopUi("banner-retired");
     });
 
     private void ShowPassport()
@@ -464,14 +467,14 @@ public partial class MainScene
         var organizationId = GetSelectedOrganization().Id;
         var supporter = Guid.TryParse(DraftField(_passportHolder), out var person) ? new CharacterId(person) : (CharacterId?)null;
         var passport = supporter is { } id ? _simulator.IndividualPassport(id) : _simulator.OrganizationPassport(organizationId);
-        _passportSummary.Text = $"{passport.Holder} | {passport.HomeMatches} home, {passport.AwayMatches} away | {passport.Grounds.Count} grounds, "
-            + $"{passport.Cities.Count} cities, {passport.Countries.Count} countries";
+        _passportSummary.Text = WorkshopUi("passport-summary", passport.Holder, passport.HomeMatches, passport.AwayMatches,
+            passport.Grounds.Count, passport.Cities.Count, passport.Countries.Count);
         _passportEntries.Clear();
         foreach (var entry in passport.Entries)
-            _passportEntries.AddItem($"{FormatDate(entry.Date)} | {entry.Venue} | {entry.Match} | {entry.Ground}, {entry.City}"
+            _passportEntries.AddItem($"{FormatDate(entry.Date)} | {WorkshopVenue(entry.Venue)} | {WorkshopMatch(entry.FixtureId, entry.Match)} | {entry.Ground}, {entry.City}"
                 + (entry.Country is null ? string.Empty : $", {entry.Country}"));
         foreach (var visit in _simulator.CommunityVisits(organizationId, supporter))
-            _passportEntries.AddItem($"{FormatDate(visit.Date)} | Event | {visit.Name} | {visit.Venue}, {visit.Locality}");
+            _passportEntries.AddItem($"{FormatDate(visit.Date)} | {WorkshopUi("passport-event")} | {visit.Name} | {visit.Venue}, {visit.Locality}");
     }
 
     private void RunCultureAction(Func<string> action)
@@ -585,4 +588,181 @@ public partial class MainScene
                 return;
             }
     }
+
+    /// <summary>
+    /// Shell wording for the Terrace Workshop. Only interface text lives here: design, banner and holder names, ground and city
+    /// names, banner records and simulator reasons are player or campaign records and are shown as recorded. The English column
+    /// reproduces the earlier literals exactly.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> WorkshopText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            // ---- tabs ----
+            ["tab-designs"] = ("Stand designs", "Эскизы трибуны"),
+            ["tab-banners"] = ("Banners", "Баннеры"),
+            ["tab-passports"] = ("Passports", "Паспорта посещений"),
+
+            // ---- stand design editor ----
+            ["saved-design"] = ("Saved design", "Сохранённый эскиз"),
+            ["new-design"] = ("New design", "Новый эскиз"),
+            ["sector"] = ("Sector", "Сектор"),
+            ["design-name"] = ("Design name", "Название эскиза"),
+            ["new-stand-design"] = ("New stand design", "Новый эскиз трибуны"),
+            ["sector-size"] = ("{0} · {1} places across × {2} rows", "{0} · мест в ряду: {1} · рядов: {2}"),
+            ["work-order"] = ("Work order", "Смета"),
+            ["save-design"] = ("Save stand design", "Сохранить эскиз трибуны"),
+            ["layers"] = ("Layers", "Слои"),
+            ["element"] = ("Element", "Элемент"),
+            ["material"] = ("Material", "Материал"),
+            ["colour"] = ("Colour", "Цвет"),
+            ["second-colour"] = ("Second colour", "Второй цвет"),
+            ["none"] = ("None", "Нет"),
+            ["shape"] = ("Shape", "Форма"),
+            ["element-text"] = ("Element text", "Текст надписи"),
+            ["row"] = ("Row", "Ряд"),
+            ["column"] = ("Column", "Место"),
+            ["width"] = ("Width", "Ширина"),
+            ["height"] = ("Height", "Высота"),
+            ["add-layer"] = ("Add layer", "Добавить слой"),
+            ["replace-layer"] = ("Replace selected layer", "Заменить выбранный слой"),
+            ["layer-down"] = ("Move layer down", "Опустить слой"),
+            ["layer-up"] = ("Move layer up", "Поднять слой"),
+            ["remove-layer"] = ("Remove selected layer", "Удалить выбранный слой"),
+            ["design-quote"] = ("{0:0.##} units · {1} participants\n{2} days to prepare · quality estimate {3}/100",
+                "Бюджет: {0:0.##} · нужно участников: {1}\nДней на подготовку: {2} · ожидаемое качество: {3}/100"),
+            ["design-next-home"] = ("{0} · {1} own members projected for the ground", "{0} · по текущему составу ожидается участников группы: {1}"),
+            ["layer-line"] = ("{0}. {1} | {2} × {3} | row {4}, column {5}", "{0}. {1} | {2} × {3} | ряд {4}, место {5}"),
+            ["design-revision"] = ("Saved revision {0}", "Сохранена версия {0}"),
+            ["design-use"] = ("{0} {1} | revision {2}", "{0} {1} | версия {2}"),
+            ["design-saved"] = ("Saved {0}, revision {1}.", "Эскиз «{0}» сохранён, версия {1}."),
+
+            // ---- banner workshop ----
+            ["cloth"] = ("Cloth and lettering", "Полотно и надпись"),
+            ["banner-name"] = ("Banner name", "Название баннера"),
+            ["banner-lettering"] = ("Banner lettering", "Надпись на баннере"),
+            ["maker"] = ("Maker", "Мастер"),
+            ["fabric-colour"] = ("Fabric colour", "Цвет полотна"),
+            ["letter-colour"] = ("Letter colour", "Цвет надписи"),
+            ["width-metres"] = ("Width (m)", "Ширина (м)"),
+            ["height-metres"] = ("Height (m)", "Высота (м)"),
+            ["banner-quote"] = ("{0:0.##} units · {1:0.##} left after making it\nWear per use · home {2}, away {3}",
+                "Стоимость: {0:0.##} · после изготовления останется {1:0.##}\nИзнос за выход · дома {2}, в гостях {3}"),
+            ["make-banner"] = ("Make banner", "Изготовить баннер"),
+            ["cloth-size-one"] = ("{0} × {1} m · {2} carrier", "{0} × {1} м · несут {2} чел."),
+            ["cloth-size-many"] = ("{0} × {1} m · {2} carriers", "{0} × {1} м · несут {2} чел."),
+            ["banner-made"] = ("Made {0} and recorded its cost.", "Баннер «{0}» изготовлен. Расход внесён в кассовую книгу."),
+
+            // ---- banner register ----
+            ["register"] = ("Banner register", "Реестр баннеров"),
+            ["banner"] = ("Banner", "Баннер"),
+            ["fixture"] = ("Fixture", "Матч"),
+            ["book-banner"] = ("Book banner for fixture", "Назначить баннер на матч"),
+            ["retire-banner"] = ("Retire banner", "Передать баннер в архив"),
+            ["open-booking"] = ("Open matchday booking", "Открыть бронь на день матча"),
+            ["no-banners"] = ("No banners in the archive.", "В архиве пока нет баннеров."),
+            ["make-first"] = ("Make a banner first.", "Сначала изготовьте баннер."),
+            ["no-fixture"] = ("No upcoming fixture.", "Ближайших матчей нет."),
+            ["banner-record"] = ("{0} | {1} | Condition {2}/100", "{0} | {1} | Состояние: {2}/100"),
+            ["status-active"] = ("Active", "Действующий"),
+            ["status-retired"] = ("Retired", "В архиве"),
+            ["banner-booked"] = ("Banner booked.", "Баннер назначен на матч."),
+            ["banner-retired"] = ("Banner moved to the permanent archive.", "Баннер передан в постоянный архив."),
+
+            // ---- passports ----
+            ["passport-holder"] = ("Passport holder", "Чей паспорт"),
+            ["organization-passport"] = ("Organization passport", "Паспорт группы"),
+            ["person-passport"] = ("{0} passport", "Паспорт: {0}"),
+            ["passport-summary"] = ("{0} | {1} home, {2} away | {3} grounds, {4} cities, {5} countries",
+                "{0} | дома: {1}, в гостях: {2} | стадионов: {3}, городов: {4}, стран: {5}"),
+            ["passport-event"] = ("Event", "Мероприятие"),
+            ["venue-home"] = ("Home", "Дома"),
+            ["venue-away"] = ("Away", "В гостях")
+        };
+
+    private string WorkshopUi(string key, params object[] args) => LocalText(WorkshopText, key, args);
+
+    /// <summary>A workshop tab whose node keeps its stable English name while the visible title follows the interface language.</summary>
+    private VBoxContainer WorkshopTab(TabContainer tabs, string name, string titleKey)
+    {
+        var body = AddDetailTab(tabs, name);
+        tabs.SetTabTitle(tabs.GetTabIdxFromControl(body), WorkshopUi(titleKey));
+        return body;
+    }
+
+    // Fixed option captions. English returns the existing catalog label or enum name unchanged; the option metadata is always the
+    // enum name or sector ID, so selections, drafts and commands never depend on the language.
+    private string WorkshopSector(StandSector sector) => !_russian ? sector.Label : sector.Id switch
+    {
+        StandDesignCatalog.LowerBlock => "Домашняя трибуна, нижний ярус",
+        StandDesignCatalog.CentreSection => "Домашняя трибуна, центральная часть",
+        _ => sector.Label
+    };
+
+    private string WorkshopKind(DesignElementKind kind) => !_russian ? StandDesignCatalog.KindLabel(kind) : kind switch
+    {
+        DesignElementKind.Text => "надпись",
+        DesignElementKind.Flags => "флаги",
+        DesignElementKind.Cards => "карточки",
+        DesignElementKind.FabricBanner => "тканевое полотно",
+        DesignElementKind.Shape => "фигура",
+        _ => StandDesignCatalog.KindLabel(kind)
+    };
+
+    private string WorkshopDesignMaterial(DesignMaterial material) => !_russian ? StandDesignCatalog.MaterialLabel(material) : material switch
+    {
+        DesignMaterial.Paper => "бумага",
+        DesignMaterial.Card => "картон",
+        DesignMaterial.Foil => "фольга",
+        DesignMaterial.Cloth => "ткань",
+        DesignMaterial.HeavyFabric => "плотная ткань",
+        _ => StandDesignCatalog.MaterialLabel(material)
+    };
+
+    private string WorkshopBannerMaterial(BannerMaterial material) => !_russian ? BannerCatalog.MaterialLabel(material) : material switch
+    {
+        BannerMaterial.PaintedCloth => "ткань с росписью",
+        BannerMaterial.SewnFabric => "шитое полотно",
+        BannerMaterial.Vinyl => "винил",
+        _ => BannerCatalog.MaterialLabel(material)
+    };
+
+    private string WorkshopColour(DesignColour colour) => !_russian ? colour.ToString() : colour switch
+    {
+        DesignColour.Red => "Красный",
+        DesignColour.White => "Белый",
+        DesignColour.Black => "Чёрный",
+        DesignColour.Blue => "Синий",
+        DesignColour.Yellow => "Жёлтый",
+        DesignColour.Green => "Зелёный",
+        DesignColour.Orange => "Оранжевый",
+        DesignColour.Purple => "Фиолетовый",
+        _ => colour.ToString()
+    };
+
+    private string WorkshopShape(DesignShape shape) => !_russian ? shape.ToString() : shape switch
+    {
+        DesignShape.Rectangle => "Прямоугольник",
+        DesignShape.Diamond => "Ромб",
+        DesignShape.Ellipse => "Овал",
+        DesignShape.Triangle => "Треугольник",
+        _ => shape.ToString()
+    };
+
+    private string WorkshopBannerStatus(BannerStatus status) => status switch
+    {
+        BannerStatus.Active => WorkshopUi("status-active"),
+        BannerStatus.Retired => WorkshopUi("status-retired"),
+        _ => status.ToString()
+    };
+
+    private string WorkshopVenue(MatchdayVenue venue) => venue switch
+    {
+        MatchdayVenue.Home => WorkshopUi("venue-home"),
+        MatchdayVenue.Away => WorkshopUi("venue-away"),
+        _ => venue.ToString()
+    };
+
+    /// <summary>The fixture as the interface writes it in Russian; English keeps the simulator's recorded label unchanged.</summary>
+    private string WorkshopMatch(FixtureId fixtureId, string recorded) =>
+        _russian && _world.Fixtures.Find(item => item.Id == fixtureId) is { } fixture ? FixtureLabel(fixture) : recorded;
 }

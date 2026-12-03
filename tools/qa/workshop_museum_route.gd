@@ -1,0 +1,93 @@
+extends SceneTree
+
+var scene: Node
+var russian: bool
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func require(condition: bool, message: String) -> bool:
+    if not condition:
+        printerr(message)
+        quit(1)
+    return condition
+
+func press(english: String, translated: String) -> bool:
+    for button in scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and not button.disabled and button.text == (translated if russian else english):
+            button.pressed.emit()
+            return true
+    return require(false, "Button unavailable: " + english)
+
+func run() -> void:
+    var isolated := "terrace-codex-workshop-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
+    var snapshot := ProjectSettings.globalize_path("user://campaign-save.json")
+    if not require(snapshot.get_base_dir().get_file() == isolated and not FileAccess.file_exists(snapshot), "The workshop save is not isolated."):
+        return
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
+    root.add_child(scene)
+    await process_frame
+    if not press("Terrace Workshop", "Мастерская"):
+        return
+    var localized_chant := false
+    var chant_caption := "Прослушать запись" if russian else "Replay atmosphere"
+    for button in scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and button.text == chant_caption:
+            localized_chant = button.disabled
+            break
+    if not require(localized_chant, "The localized atmosphere control was missing or actionable without a recording."):
+        return
+    var tabs := scene.find_child("workshop-tabs", true, false) as TabContainer
+    var label := scene.find_child("banner-name-input", true, false) as LineEdit
+    var lettering := scene.find_child("banner-lettering-input", true, false) as LineEdit
+    var make := scene.find_child("banner-make", true, false) as Button
+    if not require(tabs != null and tabs.get_tab_count() == 3 and label != null and lettering != null and make != null,
+        "Expected designs, banners and passports plus the banner crafting controls."):
+        return
+    tabs.current_tab = 1
+    await process_frame
+    if not require(make.disabled and make.is_visible_in_tree() and (not russian or make.text != "Make banner"),
+        "The empty banner draft was actionable or the workshop control was untranslated."):
+        return
+    var banner_name := "Полотно на выезд" if russian else "Cloth for the away end"
+    label.text = banner_name
+    label.text_changed.emit(label.text)
+    lettering.text = "TERRACE"
+    lettering.text_changed.emit(lettering.text)
+    if not require(not make.disabled, "The valid banner draft could not be made."):
+        return
+    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        await process_frame
+        await RenderingServer.frame_post_draw
+        if not require(root.get_texture().get_image().save_png(destination.path_join("workshop-banner.png")) == OK,
+            "The workshop capture could not be saved."):
+            return
+    make.pressed.emit()
+    if not press("Save", "Сохранить") or not press("Load", "Загрузить") or not press("Museum", "Музей"):
+        return
+    var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot))
+    if not require(state is Dictionary and state.get("Banners", []).size() == 1, "The workshop did not save exactly one banner."):
+        return
+    var banner: Dictionary = state["Banners"][0]
+    var list := scene.find_child("museum-list", true, false) as ItemList
+    var title := scene.find_child("museum-title", true, false) as Label
+    var provenance := scene.find_child("museum-provenance", true, false) as Label
+    if not require(list != null and title != null and provenance != null and list.item_count == 1, "The banner is missing from the museum."):
+        return
+    list.select(0)
+    list.item_selected.emit(0)
+    if not require(str(list.get_item_metadata(0)).contains(banner["Id"]) and title.text.contains(banner_name) and not provenance.text.is_empty(),
+        "The museum did not show the actual banner and its creation provenance."):
+        return
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        await process_frame
+        await RenderingServer.frame_post_draw
+        if not require(root.get_texture().get_image().save_png(destination.path_join("museum-banner.png")) == OK,
+            "The banner museum capture could not be saved."):
+            return
+    print("GODOT WORKSHOP PASS: localized controls and player-made banner in the museum after reload.")
+    quit()

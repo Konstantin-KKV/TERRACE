@@ -121,6 +121,8 @@ func run() -> void:
     if not verify_archive_years():
         fail("The archive year index did not restore the 2026 record.")
         return
+    if not verify_archive_standings(first, second):
+        return
     if not verify_veteran_career() or not await capture("npc-veteran-career"):
         return
     scene.queue_free()
@@ -128,6 +130,27 @@ func run() -> void:
     await process_frame
     print("GODOT CONTINUATION PASS: 2 completed seasons, 36 distinct fixtures, supporter intake, NPC admission and leadership handover.")
     quit()
+
+func verify_archive_standings(first: Dictionary, second: Dictionary) -> bool:
+    if not action("World & calendar"):
+        return false
+    var picker := scene.find_child("table-season", true, false) as OptionButton
+    var report := scene.find_child("table-season-report", true, false) as Label
+    if picker == null or report == null or picker.item_count != 4:
+        fail("The table did not offer the latest season and all three dated seasons.")
+        return false
+    if not report.text.contains(second["Seasons"][1]["CompletedOn"]):
+        fail("The latest standings did not retain the recently completed season.")
+        return false
+    for row in picker.item_count:
+        if str(picker.get_item_metadata(row)) != first["Seasons"][0]["Id"]:
+            continue
+        picker.select(row)
+        picker.item_selected.emit(row)
+        if report.text.contains(first["Seasons"][0]["CompletedOn"]) and report.text.contains("FINAL RESULT"):
+            return true
+    fail("The earlier completed table did not restore its own final result.")
+    return false
 
 func capture(name: String) -> bool:
     if destination.is_empty() or DisplayServer.get_name() == "headless":

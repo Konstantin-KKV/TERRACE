@@ -23,13 +23,13 @@ public partial class MainScene
     {
         var planner = new HFlowContainer();
         section.AddChild(planner);
-        _chantFixture = CultureSelect(planner, "Chant fixture");
-        _chantMotif = CultureSelect(planner, "Chant");
+        _chantFixture = CultureSelect(planner, ChantUi("fixture"));
+        _chantMotif = CultureSelect(planner, ChantUi("motif"));
         Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (motif.Name, motif.Id)), ChantCatalog.NorthBankPulse);
         _chantFixture.ItemSelected += _ => ShowChantPreview();
         _chantMotif.ItemSelected += _ => ShowChantPreview();
         _chantPreview = CultureLabel(section);
-        _rehearseChant = AddButton(section, "Confirm chant rehearsal", RehearseChant);
+        _rehearseChant = AddButton(section, ChantUi("confirm"), RehearseChant);
         _rehearseChant.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
         _chantTraditions = CultureLabel(section);
@@ -42,11 +42,11 @@ public partial class MainScene
         section.AddChild(_chantArchive);
         var audioControls = new HFlowContainer();
         section.AddChild(audioControls);
-        _listenToChant = AddButton(audioControls, "Replay atmosphere", PlayChant);
-        audioControls.AddChild(new Label { Text = "Atmosphere volume" });
+        _listenToChant = AddButton(audioControls, ChantUi("replay"), PlayChant);
+        audioControls.AddChild(new Label { Text = ChantUi("volume") });
         _chantVolume = new HSlider { MinValue = 0, MaxValue = 100, Value = 50, Step = 1, CustomMinimumSize = new Vector2(90, 0) };
         audioControls.AddChild(_chantVolume);
-        _chantMute = new CheckButton { Text = "Mute atmosphere" };
+        _chantMute = new CheckButton { Text = ChantUi("mute") };
         audioControls.AddChild(_chantMute);
         _chantAudio = new AudioStreamPlayer { Name = "ChantAtmospherePlayback" };
         AddChild(_chantAudio);
@@ -67,15 +67,15 @@ public partial class MainScene
         var traditions = _simulator.ChantTraditionsOf(organization.Id);
         _chantTraditions.Text = traditions.Count > 0
             ? string.Join("\n", traditions.Select(item =>
-                $"{item.Name} became a tradition on {FormatDate(item.EstablishedOn)} after two coordinated performances. Total: {item.CoordinatedPerformances}."))
-            : "No established chant tradition.";
+                ChantUi("tradition", item.Name, MatchDate(item.EstablishedOn), item.CoordinatedPerformances)))
+            : ChantUi("no-tradition");
         var recorded = _simulator.ChantsOf(organization.Id).Where(plan => plan.Outcome is not null)
             .OrderByDescending(plan => plan.Outcome!.PerformedOn).ThenBy(plan => plan.Id.Value).ToList();
         _chantArchive.Clear();
         if (recorded.Count == 0)
         {
             _recordedChant = null;
-            var index = _chantArchive.AddItem("No performances recorded.");
+            var index = _chantArchive.AddItem(ChantUi("no-performance"));
             _chantArchive.SetItemSelectable(index, false);
         }
         else
@@ -85,8 +85,8 @@ public partial class MainScene
             {
                 var plan = recorded[index];
                 var outcome = plan.Outcome!;
-                _chantArchive.AddItem($"{FormatDate(outcome.PerformedOn)} | {plan.MotifName} | {outcome.Performance} | "
-                    + $"{outcome.Voices.Count} voices | Intensity {outcome.CrowdIntensity}/100");
+                _chantArchive.AddItem(ChantUi("performance", FormatDate(outcome.PerformedOn), plan.MotifName,
+                    ChantUi($"performance-{outcome.Performance}"), outcome.Voices.Count, outcome.CrowdIntensity));
                 _chantArchive.SetItemMetadata(index, plan.Id.Value.ToString());
                 if (plan.Id == _recordedChant) _chantArchive.Select(index);
             }
@@ -98,7 +98,7 @@ public partial class MainScene
     {
         if (!Guid.TryParse(DraftField(_chantFixture), out var fixtureId))
         {
-            _chantPreview.Text = "No upcoming fixture for this organization.";
+            _chantPreview.Text = ChantUi("no-fixture");
             SetAvailability(_rehearseChant, _chantPreview.Text);
             return;
         }
@@ -108,14 +108,14 @@ public partial class MainScene
         var confirmed = _simulator.ChantsOf(organizationId).FirstOrDefault(plan => plan.FixtureId == fixture);
         if (confirmed is not null)
         {
-            _chantPreview.Text = $"{confirmed.MotifName} confirmed on {FormatDate(confirmed.ConfirmedOn)}. Paid {confirmed.Cost:0.00} units.";
-            SetAvailability(_rehearseChant, "A rehearsal is already confirmed for this fixture.");
+            _chantPreview.Text = ChantUi("confirmed", confirmed.MotifName, MatchDate(confirmed.ConfirmedOn), confirmed.Cost);
+            SetAvailability(_rehearseChant, ChantUi("already-confirmed"));
             return;
         }
         var preview = _simulator.PreviewChant(organizationId, fixture, DraftField(_chantMotif));
-        _chantPreview.Text = $"{preview.Motif.Description}\nRehearsal {preview.Motif.RehearsalDays} day(s) | {preview.Motif.Cost:0.00} units | "
-            + $"{preview.ProjectedVoices} expected voices, {preview.RequiredVoices} needed"
-            + (preview.EstablishedTradition ? " | Established tradition" : string.Empty);
+        _chantPreview.Text = $"{preview.Motif.Description}\n"
+            + ChantUi("preview", preview.Motif.RehearsalDays, preview.Motif.Cost, preview.ProjectedVoices, preview.RequiredVoices)
+            + (preview.EstablishedTradition ? $" | {ChantUi("established")}" : string.Empty);
         SetAvailability(_rehearseChant, preview.UnavailableReason);
     }
 
@@ -123,14 +123,45 @@ public partial class MainScene
     {
         var fixture = new FixtureId(Guid.Parse(DraftField(_chantFixture)));
         _simulator.Execute(new PrepareChantCommand(GetSelectedOrganization().Id, fixture, DraftField(_chantMotif)));
-        return "Rehearsal confirmed and paid.";
+        return ChantUi("paid");
     });
 
     private ChantPlan SelectedChant() =>
         _simulator.ChantsOf(GetSelectedOrganization().Id).SingleOrDefault(plan => plan.Id == _recordedChant);
 
     private void ShowChantAudioButton() => SetAvailability(_listenToChant, SelectedChant()?.Outcome is { CrowdIntensity: > 0 }
-        ? null : "Choose a performed chant from the archive.");
+        ? null : ChantUi("choose-record"));
+
+    private string ChantUi(string key, params object[] args) => LocalText(ChantText, key, args);
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> ChantText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["heading"] = ("Chants & atmosphere", "Заряды и атмосфера"),
+            ["fixture"] = ("Chant fixture", "Матч для заряда"),
+            ["motif"] = ("Chant", "Заряд"),
+            ["confirm"] = ("Confirm chant rehearsal", "Подтвердить репетицию"),
+            ["replay"] = ("Replay atmosphere", "Прослушать запись"),
+            ["volume"] = ("Atmosphere volume", "Громкость трибуны"),
+            ["mute"] = ("Mute atmosphere", "Выключить звук трибуны"),
+            ["tradition"] = ("{0} became a tradition on {1} after two coordinated performances. Total: {2}.",
+                "«{0}» стал традицией {1} после двух слаженных исполнений. Всего исполнений · {2}."),
+            ["no-tradition"] = ("No established chant tradition.", "У группы пока нет традиционного заряда."),
+            ["no-performance"] = ("No performances recorded.", "Записей пока нет."),
+            ["performance"] = ("{0} | {1} | {2} | {3} voices | Intensity {4}/100",
+                "{0} | {1} | {2} | Голосов · {3} | Интенсивность {4}/100"),
+            ["performance-NotPerformed"] = ("Not performed", "Не прозвучал"),
+            ["performance-Fragmented"] = ("Fragmented", "Вразнобой"),
+            ["performance-Coordinated"] = ("Coordinated", "Слаженно"),
+            ["no-fixture"] = ("No upcoming fixture for this organization.", "У группы нет ближайшего матча."),
+            ["confirmed"] = ("{0} confirmed on {1}. Paid {2:0.00} units.", "«{0}» подтверждён {1}. Оплачено {2:0.00} ед."),
+            ["already-confirmed"] = ("A rehearsal is already confirmed for this fixture.", "Репетиция к этому матчу уже подтверждена."),
+            ["preview"] = ("Rehearsal {0} day(s) | {1:0.00} units | {2} expected voices, {3} needed",
+                "Репетиция · дн. {0} | {1:0.00} ед. | Голосов ожидается {2}, нужно {3}"),
+            ["established"] = ("Established tradition", "Традиция группы"),
+            ["paid"] = ("Rehearsal confirmed and paid.", "Репетиция подтверждена и оплачена."),
+            ["choose-record"] = ("Choose a performed chant from the archive.", "Выберите запись заряда в архиве.")
+        };
 
     private void PlayChant()
     {
