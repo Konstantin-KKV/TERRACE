@@ -58,7 +58,20 @@ public partial class MainScene : Control
     private Button _choreoCommit = null!;
     private Label _choreoError = null!;
     private Label _choreoRecord = null!;
-    private Label _relationsLabel = null!;
+    private OptionButton _icebergSubjectSelector = null!;
+    private Label _icebergTier = null!;
+    private Label _icebergUncertainty = null!;
+    private Label _icebergAbove = null!;
+    private Label _icebergBelow = null!;
+    private Label _icebergTheirView = null!;
+    private ItemList _icebergClaimList = null!;
+    private Label _icebergClaimDetails = null!;
+    private HFlowContainer _icebergClaimButtons = null!;
+    private Button _inquiryButton = null!;
+    private Button _meetingButton = null!;
+    private Label _icebergError = null!;
+    private OrganizationId? _icebergSubjectId;
+    private KnowledgeClaimId? _selectedClaimId;
     private string _choreoLayoutId = ChoreographyCatalog.PilotLayouts[0].Id;
     private OrganizationId? _choreoPartnerId;
     private Button _nextFixtureButton = null!;
@@ -225,9 +238,7 @@ public partial class MainScene : Control
         _choreoRecord = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_choreoRecord);
 
-        var relationsSection = AddSection(right, "Organization relations");
-        _relationsLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        relationsSection.AddChild(_relationsLabel);
+        BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
 
         var financeSection = AddSection(right, "Organization finances");
         _balanceLabel = new Label();
@@ -262,7 +273,8 @@ public partial class MainScene : Control
         ShowMatchdayError(string.Empty);
         ShowChoreographyError(string.Empty);
         RefreshMatchdays();
-        RefreshOrganizationRelations();
+        ShowIcebergError(string.Empty);
+        RefreshIceberg();
     }
 
     /// <param name="fixture">The fixture selected in the matchday list, or null when there is none.</param>
@@ -472,39 +484,207 @@ public partial class MainScene : Control
     }
 
     /// <summary>
-    /// Organization-to-organization state as saved. Each dimension is shown on its own and each direction separately; the client
-    /// does not combine them into a score or a tier.
+    /// The iceberg panel. Every line comes from <see cref="CampaignSimulator.ViewIceberg"/>, the selected organization's own
+    /// projection; the client never reads another organization's relationship values, motives, leads, or claims.
     /// </summary>
-    private void RefreshOrganizationRelations()
+    private void BuildIcebergSection(VBoxContainer section)
     {
-        var organization = GetSelectedOrganization();
-        var lines = new List<string>
+        section.AddChild(new Label
         {
-            "Relations between organizations are separate from members' personal relationships. Trust, affinity, and reliability "
-                + "(-100 to 100) are tracked independently and in each direction."
-        };
-        foreach (var other in _world.Organizations.Values.Where(item => item.Id != organization.Id).OrderBy(item => item.Name))
-        {
-            var ours = _simulator.OrganizationRelationshipBetween(organization.Id, other.Id);
-            var theirs = _simulator.OrganizationRelationshipBetween(other.Id, organization.Id);
-            lines.Add($"{other.Name} ({_world.Clubs[other.ClubId].Name})");
-            lines.Add($"   We regard them: {RelationText(ours)}");
-            lines.Add($"   They regard us: {RelationText(theirs)}");
-            var latest = new[] { ours, theirs }
-                .Where(edge => edge?.LastChangedOn is not null)
-                .OrderByDescending(edge => edge!.LastChangedOn)
-                .FirstOrDefault();
-            if (latest?.LastHistoryId is { } historyId)
-                lines.Add($"   Last change {FormatDate(latest.LastChangedOn!.Value)}: {HistoryText(historyId)}");
-        }
+            Text = "What your organization has grounds to believe about another. Organization ties are separate from members' "
+                + "personal relationships, and each direction is separate: their view of you is not visible.",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        });
+        var subjectRow = new HBoxContainer();
+        section.AddChild(subjectRow);
+        subjectRow.AddChild(new Label { Text = "Organization" });
+        _icebergSubjectSelector = new OptionButton { CustomMinimumSize = new Vector2(240, 0) };
+        _icebergSubjectSelector.ItemSelected += OnIcebergSubjectSelected;
+        subjectRow.AddChild(_icebergSubjectSelector);
 
-        _relationsLabel.Text = string.Join("\n", lines);
+        _icebergTier = new Label();
+        _icebergTier.AddThemeFontSizeOverride("font_size", 18);
+        section.AddChild(_icebergTier);
+        _icebergUncertainty = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_icebergUncertainty);
+
+        section.AddChild(new Label { Text = "Above the surface (public)" });
+        _icebergAbove = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_icebergAbove);
+        section.AddChild(new HSeparator());
+        section.AddChild(new Label { Text = "Below the surface (what only we know or have heard)" });
+        _icebergBelow = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_icebergBelow);
+        _icebergTheirView = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_icebergTheirView);
+
+        section.AddChild(new Label { Text = "Claims we hold" });
+        _icebergClaimList = NewList(70);
+        _icebergClaimList.ItemSelected += OnIcebergClaimSelected;
+        section.AddChild(_icebergClaimList);
+        _icebergClaimDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_icebergClaimDetails);
+        _icebergClaimButtons = new HFlowContainer();
+        section.AddChild(_icebergClaimButtons);
+
+        var actions = new HFlowContainer();
+        section.AddChild(actions);
+        _inquiryButton = AddButton(actions, $"Make discreet inquiries ({RelationshipIcebergPolicy.InquiryCost:0} units)", MakeInquiry);
+        _meetingButton = AddButton(actions, $"Hold an open meeting ({RelationshipIcebergPolicy.MeetingCost:0} units)", HoldMeeting);
+        section.AddChild(new Label { Text = RelationshipIcebergPolicy.ActionSummary, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        _icebergError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+        _icebergError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
+        section.AddChild(_icebergError);
     }
 
-    private static string RelationText(OrganizationRelationship edge) =>
-        edge is null
-            ? "no recorded dealings yet"
-            : $"trust {edge.Trust:+0;-0;0}, affinity {edge.Affinity:+0;-0;0}, reliability {edge.Reliability:+0;-0;0}";
+    private void RefreshIceberg()
+    {
+        var observer = GetSelectedOrganization();
+        var subjects = _world.Organizations.Values.Where(item => item.Id != observer.Id).OrderBy(item => item.Name).ToList();
+        _icebergSubjectSelector.Clear();
+        ClearChildren(_icebergClaimButtons);
+        _icebergClaimList.Clear();
+        if (subjects.Count == 0)
+        {
+            _icebergSubjectId = null;
+            _icebergTier.Text = "No other organization to assess.";
+            _icebergUncertainty.Text = _icebergAbove.Text = _icebergBelow.Text = _icebergTheirView.Text = _icebergClaimDetails.Text = string.Empty;
+            _inquiryButton.Disabled = _meetingButton.Disabled = true;
+            return;
+        }
+
+        if (_icebergSubjectId is not { } remembered || subjects.All(item => item.Id != remembered))
+            _icebergSubjectId = subjects[0].Id;
+        for (var index = 0; index < subjects.Count; index++)
+        {
+            _icebergSubjectSelector.AddItem(subjects[index].Name);
+            _icebergSubjectSelector.SetItemMetadata(index, subjects[index].Id.Value.ToString());
+            if (subjects[index].Id == _icebergSubjectId)
+                _icebergSubjectSelector.Select(index);
+        }
+
+        var view = _simulator.ViewIceberg(observer.Id, _icebergSubjectId!.Value);
+        _icebergTier.Text = $"Tier: {RelationshipTierPolicy.Label(view.Tier.Visible)}"
+            + (view.Tier.Visible == RelationshipTier.Unknown ? string.Empty : $"  |  confidence {view.Tier.Confidence.ToString().ToLowerInvariant()}")
+            + (view.Tier.IfOpenClaimsHold is { } possible ? $"  |  possibly {RelationshipTierPolicy.Label(possible)}" : string.Empty);
+        _icebergUncertainty.Text = view.Tier.Uncertainty
+            + (view.Tier.Reasons.Count > 0 ? "\n" + string.Join("\n", view.Tier.Reasons.Select(reason => $"- {reason}")) : string.Empty);
+        _icebergAbove.Text = Lines(view.AboveSurface, "Nothing public is known yet.");
+        _icebergBelow.Text = Lines(view.BelowSurface, "No dealings, obligations, or grievances of our own are recorded.");
+        _icebergTheirView.Text = view.TheirView;
+
+        SetAvailability(_inquiryButton, view.InquiryUnavailableReason);
+        SetAvailability(_meetingButton, view.MeetingUnavailableReason);
+
+        if (view.Claims.Count == 0)
+        {
+            _selectedClaimId = null;
+            var empty = _icebergClaimList.AddItem("No claims yet. Discreet inquiries may surface something.");
+            _icebergClaimList.SetItemSelectable(empty, false);
+            _icebergClaimDetails.Text = string.Empty;
+            return;
+        }
+
+        var selectedIndex = view.Claims.Count - 1;
+        for (var index = 0; index < view.Claims.Count; index++)
+        {
+            var claim = view.Claims[index];
+            _icebergClaimList.AddItem($"[{CampaignSimulator.StatusLabel(claim.Status)}] {claim.Statement}");
+            _icebergClaimList.SetItemMetadata(index, claim.Id.Value.ToString());
+            if (claim.Id == _selectedClaimId)
+                selectedIndex = index;
+        }
+        _icebergClaimList.Select(selectedIndex);
+        ShowClaim(view.Claims[selectedIndex]);
+
+        static string Lines(IReadOnlyList<IcebergEntry> entries, string empty) =>
+            entries.Count == 0
+                ? empty
+                : string.Join("\n", entries.Select(entry => $"- {(entry.Date is { } date ? FormatDate(date) + "  " : string.Empty)}{entry.Text}  ({entry.Basis})"));
+    }
+
+    private void ShowClaim(IcebergClaimView claim)
+    {
+        _selectedClaimId = claim.Id;
+        ClearChildren(_icebergClaimButtons);
+        _icebergClaimDetails.Text = $"{CampaignSimulator.StatusLabel(claim.Status)}: {claim.StatusExplanation}\n"
+            + string.Join("\n", claim.Evidence.Select(line => $"  {line}"));
+        foreach (var check in claim.Checks)
+        {
+            var claimId = claim.Id;
+            var method = check.Method;
+            SetAvailability(AddButton(_icebergClaimButtons, check.Label, () => CheckClaim(claimId, method)), check.UnavailableReason);
+        }
+    }
+
+    private static void SetAvailability(Button button, string reason)
+    {
+        button.Disabled = reason is not null;
+        button.TooltipText = reason ?? string.Empty;
+    }
+
+    private void OnIcebergSubjectSelected(long index)
+    {
+        _icebergSubjectId = new OrganizationId(Guid.Parse(_icebergSubjectSelector.GetItemMetadata((int)index).AsString()));
+        _selectedClaimId = null;
+        ShowIcebergError(string.Empty);
+        RefreshIceberg();
+    }
+
+    private void OnIcebergClaimSelected(long index)
+    {
+        _selectedClaimId = new KnowledgeClaimId(Guid.Parse(_icebergClaimList.GetItemMetadata((int)index).AsString()));
+        ShowIcebergError(string.Empty);
+        RefreshIceberg();
+    }
+
+    private void MakeInquiry() => RunIcebergAction(() =>
+    {
+        var observer = GetSelectedOrganization();
+        var before = _world.KnowledgeClaims.Count;
+        _simulator.Execute(new InquireAboutOrganizationCommand(observer.Id, _icebergSubjectId!.Value));
+        var claim = _world.KnowledgeClaims[before];
+        _selectedClaimId = claim.Id;
+        return $"Inquiries paid ({RelationshipIcebergPolicy.InquiryCost:0.00} units, kept private). New unconfirmed claim: \"{claim.Statement}\"";
+    });
+
+    private void HoldMeeting() => RunIcebergAction(() =>
+    {
+        var observer = GetSelectedOrganization();
+        var pendingBefore = _simulator.PendingPlayerEvents().Count;
+        _simulator.Execute(new HoldOpenMeetingCommand(observer.Id, _icebergSubjectId!.Value));
+        var request = _simulator.PendingPlayerEvents().Count > pendingBefore ? " They made a request: see Pending decisions." : string.Empty;
+        return $"Open meeting held with {OrganizationName(_icebergSubjectId!.Value)} ({RelationshipIcebergPolicy.MeetingCost:0.00} units, public).{request}";
+    });
+
+    private void CheckClaim(KnowledgeClaimId claimId, EvidenceMethod method) => RunIcebergAction(() =>
+    {
+        var updated = _simulator.CorroborateClaim(GetSelectedOrganization().Id, claimId, method);
+        return $"Claim checked: {CampaignSimulator.StatusLabel(updated.Status)}. {updated.Evidence[^1].Summary}";
+    });
+
+    /// <summary>All iceberg commands validate before mutating, so a rejection only needs the panel refreshed.</summary>
+    private void RunIcebergAction(Func<string> action)
+    {
+        try
+        {
+            var message = action();
+            RefreshAll();
+            _statusLabel.Text = message;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            RefreshIceberg();
+            ShowIcebergError($"Not done: {exception.Message}");
+            _statusLabel.Text = "Action rejected. No funds were spent and nothing was recorded.";
+        }
+    }
+
+    private void ShowIcebergError(string message)
+    {
+        _icebergError.Text = message;
+        _icebergError.Visible = message.Length > 0;
+    }
 
     private static string ResultLabel(ChoreographyResult result) => result switch
     {
@@ -513,8 +693,9 @@ public partial class MainScene : Control
         _ => "not shown"
     };
 
+    /// <summary>The record as the selected organization may see it; never the raw description of a record it cannot see.</summary>
     private string HistoryText(EventId id) =>
-        _world.History.FirstOrDefault(item => item.Id == id)?.Description ?? "(record missing)";
+        _simulator.HistoryTextFor(id, GetSelectedOrganization().Id) ?? "(not visible to this organization)";
 
     private string OrganizationName(OrganizationId id) =>
         _world.Organizations.TryGetValue(id, out var organization) ? organization.Name : id.Value.ToString();
@@ -711,13 +892,18 @@ public partial class MainScene : Control
         _selectedPendingEventId = triggered.Id;
         var participants = triggered.EligibleCharacters
             .Select(id => _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString());
-        _pendingEventDetails.Text =
-            $"{EventTitle(triggered)}\nTriggered {FormatDate(triggered.TriggeredOn)}  |  Involves: {string.Join(", ", participants)}";
+        var details = $"{EventTitle(triggered)}\nTriggered {FormatDate(triggered.TriggeredOn)}  |  Involves: {string.Join(", ", participants)}";
+        if (triggered.CounterpartOrganizationId is { } counterpart)
+        {
+            // The request itself and this organization's own grounds; nothing about the requester's private situation.
+            details += $"\nRequested by {OrganizationName(counterpart)}: {HistoryText(triggered.TriggeringHistoryId)}"
+                + "\nWhat we have grounds to believe:\n" + string.Join("\n", _simulator.DecisionGrounds(triggered.Id).Select(line => $"- {line}"));
+        }
+        _pendingEventDetails.Text = details;
 
         ClearChoiceButtons();
-        if (!_world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition))
-            return;
-        foreach (var choice in definition.Choices)
+        // Only offered choices are listed: an option that needs corroborated knowledge appears once that knowledge is held.
+        foreach (var choice in _simulator.OfferedChoices(triggered.Id))
         {
             var eventId = triggered.Id;
             var choiceId = choice.Id;
@@ -946,15 +1132,19 @@ public partial class MainScene : Control
 
     private void RefreshHistory()
     {
+        // Only the records the selected organization may see, in their observer-safe wording.
         _historyList.Clear();
-        foreach (var historyEvent in _world.History.OrderByDescending(item => item.Date).Take(12))
-            _historyList.AddItem($"{FormatDate(historyEvent.Date)}  |  {historyEvent.Description}");
+        foreach (var entry in _simulator.VisibleHistory(GetSelectedOrganization().Id).Take(12))
+            _historyList.AddItem($"{FormatDate(entry.Date)}  |  {entry.Text}");
     }
 
     private void OnOrganizationSelected(long index)
     {
         var id = Guid.Parse(_organizationSelector.GetItemMetadata((int)index).AsString());
         _world.SelectOrganization(new OrganizationId(id));
+        // Knowledge belongs to the organization: the iceberg restarts from the new organization's own view.
+        _icebergSubjectId = null;
+        _selectedClaimId = null;
         RefreshAll();
         _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}. Decisions waiting: {_simulator.PendingPlayerEvents().Count}. "
             + "Other organizations' pending events are decided automatically on the next advance.";
@@ -988,18 +1178,21 @@ public partial class MainScene : Control
     {
         var settledBefore = _world.MatchdayPlans.Count(plan => plan.Outcome is not null);
         var displaysBefore = _world.Choreographies.Count(item => item.Outcome is not null);
-        var relationChangesBefore = _world.History.Count(item => item.Type == "OrganizationRelationshipChanged");
+        var observer = GetSelectedOrganization().Id;
+        int RelationRecords() => _world.History.Count(item => item.Type is "OrganizationRelationshipChanged" or "ObligationSettled" or "ObligationMissed"
+            && _simulator.IsHistoryVisibleTo(item, observer));
+        var relationChangesBefore = RelationRecords();
         var result = _simulator.AdvanceTo(target);
         var settled = _world.MatchdayPlans.Count(plan => plan.Outcome is not null) - settledBefore;
         var displays = _world.Choreographies.Count(item => item.Outcome is not null) - displaysBefore;
-        var relationChanges = _world.History.Count(item => item.Type == "OrganizationRelationshipChanged") - relationChangesBefore;
+        var relationChanges = RelationRecords() - relationChangesBefore;
         RefreshAll();
         _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
             + $"Membership income received: {result.TotalMembershipIncome:0.00} units. "
             + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
             + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see Matchday planning)." : string.Empty)
             + (displays > 0 ? $" Choreography outcomes recorded: {displays} (see Choreography record)." : string.Empty)
-            + (relationChanges > 0 ? " Relations between organizations changed (see Organization relations)." : string.Empty)
+            + (relationChanges > 0 ? " Relations with another organization changed (see Relationship Iceberg and Historical records)." : string.Empty)
             + (result.SeasonsCompleted > 0 ? " The league season is complete: see League season for the final result." : string.Empty);
     }
 

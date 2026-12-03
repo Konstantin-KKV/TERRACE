@@ -30,3 +30,13 @@ The social-depth foundation remains in the existing Core and Simulation assembli
 - Save compatibility and version-1 defaults are specified in [SAVE_FORMAT.md](./SAVE_FORMAT.md).
 
 This milestone deliberately does not implement the full relationship iceberg, factional splits, hidden motives, or every governance model in the master specification.
+
+## Relationship Iceberg and information visibility
+
+- Core separates truth (`RelationshipFact`, `HiddenMotive`, `InformationLead`) from knowledge (`KnowledgeClaim`, which is owned by one observer organization).
+- Simulation owns every rule: tier evaluation (`RelationshipTierPolicy`), the observer projection (`ViewIceberg`), history visibility (`IsHistoryVisibleTo`, `VisibleHistory`, `HistoryTextFor`), commands (inquiry, open meeting, corroboration), knowledge-gated event choices (`OfferedChoices`, `DecisionGrounds`), and the daily obligation settlement.
+- The client renders only these observer projections. It does not read `OrganizationRelationships`, `HiddenMotives`, `InformationLeads`, `RelationshipFacts`, or raw `History` descriptions to build player-facing text. `OrganizationRelationshipBetween` remains a simulation and test API.
+- The daily order gains one step after monthly dues and before leadership checks: settle inter-organization obligations that have fallen due. It draws no identifiers when nothing is due.
+- The headless harness is a developer tool. It stays omniscient and its output is unchanged.
+
+Details: [PHASE_2_MECHANICS_FOUNDATION.md](./PHASE_2_MECHANICS_FOUNDATION.md#relationship-iceberg-first-playable-milestone).

@@ -23,6 +23,14 @@ public sealed class WorldState
     public List<ChoreographyProposal> ChoreographyProposals { get; } = new();
     /// <summary>Organization-to-organization relationships; individual relationships stay in <see cref="Relationships"/>.</summary>
     public List<OrganizationRelationship> OrganizationRelationships { get; } = new();
+    /// <summary>Relationship Iceberg truth: statements, obligations, and grievances between organizations.</summary>
+    public List<RelationshipFact> RelationshipFacts { get; } = new();
+    /// <summary>Relationship Iceberg truth: characters' private motivations. Never shown directly to another organization.</summary>
+    public List<HiddenMotive> HiddenMotives { get; } = new();
+    /// <summary>Relationship Iceberg truth: talk circulating about organizations, true or not, that inquiries can surface.</summary>
+    public List<InformationLead> InformationLeads { get; } = new();
+    /// <summary>Relationship Iceberg knowledge: each observing organization's own claims and evidence.</summary>
+    public List<KnowledgeClaim> KnowledgeClaims { get; } = new();
     private readonly List<LeagueSeason> _seasons = new();
     /// <summary>League seasons in the order they were added. Mutated only through <see cref="AddSeason"/> and <see cref="RecordSeasonCompletion"/>.</summary>
     public IReadOnlyList<LeagueSeason> Seasons => _seasons;

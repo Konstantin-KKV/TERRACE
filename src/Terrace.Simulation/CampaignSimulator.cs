@@ -67,6 +67,15 @@ public sealed partial class CampaignSimulator
             case ProposeJointChoreographyCommand proposal:
                 ProposeJointChoreography(proposal.OrganizationId, proposal.FixtureId, proposal.LayoutId, proposal.PartnerOrganizationId);
                 break;
+            case InquireAboutOrganizationCommand inquiry:
+                InquireAboutOrganization(inquiry.ObserverId, inquiry.SubjectId);
+                break;
+            case HoldOpenMeetingCommand meeting:
+                HoldOpenMeeting(meeting.ObserverId, meeting.SubjectId);
+                break;
+            case CorroborateClaimCommand corroboration:
+                CorroborateClaim(corroboration.ObserverId, corroboration.ClaimId, corroboration.Method);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -128,6 +137,8 @@ public sealed partial class CampaignSimulator
                 }
             }
 
+            // Consumes identifiers only when an inter-organization obligation falls due.
+            SettleDueObligations(date);
             CheckLeadershipCrises(date);
             ResolvePendingEventsForNpcs();
         }
@@ -273,6 +284,8 @@ public sealed partial class CampaignSimulator
         // Effects are checked in application order against a projected cash balance and leader, so a composite
         // choice is accepted only if every effect will succeed when applied in sequence.
         var organization = GetOrganization(triggered.OrganizationId);
+        if (!IsChoiceOffered(triggered, choice))
+            return $"{organization.Name} has no corroborated grounds for this option.";
         var projectedCash = organization.Cash;
         var projectedLeader = organization.LeaderId;
         foreach (var effect in choice.Effects)
@@ -280,6 +293,17 @@ public sealed partial class CampaignSimulator
             switch (effect.Kind)
             {
                 case EventEffectKind.OrganizationFinance:
+                    projectedCash += effect.FinancialDelta;
+                    if (projectedCash < 0) return "An event consequence cannot overdraw organization funds.";
+                    break;
+                case EventEffectKind.CounterpartRelationship or EventEffectKind.AdvanceFunds
+                    when triggered.CounterpartOrganizationId is not { } counterpart || !_world.Organizations.ContainsKey(counterpart):
+                    return "This option needs another organization, and none is recorded for this event.";
+                case EventEffectKind.AdvanceFunds:
+                    if (effect.FinancialDelta >= 0 || effect.Days <= 0)
+                        return "An advance must move a positive amount with a repayment period.";
+                    if (effect.Days > DateOnly.MaxValue.DayNumber - _world.CurrentDate.DayNumber)
+                        return "The repayment date falls outside the campaign calendar.";
                     projectedCash += effect.FinancialDelta;
                     if (projectedCash < 0) return "An event consequence cannot overdraw organization funds.";
                     break;
@@ -387,9 +411,15 @@ public sealed partial class CampaignSimulator
         foreach (var effect in choice.Effects)
             ApplyEffect(triggered, effect);
 
-        var history = AddHistory(_world.CurrentDate, "EventResolved",
-            $"{definition.Title}: {choice.Label}.", triggered.Id.Value, triggered.OrganizationId.Value, triggered.TriggeringHistoryId.Value);
+        // A counterpart learns the answer to its own request, so the record names it; internal events are unchanged.
+        var related = new List<Guid> { triggered.Id.Value, triggered.OrganizationId.Value, triggered.TriggeringHistoryId.Value };
+        if (triggered.CounterpartOrganizationId is { } counterpartId)
+            related.Add(counterpartId.Value);
+        var history = AddHistory(_world.CurrentDate, "EventResolved", $"{definition.Title}: {choice.Label}.", related.ToArray());
         AddMemories(triggered.EligibleCharacters, history, choice.Label, 3, true);
+        // Inter-organization consequences reference the resolution record, so they are applied after it exists.
+        foreach (var effect in choice.Effects)
+            ApplyCounterpartEffect(triggered, effect, history);
     }
 
     private static bool CanLead(MembershipStatus status) =>
@@ -608,6 +638,8 @@ public sealed partial class CampaignSimulator
                 // Availability was checked before any mutation, so an eligible candidate exists.
                 AppointLeader(organization, SuccessionCandidates(organization)[0]);
                 break;
+            case EventEffectKind.CounterpartRelationship or EventEffectKind.AdvanceFunds:
+                break; // applied by ApplyCounterpartEffect once the resolution record exists
             default:
                 throw new ArgumentOutOfRangeException(nameof(effect), effect.Kind, "Unsupported event effect.");
         }
@@ -657,6 +689,7 @@ public sealed partial class CampaignSimulator
                 new EventChoice("elect-successor", "Choose a successor",
                     new[] { new EventEffect(EventEffectKind.LeadershipSuccession) })
             }));
+        AddDefinition(RelationshipIcebergPolicy.AdvanceRequestDefinition());
     }
 
     private void AddDefinition(EventDefinition definition)

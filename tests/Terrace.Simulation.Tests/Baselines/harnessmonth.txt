@@ -1,0 +1,29 @@
+TERRACE deterministic harness (--month): 2026-08-01; seed=2026; player=North Stand Collective
+Days=31; fixtures=4; seasonsCompleted=0; membershipIncome=40.00
+Events=6 triggered/3 resolved/3 pending player decisions; relationships=1; memories=18
+Organizations=2; history=16; transactions=2; identifierSequence=42
+North Stand Collective: cash=1020.00; members=2; leader=Mikhail Orlov; confidence=100
+Railway Terrace Group: cash=640.00; members=2; leader=Pavel Morozov; confidence=100
+Fixture 2026-07-10 R1 Red Stars v White Borough: 4-0
+Fixture 2026-07-10 R1 Volga Rovers v Ural Foundry: 2-2
+Fixture 2026-07-24 R2 White Borough v Red Stars: 2-1
+Fixture 2026-07-24 R2 Ural Foundry v Volga Rovers: 3-4
+Fixture 2026-08-07 R3 Red Stars v Volga Rovers: -
+Fixture 2026-08-07 R3 White Borough v Ural Foundry: -
+Fixture 2026-08-21 R4 Volga Rovers v Red Stars: -
+Fixture 2026-08-21 R4 Ural Foundry v White Borough: -
+Fixture 2026-09-04 R5 Red Stars v Ural Foundry: -
+Fixture 2026-09-04 R5 White Borough v Volga Rovers: -
+Fixture 2026-09-18 R6 Ural Foundry v Red Stars: -
+Fixture 2026-09-18 R6 Volga Rovers v White Borough: -
+Season Pilot League 2026: rounds 2/6; fixtures 4/12; in progress; next round 2026-08-07
+   1 Volga Rovers: P2 W1 D1 L0 GF6 GA5 GD+1 Pts4
+   2 Red Stars: P2 W1 D0 L1 GF5 GA2 GD+3 Pts3 (above next on GoalDifference)
+   3 White Borough: P2 W1 D0 L1 GF2 GA5 GD-3 Pts3
+   4 Ural Foundry: P2 W0 D1 L1 GF5 GA6 GD-1 Pts1
+Event 2026-07-10: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-07-10: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-07-24: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-07-24: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-08-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2026-08-01: dues-review [Railway Terrace Group] -> keep-transparent

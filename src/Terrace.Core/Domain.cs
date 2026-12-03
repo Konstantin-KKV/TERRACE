@@ -68,6 +68,11 @@ public sealed record Relationship(CharacterId From, CharacterId To, int Trust, i
 public sealed record HistoricalEvent(EventId Id, DateOnly Date, string Type, string Description, IReadOnlyCollection<Guid> RelatedEntityIds)
 {
     public DataProvenance Provenance { get; init; } = DataProvenance.Simulated;
+    /// <summary>
+    /// When set, only these organizations may see the record (for example a private inquiry). When null, the simulation's
+    /// history visibility policy decides from the record type and its related entities; records from older saves are null.
+    /// </summary>
+    public IReadOnlyCollection<OrganizationId>? RestrictedTo { get; init; }
 }
 
 public sealed record FinancialTransaction(Guid Id, DateOnly Date, decimal Amount, string Source, string Destination, string Category);
@@ -81,20 +86,34 @@ public sealed record PersonalMemory(
     int Significance,
     bool IsKnown);
 
-public enum EventTriggerKind { FixtureResolved, MembershipIncome, LeadershipCrisis }
+/// <summary><see cref="CooperationRequest"/> events are raised by another organization's request, never by a date rule.</summary>
+public enum EventTriggerKind { FixtureResolved, MembershipIncome, LeadershipCrisis, CooperationRequest }
 
 public enum EventEligibilityKind { OrganizationMembers, ActiveMembers, OrganizersAndVeterans, CurrentLeader }
 
-public enum EventEffectKind { RelationshipChange, LeadershipConfidence, OrganizationFinance, LeadershipSuccession }
+/// <summary>
+/// <see cref="CounterpartRelationship"/> changes how the event's counterpart organization regards the deciding organization
+/// (trust and affinity deltas). <see cref="AdvanceFunds"/> transfers <c>-FinancialDelta</c> to the counterpart and records an
+/// obligation repayable within <see cref="EventEffect.Days"/> days. Both require a counterpart.
+/// </summary>
+public enum EventEffectKind { RelationshipChange, LeadershipConfidence, OrganizationFinance, LeadershipSuccession, CounterpartRelationship, AdvanceFunds }
 
 public sealed record EventEffect(
     EventEffectKind Kind,
     int TrustDelta = 0,
     int AffinityDelta = 0,
     int ConfidenceDelta = 0,
-    decimal FinancialDelta = 0);
+    decimal FinancialDelta = 0,
+    int Days = 0);
 
-public sealed record EventChoice(string Id, string Label, IReadOnlyList<EventEffect> Effects);
+/// <summary>
+/// <see cref="RequiresCorroboratedTopic"/>: the choice is only offered when the deciding organization holds a Credible or
+/// Confirmed claim on that topic about the event's counterpart. It depends on the decider's evidence, never on hidden truth.
+/// </summary>
+public sealed record EventChoice(string Id, string Label, IReadOnlyList<EventEffect> Effects)
+{
+    public ClaimTopic? RequiresCorroboratedTopic { get; init; }
+}
 
 public sealed record EventDefinition(
     EventDefinitionId Id,
@@ -112,7 +131,11 @@ public sealed record TriggeredEvent(
     EventId TriggeringHistoryId,
     IReadOnlyList<CharacterId> EligibleCharacters,
     string? SelectedChoiceId,
-    DateOnly? ResolvedOn);
+    DateOnly? ResolvedOn)
+{
+    /// <summary>The other organization in a cooperation request; null for internal events.</summary>
+    public OrganizationId? CounterpartOrganizationId { get; init; }
+}
 
 public enum OrganizationFactionKind { Skill, Organizers, Veterans }
 

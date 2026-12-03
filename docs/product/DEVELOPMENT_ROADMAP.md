@@ -14,7 +14,8 @@
 ## Phase 2 — Social depth
 - Relationships, memory, factions, succession, recruitment complexity, splits, hidden motives
 - Initial mechanics foundation: directional ties, personal memories, skill/role-derived factions, membership transitions, leadership confidence/succession, and condition-triggered pilot events
-- Full elections, factional splits, hidden motives, and the complete relationship iceberg remain future work
+- First Relationship Iceberg milestone: configurable S-F/Unknown tiers from separate trust, affinity, reliability, partnerships, obligations, and grievances; per-organization knowledge claims with sources and evidence; paid inquiries, open meetings, second-source and direct corroboration; one hidden financial-pressure motive with simulation effects; observer-filtered history (see `docs/architecture/PHASE_2_MECHANICS_FOUNDATION.md`)
+- Full elections, factional splits, regional branches, financial depth, more motive kinds with effects, and deliberately misleading sources remain future work
 
 ## Phase 3 — Terrace culture
 - Choreography, banners, chants, passports, artifacts, events, and tier lists

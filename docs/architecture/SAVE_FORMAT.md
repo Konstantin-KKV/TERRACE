@@ -2,7 +2,27 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 5. Version 5 is version 4 plus three lists:
+`JsonCampaignStore` writes format version 6. Version 6 is version 5 plus the Relationship Iceberg:
+
+- `RelationshipFacts`: statements, obligations, and grievances, each with ID, kind, `From`, optional `To`, description, recorded date, visibility (`Public`, `Parties`, `Private`), amount, due date, severity, source history ID, resolved and defaulted dates, and provenance.
+- `HiddenMotives`: ID, holder character, organization, kind, public stance, private reality, start date, end date, and provenance.
+- `InformationLeads`: ID, subject organization, topic, statement, basis kind and basis ID, both sources and their channels, surfacing order, implied trust/reliability/affinity, and provenance.
+- `KnowledgeClaims`: ID, observer, subject, lead ID, topic, statement, learned date, status, and the ordered evidence list (date, method, finding, source, summary, history ID).
+- Optional fields on existing records: `History[].RestrictedTo` (organization IDs), `TriggeredEvents[].CounterpartOrganizationId`, `EventDefinitions[].Choices[].RequiresCorroboratedTopic`, and `...Effects[].Days`.
+
+The version number was raised so that builds which only read version 5 reject a version 6 save instead of silently dropping private knowledge, hidden state, or open debts.
+
+Version 6 load rules (any violation rejects the whole load with `InvalidDataException`):
+
+- A fact must have a unique ID, a known kind and visibility, an existing `From`, a `To` that is either absent or a different existing organization, a non-negative amount, a severity within 0..100, and a description. A grievance must have a `To`.
+- A motive must have a unique ID and a known kind, and refer to an existing character and organization.
+- A lead must have a unique ID, a known topic and basis, an existing subject and existing sources. Its basis ID must refer to an existing motive or fact, or be absent for basis `None`.
+- A claim must have a unique ID, an existing observer and a different existing subject, and a lead about that same subject. It must have a known status, topic, and evidence. An observer holds at most one claim per lead.
+- A triggered event's counterpart must be an existing organization other than the event's own.
+- A file declaring version 1-5 that contains a non-empty `RelationshipFacts`, `HiddenMotives`, `InformationLeads`, or `KnowledgeClaims` list is rejected.
+- Versions 1-5 load with none of them. Nothing is invented: no motives, leads, statements, or claims are added to an older campaign, and its history and organization edges are kept exactly as saved. Older `OrganizationRelationshipChanged` records state both sides' values. They are preserved, but rendered to players by their cause only, and each organization sees only its own edge. Re-saving writes version 6 with empty lists.
+
+Version 5 is version 4 plus three lists:
 
 - `Choreographies`: each confirmed choreography with its stable ID, organizing organization and fixture IDs, the copied layout ID, label, pattern rows, participant minimum and cost, confirmation date, ledger transaction ID, and confirmation history ID. A joint display also has `Partner` (partner organization ID, accepted proposal ID, partner cost, partner ledger transaction ID). Once the fixture is resolved it has `Outcome` (date, result, organizer participant IDs, partner participant IDs, outcome history ID, and the relationship history ID if one was caused).
 - `ChoreographyProposals`: every proposal, accepted or declined, with fixture, proposer, partner, layout, offered costs, date, response, decline reason, and history ID.
@@ -41,7 +61,7 @@ Version 2 preserves the Phase 1 campaign data and additionally persists:
 
 ## Compatibility
 
-Version 1, 2, 3, and 4 saves remain readable. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
+Version 1, 2, 3, 4, and 5 saves remain readable. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
 
 - Missing organization principles become empty; missing leader remains unset; missing confidence becomes 100.
 - Missing character skills, memories, event definitions, and triggered events become empty.
@@ -52,7 +72,7 @@ Existing membership, finance, fixture, relationship, and historical records are 
 
 ## Deterministic continuation
 
-The campaign seed and identifier sequence are authoritative save state. Generated simulation records and transactions draw IDs from this sequence. The current fixture score generator remains keyed by campaign seed and fixture ID. Tests compare uninterrupted and save/load-continuation histories, transactions, memories, relationships, events, balances, and fixture results. They also compare season state and projected standings, from a midseason save through to a single identical season completion. A save taken between an accepted joint choreography and its fixture continues to the same outcome, the same organization-relationship edges, and the same history, ledger, and identifier sequence as the uninterrupted campaign; a retried proposal or confirmation after reload is rejected without charging anyone.
+The campaign seed and identifier sequence are authoritative save state. Generated simulation records and transactions draw IDs from this sequence. The current fixture score generator remains keyed by campaign seed and fixture ID. Tests compare uninterrupted and save/load-continuation histories, transactions, memories, relationships, events, balances, and fixture results. They also compare season state and projected standings, from a midseason save through to a single identical season completion. A save taken between an accepted joint choreography and its fixture continues to the same outcome, the same organization-relationship edges, and the same history, ledger, and identifier sequence as the uninterrupted campaign; a retried proposal or confirmation after reload is rejected without charging anyone. A save with corroborated claims, an evaded direct question, and an open advance continues after reload to the same missed repayment, grievance, ledger, relationship edges, and identifier sequence. A save with a pending advance request keeps its counterpart and its knowledge-gated choice.
 
 ## Limitations
 

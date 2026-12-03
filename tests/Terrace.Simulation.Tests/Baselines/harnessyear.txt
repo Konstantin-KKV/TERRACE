@@ -1,0 +1,60 @@
+TERRACE deterministic harness (--year): 2027-07-01; seed=2026; player=North Stand Collective
+Days=365; fixtures=12; seasonsCompleted=1; membershipIncome=480.00
+Events=36 triggered/18 resolved/18 pending player decisions; relationships=2; memories=112
+Organizations=2; history=92; transactions=24; identifierSequence=264
+North Stand Collective: cash=1240.00; members=2; leader=Mikhail Orlov; confidence=100
+Railway Terrace Group: cash=860.00; members=2; leader=Pavel Morozov; confidence=100
+Fixture 2026-07-10 R1 Red Stars v White Borough: 4-0
+Fixture 2026-07-10 R1 Volga Rovers v Ural Foundry: 2-2
+Fixture 2026-07-24 R2 White Borough v Red Stars: 2-1
+Fixture 2026-07-24 R2 Ural Foundry v Volga Rovers: 3-4
+Fixture 2026-08-07 R3 Red Stars v Volga Rovers: 0-4
+Fixture 2026-08-07 R3 White Borough v Ural Foundry: 0-1
+Fixture 2026-08-21 R4 Volga Rovers v Red Stars: 4-0
+Fixture 2026-08-21 R4 Ural Foundry v White Borough: 1-3
+Fixture 2026-09-04 R5 Red Stars v Ural Foundry: 3-2
+Fixture 2026-09-04 R5 White Borough v Volga Rovers: 4-3
+Fixture 2026-09-18 R6 Ural Foundry v Red Stars: 3-1
+Fixture 2026-09-18 R6 Volga Rovers v White Borough: 0-4
+Season Pilot League 2026: rounds 6/6; fixtures 12/12; completed 2026-09-18; champions=White Borough
+   1 White Borough: P6 W4 D0 L2 GF13 GA10 GD+3 Pts12
+   2 Volga Rovers: P6 W3 D1 L2 GF17 GA13 GD+4 Pts10
+   3 Ural Foundry: P6 W2 D1 L3 GF12 GA13 GD-1 Pts7
+   4 Red Stars: P6 W2 D0 L4 GF9 GA15 GD-6 Pts6
+History 2026-09-18 SeasonCompleted: Pilot League 2026 completed: White Borough won the title with 12 points, goal difference +3. Volga Rovers finished second with 10 points.
+Event 2026-07-10: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-07-10: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-07-24: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-07-24: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-08-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2026-08-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2026-08-07: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-08-07: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-08-21: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-08-21: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-09-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2026-09-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2026-09-04: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-09-04: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-09-18: fixture-reflection [Railway Terrace Group] -> share-support
+Event 2026-09-18: fixture-reflection [North Stand Collective] -> (pending player decision)
+Event 2026-10-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2026-10-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2026-11-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2026-11-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2026-12-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2026-12-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-01-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2027-01-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-02-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-02-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2027-03-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2027-03-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-04-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-04-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2027-05-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2027-05-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-06-01: dues-review [Railway Terrace Group] -> keep-transparent
+Event 2027-06-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-07-01: dues-review [North Stand Collective] -> (pending player decision)
+Event 2027-07-01: dues-review [Railway Terrace Group] -> keep-transparent

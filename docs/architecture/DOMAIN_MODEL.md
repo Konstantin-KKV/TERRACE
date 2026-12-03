@@ -40,4 +40,15 @@ Initial entities:
 - `WorldState.Seasons` is read-only; `WorldState.AddSeason` enforces the invariants (distinct existing participants, existing fixtures between participants, no fixture in two seasons, complete exactly when every fixture is resolved, completion record present in history).
 - Standings (`LeagueStandingRow`) and season progress (`LeagueSeasonStatus`) are projections computed in `Terrace.Simulation` from resolved fixtures. No ranking is stored.
 
+## Phase 2 Relationship Iceberg
+
+Truth and knowledge are separate types. Truth types describe what is the case; knowledge types describe what one organization has grounds to believe. See `PHASE_2_MECHANICS_FOUNDATION.md` for the rules.
+
+- `RelationshipFact` (`RelationshipFactId`): a public statement, an obligation (debtor `From`, creditor `To`, or an outside party when `To` is null), or a grievance (holder `From` against `To`). It has a `FactVisibility` (`Public`, `Parties`, `Private`). Only `ResolvedOn` and `DefaultedOn` change after creation.
+- `HiddenMotive` (`HiddenMotiveId`): a character's private motivation (`MotiveKind`), with a public stance and a private reality. It is never shown directly to another organization.
+- `InformationLead` (`InformationLeadId`): a statement circulating about an organization, with two named sources and a basis (`HiddenMotive`, `RelationshipFact`, or `None`). The lead stores no truth flag. Its truth is read from the basis when someone checks it.
+- `KnowledgeClaim` (`KnowledgeClaimId`): one observer organization's claim built from a lead, with a `ClaimStatus` (`Unconfirmed`, `Credible`, `Confirmed`, `Disputed`, `Outdated`) and appended `ClaimEvidence`. Claims belong to their observer only.
+- `HistoricalEvent.RestrictedTo` optionally limits a record to named organizations. `TriggeredEvent.CounterpartOrganizationId` names the other organization in a cooperation request. `EventChoice.RequiresCorroboratedTopic` gates a choice on the decider's evidence.
+- Tiers (`RelationshipTier`, `RelationshipTierPolicy`) and the `RelationshipIcebergView` are projections in `Terrace.Simulation`. Nothing about them is stored.
+
 Fictional pilot content remains explicitly identified as fictional. This model is a first mechanics slice, not a final taxonomy for all relationship or faction types.

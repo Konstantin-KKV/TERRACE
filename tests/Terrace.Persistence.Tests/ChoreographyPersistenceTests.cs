@@ -28,7 +28,7 @@ public class ChoreographyPersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(5, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Single(json["Choreographies"]!.AsArray());
             Assert.Single(json["ChoreographyProposals"]!.AsArray());
             Assert.Empty(json["OrganizationRelationships"]!.AsArray());

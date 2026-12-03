@@ -46,6 +46,74 @@ public static class CampaignFactory
         }
     }
 
+    public static readonly HiddenMotiveId PilotFinancialPressureMotiveId = new(Guid.Parse("61000000-0000-0000-0000-000000000001"));
+    public static readonly RelationshipFactId PilotPrivateCommitmentId = new(Guid.Parse("60000000-0000-0000-0000-000000000002"));
+    public static readonly InformationLeadId PilotFinancesLeadId = new(Guid.Parse("62000000-0000-0000-0000-000000000001"));
+    public static readonly InformationLeadId PilotMergerRumorLeadId = new(Guid.Parse("62000000-0000-0000-0000-000000000002"));
+    public static readonly InformationLeadId PilotStandRumorLeadId = new(Guid.Parse("62000000-0000-0000-0000-000000000003"));
+
+    /// <summary>
+    /// Fictional Relationship Iceberg background for the pilot campaign. Fixed IDs are used so the world identifier sequence, and
+    /// therefore every seeded outcome of a campaign in which these are never touched, is unchanged.
+    /// <list type="bullet">
+    /// <item>Public statements by both groups (visible to everyone).</item>
+    /// <item>A private commitment of Railway Terrace Group (700 units pledged toward a member's legal defence), known only to it.</item>
+    /// <item>A hidden financial-pressure motive held by its leader, Pavel Morozov, contradicting the group's public statement.
+    /// While it is active, the group asks hosts of an open meeting for an advance and gives its private commitment priority
+    /// over repaying other organizations.</item>
+    /// <item>Three leads: a true one about Railway Terrace's finances (backed by the motive), an unfounded merger rumour about
+    /// Railway Terrace, and an unfounded rumour about North Stand Collective (for the second viewpoint).</item>
+    /// </list>
+    /// </summary>
+    private static void AddPilotIceberg(WorldState world, Organization northStand, Organization railwayTerrace, IReadOnlyList<Character> characters)
+    {
+        var start = world.CurrentDate;
+        world.RelationshipFacts.Add(new RelationshipFact(new RelationshipFactId(Guid.Parse("60000000-0000-0000-0000-000000000001")),
+            RelationshipFactKind.PublicStatement, railwayTerrace.Id, null,
+            "Railway Terrace Group: \"Our treasury is healthy, and we welcome joint projects with every group in the Red Stars home stand.\"",
+            start, FactVisibility.Public) { Provenance = DataProvenance.Fictional });
+        world.RelationshipFacts.Add(new RelationshipFact(PilotPrivateCommitmentId, RelationshipFactKind.Obligation, railwayTerrace.Id, null,
+            "Railway Terrace Group has pledged 700 units from its reserve toward a member's legal defence, payable when the case concludes.",
+            start, FactVisibility.Private) { Amount = 700m, Provenance = DataProvenance.Fictional });
+        world.RelationshipFacts.Add(new RelationshipFact(new RelationshipFactId(Guid.Parse("60000000-0000-0000-0000-000000000003")),
+            RelationshipFactKind.PublicStatement, northStand.Id, null,
+            "North Stand Collective: \"Members decide together, and the stand is big enough for every group that respects it.\"",
+            start, FactVisibility.Public) { Provenance = DataProvenance.Fictional });
+
+        world.HiddenMotives.Add(new HiddenMotive(PilotFinancialPressureMotiveId, characters[2].Id, railwayTerrace.Id, MotiveKind.FinancialPressure,
+            "Says the group's finances are healthy.",
+            "Has quietly committed most of the reserve to a member's legal defence and needs outside money to keep up appearances.",
+            new DateOnly(2026, 6, 1)) { Provenance = DataProvenance.Fictional });
+
+        world.InformationLeads.Add(new InformationLead(PilotFinancesLeadId, railwayTerrace.Id, ClaimTopic.Finances,
+            "Railway Terrace's reserve is quietly committed to a member's legal defence; the group is shorter of money than it says.",
+            LeadBasisKind.HiddenMotive, PilotFinancialPressureMotiveId.Value,
+            characters[3].Id, "let it slip to a North Stand member after a home match",
+            characters[7].Id, "keeps the books of the supporters' cafe where Railway Terrace meets", 1)
+        {
+            ImpliedReliability = -25,
+            Provenance = DataProvenance.Fictional
+        });
+        world.InformationLeads.Add(new InformationLead(PilotMergerRumorLeadId, railwayTerrace.Id, ClaimTopic.Leadership,
+            "Pavel Morozov wants to merge both groups under his own leadership.",
+            LeadBasisKind.None, null,
+            characters[4].Id, "repeated it from terrace gossip",
+            characters[5].Id, "knows Railway Terrace's members well", 2)
+        {
+            ImpliedTrust = -20,
+            Provenance = DataProvenance.Fictional
+        });
+        world.InformationLeads.Add(new InformationLead(PilotStandRumorLeadId, northStand.Id, ClaimTopic.StandPlans,
+            "North Stand Collective intends to stop sharing the home stand with other groups.",
+            LeadBasisKind.None, null,
+            characters[6].Id, "heard it at a supporters' bar",
+            characters[7].Id, "sits near North Stand Collective at every home match", 1)
+        {
+            ImpliedAffinity = -20,
+            Provenance = DataProvenance.Fictional
+        });
+    }
+
     public static WorldState CreateNewCampaign()
     {
         var world = new WorldState(new DateOnly(2026, 7, 1), 2026);
@@ -114,6 +182,7 @@ public static class CampaignFactory
         world.Clubs[uralFoundry.Id] = uralFoundry;
         AddPilotLeagueSeason(world, new[] { redStars.Id, whiteBorough.Id, volgaRovers.Id, uralFoundry.Id });
 
+        AddPilotIceberg(world, northStand, railwayTerrace, characters);
         world.SelectOrganization(northStand.Id);
         world.History.Add(new HistoricalEvent(new EventId(world.NextDeterministicGuid()), world.CurrentDate, "CampaignStarted",
             "A new campaign began with fictional pilot organizations, characters, and clubs.",

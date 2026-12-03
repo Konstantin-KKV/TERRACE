@@ -6,13 +6,15 @@ namespace Terrace.Persistence;
 public sealed class JsonCampaignStore
 {
     /// <summary>
+    /// Version 6 adds the Relationship Iceberg: relationship facts, hidden motives, information leads, and each organization's
+    /// knowledge claims, plus optional history visibility, event counterparts, knowledge-gated choices, and effect durations.
     /// Version 5 adds choreographies, choreography proposals, and organization-to-organization relationships. Version 4 added
     /// league seasons (participants, fixture IDs, completion state). Version 3 added matchday plans. Versions 1-4 remain readable:
     /// 1-3 load with no season (their fixtures are kept as saved and no season fixtures are injected) and 1-4 load with no
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 5;
+    public const int CurrentFormatVersion = 6;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -39,12 +41,12 @@ public sealed class JsonCampaignStore
             Memories = world.Memories.Select(m => new MemorySnapshot(m.Id.Value, m.CharacterId.Value, m.Date, m.HistoricalEventId.Value,
                 m.Summary, m.Significance, m.IsKnown)).ToList(),
             History = world.History.Select(h => new HistorySnapshot(h.Id.Value, h.Date, h.Type, h.Description,
-                h.RelatedEntityIds.Select(id => id).ToList(), h.Provenance)).ToList(),
+                h.RelatedEntityIds.Select(id => id).ToList(), h.Provenance, h.RestrictedTo?.Select(id => id.Value).ToList())).ToList(),
             Transactions = world.Transactions.Select(t => new TransactionSnapshot(t.Id, t.Date, t.Amount, t.Source, t.Destination, t.Category)).ToList(),
             EventDefinitions = world.EventDefinitions.Values.Select(ToSnapshot).ToList(),
             TriggeredEvents = world.TriggeredEvents.Select(e => new TriggeredEventSnapshot(e.Id.Value, e.DefinitionId.Value, e.OrganizationId.Value,
                 e.TriggeredOn, e.TriggeringHistoryId.Value, e.EligibleCharacters.Select(id => id.Value).ToList(),
-                e.SelectedChoiceId, e.ResolvedOn)).ToList(),
+                e.SelectedChoiceId, e.ResolvedOn, e.CounterpartOrganizationId?.Value)).ToList(),
             MatchdayPlans = world.MatchdayPlans.Select(ToPlanSnapshot).ToList(),
             Seasons = world.Seasons.Select(season => new SeasonSnapshot(season.Id.Value, season.CompetitionId.Value, season.CompetitionName,
                 season.Name, season.Participants.Select(club => club.Value).ToList(), season.FixtureIds.Select(id => id.Value).ToList(),
@@ -62,7 +64,18 @@ public sealed class JsonCampaignStore
                         outcome.OrganizerParticipants.Select(id => id.Value).ToList(), outcome.PartnerParticipants.Select(id => id.Value).ToList(),
                         outcome.HistoryId.Value, outcome.RelationshipHistoryId?.Value))).ToList(),
             OrganizationRelationships = world.OrganizationRelationships.Select(r => new OrganizationRelationshipSnapshot(r.From.Value, r.To.Value,
-                r.Trust, r.Affinity, r.Reliability, r.LastChangedOn, r.LastHistoryId?.Value)).ToList()
+                r.Trust, r.Affinity, r.Reliability, r.LastChangedOn, r.LastHistoryId?.Value)).ToList(),
+            RelationshipFacts = world.RelationshipFacts.Select(f => new RelationshipFactSnapshot(f.Id.Value, f.Kind, f.From.Value, f.To?.Value,
+                f.Description, f.RecordedOn, f.Visibility, f.Amount, f.DueOn, f.Severity, f.SourceHistoryId?.Value, f.ResolvedOn, f.DefaultedOn,
+                f.Provenance)).ToList(),
+            HiddenMotives = world.HiddenMotives.Select(m => new HiddenMotiveSnapshot(m.Id.Value, m.HolderId.Value, m.OrganizationId.Value, m.Kind,
+                m.PublicStance, m.PrivateReality, m.Since, m.EndedOn, m.Provenance)).ToList(),
+            InformationLeads = world.InformationLeads.Select(l => new InformationLeadSnapshot(l.Id.Value, l.SubjectId.Value, l.Topic, l.Statement,
+                l.Basis, l.BasisId, l.SourceId.Value, l.SourceChannel, l.SecondSourceId.Value, l.SecondSourceChannel, l.Order, l.ImpliedTrust,
+                l.ImpliedReliability, l.ImpliedAffinity, l.Provenance)).ToList(),
+            KnowledgeClaims = world.KnowledgeClaims.Select(c => new KnowledgeClaimSnapshot(c.Id.Value, c.ObserverId.Value, c.SubjectId.Value,
+                c.LeadId.Value, c.Topic, c.Statement, c.LearnedOn, c.Status,
+                c.Evidence.Select(e => new ClaimEvidenceSnapshot(e.On, e.Method, e.Finding, e.SourceId?.Value, e.Summary, e.HistoryId.Value)).ToList())).ToList()
         };
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
@@ -123,17 +136,26 @@ public sealed class JsonCampaignStore
         foreach (var history in snapshot.History)
             world.History.Add(new HistoricalEvent(new EventId(history.Id), history.Date, history.Type, history.Description, history.RelatedEntityIds)
             {
-                Provenance = history.Provenance ?? DataProvenance.Simulated
+                Provenance = history.Provenance ?? DataProvenance.Simulated,
+                RestrictedTo = history.RestrictedTo?.Select(id => new OrganizationId(id)).ToArray()
             });
         foreach (var transaction in snapshot.Transactions)
             world.Transactions.Add(new FinancialTransaction(transaction.Id, transaction.Date, transaction.Amount, transaction.Source, transaction.Destination, transaction.Category));
         foreach (var definition in snapshot.EventDefinitions)
             world.EventDefinitions[new EventDefinitionId(definition.Id)] = FromSnapshot(definition);
         foreach (var triggeredEvent in snapshot.TriggeredEvents)
+        {
+            OrganizationId? counterpart = triggeredEvent.CounterpartOrganizationId is { } counterpartId ? new OrganizationId(counterpartId) : null;
+            if (counterpart is { } other && (other.Value == triggeredEvent.OrganizationId || !world.Organizations.ContainsKey(other)))
+                throw new InvalidDataException($"Triggered event {triggeredEvent.Id} names a missing counterpart or its own organization.");
             world.TriggeredEvents.Add(new TriggeredEvent(new TriggeredEventId(triggeredEvent.Id),
                 new EventDefinitionId(triggeredEvent.DefinitionId), new OrganizationId(triggeredEvent.OrganizationId), triggeredEvent.TriggeredOn,
                 new EventId(triggeredEvent.TriggeringHistoryId), triggeredEvent.EligibleCharacterIds.Select(id => new CharacterId(id)).ToList(),
-                triggeredEvent.SelectedChoiceId, triggeredEvent.ResolvedOn));
+                triggeredEvent.SelectedChoiceId, triggeredEvent.ResolvedOn)
+            {
+                CounterpartOrganizationId = counterpart
+            });
+        }
         foreach (var plan in snapshot.MatchdayPlans ?? new())
             world.MatchdayPlans.Add(FromPlanSnapshot(plan, world));
         if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })
@@ -166,7 +188,108 @@ public sealed class JsonCampaignStore
             world.Choreographies.Add(FromChoreographySnapshot(choreography, world));
         foreach (var relationship in snapshot.OrganizationRelationships ?? new())
             world.OrganizationRelationships.Add(FromOrganizationRelationshipSnapshot(relationship, world));
+
+        // Older saves get no iceberg content: nothing is invented about what organizations privately know, want, or owe.
+        if (snapshot.FormatVersion < 6 && (snapshot.RelationshipFacts is { Count: > 0 } || snapshot.HiddenMotives is { Count: > 0 }
+                || snapshot.InformationLeads is { Count: > 0 } || snapshot.KnowledgeClaims is { Count: > 0 }))
+            throw new InvalidDataException(
+                $"Format version {snapshot.FormatVersion} cannot contain relationship facts, hidden motives, information leads, or knowledge claims.");
+        foreach (var fact in snapshot.RelationshipFacts ?? new())
+            world.RelationshipFacts.Add(FromFactSnapshot(fact, world));
+        foreach (var motive in snapshot.HiddenMotives ?? new())
+            world.HiddenMotives.Add(FromMotiveSnapshot(motive, world));
+        foreach (var lead in snapshot.InformationLeads ?? new())
+            world.InformationLeads.Add(FromLeadSnapshot(lead, world));
+        foreach (var claim in snapshot.KnowledgeClaims ?? new())
+            world.KnowledgeClaims.Add(FromClaimSnapshot(claim, world));
         return world;
+    }
+
+    private static RelationshipFact FromFactSnapshot(RelationshipFactSnapshot fact, WorldState world)
+    {
+        var id = new RelationshipFactId(fact.Id);
+        var from = new OrganizationId(fact.From);
+        OrganizationId? to = fact.To is { } toId ? new OrganizationId(toId) : null;
+        if (world.RelationshipFacts.Any(existing => existing.Id == id) || !Enum.IsDefined(fact.Kind) || !Enum.IsDefined(fact.Visibility))
+            throw new InvalidDataException($"Relationship fact {fact.Id} is duplicated or has an unknown kind or visibility.");
+        if (!world.Organizations.ContainsKey(from) || (to is { } target && (target == from || !world.Organizations.ContainsKey(target))))
+            throw new InvalidDataException($"Relationship fact {fact.Id} refers to a missing organization or to one organization twice.");
+        if (fact.Amount < 0 || fact.Severity is < 0 or > 100 || (fact.Kind == RelationshipFactKind.Grievance && to is null)
+            || string.IsNullOrWhiteSpace(fact.Description))
+            throw new InvalidDataException($"Relationship fact {fact.Id} has an invalid amount, severity, target, or description.");
+        return new RelationshipFact(id, fact.Kind, from, to, fact.Description, fact.RecordedOn, fact.Visibility)
+        {
+            Amount = fact.Amount,
+            DueOn = fact.DueOn,
+            Severity = fact.Severity,
+            SourceHistoryId = fact.SourceHistoryId is { } historyId ? new EventId(historyId) : null,
+            ResolvedOn = fact.ResolvedOn,
+            DefaultedOn = fact.DefaultedOn,
+            Provenance = fact.Provenance ?? DataProvenance.Simulated
+        };
+    }
+
+    private static HiddenMotive FromMotiveSnapshot(HiddenMotiveSnapshot motive, WorldState world)
+    {
+        var id = new HiddenMotiveId(motive.Id);
+        if (world.HiddenMotives.Any(existing => existing.Id == id) || !Enum.IsDefined(motive.Kind)
+            || !world.Characters.ContainsKey(new CharacterId(motive.HolderId)) || !world.Organizations.ContainsKey(new OrganizationId(motive.OrganizationId)))
+            throw new InvalidDataException($"Hidden motive {motive.Id} is duplicated, has an unknown kind, or refers to a missing holder or organization.");
+        return new HiddenMotive(id, new CharacterId(motive.HolderId), new OrganizationId(motive.OrganizationId), motive.Kind,
+            motive.PublicStance, motive.PrivateReality, motive.Since)
+        {
+            EndedOn = motive.EndedOn,
+            Provenance = motive.Provenance ?? DataProvenance.Simulated
+        };
+    }
+
+    private static InformationLead FromLeadSnapshot(InformationLeadSnapshot lead, WorldState world)
+    {
+        var id = new InformationLeadId(lead.Id);
+        if (world.InformationLeads.Any(existing => existing.Id == id) || !Enum.IsDefined(lead.Topic) || !Enum.IsDefined(lead.Basis)
+            || !world.Organizations.ContainsKey(new OrganizationId(lead.SubjectId))
+            || !world.Characters.ContainsKey(new CharacterId(lead.SourceId)) || !world.Characters.ContainsKey(new CharacterId(lead.SecondSourceId)))
+            throw new InvalidDataException($"Information lead {lead.Id} is duplicated, has an unknown topic or basis, or refers to a missing subject or source.");
+        var basisValid = lead.Basis switch
+        {
+            LeadBasisKind.HiddenMotive => world.HiddenMotives.Any(motive => motive.Id.Value == lead.BasisId),
+            LeadBasisKind.RelationshipFact => world.RelationshipFacts.Any(fact => fact.Id.Value == lead.BasisId),
+            _ => lead.BasisId is null
+        };
+        if (!basisValid)
+            throw new InvalidDataException($"Information lead {lead.Id} refers to a basis that does not exist.");
+        return new InformationLead(id, new OrganizationId(lead.SubjectId), lead.Topic, lead.Statement, lead.Basis, lead.BasisId,
+            new CharacterId(lead.SourceId), lead.SourceChannel, new CharacterId(lead.SecondSourceId), lead.SecondSourceChannel, lead.Order)
+        {
+            ImpliedTrust = lead.ImpliedTrust,
+            ImpliedReliability = lead.ImpliedReliability,
+            ImpliedAffinity = lead.ImpliedAffinity,
+            Provenance = lead.Provenance ?? DataProvenance.Simulated
+        };
+    }
+
+    /// <summary>A claim must belong to an existing observer, concern another existing organization, and match its lead's subject.</summary>
+    private static KnowledgeClaim FromClaimSnapshot(KnowledgeClaimSnapshot claim, WorldState world)
+    {
+        var id = new KnowledgeClaimId(claim.Id);
+        var observer = new OrganizationId(claim.ObserverId);
+        var subject = new OrganizationId(claim.SubjectId);
+        var leadId = new InformationLeadId(claim.LeadId);
+        if (world.KnowledgeClaims.Any(existing => existing.Id == id || (existing.ObserverId == observer && existing.LeadId == leadId)))
+            throw new InvalidDataException($"Knowledge claim {claim.Id} is duplicated.");
+        if (observer == subject || !world.Organizations.ContainsKey(observer) || !world.Organizations.ContainsKey(subject))
+            throw new InvalidDataException($"Knowledge claim {claim.Id} refers to a missing organization or to its own observer.");
+        if (world.InformationLeads.SingleOrDefault(lead => lead.Id == leadId) is not { } lead || lead.SubjectId != subject)
+            throw new InvalidDataException($"Knowledge claim {claim.Id} refers to a missing lead or to a lead about another organization.");
+        if (!Enum.IsDefined(claim.Status) || !Enum.IsDefined(claim.Topic) || claim.Evidence is null
+            || claim.Evidence.Any(item => !Enum.IsDefined(item.Method) || !Enum.IsDefined(item.Finding)))
+            throw new InvalidDataException($"Knowledge claim {claim.Id} has an unknown status, topic, or evidence.");
+        return new KnowledgeClaim(id, observer, subject, leadId, claim.Topic, claim.Statement, claim.LearnedOn)
+        {
+            Status = claim.Status,
+            Evidence = claim.Evidence.Select(item => new ClaimEvidence(item.On, item.Method, item.Finding,
+                item.SourceId is { } source ? new CharacterId(source) : null, item.Summary, new EventId(item.HistoryId))).ToList()
+        };
     }
 
     private static ChoreographyProposal FromProposalSnapshot(ChoreographyProposalSnapshot proposal, WorldState world)
@@ -294,13 +417,16 @@ public sealed class JsonCampaignStore
         new(definition.Id.Value, definition.Title, definition.Trigger, definition.Eligibility,
             definition.Choices.Select(choice => new EventChoiceSnapshot(choice.Id, choice.Label,
                 choice.Effects.Select(effect => new EventEffectSnapshot(effect.Kind, effect.TrustDelta, effect.AffinityDelta,
-                    effect.ConfidenceDelta, effect.FinancialDelta)).ToList())).ToList(), definition.Repeatable);
+                    effect.ConfidenceDelta, effect.FinancialDelta, effect.Days)).ToList(), choice.RequiresCorroboratedTopic)).ToList(), definition.Repeatable);
 
     private static EventDefinition FromSnapshot(EventDefinitionSnapshot definition) =>
         new(new EventDefinitionId(definition.Id), definition.Title, definition.Trigger, definition.Eligibility,
             definition.Choices.Select(choice => new EventChoice(choice.Id, choice.Label,
                 choice.Effects.Select(effect => new EventEffect(effect.Kind, effect.TrustDelta, effect.AffinityDelta,
-                    effect.ConfidenceDelta, effect.FinancialDelta)).ToList())).ToList(), definition.Repeatable);
+                    effect.ConfidenceDelta, effect.FinancialDelta, effect.Days)).ToList())
+            {
+                RequiresCorroboratedTopic = choice.RequiresCorroboratedTopic
+            }).ToList(), definition.Repeatable);
 
     private sealed record CampaignSnapshot
     {
@@ -324,7 +450,23 @@ public sealed class JsonCampaignStore
         public List<ChoreographySnapshot>? Choreographies { get; init; }
         public List<ChoreographyProposalSnapshot>? ChoreographyProposals { get; init; }
         public List<OrganizationRelationshipSnapshot>? OrganizationRelationships { get; init; }
+        public List<RelationshipFactSnapshot>? RelationshipFacts { get; init; }
+        public List<HiddenMotiveSnapshot>? HiddenMotives { get; init; }
+        public List<InformationLeadSnapshot>? InformationLeads { get; init; }
+        public List<KnowledgeClaimSnapshot>? KnowledgeClaims { get; init; }
     }
+
+    private sealed record RelationshipFactSnapshot(Guid Id, RelationshipFactKind Kind, Guid From, Guid? To, string Description, DateOnly RecordedOn,
+        FactVisibility Visibility, decimal Amount, DateOnly? DueOn, int Severity, Guid? SourceHistoryId, DateOnly? ResolvedOn, DateOnly? DefaultedOn,
+        DataProvenance? Provenance);
+    private sealed record HiddenMotiveSnapshot(Guid Id, Guid HolderId, Guid OrganizationId, MotiveKind Kind, string PublicStance, string PrivateReality,
+        DateOnly Since, DateOnly? EndedOn, DataProvenance? Provenance);
+    private sealed record InformationLeadSnapshot(Guid Id, Guid SubjectId, ClaimTopic Topic, string Statement, LeadBasisKind Basis, Guid? BasisId,
+        Guid SourceId, string SourceChannel, Guid SecondSourceId, string SecondSourceChannel, int Order, int ImpliedTrust, int ImpliedReliability,
+        int ImpliedAffinity, DataProvenance? Provenance);
+    private sealed record KnowledgeClaimSnapshot(Guid Id, Guid ObserverId, Guid SubjectId, Guid LeadId, ClaimTopic Topic, string Statement,
+        DateOnly LearnedOn, ClaimStatus Status, List<ClaimEvidenceSnapshot> Evidence);
+    private sealed record ClaimEvidenceSnapshot(DateOnly On, EvidenceMethod Method, EvidenceFinding Finding, Guid? SourceId, string Summary, Guid HistoryId);
 
     private sealed record ChoreographySnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string LayoutId, string? LayoutLabel,
         List<string> Pattern, int MinimumParticipants, decimal Cost, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId,
@@ -349,14 +491,16 @@ public sealed class JsonCampaignStore
     private sealed record RelationshipSnapshot(Guid From, Guid To, int Trust, int Affinity, bool IsKnown);
     private sealed record MemorySnapshot(Guid Id, Guid CharacterId, DateOnly Date, Guid HistoricalEventId, string Summary, int Significance, bool IsKnown);
     private sealed record HistorySnapshot(Guid Id, DateOnly Date, string Type, string Description, List<Guid> RelatedEntityIds,
-        DataProvenance? Provenance = null);
+        DataProvenance? Provenance = null, List<Guid>? RestrictedTo = null);
     private sealed record TransactionSnapshot(Guid Id, DateOnly Date, decimal Amount, string Source, string Destination, string Category);
     private sealed record EventDefinitionSnapshot(string Id, string Title, EventTriggerKind Trigger, EventEligibilityKind Eligibility,
         List<EventChoiceSnapshot> Choices, bool Repeatable);
-    private sealed record EventChoiceSnapshot(string Id, string Label, List<EventEffectSnapshot> Effects);
-    private sealed record EventEffectSnapshot(EventEffectKind Kind, int TrustDelta, int AffinityDelta, int ConfidenceDelta, decimal FinancialDelta);
+    private sealed record EventChoiceSnapshot(string Id, string Label, List<EventEffectSnapshot> Effects, ClaimTopic? RequiresCorroboratedTopic = null);
+    private sealed record EventEffectSnapshot(EventEffectKind Kind, int TrustDelta, int AffinityDelta, int ConfidenceDelta, decimal FinancialDelta,
+        int Days = 0);
     private sealed record TriggeredEventSnapshot(Guid Id, string DefinitionId, Guid OrganizationId, DateOnly TriggeredOn,
-        Guid TriggeringHistoryId, List<Guid> EligibleCharacterIds, string? SelectedChoiceId, DateOnly? ResolvedOn);
+        Guid TriggeringHistoryId, List<Guid> EligibleCharacterIds, string? SelectedChoiceId, DateOnly? ResolvedOn,
+        Guid? CounterpartOrganizationId = null);
     private sealed record MatchdayPlanSnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string OptionId, MatchdayVenue Venue,
         decimal Cost, int? Capacity, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId, MatchdayOutcomeSnapshot? Outcome);
     private sealed record SeasonSnapshot(Guid Id, Guid CompetitionId, string CompetitionName, string Name, List<Guid> ParticipantClubIds,

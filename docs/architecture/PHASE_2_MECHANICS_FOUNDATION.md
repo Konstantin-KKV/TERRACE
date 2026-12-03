@@ -21,7 +21,7 @@ This milestone extends the Phase 1 playable/simulated loop with a small but conn
 
 ### Deferred
 
-Full election negotiation, coalition politics, influence modeling, hidden information/rumors, faction splits, relationship decay, personal career mode, localization, and all later master-specification systems remain out of scope.
+Full election negotiation, coalition politics, influence modeling, faction splits, relationship decay, personal career mode, localization, and all later master-specification systems remain out of scope. A first slice of hidden information and rumours was added later; see [Relationship Iceberg](#relationship-iceberg-first-playable-milestone).
 
 ## Decisions and invariants
 
@@ -79,3 +79,98 @@ Not covered here: elections or negotiated succession, a player-chosen specific s
 Fixture-triggered events are evaluated only for organizations whose club is the fixture's home or away club, in ascending organization-ID order. Fixture-result memories already went only to members of those organizations. Dues events still target the credited organization, and leadership-crisis events target the affected organization. Verified by `SocialMechanicsTests.Fixture_events_and_memories_target_only_home_and_away_supporter_organizations` (home, away, and an unrelated club, each with an eligible organization).
 
 Known limitations (separate tasks): `fixture-reflection` only changes a relationship when at least two active-or-higher members are eligible (in the pilot, North Stand Collective has one, Railway Terrace Group has two); the NPC policy now skips unavailable (including unaffordable) choices, so an overdrawing preferred choice no longer fails the advance (covered by the shared availability check, not by a dedicated finance test); balancing is unchanged.
+
+## Relationship Iceberg: first playable milestone
+
+This milestone covers master specification sections 29 (tiers), 30 (iceberg), 33 (fog of information), and 34 (hidden motives), within the Phase 2 scope of section 125. It extends the existing organization relationship, choreography, memory, history, and event systems. It does not replace them.
+
+### Truth and knowledge
+
+Two layers are kept apart in `Terrace.Core` (`RelationshipIceberg.cs`):
+
+- **Truth.** `RelationshipFact` holds public statements, obligations, and grievances, each with a visibility (`Public`, `Parties`, `Private`). `HiddenMotive` holds a character's private motivation. `InformationLead` holds talk that circulates about an organization. A lead names two sources and a basis: a motive, a fact, or `None` for unfounded talk. A lead never stores whether it is true.
+- **Knowledge.** `KnowledgeClaim` holds what one observer has grounds to believe. It records its source, status, and appended evidence. Claims belong to their observer and are never shown to, or used for, any other organization.
+
+Corroboration reads the truth from the basis at the moment of the check. It does not copy truth into the claim. A basis that existed but has ended (a motive with `EndedOn`, a resolved fact) makes the claim `Outdated`.
+
+### Tier policy (`RelationshipTierPolicy`, configurable)
+
+The visible tier describes the observer's side, from what the observer knows. Inputs are kept separate and never merged into one score:
+
+- the observer's own trust, affinity, and reliability toward the subject;
+- completed joint displays in which both sides took part;
+- known open grievances, with severity and age;
+- missed repayments owed to the observer;
+- corroborated claims, which shift the dimensions by the lead's implied amounts;
+- an evidence count.
+
+Rules are applied in order, and the first match wins. The thresholds are defaults and can be replaced through `CampaignSimulator.TierPolicy`.
+
+| Tier | Rule (defaults) |
+|---|---|
+| Unknown | fewer than 2 pieces of evidence |
+| F - Historical hostility | known open grievance of severity >= 50 that is at least 365 days old |
+| E - Active conflict | trust <= -40, or known open grievance of severity >= 50 |
+| D - Antipathy | any dimension <= -15, any known open grievance, or a missed repayment |
+| S - Brotherhood | trust >= 70, affinity >= 70, reliability >= 60, and >= 3 partnerships |
+| A - Strong alliance | trust >= 40, affinity >= 30, reliability >= 30, and >= 1 partnership |
+| B - Sympathy | trust >= 5 and affinity >= 3 |
+| C - Neutrality | otherwise |
+
+Evidence: a shared home stand, the subject's known public statements, our own edge, each joint display, each visible declined proposal and open meeting, each known fact between the two, and each corroborated claim. Confidence is low without dealings of our own or with fewer than 4 pieces of evidence, moderate below 7, and high from 7.
+
+**Why a tier can be uncertain.** The subject's own view of us (its edge toward us) is never an input, because it is private. Unconfirmed claims do not change the visible tier. Instead, the view reports which tier would apply if they held (`IfOpenClaimsHold`). A second source turns a true claim `Credible`, which then counts toward the tier. A contradiction makes it `Disputed`, and it then counts for nothing. Evidence therefore moves the tier in both directions, and the panel explains each move in `Reasons` and `Uncertainty`.
+
+### Player actions
+
+Only the selected organization can act. Every command validates in full and throws before any change, so a rejection leaves cash, ledger, history, claims, and the identifier sequence unchanged. Costs are fictional placeholders (`RelationshipIcebergPolicy`).
+
+| Action | Cost / trade-off | Effect |
+|---|---|---|
+| Discreet inquiries | 30 units; once per subject per 7 days; private | Turns the next lead about the subject into an `Unconfirmed` claim naming its source. The `InquiryMade` record is restricted to the observer. Rejected when the contacts have nothing new. |
+| Open meeting (trust building) | 50 units; once per pair per 14 days; public | Guest's trust/affinity toward host +6/+3; host's toward guest +2/+1. The `OpenMeetingHeld` record is public. It may provoke a request (see below). |
+| Second source | 20 units; once per claim | A basis that holds gives `Credible`. No basis gives `Disputed`. An ended basis gives `Outdated`. |
+| Ask directly | free; once per claim per 14 days | If the subject's trust in the observer is >= 10, it answers truthfully: `Confirmed`, `Disputed`, or `Outdated`. Otherwise it evades (`Inconclusive`), the claim does not change, and its trust in the observer falls by 3. Both sides see that the question was asked. |
+
+The only way to reach `Confirmed` is a frank answer about a basis that currently holds. `Credible` requires agreement from an independent second source. `Disputed` requires a basis that does not exist. Settled claims (`Confirmed`, `Disputed`, `Outdated`) cannot be checked again.
+
+### Hidden motive and the follow-up decision
+
+The fictional pilot (`CampaignFactory.AddPilotIceberg`, fixed IDs, `Fictional` provenance) gives Railway Terrace Group's leader, Pavel Morozov, a `FinancialPressure` motive. The group also has a `Private` commitment of 700 units to an outside party. Its public statement says its treasury is healthy. The motive has two simulation effects:
+
+1. **Request.** When an organization hosts Railway Terrace at an open meeting while the motive is active (the motive's holder is the current leader and an open private commitment exists), Railway Terrace asks the host for a 150-unit advance, repayable in 28 days. This happens once per pair. The request becomes an `advance-request` event for the host, with `CounterpartOrganizationId` set. Without the motive, no request is made.
+2. **Repayment.** On the due date, the debtor repays if it can spare the amount. A debtor whose leader holds an active `FinancialPressure` motive can spare only its cash minus its open private commitments. Any other debtor can spare all its cash. In the pilot, Railway Terrace therefore misses the repayment. The obligation stays open with `DefaultedOn` set, the creditor records a grievance (severity 30), and the creditor's trust and reliability toward the debtor fall by 8 and 15, so the creditor's visible tier becomes D. If the motive has ended, the same advance is repaid, and the creditor's trust and reliability rise by 2 and 5. Each due obligation is processed once.
+
+The decision offers *Decline* (their trust -2) and *Advance 150 units* (ledgered transfer, a `Parties` obligation, their trust/affinity +4/+2). *Provide 40 units of materials instead* (no debt, their trust/affinity +6/+4) is offered only when the decider holds a `Credible` or `Confirmed` claim on the `Finances` topic about the requester. The gate checks the decider's evidence, never the hidden truth. The decision panel shows the decider's own claims about the requester (`DecisionGrounds`). NPC organizations take the first offered choice, so they decline.
+
+The pilot also seeds two unfounded leads. One is a merger rumour about Railway Terrace. The other, about North Stand Collective, is the claim a player controlling Railway Terrace can investigate. Both can stay unconfirmed or be disputed.
+
+### Viewpoints and history visibility
+
+- `ViewIceberg(observer, subject)` is a read-only projection. It covers public items above the surface (shared stand, principles, leader, public statements, joint displays, declined proposals, open meetings). It covers the observer's own items below the surface (its own edge, the facts it is party to, its claims with evidence and available checks). It also describes the subject's view of us using only observable behaviour (accepted or declined proposals, frank or evasive answers, repaid or missed debts).
+- Switching the selected organization changes the observer. Claims, private records, and decision grounds of one organization never reach another. Public records (open meetings, displays, fixtures) are shared.
+- `IsHistoryVisibleTo` applies explicit `RestrictedTo` first. Otherwise, public types (`CampaignStarted`, `FixtureResult`, `SeasonCompleted`, `ChoreographyOutcome`, `LeadershipSuccession`, `OpenMeetingHeld`) are visible to all. Every other record is visible only to the organizations it names or whose members it names. This applies unchanged to older saves.
+- `OrganizationRelationshipChanged` records state both sides' values. They are never rewritten, but they are rendered by their cause only (`HistoryTextFor`).
+
+### Client leak audit
+
+- The *Organization relations* panel used to print "They regard us: trust/affinity/reliability", the other organization's private edge. It has been replaced by the *Relationship Iceberg* panel, which renders only `ViewIceberg`.
+- *Historical records* used to list every record in the world, including other organizations' dues, internal decisions, and both sides' relationship values. It now lists `VisibleHistory(selected)`. Choreography and proposal texts go through the same filter (`HistoryText`).
+- *Pending decisions* lists only offered choices and the decider's own grounds. Unavailable-choice tooltips and status/error messages come from validation that reads only the decider's state or public rules. The evasion message does not reveal the trust value.
+- *Member and candidate profiles* show name, age, club, and membership status only. Motives are never rendered.
+- The finance list shows only the selected organization's ledger entries. Transfers are recorded as one entry per side.
+- The harness is a developer tool and remains omniscient. Its output is unchanged.
+
+### Verification
+
+The solution builds with zero warnings and errors, and all 111 automated tests pass. Coverage includes 16 `RelationshipIcebergTests`, four persistence tests, and three no-action harness comparisons with the pre-milestone baseline. Independent executable month, year, and season runs also matched the original outputs.
+
+Independent headless Godot checks exercised the pilot through its regular controls. Inquiries surfaced an unconfirmed claim, corroboration changed the tier and unlocked material support, and a second organization's viewport, chronicle, and tooltips omitted the first organization's private evidence. An advance survived reload as a pending decision and then as a ledgered debt. Its missed repayment produced a grievance. A separate campaign chose materials instead and paid 40 units without taking on debt. A second-source check disputed the false rumor, and reloading preserved both claim statuses. Regression runs verified home and away controls at 1280 × 720, choreography cooperation and refusal, and pilot season completion. Final visual assessment remains pending.
+
+### Known limitations
+
+- One motive kind (`FinancialPressure`) has effects. The other `MotiveKind` values are declared for content, but no rules use them yet.
+- Personal connections, cultural and ideological compatibility, and mutual interests (section 29) are not yet tier inputs. Character relationships stay separate from organization ties.
+- There are no "deliberately misleading" sources and no decay of knowledge over time, other than `Outdated` found on checking.
+- Repayment is automatic, including when the debtor is player-controlled. A missed debt is never retried or forgiven in this slice.
+- An organization's own private commitments are not yet shown in its own panels.

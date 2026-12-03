@@ -24,8 +24,29 @@ internal static class LegacySaveShape
 
     public static void Downgrade(JsonObject snapshot, int version)
     {
-        if (version is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(version));
+        if (version is < 1 or > 5) throw new ArgumentOutOfRangeException(nameof(version));
         snapshot["FormatVersion"] = version;
+        // Format 6 fields: iceberg lists, history visibility, event counterparts, gated choices, effect durations, and the
+        // advance-request definition that no older build registered.
+        snapshot.Remove("RelationshipFacts");
+        snapshot.Remove("HiddenMotives");
+        snapshot.Remove("InformationLeads");
+        snapshot.Remove("KnowledgeClaims");
+        foreach (var history in snapshot["History"]!.AsArray())
+            history!.AsObject().Remove("RestrictedTo");
+        foreach (var triggered in snapshot["TriggeredEvents"]?.AsArray() ?? new JsonArray())
+            triggered!.AsObject().Remove("CounterpartOrganizationId");
+        if (snapshot["EventDefinitions"] is JsonArray definitions)
+        {
+            RemoveWhere(definitions, item => item["Id"]!.GetValue<string>() == "advance-request");
+            foreach (var choice in definitions.SelectMany(definition => definition!["Choices"]!.AsArray()))
+            {
+                choice!.AsObject().Remove("RequiresCorroboratedTopic");
+                foreach (var effect in choice["Effects"]!.AsArray())
+                    effect!.AsObject().Remove("Days");
+            }
+        }
+        if (version == 5) return;
         // Format 5 fields. A version 4 save is otherwise the current pilot shape (four clubs, twelve fixtures, one season).
         snapshot.Remove("Choreographies");
         snapshot.Remove("ChoreographyProposals");
