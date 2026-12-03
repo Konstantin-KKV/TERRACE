@@ -71,6 +71,16 @@ func run() -> void:
     await process_frame
     if not await click(choose("New campaign", "Новая кампания")):
         return
+    var details := choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")
+    if not await click(choose("Matchday", "День матча")) or not await click(details):
+        return
+    var display_payment := find_button("matchday-choreography-commit", true)
+    if not check(display_payment != null and not display_payment.disabled
+        and display_payment.text.contains(choose("Pay 60 · Coordinated flags · 10 July", "Оплатить 60 · Флаги по секторам · 10 июля")),
+        "The detailed display payment did not name its localized layout, charge and fixture date."):
+        return
+    if not await click(choose("Group Room", "Штаб")):
+        return
     if not await click(choose("Coordinated flags", "Флаги по секторам")):
         return
     if not await click(choose("Pay 60 and confirm Coordinated flags", "Внести 60 и утвердить «Флаги по секторам»")):
@@ -87,7 +97,6 @@ func run() -> void:
     if not check(find_button("matchday-book-on-ticket-home-banner", true) == null and text_visible("860"), "The inline commitment did not settle once."):
         return
 
-    var details := choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")
     if not await click(details) or not await click(choose("To next fixture", "К матчу")):
         return
     var title := current_scene.find_child("matchday-ticket-title", true, false) as Label

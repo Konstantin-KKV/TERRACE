@@ -303,6 +303,7 @@ public partial class MainScene : Control
         _choreoPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _choreographySection.AddChild(_choreoPreview);
         _choreoCommit = AddButton(_choreographySection, Ui("matchday-choreography"), CommitChoreography);
+        _choreoCommit.Name = "matchday-choreography-commit";
         _choreoCommit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _choreoError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
         _choreoError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
@@ -397,11 +398,10 @@ public partial class MainScene : Control
         if (confirmed is not null)
         {
             var who = confirmed.Partner is { } partner
-                ? $"jointly by {OrganizationName(confirmed.OrganizationId)} ({confirmed.Cost:0.00} units) and {OrganizationName(partner.OrganizationId)} ({partner.Cost:0.00} units)"
-                : $"on our own, paid {confirmed.Cost:0.00} units";
-            _choreoDetails.Text = $"Confirmed {FormatDate(confirmed.ConfirmedOn)}: {confirmed.LayoutLabel}, prepared {who}. "
-                + $"At least {confirmed.MinimumParticipants} participants are needed. It cannot be changed or refunded; "
-                + "how it is carried out is decided on matchday by the members who are actually available.";
+                ? Ui("matchday-display-shares", OrganizationName(confirmed.OrganizationId), Money(confirmed.Cost), OrganizationName(partner.OrganizationId), Money(partner.Cost))
+                : Ui("matchday-display-self-paid", Money(confirmed.Cost));
+            _choreoDetails.Text = Ui("matchday-display-receipt", LayoutName(confirmed.LayoutId, confirmed.LayoutLabel),
+                MatchDate(confirmed.ConfirmedOn), confirmed.MinimumParticipants, who);
             RenderChoreographyPattern(confirmed.Pattern, 1f, confirmed.Design);
             _choreoPreview.Text = string.Join("\n", exchanged);
             return;
@@ -411,12 +411,12 @@ public partial class MainScene : Control
         if (_choreoPartnerId is { } remembered && partners.All(item => item.Id != remembered))
             _choreoPartnerId = null;
         _choreoPartnerSelector.Clear();
-        _choreoPartnerSelector.AddItem("On our own");
+        _choreoPartnerSelector.AddItem(Ui("matchday-display-solo"));
         _choreoPartnerSelector.SetItemMetadata(0, string.Empty);
         _choreoPartnerSelector.Select(0);
         for (var index = 0; index < partners.Count; index++)
         {
-            _choreoPartnerSelector.AddItem($"Jointly with {partners[index].Name}");
+            _choreoPartnerSelector.AddItem(Ui("matchday-display-joint", partners[index].Name));
             _choreoPartnerSelector.SetItemMetadata(index + 1, partners[index].Id.Value.ToString());
             if (partners[index].Id == _choreoPartnerId)
                 _choreoPartnerSelector.Select(index + 1);
@@ -426,40 +426,39 @@ public partial class MainScene : Control
         var layouts = options.Select(preview => preview.Layout).DistinctBy(layout => layout.Id).ToList();
         if (layouts.All(layout => layout.Id != _choreoLayoutId))
             _choreoLayoutId = ChoreographyCatalog.CoordinatedFlags;
-        Fill(_choreoLayoutSelector, layouts.Select(layout => (layout.Label, layout.Id)), _choreoLayoutId);
+        Fill(_choreoLayoutSelector, layouts.Select(layout => (LayoutName(layout.Id, layout.Label), layout.Id)), _choreoLayoutId);
         var previews = options.Where(preview => preview.Layout.Id == _choreoLayoutId);
         var selected = previews.FirstOrDefault(preview => preview.PartnerId == _choreoPartnerId);
         if (selected is null)
         {
-            _choreoDetails.Text = "This layout is not available.";
+            _choreoDetails.Text = Ui("matchday-display-unavailable");
             _choreoPreview.Text = string.Empty;
             _choreoCommit.Disabled = true;
             return;
         }
 
-        _choreoDetails.Text = $"{selected.Layout.Label}: {selected.Layout.Summary} Paid on confirmation; cannot be changed or refunded. "
-            + "Projections use today's members; the result is decided by who is available on matchday.";
+        _choreoDetails.Text = Ui("matchday-display-preview", LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
         var lines = new List<string>();
         foreach (var preview in previews)
         {
             var marker = preview == selected ? "> " : "   ";
             var terms = preview.PartnerId is { } partnerId
-                ? $"Jointly with {OrganizationName(partnerId)}: our share {preview.OrganizerCost:0.00}, their share {preview.PartnerCost:0.00}; "
-                  + $"{preview.OrganizerParticipants} of ours + {preview.PartnerParticipants} of theirs"
-                : $"On our own: {preview.OrganizerCost:0.00} units; {preview.OrganizerParticipants} of ours";
-            lines.Add($"{marker}{terms} = {preview.ProjectedParticipants} participants (at least {preview.Layout.MinimumParticipants} needed): "
-                + $"{ResultLabel(preview.ProjectedResult)}; balance after {preview.BalanceAfter:0.00}."
-                + (preview.ProjectedQuality is { } quality ? $" Projected quality {quality}/100." : string.Empty));
+                ? Ui("matchday-display-joint-quote", OrganizationName(partnerId), Money(preview.OrganizerCost), Money(preview.PartnerCost),
+                    preview.OrganizerParticipants, preview.PartnerParticipants)
+                : Ui("matchday-display-solo-quote", Money(preview.OrganizerCost));
+            lines.Add(marker + terms + " " + Ui("matchday-display-estimate", preview.ProjectedParticipants,
+                preview.Layout.MinimumParticipants, ResultLabel(preview.ProjectedResult), Money(preview.BalanceAfter))
+                + (preview.ProjectedQuality is { } quality ? " " + Ui("matchday-display-quality", quality) : string.Empty));
         }
         if (selected.PartnerId is not null)
-            lines.Add(ChoreographyCatalog.PartnerPolicySummary);
+            lines.Add(Ui("matchday-display-partner-policy", ChoreographyCatalog.PartnerNoticeDays, Money(ChoreographyCatalog.PartnerReserve)));
         lines.AddRange(exchanged);
         _choreoPreview.Text = string.Join("\n", lines);
         RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.45f, selected.Layout.Design);
 
         _choreoCommit.Text = selected.PartnerId is { } proposeTo
-            ? $"Propose to {OrganizationName(proposeTo)} (our share {selected.OrganizerCost:0.00})"
-            : $"Confirm on our own ({selected.OrganizerCost:0.00})";
+            ? Ui("matchday-display-propose", OrganizationName(proposeTo), MatchDate(fixture.Date), Money(selected.OrganizerCost))
+            : Ui("matchday-book-dated", Money(selected.OrganizerCost), LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
         _choreoCommit.Disabled = selected.UnavailableReason is not null;
         _choreoCommit.TooltipText = selected.UnavailableReason ?? string.Empty;
     }
@@ -560,8 +559,8 @@ public partial class MainScene : Control
             var paid = item.OrganizationId == organization.Id ? item.Cost : item.Partner!.Cost;
             var detail = item.Outcome is { } outcome
                 ? $"{ResultLabel(outcome.Result)}. {HistoryText(outcome.HistoryId)}"
-                : "awaiting matchday";
-            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {item.LayoutLabel} (paid {paid:0.00})  |  {detail}");
+                : Ui("matchday-record-awaiting");
+            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {LayoutName(item.LayoutId, item.LayoutLabel)} ({Money(paid)})  |  {detail}");
         }
         foreach (var proposal in _world.ChoreographyProposals
                      .Where(item => item.Response == ProposalResponse.Declined && (item.ProposerId == organization.Id || item.PartnerId == organization.Id))
@@ -569,8 +568,8 @@ public partial class MainScene : Control
             lines.Add($"{FormatDate(proposal.ProposedOn)}  |  {HistoryText(proposal.HistoryId)}");
 
         _choreoRecord.Text = lines.Count == 0
-            ? "Choreography record: none confirmed or proposed yet."
-            : "Choreography record:\n" + string.Join("\n", lines);
+            ? Ui("matchday-display-record-empty")
+            : Ui("matchday-display-record-title") + "\n" + string.Join("\n", lines);
     }
 
     // Use the observer-specific projection for public facts, private evidence and inquiry availability.
