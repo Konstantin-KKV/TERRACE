@@ -24,19 +24,20 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(id);
         if (!SameCareerClub(career, organization)) return [];
         var status = organization.Members.GetValueOrDefault(career.CharacterId, MembershipStatus.FormerMember);
+        var steppedBack = HasSteppedBack(career);
         var choices = new List<CareerChoice>();
         void Add(CareerCommitmentKind kind, string label, CharacterId? other = null, PolicyPosition? position = null) =>
             choices.Add(new CareerChoice(label, CareerChoiceBlockedReason(career, kind, organization, other, position),
                 kind, other, position));
 
-        if (!career.IsRetired && !WorldState.IsCurrentMember(status))
+        if (!steppedBack && !WorldState.IsCurrentMember(status))
             Add(CareerCommitmentKind.Apply, $"Apply to {organization.Name}");
         if (status == MembershipStatus.Candidate)
             foreach (var sponsor in EligibleRecommenders(organization))
                 Add(CareerCommitmentKind.SeekSponsor, $"Ask {Name(sponsor)} to vouch", sponsor);
         if (WorldState.IsCurrentMember(status))
             Add(CareerCommitmentKind.Resign, $"Leave {organization.Name}");
-        if (VotingMembers(organization).Contains(career.CharacterId) && !career.IsRetired)
+        if (VotingMembers(organization).Contains(career.CharacterId) && !steppedBack)
         {
             Add(CareerCommitmentKind.HelpGroup, "Take a workshop shift with the group");
             if (status is MembershipStatus.RegularMember or MembershipStatus.ActiveMember)
@@ -151,13 +152,13 @@ public sealed partial class CampaignSimulator
             CareerCommitmentKind.Apply => PersonalApplicationBlockedReason(career, organization),
             CareerCommitmentKind.SeekSponsor => otherIsMember
                 ? RecommendationUnavailableReason(organization.Id, id, other!.Value, allowed: true) : "Choose an eligible sponsor.",
-            CareerCommitmentKind.HelpGroup => member && !career.IsRetired ? null : "Group shifts require active membership.",
+            CareerCommitmentKind.HelpGroup => member && !HasSteppedBack(career) ? null : "Group shifts require active membership.",
             CareerCommitmentKind.Promote => CareerPromotionBlockedReason(career, organization, status),
             CareerCommitmentKind.Resign => WorldState.IsCurrentMember(status) ? null : "You do not belong to this group.",
             CareerCommitmentKind.StandForOffice => CareerLeadershipBlockedReason(career, organization, status),
             CareerCommitmentKind.SpeakAtAssembly => member && position is PolicyPosition.For or PolicyPosition.Against
                 && OpenDispute(organization.Id) is { } dispute && DeclaredStanceOf(dispute, id) is null ? null : "No new statement is available.",
-            CareerCommitmentKind.Retire => !career.IsRetired && status is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran
+            CareerCommitmentKind.Retire => !HasSteppedBack(career) && status is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran
                 ? null : "A veteran transition requires an active or organizing role.",
             CareerCommitmentKind.Mentor => status == MembershipStatus.Veteran && otherIsMember
                 && organization.Members[other!.Value] is MembershipStatus.NewMember or MembershipStatus.RegularMember
@@ -168,14 +169,14 @@ public sealed partial class CampaignSimulator
 
     private string? PersonalApplicationBlockedReason(PersonalCareer career, Organization organization)
     {
-        if (career.IsRetired) return "A retired supporter can mentor their current group.";
+        if (HasSteppedBack(career)) return "A retired supporter can mentor their current group.";
         if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - CareerReviewDeadline) return "The calendar cannot hold a full review.";
         return NominationUnavailableReason(organization.Id, career.CharacterId);
     }
 
     private string? CareerPromotionBlockedReason(PersonalCareer career, Organization organization, MembershipStatus status)
     {
-        if (career.IsRetired || status is not (MembershipStatus.RegularMember or MembershipStatus.ActiveMember))
+        if (HasSteppedBack(career) || status is not (MembershipStatus.RegularMember or MembershipStatus.ActiveMember))
             return "A regular or active member can seek a role.";
         var duties = career.Commitments.Count(item => item.Kind == CareerCommitmentKind.HelpGroup && item.OrganizationId == organization.Id);
         var attendance = _world.PassportStamps.Count(stamp => stamp.CharacterId == career.CharacterId && stamp.Date >= career.StartedOn);
@@ -187,10 +188,13 @@ public sealed partial class CampaignSimulator
 
     private string? CareerLeadershipBlockedReason(PersonalCareer career, Organization organization, MembershipStatus status)
     {
-        if (career.IsRetired || status != MembershipStatus.Organizer || organization.LeaderId == career.CharacterId)
+        if (HasSteppedBack(career) || status != MembershipStatus.Organizer || organization.LeaderId == career.CharacterId)
             return "An organizer who does not hold office can ask for a decision.";
         return LeadershipReviewBlockedReason(organization);
     }
+
+    private bool HasSteppedBack(PersonalCareer career) =>
+        career.IsRetired || GetCharacter(career.CharacterId).SteppedBackOn is not null;
 
     private string MeetCareerSupporter(CharacterId supporter, CharacterId other)
     {

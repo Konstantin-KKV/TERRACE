@@ -121,6 +121,8 @@ func run() -> void:
     if not verify_archive_years():
         fail("The archive year index did not restore the 2026 record.")
         return
+    if not verify_veteran_career() or not await capture("npc-veteran-career"):
+        return
     scene.queue_free()
     await process_frame
     await process_frame
@@ -241,4 +243,37 @@ func verify_npc_handover(state: Dictionary) -> bool:
                 if visible_label("Stepped back from office on 2027-07-10"):
                     return true
     fail("The predecessor and the date he stepped back were missing from the assembly profile.")
+    return false
+
+func verify_veteran_career() -> bool:
+    if not action("Personal career"):
+        return false
+    var club := scene.find_child("career-club", true, false) as OptionButton
+    if club != null:
+        for index in club.item_count:
+            if club.get_item_text(index) == "Red Stars":
+                club.select(index)
+                club.item_selected.emit(index)
+                break
+    var supporters := scene.find_child("career-candidate", true, false) as OptionButton
+    if supporters == null:
+        fail("The veteran career chooser was missing.")
+        return false
+    for index in supporters.item_count:
+        if supporters.get_item_text(index) == "Pavel Morozov · Red Stars":
+            supporters.select(index)
+            supporters.item_selected.emit(index)
+            if not action("Begin as Pavel Morozov"):
+                return false
+            if not visible_label("stepped back "):
+                fail("Personal career did not recognize the veteran's past handover.")
+                return false
+            if not action("Mentor"):
+                return false
+            for record in save_state().get("History", []):
+                if record["Type"] == "CareerCommitment" and record["Description"].contains("mentored Dmitri Fedorov"):
+                    return true
+            fail("The saved career did not record the veteran's mentorship.")
+            return false
+    fail("Could not begin a career as the veteran.")
     return false

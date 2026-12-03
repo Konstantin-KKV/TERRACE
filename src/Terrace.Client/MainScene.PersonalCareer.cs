@@ -473,8 +473,9 @@ public partial class MainScene
             if (organization.LeaderId == id) standing.Add("holds office");
         }
         else standing.Add("Not on the register");
-        if (career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.Retire && item.OrganizationId == organization.Id) is { } retired)
-            standing.Add($"stepped back {OverviewDate(retired.On)}");
+        var retirement = career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.Retire && item.OrganizationId == organization.Id)?.On;
+        if ((retirement ?? (status == MembershipStatus.Veteran ? _world.Characters[id].SteppedBackOn : null)) is { } steppedBack)
+            standing.Add($"stepped back {OverviewDate(steppedBack)}");
         BoldLabel(sheet, string.Join(" · ", standing), 21, Ink);
         Rule(sheet, Ink, 1);
 
@@ -555,10 +556,13 @@ public partial class MainScene
             var detail = OverviewLabel(grid, status + tie, 18, MutedInk);
             detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             detail.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            var controls = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            grid.AddChild(controls);
             var actions = new HBoxContainer();
             actions.AddThemeConstantOverride("separation", 6);
-            grid.AddChild(actions);
-            foreach (var choice in choices.Where(item => item.Counterpart == person))
+            controls.AddChild(actions);
+            var personChoices = choices.Where(item => item.Counterpart == person).ToList();
+            foreach (var choice in personChoices)
             {
                 var key = $"person-{choice.Kind}-{person.Value}";
                 var button = AddButton(actions, PersonActionLabel(choice.Kind), () => RunCareerAction(() =>
@@ -566,9 +570,10 @@ public partial class MainScene
                 button.Name = key;
                 button.TooltipText = choice.Label;
                 SetAvailability(button, choice.UnavailableReason);
-                if (choice.UnavailableReason is { } reason && shared is null)
-                    OverviewLabel(actions, reason, 17, Burgundy).SizeFlagsVertical = SizeFlags.ShrinkCenter;
             }
+            if (shared is null)
+                foreach (var reason in personChoices.Select(item => item.UnavailableReason).OfType<string>().Distinct())
+                    OverviewLabel(controls, reason, 17, Burgundy);
         }
         if (people.Count > 6)
             RoomLink(column, _careerAllPeople ? "Show fewer people" : $"Show all {people.Count} people", () =>

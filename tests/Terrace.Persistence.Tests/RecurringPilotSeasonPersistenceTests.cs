@@ -213,6 +213,18 @@ public class RecurringPilotSeasonPersistenceTests
             Assert.Contains(loaded.Memories, item => item.CharacterId == predecessor && item.HistoricalEventId == handover.Id);
             Assert.NotNull(resumed.HistoryTextFor(handover.Id, organization.Id));
             Assert.Null(resumed.HistoryTextFor(handover.Id, selected));
+
+            resumed.BeginPersonalCareer(predecessor);
+            var choices = resumed.PersonalProgressionChoices(organization.Id);
+            Assert.DoesNotContain(choices, item => item.Kind is CareerCommitmentKind.HelpGroup or CareerCommitmentKind.Retire);
+            Assert.Throws<InvalidOperationException>(() => resumed.DoCareerChoice(CareerCommitmentKind.HelpGroup, organization.Id));
+            var mentorship = Assert.Single(choices, item => item.Kind == CareerCommitmentKind.Mentor);
+            Assert.Null(mentorship.UnavailableReason);
+            resumed.DoCareerChoice(mentorship.Kind, organization.Id, mentorship.Counterpart);
+            store.Save(loaded, path);
+            loaded = store.Load(path);
+            Assert.Equal(new DateOnly(2027, 7, 10), loaded.Characters[predecessor].SteppedBackOn);
+            Assert.Equal(CareerCommitmentKind.Mentor, Assert.Single(loaded.Career!.Commitments).Kind);
         });
     }
 
