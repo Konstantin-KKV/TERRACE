@@ -47,6 +47,10 @@ run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-
 run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-ru.log" --language=ru
 run_godot matchday_pointer_route 'GODOT MATCHDAY POINTER PASS' "$log_dir/matchday-pointer-en.log"
 run_godot matchday_pointer_route 'GODOT MATCHDAY POINTER PASS' "$log_dir/matchday-pointer-ru.log" --language=ru
+run_godot matchday_pointer_route 'GODOT LOW BUDGET PASS' "$log_dir/brow-end-en.log" --low-budget
+run_godot matchday_pointer_route 'GODOT LOW BUDGET PASS' "$log_dir/brow-end-ru.log" --low-budget --language=ru
+run_godot matchday_pointer_route 'GODOT ASSEMBLY POINTER PASS' "$log_dir/assembly-en.log" --assembly
+run_godot matchday_pointer_route 'GODOT ASSEMBLY POINTER PASS' "$log_dir/assembly-ru.log" --assembly --language=ru
 run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-en.log"
 run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-ru.log" --language=ru
 

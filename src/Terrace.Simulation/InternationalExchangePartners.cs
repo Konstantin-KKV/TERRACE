@@ -20,6 +20,17 @@ public static class InternationalExchangeCatalogue
     public const string BreakwaterUnionName = "Breakwater Supporters' Union";
     public const string NorthportAssemblyName = "Northport Stand Assembly";
 
+    /// <summary>
+    /// Existing domestic groups that Veyland groups visit and host on reverse routes, in default order: North Stand Collective
+    /// (Red Stars, Moscow) and Tidegate Rope Crew (Drawbridge Mariners, Saint Petersburg). Both identifiers are fixed by the
+    /// pilot and two-division campaign factories.
+    /// </summary>
+    public static readonly OrganizationId NorthStandCollective = new(Guid.Parse("20000000-0000-0000-0000-000000000001"));
+    public static readonly OrganizationId TidegateRopeCrew = new(Guid.Parse("20000000-0000-0001-0000-000000000002"));
+    public static IReadOnlyList<OrganizationId> ReversePartners { get; } = new[] { NorthStandCollective, TidegateRopeCrew };
+
+    public static bool IsReversePartner(OrganizationId? id) => id is { } value && ReversePartners.Contains(value);
+
     private static readonly CharacterId[] BreakwaterSupporters =
     {
         new(Guid.Parse("30000000-0000-0002-0000-000000000001")),
@@ -87,12 +98,25 @@ public sealed partial class CampaignSimulator
     /// <summary>
     /// Exchange partners the organizer may name when previewing or arranging a visit or hosted exchange. Northport is always
     /// listed (classic behaviour); Breakwater joins it for domestic groups in expanded two-division campaigns with the seeded
-    /// catalogue. Eligibility of the organizer itself is still reported by <see cref="PreviewInternationalProgram"/>.
+    /// catalogue. In the Veyland campaign, Veyland groups instead get the reverse route to the existing domestic partners whose
+    /// grounds are recorded at home; the first one listed is their default. Eligibility of the organizer itself is still
+    /// reported by <see cref="PreviewInternationalProgram"/>.
     /// </summary>
-    public IReadOnlyList<InternationalExchangePartner> InternationalExchangePartners(OrganizationId organizer)
+    public IReadOnlyList<InternationalExchangePartner> InternationalExchangePartners(OrganizationId organizer) =>
+        ExchangePartnersOf(GetOrganization(organizer));
+
+    private IReadOnlyList<InternationalExchangePartner> ExchangePartnersOf(Organization organization)
     {
-        var organization = GetOrganization(organizer);
+        var organizer = organization.Id;
         var partners = new List<InternationalExchangePartner>();
+        if (IsVeylandExchangeOrganizer(organization))
+        {
+            foreach (var id in InternationalExchangeCatalogue.ReversePartners)
+                if (_world.Organizations.TryGetValue(id, out var group)
+                    && _world.CountryOf(group.ClubId)?.Id == PilotWorldGeography.DomesticCountry && ClubPlace(group.ClubId) is { } place)
+                    partners.Add(new InternationalExchangePartner(id, group.Name, place.City, place.Country));
+            return partners;
+        }
         if (organizer != PilotWorldGeography.NorthportAssembly)
             partners.Add(new InternationalExchangePartner(PilotWorldGeography.NorthportAssembly,
                 InternationalExchangeCatalogue.NorthportAssemblyName, "Northport", "Norhaven"));
@@ -104,7 +128,7 @@ public sealed partial class CampaignSimulator
 
     /// <summary>
     /// Minimum matchday booking lead for the organizer's own registered visit abroad: 2 days for Northport, 4 days for
-    /// Breakwater in expanded mode; zero for any other fixture, organization or program.
+    /// Breakwater and for reverse-route domestic partners in expanded mode; zero for any other fixture, organization or program.
     /// </summary>
     public int InternationalVisitBookingDays(FixtureId fixtureId, OrganizationId organizationId)
     {
@@ -112,7 +136,7 @@ public sealed partial class CampaignSimulator
             && item.OrganizerId == organizationId && item.Kind == InternationalProgramKind.VisitAbroad);
         if (program?.PartnerId is not { } partner) return 0;
         if (partner == PilotWorldGeography.NorthportAssembly) return NorthportVisitBookingDays;
-        return partner == InternationalExchangeCatalogue.BreakwaterUnion && InternationalExchangeCatalogue.IsExpanded(_world)
+        return UsesBreakwaterSchedule(partner) && InternationalExchangeCatalogue.IsExpanded(_world)
             ? BreakwaterVisitBookingDays : 0;
     }
 
@@ -125,8 +149,33 @@ public sealed partial class CampaignSimulator
         _world.CountryOf(organization.ClubId)?.Id == PilotWorldGeography.DomesticCountry
         || PilotWorldGeography.IsDomesticPilotClub(organization.ClubId);
 
+    /// <summary>
+    /// A group whose club plays in Veyland, in an expanded campaign running the Veyland League. Such groups use the reverse route
+    /// (to domestic partners) for visits and hosted exchanges; the national friendly stays domestic-only.
+    /// </summary>
+    private bool IsVeylandExchangeOrganizer(Organization organization) =>
+        VeylandLeague.IsEnrolled(_world) && InternationalExchangeCatalogue.IsExpanded(_world)
+        && _world.CountryOf(organization.ClubId)?.Id == InternationalExchangeCatalogue.VeylandCountry;
+
+    /// <summary>The partner a visit or hosted exchange is arranged with when none is named: Northport classically, else the first reverse partner.</summary>
+    private OrganizationId? ChosenExchangePartner(Organization organization, InternationalProgramKind kind, OrganizationId? partner) =>
+        kind == InternationalProgramKind.NationalMatch ? partner
+        : partner ?? (IsVeylandExchangeOrganizer(organization)
+            ? ExchangePartnersOf(organization).Select(item => (OrganizationId?)item.Id).FirstOrDefault()
+            : PilotWorldGeography.NorthportAssembly);
+
+    /// <summary>The home ground's city and country names of a club, when its geography is recorded.</summary>
+    private (string City, string Country)? ClubPlace(ClubId clubId) =>
+        _world.Clubs.TryGetValue(clubId, out var club) && club.HomeVenueId is { } venueId
+        && _world.Venues.TryGetValue(venueId, out var venue) && _world.Cities.TryGetValue(venue.CityId, out var city)
+        && _world.Countries.TryGetValue(city.CountryId, out var country)
+            ? (city.Name, country.Name) : null;
+
+    private static bool UsesBreakwaterSchedule(OrganizationId? partner) =>
+        partner == InternationalExchangeCatalogue.BreakwaterUnion || InternationalExchangeCatalogue.IsReversePartner(partner);
+
     private static int OrganizerTrustGainFor(InternationalProgramKind kind, OrganizationId? partner) =>
-        partner == InternationalExchangeCatalogue.BreakwaterUnion
+        UsesBreakwaterSchedule(partner)
             ? kind == InternationalProgramKind.HostExchange ? 7 : BreakwaterOrganizerTrustGain
         : partner is null ? 0 : NorthportOrganizerTrustGain;
 
@@ -134,6 +183,6 @@ public sealed partial class CampaignSimulator
     {
         if (partner is null) return 0;
         if (kind != InternationalProgramKind.HostExchange || !InternationalExchangeCatalogue.IsExpanded(_world)) return 6;
-        return partner == InternationalExchangeCatalogue.BreakwaterUnion ? 9 : 7;
+        return UsesBreakwaterSchedule(partner) ? 9 : 7;
     }
 }

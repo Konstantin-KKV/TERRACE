@@ -111,22 +111,28 @@ public sealed partial class CampaignSimulator
         var city = _world.Clubs[organization.ClubId].City;
         var expanded = InternationalExchangeCatalogue.IsExpanded(_world);
         var national = kind == InternationalProgramKind.NationalMatch;
-        var chosen = national ? partner : partner ?? PilotWorldGeography.NorthportAssembly;
+        // Reverse route: a Veyland group visits or hosts an existing domestic group on the Breakwater schedule.
+        var reverse = !national && IsVeylandExchangeOrganizer(organization);
+        var chosen = ChosenExchangePartner(organization, kind, partner);
         var breakwater = !national && chosen == InternationalExchangeCatalogue.BreakwaterUnion;
+        var counterpart = national ? null : ExchangePartnersOf(organization).FirstOrDefault(item => item.Id == chosen);
         string? partnerReason = null;
         if (national && partner is not null) partnerReason = "The national friendly does not take an exchange partner.";
-        else if (!national && !InternationalExchangePartners(organizationId).Any(item => item.Id == chosen))
+        else if (!national && counterpart is null)
             partnerReason = "That exchange partner is not available to this organization.";
+        // The domestic group on a valid reverse route; null on every classic route.
+        var domestic = reverse && partnerReason is null ? counterpart : null;
 
         string label, destination;
         int lead, travel;
         decimal cost;
-        if (breakwater && partnerReason is null)
+        if ((breakwater || domestic is not null) && partnerReason is null && counterpart is not null)
         {
-            var host = InternationalExchangeCatalogue.BreakwaterPartner(_world)!;
+            // Breakwater schedule. Reverse routes name the actual host city and country; classic Breakwater hosting keeps its text.
+            var home = domestic is not null && ClubPlace(organization.ClubId) is { } place ? $"{place.City}, {place.Country}" : $"{city}, Russia";
             (label, destination, lead, cost, travel) = kind == InternationalProgramKind.VisitAbroad
-                ? ($"Visit {host.Name}", $"{host.City}, {host.Country}", 15, 95m, BreakwaterVisitBookingDays)
-                : ($"Host {host.Name}", $"{city}, Russia", 11, 55m, 0);
+                ? ($"Visit {counterpart.Name}", $"{counterpart.City}, {counterpart.Country}", 15, 95m, BreakwaterVisitBookingDays)
+                : ($"Host {counterpart.Name}", home, 11, 55m, 0);
         }
         else
         {
@@ -139,14 +145,18 @@ public sealed partial class CampaignSimulator
             travel = kind == InternationalProgramKind.VisitAbroad ? NorthportVisitBookingDays : 0;
         }
         // The national friendly keeps the classic calendar, which also steps around Northport fixtures.
-        var partnerClub = breakwater && partnerReason is null ? InternationalExchangeCatalogue.BreakwaterClub : PilotWorldGeography.NorthportClub;
+        var partnerClub = domestic is not null ? _world.Organizations[domestic.Id].ClubId
+            : breakwater && partnerReason is null ? InternationalExchangeCatalogue.BreakwaterClub : PilotWorldGeography.NorthportClub;
+        // Reverse routes also step around the domestic counterpart's own community events.
+        var calendarPartner = domestic?.Id;
 
         var day = (long)_world.CurrentDate.DayNumber + lead;
         while (day <= DateOnly.MaxValue.DayNumber && (_world.Fixtures.Any(fixture => fixture.Date.DayNumber == day
                 && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId
                     || fixture.HomeClubId == partnerClub || fixture.AwayClubId == partnerClub
                     || fixture.Kind == FootballFixtureKind.NationalFriendly))
-            || _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.EventDate.DayNumber == day)))
+            || _world.CommunityEvents.Any(item => (item.OrganizationId == organizationId || item.OrganizationId == calendarPartner)
+                && item.EventDate.DayNumber == day)))
             day++;
         var date = DateOnly.FromDayNumber((int)Math.Min(day, DateOnly.MaxValue.DayNumber));
         var sameKind = _world.InternationalPrograms.Where(program => program.OrganizerId == organizationId && program.Kind == kind).ToList();
@@ -155,10 +165,12 @@ public sealed partial class CampaignSimulator
 
         string? reason = null;
         if (!IsPlayerControlled(organizationId)) reason = OnlySelected;
-        else if (!IsDomesticExchangeOrganizer(organization)) reason = "The pilot exchange invitation is for domestic associations.";
+        else if (!reverse && !IsDomesticExchangeOrganizer(organization)) reason = "The pilot exchange invitation is for domestic associations.";
         else if (partnerReason is not null) reason = partnerReason;
         else if (!national && _world.ClubCompetitionSuspended(organization.ClubId, date))
             reason = "The domestic federation has suspended international club licensing. National fixtures remain available.";
+        else if (domestic is not null && _world.ClubCompetitionSuspended(partnerClub, date))
+            reason = "The partner club's federation has suspended international club licensing.";
         else if (day > DateOnly.MaxValue.DayNumber) reason = "There is no date available in the calendar.";
         else if (yearly && sameKind.Any(program => program.Outcome is null))
             reason = $"An earlier {noun} is still pending. It must be played before another is arranged.";
@@ -188,6 +200,9 @@ public sealed partial class CampaignSimulator
         var option = PreviewInternationalProgram(organizationId, kind, partner);
         if (option.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
+        // Resolved exactly as the preview resolved it, before any reference data is filled in.
+        OrganizationId? reversePartner = kind != InternationalProgramKind.NationalMatch && IsVeylandExchangeOrganizer(organization)
+            ? ChosenExchangePartner(organization, kind, partner) : null;
         PilotWorldGeography.Populate(_world);
         OrganizationId? counterpart = null;
         ClubId home;
@@ -201,7 +216,12 @@ public sealed partial class CampaignSimulator
         else
         {
             ClubId partnerClub;
-            if (partner == InternationalExchangeCatalogue.BreakwaterUnion)
+            if (reversePartner is { } domestic)
+            {
+                counterpart = domestic;
+                partnerClub = GetOrganization(domestic).ClubId;
+            }
+            else if (partner == InternationalExchangeCatalogue.BreakwaterUnion)
             {
                 InternationalExchangeCatalogue.InviteBreakwater(_world);
                 counterpart = InternationalExchangeCatalogue.BreakwaterUnion;

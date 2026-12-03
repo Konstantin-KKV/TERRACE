@@ -1316,6 +1316,7 @@ public partial class MainScene : Control
     {
         var previousDate = _world.CurrentDate;
         var selectedMatchday = _planFixtureId;
+        var selectedRoomFixture = _roomFixtureId;
         var settledBefore = _world.MatchdayPlans.Count(plan => plan.Outcome is not null);
         var displaysBefore = _world.Choreographies.Count(item => item.Outcome is not null);
         var observer = GetSelectedOrganization().Id;
@@ -1326,6 +1327,7 @@ public partial class MainScene : Control
         // A match played during this advance is what the Matchday plan opens on next.
         _lastAdvanceFrom = previousDate;
         ResetPlanSelection();
+        _roomFixtureId = selectedRoomFixture;
         if (selectedMatchday is not null || _matchdayGround.IsVisibleInTree())
         {
             var group = GetSelectedOrganization();

@@ -153,7 +153,7 @@ public partial class MainScene
         _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
         archive.AddChild(_historyList);
         // The selected record reads as a filed sheet: burgundy spine, record kind, date, then the full wording.
-        _archiveFile = new PanelContainer();
+        _archiveFile = new PanelContainer { FocusMode = FocusModeEnum.All };
         var spine = PaperStyle(Sheet, Burgundy, 18, 12);
         spine.SetBorderWidthAll(0);
         spine.BorderWidthLeft = 4;
@@ -165,6 +165,7 @@ public partial class MainScene
         _archiveKind = OverviewLabel(record, string.Empty, 18, MutedInk);
         _archiveDate = EditorialLabel(record, string.Empty, 24, Burgundy);
         _archiveDetail = OverviewLabel(record, string.Empty, 21, Ink);
+        _archiveDetail.Name = "archive-selected-detail";
         _archiveMatchday = RoomLink(record, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
 
         return AddSection(records, Ui("ledger-expense"));
@@ -184,7 +185,9 @@ public partial class MainScene
                     && plan.TransactionId == entry.Id)?.FixtureId
                 ?? _world.Choreographies.FirstOrDefault(display =>
                     (display.OrganizationId == organization && display.TransactionId == entry.Id)
-                    || (display.Partner is { } partner && partner.OrganizationId == organization && partner.TransactionId == entry.Id))?.FixtureId;
+                    || (display.Partner is { } partner && partner.OrganizationId == organization && partner.TransactionId == entry.Id))?.FixtureId
+                ?? _world.InternationalPrograms.FirstOrDefault(program => program.OrganizerId == organization
+                    && program.TransactionId == entry.Id)?.FixtureId;
         }
         _ledgerMatchday.Visible = _ledgerFixtureId is not null
             && _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, _ledgerFixtureId.Value) is not null;
@@ -198,6 +201,7 @@ public partial class MainScene
         "Away travel" => Ui("ledger-travel"),
         "Matchday preparation" => Ui("ledger-preparation"),
         "Organizational expense" => Ui("ledger-group-expense"),
+        "International program" => Ui("matchday-exchange-arrangement"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
         _ => category
     };
@@ -206,6 +210,11 @@ public partial class MainScene
     {
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
         if (!_russian) return counterparty;
+        if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
+                item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
+            return program.PartnerId is { } partner
+                ? ExchangeUi(program.Kind == InternationalProgramKind.VisitAbroad ? "ledger-visit" : "ledger-host", OrganizationName(partner))
+                : ExchangeUi("national-action");
         if (transaction.Category == CampaignSimulator.OperatingCostLedgerCategory) return Ui("ledger-operations-recurring");
         if (transaction.Category == ChoreographyCatalog.LedgerCategory && _world.Choreographies.FirstOrDefault(item =>
                 item.TransactionId == transaction.Id || item.Partner?.TransactionId == transaction.Id) is { } display)
@@ -242,7 +251,8 @@ public partial class MainScene
             if (query.Length > 0 && !text.Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
-            var row = _historyList.AddItem($"{FormatDate(entry.Date)}  |  {text}");
+            var summary = entry.Type == "PolicySettled" ? text.Split('\n', 2)[0] : text;
+            var row = _historyList.AddItem($"{FormatDate(entry.Date)}  |  {summary}");
             _historyList.SetItemMetadata(row, index);
             if (entry.Id == _archiveEntryId) selectedRow = row;
         }
@@ -269,6 +279,7 @@ public partial class MainScene
         "CampaignStarted" => Ui("archive-start-kind"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
+        "PolicySettled" => Ui("archive-policy-settled"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
         CampaignSimulator.MuseumExhibitionClosedHistoryType => Ui("archive-exhibition-closed"),
@@ -278,6 +289,9 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == "PolicySettled" && _world.PolicyDisputes.FirstOrDefault(item => item.SettledHistoryId == entry.Id
+                && item.OrganizationId == GetSelectedOrganization().Id && item.SettledPosition is not null && item.SettledOn is not null) is { } policy)
+            return PolicySettlementText(policy);
         if (_russian && entry.Type == "CampaignStarted" && entry.Text == "A new campaign began with fictional pilot organizations, characters, and clubs.")
             return Ui("archive-start-record");
         if (entry.Type == "MatchdayPlanConfirmed" && _world.MatchdayPlans.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id) is { } plan
@@ -291,6 +305,22 @@ public partial class MainScene
         if (fixture is null) return entry.Text;
         return Ui("archive-display-record", OrganizationName(display.OrganizationId), LayoutName(display.LayoutId, display.LayoutLabel),
             FixtureLabel(fixture), MatchDate(fixture.Date), Money(display.Cost), display.MinimumParticipants);
+    }
+
+    private async void OpenArchiveRecord(EventId record)
+    {
+        if (!_archiveEntries.Any(item => item.Id == record)) return;
+        _archiveEntryId = record;
+        _archiveYear.Select(0);
+        _archiveSearch.Text = string.Empty;
+        ApplyArchiveFilter();
+        ShowWorkspace(Workspace.Records);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (IsInsideTree() && _archiveEntryId == record && _archiveFile.IsVisibleInTree())
+        {
+            _archiveFile.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_archiveFile);
+        }
     }
 
     private void ShowArchiveEntry(int index, bool remember = true)

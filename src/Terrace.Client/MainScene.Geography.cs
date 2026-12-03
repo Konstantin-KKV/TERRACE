@@ -106,6 +106,7 @@ public partial class MainScene
         var visit = kind == InternationalProgramKind.VisitAbroad;
         var preview = _simulator.PreviewInternationalProgram(owner.Id, kind, partner.Id);
         EditorialLabel(sheet, ExchangeUi(visit ? "visit" : "host"), 23, Ink);
+        OverviewLabel(sheet, preview.Destination, 19, Ink);
         OverviewLabel(sheet, ExchangeUi("terms", preview.Cost, MatchDate(preview.Date), preview.BookingLeadDays), 19, Ink);
         var total = preview.Cost + _simulator.LowestExchangeAttendanceQuote(owner.Id, kind);
         var balance = owner.Cash - total;
@@ -145,27 +146,33 @@ public partial class MainScene
         var fixture = _world.Fixtures.FirstOrDefault(item => item.Id == _exchangeFixture);
         if (program is null || fixture is null) return;
         var (ground, city) = _world.VenueOf(fixture);
-        var payment = _world.Transactions.FirstOrDefault(item => item.Id == program.TransactionId);
+        var organizedHere = program.OrganizerId == group;
+        var payment = organizedHere ? _world.Transactions.FirstOrDefault(item => item.Id == program.TransactionId) : null;
         var venue = _world.CountryOf(fixture) is { } country ? $"{ground} · {city} · {country.Name}" : $"{ground} · {city}";
         var outcome = program.Outcome is { } result
-            ? ExchangeUi("attended", result.Participants.Count)
+            ? organizedHere ? ExchangeUi("attended", result.Participants.Count)
+                : ExchangeUi("attended-by", OrganizationName(program.OrganizerId), result.Participants.Count)
             : ExchangeUi("needs-attendance");
         _programDetails.Text = payment is null ? $"{venue}\n{outcome}"
             : ExchangeUi("receipt", venue, Math.Abs(payment.Amount), MatchDate(payment.Date), outcome);
+        if (!organizedHere) _programDetails.Text += "\n" + ExchangeUi("arranged-by", OrganizationName(program.OrganizerId));
         if (_simulator.MatchdayPlanFor(group, fixture.Id) is { } booking)
-            _programDetails.Text += "\n" + ExchangeUi("paid-booking", OptionLabel(booking.OptionId), booking.Cost, program.Cost + booking.Cost);
+            _programDetails.Text += "\n" + ExchangeUi("paid-booking", OptionLabel(booking.OptionId), booking.Cost,
+                (payment is null ? 0m : Math.Abs(payment.Amount)) + booking.Cost);
         _programFixture.Visible = _simulator.MatchdayVenueFor(group, fixture.Id) is not null;
     }
 
     private string ExchangeReason(string message, int year = 0) => message switch
     {
         "The exchange needs at least two active supporters." => ExchangeUi("need-roster"),
+        "The pilot exchange invitation is for domestic associations." => ExchangeUi("domestic-only"),
         "This organization already arranged this program." => ExchangeUi("already-arranged"),
         "An earlier visit abroad is still pending. It must be played before another is arranged." => ExchangeUi("visit-pending"),
         "An earlier hosted exchange is still pending. It must be played before another is arranged." => ExchangeUi("host-pending"),
         _ when message == $"This organization already arranged a visit abroad for {year}." => ExchangeUi("visit-year", year),
         _ when message == $"This organization already arranged a hosted exchange for {year}." => ExchangeUi("host-year", year),
         "The domestic federation has suspended international club licensing. National fixtures remain available." => ExchangeUi("license-suspended"),
+        "The partner club's federation has suspended international club licensing." => ExchangeUi("partner-license-suspended"),
         "The national friendly is already on the world calendar. You can make a matchday plan for it." => ExchangeUi("national-arranged"),
         _ => message
     };
@@ -197,19 +204,25 @@ public partial class MainScene
             ["national-terms"] = ("National friendly · {0} · {1} · {2:0.##} units", "Матч сборных · {0} · {1} · {2:0.##} ед."),
             ["scheduled"] = ("Scheduled", "Согласован"),
             ["attended"] = ("Supporters attended · {0}", "Присутствовало болельщиков · {0}"),
+            ["attended-by"] = ("Attendance from {0} · {1}", "Участников от группы «{0}» · {1}"),
             ["added"] = ("Fixture added. Arrange group attendance in Matchday.", "Матч добавлен. Бронь группы доступна на экране дня матча."),
             ["empty"] = ("Arranged exchanges will appear here.", "Здесь будут согласованные выезды и приёмы."),
             ["needs-attendance"] = ("Group attendance is booked separately in Matchday.", "Участие группы оформляется отдельно на экране дня матча."),
             ["receipt"] = ("{0}\nArranged for {1:0.##} units on {2}. {3}", "{0}\nОрганизация оплачена {2} · {1:0.##} ед. {3}"),
             ["paid-booking"] = ("{0} · {1:0.##} units · total paid {2:0.##}", "{0} · {1:0.##} ед. · всего оплачено {2:0.##}"),
+            ["arranged-by"] = ("Arranged by {0}.", "Матч организовала группа «{0}»."),
+            ["ledger-visit"] = ("Visit to {0}", "Выезд к группе «{0}»"),
+            ["ledger-host"] = ("Hosting {0}", "Приём группы «{0}»"),
             ["open-matchday"] = ("Open matchday planning", "Открыть план матча"),
             ["need-roster"] = ("The exchange needs at least two active supporters.", "Для обмена нужно минимум двое активных болельщиков."),
+            ["domestic-only"] = ("The national friendly is organized by domestic associations.", "Матч сборных организуют группы внутренней лиги."),
             ["already-arranged"] = ("This organization already arranged this program.", "Группа уже согласовала эту программу."),
             ["visit-pending"] = ("A visit is already on the calendar.", "Один выезд уже стоит в календаре."),
             ["host-pending"] = ("A delegation is already due to visit.", "Один приём уже стоит в календаре."),
             ["visit-year"] = ("The visit for {0} is already booked.", "Выезд на {0} год уже согласован."),
             ["host-year"] = ("The home exchange for {0} is already booked.", "Приём на {0} год уже согласован."),
             ["license-suspended"] = ("The federation has suspended the club’s license for international matches.", "Федерация приостановила лицензию клуба на международные матчи."),
+            ["partner-license-suspended"] = ("The partner club’s international license is suspended.", "Международная лицензия клуба партнёра приостановлена."),
             ["national-arranged"] = ("The national friendly is already on the calendar.", "Матч сборных уже есть в календаре.")
         };
 }

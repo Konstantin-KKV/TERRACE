@@ -26,23 +26,58 @@ func click(label: String, by_name := false, prefix := false) -> bool:
     var button := find_button(label, by_name, prefix)
     if not check(button != null and not button.disabled, "Missing enabled control: " + label):
         return false
+    return await click_button(button)
+
+func click_button(button: Button) -> bool:
+    var title := button.text
+    var fired := [false]
+    var observe := func() -> void: fired[0] = true
+    button.pressed.connect(observe, CONNECT_ONE_SHOT)
+    var scroller := button.get_parent()
+    while scroller != null and not scroller is ScrollContainer:
+        scroller = scroller.get_parent()
+    if scroller != null:
+        var viewport: Rect2 = scroller.get_global_rect()
+        for attempt in range(18):
+            var bounds := button.get_global_rect()
+            if viewport.encloses(bounds):
+                break
+            var wheel := InputEventMouseButton.new()
+            wheel.position = viewport.get_center()
+            wheel.global_position = wheel.position
+            wheel.button_index = MOUSE_BUTTON_WHEEL_UP if bounds.position.y < viewport.position.y else MOUSE_BUTTON_WHEEL_DOWN
+            wheel.pressed = true
+            root.push_input(wheel, true)
+            var released := wheel.duplicate() as InputEventMouseButton
+            released.pressed = false
+            root.push_input(released, true)
+            await process_frame
+        if not check(viewport.has_point(button.get_global_rect().get_center()), "Control outside the scroll area: " + button.text):
+            return false
     var point := button.get_global_rect().get_center()
-    if not check(root.get_visible_rect().has_point(point), "Control outside the viewport: " + label):
+    if not check(root.get_visible_rect().has_point(point), "Control outside the viewport: " + button.text):
         return false
     var motion := InputEventMouseMotion.new()
     motion.position = point
     motion.global_position = point
     root.push_input(motion, true)
+    await process_frame
     for pressed in [true, false]:
         var event := InputEventMouseButton.new()
         event.position = point
         event.global_position = point
         event.button_index = MOUSE_BUTTON_LEFT
+        event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
         event.pressed = pressed
         root.push_input(event, true)
+        await process_frame
     await process_frame
     await process_frame
-    return true
+    if is_instance_valid(button) and button.pressed.is_connected(observe):
+        button.pressed.disconnect(observe)
+    if not fired[0]:
+        print("Pointer did not reach ", title, " at ", point, ". Hover: ", root.gui_get_hovered_control())
+    return check(fired[0], "The click did not activate " + title)
 
 func text_visible(part: String) -> bool:
     for label in current_scene.find_children("*", "Label", true, false):
@@ -69,6 +104,16 @@ func run() -> void:
         return
     await scene_changed
     await process_frame
+    if OS.get_cmdline_user_args().has("--expect-window") and not check(
+        DisplayServer.get_name() != "headless" and DisplayServer.window_get_size() == Vector2i(1280, 720),
+        "Expected a visible 1280×720 window, got " + str(DisplayServer.window_get_size())):
+        return
+    if OS.get_cmdline_user_args().has("--low-budget"):
+        await low_budget_route()
+        return
+    if OS.get_cmdline_user_args().has("--assembly"):
+        await assembly_route()
+        return
     if not await click(choose("New campaign", "Новая кампания")):
         return
     var details := choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")
@@ -156,4 +201,183 @@ func run() -> void:
         "The cashbook did not reopen the booked away match."):
         return
     print("GODOT MATCHDAY POINTER PASS: inline quote, closed fixture, explicit next booking and reload.")
+    quit()
+
+func low_budget_route() -> void:
+    var format := current_scene.find_child("start-format", true, false) as OptionButton
+    format.select(format.get_item_index(2))
+    if not await click(choose("New campaign", "Новая кампания")):
+        return
+    if not select_group("Brow End"):
+        return
+    await process_frame
+
+    if not await click(choose("World & calendar", "Мир и календарь")) or not await click("world-open-exchange", true):
+        return
+    var visit: Button
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and not button.disabled and button.get_meta("program_kind", "") == "VisitAbroad":
+            visit = button
+            break
+    if not check(visit != null, "Brow End could not initiate an exchange.") or not await click_button(visit):
+        return
+    var saved := await read_pointer_save()
+    if not check(saved.get("InternationalPrograms", []).size() == 1, "The outgoing program was not created."):
+        return
+    var program: Dictionary = saved["InternationalPrograms"][0]
+    var fixture: Dictionary = saved["Fixtures"].filter(func(item: Dictionary) -> bool: return item["Id"] == program["FixtureId"])[0]
+    var days_until_match := int((Time.get_unix_time_from_datetime_string(fixture["Date"]) - Time.get_unix_time_from_datetime_string(saved["CurrentDate"])) / 86400.0)
+    if not select_group("North Stand Collective"):
+        return
+    await process_frame
+    var receipt := current_scene.find_child("exchange-receipt", true, false) as Label
+    if not check(receipt != null and receipt.is_visible_in_tree()
+        and receipt.text.contains(choose("Arranged by Brow End", "Матч организовала группа «Brow End»"))
+        and not receipt.text.contains("95"), "The visiting group's arrangement fee appeared on the receiving group's receipt."):
+        return
+    if not select_group("Brow End") or not await click(choose("Ledger & archive", "Касса и архив")):
+        return
+    if not await click("ledger-open-paid-fixture", true) or not await click(choose("Compare options in the Group Room  →", "Сравнить варианты в штабе  →")):
+        return
+    var train := find_button(choose("Cross-border rail", "Международный поезд"))
+    var coach := find_button(choose("Cross-border charter", "Международный автобус"))
+    if not check(train != null and not train.disabled and coach != null and coach.disabled,
+        "Brow End should be able to afford rail after the arrangement, with the charter over budget."):
+        return
+    if not await capture("01-brow-end-travel-choices.png"):
+        return
+
+    for day in range(days_until_match - 3):
+        if not await click(choose("+1 day", "+1 день")):
+            return
+    if not check(text_visible(choose("Booking closed", "Бронь закрыта"))
+        and find_button(choose("Cross-border rail", "Международный поезд")) == null,
+        "After the deadline, the Group Room still prioritizes the expired exchange."):
+        return
+    if not await capture("02-brow-end-closed-booking.png"):
+        return
+    var next_match := choose("To next fixture", "К матчу")
+    var resolved := program
+    for advance in range(4):
+        if resolved.get("Outcome") != null:
+            break
+        if not await click(next_match):
+            return
+        saved = await read_pointer_save()
+        resolved = saved["InternationalPrograms"][0]
+    if not check(resolved.get("Outcome") != null and resolved["Outcome"]["Participants"].is_empty()
+        and saved.get("MatchdayPlans", []).all(func(plan: Dictionary) -> bool: return plan["OrganizationId"] != program["OrganizerId"]),
+        "Skipping the exchange did not settle with zero attendance and no travel charge."):
+        return
+    if not await click(choose("Matchday", "День матча")) or not await click(choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")):
+        return
+    var rail := find_button("matchday-book-in-details-away-rail", true)
+    var banner := find_button("matchday-book-in-details-home-banner", true)
+    if (rail == null or rail.disabled) and (banner == null or banner.disabled):
+        var selector := current_scene.find_child("matchday-fixture-picker", true, false) as OptionButton
+        var upcoming := saved["Fixtures"].filter(func(item: Dictionary) -> bool: return item["Date"] > saved["CurrentDate"]) as Array
+        var available := upcoming.map(func(item: Dictionary) -> String: return item["Id"])
+        var choice := -1
+        for index in selector.item_count:
+            if available.has(selector.get_item_metadata(index)):
+                choice = index
+                break
+        if not check(choice >= 0, "The fixture picker did not list an upcoming match."):
+            return
+        selector.select(choice)
+        selector.item_selected.emit(choice)
+        await process_frame
+        rail = find_button("matchday-book-in-details-away-rail", true)
+        banner = find_button("matchday-book-in-details-home-banner", true)
+    var payment := rail if rail != null and not rail.disabled else banner
+    if not check(payment != null and not payment.disabled, "No affordable recovery booking was available for Brow End.") or not await click_button(payment):
+        return
+    saved = await read_pointer_save()
+    var plan: Dictionary = saved["MatchdayPlans"].filter(func(item: Dictionary) -> bool: return item["OrganizationId"] == program["OrganizerId"])[0]
+    var attempts := 0
+    while plan.get("Outcome") == null and attempts < 8:
+        if not await click(next_match):
+            return
+        saved = await read_pointer_save()
+        plan = saved["MatchdayPlans"].filter(func(item: Dictionary) -> bool: return item["Id"] == plan["Id"])[0]
+        attempts += 1
+    if not check(plan.get("Outcome") != null and not plan["Outcome"]["AttendeeIds"].is_empty(),
+        "The next affordable match booking did not produce attendance."):
+        return
+    if not await capture("03-brow-end-back-in-the-stand.png"):
+        return
+    var group: Dictionary = saved["Organizations"].filter(func(item: Dictionary) -> bool: return item["Id"] == program["OrganizerId"])[0]
+    var calendar: Array = saved["Fixtures"].filter(func(item: Dictionary) -> bool:
+        return str(item["Id"]).begins_with("40000000-0000-0002-") and (item["HomeClubId"] == group["ClubId"] or item["AwayClubId"] == group["ClubId"]))
+    calendar.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return left["Date"] < right["Date"])
+    var opening := calendar.slice(0, 3)
+    if not check(opening.size() == 3, "Brow End's opening three fixtures are missing."):
+        return
+    for advance in range(8):
+        if saved["CurrentDate"] >= opening[-1]["Date"]:
+            break
+        if not await click(next_match):
+            return
+        saved = await read_pointer_save()
+    var opening_ids := opening.map(func(item: Dictionary) -> String: return item["Id"])
+    var played: Array = saved["Fixtures"].filter(func(item: Dictionary) -> bool:
+        return opening_ids.has(item["Id"]) and item.get("Result") != null)
+    if not check(played.size() == 3,
+        "Brow End did not finish its first three league rounds."):
+        return
+    print("GODOT LOW BUDGET PASS: unaffordable charter, missed four-day cutoff, no fare paid, attendance on the next affordable booking.")
+    quit()
+
+func read_pointer_save() -> Dictionary:
+    if not await click(choose("Save", "Сохранить")):
+        return {}
+    var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+    return data if data is Dictionary else {}
+
+func select_group(group_name: String) -> bool:
+    var picker := current_scene.find_child("campaign-group", true, false) as OptionButton
+    for index in picker.item_count:
+        if picker.get_item_text(index) == group_name:
+            picker.select(index)
+            picker.item_selected.emit(index)
+            return true
+    return check(false, "Missing campaign group: " + group_name)
+
+func assembly_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Assembly", "Собрание")):
+        return
+    var initial := await read_pointer_save()
+    if not await click(choose("Raise: Should we accept the club's offer", "Вынести на обсуждение: Принять предложение клуба"), false, true):
+        return
+    var review := find_button(choose("Open a leadership review", "Обсудить руководство"))
+    if review != null and not await click_button(review):
+        return
+    var terms := current_scene.find_child("assembly-policy-commitment", true, false) as OptionButton
+    if not check(terms != null and terms.is_visible_in_tree() and terms.item_count == 3, "The funding policy could not be attached to the settlement."):
+        return
+    terms.select(1)
+    terms.item_selected.emit(1)
+    if not await click(choose("Put this settlement to those who decide", "Вынести условия соглашения на решение")):
+        return
+    if not await click("assembly-minutes-club-funded-materials", true):
+        return
+    var decision := choose("Decision: Accept club funding.", "Решение: Принять помощь клуба.")
+    var file := current_scene.find_child("archive-selected-detail", true, false) as Label
+    if not check(file != null and file.is_visible_in_tree() and file.text.contains(decision)
+        and file.text.contains(choose("Any separate payment appears in the ledger", "Отдельная оплата будет видна в кассе")),
+        "The archive link did not open the funding decision."):
+        return
+    if not await capture("04-assembly-funding-in-archive.png"):
+        return
+    var saved := await read_pointer_save()
+    var policies: Array = saved.get("PolicyDisputes", [])
+    if not check(policies.size() == 1 and policies[0].get("SettledHistoryId") != null
+        and saved.get("Transactions", []).size() == initial.get("Transactions", []).size(),
+        "The signed decision must be recorded without posting a payment."):
+        return
+    if not await click(choose("Load", "Загрузить")) or not await click(choose("Assembly", "Собрание")):
+        return
+    if not await click("assembly-minutes-club-funded-materials", true) or not check(text_visible(decision), "The signed decision did not survive reloading."):
+        return
+    print("GODOT ASSEMBLY POINTER PASS: policy decision, direct archive link, no cash transfer and reload.")
     quit()

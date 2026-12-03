@@ -330,6 +330,14 @@ The local regression run passed 300 .NET tests, 27 Godot routes, both seasonal s
 
 The route pays 60 for flags and 80 for materials at the 10 July match, plays the fixture and verifies both actual attendees. It checks that advancing one day without a match preserves an explicitly selected later ticket. It then selects 24 July and books the 90-unit train. It checks the two dated plans in an isolated save and reopens the train's paid fixture from the cashbook after loading.
 
+## Veyland exchanges and the opening rounds
+
+The four playable Veyland groups can arrange visits to North Stand Collective in Moscow or Tidegate Rope Crew in Saint Petersburg and invite either group to their own ground. A visit costs 95 to arrange and requires a separate matchday booking at least four days before kickoff. A hosted exchange costs 55 to arrange. Both clubs' fixtures and both groups' scheduled community events constrain the dates. Attendance earns trust, and each group's records show its own payments. Existing campaigns keep their original exchange partners and national fixture rules.
+
+`matchday_pointer_route --low-budget` takes Brow End through the first three league rounds. Its 370-unit treasury can cover the exchange arrangement and rail, while the charter is out of reach. The run lets the booking expire after 12 July, checks that the 16 July exchange closes with no Brow End attendees or fare, and pays 80 for materials for the 24 July home match. Three members attend that match. The Group Room puts the next fixture decision above the expired booking, which stays available for inspection.
+
+`matchday_pointer_route --assembly` negotiates the stand-materials policy and follows the signed decision to the exact archive entry using the selected group's records. The agreement records the group's position and creates no ledger payment. The route reopens the decision after loading. Both pointer routes run in English and Russian. On macOS the Russian routes also ran in a 1280 × 720 Godot window with mouse and wheel events.
+
 ## Accepted save selection I-003a
 
 The start menu offers three separate saves and remembers the last chosen slot, including after a language change. Slot one opens the existing campaign file. Continue follows the current selection and is unavailable for empty slots. A new game only replaces an occupied slot after confirmation. Campaign navigation returns to the main menu after a separate confirmation about unsaved progress. The two Godot routes kept different seeds and dates in two slots, reloaded one, and explicitly replaced it while preserving the other slot and the empty legacy file.

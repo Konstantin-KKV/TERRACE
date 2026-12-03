@@ -102,3 +102,34 @@ jobs:
               }
             }
           }
+      - name: Check windowed input and scrolling at 1280 × 720
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          dotnet build src/Terrace.Client/Terrace.Client.csproj --no-restore
+          if ($LASTEXITCODE -ne 0) { throw 'Windowed QA client build failed.' }
+          $project = Join-Path $env:GITHUB_WORKSPACE 'src/Terrace.Client'
+          $scenario = Join-Path $env:GITHUB_WORKSPACE 'tools/qa/matchday_pointer_route.gd'
+          $env:TERRACE_CAPTURE_DIR = Join-Path $env:RUNNER_TEMP 'terrace-window'
+          New-Item -ItemType Directory -Force $env:TERRACE_CAPTURE_DIR | Out-Null
+          $renderers = @(
+            '--rendering-method gl_compatibility',
+            '--rendering-method mobile --rendering-driver d3d12'
+          )
+          for ($index = 0; $index -lt $renderers.Count; $index++) {
+            $renderer = $renderers[$index]
+            $log = Join-Path $env:RUNNER_TEMP "terrace-window-$index.log"
+            $arguments = '--path "{0}" --script "{1}" --log-file "{2}" --resolution 1280x720 --quit-after 950 {3} -- --language=ru --low-budget --expect-window' -f $project, $scenario, $log, $renderer
+            $process = Start-Process -FilePath $env:GODOT_EDITOR -ArgumentList $arguments -PassThru
+            if (-not $process.WaitForExit(45000)) {
+              $process.Kill()
+              throw "Windowed Godot timed out: $renderer."
+            }
+            if (-not (Test-Path $log)) { continue }
+            $output = Get-Content $log -Raw
+            Write-Output $output
+            if ($output.Contains('GODOT LOW BUDGET PASS') -and $process.ExitCode -eq 0 -and
+                (Test-Path (Join-Path $env:TERRACE_CAPTURE_DIR '03-brow-end-back-in-the-stand.png'))) { exit 0 }
+            if ($output.Contains('TERRACE interactive client ready:')) { throw "Windowed pointer route failed: $renderer." }
+          }
+          Write-Output '::warning::This hosted Windows runner could not initialize a renderer for the windowed pointer check.'

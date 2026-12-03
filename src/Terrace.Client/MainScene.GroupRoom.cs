@@ -91,7 +91,8 @@ public partial class MainScene
     private bool IsOpenTravel(Organization organization, Fixture fixture) =>
         _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away
         && _simulator.MatchdayPlanFor(organization.Id, fixture.Id) is null
-        && _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).Count > 0;
+        && _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id)
+            .Any(option => fixture.Date.DayNumber - _world.CurrentDate.DayNumber >= option.BookingDays);
 
     private List<RoomOption> RoomOptions(Organization organization, Fixture fixture, bool display, IReadOnlyList<Fixture> upcoming)
     {
@@ -263,7 +264,7 @@ public partial class MainScene
             EditorialLabel(minutes, RoomText("minutes.none_open"), 30, Ink);
             OverviewLabel(minutes, upcoming.Count == 0
                 ? RoomText("minutes.no_fixtures")
-                : RoomText("minutes.all_committed"), 20, MutedInk);
+                : RoomText("minutes.review_fixtures"), 20, MutedInk);
             var review = RoomLink(minutes, RoomText("minutes.open_plan"),() => OpenMatchday(upcoming.FirstOrDefault()?.Id));
             review.Disabled = upcoming.Count == 0;
         }
@@ -473,7 +474,7 @@ public partial class MainScene
         }
     }
 
-    /// <summary>Paid commitments for fixtures up to the open item (or all coming ones when nothing is open), newest fixture last.</summary>
+    /// <summary>Payments and missed deadlines leading up to the open fixture decision.</summary>
     private IEnumerable<(string Text, string Stamp, Fixture Fixture)> CommittedRecords(Organization organization, IReadOnlyList<Fixture> upcoming, Fixture until)
     {
         foreach (var fixture in upcoming.Where(fixture => until is null || fixture.Date <= until.Date).Take(3))
@@ -495,6 +496,14 @@ public partial class MainScene
                 var seats = plan.Capacity is { } capacity ? RoomText("seats.count", capacity) : RoomText("seats.unlimited");
                 yield return (RoomText("record.travel", OverviewDate(fixture.Date), FixtureLabel(fixture), OptionLabel(plan.OptionId), seats),
                     RoomText("record.stamp", Money(plan.Cost), OverviewDate(plan.ConfirmedOn)), fixture);
+            }
+            else if (_simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away)
+            {
+                var options = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id);
+                if (options.Count == 0) continue;
+                var lastDay = fixture.Date.AddDays(-options.Min(option => option.BookingDays));
+                if (lastDay < _world.CurrentDate)
+                    yield return (RoomText("record.missed_travel", OverviewDate(fixture.Date), FixtureLabel(fixture), OverviewDate(lastDay)), null, fixture);
             }
         }
     }
@@ -661,8 +670,9 @@ public partial class MainScene
         var binding = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         row.AddChild(binding);
         OverviewLabel(binding, text, 19, Ink);
-        RoomLink(binding, Ui("matchday-open-paid", OverviewDate(fixture.Date)), () => OpenMatchday(fixture.Id));
-        AddStamp(row, stamp);
+        RoomLink(binding, stamp is null ? RoomText("record.open_fixture", OverviewDate(fixture.Date))
+            : Ui("matchday-open-paid", OverviewDate(fixture.Date)), () => OpenMatchday(fixture.Id));
+        if (stamp is not null) AddStamp(row, stamp);
         Rule(parent, RuleInk, 1);
     }
 

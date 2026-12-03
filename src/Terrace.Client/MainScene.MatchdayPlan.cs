@@ -233,6 +233,8 @@ public partial class MainScene
         }
         var bookingLabel = venue == MatchdayVenue.Home ? fixture.Kind == FootballFixtureKind.NationalFriendly ? Ui("matchday-allocation") : Ui("matchday-home-banner") : Ui("matchday-travel");
         var quote = booking is null && !played ? _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id) : Array.Empty<MatchdayPlanPreview>();
+        var closedAway = venue == MatchdayVenue.Away && quote.Count > 0
+            && fixture.Date.AddDays(-quote.Min(item => item.BookingDays)) < _world.CurrentDate;
         string bookingStatus;
         if (booking?.Outcome is { } went)
             bookingStatus = Ui("matchday-booking-actual", OptionLabel(booking.OptionId), went.Attendance, went.EligibleRoster);
@@ -240,12 +242,14 @@ public partial class MainScene
             bookingStatus = Ui("matchday-booking-confirmed", OptionLabel(booking.OptionId), MatchDate(booking.ConfirmedOn));
         else if (played)
             bookingStatus = Ui("matchday-not-booked");
+        else if (closedAway)
+            bookingStatus = Ui("matchday-travel-closed", MatchDate(fixture.Date.AddDays(-quote.Min(item => item.BookingDays))));
         else
             bookingStatus = quote.Count == 1 && venue == MatchdayVenue.Home && quote[0].UnavailableReason is null
                 ? Ui("matchday-booking-inline-terms", MatchDate(fixture.Date.AddDays(-quote[0].BookingDays)), Money(quote[0].BalanceAfter))
                 : quote.Count == 0 ? Ui("matchday-not-served")
                 : Ui("matchday-quote", string.Join(", ", quote.Select(item => $"{OptionLabel(item.Option.Id)} {Money(item.Option.Cost)}")));
-        (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away
+        (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away && !closedAway
             ? (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)) : default;
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
         if (venue == MatchdayVenue.Home && quote.Count > 0)

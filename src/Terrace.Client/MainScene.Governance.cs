@@ -222,8 +222,9 @@ public partial class MainScene
         var lines = new List<string>();
         if (view.Dispute is { } dispute)
         {
-            EditorialLabel(_assemblyQuestion, dispute.Title, 29, Ink);
-            OverviewLabel(_assemblyQuestion, $"Raised {OverviewDate(dispute.RaisedOn)}", 19, MutedInk);
+            var policy = _simulator.OpenDispute(organization.Id);
+            EditorialLabel(_assemblyQuestion, PolicyTitle(policy?.PolicyId, dispute.Title), 29, Ink);
+            OverviewLabel(_assemblyQuestion, Ui("assembly-raised", OverviewDate(dispute.RaisedOn)), 19, MutedInk);
             var positions = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             positions.AddThemeConstantOverride("separation", 20);
             _assemblyQuestion.AddChild(positions);
@@ -232,19 +233,29 @@ public partial class MainScene
                 var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
                 positions.AddChild(column);
                 var bloc = view.Factions.SingleOrDefault(item => item.Position == position);
-                EditorialLabel(column, title, 23, bloc?.IncludesLeader == true ? Burgundy : Ink);
+                EditorialLabel(column, PolicyPositionTitle(policy?.PolicyId, position, title), 23, bloc?.IncludesLeader == true ? Burgundy : Ink);
                 if (bloc is not null)
-                    OverviewLabel(column, $"{string.Join(", ", bloc.Members.Select(CharacterName))}\nAuthority weight {bloc.AuthorityWeight}", 20, Ink);
+                    OverviewLabel(column, Ui("assembly-bloc", string.Join(", ", bloc.Members.Select(CharacterName)), bloc.AuthorityWeight), 20, Ink);
             }
             _assemblyStanceText.Text = string.Join("\n", dispute.Stances);
         }
-        if (view.Factions.Count == 0) lines.Add(view.Dispute is null ? Ui("assembly-no-dispute") : view.FactionSummary);
+        if (view.Dispute is not null && view.Factions.Count == 0) lines.Add(view.FactionSummary);
         if (view.WorkingGroups.Count > 0)
         {
             _authorityLabel.Text += "\n\nWorking groups\n" + string.Join("\n",
                 view.WorkingGroups.Select(group => $"{group.Label}: {string.Join(", ", group.Members.Select(CharacterName))}. {group.PoliticalNote}"));
         }
-        lines.AddRange(view.SettledPolicies);
+        var settled = _world.PolicyDisputes.Where(item => item.OrganizationId == organization.Id
+                && item.Status == PolicyDisputeStatus.Settled && item.SettledPosition is not null && item.SettledOn is not null)
+            .OrderByDescending(item => item.SettledOn).ToList();
+        foreach (var policy in settled)
+        {
+            OverviewLabel(_assemblyQuestion, PolicySettlementText(policy), 20, Ink);
+            if (policy.SettledHistoryId is { } history && _simulator.HistoryTextFor(history, organization.Id) is not null)
+                RoomLink(_assemblyQuestion, Ui("assembly-open-minutes"), () => OpenArchiveRecord(history))
+                    .Name = $"assembly-minutes-{policy.PolicyId}";
+        }
+        if (view.Dispute is null && settled.Count == 0) lines.Add(Ui("assembly-no-dispute"));
         _factionLabel.Text = string.Join("\n", lines);
         _factionLabel.Visible = lines.Count > 0;
 
@@ -252,12 +263,7 @@ public partial class MainScene
         foreach (var policy in view.Policies)
         {
             var policyId = policy.PolicyId;
-            var title = policyId switch
-            {
-                GovernancePolicy.ClubFundedMaterials => Ui("assembly-club-materials"),
-                GovernancePolicy.OpenTerraceAdmission => Ui("assembly-open-admission"),
-                _ => policy.Title
-            };
+            var title = PolicyTitle(policyId, policy.Title);
             var button = AddButton(_policyButtons, Ui("assembly-raise", title), () => RunGovernance(() =>
             {
                 _simulator.Execute(new RaisePolicyQuestionCommand(organization.Id, policyId));
@@ -275,6 +281,44 @@ public partial class MainScene
         })), view.ConsultUnavailableReason);
         _consultReason.Text = view.Dispute is null ? string.Empty : view.ConsultUnavailableReason ?? string.Empty;
         _consultReason.Visible = _consultReason.Text.Length > 0;
+    }
+
+    private string PolicyTitle(string policy, string fallback) => policy switch
+    {
+        GovernancePolicy.ClubFundedMaterials => Ui("assembly-club-materials"),
+        GovernancePolicy.OpenTerraceAdmission => Ui("assembly-open-admission"),
+        _ => fallback
+    };
+
+    private string PolicyPositionTitle(string policy, PolicyPosition position, string fallback) => (policy, position) switch
+    {
+        (GovernancePolicy.ClubFundedMaterials, PolicyPosition.For) => Ui("assembly-accept-funding"),
+        (GovernancePolicy.ClubFundedMaterials, PolicyPosition.Against) => Ui("assembly-self-funded"),
+        (GovernancePolicy.OpenTerraceAdmission, PolicyPosition.For) => Ui("assembly-open-doors"),
+        (GovernancePolicy.OpenTerraceAdmission, PolicyPosition.Against) => Ui("assembly-member-word"),
+        _ => fallback
+    };
+
+    private string PolicySettlementText(PolicyDispute policy)
+    {
+        var position = policy.SettledPosition!.Value;
+        var lines = new List<string>
+        {
+            Ui("assembly-settled", OverviewDate(policy.SettledOn!.Value), PolicyTitle(policy.PolicyId, policy.Title),
+                PolicyPositionTitle(policy.PolicyId, position, policy.Label(position)))
+        };
+        var record = _world.History.FirstOrDefault(item => item.Id == policy.SettledHistoryId);
+        var outcome = _world.LeadershipDecisions.FirstOrDefault(item => item.OrganizationId == policy.OrganizationId
+            && record?.RelatedEntityIds.Contains(item.Id.Value) == true)?.Outcome;
+        if (outcome is not null)
+        {
+            if (outcome.Terms?.RoleOfferedTo is { } organizer) lines.Add(Ui("assembly-settled-promoted", CharacterName(organizer)));
+        }
+        var opposed = policy.DeclaredStances.Where(item => item.Position != position)
+            .Select(item => CharacterName(item.CharacterId)).Distinct().ToList();
+        if (opposed.Count > 0) lines.Add(Ui("assembly-settled-opposition", string.Join(", ", opposed)));
+        if (policy.PolicyId == GovernancePolicy.ClubFundedMaterials) lines.Add(Ui("assembly-funding-cash"));
+        return string.Join("\n", lines);
     }
 
     private void RunGovernance(Func<string> action)
@@ -326,7 +370,7 @@ public partial class MainScene
         };
         terms.AddChild(_termsLeaderSelector);
         terms.AddChild(new Label { Text = "Policy commitment" });
-        _termsPolicySelector = new OptionButton();
+        _termsPolicySelector = new OptionButton { Name = "assembly-policy-commitment" };
         _termsPolicySelector.ItemSelected += index =>
         {
             var value = _termsPolicySelector.GetItemMetadata((int)index).AsString();
@@ -348,7 +392,7 @@ public partial class MainScene
         var settle = new HFlowContainer();
         _leadershipControls.AddChild(settle);
         _decideButton = AddButton(settle, "Settle it by office", DecideLeadership);
-        _negotiateButton = AddButton(settle, "Put this settlement to those who decide", NegotiateLeadership);
+        _negotiateButton = AddButton(settle, Ui("assembly-negotiate"), NegotiateLeadership);
 
         _leadershipControls.AddChild(new HSeparator());
         _leadershipControls.AddChild(new Label { Text = "Or put candidates to a vote (tick at least two)" });
@@ -417,12 +461,12 @@ public partial class MainScene
             _ballot.IntersectWith(candidates);
 
             Fill(_termsLeaderSelector, open.Candidates.Select(candidate => (candidate.Name, candidate.Id.Value.ToString())), _termsLeaderId?.Value.ToString());
-            var governance = _simulator.ViewGovernance(organization.Id);
+            var dispute = _simulator.OpenDispute(organization.Id);
             var positions = new List<(string, string)> { ("None", string.Empty) };
-            if (open.PolicyCommitmentAvailable && governance.Dispute is { } dispute)
+            if (open.PolicyCommitmentAvailable && dispute is not null)
             {
-                positions.Add(($"Commit to: {dispute.ForLabel}", PolicyPosition.For.ToString()));
-                positions.Add(($"Commit to: {dispute.AgainstLabel}", PolicyPosition.Against.ToString()));
+                positions.Add((PolicyPositionTitle(dispute.PolicyId, PolicyPosition.For, dispute.ForLabel), PolicyPosition.For.ToString()));
+                positions.Add((PolicyPositionTitle(dispute.PolicyId, PolicyPosition.Against, dispute.AgainstLabel), PolicyPosition.Against.ToString()));
             }
             Fill(_termsPolicySelector, positions, _termsPolicy?.ToString() ?? string.Empty);
             Fill(_termsRoleSelector, new[] { ("Nobody", string.Empty) }.Concat(open.RoleOfferCandidates.Select(id => (CharacterName(id), id.Value.ToString()))),
@@ -498,8 +542,8 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         return _simulator.NegotiateLeadership(organization.Id, CurrentTerms())
-            ? $"The settlement was accepted. {LastLeadershipRecord(organization.Id)}"
-            : "The settlement was refused and the refusal is on record. The decision is still open: change the terms, or put it to a vote.";
+            ? Ui("assembly-agreement-accepted")
+            : Ui("assembly-agreement-refused");
     });
 
     private void HoldLeadershipVote() => RunLeadership(() =>

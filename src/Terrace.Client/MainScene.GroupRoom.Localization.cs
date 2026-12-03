@@ -50,8 +50,8 @@ public partial class MainScene
             ["minutes.none_open"] = ("No fixture decision is open.", "Открытых решений по матчам нет."),
             ["minutes.no_fixtures"] = ("There are no unplayed fixtures for the club in the calendar.",
                 "В календаре клуба нет несыгранных матчей."),
-            ["minutes.all_committed"] = ("Every coming fixture already has its display or travel committed. Review them in Matchday.",
-                "На все ближайшие матчи оформление или выезд уже оплачены. Проверить их можно в плане на день матча."),
+            ["minutes.review_fixtures"] = ("Review payments and closed bookings in Matchday.",
+                "Оплаты и закрытые брони можно проверить на экране «День матча»."),
             ["minutes.open_plan"] = ("Open the matchday plan", "Открыть план на день матча"),
 
             // ---- the open item ----
@@ -88,6 +88,9 @@ public partial class MainScene
             ["later.plan"] = ("Plan", "План"),
 
             // ---- paid commitments ----
+            ["record.missed_travel"] = ("{0}, {1}. Booking closed after {2}. No fare paid.",
+                "{0}, {1}. Бронь закрыта после {2}. Оплаты за проезд не было."),
+            ["record.open_fixture"] = ("Open the match on {0}", "Открыть матч {0}"),
             ["record.jointly"] = (" Jointly with {0}.", " Совместно с группой «{0}»."),
             ["record.display"] = ("{0}, {1}: {2}.{3} Needs {4}; {5} Binding.",
                 "{0}, {1}: «{2}».{3} Нужно участников: {4}; {5} Отмене не подлежит."),
