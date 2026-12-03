@@ -1,0 +1,168 @@
+extends SceneTree
+
+var russian: bool
+var slot_one: String
+var slot_two: String
+var slot_three: String
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func check(condition: bool, message: String) -> bool:
+    if not condition:
+        printerr(message)
+        quit(1)
+    return condition
+
+func press(en: String, ru: String) -> bool:
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and not button.disabled and button.text == (ru if russian else en):
+            button.pressed.emit()
+            return true
+    return check(false, "Campaign action unavailable: " + en)
+
+func pick_slot(number: int, occupied: bool) -> bool:
+    var picker := current_scene.find_child("start-save-slot", true, false) as OptionButton
+    var resume := current_scene.find_child("start-continue", true, false) as Button
+    if not check(picker != null and picker.item_count == 3 and resume != null, "The startup menu did not offer three save slots."):
+        return false
+    var index := picker.get_item_index(number)
+    if not check(index >= 0, "The requested save slot is missing."):
+        return false
+    picker.select(index)
+    picker.item_selected.emit(index)
+    return check(resume.visible == occupied and resume.disabled != occupied, "Continue did not reflect the selected slot.")
+
+func prepare_new(seed: int) -> bool:
+    var entry := current_scene.find_child("start-seed", true, false) as LineEdit
+    if not check(entry != null, "The startup menu lost campaign options."):
+        return false
+    entry.text = str(seed)
+    return press("New campaign", "Новая кампания")
+
+func request_menu() -> ConfirmationDialog:
+    var action := current_scene.find_child("campaign-main-menu", true, false) as Button
+    if not check(action != null and action.is_visible_in_tree(), "The active campaign could not return to the menu."):
+        return null
+    action.pressed.emit()
+    var dialog := current_scene.find_child("leave-campaign", true, false) as ConfirmationDialog
+    if not check(dialog != null and dialog.visible, "Returning could abandon unsaved changes without confirmation."):
+        return null
+    return dialog
+
+func snapshot_matches(path: String, seed: int, date: String) -> bool:
+    var snapshot: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+    return snapshot is Dictionary and snapshot.get("RandomSeed") == seed and snapshot.get("CurrentDate") == date
+
+func slot_survives_language_change(number: int) -> bool:
+    var picker := current_scene.find_child("interface-language", true, false) as OptionButton
+    if not check(picker != null, "The campaign language selector is unavailable."):
+        return false
+    var other := 0 if russian else 1
+    picker.select(other)
+    picker.item_selected.emit(other)
+    await process_frame
+    await process_frame
+    var preferences := ConfigFile.new()
+    if not check(preferences.load("user://interface.cfg") == OK and preferences.get_value("campaign", "slot", 0) == number,
+        "Changing language overwrote the last selected save slot."):
+        return false
+    picker = current_scene.find_child("interface-language", true, false)
+    picker.select(1 - other)
+    picker.item_selected.emit(1 - other)
+    await process_frame
+    await process_frame
+    return true
+
+func run() -> void:
+    var isolated := "terrace-codex-save-slots-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
+    slot_one = ProjectSettings.globalize_path("user://campaign-save.json")
+    slot_two = ProjectSettings.globalize_path("user://campaign-save-2.json")
+    slot_three = ProjectSettings.globalize_path("user://campaign-save-3.json")
+    if not check(slot_one.get_base_dir().get_file() == isolated and not FileAccess.file_exists(slot_one)
+        and not FileAccess.file_exists(slot_two) and not FileAccess.file_exists(slot_three), "The save slots are not isolated."):
+        return
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
+    if not check(change_scene_to_file(menu) == OK, "Startup scene is unavailable."):
+        return
+    await scene_changed
+
+    if not pick_slot(2, false) or not prepare_new(-41):
+        return
+    await scene_changed
+    if not press("+1 day", "+1 день") or not press("Save", "Сохранить"):
+        return
+    if not check(snapshot_matches(slot_two, -41, "2026-07-02") and not FileAccess.file_exists(slot_one), "Saving to slot two altered the legacy slot."):
+        return
+    if not await slot_survives_language_change(2):
+        return
+    var active := current_scene
+    var leave := request_menu()
+    if leave == null:
+        return
+    leave.get_cancel_button().pressed.emit()
+    if not check(current_scene == active, "Cancel abandoned the campaign."):
+        return
+    leave = request_menu()
+    if leave == null:
+        return
+    leave.get_ok_button().pressed.emit()
+    await scene_changed
+    var selected := current_scene.find_child("start-save-slot", true, false) as OptionButton
+    if not check(selected != null and selected.get_selected_id() == 2, "The last selected save slot was not remembered."):
+        return
+
+    if not pick_slot(3, false) or not prepare_new(42):
+        return
+    await scene_changed
+    if not press("+7 days", "+7 дней") or not press("Save", "Сохранить"):
+        return
+    if not check(snapshot_matches(slot_three, 42, "2026-07-08") and snapshot_matches(slot_two, -41, "2026-07-02"),
+        "Two saves did not stay distinct."):
+        return
+    leave = request_menu()
+    if leave == null:
+        return
+    leave.get_ok_button().pressed.emit()
+    await scene_changed
+
+    var captures := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not pick_slot(2, true):
+        return
+    if not captures.is_empty() and DisplayServer.get_name() != "headless":
+        await process_frame
+        await RenderingServer.frame_post_draw
+        if not check(root.get_texture().get_image().save_png(captures.path_join("save-slots.png")) == OK, "The save selection could not be captured."):
+            return
+    if not press("Continue campaign", "Продолжить кампанию"):
+        return
+    await scene_changed
+    if not press("+1 day", "+1 день") or not press("Save", "Сохранить"):
+        return
+    if not check(snapshot_matches(slot_two, -41, "2026-07-03") and snapshot_matches(slot_three, 42, "2026-07-08"),
+        "Continue did not use the requested save slot."):
+        return
+    leave = request_menu()
+    if leave == null:
+        return
+    leave.get_ok_button().pressed.emit()
+    await scene_changed
+
+    if not pick_slot(2, true) or not prepare_new(77):
+        return
+    await scene_changed
+    if not press("Save", "Сохранить"):
+        return
+    var replace := current_scene.find_child("replace-campaign-save", true, false) as ConfirmationDialog
+    if not check(replace != null and replace.visible and snapshot_matches(slot_two, -41, "2026-07-03"),
+        "Starting a new campaign overwrote the occupied slot."):
+        return
+    replace.get_ok_button().pressed.emit()
+    if not check(snapshot_matches(slot_two, 77, "2026-07-01") and snapshot_matches(slot_three, 42, "2026-07-08")
+        and not FileAccess.file_exists(slot_one), "Replacement changed another slot."):
+        return
+    print("GODOT SLOTS PASS: separate campaign files, continue, return confirmation and targeted replacement.")
+    quit()

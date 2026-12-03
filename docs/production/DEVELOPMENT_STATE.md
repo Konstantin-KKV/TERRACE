@@ -55,6 +55,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | H-001 Supporter culture expansion | Codex + Claude Code | Autonomous groups can pay for a gathering after the season. Its collectible, provenance and tradition persist. The native archive opens the matching item in both languages | Extend the types of traditions and culture activities in section 161 and revisit the long-run economy |
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
 | I-002 Large saves | Codex | Compact streamed v16 JSON. Verified replacement, blocked-write cleanup, legacy Unicode signatures and full campaign reload | Reduce the underlying growth of personal memories and test interrupted saves on Windows |
+| I-003a Separate save slots | Opus implementation, Codex integration | Three slots, slot-specific Continue and replacement confirmation, and a confirmed return to the menu. Both native locales passed | Verify real Windows input and save handling |
 | J Commercial release preparation | Approval gate for external actions | An unsigned private Windows QA package can be built locally | Track release asset rights, final packaging, store materials and separate owner authorization for consequential external steps under section 163 |
 
 ## Verification from the original baseline
@@ -267,7 +268,7 @@ The expanded domestic campaign charges group operations monthly from ordinary ca
 
 Public scorelines and the dues entries stay in the campaign's shared records. New personal diary entries reflect attendance and involvement. Routine NPC dues reviews and match reflections keep memories for the members affected, the leader if eligible, and an eligible active player career. Player choices keep their existing diary coverage. Older snapshots retain all their prior entries.
 
-- The two 50-year expanded reports repeated byte for byte. Each played 1,200 fixtures, completed 100 seasons and kept over 200 resolved community events. Final ordinary cash was about 38.3–38.6 thousand units, compared with about 468–476 thousand before the change.
+- The two 50-year expanded reports repeated byte for byte. Each played 1,200 fixtures, completed 100 seasons and kept over 200 resolved community events. Final ordinary cash was about 38.3–38.6 thousand units, compared with about 468–472.5 thousand before the change.
 - Both final snapshots reloaded at 71–72 MB, down from 124–125 MB. At seed 2026 personal diary entries fell from 352,758 to 138,633. Both 50-year classic reports match the earlier reports byte for byte.
 - Godot selected a group with an actual recurring expense and verified the bilingual budget and receipt after reload. The full automated build passed 291 tests, including the content import checks below.
 
@@ -280,3 +281,9 @@ The bundled Foundry pack now supplies its four clubs and grounds to the live cam
 ```sh
 dotnet run --project tools/Terrace.SimulationHarness -- --validate-content src/Terrace.Application/Content/foundry-2026.json
 ```
+
+## Accepted save selection I-003a
+
+The start menu offers three separate saves and remembers the last chosen slot, including after a language change. Slot one opens the existing campaign file. Continue follows the current selection and is unavailable for empty slots. A new game only replaces an occupied slot after confirmation. Campaign navigation returns to the main menu after a separate confirmation about unsaved progress. The two Godot routes kept different seeds and dates in two slots, reloaded one, and explicitly replaced it while preserving the other slot and the empty legacy file.
+
+The inspection covered English at 1920×1080 and Russian at 1280×720. The fresh Windows package passed its resource check on macOS, with a Windows playthrough still pending.

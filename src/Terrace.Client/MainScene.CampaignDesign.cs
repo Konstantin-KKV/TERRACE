@@ -134,8 +134,8 @@ public partial class MainScene
         AddButton(header, Ui("one-day"), () => AdvanceTime(1));
         AddButton(header, Ui("one-week"), () => AdvanceTime(7));
         _nextFixtureButton = AddButton(header, Ui("next-fixture"), AdvanceToNextFixture);
-        AddButton(header, Ui("save"), SaveCampaign);
-        AddButton(header, Ui("load"), LoadCampaign);
+        AddButton(header, Ui("save"), SaveCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
+        AddButton(header, Ui("load"), LoadCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
         AddLanguageSelector(header);
         page.AddChild(new HSeparator());
     }
@@ -171,6 +171,7 @@ public partial class MainScene
             button.ToggleMode = true;
             _navigationButtons.Add(workspace, button);
         }
+        RoomLink(navigation, Ui("main-menu"), ReturnToMainMenu).Name = "campaign-main-menu";
     }
 
     private VBoxContainer CreateWorkspace(Workspace workspace)

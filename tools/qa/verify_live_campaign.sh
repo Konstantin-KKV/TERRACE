@@ -37,6 +37,8 @@ run_godot workshop_museum_route 'GODOT WORKSHOP PASS' "$log_dir/workshop-en.log"
 run_godot workshop_museum_route 'GODOT WORKSHOP PASS' "$log_dir/workshop-ru.log" --language=ru
 run_godot start_menu_route 'GODOT START PASS' "$log_dir/start-en.log"
 run_godot start_menu_route 'GODOT START PASS' "$log_dir/start-ru.log" --language=ru
+run_godot save_slots_route 'GODOT SLOTS PASS' "$log_dir/slots-en.log"
+run_godot save_slots_route 'GODOT SLOTS PASS' "$log_dir/slots-ru.log" --language=ru
 run_godot two_division_route 'GODOT DIVISIONS PASS' "$log_dir/divisions-en.log"
 run_godot two_division_route 'GODOT DIVISIONS PASS' "$log_dir/divisions-ru.log" --language=ru
 run_godot operating_costs_route 'GODOT OPERATIONS PASS' "$log_dir/operations-en.log"

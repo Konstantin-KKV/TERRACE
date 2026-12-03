@@ -13,6 +13,7 @@ using Terrace.Simulation;
 public partial class MainScene : Control
 {
     internal const string SavePath = "user://campaign-save.json";
+    internal const int SaveSlotCount = 3;
     private static readonly GovernanceKind[] GovernanceChoices =
     {
         GovernanceKind.SingleLeader,
@@ -85,15 +86,26 @@ public partial class MainScene : Control
     private bool? _launchRussian;
     private bool _launchResume;
     private bool _launchTwoDivisions;
+    private int _saveSlot = 1;
     private bool _confirmBeforeReplacingSave;
     private ConfirmationDialog _replaceSaveDialog;
+    private ConfirmationDialog _leaveCampaignDialog;
 
-    internal void ConfigureLaunch(int? seed, bool resume, bool russian, bool twoDivisions)
+    internal static string SavePathFor(int slot) => slot switch
+    {
+        1 => SavePath,
+        2 => "user://campaign-save-2.json",
+        3 => "user://campaign-save-3.json",
+        _ => throw new ArgumentOutOfRangeException(nameof(slot))
+    };
+
+    internal void ConfigureLaunch(int? seed, bool resume, bool russian, bool twoDivisions, int saveSlot = 1)
     {
         _launchSeed = seed;
         _launchRussian = russian;
         _launchResume = resume;
         _launchTwoDivisions = twoDivisions;
+        _saveSlot = Math.Clamp(saveSlot, 1, SaveSlotCount);
     }
 
     public override void _Ready()
@@ -1361,10 +1373,10 @@ public partial class MainScene : Control
 
     private void SaveCampaign()
     {
-        var path = ProjectSettings.GlobalizePath(SavePath);
+        var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
         if (_confirmBeforeReplacingSave && File.Exists(path))
         {
-            if (_replaceSaveDialog is null)
+            if (_replaceSaveDialog is null || !IsInstanceValid(_replaceSaveDialog))
             {
                 _replaceSaveDialog = new ConfirmationDialog { Name = "replace-campaign-save" };
                 _replaceSaveDialog.Confirmed += () =>
@@ -1406,7 +1418,7 @@ public partial class MainScene : Control
 
     private void LoadCampaign()
     {
-        var path = ProjectSettings.GlobalizePath(SavePath);
+        var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
         if (!File.Exists(path))
         {
             _statusLabel.Text = "No campaign save exists yet. Use Save to create one.";
@@ -1464,6 +1476,25 @@ public partial class MainScene : Control
         {
             _statusLabel.Text = $"Load failed: {exception.Message}";
         }
+    }
+
+    private void ReturnToMainMenu()
+    {
+        if (_leaveCampaignDialog is null || !IsInstanceValid(_leaveCampaignDialog))
+        {
+            _leaveCampaignDialog = new ConfirmationDialog { Name = "leave-campaign" };
+            _leaveCampaignDialog.Confirmed += () =>
+            {
+                var menu = ProjectSettings.GetSetting("application/run/main_scene").AsString();
+                if (GetTree().ChangeSceneToFile(menu) != Error.Ok) _statusLabel.Text = Ui("menu-open-failed");
+            };
+            AddChild(_leaveCampaignDialog);
+        }
+        _leaveCampaignDialog.Title = Ui("main-menu");
+        _leaveCampaignDialog.DialogText = Ui("leave-campaign-question");
+        _leaveCampaignDialog.OkButtonText = Ui("leave-campaign-accept");
+        _leaveCampaignDialog.CancelButtonText = Ui("replace-save-cancel");
+        _leaveCampaignDialog.PopupCentered();
     }
 
     private Organization GetSelectedOrganization()

@@ -62,6 +62,7 @@ public partial class MainScene
         _spendingPurpose.Text = purpose;
 
         var settings = new ConfigFile();
+        settings.Load(LanguageSettingsPath);
         settings.SetValue("interface", "language", russian ? "ru" : "en");
         var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
         if (error == Error.Ok) error = settings.Save(LanguageSettingsPath);
@@ -184,6 +185,11 @@ public partial class MainScene
             ["replace-save-question"] = ("Replace the saved campaign with this one?", "Заменить сохранённую кампанию текущей?"),
             ["replace-save-accept"] = ("Replace", "Заменить"),
             ["replace-save-cancel"] = ("Cancel", "Отмена"),
+            ["campaign-current-slot"] = ("Campaign save slot {0}", "Ячейка сохранения {0}"),
+            ["main-menu"] = ("Main menu", "Главное меню"),
+            ["leave-campaign-question"] = ("Return to the main menu? Unsaved progress will be lost.", "Вернуться в главное меню? Несохранённый прогресс будет потерян."),
+            ["leave-campaign-accept"] = ("Return to menu", "Выйти в меню"),
+            ["menu-open-failed"] = ("The main menu could not be opened.", "Не удалось открыть главное меню."),
             ["loaded"] = ("Campaign loaded.", "Кампания загружена."),
             ["expense-purpose"] = ("Spending purpose", "Назначение расхода"),
             ["spend"] = ("Spend", "Оплатить"),

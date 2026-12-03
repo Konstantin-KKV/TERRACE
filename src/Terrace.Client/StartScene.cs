@@ -4,14 +4,17 @@ using System.Globalization;
 using Godot;
 
 /// <summary>
-/// Native start menu (F-001). Offers Continue (only when the campaign save exists) and New (with an optional
-/// 32-bit seed), plus a small EN/RU selector. Launches MainScene through <see cref="MainScene.ConfigureLaunch"/>.
-/// It never reads, writes or deletes the campaign save; it only checks that the file exists.
+/// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
+/// exists) and New (with an optional 32-bit seed), plus a small EN/RU selector. Launches MainScene through
+/// <see cref="MainScene.ConfigureLaunch"/> with the selected slot. It never reads, writes or deletes campaign
+/// saves; it only checks whether the selected slot's file exists and when it was last modified.
 /// </summary>
 public partial class StartScene : Control
 {
-    private const string SavePath = MainScene.SavePath;
     private const string LanguageSettingsPath = MainScene.LanguageSettingsPath;
+    private const string SlotSection = "campaign";
+    private const string SlotKey = "slot";
+    private const int DefaultSlot = 1;
     private const string MainScenePath = "res://MainScene.tscn";
 
     // Asphalt spread, cool ticket stock, ink, and one flat club ink (see docs/design/REFERENCE_NOTES.md).
@@ -30,6 +33,10 @@ public partial class StartScene : Control
     private static readonly IReadOnlyDictionary<string, (string English, string Russian)> Text =
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
+            ["slot"] = ("Save slot", "Ячейка сохранения"),
+            ["slot-item"] = ("Slot {0}", "Ячейка {0}"),
+            ["slot-item-empty"] = ("Slot {0} · empty", "Ячейка {0} · пусто"),
+            ["slot-failed"] = ("The save slot choice could not be saved.", "Не удалось запомнить ячейку сохранения."),
             ["continue"] = ("Continue campaign", "Продолжить кампанию"),
             ["saved"] = ("Saved {0}", "Сохранено {0}"),
             ["new"] = ("New campaign", "Новая кампания"),
@@ -47,9 +54,12 @@ public partial class StartScene : Control
 
     private bool _russian;
     private bool _launching;
+    private int _slot = DefaultSlot;
     private string _errorKey;
     private Font _serif = null!;
     private Font _sans = null!;
+    private Label _slotLabel = null!;
+    private OptionButton _slotPicker = null!;
     private Button _continue = null!;
     private Label _savedDetail = null!;
     private Control _continueRule = null!;
@@ -62,10 +72,12 @@ public partial class StartScene : Control
     private Label _error = null!;
 
     private CultureInfo UiCulture => _russian ? RussianCulture : CultureInfo.InvariantCulture;
+    private string SelectedSavePath => MainScene.SavePathFor(_slot);
 
     public override void _Ready()
     {
         ReadLanguage();
+        ReadSlot();
         BuildInterface();
         RefreshContinue();
         ApplyText();
@@ -75,7 +87,7 @@ public partial class StartScene : Control
             if (IsInsideTree() && !_launching)
                 (_continue.Visible ? _continue : _new).GrabFocus();
         }).CallDeferred();
-        GD.Print($"TERRACE start menu ready: save={(_continue.Visible ? "present" : "absent")}");
+        GD.Print($"TERRACE start menu ready: slot={_slot} save={(_continue.Visible ? "present" : "absent")}");
     }
 
     /// <summary>Blank means "use the existing default" (null). Accepts an optional sign; rejects anything else.</summary>
@@ -101,6 +113,16 @@ public partial class StartScene : Control
             if (argument == "--language=ru") _russian = true;
             if (argument == "--language=en") _russian = false;
         }
+    }
+
+    /// <summary>The preferred slot lives beside the language in interface.cfg and is independent of any campaign.</summary>
+    private void ReadSlot()
+    {
+        var settings = new ConfigFile();
+        if (settings.Load(LanguageSettingsPath) != Error.Ok) return;
+        var stored = settings.GetValue(SlotSection, SlotKey, DefaultSlot);
+        if (stored.VariantType == Variant.Type.Int)
+            _slot = (int)Math.Clamp(stored.AsInt64(), 1, MainScene.SaveSlotCount);
     }
 
     private void BuildInterface()
@@ -164,6 +186,22 @@ public partial class StartScene : Control
         content.AddChild(RuleLine(Ink, 3));
         content.AddChild(Gap(32));
 
+        var slotRow = new HBoxContainer();
+        slotRow.AddThemeConstantOverride("separation", 16);
+        content.AddChild(slotRow);
+        _slotLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
+        _slotLabel.AddThemeColorOverride("font_color", MutedInk);
+        _slotLabel.AddThemeFontSizeOverride("font_size", 20);
+        slotRow.AddChild(_slotLabel);
+        _slotPicker = new OptionButton { Name = "start-save-slot", CustomMinimumSize = new Vector2(232, 0) };
+        StyleField(_slotPicker);
+        for (var slot = 1; slot <= MainScene.SaveSlotCount; slot++)
+            _slotPicker.AddItem(slot.ToString(CultureInfo.InvariantCulture), slot);
+        _slotPicker.Select(_slotPicker.GetItemIndex(_slot));
+        _slotPicker.ItemSelected += index => ChangeSlot(_slotPicker.GetItemId((int)index));
+        slotRow.AddChild(_slotPicker);
+        content.AddChild(Gap(18));
+
         _continue = new Button { Name = "start-continue", Alignment = HorizontalAlignment.Left };
         StyleAction(_continue, primary: true);
         _continue.Pressed += ContinueCampaign;
@@ -192,14 +230,7 @@ public partial class StartScene : Control
         _formatLabel.AddThemeFontSizeOverride("font_size", 20);
         formatRow.AddChild(_formatLabel);
         _format = new OptionButton { Name = "start-format", CustomMinimumSize = new Vector2(232, 0) };
-        _format.AddThemeColorOverride("font_color", Ink);
-        _format.AddThemeColorOverride("font_hover_color", Ink);
-        _format.AddThemeColorOverride("font_focus_color", Ink);
-        _format.AddThemeColorOverride("font_pressed_color", Ink);
-        _format.AddThemeStyleboxOverride("normal", Flat(FieldStock, Rule, 1, 14, 8));
-        _format.AddThemeStyleboxOverride("hover", Flat(StockHover, Rule, 1, 14, 8));
-        _format.AddThemeStyleboxOverride("pressed", Flat(StockHover, Ink, 1, 14, 8));
-        _format.AddThemeStyleboxOverride("focus", FocusOutline());
+        StyleField(_format);
         _format.AddItem(string.Empty, 0);
         _format.AddItem(string.Empty, 1);
         _format.Select(0);
@@ -234,10 +265,11 @@ public partial class StartScene : Control
 
     private void RefreshContinue()
     {
-        var exists = FileAccess.FileExists(SavePath);
+        var path = SelectedSavePath;
+        var exists = FileAccess.FileExists(path);
         _continue.Visible = exists;
         _continue.Disabled = !exists;
-        _savedDetail.Visible = exists && FileAccess.GetModifiedTime(SavePath) > 0;
+        _savedDetail.Visible = exists && FileAccess.GetModifiedTime(path) > 0;
         _continueRule.Visible = exists;
         // The first visible action is the inked one.
         StyleAction(_new, primary: !exists);
@@ -245,10 +277,20 @@ public partial class StartScene : Control
 
     private void ApplyText()
     {
+        _slotLabel.Text = T("slot");
+        for (var index = 0; index < _slotPicker.ItemCount; index++)
+        {
+            var slot = _slotPicker.GetItemId(index);
+            var label = slot.ToString(UiCulture);
+            _slotPicker.SetItemText(index,
+                FileAccess.FileExists(MainScene.SavePathFor(slot)) ? T("slot-item", label) : T("slot-item-empty", label));
+        }
+
         _continue.Text = T("continue");
+        _savedDetail.Text = string.Empty;
         if (_savedDetail.Visible)
         {
-            var stamp = DateTimeOffset.FromUnixTimeSeconds((long)FileAccess.GetModifiedTime(SavePath)).LocalDateTime;
+            var stamp = DateTimeOffset.FromUnixTimeSeconds((long)FileAccess.GetModifiedTime(SelectedSavePath)).LocalDateTime;
             _savedDetail.Text = T("saved", stamp.ToString("d MMMM yyyy, HH:mm", UiCulture));
         }
 
@@ -264,7 +306,7 @@ public partial class StartScene : Control
 
     private void LinkFocus()
     {
-        var chain = new List<Control>();
+        var chain = new List<Control> { _slotPicker };
         if (_continue.Visible) chain.Add(_continue);
         chain.Add(_format);
         chain.Add(_seed);
@@ -286,9 +328,10 @@ public partial class StartScene : Control
     private void ContinueCampaign()
     {
         if (_launching) return;
-        if (!FileAccess.FileExists(SavePath))
+        if (!FileAccess.FileExists(SelectedSavePath))
         {
             RefreshContinue();
+            ApplyText();
             LinkFocus();
             ShowError("save-missing");
             _new.GrabFocus();
@@ -321,7 +364,7 @@ public partial class StartScene : Control
         }
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
-        main.ConfigureLaunch(seed, resume, _russian, twoDivisions);
+        main.ConfigureLaunch(seed, resume, _russian, twoDivisions, _slot);
 
         var tree = GetTree();
         var replacingSelf = tree.CurrentScene == this;
@@ -336,7 +379,7 @@ public partial class StartScene : Control
             return;
         }
 
-        GD.Print($"TERRACE start menu launch: resume={resume.ToString().ToLowerInvariant()} seed={(seed?.ToString(CultureInfo.InvariantCulture) ?? "default")}");
+        GD.Print($"TERRACE start menu launch: slot={_slot} resume={resume.ToString().ToLowerInvariant()} seed={(seed?.ToString(CultureInfo.InvariantCulture) ?? "default")}");
         if (!replacingSelf) QueueFree();
     }
 
@@ -354,6 +397,26 @@ public partial class StartScene : Control
         if (error == Error.Ok) error = settings.Save(LanguageSettingsPath);
         if (error != Error.Ok) ShowError("language-failed");
         _language.GrabFocus();
+    }
+
+    private void ChangeSlot(int slot)
+    {
+        slot = Math.Clamp(slot, 1, MainScene.SaveSlotCount);
+        if (_launching || _slot == slot) return;
+        _slot = slot;
+        ClearError();
+        RefreshContinue();
+        ApplyText();
+        LinkFocus();
+
+        // Only an explicit choice is persisted; the language and any other keys in the file are kept.
+        var settings = new ConfigFile();
+        settings.Load(LanguageSettingsPath);
+        settings.SetValue(SlotSection, SlotKey, slot);
+        var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
+        if (error == Error.Ok) error = settings.Save(LanguageSettingsPath);
+        if (error != Error.Ok) ShowError("slot-failed");
+        _slotPicker.GrabFocus();
     }
 
     private void ShowError(string key)
@@ -415,6 +478,16 @@ public partial class StartScene : Control
         button.AddThemeColorOverride("font_pressed_color", Stock);
         button.AddThemeColorOverride("font_hover_pressed_color", Stock);
         button.AddThemeColorOverride("font_disabled_color", MutedInk);
+    }
+
+    private static void StyleField(OptionButton button)
+    {
+        foreach (var color in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" })
+            button.AddThemeColorOverride(color, Ink);
+        button.AddThemeStyleboxOverride("normal", Flat(FieldStock, Rule, 1, 14, 8));
+        button.AddThemeStyleboxOverride("hover", Flat(StockHover, Rule, 1, 14, 8));
+        button.AddThemeStyleboxOverride("pressed", Flat(StockHover, Ink, 1, 14, 8));
+        button.AddThemeStyleboxOverride("focus", FocusOutline());
     }
 
     private static void StyleLanguage(OptionButton button)
