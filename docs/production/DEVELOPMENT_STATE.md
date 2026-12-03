@@ -48,6 +48,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | G Geographic and global expansion | G-001a pilot atlas accepted | Four host cities on a native map, with fixture-calendar and Matchday handoffs verified in both languages | Extend city detail, zoom, layers, competition formats, imports and larger worlds against section 160 |
 | G-002a Competition tables | Codex | The calendar can reopen a completed season on its own table. The usual view still shows the just-finished table until the new season starts | Verify the competition picker against a playable two-division campaign |
 | G-002b Two-division campaign | Fable review, Opus content, Codex implementation and QA | The optional eight-club campaign schedules both leagues, promotes and relegates clubs from final tables and resumes from a v16 save. EN/RU Godot routes follow a relegated club into the next season | Add distinct groups for new clubs, leagues in more countries and scalable imports |
+| G-002c Playable club groups | Opus content, Codex verification | Four selectable groups with 14 named supporters. EN/RU Godot routes book and resolve a new group's away trip after reload | Tune multi-group treasury growth and save size before expanding beyond the regional pilot |
 | H-001 Supporter culture expansion | Codex + Claude Code | Autonomous groups can pay for a gathering after the season. Its collectible, provenance and tradition persist. The native archive opens the matching item in both languages | Extend the types of traditions and culture activities in section 161 and revisit the long-run economy |
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
 | J Commercial release preparation | Approval gate for external actions | An unsigned private Windows QA package can be built locally | Track release asset rights, final packaging, store materials and separate owner authorization for consequential external steps under section 163 |
@@ -233,3 +234,9 @@ The start menu offers the original pilot and an eight-club format. The existing 
 ```sh
 dotnet run --project tools/Terrace.SimulationHarness -- --years 50 --seed 2026 --two-divisions --metrics
 ```
+
+## Accepted playable club groups G-002c
+
+The expanded format adds four fictional organizations with distinct governance, budgets, meeting places and 14 named members. The classic campaign and earlier saves retain their own rosters. Both Godot routes switched to Lamplight Corner Society, booked the train for 90 units, loaded the commitment and confirmed supporters attended the away fixture. The full suite passed 272 .NET tests. The 1920×1080 EN and 1280×720 RU workshop and division captures were inspected.
+
+At 50 years, both repeated seeds still play 1,200 fixtures and add 392 generated supporters. The larger organizations brought the save to 154–156 MB and total dues income to 716,010–721,450 units. Most of the growth comes from personal memories (352,758 at seed 2026). This remains a scalability and balance gap.

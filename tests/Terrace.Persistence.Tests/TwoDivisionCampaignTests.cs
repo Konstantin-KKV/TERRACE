@@ -11,6 +11,27 @@ public sealed class TwoDivisionCampaignTests
     private static readonly DateOnly FinalRound = new(2026, 9, 18);
 
     [Fact]
+    public void Each_new_club_has_a_selectable_group_with_its_own_members_and_ledger()
+    {
+        var world = CampaignFactory.CreateTwoDivisionCampaign();
+        var bottom = world.Seasons.Single(season => season.CompetitionId == PilotPyramid.SecondCompetitionId);
+        Assert.Equal(CampaignFactory.CreateNewCampaign().SelectedOrganizationId, world.SelectedOrganizationId);
+        foreach (var club in bottom.Participants)
+        {
+            var group = Assert.Single(world.Organizations.Values.Where(item => item.ClubId == club));
+            Assert.True(group.Cash > 0);
+            Assert.True(group.Members.Count >= 3);
+            Assert.All(group.Members, membership =>
+            {
+                Assert.True(WorldState.IsCurrentMember(membership.Value));
+                Assert.Equal(club, world.Characters[membership.Key].ClubAffinity);
+            });
+            Assert.Contains(group.LeaderId!.Value, group.Members.Keys);
+            Assert.Single(world.Organizations.Values.Where(item => item.Name == group.Name));
+        }
+    }
+
+    [Fact]
     public void Relegation_survives_reload_and_supporter_intake_covers_both_divisions()
     {
         var uninterrupted = CampaignFactory.CreateTwoDivisionCampaign();

@@ -126,7 +126,7 @@ public partial class MainScene
         header.AddChild(_organizationHeader);
         _organizationSelector = new OptionButton
         {
-            CustomMinimumSize = new Vector2(254, 0), ClipText = true, FitToLongestItem = false
+            Name = "campaign-group", CustomMinimumSize = new Vector2(254, 0), ClipText = true, FitToLongestItem = false
         };
         _organizationSelector.ItemSelected += OnOrganizationSelected;
         header.AddChild(_organizationSelector);

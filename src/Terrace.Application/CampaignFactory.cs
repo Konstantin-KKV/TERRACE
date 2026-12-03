@@ -351,15 +351,147 @@ public static class CampaignFactory
     public static WorldState CreateTwoDivisionCampaign() => CreateTwoDivisionCampaign(PilotRandomSeed);
 
     /// <summary>
-    /// The pilot campaign exactly as <see cref="CreateNewCampaign(int)"/> builds it, plus a fictional lower tier, the Foundry Division.
-    /// Nothing already in the world is changed. See <see cref="AddFoundryDivision"/> for the clubs, grounds, and fixtures.
+    /// The pilot campaign exactly as <see cref="CreateNewCampaign(int)"/> builds it, plus a fictional lower tier, the Foundry Division,
+    /// and one supporter group for each of its clubs. Nothing already in the world is changed, and North Stand Collective stays
+    /// selected. See <see cref="AddFoundryDivision"/> for the clubs, grounds, and fixtures, and <see cref="AddFoundryDivisionGroups"/>
+    /// for the groups.
     /// </summary>
     public static WorldState CreateTwoDivisionCampaign(int randomSeed)
     {
         var world = CreateNewCampaign(randomSeed);
         AddFoundryDivision(world);
+        AddFoundryDivisionGroups(world);
         return world;
     }
+
+    // Fixed Foundry Division group identifiers. The third GUID group 0001 is reserved for them, so they cannot meet the pilot
+    // organizations (20000000-0000-0000-0000-…01/02), the lazily added Northport Stand Assembly (…03), the pilot and Northport
+    // characters (30000000-0000-0000-0000-…01 to …0d), the yearly intake (31000000-…), or world-drawn identifiers.
+    public static readonly OrganizationId LamplightCornerSocietyId = new(Guid.Parse("20000000-0000-0001-0000-000000000001"));
+    public static readonly OrganizationId TidegateRopeCrewId = new(Guid.Parse("20000000-0000-0001-0000-000000000002"));
+    public static readonly OrganizationId TanneryCloseDrummersId = new(Guid.Parse("20000000-0000-0001-0000-000000000003"));
+    public static readonly OrganizationId BellowsRoadTravellersId = new(Guid.Parse("20000000-0000-0001-0000-000000000004"));
+
+    private static CharacterId FoundryCharacterId(int number) => new(Guid.Parse($"30000000-0000-0001-0000-{number:x12}"));
+
+    /// <summary>
+    /// One fictional supporter group for each Foundry Division club, so any of them can be selected and played. Each group is
+    /// based in its club's city (no locality override), has a named roster with a leader, and reuses governance kinds and
+    /// principles already used by pilot organizations. Opening cash sits within the range of the pilot groups (520 to 1000 units).
+    /// <list type="bullet">
+    /// <item>Lamplight Corner Society (Lamplighters Town): democratic, 540 units. Oksana Merkulova (leader, active member),
+    /// Boris Tkachenko (regular member), Zoya Prokhorova (new member).</item>
+    /// <item>Tidegate Rope Crew (Drawbridge Mariners): collective council, 760 units. Arseny Kovalchuk (leader, organizer),
+    /// Marina Polyakova (veteran), Fyodor Lukin (active member), Nadezhda Orekhova (regular member).</item>
+    /// <item>Tannery Close Drummers (Kettle Hill Rangers): single leader, 560 units. Ruslan Gaynullin (leader, organizer),
+    /// Alsu Mingazova (regular member), Ilnur Safin (new member).</item>
+    /// <item>Bellows Road Travellers (Anvil Wanderers): collective council, 680 units. Valentina Shestakova (leader, organizer),
+    /// Gennady Ponomarev (veteran), Anton Rybakov (active member), Liliya Osipova (new member).</item>
+    /// </list>
+    /// Like <see cref="AddFoundryDivision"/>, nothing here draws a world identifier, adds a relationship edge, belief, background, or
+    /// history record, or changes the selected organization. Every identifier and name is checked before anything is added.
+    /// </summary>
+    private static void AddFoundryDivisionGroups(WorldState world)
+    {
+        var groups = new[]
+        {
+            new FoundryGroup(LamplightCornerSocietyId, "Lamplight Corner Society", LamplightersTownClubId, 540m, GovernanceKind.Democratic,
+                new[] { "Mutual support", "Local participation" }, "the old lamp-repair workshop behind Lantern Yard", new[]
+                {
+                    new FoundryMember(1, "Oksana Merkulova", new DateOnly(1993, 11, 4), MembershipStatus.ActiveMember,
+                        new[] { CharacterSkill.CommunityWork, CharacterSkill.Strategy }),
+                    new FoundryMember(2, "Boris Tkachenko", new DateOnly(1987, 3, 22), MembershipStatus.RegularMember,
+                        new[] { CharacterSkill.Logistics }),
+                    new FoundryMember(3, "Zoya Prokhorova", new DateOnly(2005, 8, 30), MembershipStatus.NewMember,
+                        new[] { CharacterSkill.CulturalWork })
+                }),
+            new FoundryGroup(TidegateRopeCrewId, "Tidegate Rope Crew", DrawbridgeMarinersClubId, 760m, GovernanceKind.CollectiveCouncil,
+                new[] { "Shared responsibility", "Reciprocal hospitality" }, "a boathouse loft on the canal below Tidegate Lane", new[]
+                {
+                    new FoundryMember(4, "Arseny Kovalchuk", new DateOnly(1990, 6, 9), MembershipStatus.Organizer,
+                        new[] { CharacterSkill.Logistics, CharacterSkill.Strategy }),
+                    new FoundryMember(5, "Marina Polyakova", new DateOnly(1981, 1, 17), MembershipStatus.Veteran,
+                        new[] { CharacterSkill.Mentorship }),
+                    new FoundryMember(6, "Fyodor Lukin", new DateOnly(1999, 12, 2), MembershipStatus.ActiveMember,
+                        new[] { CharacterSkill.Finance }),
+                    new FoundryMember(7, "Nadezhda Orekhova", new DateOnly(2002, 4, 15), MembershipStatus.RegularMember,
+                        new[] { CharacterSkill.CulturalWork, CharacterSkill.CommunityWork })
+                }),
+            new FoundryGroup(TanneryCloseDrummersId, "Tannery Close Drummers", KettleHillRangersClubId, 560m, GovernanceKind.SingleLeader,
+                new[] { "Member accountability", "Local participation" }, "the drum store in a former tannery shed off Tannery Close", new[]
+                {
+                    new FoundryMember(8, "Ruslan Gaynullin", new DateOnly(1988, 9, 26), MembershipStatus.Organizer,
+                        new[] { CharacterSkill.CulturalWork, CharacterSkill.Strategy }),
+                    new FoundryMember(9, "Alsu Mingazova", new DateOnly(1998, 2, 11), MembershipStatus.RegularMember,
+                        new[] { CharacterSkill.Finance }),
+                    new FoundryMember(10, "Ilnur Safin", new DateOnly(2004, 10, 19), MembershipStatus.NewMember,
+                        new[] { CharacterSkill.Logistics })
+                }),
+            new FoundryGroup(BellowsRoadTravellersId, "Bellows Road Travellers", AnvilWanderersClubId, 680m, GovernanceKind.CollectiveCouncil,
+                new[] { "Independent organization", "Mutual support" }, "the back room of a smithy cafe on Bellows Road", new[]
+                {
+                    new FoundryMember(11, "Valentina Shestakova", new DateOnly(1985, 5, 7), MembershipStatus.Organizer,
+                        new[] { CharacterSkill.Logistics, CharacterSkill.Mentorship }),
+                    new FoundryMember(12, "Gennady Ponomarev", new DateOnly(1976, 7, 28), MembershipStatus.Veteran,
+                        new[] { CharacterSkill.Strategy }),
+                    new FoundryMember(13, "Anton Rybakov", new DateOnly(1996, 3, 3), MembershipStatus.ActiveMember,
+                        new[] { CharacterSkill.Finance, CharacterSkill.CommunityWork }),
+                    new FoundryMember(14, "Liliya Osipova", new DateOnly(2003, 12, 21), MembershipStatus.NewMember,
+                        new[] { CharacterSkill.CulturalWork })
+                })
+        };
+
+        if (groups.Any(group => !world.Clubs.ContainsKey(group.ClubId)))
+            throw new InvalidOperationException("A Foundry Division supporter group needs its club to be added first.");
+
+        var added = groups.Select(group => group.Id.Value)
+            .Concat(groups.SelectMany(group => group.Roster).Select(member => FoundryCharacterId(member.Number).Value))
+            .ToList();
+        var taken = world.Clubs.Keys.Select(id => id.Value)
+            .Concat(world.Venues.Keys.Select(id => id.Value))
+            .Concat(world.Cities.Keys.Select(id => id.Value))
+            .Concat(world.Countries.Keys.Select(id => id.Value))
+            .Concat(world.Organizations.Keys.Select(id => id.Value))
+            .Concat(world.Characters.Keys.Select(id => id.Value))
+            .Concat(world.Fixtures.Select(fixture => fixture.Id.Value))
+            .Concat(world.Seasons.Select(season => season.Id.Value))
+            .Concat(world.Seasons.Select(season => season.CompetitionId.Value))
+            .Append(PilotWorldGeography.NorthportAssembly.Value)
+            .ToHashSet();
+        if (added.Contains(Guid.Empty) || added.Distinct().Count() != added.Count || added.Any(taken.Contains))
+            throw new InvalidOperationException("A Foundry Division group or supporter identifier is empty, repeated, or already in use.");
+
+        var groupNames = new HashSet<string>(world.Organizations.Values.Select(organization => organization.Name), StringComparer.OrdinalIgnoreCase);
+        var characterNames = new HashSet<string>(world.Characters.Values.Select(character => character.Name), StringComparer.OrdinalIgnoreCase);
+        if (groups.Any(group => !groupNames.Add(group.Name)) || groups.SelectMany(group => group.Roster).Any(member => !characterNames.Add(member.Name)))
+            throw new InvalidOperationException("A Foundry Division group or supporter name is already in use.");
+
+        foreach (var group in groups)
+        {
+            var organization = new Organization(group.Id, group.Name, group.ClubId, group.Cash, group.Governance)
+            {
+                Principles = group.Principles.ToList(),
+                Provenance = DataProvenance.Fictional,
+                Seat = group.Seat
+            };
+            foreach (var member in group.Roster)
+            {
+                var id = FoundryCharacterId(member.Number);
+                world.Characters.Add(id, new Character(id, member.Name, member.BirthDate, group.ClubId)
+                {
+                    Skills = member.Skills.ToHashSet(),
+                    Provenance = DataProvenance.Fictional
+                });
+                organization.Members[id] = member.Status;
+            }
+            world.Organizations.Add(organization.Id, organization with { LeaderId = FoundryCharacterId(group.Roster[0].Number) });
+        }
+    }
+
+    private sealed record FoundryGroup(OrganizationId Id, string Name, ClubId ClubId, decimal Cash, GovernanceKind Governance,
+        IReadOnlyList<string> Principles, string Seat, IReadOnlyList<FoundryMember> Roster);
+
+    private sealed record FoundryMember(int Number, string Name, DateOnly BirthDate, MembershipStatus Status, IReadOnlyList<CharacterSkill> Skills);
 
     /// <summary>
     /// Fictional lower tier for the two-division pilot. It has one club in each of the existing host cities of the four pilot league

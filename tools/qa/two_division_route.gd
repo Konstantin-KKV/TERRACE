@@ -116,5 +116,75 @@ func run() -> void:
             break
     if not check(played, "Advancing did not play the player's club in its new division."):
         return
-    print("GODOT DIVISIONS PASS: two tables, recorded relegation, save and reload, played in the new division.")
+    if not play_as_new_group(snapshot) or not press("Group Room", "Штаб"):
+        return
+    if not captures.is_empty() and DisplayServer.get_name() != "headless":
+        await process_frame
+        await RenderingServer.frame_post_draw
+        if not check(root.get_texture().get_image().save_png(captures.path_join("division-group-room.png")) == OK,
+            "The new supporters' room could not be captured."):
+            return
+    if not book_and_play_away_trip():
+        return
+    print("GODOT DIVISIONS PASS: recorded relegation and a new group's paid away trip after reload.")
     quit()
+
+func play_as_new_group(snapshot: Dictionary) -> bool:
+    var picker := current_scene.find_child("campaign-group", true, false) as OptionButton
+    var target: Dictionary = {}
+    for group in snapshot.get("Organizations", []):
+        if group["ClubId"] == "10000000-0000-0000-0000-000000000008":
+            target = group
+            break
+    if not check(picker != null and not target.is_empty() and target["Members"].size() >= 3,
+        "A new club's supporter group could not be found."):
+        return false
+    for row in picker.item_count:
+        if str(picker.get_item_metadata(row)) == target["Id"]:
+            picker.select(row)
+            picker.item_selected.emit(row)
+            break
+    if not check(picker.get_item_text(picker.selected) == target["Name"], "The new group could not be selected."):
+        return false
+    if not press("To next fixture", "К матчу") or not press("Save", "Сохранить") or not press("Load", "Загрузить"):
+        return false
+    var updated := state()
+    var fixture_played := false
+    for fixture in updated.get("Fixtures", []):
+        if fixture["Date"] == updated["CurrentDate"] and fixture.get("Result") != null and target["ClubId"] in [fixture["HomeClubId"], fixture["AwayClubId"]]:
+            fixture_played = true
+            break
+    return check(fixture_played and updated.get("SelectedOrganizationId") == target["Id"]
+        and picker.get_item_text(picker.selected) == target["Name"], "The new group could not play and resume its own campaign.")
+
+func book_and_play_away_trip() -> bool:
+    var before := state()
+    var group_id: String = before.get("SelectedOrganizationId")
+    var rail_caption := "Групповые билеты на поезд" if russian else "Group rail tickets"
+    var chosen := false
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and button.toggle_mode and not button.disabled and button.text == rail_caption:
+            button.button_pressed = true
+            chosen = true
+            break
+    if not check(chosen, "Expected a payable rail alternative for the new group."):
+        return false
+    if not press("Pay 90 and book Group rail tickets", "Оплатить 90 и забронировать «Групповые билеты на поезд»"):
+        return false
+    if not press("Save", "Сохранить") or not press("Load", "Загрузить"):
+        return false
+    var booked := state()
+    var plans: Array = booked.get("MatchdayPlans", [])
+    var reservations := plans.filter(func(plan: Dictionary) -> bool:
+        return plan["OrganizationId"] == group_id and plan.get("Outcome") == null and plan["Cost"] == 90)
+    if not check(reservations.size() == 1, "The new group's paid rail booking was not saved once."):
+        return false
+    if not press("To next fixture", "К матчу") or not press("Save", "Сохранить"):
+        return false
+    var played := state()
+    for plan in played.get("MatchdayPlans", []):
+        if plan["Id"] == reservations[0]["Id"]:
+            var outcome: Variant = plan.get("Outcome")
+            return check(outcome is Dictionary and not outcome.get("AttendeeIds", []).is_empty(),
+                "The saved booking had no recorded supporters at the away fixture.")
+    return check(false, "The paid away booking disappeared from the saved campaign.")
