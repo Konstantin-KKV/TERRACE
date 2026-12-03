@@ -1,0 +1,496 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private OptionButton _designPicker = null!;
+    private OptionButton _designSector = null!;
+    private LineEdit _designName = null!;
+    private ItemList _designLayerList = null!;
+    private OptionButton _elementKind = null!;
+    private OptionButton _elementMaterial = null!;
+    private OptionButton _elementColour = null!;
+    private OptionButton _elementAccent = null!;
+    private OptionButton _elementShape = null!;
+    private LineEdit _elementLetters = null!;
+    private SpinBox _elementRow = null!;
+    private SpinBox _elementColumn = null!;
+    private SpinBox _elementWidth = null!;
+    private SpinBox _elementHeight = null!;
+    private GridContainer _designCanvas = null!;
+    private Label _designQuote = null!;
+    private Label _designRecord = null!;
+    private Button _addLayer = null!;
+    private Button _replaceLayer = null!;
+    private Button _lowerLayer = null!;
+    private Button _raiseLayer = null!;
+    private Button _removeLayer = null!;
+    private Button _saveDesign = null!;
+    private readonly List<DesignElement> _draftLayers = new();
+    private StandDesignId? _editedDesign;
+    private int _selectedLayer = -1;
+
+    private LineEdit _bannerName = null!;
+    private LineEdit _bannerSlogan = null!;
+    private OptionButton _bannerMaker = null!;
+    private OptionButton _bannerMaterial = null!;
+    private OptionButton _bannerColour = null!;
+    private OptionButton _bannerTextColour = null!;
+    private SpinBox _bannerWidth = null!;
+    private SpinBox _bannerHeight = null!;
+    private Label _bannerQuote = null!;
+    private Button _makeBanner = null!;
+    private OptionButton _bannerPicker = null!;
+    private OptionButton _bannerFixture = null!;
+    private Label _bannerRecord = null!;
+    private Button _bookBanner = null!;
+    private Button _retireBanner = null!;
+    private OptionButton _passportHolder = null!;
+    private Label _passportSummary = null!;
+    private ItemList _passportEntries = null!;
+    private Label _cultureError = null!;
+
+    private void BuildTerraceCulture(VBoxContainer right)
+    {
+        BuildStandEditor(AddSection(right, "Stand design editor"));
+        BuildBannerArchive(AddSection(right, "Banner workshop & archive"));
+        var passports = AddSection(right, "Supporter passports");
+        _passportHolder = CultureSelect(passports, "Passport holder");
+        _passportHolder.ItemSelected += _ => ShowPassport();
+        _passportSummary = CultureLabel(passports);
+        _passportEntries = NewList(90);
+        passports.AddChild(_passportEntries);
+        _cultureError = NewErrorLabel(passports);
+    }
+
+    private void BuildStandEditor(VBoxContainer section)
+    {
+        var header = new HFlowContainer();
+        section.AddChild(header);
+        _designPicker = CultureSelect(header, "Saved design");
+        _designPicker.ItemSelected += _ => LoadDesign(DraftField(_designPicker));
+        _designSector = CultureSelect(header, "Sector");
+        Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (sector.Label, sector.Id)), StandDesignCatalog.LowerBlock);
+        _designSector.ItemSelected += _ => ShowDesign();
+        _designName = DraftText(section, "Design name", StandDesignCatalog.MaximumNameLength, ShowDesign);
+        _designCanvas = new GridContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        section.AddChild(_designCanvas);
+        _designQuote = CultureLabel(section);
+        _designLayerList = NewList(72);
+        section.AddChild(_designLayerList);
+        _designLayerList.ItemSelected += index => ReadLayer((int)index);
+        var element = new HFlowContainer();
+        section.AddChild(element);
+        _elementKind = CultureEnum<DesignElementKind>(element, "Element", StandDesignCatalog.KindLabel);
+        _elementKind.ItemSelected += _ => SelectMaterials(DraftField(_elementMaterial));
+        _elementMaterial = CultureSelect(element, "Material");
+        _elementColour = CultureEnum<DesignColour>(element, "Colour");
+        _elementAccent = CultureSelect(element, "Second colour");
+        Fill(_elementAccent, new[] { ("None", string.Empty) }.Concat(Enum.GetValues<DesignColour>().Select(colour => (colour.ToString(), colour.ToString()))), string.Empty);
+        _elementShape = CultureEnum<DesignShape>(element, "Shape");
+        _elementLetters = DraftText(element, "Element text", StandDesignGeometry.MaximumTextLength);
+        _elementRow = CultureNumber(element, "Row", 1, 6, 1);
+        _elementColumn = CultureNumber(element, "Column", 1, 16, 1);
+        _elementWidth = CultureNumber(element, "Width", 1, 16, 3);
+        _elementHeight = CultureNumber(element, "Height", 1, 6, 1);
+
+        var actions = new HFlowContainer();
+        section.AddChild(actions);
+        _addLayer = AddButton(actions, "Add layer", () => EditLayer(add: true));
+        _replaceLayer = AddButton(actions, "Replace selected layer", () => EditLayer(add: false));
+        _lowerLayer = AddButton(actions, "Move layer down", () => MoveLayer(-1));
+        _raiseLayer = AddButton(actions, "Move layer up", () => MoveLayer(1));
+        _removeLayer = AddButton(actions, "Remove selected layer", RemoveLayer);
+        _saveDesign = AddButton(actions, "Save stand design", SaveDesign);
+        _designRecord = CultureLabel(section);
+        SelectMaterials(string.Empty);
+    }
+
+    private void BuildBannerArchive(VBoxContainer section)
+    {
+        var text = new HFlowContainer();
+        section.AddChild(text);
+        _bannerName = DraftText(text, "Banner name", BannerCatalog.MaximumNameLength, ShowBannerQuote);
+        _bannerSlogan = DraftText(text, "Banner lettering", BannerCatalog.MaximumSloganLength, ShowBannerQuote);
+        var options = new HFlowContainer();
+        section.AddChild(options);
+        _bannerMaker = CultureSelect(options, "Maker");
+        _bannerMaterial = CultureEnum<BannerMaterial>(options, "Material", BannerCatalog.MaterialLabel);
+        _bannerColour = CultureEnum<DesignColour>(options, "Fabric colour");
+        _bannerTextColour = CultureEnum<DesignColour>(options, "Letter colour", selected: DesignColour.White);
+        foreach (var picker in new[] { _bannerMaker, _bannerMaterial, _bannerColour, _bannerTextColour })
+            picker.ItemSelected += _ => ShowBannerQuote();
+        _bannerWidth = CultureNumber(options, "Width (m)", BannerCatalog.MinimumWidth, BannerCatalog.MaximumWidth, 3, ShowBannerQuote);
+        _bannerHeight = CultureNumber(options, "Height (m)", BannerCatalog.MinimumHeight, BannerCatalog.MaximumHeight, 1, ShowBannerQuote);
+        _bannerQuote = CultureLabel(section);
+        _makeBanner = AddButton(section, "Make banner", MakeBanner);
+        _makeBanner.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+
+        var archive = new HFlowContainer();
+        section.AddChild(archive);
+        _bannerPicker = CultureSelect(archive, "Banner");
+        _bannerFixture = CultureSelect(archive, "Fixture");
+        _bannerPicker.ItemSelected += _ => ShowBanner();
+        _bannerFixture.ItemSelected += _ => ShowBanner();
+        _bookBanner = AddButton(archive, "Book banner for fixture", BookBanner);
+        _retireBanner = AddButton(archive, "Retire banner", RetireBanner);
+        _bannerRecord = CultureLabel(section);
+    }
+
+    private void RefreshTerraceCulture()
+    {
+        var organization = GetSelectedOrganization();
+        var designs = _simulator.StandDesignsOf(organization.Id);
+        if (_editedDesign is { } design && designs.All(item => item.Id != design))
+            ResetCultureDraft();
+        Fill(_designPicker, new[] { ("New design", string.Empty) }.Concat(designs.Select(item => (item.Name, item.Id.Value.ToString()))),
+            _editedDesign?.Value.ToString() ?? string.Empty);
+        ShowDesign();
+
+        var maker = DraftField(_bannerMaker);
+        var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
+            .OrderBy(id => CharacterName(id), StringComparer.Ordinal).ToList();
+        Fill(_bannerMaker, members.Select(id => (CharacterName(id), id.Value.ToString())), maker);
+        EnsureDraftSelection(_bannerMaker);
+        ShowBannerQuote();
+        var banners = _simulator.BannersOf(organization.Id);
+        Fill(_bannerPicker, banners.Select(item => (item.Name, item.Id.Value.ToString())), DraftField(_bannerPicker));
+        EnsureDraftSelection(_bannerPicker);
+        var upcoming = _simulator.UpcomingMatchdays(organization.Id);
+        Fill(_bannerFixture, upcoming.Select(item => ($"{FormatDate(item.Date)} {FixtureLabel(item)}", item.Id.Value.ToString())), DraftField(_bannerFixture));
+        EnsureDraftSelection(_bannerFixture);
+        ShowBanner();
+
+        Fill(_passportHolder, new[] { ("Organization passport", string.Empty) }.Concat(organization.Members.Keys
+            .OrderBy(id => CharacterName(id), StringComparer.Ordinal).Select(id => (CharacterName(id) + " passport", id.Value.ToString()))),
+            DraftField(_passportHolder));
+        EnsureDraftSelection(_passportHolder);
+        ShowPassport();
+    }
+
+    private void ResetCultureDraft()
+    {
+        _editedDesign = null;
+        _selectedLayer = -1;
+        _draftLayers.Clear();
+        _designName.Text = string.Empty;
+        _designName.Editable = true;
+        SetDraftField(_designSector, StandDesignCatalog.LowerBlock);
+    }
+
+    private void LoadDesign(string value)
+    {
+        ResetCultureDraft();
+        if (Guid.TryParse(value, out var guid))
+        {
+            var design = _simulator.GetStandDesign(new StandDesignId(guid));
+            _editedDesign = design.Id;
+            _designName.Text = design.Name;
+            _designName.Editable = false;
+            SetDraftField(_designSector, design.Latest.SectorId);
+            _draftLayers.AddRange(design.Latest.Layers);
+            if (_draftLayers.Count > 0) ReadLayer(0);
+        }
+        ShowDesign();
+    }
+
+    private void EditLayer(bool add)
+    {
+        if (add && _draftLayers.Count >= StandDesignCatalog.MaximumLayers) return;
+        if (!add && _selectedLayer < 0) return;
+        var kind = DraftEnum<DesignElementKind>(_elementKind);
+        var element = new DesignElement(kind, (int)_elementRow.Value - 1, (int)_elementColumn.Value - 1,
+            (int)_elementHeight.Value, (int)_elementWidth.Value, DraftEnum<DesignColour>(_elementColour), DraftEnum<DesignMaterial>(_elementMaterial))
+        {
+            SecondaryColour = Enum.TryParse<DesignColour>(DraftField(_elementAccent), out var accent) ? accent : null,
+            Text = kind == DesignElementKind.Text ? _elementLetters.Text : null,
+            Shape = kind == DesignElementKind.Shape ? DraftEnum<DesignShape>(_elementShape) : null
+        };
+        if (add)
+        {
+            _selectedLayer = _draftLayers.Count;
+            _draftLayers.Add(element);
+        }
+        else
+            _draftLayers[_selectedLayer] = element;
+        ShowDesign();
+    }
+
+    private void ReadLayer(int index)
+    {
+        if (index < 0 || index >= _draftLayers.Count) return;
+        _selectedLayer = index;
+        var element = _draftLayers[index];
+        SetDraftField(_elementKind, element.Kind.ToString());
+        SelectMaterials(element.Material.ToString());
+        SetDraftField(_elementColour, element.Colour.ToString());
+        SetDraftField(_elementAccent, element.SecondaryColour?.ToString() ?? string.Empty);
+        SetDraftField(_elementShape, (element.Shape ?? DesignShape.Rectangle).ToString());
+        _elementLetters.Text = element.Text ?? string.Empty;
+        _elementRow.Value = element.Row + 1;
+        _elementColumn.Value = element.Column + 1;
+        _elementHeight.Value = element.Height;
+        _elementWidth.Value = element.Width;
+        UpdateLayerControls();
+    }
+
+    private void SelectMaterials(string current)
+    {
+        var kind = DraftEnum<DesignElementKind>(_elementKind);
+        Fill(_elementMaterial, StandDesignCatalog.MaterialsFor(kind).Select(material => (StandDesignCatalog.MaterialLabel(material), material.ToString())), current);
+        EnsureDraftSelection(_elementMaterial);
+        _elementLetters.Visible = kind == DesignElementKind.Text;
+        _elementShape.GetParent<Control>().Visible = kind == DesignElementKind.Shape;
+    }
+
+    private void MoveLayer(int direction)
+    {
+        var destination = _selectedLayer + direction;
+        if (_selectedLayer < 0 || destination < 0 || destination >= _draftLayers.Count) return;
+        (_draftLayers[destination], _draftLayers[_selectedLayer]) = (_draftLayers[_selectedLayer], _draftLayers[destination]);
+        _selectedLayer = destination;
+        ShowDesign();
+    }
+
+    private void RemoveLayer()
+    {
+        if (_selectedLayer < 0) return;
+        _draftLayers.RemoveAt(_selectedLayer);
+        _selectedLayer = -1;
+        ShowDesign();
+    }
+
+    private void ShowDesign()
+    {
+        if (_designQuote is null) return;
+        var organization = GetSelectedOrganization();
+        var sectorId = DraftField(_designSector);
+        var quote = _simulator.EstimateStandDesign(organization.Id, sectorId, _draftLayers);
+        var lines = new List<string>
+        {
+            $"Budget {quote.Budget:0.00} units | {quote.MinimumParticipants} participants | {quote.PreparationDays} days | Quality {quote.EstimatedQuality}/100"
+        };
+        lines.AddRange(quote.Problems);
+        _designQuote.Text = string.Join("\n", lines);
+        _designLayerList.Clear();
+        for (var index = 0; index < _draftLayers.Count; index++)
+        {
+            var element = _draftLayers[index];
+            _designLayerList.AddItem($"{index + 1}. {StandDesignCatalog.KindLabel(element.Kind)} | {element.Width} × {element.Height} | row {element.Row + 1}, column {element.Column + 1}");
+        }
+        if (_selectedLayer >= 0) _designLayerList.Select(_selectedLayer);
+        UpdateLayerControls();
+
+        var sector = StandDesignCatalog.FindSector(sectorId);
+        if (sector is not null)
+        {
+            var validLayers = _draftLayers.Where(element => StandDesignGeometry.ElementProblem(element, sector.Rows, sector.Columns) is null).ToList();
+            var top = StandDesignGeometry.Compose(sector.Rows, sector.Columns, validLayers);
+            var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, validLayers);
+            DrawCultureGrid(_designCanvas, pattern, (row, column) => top[row, column] < 0
+                ? null : StandDesignGeometry.Letter(validLayers[top[row, column]], row, column));
+        }
+        SetAvailability(_saveDesign, _simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
+        _designRecord.Text = _editedDesign is { } id
+            ? $"Saved revision {_simulator.GetStandDesign(id).Latest.Number}\n" + string.Join("\n",
+                _simulator.StandDesignUses(id).Select(use => $"{FormatDate(use.FixtureDate)} {use.Match} | revision {use.Revision}"))
+            : string.Empty;
+    }
+
+    private void SaveDesign() => RunCultureAction(() =>
+    {
+        var organization = GetSelectedOrganization();
+        _simulator.Execute(new SaveStandDesignCommand(organization.Id, _editedDesign, _designName.Text, DraftField(_designSector), _draftLayers.ToArray(), null));
+        _editedDesign ??= _simulator.StandDesignsOf(organization.Id).Last().Id;
+        _designName.Editable = false;
+        return $"Saved {_designName.Text}, revision {_simulator.GetStandDesign(_editedDesign.Value).Latest.Number}.";
+    });
+
+    private void UpdateLayerControls()
+    {
+        _addLayer.Disabled = _draftLayers.Count >= StandDesignCatalog.MaximumLayers;
+        _replaceLayer.Disabled = _removeLayer.Disabled = _selectedLayer < 0;
+        _lowerLayer.Disabled = _selectedLayer <= 0;
+        _raiseLayer.Disabled = _selectedLayer < 0 || _selectedLayer == _draftLayers.Count - 1;
+    }
+
+    private BannerSpecification BannerDraft() => new(_bannerName.Text, _bannerSlogan.Text, DraftEnum<BannerMaterial>(_bannerMaterial),
+        DraftEnum<DesignColour>(_bannerColour), DraftEnum<DesignColour>(_bannerTextColour), (int)_bannerWidth.Value, (int)_bannerHeight.Value,
+        Guid.TryParse(DraftField(_bannerMaker), out var maker) ? new CharacterId(maker) : default);
+
+    private void ShowBannerQuote()
+    {
+        if (_bannerQuote is null) return;
+        var quote = _simulator.QuoteBanner(GetSelectedOrganization().Id, BannerDraft());
+        _bannerQuote.Text = $"Cost {quote.Cost:0.00} units | {quote.Carriers} carriers | Home wear {quote.HomeWear} | Away wear {quote.AwayWear}";
+        SetAvailability(_makeBanner, quote.UnavailableReason);
+    }
+
+    private void ShowBanner()
+    {
+        var organization = GetSelectedOrganization();
+        if (!Guid.TryParse(DraftField(_bannerPicker), out var id))
+        {
+            _bannerRecord.Text = "No banners in the archive.";
+            SetAvailability(_bookBanner, "Make a banner first.");
+            SetAvailability(_retireBanner, "Make a banner first.");
+            return;
+        }
+        var bannerId = new BannerId(id);
+        var banner = _simulator.GetBanner(bannerId);
+        _bannerRecord.Text = $"{banner.Name} | {banner.Status} | Condition {banner.Condition}/100\n"
+            + string.Join("\n", _simulator.BannerRecord(bannerId));
+        SetAvailability(_retireBanner, _simulator.BannerRetirementUnavailableReason(organization.Id, bannerId));
+        SetAvailability(_bookBanner, Guid.TryParse(DraftField(_bannerFixture), out var fixture)
+            ? _simulator.BannerBookingUnavailableReason(organization.Id, bannerId, new FixtureId(fixture))
+            : "No upcoming fixture.");
+    }
+
+    private void MakeBanner() => RunCultureAction(() =>
+    {
+        var draft = BannerDraft();
+        _simulator.Execute(new CreateBannerCommand(GetSelectedOrganization().Id, draft));
+        _bannerName.Text = string.Empty;
+        _bannerSlogan.Text = string.Empty;
+        return $"Made {draft.Name.Trim()} and recorded its cost.";
+    });
+
+    private void BookBanner() => RunCultureAction(() =>
+    {
+        _simulator.Execute(new BookBannerCommand(GetSelectedOrganization().Id, new BannerId(Guid.Parse(DraftField(_bannerPicker))),
+            new FixtureId(Guid.Parse(DraftField(_bannerFixture)))));
+        return "Banner booked.";
+    });
+
+    private void RetireBanner() => RunCultureAction(() =>
+    {
+        _simulator.Execute(new RetireBannerCommand(GetSelectedOrganization().Id, new BannerId(Guid.Parse(DraftField(_bannerPicker)))));
+        return "Banner moved to the permanent archive.";
+    });
+
+    private void ShowPassport()
+    {
+        var passport = Guid.TryParse(DraftField(_passportHolder), out var person)
+            ? _simulator.IndividualPassport(new CharacterId(person)) : _simulator.OrganizationPassport(GetSelectedOrganization().Id);
+        _passportSummary.Text = $"{passport.Holder} | {passport.HomeMatches} home, {passport.AwayMatches} away | {passport.Grounds.Count} grounds, {passport.Cities.Count} cities";
+        _passportEntries.Clear();
+        foreach (var entry in passport.Entries)
+            _passportEntries.AddItem($"{FormatDate(entry.Date)} | {entry.Venue} | {entry.Match} | {entry.Ground}, {entry.City}");
+    }
+
+    private void RunCultureAction(Func<string> action)
+    {
+        try
+        {
+            var message = action();
+            RefreshAll();
+            ShowError(_cultureError, string.Empty);
+            _statusLabel.Text = message;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            ShowError(_cultureError, exception.Message);
+            _statusLabel.Text = exception.Message;
+        }
+    }
+
+    private static void DrawCultureGrid(GridContainer grid, IReadOnlyList<string> pattern, Func<int, int, char?> letter = null)
+    {
+        ClearChildren(grid);
+        grid.Columns = Math.Max(1, pattern.Count == 0 ? 1 : pattern.Max(row => row.Length));
+        for (var row = 0; row < pattern.Count; row++)
+        {
+            var cells = pattern[row].PadRight(grid.Columns, '.');
+            for (var column = 0; column < grid.Columns; column++)
+            {
+                var cell = new ColorRect
+                {
+                    CustomMinimumSize = new Vector2(16, 15),
+                    Color = CultureCellColour(cells[column]),
+                    MouseFilter = Control.MouseFilterEnum.Ignore
+                };
+                if (letter?.Invoke(row, column) is { } glyph)
+                {
+                    var text = new Label { Text = glyph.ToString(), HorizontalAlignment = HorizontalAlignment.Center };
+                    text.AddThemeFontSizeOverride("font_size", 11);
+                    text.AddThemeColorOverride("font_color", cells[column] is 'W' or 'Y' ? Colors.Black : Colors.White);
+                    cell.AddChild(text);
+                    text.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                }
+                grid.AddChild(cell);
+            }
+        }
+    }
+
+    private static Color CultureCellColour(char cell) => cell switch
+    {
+        'R' => Colors.Firebrick, 'W' => Colors.WhiteSmoke, 'K' => Colors.Black, 'B' => Colors.RoyalBlue,
+        'Y' => Colors.Gold, 'G' => Colors.SeaGreen, 'O' => Colors.DarkOrange, 'P' => Colors.MediumPurple,
+        _ => new Color(0.2f, 0.2f, 0.22f)
+    };
+
+    private static Label CultureLabel(Container parent)
+    {
+        var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        parent.AddChild(label);
+        return label;
+    }
+
+    private static OptionButton CultureSelect(Container parent, string label)
+    {
+        var group = new HBoxContainer();
+        parent.AddChild(group);
+        group.AddChild(new Label { Text = label });
+        var field = new OptionButton();
+        group.AddChild(field);
+        return field;
+    }
+
+    private static OptionButton CultureEnum<T>(Container parent, string label, Func<T, string> format = null, T selected = default) where T : struct, Enum
+    {
+        var field = CultureSelect(parent, label);
+        Fill(field, Enum.GetValues<T>().Select(value => (format?.Invoke(value) ?? value.ToString(), value.ToString())), selected.ToString());
+        EnsureDraftSelection(field);
+        return field;
+    }
+
+    private static SpinBox CultureNumber(Container parent, string label, int minimum, int maximum, int value, Action changed = null)
+    {
+        var group = new HBoxContainer();
+        parent.AddChild(group);
+        group.AddChild(new Label { Text = label });
+        var field = new SpinBox { MinValue = minimum, MaxValue = maximum, Step = 1, Value = value };
+        group.AddChild(field);
+        if (changed is not null) field.ValueChanged += _ => changed();
+        return field;
+    }
+
+    private static LineEdit DraftText(Container parent, string placeholder, int maximum, Action changed = null)
+    {
+        var field = new LineEdit { PlaceholderText = placeholder, MaxLength = maximum, CustomMinimumSize = new Vector2(140, 0) };
+        parent.AddChild(field);
+        if (changed is not null) field.TextChanged += _ => changed();
+        return field;
+    }
+
+    private static string DraftField(OptionButton field) => field.Selected < 0 ? string.Empty : field.GetItemMetadata(field.Selected).AsString();
+    private static T DraftEnum<T>(OptionButton field) where T : struct, Enum => Enum.Parse<T>(DraftField(field));
+    private static void EnsureDraftSelection(OptionButton field)
+    {
+        if (field.Selected < 0 && field.ItemCount > 0) field.Select(0);
+    }
+
+    private static void SetDraftField(OptionButton field, string value)
+    {
+        for (var index = 0; index < field.ItemCount; index++)
+            if (field.GetItemMetadata(index).AsString() == value)
+            {
+                field.Select(index);
+                return;
+            }
+    }
+}

@@ -60,3 +60,12 @@ public sealed record RequestFundRedesignationCommand(OrganizationId BranchId, Re
 public sealed record ProposeBranchIndependenceCommand(OrganizationId BranchId, AllocationSettlement Settlement) : CampaignCommand;
 /// <summary>An organization reviews the restricted money it holds and the allocations it made to its branches.</summary>
 public sealed record ConductFinancialReviewCommand(OrganizationId OrganizationId) : CampaignCommand;
+/// <summary>Saves a new stand design (DesignId null) or the next revision of an existing one. Free; nothing already confirmed changes.</summary>
+public sealed record SaveStandDesignCommand(OrganizationId OrganizationId, StandDesignId? DesignId, string Name, string SectorId,
+    IReadOnlyList<DesignElement> Layers, CharacterId? DesignerId = null) : CampaignCommand;
+/// <summary>Has a member make a banner; the materials are paid for at once and the banner becomes a persistent artifact.</summary>
+public sealed record CreateBannerCommand(OrganizationId OrganizationId, BannerSpecification Specification) : CampaignCommand;
+/// <summary>Promises one of the organization's banners to an upcoming fixture for which it has a confirmed matchday plan.</summary>
+public sealed record BookBannerCommand(OrganizationId OrganizationId, BannerId BannerId, FixtureId FixtureId) : CampaignCommand;
+/// <summary>Takes a banner out of use for good and keeps it, with its record, in the organization's archive.</summary>
+public sealed record RetireBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;

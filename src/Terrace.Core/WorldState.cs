@@ -51,6 +51,15 @@ public sealed class WorldState
     public List<ExpensePayment> ExpensePayments { get; } = new();
     /// <summary>Internal financial reviews and what they found.</summary>
     public List<FinancialReview> FinancialReviews { get; } = new();
+    /// <summary>Banner artifacts of every organization, active or retired, in creation order.</summary>
+    public List<BannerArtifact> Banners { get; } = new();
+    private readonly List<StandDesign> _standDesigns = new();
+    /// <summary>Saved stand designs in creation order. Mutated only through <see cref="AddStandDesign"/> and <see cref="AddDesignRevision"/>.</summary>
+    public IReadOnlyList<StandDesign> StandDesigns => _standDesigns;
+    private readonly List<PassportStamp> _passportStamps = new();
+    private readonly HashSet<(CharacterId, FixtureId)> _stamped = new();
+    /// <summary>Every attended match, in the order stamped. Mutated only through <see cref="StampPassports"/> and <see cref="AddPassportStamp"/>.</summary>
+    public IReadOnlyList<PassportStamp> PassportStamps => _passportStamps;
     private readonly List<LeagueSeason> _seasons = new();
     /// <summary>League seasons in the order they were added. Mutated only through <see cref="AddSeason"/> and <see cref="RecordSeasonCompletion"/>.</summary>
     public IReadOnlyList<LeagueSeason> Seasons => _seasons;
@@ -165,6 +174,116 @@ public sealed class WorldState
                 item.Date == completedOn && item.RelatedEntityIds.Contains(season.Id.Value) &&
                 item.RelatedEntityIds.Contains(season.CompetitionId.Value)))
             throw new InvalidOperationException($"Season {season.Id.Value} has no matching completion record for {completedOn:yyyy-MM-dd}.");
+    }
+
+    /// <summary>
+    /// Adds a design with its first revision(s). Rejects a duplicate ID, a missing owner or designer, an empty name, a name the
+    /// owner already uses, no revisions, revisions not numbered 1..n, and any malformed revision.
+    /// </summary>
+    public void AddStandDesign(StandDesign design)
+    {
+        if (_standDesigns.Any(existing => existing.Id == design.Id))
+            throw new InvalidOperationException($"Stand design {design.Id.Value} already exists.");
+        if (!Organizations.ContainsKey(design.OwnerId) || (design.DesignerId is { } designer && !Characters.ContainsKey(designer)))
+            throw new InvalidOperationException($"Stand design {design.Id.Value} refers to a missing owner or designer.");
+        if (string.IsNullOrWhiteSpace(design.Name))
+            throw new InvalidOperationException($"Stand design {design.Id.Value} must have a name.");
+        if (_standDesigns.Any(existing => existing.OwnerId == design.OwnerId && string.Equals(existing.Name, design.Name, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException($"The owner of stand design {design.Id.Value} already has a design named '{design.Name}'.");
+        if (design.Revisions.Count == 0)
+            throw new InvalidOperationException($"Stand design {design.Id.Value} must have at least one revision.");
+        for (var index = 0; index < design.Revisions.Count; index++)
+            ValidateRevision(design.Id, design.Revisions[index], index + 1);
+        _standDesigns.Add(design with { Revisions = Array.AsReadOnly(design.Revisions.Select(CopyRevision).ToArray()) });
+    }
+
+    /// <summary>
+    /// Appends the next revision of an existing design. Earlier revisions are never replaced, removed, or renumbered, so anything
+    /// that refers to a design and revision number keeps meaning the same composition.
+    /// </summary>
+    public StandDesign AddDesignRevision(StandDesignId designId, StandDesignRevision revision)
+    {
+        var index = _standDesigns.FindIndex(design => design.Id == designId);
+        if (index < 0) throw new KeyNotFoundException($"Stand design {designId.Value} does not exist.");
+        var design = _standDesigns[index];
+        ValidateRevision(designId, revision, design.Revisions.Count + 1);
+        var revised = design with { Revisions = Array.AsReadOnly(design.Revisions.Append(CopyRevision(revision)).ToArray()) };
+        _standDesigns[index] = revised;
+        return revised;
+    }
+
+    private static StandDesignRevision CopyRevision(StandDesignRevision revision) =>
+        revision with { Layers = Array.AsReadOnly(revision.Layers.ToArray()) };
+
+    private static void ValidateRevision(StandDesignId designId, StandDesignRevision revision, int expectedNumber)
+    {
+        if (revision.Number != expectedNumber)
+            throw new InvalidOperationException($"Stand design {designId.Value} expects revision {expectedNumber}, not {revision.Number}.");
+        if (string.IsNullOrWhiteSpace(revision.SectorId) || revision.Rows < 1 || revision.Columns < 1 || revision.Capacity < 1
+            || (long)revision.Rows * revision.Columns > StandDesignGeometry.MaximumSectorCells
+            || revision.Capacity > (long)revision.Rows * revision.Columns)
+            throw new InvalidOperationException($"Revision {revision.Number} of stand design {designId.Value} has no valid sector.");
+        if (revision.Layers.Count == 0)
+            throw new InvalidOperationException($"Revision {revision.Number} of stand design {designId.Value} has no layers.");
+        for (var layer = 0; layer < revision.Layers.Count; layer++)
+            if (StandDesignGeometry.ElementProblem(revision.Layers[layer], revision.Rows, revision.Columns) is { } problem)
+                throw new InvalidOperationException($"Layer {layer + 1} of revision {revision.Number} of stand design {designId.Value} is invalid: {problem}");
+    }
+
+    /// <summary>Where a fixture is played: the host club's ground and city, as currently recorded.</summary>
+    public (string Ground, string City) VenueOf(Fixture fixture) =>
+        Clubs.TryGetValue(fixture.HomeClubId, out var host)
+            ? (string.IsNullOrWhiteSpace(host.Ground) ? $"{host.Name} home ground" : host.Ground, host.City)
+            : ("an unrecorded ground", "an unrecorded place");
+
+    /// <summary>
+    /// Stamps the passport of every attendee of a resolved matchday plan. Attendance is taken only from the plan's simulated
+    /// outcome. A supporter who already holds a stamp for the fixture is skipped, so calling this again (for example after a
+    /// reload) adds nothing. Returns the stamps added.
+    /// </summary>
+    public IReadOnlyList<PassportStamp> StampPassports(MatchdayPlanId planId)
+    {
+        var plan = MatchdayPlans.SingleOrDefault(item => item.Id == planId)
+            ?? throw new KeyNotFoundException($"Matchday plan {planId.Value} does not exist.");
+        if (plan.Outcome is not { } outcome)
+            throw new InvalidOperationException($"Matchday plan {planId.Value} has no outcome yet; nobody has attended.");
+        var fixture = Fixtures.SingleOrDefault(item => item.Id == plan.FixtureId)
+            ?? throw new InvalidOperationException($"Matchday plan {planId.Value} refers to a missing fixture.");
+        var (ground, city) = VenueOf(fixture);
+        var added = new List<PassportStamp>();
+        foreach (var attendee in outcome.Attendees)
+        {
+            if (!_stamped.Add((attendee, fixture.Id))) continue;
+            var stamp = new PassportStamp(attendee, plan.OrganizationId, fixture.Id, plan.Id, outcome.ResolvedOn, plan.Venue,
+                fixture.HomeClubId, ground, city, outcome.HistoryId);
+            _passportStamps.Add(stamp);
+            added.Add(stamp);
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// Adds one stamp after checking it against the attendance record. Rejected: a stamp whose plan is missing, unresolved, or of
+    /// another organization or fixture; a supporter the plan's outcome does not list as an attendee; a second stamp for the same
+    /// supporter and fixture; and details (date, home or away, host club, record) that differ from the plan and fixture.
+    /// </summary>
+    public void AddPassportStamp(PassportStamp stamp)
+    {
+        var plan = MatchdayPlans.SingleOrDefault(item => item.Id == stamp.PlanId);
+        if (plan is null || plan.OrganizationId != stamp.OrganizationId || plan.FixtureId != stamp.FixtureId)
+            throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} has no matching matchday plan.");
+        if (plan.Outcome is not { } outcome)
+            throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} refers to a plan whose match has not been attended yet.");
+        if (!outcome.Attendees.Contains(stamp.CharacterId))
+            throw new InvalidOperationException($"Supporter {stamp.CharacterId.Value} did not attend fixture {stamp.FixtureId.Value}; it cannot be stamped.");
+        var fixture = Fixtures.SingleOrDefault(item => item.Id == stamp.FixtureId);
+        if (fixture is null || fixture.HomeClubId != stamp.HostClubId || stamp.Venue != plan.Venue || stamp.Date != outcome.ResolvedOn
+            || stamp.HistoryId != outcome.HistoryId || string.IsNullOrWhiteSpace(stamp.Ground) || string.IsNullOrWhiteSpace(stamp.City))
+            throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} does not match the attended match.");
+        if (!_stamped.Add((stamp.CharacterId, stamp.FixtureId)))
+            throw new InvalidOperationException($"Supporter {stamp.CharacterId.Value} already holds a stamp for fixture {stamp.FixtureId.Value}.");
+        _passportStamps.Add(stamp);
     }
 
     public IReadOnlyList<OrganizationFaction> DeriveFactions(OrganizationId organizationId)

@@ -36,6 +36,8 @@ public enum GovernanceKind { SingleLeader, CollectiveCouncil, Democratic }
 public sealed record FootballClub(ClubId Id, string Name, string City)
 {
     public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
+    /// <summary>The name of the club's home ground. Null when none is recorded (and is what older saves load as).</summary>
+    public string? Ground { get; init; }
 }
 
 public sealed record Fixture(FixtureId Id, ClubId HomeClubId, ClubId AwayClubId, DateOnly Date)
@@ -232,6 +234,8 @@ public sealed record ChoreographyLayout(
     string Summary)
 {
     public DataProvenance Provenance { get; init; } = DataProvenance.Fictional;
+    /// <summary>Set when the layout was produced from a saved stand design rather than taken from the preset catalog.</summary>
+    public ChoreographyDesignTerms? Design { get; init; }
 }
 
 /// <summary>How a display was actually carried out on matchday.</summary>
@@ -279,6 +283,11 @@ public sealed record Choreography(
 {
     public ChoreographyPartnerTerms? Partner { get; init; }
     public ChoreographyOutcome? Outcome { get; init; }
+    /// <summary>
+    /// The stand design revision this display was confirmed with, and the capacity, preparation, and quality estimate copied on
+    /// that day. Null for the preset layouts and for every choreography from before designs existed.
+    /// </summary>
+    public ChoreographyDesignTerms? Design { get; init; }
 
     public bool Involves(OrganizationId organizationId) => OrganizationId == organizationId || Partner?.OrganizationId == organizationId;
 }
@@ -296,6 +305,8 @@ public sealed record ChoreographyOutcome(
     EventId? RelationshipHistoryId)
 {
     public int Participants => OrganizerParticipants.Count + PartnerParticipants.Count;
+    /// <summary>How well a designed display came off, 0-100. Null for preset layouts, which are not scored.</summary>
+    public int? Quality { get; init; }
 }
 
 public sealed record OrganizationFaction(

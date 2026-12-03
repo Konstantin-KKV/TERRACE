@@ -1,0 +1,127 @@
+using System.Text.Json.Nodes;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public sealed class TerraceCulturePersistenceTests
+{
+    private static readonly OrganizationId NorthStand = new(Guid.Parse("20000000-0000-0000-0000-000000000001"));
+    private static readonly CharacterId Mikhail = new(Guid.Parse("30000000-0000-0000-0000-000000000001"));
+    private static readonly FixtureId Home = new(Guid.Parse("40000000-0000-0000-0000-000000000001"));
+    private static readonly FixtureId Away = new(Guid.Parse("40000000-0000-0000-0000-000000000002"));
+
+    [Fact]
+    public void Committed_revision_banner_bookings_and_stamps_round_trip_and_continue_identically()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var original = new DesignElement(DesignElementKind.Text, 0, 0, 1, 3, DesignColour.Red, DesignMaterial.Paper) { Text = "RED" };
+        var design = simulator.SaveStandDesign(NorthStand, null, "Red Steps", StandDesignCatalog.LowerBlock, new[] { original }, Mikhail);
+        simulator.ConfirmMatchdayPlan(NorthStand, Home, MatchdayPlanCatalog.HomeBanner);
+        simulator.ConfirmMatchdayPlan(NorthStand, Away, MatchdayPlanCatalog.AwayRail);
+        var committed = simulator.ConfirmChoreography(NorthStand, Home, StandDesignCatalog.LayoutIdFor(design.Id, 1));
+        var replacement = original with { Colour = DesignColour.Blue, Text = "SKY" };
+        simulator.SaveStandDesign(NorthStand, design.Id, design.Name, StandDesignCatalog.LowerBlock, new[] { replacement }, Mikhail);
+        var banner = simulator.CreateBanner(NorthStand, new BannerSpecification("North Bank Banner", "NORTH",
+            BannerMaterial.PaintedCloth, DesignColour.Red, DesignColour.White, 3, 1, Mikhail));
+        simulator.BookBanner(NorthStand, banner.Id, Home);
+        simulator.BookBanner(NorthStand, banner.Id, Away);
+
+        WithSaves((path, second) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            store.Save(loaded, second);
+            Assert.Equal(File.ReadAllText(path), File.ReadAllText(second));
+            var resumed = new CampaignSimulator(loaded);
+            Assert.Equal(2, Assert.Single(loaded.StandDesigns).Latest.Number);
+            Assert.Equal(1, Assert.Single(loaded.Choreographies).Design!.Revision);
+            Assert.Equal(committed.Pattern, Assert.Single(loaded.Choreographies).Pattern);
+            Assert.Equal(2, Assert.Single(loaded.Banners).Bookings.Count);
+            Assert.Empty(loaded.PassportStamps);
+
+            simulator.AdvanceTo(new DateOnly(2026, 7, 24));
+            resumed.AdvanceTo(new DateOnly(2026, 7, 24));
+            Assert.Equal(2, resumed.OrganizationPassport(NorthStand).Matches);
+            Assert.Equal(1, resumed.IndividualPassport(Mikhail).AwayMatches);
+            Assert.Equal("White Borough Oval", resumed.OrganizationPassport(NorthStand).Entries.Last().Ground);
+            Assert.All(loaded.MatchdayPlans, plan => Assert.Empty(loaded.StampPassports(plan.Id)));
+            var displayed = Assert.Single(loaded.Banners);
+            Assert.Equal(2, displayed.Appearances.Count);
+            Assert.Equal(78, displayed.Condition);
+            Assert.Empty(displayed.Bookings);
+            Assert.Single(loaded.Transactions, payment => payment.Id == displayed.TransactionId);
+            Assert.Equal(committed.Design!.EstimatedQuality, Assert.Single(loaded.Choreographies).Outcome!.Quality);
+
+            store.Save(world, path);
+            store.Save(loaded, second);
+            Assert.Equal(File.ReadAllText(path), File.ReadAllText(second));
+            Assert.Equal(4, store.Load(second).PassportStamps.Count);
+        });
+    }
+
+    [Fact]
+    public void Version_eight_keeps_old_results_and_only_stamps_future_attendance()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.ConfirmMatchdayPlan(NorthStand, Home, MatchdayPlanCatalog.HomeBanner);
+        simulator.ConfirmMatchdayPlan(NorthStand, Away, MatchdayPlanCatalog.AwayRail);
+        simulator.ConfirmChoreography(NorthStand, Home, ChoreographyCatalog.CoordinatedFlags);
+        simulator.AdvanceTo(new DateOnly(2026, 7, 10));
+
+        WithSaves((path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            LegacySaveShape.Downgrade(json, 8);
+            File.WriteAllText(path, json.ToJsonString());
+
+            var loaded = store.Load(path);
+            Assert.Empty(loaded.PassportStamps);
+            Assert.Empty(loaded.Banners);
+            Assert.Empty(loaded.StandDesigns);
+            Assert.Null(Assert.Single(loaded.Choreographies).Outcome!.Quality);
+            Assert.NotNull(loaded.Fixtures.Single(fixture => fixture.Id == Home).Result);
+            new CampaignSimulator(loaded).AdvanceTo(new DateOnly(2026, 7, 24));
+            Assert.Equal(2, loaded.PassportStamps.Count);
+            Assert.All(loaded.PassportStamps, stamp => Assert.Equal(Away, stamp.FixtureId));
+        });
+    }
+
+    [Fact]
+    public void A_passport_stamp_without_attendance_is_rejected()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.ConfirmMatchdayPlan(NorthStand, Home, MatchdayPlanCatalog.HomeBanner);
+        simulator.AdvanceTo(new DateOnly(2026, 7, 10));
+        WithSaves((path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            json["PassportStamps"]![0]!["CharacterId"] = CampaignFactory.PilotVeraId.Value.ToString();
+            File.WriteAllText(path, json.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    private static void WithSaves(Action<string, string> action)
+    {
+        var directory = Directory.CreateTempSubdirectory("terrace-culture-");
+        try
+        {
+            action(Path.Combine(directory.FullName, "first.json"), Path.Combine(directory.FullName, "second.json"));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+}

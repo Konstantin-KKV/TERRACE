@@ -173,6 +173,8 @@ public sealed partial class CampaignSimulator
             {
                 Outcome = new MatchdayOutcome(_world.CurrentDate, roster.Count, attendees, leftBehind, history.Id)
             };
+            // Passports are stamped from the attendance just recorded. This draws no identifiers and adds no records.
+            _world.StampPassports(plan.Id);
         }
     }
 

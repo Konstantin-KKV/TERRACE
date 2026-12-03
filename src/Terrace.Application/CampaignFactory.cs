@@ -245,11 +245,13 @@ public static class CampaignFactory
         var world = new WorldState(new DateOnly(2026, 7, 1), 2026);
         var redStars = new FootballClub(new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000001")), "Red Stars", "Moscow")
         {
-            Provenance = DataProvenance.Fictional
+            Provenance = DataProvenance.Fictional,
+            Ground = "North Bank Ground"
         };
         var whiteBorough = new FootballClub(new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000002")), "White Borough", "Saint Petersburg")
         {
-            Provenance = DataProvenance.Fictional
+            Provenance = DataProvenance.Fictional,
+            Ground = "White Borough Oval"
         };
         world.Clubs[redStars.Id] = redStars;
         world.Clubs[whiteBorough.Id] = whiteBorough;
@@ -300,11 +302,13 @@ public static class CampaignFactory
 
         var volgaRovers = new FootballClub(new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000003")), "Volga Rovers", "Kazan")
         {
-            Provenance = DataProvenance.Fictional
+            Provenance = DataProvenance.Fictional,
+            Ground = "River Meadow Ground"
         };
         var uralFoundry = new FootballClub(new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000004")), "Ural Foundry", "Yekaterinburg")
         {
-            Provenance = DataProvenance.Fictional
+            Provenance = DataProvenance.Fictional,
+            Ground = "Foundry Park"
         };
         world.Clubs[volgaRovers.Id] = volgaRovers;
         world.Clubs[uralFoundry.Id] = uralFoundry;

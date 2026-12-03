@@ -46,7 +46,7 @@ public class BranchesFinancePersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(8, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Single(json["RegionalBranches"]!.AsArray());
             Assert.Single(json["RestrictedFunds"]!.AsArray());
 

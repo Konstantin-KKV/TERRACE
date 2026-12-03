@@ -3,9 +3,11 @@ using Terrace.Core;
 
 namespace Terrace.Persistence;
 
-public sealed class JsonCampaignStore
+public sealed partial class JsonCampaignStore
 {
     /// <summary>
+    /// Version 9 adds stand designs, banner artifacts, passports, grounds, and design terms on confirmed choreographies.
+    /// Versions 1-8 remain readable without inventing cultural artifacts or past attendance.
     /// Version 8 adds regional branches and financial oversight: organization and character localities, an organization's seat,
     /// branch links (with autonomy, requests, refused proposals, and split), refused founding proposals, restricted funds, budget
     /// expense payments, and financial reviews. Versions 1-7 load with none of them (localities fall back to the club's city).
@@ -19,7 +21,7 @@ public sealed class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 8;
+    public const int CurrentFormatVersion = 9;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -36,7 +38,7 @@ public sealed class JsonCampaignStore
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
             SelectedOrganizationId = world.SelectedOrganizationId?.Value,
-            Clubs = world.Clubs.Values.Select(c => new ClubSnapshot(c.Id.Value, c.Name, c.City, c.Provenance)).ToList(),
+            Clubs = world.Clubs.Values.Select(c => new ClubSnapshot(c.Id.Value, c.Name, c.City, c.Provenance, c.Ground)).ToList(),
             Organizations = world.Organizations.Values.Select(o => new OrganizationSnapshot(o.Id.Value, o.Name, o.ClubId.Value, o.Cash, o.Governance,
                 o.Members.ToDictionary(m => m.Key.Value, m => m.Value), o.Principles.ToList(), o.LeaderId?.Value, o.LeadershipConfidence, o.Provenance,
                 o.Locality, o.Seat)).ToList(),
@@ -69,7 +71,12 @@ public sealed class JsonCampaignStore
                 c.Outcome is not { } outcome ? null
                     : new ChoreographyOutcomeSnapshot(outcome.ResolvedOn, outcome.Result,
                         outcome.OrganizerParticipants.Select(id => id.Value).ToList(), outcome.PartnerParticipants.Select(id => id.Value).ToList(),
-                        outcome.HistoryId.Value, outcome.RelationshipHistoryId?.Value))).ToList(),
+                        outcome.HistoryId.Value, outcome.RelationshipHistoryId?.Value, outcome.Quality),
+                c.Design is not { } terms ? null : new DesignTermsSnapshot(terms.DesignId.Value, terms.Revision, terms.SectorId,
+                    terms.Capacity, terms.PreparationDays, terms.EstimatedQuality))).ToList(),
+            StandDesigns = world.StandDesigns.Select(ToDesignSnapshot).ToList(),
+            Banners = world.Banners.Select(ToBannerSnapshot).ToList(),
+            PassportStamps = world.PassportStamps.Select(ToPassportSnapshot).ToList(),
             OrganizationRelationships = world.OrganizationRelationships.Select(r => new OrganizationRelationshipSnapshot(r.From.Value, r.To.Value,
                 r.Trust, r.Affinity, r.Reliability, r.LastChangedOn, r.LastHistoryId?.Value)).ToList(),
             RelationshipFacts = world.RelationshipFacts.Select(f => new RelationshipFactSnapshot(f.Id.Value, f.Kind, f.From.Value, f.To?.Value,
@@ -146,7 +153,8 @@ public sealed class JsonCampaignStore
         foreach (var club in snapshot.Clubs)
             world.Clubs[new ClubId(club.Id)] = new FootballClub(new ClubId(club.Id), club.Name, club.City)
             {
-                Provenance = club.Provenance ?? DataProvenance.Unverified
+                Provenance = club.Provenance ?? DataProvenance.Unverified,
+                Ground = club.Ground
             };
         foreach (var character in snapshot.Characters)
             world.Characters[new CharacterId(character.Id)] = new Character(new CharacterId(character.Id), character.Name, character.BirthDate, new ClubId(character.ClubAffinityId))
@@ -213,6 +221,7 @@ public sealed class JsonCampaignStore
         }
         foreach (var plan in snapshot.MatchdayPlans ?? new())
             world.MatchdayPlans.Add(FromPlanSnapshot(plan, world));
+        LoadTerraceCulture(snapshot, world);
         if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain league seasons.");
         foreach (var season in snapshot.Seasons ?? new())
@@ -731,6 +740,7 @@ public sealed class JsonCampaignStore
                 && (existing.Involves(organizationId) || (partner is not null && existing.Involves(partner.OrganizationId))))))
             throw new InvalidDataException($"Choreography {choreography.Id} duplicates another or involves an organization already committed at the same fixture.");
 
+        var design = ValidateDesignTerms(choreography, world, organizationId, fixture);
         ChoreographyOutcome? outcome = null;
         if (choreography.Outcome is { } saved)
         {
@@ -740,8 +750,11 @@ public sealed class JsonCampaignStore
                 throw new InvalidDataException($"Choreography {choreography.Id} has an outcome for an unplayed fixture or an unknown result.");
             if (own.Concat(theirs).Distinct().Count() != own.Count + theirs.Count || (partner is null && theirs.Count > 0))
                 throw new InvalidDataException($"Choreography {choreography.Id} counts a participant twice or lists partner participants without a partner.");
+            if ((design is null && saved.Quality is not null) || (design is not null
+                && (saved.Quality is null or < 0 or > 100 || own.Count + theirs.Count > design.Capacity)))
+                throw new InvalidDataException($"Choreography {choreography.Id} has a quality or attendance inconsistent with its design.");
             outcome = new ChoreographyOutcome(saved.ResolvedOn, saved.Result, own, theirs, new EventId(saved.HistoryId),
-                saved.RelationshipHistoryId is { } relationshipHistoryId ? new EventId(relationshipHistoryId) : null);
+                saved.RelationshipHistoryId is { } relationshipHistoryId ? new EventId(relationshipHistoryId) : null) { Quality = saved.Quality };
         }
 
         return new Choreography(id, organizationId, fixtureId, choreography.LayoutId, choreography.LayoutLabel ?? choreography.LayoutId,
@@ -749,7 +762,8 @@ public sealed class JsonCampaignStore
             choreography.TransactionId, new EventId(choreography.ConfirmationHistoryId))
         {
             Partner = partner,
-            Outcome = outcome
+            Outcome = outcome,
+            Design = design
         };
     }
 
@@ -833,6 +847,9 @@ public sealed class JsonCampaignStore
         public List<MatchdayPlanSnapshot>? MatchdayPlans { get; init; }
         public List<SeasonSnapshot>? Seasons { get; init; }
         public List<ChoreographySnapshot>? Choreographies { get; init; }
+        public List<StandDesignSnapshot>? StandDesigns { get; init; }
+        public List<BannerSnapshot>? Banners { get; init; }
+        public List<PassportStampSnapshot>? PassportStamps { get; init; }
         public List<ChoreographyProposalSnapshot>? ChoreographyProposals { get; init; }
         public List<OrganizationRelationshipSnapshot>? OrganizationRelationships { get; init; }
         public List<RelationshipFactSnapshot>? RelationshipFacts { get; init; }
@@ -911,16 +928,16 @@ public sealed class JsonCampaignStore
 
     private sealed record ChoreographySnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string LayoutId, string? LayoutLabel,
         List<string> Pattern, int MinimumParticipants, decimal Cost, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId,
-        ChoreographyPartnerSnapshot? Partner, ChoreographyOutcomeSnapshot? Outcome);
+        ChoreographyPartnerSnapshot? Partner, ChoreographyOutcomeSnapshot? Outcome, DesignTermsSnapshot? Design = null);
     private sealed record ChoreographyPartnerSnapshot(Guid OrganizationId, Guid ProposalId, decimal Cost, Guid TransactionId);
     private sealed record ChoreographyOutcomeSnapshot(DateOnly ResolvedOn, ChoreographyResult Result, List<Guid> OrganizerParticipantIds,
-        List<Guid> PartnerParticipantIds, Guid HistoryId, Guid? RelationshipHistoryId);
+        List<Guid> PartnerParticipantIds, Guid HistoryId, Guid? RelationshipHistoryId, int? Quality = null);
     private sealed record ChoreographyProposalSnapshot(Guid Id, Guid FixtureId, Guid ProposerId, Guid PartnerId, string LayoutId,
         decimal ProposerCost, decimal PartnerCost, DateOnly ProposedOn, ProposalResponse Response, string? DeclineReason, Guid HistoryId);
     private sealed record OrganizationRelationshipSnapshot(Guid From, Guid To, int Trust, int Affinity, int Reliability,
         DateOnly? LastChangedOn, Guid? LastHistoryId);
 
-    private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null);
+    private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null, string? Ground = null);
     private sealed record OrganizationSnapshot(Guid Id, string Name, Guid ClubId, decimal Cash, GovernanceKind Governance,
         Dictionary<Guid, MembershipStatus> Members, List<string>? Principles = null, Guid? LeaderId = null, int? LeadershipConfidence = null,
         DataProvenance? Provenance = null, string? Locality = null, string? Seat = null);

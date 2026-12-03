@@ -31,8 +31,19 @@ internal static class LegacySaveShape
 
     public static void Downgrade(JsonObject snapshot, int version)
     {
-        if (version is < 1 or > 7) throw new ArgumentOutOfRangeException(nameof(version));
+        if (version is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(version));
         snapshot["FormatVersion"] = version;
+        snapshot.Remove("StandDesigns");
+        snapshot.Remove("Banners");
+        snapshot.Remove("PassportStamps");
+        foreach (var club in snapshot["Clubs"]!.AsArray())
+            club!.AsObject().Remove("Ground");
+        foreach (var choreography in snapshot["Choreographies"]?.AsArray() ?? new JsonArray())
+        {
+            choreography!.AsObject().Remove("Design");
+            if (choreography["Outcome"] is JsonObject outcome) outcome.Remove("Quality");
+        }
+        if (version == 8) return;
         // Format 8 fields: branch and restricted-money lists, localities and seats, and the Kalinovka pilot supporters (with their
         // backgrounds and beliefs) that no older build authored. They draw no identifiers, so the rest of the save is unchanged.
         snapshot.Remove("RegionalBranches");

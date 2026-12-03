@@ -2,7 +2,11 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 8. Version 8 is version 7 plus regional branches and financial oversight:
+`JsonCampaignStore` writes format version 9. Version 9 adds three lists and optional club grounds. `StandDesigns` stores the owner and an ordered set of revisions with their copied sector, geometry, layers, and historical records. A designed choreography carries its revision and the terms copied on confirmation, including the projected quality at that point. Its outcome includes the actual quality. `Banners` records fixed creation details with their ledger link, status, bookings, wear, appearances, and provenance. `PassportStamps` links the supporter, organization, fixture, and ground to the matchday plan and its attendance record.
+
+Design references, banner provenance, and passport attendance links are validated on load. Versions 1–8 remain readable without new assets or retroactive stamps. Older plans still earn stamps when they resolve in this version. A missing ground uses the host club's ground label and city.
+
+Version 8 is version 7 plus regional branches and financial oversight:
 
 - Optional fields on existing records: `Organizations[].Locality` and `Organizations[].Seat`, and `Characters[].Locality`. A missing locality means the club's city.
 - `RegionalBranches`: ID, founding organization (`ParentId`), branch organization, site ID, locality, venue, founding date and history ID, autonomy, autonomy changes, re-designation requests (fund, from/to purpose, granted, consent, required, withheld, history ID), refused independence proposals, the split once it happened (date, kind, settlement, former name, local support and requirement, headquarters' consent and requirement, settled amount, repayment obligation ID, history ID), and provenance. The branch itself is an ordinary entry in `Organizations`.
@@ -101,7 +105,7 @@ Version 2 preserves the Phase 1 campaign data and additionally persists:
 
 ## Compatibility
 
-Version 1, 2, 3, 4, 5, 6, and 7 saves remain readable. Missing branch, fund, payment, and review lists load as empty, and missing localities and seats as absent. Missing recruitment and governance lists load as empty. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
+Versions 1–8 remain readable. Missing branch, fund, payment, and review lists load as empty, and missing localities and seats as absent. Missing recruitment and governance lists load as empty. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
 
 - Missing organization principles become empty; missing leader remains unset; missing confidence becomes 100.
 - Missing character skills, memories, event definitions, and triggered events become empty.

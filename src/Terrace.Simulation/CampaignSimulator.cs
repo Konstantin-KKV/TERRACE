@@ -130,6 +130,18 @@ public sealed partial class CampaignSimulator
             case ConductFinancialReviewCommand review:
                 ConductFinancialReview(review.OrganizationId);
                 break;
+            case SaveStandDesignCommand design:
+                SaveStandDesign(design.OrganizationId, design.DesignId, design.Name, design.SectorId, design.Layers, design.DesignerId);
+                break;
+            case CreateBannerCommand banner:
+                CreateBanner(banner.OrganizationId, banner.Specification);
+                break;
+            case BookBannerCommand booking:
+                BookBanner(booking.OrganizationId, booking.BannerId, booking.FixtureId);
+                break;
+            case RetireBannerCommand retirement:
+                RetireBanner(retirement.OrganizationId, retirement.BannerId);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -163,6 +175,8 @@ public sealed partial class CampaignSimulator
                 RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
                 ResolveMatchdayPlans(resolved, history);
                 ResolveChoreographies(resolved, history);
+                // Draws identifiers only when a banner was booked for this fixture.
+                ResolveBannerBookings(resolved, history);
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 resolvedToday.Add((resolved, history));

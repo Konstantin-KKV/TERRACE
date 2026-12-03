@@ -1,0 +1,273 @@
+namespace Terrace.Core;
+
+// ----------------------------------------------------------------------------------------------------------------------
+// Stand designs
+// ----------------------------------------------------------------------------------------------------------------------
+
+public enum DesignElementKind { Text, Flags, Cards, FabricBanner, Shape }
+
+public enum DesignMaterial { Paper, Card, Foil, Cloth, HeavyFabric }
+
+public enum DesignColour { Red, White, Black, Blue, Yellow, Green, Orange, Purple }
+
+public enum DesignShape { Rectangle, Diamond, Ellipse, Triangle }
+
+/// <summary>
+/// One layer of a stand design: a box of sector cells (<see cref="Row"/> and <see cref="Column"/> are zero-based, from the top-left
+/// of the sector) filled according to its <see cref="Kind"/>. See <see cref="StandDesignGeometry.CellColour"/> for which cells of
+/// the box each kind actually fills; unfilled cells let the layers beneath show through.
+/// </summary>
+public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, int Height, int Width, DesignColour Colour, DesignMaterial Material)
+{
+    /// <summary>Flags: the alternate flag colour (absent leaves gaps). Cards: the colour of every second row (absent is one colour).</summary>
+    public DesignColour? SecondaryColour { get; init; }
+    /// <summary>Required for <see cref="DesignElementKind.Text"/> (one letter per cell); optional lettering on a fabric banner.</summary>
+    public string? Text { get; init; }
+    /// <summary>Required for <see cref="DesignElementKind.Shape"/>.</summary>
+    public DesignShape? Shape { get; init; }
+}
+
+/// <summary>
+/// One saved state of a design. The sector's geometry and capacity are copied in, so a revision stays readable and valid whatever
+/// later happens to the sector catalog. <see cref="Layers"/> are ordered bottom to top. A revision is never changed after saving.
+/// </summary>
+public sealed record StandDesignRevision(
+    int Number,
+    DateOnly SavedOn,
+    string SectorId,
+    string SectorLabel,
+    int Rows,
+    int Columns,
+    int Capacity,
+    IReadOnlyList<DesignElement> Layers,
+    EventId HistoryId);
+
+/// <summary>
+/// A named, reusable 2D stand design. It is an asset only: it holds no price, payment, participant, or fixture. Those belong to
+/// each <see cref="Choreography"/> that uses a revision, which copies the terms it was confirmed under.
+/// </summary>
+public sealed record StandDesign(StandDesignId Id, OrganizationId OwnerId, string Name, CharacterId? DesignerId, DateOnly CreatedOn)
+{
+    public IReadOnlyList<StandDesignRevision> Revisions { get; init; } = Array.Empty<StandDesignRevision>();
+    /// <summary>Designs made in play are <see cref="DataProvenance.Simulated"/>: original to the campaign, owned by a fictional organization.</summary>
+    public DataProvenance Provenance { get; init; } = DataProvenance.Simulated;
+    public StandDesignRevision Latest => Revisions[^1];
+}
+
+/// <summary>
+/// The design a choreography was confirmed with, and the terms that came from it on that day. Kept on the commitment so that
+/// neither a later revision nor a change of estimation rules alters what was agreed and paid.
+/// </summary>
+public sealed record ChoreographyDesignTerms(StandDesignId DesignId, int Revision, string SectorId, int Capacity, int PreparationDays, int EstimatedQuality)
+{
+    public const string LayoutPrefix = "design:";
+}
+
+/// <summary>Pure geometry of stand designs: which cells an element fills, how layers compose, and structural validity.</summary>
+public static class StandDesignGeometry
+{
+    public const int MaximumTextLength = 48;
+    public const int MaximumSectorCells = 4096;
+    public const char EmptyCell = '.';
+
+    /// <summary>The pattern character of a colour. 'R' and 'W' match the two preset layouts' existing patterns.</summary>
+    public static char Code(DesignColour colour) => colour switch
+    {
+        DesignColour.Red => 'R',
+        DesignColour.White => 'W',
+        DesignColour.Black => 'K',
+        DesignColour.Blue => 'B',
+        DesignColour.Yellow => 'Y',
+        DesignColour.Green => 'G',
+        DesignColour.Orange => 'O',
+        DesignColour.Purple => 'P',
+        _ => EmptyCell
+    };
+
+    /// <summary>The colour the element puts on a sector cell, or null where it leaves the cell open. Integer arithmetic only.</summary>
+    public static DesignColour? CellColour(DesignElement element, int row, int column)
+    {
+        var (dr, dc) = (row - element.Row, column - element.Column);
+        if (dr < 0 || dc < 0 || dr >= element.Height || dc >= element.Width) return null;
+        switch (element.Kind)
+        {
+            case DesignElementKind.Flags:
+                return (dr + dc) % 2 == 0 ? element.Colour : element.SecondaryColour;
+            case DesignElementKind.Cards:
+                return dr % 2 == 0 ? element.Colour : element.SecondaryColour ?? element.Colour;
+            case DesignElementKind.FabricBanner:
+                return element.Colour;
+            case DesignElementKind.Text:
+                var index = dr * element.Width + dc;
+                return element.Text is { } text && index < text.Length && !char.IsWhiteSpace(text[index]) ? element.Colour : null;
+            case DesignElementKind.Shape:
+                // Distances of the cell centre from the box centre, doubled so they stay whole numbers.
+                var dx = Math.Abs(2 * dc + 1 - element.Width);
+                var dy = Math.Abs(2 * dr + 1 - element.Height);
+                var (w, h) = (element.Width, element.Height);
+                var inside = element.Shape switch
+                {
+                    DesignShape.Rectangle => true,
+                    DesignShape.Diamond => dx * h + dy * w <= w * h,
+                    DesignShape.Ellipse => (long)dx * dx * h * h + (long)dy * dy * w * w <= (long)w * w * h * h,
+                    DesignShape.Triangle => dx * h <= (dr + 1) * w,
+                    _ => false
+                };
+                return inside ? element.Colour : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>The letter a text element shows on a cell, or null.</summary>
+    public static char? Letter(DesignElement element, int row, int column)
+    {
+        if (element.Kind != DesignElementKind.Text || CellColour(element, row, column) is null) return null;
+        return element.Text![(row - element.Row) * element.Width + (column - element.Column)];
+    }
+
+    /// <summary>For every sector cell, the index of the top-most layer that fills it, or -1 when the cell is empty.</summary>
+    public static int[,] Compose(int rows, int columns, IReadOnlyList<DesignElement> layers)
+    {
+        var top = new int[rows, columns];
+        for (var row = 0; row < rows; row++)
+            for (var column = 0; column < columns; column++)
+            {
+                top[row, column] = -1;
+                for (var index = layers.Count - 1; index >= 0; index--)
+                    if (CellColour(layers[index], row, column) is not null)
+                    {
+                        top[row, column] = index;
+                        break;
+                    }
+            }
+
+        return top;
+    }
+
+    /// <summary>The composed design as rows of colour codes, in the same form as a preset layout's pattern.</summary>
+    public static IReadOnlyList<string> Pattern(int rows, int columns, IReadOnlyList<DesignElement> layers)
+    {
+        var top = Compose(rows, columns, layers);
+        var pattern = new string[rows];
+        var line = new char[columns];
+        for (var row = 0; row < rows; row++)
+        {
+            for (var column = 0; column < columns; column++)
+                line[column] = top[row, column] < 0 ? EmptyCell : Code(CellColour(layers[top[row, column]], row, column)!.Value);
+            pattern[row] = new string(line);
+        }
+
+        return pattern;
+    }
+
+    /// <summary>Returns null when the element is well formed and lies inside a sector of the given size, otherwise the reason.</summary>
+    public static string? ElementProblem(DesignElement element, int rows, int columns)
+    {
+        if (!Enum.IsDefined(element.Kind) || !Enum.IsDefined(element.Colour) || !Enum.IsDefined(element.Material)
+            || (element.SecondaryColour is { } secondary && !Enum.IsDefined(secondary)) || (element.Shape is { } shape && !Enum.IsDefined(shape)))
+            return "it uses an unknown kind, colour, material, or shape.";
+        if (element.Height < 1 || element.Width < 1)
+            return "it must be at least one cell high and one cell wide.";
+        if (element.Row < 0 || element.Column < 0 || element.Row > rows - element.Height || element.Column > columns - element.Width)
+            return $"it does not fit inside the sector ({rows} rows by {columns} columns).";
+        if (element.Text is { Length: > MaximumTextLength })
+            return $"its text is longer than {MaximumTextLength} characters.";
+        switch (element.Kind)
+        {
+            case DesignElementKind.Text:
+                if (string.IsNullOrWhiteSpace(element.Text)) return "a text element needs text.";
+                if (element.Text.Length > element.Width * element.Height)
+                    return $"its text has {element.Text.Length} characters but the box holds {element.Width * element.Height} (one letter per cell).";
+                break;
+            case DesignElementKind.Shape when element.Shape is null:
+                return "a shape element needs a shape.";
+        }
+
+        return null;
+    }
+}
+
+// ----------------------------------------------------------------------------------------------------------------------
+// Passports
+// ----------------------------------------------------------------------------------------------------------------------
+
+/// <summary>
+/// One attended match in a supporter's passport. A stamp exists only for a member listed as an attendee of a resolved
+/// <see cref="MatchdayPlan"/>, and at most once per supporter and fixture (see <see cref="WorldState.AddPassportStamp"/>). The
+/// ground and city are copied on the day so the stamp keeps saying where the match was. An organization's passport is the set of
+/// stamps earned with it. <see cref="HistoryId"/> is the plan's matchday outcome record.
+/// </summary>
+public sealed record PassportStamp(
+    CharacterId CharacterId,
+    OrganizationId OrganizationId,
+    FixtureId FixtureId,
+    MatchdayPlanId PlanId,
+    DateOnly Date,
+    MatchdayVenue Venue,
+    ClubId HostClubId,
+    string Ground,
+    string City,
+    EventId HistoryId);
+
+// ----------------------------------------------------------------------------------------------------------------------
+// Banner artifacts
+// ----------------------------------------------------------------------------------------------------------------------
+
+public enum BannerMaterial { PaintedCloth, SewnFabric, Vinyl }
+
+public enum BannerStatus { Active, Retired }
+
+public enum BannerProvenanceKind { Created, Booked, Displayed, NotDisplayed, Retired }
+
+/// <summary>One line of a banner's own record: what happened to the object, when, and the historical record that says so.</summary>
+public sealed record BannerProvenanceEntry(DateOnly On, BannerProvenanceKind Kind, string Note, EventId HistoryId);
+
+/// <summary>A banner promised to an upcoming fixture. Turned into an appearance, or a recorded non-appearance, on matchday.</summary>
+public sealed record BannerBooking(FixtureId FixtureId, DateOnly BookedOn, EventId HistoryId);
+
+/// <summary>
+/// One match at which the banner was actually raised. <see cref="NotableFor"/> is set when the appearance was a first or stood
+/// out; it is null for an ordinary one.
+/// </summary>
+public sealed record BannerAppearance(
+    FixtureId FixtureId,
+    DateOnly Date,
+    MatchdayVenue Venue,
+    string Ground,
+    string City,
+    int Carriers,
+    int Wear,
+    int ConditionAfter,
+    string? NotableFor,
+    EventId HistoryId);
+
+/// <summary>
+/// A persistent banner. The name, maker, design, size, material, price, and creation record never change; condition, status,
+/// bookings, appearances, and the provenance trail only grow or move forward. <see cref="Condition"/> runs from 100 (new) to 0.
+/// </summary>
+public sealed record BannerArtifact(
+    BannerId Id,
+    string Name,
+    OrganizationId OwnerId,
+    CharacterId CreatorId,
+    DateOnly CreatedOn,
+    string Slogan,
+    BannerMaterial Material,
+    DesignColour Colour,
+    DesignColour TextColour,
+    int WidthMetres,
+    int HeightMetres,
+    decimal Cost,
+    Guid TransactionId,
+    EventId CreationHistoryId)
+{
+    public int Condition { get; init; } = 100;
+    public BannerStatus Status { get; init; } = BannerStatus.Active;
+    public string StorageLocation { get; init; } = string.Empty;
+    public IReadOnlyList<BannerBooking> Bookings { get; init; } = Array.Empty<BannerBooking>();
+    public IReadOnlyList<BannerAppearance> Appearances { get; init; } = Array.Empty<BannerAppearance>();
+    public IReadOnlyList<BannerProvenanceEntry> Trail { get; init; } = Array.Empty<BannerProvenanceEntry>();
+    public DataProvenance Provenance { get; init; } = DataProvenance.Simulated;
+    public int NotableAppearances => Appearances.Count(appearance => appearance.NotableFor is not null);
+}

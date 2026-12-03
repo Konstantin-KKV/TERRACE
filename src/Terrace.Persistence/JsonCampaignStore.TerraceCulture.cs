@@ -1,0 +1,165 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static StandDesignSnapshot ToDesignSnapshot(StandDesign design) => new(design.Id.Value,
+        design.OwnerId.Value, design.Name, design.DesignerId?.Value, design.CreatedOn, design.Provenance,
+        design.Revisions.Select(revision => new DesignRevisionSnapshot(revision.Number, revision.SavedOn, revision.SectorId,
+            revision.SectorLabel, revision.Rows, revision.Columns, revision.Capacity, revision.Layers, revision.HistoryId.Value)).ToList());
+
+    private static BannerSnapshot ToBannerSnapshot(BannerArtifact banner) => new(banner.Id.Value, banner.Name,
+        banner.OwnerId.Value, banner.CreatorId.Value, banner.CreatedOn, banner.Slogan, banner.Material, banner.Colour, banner.TextColour,
+        banner.WidthMetres, banner.HeightMetres, banner.Cost, banner.TransactionId, banner.CreationHistoryId.Value,
+        banner.Condition, banner.Status, banner.StorageLocation, banner.Provenance,
+        banner.Bookings.Select(booking => new BannerBookingSnapshot(booking.FixtureId.Value, booking.BookedOn, booking.HistoryId.Value)).ToList(),
+        banner.Appearances.Select(appearance => new BannerAppearanceSnapshot(appearance.FixtureId.Value, appearance.Date, appearance.Venue,
+            appearance.Ground, appearance.City, appearance.Carriers, appearance.Wear, appearance.ConditionAfter, appearance.NotableFor,
+            appearance.HistoryId.Value)).ToList(),
+        banner.Trail.Select(entry => new BannerTrailSnapshot(entry.On, entry.Kind, entry.Note, entry.HistoryId.Value)).ToList());
+
+    private static PassportStampSnapshot ToPassportSnapshot(PassportStamp stamp) => new(stamp.CharacterId.Value,
+        stamp.OrganizationId.Value, stamp.FixtureId.Value, stamp.PlanId.Value, stamp.Date, stamp.Venue, stamp.HostClubId.Value,
+        stamp.Ground, stamp.City, stamp.HistoryId.Value);
+
+    private static void LoadTerraceCulture(CampaignSnapshot snapshot, WorldState world)
+    {
+        if (snapshot.FormatVersion < 9)
+        {
+            if (snapshot.StandDesigns is { Count: > 0 } || snapshot.Banners is { Count: > 0 } || snapshot.PassportStamps is { Count: > 0 }
+                || snapshot.Choreographies?.Any(item => item.Design is not null || item.Outcome?.Quality is not null) == true)
+                throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain terrace culture records.");
+            return;
+        }
+
+        foreach (var design in snapshot.StandDesigns ?? [])
+        {
+            try
+            {
+                if (design.Revisions is null || design.Revisions.Any(revision => revision.Layers is null
+                        || !world.History.Any(entry => entry.Id.Value == revision.HistoryId)))
+                    throw new InvalidOperationException("The design has missing layers or an unrecorded revision.");
+                world.AddStandDesign(new StandDesign(new StandDesignId(design.Id), new OrganizationId(design.OwnerId),
+                    design.Name, design.DesignerId is { } designer ? new CharacterId(designer) : null, design.CreatedOn)
+                {
+                    Provenance = design.Provenance,
+                    Revisions = design.Revisions.Select(revision => new StandDesignRevision(revision.Number, revision.SavedOn,
+                        revision.SectorId, revision.SectorLabel, revision.Rows, revision.Columns, revision.Capacity,
+                        revision.Layers, new EventId(revision.HistoryId))).ToList()
+                });
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new InvalidDataException($"Stand design {design.Id} is invalid: {exception.Message}", exception);
+            }
+        }
+
+        foreach (var saved in snapshot.PassportStamps ?? [])
+        {
+            try
+            {
+                world.AddPassportStamp(new PassportStamp(new CharacterId(saved.CharacterId), new OrganizationId(saved.OrganizationId),
+                    new FixtureId(saved.FixtureId), new MatchdayPlanId(saved.PlanId), saved.Date, saved.Venue, new ClubId(saved.HostClubId),
+                    saved.Ground, saved.City, new EventId(saved.HistoryId)));
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new InvalidDataException($"Passport stamp for fixture {saved.FixtureId} is invalid: {exception.Message}", exception);
+            }
+        }
+
+        foreach (var banner in snapshot.Banners ?? [])
+            world.Banners.Add(FromBannerSnapshot(banner, world));
+    }
+
+    private static ChoreographyDesignTerms? ValidateDesignTerms(ChoreographySnapshot choreography, WorldState world,
+        OrganizationId organizationId, Fixture fixture)
+    {
+        if (choreography.Design is not { } terms)
+        {
+            if (choreography.LayoutId.StartsWith(ChoreographyDesignTerms.LayoutPrefix, StringComparison.Ordinal))
+                throw new InvalidDataException($"Choreography {choreography.Id} is missing the terms of its design.");
+            return null;
+        }
+
+        var designId = new StandDesignId(terms.DesignId);
+        var design = world.StandDesigns.SingleOrDefault(item => item.Id == designId && item.OwnerId == organizationId);
+        var revision = design?.Revisions.SingleOrDefault(item => item.Number == terms.Revision);
+        if (revision is null || terms.SectorId != revision.SectorId || terms.Capacity != revision.Capacity
+            || terms.Capacity < choreography.MinimumParticipants || terms.EstimatedQuality is < 0 or > 100 || terms.PreparationDays < 1
+            || revision.SavedOn > choreography.ConfirmedOn || fixture.Date.DayNumber - choreography.ConfirmedOn.DayNumber < terms.PreparationDays
+            || !StandDesignGeometry.Pattern(revision.Rows, revision.Columns, revision.Layers).SequenceEqual(choreography.Pattern))
+            throw new InvalidDataException($"Choreography {choreography.Id} refers to an invalid design or revision.");
+        return new ChoreographyDesignTerms(designId, terms.Revision, terms.SectorId, terms.Capacity, terms.PreparationDays, terms.EstimatedQuality);
+    }
+
+    private static BannerArtifact FromBannerSnapshot(BannerSnapshot banner, WorldState world)
+    {
+        var owner = new OrganizationId(banner.OwnerId);
+        var creator = new CharacterId(banner.CreatorId);
+        if (!world.Organizations.ContainsKey(owner) || !world.Characters.ContainsKey(creator)
+            || string.IsNullOrWhiteSpace(banner.Name) || banner.WidthMetres <= 0 || banner.HeightMetres <= 0 || banner.Cost < 0
+            || !Enum.IsDefined(banner.Status) || !Enum.IsDefined(banner.Material) || !Enum.IsDefined(banner.Colour) || !Enum.IsDefined(banner.TextColour)
+            || banner.Condition is < 0 or > 100 || (banner.Condition == 0 && banner.Status == BannerStatus.Active)
+            || world.Banners.Any(item => item.Id.Value == banner.Id || item.TransactionId == banner.TransactionId
+                || (item.OwnerId == owner && string.Equals(item.Name, banner.Name, StringComparison.OrdinalIgnoreCase)))
+            || !world.Transactions.Any(item => item.Id == banner.TransactionId && item.Source == banner.OwnerId.ToString() && item.Amount == -banner.Cost)
+            || !world.History.Any(item => item.Id.Value == banner.CreationHistoryId && item.Type == "BannerCreated"))
+            throw new InvalidDataException($"Banner {banner.Id} has invalid ownership, design, or creation records.");
+
+        var bookings = banner.Bookings ?? [];
+        var appearances = banner.Appearances ?? [];
+        var trail = banner.Trail ?? [];
+        if ((banner.Status == BannerStatus.Retired && bookings.Count > 0)
+            || bookings.Select(item => item.FixtureId).Concat(appearances.Select(item => item.FixtureId)).Distinct().Count() != bookings.Count + appearances.Count
+            || bookings.Any(booking => !world.Fixtures.Any(fixture => fixture.Id.Value == booking.FixtureId && fixture.Result is null)
+                || !world.MatchdayPlans.Any(plan => plan.FixtureId.Value == booking.FixtureId && plan.OrganizationId == owner)
+                || !world.History.Any(item => item.Id.Value == booking.HistoryId && item.Type == "BannerBooked"))
+            || appearances.Any(appearance => !world.MatchdayPlans.Any(plan => plan.FixtureId.Value == appearance.FixtureId
+                    && plan.OrganizationId == owner && plan.Venue == appearance.Venue && plan.Outcome is { } outcome
+                    && outcome.ResolvedOn == appearance.Date && outcome.Attendees.Count == appearance.Carriers)
+                || appearance.Carriers <= 0 || appearance.Wear < 0 || appearance.ConditionAfter is < 0 or > 100
+                || !world.History.Any(item => item.Id.Value == appearance.HistoryId && item.Type == "BannerDisplayed"))
+            || trail.Count == 0 || trail[0].HistoryId != banner.CreationHistoryId
+            || trail.Any(entry => !Enum.IsDefined(entry.Kind) || !world.History.Any(item => item.Id.Value == entry.HistoryId)))
+            throw new InvalidDataException($"Banner {banner.Id} has inconsistent bookings, appearances, or provenance.");
+
+        return new BannerArtifact(new BannerId(banner.Id), banner.Name, owner, creator, banner.CreatedOn, banner.Slogan,
+            banner.Material, banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Cost,
+            banner.TransactionId, new EventId(banner.CreationHistoryId))
+        {
+            Condition = banner.Condition,
+            Status = banner.Status,
+            StorageLocation = banner.StorageLocation,
+            Provenance = banner.Provenance,
+            Bookings = bookings.Select(item => new BannerBooking(new FixtureId(item.FixtureId), item.BookedOn, new EventId(item.HistoryId))).ToList(),
+            Appearances = appearances.Select(item => new BannerAppearance(new FixtureId(item.FixtureId), item.Date, item.Venue, item.Ground,
+                item.City, item.Carriers, item.Wear, item.ConditionAfter, item.NotableFor, new EventId(item.HistoryId))).ToList(),
+            Trail = trail.Select(item => new BannerProvenanceEntry(item.On, item.Kind, item.Note, new EventId(item.HistoryId))).ToList()
+        };
+    }
+
+    private sealed record StandDesignSnapshot(Guid Id, Guid OwnerId, string Name, Guid? DesignerId, DateOnly CreatedOn,
+        DataProvenance Provenance, List<DesignRevisionSnapshot>? Revisions);
+
+    private sealed record DesignRevisionSnapshot(int Number, DateOnly SavedOn, string SectorId, string SectorLabel, int Rows,
+        int Columns, int Capacity, IReadOnlyList<DesignElement> Layers, Guid HistoryId);
+
+    private sealed record DesignTermsSnapshot(Guid DesignId, int Revision, string SectorId, int Capacity, int PreparationDays, int EstimatedQuality);
+
+    private sealed record PassportStampSnapshot(Guid CharacterId, Guid OrganizationId, Guid FixtureId, Guid PlanId, DateOnly Date,
+        MatchdayVenue Venue, Guid HostClubId, string Ground, string City, Guid HistoryId);
+
+    private sealed record BannerSnapshot(Guid Id, string Name, Guid OwnerId, Guid CreatorId, DateOnly CreatedOn, string Slogan,
+        BannerMaterial Material, DesignColour Colour, DesignColour TextColour, int WidthMetres, int HeightMetres, decimal Cost,
+        Guid TransactionId, Guid CreationHistoryId, int Condition, BannerStatus Status, string StorageLocation, DataProvenance Provenance,
+        List<BannerBookingSnapshot>? Bookings, List<BannerAppearanceSnapshot>? Appearances, List<BannerTrailSnapshot>? Trail);
+
+    private sealed record BannerBookingSnapshot(Guid FixtureId, DateOnly BookedOn, Guid HistoryId);
+
+    private sealed record BannerAppearanceSnapshot(Guid FixtureId, DateOnly Date, MatchdayVenue Venue, string Ground, string City,
+        int Carriers, int Wear, int ConditionAfter, string? NotableFor, Guid HistoryId);
+
+    private sealed record BannerTrailSnapshot(DateOnly On, BannerProvenanceKind Kind, string Note, Guid HistoryId);
+}

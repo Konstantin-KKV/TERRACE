@@ -1,0 +1,21 @@
+# Phase 3 Terrace Culture
+
+## Stand designs, physical banners, and passports
+
+The fictional pilot has two editable sectors in the Red Stars home stand. The lower block is 4 × 12 cells with room for eight participants. The centre section is 6 × 16 with room for twenty. An organization can save designs with up to eight layers of text, flags, cards, fabric, and shapes. The editor uses the same geometry and estimates as matchday planning. Material and area set the cost, while visible coverage, layer types, and lettering affect the preparation and participant requirements. Cultural-work skill contributes to the estimated quality.
+
+Saving a design creates an asset or appends a numbered revision. Confirming a choreography copies the selected revision, pattern, cost, preparation, capacity, and estimated quality. Edits to the asset leave that commitment intact. The original flag and card presets remain available. On matchday the actual roster affects attendance and quality. A joint design reserves a place for an available partner before filling the remaining sector places.
+
+A physical banner has a separate owner, maker, slogan, material, size, creation payment, condition, and provenance trail. Making it charges once. It can be booked for more than one eligible fixture with a confirmed matchday plan. Carriers come from that plan's recorded attendance. At each successful appearance the banner accumulates wear and records the venue. First appearances, first away trips, and complete choreographies are notable. Retirement preserves the archive.
+
+A passport stamp records actual attendance on a resolved matchday plan, with the ground and city copied from that match. Each supporter has at most one stamp per fixture. Organization passports group those stamps by match. Results, club identity, and venue remain visible in the client. Pre-v9 saves preserve their existing results and plans and gain passport stamps as new matchdays resolve.
+
+The sector layouts and ground names are fictional pilot content. The editor works with Godot controls and block geometry. The banner workshop and the passports reuse the campaign calendar.
+
+## Verification
+
+The build passed with zero warnings and errors, and all 153 automated tests passed. The executable month, year, and season traces matched their original no-action baselines. Focused tests cover continuation through reload, carried-over versions, duplicate and unearned stamps, sector capacity, and layer bounds.
+
+An independent headless Godot run saved a custom text design, confirmed it for the first home fixture, and added a shape in revision two. The original commitment kept revision one. The same banner was booked for the home and first away fixtures and had two recorded appearances and wear. Four home attendees and three away passengers earned stamps. Sofia had a home stamp and no away stamp. Save/reload preserved the result and retired banner exactly. The season, prior choreography and travel, Relationship Iceberg, candidacy and governance, and both regional split cases passed again.
+
+The next Phase 3 milestones cover chants and atmosphere, cultural and community events, sporting tournaments, collectibles, and tier lists. Final visual assessment remains pending.

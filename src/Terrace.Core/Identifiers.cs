@@ -44,3 +44,9 @@ public readonly record struct CompetitionId(Guid Value);
 
 /// <summary>One season of a competition.</summary>
 public readonly record struct SeasonId(Guid Value);
+
+/// <summary>A named stand design owned by one organization. Its revisions are append-only.</summary>
+public readonly record struct StandDesignId(Guid Value);
+
+/// <summary>One physical banner: a persistent object with an owner, a condition, and a display history.</summary>
+public readonly record struct BannerId(Guid Value);

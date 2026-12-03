@@ -60,6 +60,19 @@ public static class ChoreographyCatalog
         participants <= 0 ? ChoreographyResult.NotDisplayed
         : participants >= minimumParticipants ? ChoreographyResult.Complete
         : ChoreographyResult.Partial;
+
+    /// <summary>A designed display that reaches this quality is remembered as outstanding by those who took part.</summary>
+    public const int OutstandingQuality = 70;
+
+    /// <summary>
+    /// The quality of a designed display as carried out: the estimate it was confirmed with, scaled down by the share of the
+    /// needed participants who took part. Null for preset layouts, which are not scored. Used by previews and by resolution.
+    /// </summary>
+    public static int? QualityFor(ChoreographyDesignTerms? design, int participants, int minimumParticipants) =>
+        design is null ? null
+        : participants <= 0 ? 0
+        : participants >= minimumParticipants ? design.EstimatedQuality
+        : (2 * design.EstimatedQuality * participants + minimumParticipants) / (2 * minimumParticipants);
 }
 
 /// <summary>
@@ -79,6 +92,8 @@ public sealed record ChoreographyPreview(
     string? UnavailableReason)
 {
     public int ProjectedParticipants => OrganizerParticipants + PartnerParticipants;
+    /// <summary>For a saved design: the quality its display would reach with the projected participants. Null for preset layouts.</summary>
+    public int? ProjectedQuality { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -122,24 +137,45 @@ public sealed partial class CampaignSimulator
         var fixture = GetFixture(fixtureId);
         if (VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<ChoreographyPreview>();
 
-        var own = MatchdayRoster(organization).Count;
+        var roster = MatchdayRoster(organization).Count;
         var partners = ChoreographyPartnerCandidates(organizationId, fixtureId);
         var previews = new List<ChoreographyPreview>();
-        foreach (var layout in ChoreographyCatalog.PilotLayouts)
+        // The two presets first, exactly as before, then the latest revision of each of the organization's own usable designs.
+        var layouts = ChoreographyCatalog.PilotLayouts.Concat(_world.StandDesigns
+            .Where(design => design.OwnerId == organization.Id && EstimateStandDesign(design.Id).IsValid)
+            .Select(design => DesignLayout(organization, StandDesignCatalog.LayoutIdFor(design.Id, design.Latest.Number))));
+        foreach (var layout in layouts)
         {
+            var (own, _) = SectorPlaces(layout.Design, roster, 0);
             previews.Add(new ChoreographyPreview(layout, null, layout.SoloCost, 0m, own, 0,
                 ChoreographyCatalog.ResultFor(own, layout.MinimumParticipants), organization.Cash - layout.SoloCost,
-                ChoreographyUnavailableReason(organization, fixture, layout, null)));
+                ChoreographyUnavailableReason(organization, fixture, layout, null))
+            {
+                ProjectedQuality = ChoreographyCatalog.QualityFor(layout.Design, own, layout.MinimumParticipants)
+            });
             foreach (var partner in partners)
             {
-                var theirs = MatchdayRoster(partner).Count;
-                previews.Add(new ChoreographyPreview(layout, partner.Id, layout.JointOrganizerCost, layout.JointPartnerCost, own, theirs,
-                    ChoreographyCatalog.ResultFor(own + theirs, layout.MinimumParticipants), organization.Cash - layout.JointOrganizerCost,
-                    ChoreographyUnavailableReason(organization, fixture, layout, partner)));
+                var (organizerSeats, partnerSeats) = SectorPlaces(layout.Design, roster, MatchdayRoster(partner).Count);
+                var participants = organizerSeats + partnerSeats;
+                previews.Add(new ChoreographyPreview(layout, partner.Id, layout.JointOrganizerCost, layout.JointPartnerCost, organizerSeats, partnerSeats,
+                    ChoreographyCatalog.ResultFor(participants, layout.MinimumParticipants), organization.Cash - layout.JointOrganizerCost,
+                    ChoreographyUnavailableReason(organization, fixture, layout, partner))
+                {
+                    ProjectedQuality = ChoreographyCatalog.QualityFor(layout.Design, participants, layout.MinimumParticipants)
+                });
             }
         }
 
         return previews;
+    }
+
+    /// <summary>Reserves one seat for an available partner before filling a designed sector with organizer priority.</summary>
+    private static (int OrganizerSeats, int PartnerSeats) SectorPlaces(ChoreographyDesignTerms? design, int roster, int partnerRoster)
+    {
+        if (design is null) return (roster, partnerRoster);
+        var reserved = partnerRoster > 0 ? 1 : 0;
+        var organizerSeats = Math.Min(roster, design.Capacity - reserved);
+        return (organizerSeats, Math.Min(partnerRoster, design.Capacity - organizerSeats));
     }
 
     /// <summary>
@@ -148,7 +184,7 @@ public sealed partial class CampaignSimulator
     /// throw <see cref="KeyNotFoundException"/>; unknown layouts throw <see cref="ArgumentException"/>.
     /// </summary>
     public string? ChoreographyUnavailableReason(OrganizationId organizationId, FixtureId fixtureId, string layoutId, OrganizationId? partnerId = null) =>
-        ChoreographyUnavailableReason(GetOrganization(organizationId), GetFixture(fixtureId), GetLayout(layoutId),
+        ChoreographyUnavailableReason(GetOrganization(organizationId), GetFixture(fixtureId), GetLayout(GetOrganization(organizationId), layoutId),
             partnerId is { } id ? GetOrganization(id) : null);
 
     /// <summary>
@@ -159,7 +195,7 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
-        var layout = GetLayout(layoutId);
+        var layout = GetLayout(organization, layoutId);
         if (ChoreographyUnavailableReason(organization, fixture, layout, null) is { } reason)
             throw new InvalidOperationException(reason);
         return CommitChoreography(organization, fixture, layout, null, null);
@@ -175,7 +211,7 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
-        var layout = GetLayout(layoutId);
+        var layout = GetLayout(organization, layoutId);
         var partner = GetOrganization(partnerId);
         if (ChoreographyUnavailableReason(organization, fixture, layout, partner) is { } reason)
             throw new InvalidOperationException(reason);
@@ -252,6 +288,11 @@ public sealed partial class CampaignSimulator
                 return $"{partner.Name} already declined this exact proposal today. Change the layout or ask again another day.";
         }
 
+        // Only a saved design carries preparation time; the presets are unchanged.
+        var daysLeft = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
+        if (layout.Design is { } design && daysLeft < design.PreparationDays)
+            return $"{layout.Label} needs {design.PreparationDays} day(s) of preparation and the fixture is in {daysLeft}.";
+
         var cost = partner is null ? layout.SoloCost : layout.JointOrganizerCost;
         if (cost > organization.Cash)
             return $"{organization.Name} cannot afford {layout.Label}: {cost:0.00} units needed, {organization.Cash:0.00} available.";
@@ -285,7 +326,8 @@ public sealed partial class CampaignSimulator
         var choreography = new Choreography(choreographyId, organization.Id, fixture.Id, layout.Id, layout.Label, layout.Pattern.ToArray(),
             layout.MinimumParticipants, cost, _world.CurrentDate, transactionId, history.Id)
         {
-            Partner = partnerTerms
+            Partner = partnerTerms,
+            Design = layout.Design
         };
         _world.Choreographies.Add(choreography);
         return choreography;
@@ -318,9 +360,16 @@ public sealed partial class CampaignSimulator
         {
             var organizer = GetOrganization(choreography.OrganizationId);
             var partner = choreography.Partner is { } terms ? GetOrganization(terms.OrganizationId) : null;
-            var own = MatchdayRoster(organizer).Where(counted.Add).ToArray();
-            var theirs = partner is null ? Array.Empty<CharacterId>() : MatchdayRoster(partner).Where(counted.Add).ToArray();
+            var organizerRoster = MatchdayRoster(organizer).Where(id => !counted.Contains(id)).ToArray();
+            var partnerRoster = partner is null ? Array.Empty<CharacterId>()
+                : MatchdayRoster(partner).Where(id => !counted.Contains(id) && !organizerRoster.Contains(id)).ToArray();
+            var (organizerSeats, partnerSeats) = SectorPlaces(choreography.Design, organizerRoster.Length, partnerRoster.Length);
+            var own = organizerRoster.Take(organizerSeats).ToArray();
+            counted.UnionWith(own);
+            var theirs = partnerRoster.Take(partnerSeats).ToArray();
+            counted.UnionWith(theirs);
             var total = own.Length + theirs.Length;
+            var quality = ChoreographyCatalog.QualityFor(choreography.Design, total, choreography.MinimumParticipants);
             var result = ChoreographyCatalog.ResultFor(total, choreography.MinimumParticipants);
             var label = choreography.LayoutLabel;
             var match = FixtureLabel(fixture);
@@ -352,17 +401,21 @@ public sealed partial class CampaignSimulator
                 description = $"{organizer.Name} and {partner.Name} carried out {label} together at {match} "
                     + $"({own.Length} from {organizer.Name}, {theirs.Length} from {partner.Name}): {execution}.";
 
+            if (quality is { } scored && total > 0)
+                description += $" As carried out, the design scored {scored} of 100.";
+
             var relatedIds = new List<Guid> { choreography.Id.Value, organizer.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value };
             if (partner is not null) relatedIds.Add(partner.Id.Value);
+            if (choreography.Design is { } shown) relatedIds.Add(shown.DesignId.Value);
             var history = AddHistory(_world.CurrentDate, "ChoreographyOutcome", description, relatedIds.ToArray());
             AddMemories(own.Concat(theirs), history,
                 result == ChoreographyResult.Complete ? $"Took part in the {label} display at the home match." : $"Took part in an incomplete {label} display at the home match.",
-                result == ChoreographyResult.Complete ? 4 : 3, true);
+                quality >= ChoreographyCatalog.OutstandingQuality ? 5 : result == ChoreographyResult.Complete ? 4 : 3, true);
 
             var relationshipHistory = partner is null ? null : RecordJointDisplayRelationship(choreography, organizer, partner, own.Length, theirs.Length, result, history);
             _world.Choreographies[index] = choreography with
             {
-                Outcome = new ChoreographyOutcome(_world.CurrentDate, result, own, theirs, history.Id, relationshipHistory?.Id)
+                Outcome = new ChoreographyOutcome(_world.CurrentDate, result, own, theirs, history.Id, relationshipHistory?.Id) { Quality = quality }
             };
         }
     }
@@ -424,10 +477,12 @@ public sealed partial class CampaignSimulator
     private static IReadOnlyList<CharacterId> CurrentMembers(Organization organization) =>
         organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key).ToList();
 
-    private static ChoreographyLayout GetLayout(string layoutId)
+    /// <summary>A preset from the catalog, or the terms of one of the organization's own saved design revisions.</summary>
+    private ChoreographyLayout GetLayout(Organization organization, string layoutId)
     {
         if (string.IsNullOrWhiteSpace(layoutId)) throw new ArgumentException("A choreography layout is required.", nameof(layoutId));
-        return ChoreographyCatalog.Find(layoutId)
-            ?? throw new ArgumentException($"Choreography layout '{layoutId}' does not exist.", nameof(layoutId));
+        if (ChoreographyCatalog.Find(layoutId) is { } preset) return preset;
+        if (layoutId.StartsWith(StandDesignCatalog.LayoutPrefix, StringComparison.Ordinal)) return DesignLayout(organization, layoutId);
+        throw new ArgumentException($"Choreography layout '{layoutId}' does not exist.", nameof(layoutId));
     }
 }

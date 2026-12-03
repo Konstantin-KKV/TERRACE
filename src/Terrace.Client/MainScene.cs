@@ -208,11 +208,6 @@ public partial class MainScene : Control
         matchdaySection.AddChild(_choreoChoiceRow);
         _choreoChoiceRow.AddChild(new Label { Text = "Layout" });
         _choreoLayoutSelector = new OptionButton();
-        foreach (var layout in ChoreographyCatalog.PilotLayouts)
-        {
-            _choreoLayoutSelector.AddItem(layout.Label);
-            _choreoLayoutSelector.SetItemMetadata(_choreoLayoutSelector.ItemCount - 1, layout.Id);
-        }
         _choreoLayoutSelector.ItemSelected += OnChoreographyLayoutSelected;
         _choreoChoiceRow.AddChild(_choreoLayoutSelector);
         _choreoChoiceRow.AddChild(new Label { Text = "Prepared" });
@@ -233,6 +228,7 @@ public partial class MainScene : Control
         _choreoRecord = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_choreoRecord);
 
+        BuildTerraceCulture(right);
         BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
 
         var financeSection = AddSection(right, "Organization finances");
@@ -278,6 +274,7 @@ public partial class MainScene : Control
         ShowMatchdayError(string.Empty);
         ShowChoreographyError(string.Empty);
         RefreshMatchdays();
+        RefreshTerraceCulture();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }
@@ -312,7 +309,7 @@ public partial class MainScene : Control
             _choreoDetails.Text = $"Confirmed {FormatDate(confirmed.ConfirmedOn)}: {confirmed.LayoutLabel}, prepared {who}. "
                 + $"At least {confirmed.MinimumParticipants} participants are needed. It cannot be changed or refunded; "
                 + "how it is carried out is decided on matchday by the members who are actually available.";
-            RenderChoreographyPattern(confirmed.Pattern, 1f);
+            RenderChoreographyPattern(confirmed.Pattern, 1f, confirmed.Design);
             _choreoPreview.Text = string.Join("\n", exchanged);
             return;
         }
@@ -331,14 +328,13 @@ public partial class MainScene : Control
             if (partners[index].Id == _choreoPartnerId)
                 _choreoPartnerSelector.Select(index + 1);
         }
-        for (var index = 0; index < _choreoLayoutSelector.ItemCount; index++)
-            if (_choreoLayoutSelector.GetItemMetadata(index).AsString() == _choreoLayoutId)
-                _choreoLayoutSelector.Select(index);
-
         // Every way of preparing the chosen layout is listed so independent and joint terms can be compared before committing.
-        var previews = _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id)
-            .Where(preview => preview.Layout.Id == _choreoLayoutId)
-            .ToList();
+        var options = _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id);
+        var layouts = options.Select(preview => preview.Layout).DistinctBy(layout => layout.Id).ToList();
+        if (layouts.All(layout => layout.Id != _choreoLayoutId))
+            _choreoLayoutId = ChoreographyCatalog.CoordinatedFlags;
+        Fill(_choreoLayoutSelector, layouts.Select(layout => (layout.Label, layout.Id)), _choreoLayoutId);
+        var previews = options.Where(preview => preview.Layout.Id == _choreoLayoutId);
         var selected = previews.FirstOrDefault(preview => preview.PartnerId == _choreoPartnerId);
         if (selected is null)
         {
@@ -359,13 +355,14 @@ public partial class MainScene : Control
                   + $"{preview.OrganizerParticipants} of ours + {preview.PartnerParticipants} of theirs"
                 : $"On our own: {preview.OrganizerCost:0.00} units; {preview.OrganizerParticipants} of ours";
             lines.Add($"{marker}{terms} = {preview.ProjectedParticipants} participants (at least {preview.Layout.MinimumParticipants} needed): "
-                + $"{ResultLabel(preview.ProjectedResult)}; balance after {preview.BalanceAfter:0.00}.");
+                + $"{ResultLabel(preview.ProjectedResult)}; balance after {preview.BalanceAfter:0.00}."
+                + (preview.ProjectedQuality is { } quality ? $" Projected quality {quality}/100." : string.Empty));
         }
         if (selected.PartnerId is not null)
             lines.Add(ChoreographyCatalog.PartnerPolicySummary);
         lines.AddRange(exchanged);
         _choreoPreview.Text = string.Join("\n", lines);
-        RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.45f);
+        RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.45f, selected.Layout.Design);
 
         _choreoCommit.Text = selected.PartnerId is { } proposeTo
             ? $"Propose to {OrganizationName(proposeTo)} (our share {selected.OrganizerCost:0.00})"
@@ -375,27 +372,18 @@ public partial class MainScene : Control
     }
 
     /// <summary>Draws a stored pattern as coloured cells. A dimmed grid means the projected display would be incomplete.</summary>
-    private void RenderChoreographyPattern(IReadOnlyList<string> pattern, float opacity)
+    private void RenderChoreographyPattern(IReadOnlyList<string> pattern, float opacity, ChoreographyDesignTerms design = null)
     {
-        ClearChildren(_choreoGrid);
-        _choreoGrid.Columns = Math.Max(1, pattern.Count == 0 ? 1 : pattern.Max(row => row.Length));
         _choreoGrid.Modulate = new Color(1f, 1f, 1f, opacity);
-        foreach (var row in pattern)
+        if (design is null)
         {
-            foreach (var cell in row.PadRight(_choreoGrid.Columns, '.'))
-            {
-                _choreoGrid.AddChild(new ColorRect
-                {
-                    CustomMinimumSize = new Vector2(18, 12),
-                    Color = cell switch
-                    {
-                        'R' => new Color(0.78f, 0.16f, 0.16f),
-                        'W' => new Color(0.93f, 0.93f, 0.9f),
-                        _ => new Color(0.2f, 0.2f, 0.22f)
-                    }
-                });
-            }
+            DrawCultureGrid(_choreoGrid, pattern);
+            return;
         }
+        var revision = _simulator.GetStandDesign(design.DesignId).Revisions.Single(item => item.Number == design.Revision);
+        var top = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
+        DrawCultureGrid(_choreoGrid, pattern, (row, column) => row >= revision.Rows || column >= revision.Columns || top[row, column] < 0
+            ? null : StandDesignGeometry.Letter(revision.Layers[top[row, column]], row, column));
     }
 
     private void OnChoreographyLayoutSelected(long index)
@@ -420,7 +408,8 @@ public partial class MainScene : Control
     {
         var organization = GetSelectedOrganization();
         if (SelectedMatchdayFixture() is not { } fixture) return;
-        var layoutLabel = ChoreographyCatalog.Find(_choreoLayoutId)?.Label ?? _choreoLayoutId;
+        var layoutLabel = _choreoLayoutSelector.Selected < 0 ? _choreoLayoutId
+            : _choreoLayoutSelector.GetItemText(_choreoLayoutSelector.Selected);
         try
         {
             if (_choreoPartnerId is { } partnerId)
@@ -1132,6 +1121,7 @@ public partial class MainScene : Control
         // Knowledge belongs to the organization: the iceberg restarts from the new organization's own view.
         _icebergSubjectId = null;
         _selectedClaimId = null;
+        ResetCultureDraft();
         RefreshAll();
         _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}. Decisions waiting: {_simulator.PendingPlayerEvents().Count}. "
             + "Other organizations' pending events are decided automatically on the next advance.";
@@ -1248,6 +1238,7 @@ public partial class MainScene : Control
 
             _world = restoredWorld;
             _simulator = new CampaignSimulator(_world);
+            ResetCultureDraft();
             RefreshAll();
             _statusLabel.Text = $"Campaign loaded from {SavePath}.";
         }
