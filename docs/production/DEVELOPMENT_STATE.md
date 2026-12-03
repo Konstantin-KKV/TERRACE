@@ -336,7 +336,7 @@ The four playable Veyland groups can arrange visits to North Stand Collective in
 
 `matchday_pointer_route --low-budget` takes Brow End through the first three league rounds. Its 370-unit treasury can cover the exchange arrangement and rail, while the charter is out of reach. The run lets the booking expire after 12 July, checks that the 16 July exchange closes with no Brow End attendees or fare, and pays 80 for materials for the 24 July home match. Three members attend that match. The Group Room puts the next fixture decision above the expired booking, which stays available for inspection.
 
-`matchday_pointer_route --assembly` negotiates the stand-materials policy and follows the signed decision to the exact archive entry using the selected group's records. The agreement records the group's position and creates no ledger payment. The route reopens the decision after loading. Both pointer routes run in English and Russian. On macOS the Russian routes also ran in a 1280 × 720 Godot window with mouse and wheel events.
+`matchday_pointer_route --assembly` negotiates the stand-materials policy. The Relationships screen shows each member's declared position and any known current trust towards the group leader. Another group cannot see that record. The signed decision opens its exact archive entry and creates no ledger payment. The route reopens the decision after loading. Both pointer routes run in English and Russian. On macOS the Russian routes also ran in a 1280 × 720 Godot window with mouse and wheel events.
 
 ## Accepted save selection I-003a
 

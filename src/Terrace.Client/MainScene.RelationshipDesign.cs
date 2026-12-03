@@ -12,6 +12,8 @@ public partial class MainScene
     private FoldableContainer _relationshipTierReasonsPanel = null!;
     private Label _relationshipTierReasons = null!;
     private Button _relationshipRequest = null!;
+    private FoldableContainer _internalPolicyPanel = null!;
+    private VBoxContainer _internalPolicyRecords = null!;
     private TriggeredEventId? _relationshipRequestId;
     private readonly Dictionary<RelationshipTier, Label> _relationshipScale = new();
 
@@ -22,6 +24,11 @@ public partial class MainScene
     //   relationship-actions, relationship-request, relationship-inquiry, relationship-meeting.
     private void BuildRelationshipEdition(VBoxContainer workspace)
     {
+        _internalPolicyPanel = new FoldableContainer { Title = Ui("relationship-internal-policy"), Folded = true };
+        workspace.AddChild(_internalPolicyPanel);
+        _internalPolicyRecords = new VBoxContainer { Name = "relationship-internal-policy" };
+        _internalPolicyPanel.AddChild(_internalPolicyRecords);
+
         // One top line: whose standing we are reading. Wraps under the lead when Russian copy runs long.
         var top = new HFlowContainer { Name = "relationship-top", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         top.AddThemeConstantOverride("h_separation", 14);
@@ -141,6 +148,46 @@ public partial class MainScene
         _icebergClaimDetails.Name = "relationship-claim-evidence";
         _icebergClaimButtons = new HFlowContainer { Name = "relationship-claim-checks" };
         privateEvidence.AddChild(_icebergClaimButtons);
+    }
+
+    private void RefreshPolicyRelationships(Organization observer)
+    {
+        ClearChildren(_internalPolicyRecords);
+        _internalPolicyPanel.Hide();
+        foreach (var policy in _world.PolicyDisputes.Where(item => item.OrganizationId == observer.Id
+            && item.SettledPosition is not null && item.SettledHistoryId is not null).OrderByDescending(item => item.SettledOn))
+        {
+            var history = policy.SettledHistoryId!.Value;
+            if (_simulator.HistoryTextFor(history, observer.Id) is null) continue;
+            _internalPolicyPanel.Show();
+            var subject = new VBoxContainer { Name = $"relationship-policy-{policy.PolicyId}" };
+            _internalPolicyRecords.AddChild(subject);
+            RelationshipHeading(subject, PolicyTitle(policy.PolicyId, policy.Title), 23);
+            foreach (var stance in policy.DeclaredStances.OrderBy(item => CharacterName(item.CharacterId), StringComparer.Ordinal))
+            {
+                var name = CharacterName(stance.CharacterId);
+                var position = PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position));
+                RelationshipBody(subject).Text = Ui("relationship-policy-member-stance", name, position);
+                if (observer.LeaderId is { } leader && stance.CharacterId != leader
+                    && observer.Members.ContainsKey(stance.CharacterId)
+                    && _world.Relationships.FirstOrDefault(item => item.IsKnown && item.From == stance.CharacterId && item.To == leader) is { } tie)
+                    RelationshipBody(subject).Text = Ui("relationship-policy-current-trust", name, CharacterName(leader), tie.Trust);
+            }
+            if (policy.DeclaredStances.Count == 0)
+                RelationshipBody(subject).Text = Ui("relationship-policy-no-statements");
+            RoomLink(subject, Ui("assembly-open-minutes"), () => OpenArchiveRecord(history)).Name = $"relationship-minutes-{policy.PolicyId}";
+        }
+        if (!_internalPolicyPanel.Visible) _internalPolicyPanel.Folded = true;
+    }
+
+    private async void OpenPolicyRelationships(string policyId)
+    {
+        ShowWorkspace(Workspace.Relationships);
+        _internalPolicyPanel.Folded = false;
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (IsInsideTree() && _internalPolicyRecords.GetNodeOrNull<VBoxContainer>($"relationship-policy-{policyId}") is { } record
+            && record.IsVisibleInTree())
+            _campaignScroll.EnsureControlVisible(record);
     }
 
     private void MarkRelationshipTier(RelationshipTier? current)

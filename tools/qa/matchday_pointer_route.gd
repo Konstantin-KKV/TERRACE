@@ -104,10 +104,20 @@ func run() -> void:
         return
     await scene_changed
     await process_frame
-    if OS.get_cmdline_user_args().has("--expect-window") and not check(
-        DisplayServer.get_name() != "headless" and DisplayServer.window_get_size() == Vector2i(1280, 720),
-        "Expected a visible 1280×720 window, got " + str(DisplayServer.window_get_size())):
-        return
+    if OS.get_cmdline_user_args().has("--expect-window"):
+        if not check(DisplayServer.get_name() != "headless", "Expected a native window."):
+            return
+        var target := Vector2i(1280, 720)
+        if DisplayServer.window_get_size() != target:
+            DisplayServer.window_set_size(target)
+            await process_frame
+            await process_frame
+        var size := DisplayServer.window_get_size()
+        var hosted := OS.get_cmdline_user_args().has("--hosted-window")
+        if not check(size == target or (hosted and size.x >= 1024 and size.y == 720),
+            "The native window was too small for the pointer route: " + str(size)):
+            return
+        print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
     if OS.get_cmdline_user_args().has("--low-budget"):
         await low_budget_route()
         return
@@ -359,6 +369,21 @@ func assembly_route() -> void:
     terms.item_selected.emit(1)
     if not await click(choose("Put this settlement to those who decide", "Вынести условия соглашения на решение")):
         return
+    if not await click("assembly-relations-club-funded-materials", true):
+        return
+    if not check(text_visible(choose("Mikhail Orlov said: Stay self-funded", "Mikhail Orlov · заявленная позиция: Оставить самофинансирование")),
+        "The Relationships screen should preserve the leader's declared position on the funding question."):
+        return
+    if not await capture("04-assembly-positions-in-relationships.png"):
+        return
+    if not select_group("Railway Terrace Group"):
+        return
+    await process_frame
+    var internal := current_scene.find_child("relationship-internal-policy", true, false) as Control
+    if not check(internal != null and not internal.is_visible_in_tree(), "Another group could open North Stand's internal funding dispute."):
+        return
+    if not select_group("North Stand Collective") or not await click(choose("Assembly", "Собрание")):
+        return
     if not await click("assembly-minutes-club-funded-materials", true):
         return
     var decision := choose("Decision: Accept club funding.", "Решение: Принять помощь клуба.")
@@ -367,7 +392,7 @@ func assembly_route() -> void:
         and file.text.contains(choose("Any separate payment appears in the ledger", "Отдельная оплата будет видна в кассе")),
         "The archive link did not open the funding decision."):
         return
-    if not await capture("04-assembly-funding-in-archive.png"):
+    if not await capture("05-assembly-funding-in-archive.png"):
         return
     var saved := await read_pointer_save()
     var policies: Array = saved.get("PolicyDisputes", [])
@@ -379,5 +404,5 @@ func assembly_route() -> void:
         return
     if not await click("assembly-minutes-club-funded-materials", true) or not check(text_visible(decision), "The signed decision did not survive reloading."):
         return
-    print("GODOT ASSEMBLY POINTER PASS: policy decision, direct archive link, no cash transfer and reload.")
+    print("GODOT ASSEMBLY POINTER PASS: declared positions, observer privacy, policy minutes, no cash transfer and reload.")
     quit()

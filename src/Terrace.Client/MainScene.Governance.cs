@@ -252,8 +252,14 @@ public partial class MainScene
         {
             OverviewLabel(_assemblyQuestion, PolicySettlementText(policy), 20, Ink);
             if (policy.SettledHistoryId is { } history && _simulator.HistoryTextFor(history, organization.Id) is not null)
-                RoomLink(_assemblyQuestion, Ui("assembly-open-minutes"), () => OpenArchiveRecord(history))
+            {
+                var links = new HFlowContainer();
+                _assemblyQuestion.AddChild(links);
+                RoomLink(links, Ui("assembly-open-minutes"), () => OpenArchiveRecord(history))
                     .Name = $"assembly-minutes-{policy.PolicyId}";
+                RoomLink(links, Ui("relationship-internal-policy"), () => OpenPolicyRelationships(policy.PolicyId))
+                    .Name = $"assembly-relations-{policy.PolicyId}";
+            }
         }
         if (view.Dispute is null && settled.Count == 0) lines.Add(Ui("assembly-no-dispute"));
         _factionLabel.Text = string.Join("\n", lines);

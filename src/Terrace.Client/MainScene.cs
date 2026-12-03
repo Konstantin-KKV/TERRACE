@@ -576,6 +576,7 @@ public partial class MainScene : Control
     private void RefreshIceberg()
     {
         var observer = GetSelectedOrganization();
+        RefreshPolicyRelationships(observer);
         var subjects = _world.Organizations.Values.Where(item => item.Id != observer.Id).OrderBy(item => item.Name).ToList();
         _icebergSubjectSelector.Clear();
         ClearChildren(_icebergClaimButtons);

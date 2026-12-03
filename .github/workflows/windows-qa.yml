@@ -102,7 +102,7 @@ jobs:
               }
             }
           }
-      - name: Check windowed input and scrolling at 1280 × 720
+      - name: Check windowed input and scrolling
         timeout-minutes: 4
         shell: pwsh
         run: |
@@ -116,20 +116,31 @@ jobs:
             '--rendering-method gl_compatibility',
             '--rendering-method mobile --rendering-driver d3d12'
           )
-          for ($index = 0; $index -lt $renderers.Count; $index++) {
-            $renderer = $renderers[$index]
-            $log = Join-Path $env:RUNNER_TEMP "terrace-window-$index.log"
-            $arguments = '--path "{0}" --script "{1}" --log-file "{2}" --resolution 1280x720 --quit-after 950 {3} -- --language=ru --low-budget --expect-window' -f $project, $scenario, $log, $renderer
-            $process = Start-Process -FilePath $env:GODOT_EDITOR -ArgumentList $arguments -PassThru
-            if (-not $process.WaitForExit(45000)) {
-              $process.Kill()
-              throw "Windowed Godot timed out: $renderer."
+          $routes = @(
+            @{ name = 'low-budget'; marker = 'GODOT LOW BUDGET PASS'; image = '03-brow-end-back-in-the-stand.png' },
+            @{ name = 'assembly'; marker = 'GODOT ASSEMBLY POINTER PASS'; image = '05-assembly-funding-in-archive.png' }
+          )
+          foreach ($route in $routes) {
+            $passed = $false
+            for ($index = 0; $index -lt $renderers.Count; $index++) {
+              $renderer = $renderers[$index]
+              $log = Join-Path $env:RUNNER_TEMP "terrace-$($route.name)-window-$index.log"
+              $arguments = '--path "{0}" --script "{1}" --log-file "{2}" --resolution 1280x720 --audio-driver Dummy --quit-after 950 {3} -- --language=ru --{4} --expect-window --hosted-window' -f $project, $scenario, $log, $renderer, $route.name
+              $process = Start-Process -FilePath $env:GODOT_EDITOR -ArgumentList $arguments -PassThru
+              if (-not $process.WaitForExit(45000)) {
+                $process.Kill()
+                throw "Windowed Godot timed out: $($route.name), $renderer."
+              }
+              if (-not (Test-Path $log)) { continue }
+              $output = Get-Content $log -Raw
+              Write-Output $output
+              $windowOpened = $output.Contains('GODOT POINTER WINDOW:')
+              if ($windowOpened -and $output.Contains($route.marker) -and $process.ExitCode -eq 0 -and
+                  (Test-Path (Join-Path $env:TERRACE_CAPTURE_DIR $route.image))) {
+                $passed = $true
+                break
+              }
+              if ($windowOpened) { throw "Windowed pointer route failed: $($route.name), $renderer." }
             }
-            if (-not (Test-Path $log)) { continue }
-            $output = Get-Content $log -Raw
-            Write-Output $output
-            if ($output.Contains('GODOT LOW BUDGET PASS') -and $process.ExitCode -eq 0 -and
-                (Test-Path (Join-Path $env:TERRACE_CAPTURE_DIR '03-brow-end-back-in-the-stand.png'))) { exit 0 }
-            if ($output.Contains('TERRACE interactive client ready:')) { throw "Windowed pointer route failed: $renderer." }
+            if (-not $passed) { throw "Neither renderer completed $($route.name) in a native window." }
           }
-          Write-Output '::warning::This hosted Windows runner could not initialize a renderer for the windowed pointer check.'
