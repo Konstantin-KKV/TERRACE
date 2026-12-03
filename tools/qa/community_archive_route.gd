@@ -20,13 +20,13 @@ func press(english: String, translated: String) -> bool:
     fail("Community route button unavailable: " + caption)
     return false
 
-func select_railway() -> bool:
+func select_group(index: int) -> bool:
     for picker in scene.find_children("*", "OptionButton", true, false):
         if picker.is_visible_in_tree() and picker.item_count == 2 and picker.get_item_text(0) == "North Stand Collective" and picker.get_item_text(1) == "Railway Terrace Group":
-            picker.select(1)
-            picker.item_selected.emit(1)
+            picker.select(index)
+            picker.item_selected.emit(index)
             return true
-    fail("Railway Terrace was missing from the group selector.")
+    fail("Both supporter groups were missing from the group selector.")
     return false
 
 func select_event(events: ItemList, event_id: String) -> bool:
@@ -62,7 +62,7 @@ func run() -> void:
         return
     var artifact: Dictionary = state["Collectibles"][0]
     var source_id: String = artifact["SourceEventId"]
-    if not select_railway() or not press("Terrace Workshop", "Мастерская"):
+    if not select_group(1) or not press("Terrace Workshop", "Мастерская"):
         return
     var events := scene.find_child("community-event-archive", true, false) as ItemList
     var display := scene.find_child("community-collectibles", true, false) as ItemList
@@ -91,8 +91,49 @@ func run() -> void:
         if root.get_texture().get_image().save_png(destination.path_join("community-archive.png")) != OK:
             fail("Could not save the community archive.")
             return
+    if not press("View in the museum  →", "Посмотреть в музее  →"):
+        return
+    var museum := scene.find_child("museum-list", true, false) as ItemList
+    var museum_title := scene.find_child("museum-title", true, false) as Label
+    var provenance := scene.find_child("museum-provenance", true, false) as Label
+    if museum == null or museum_title == null or provenance == null or not museum.is_visible_in_tree():
+        fail("The museum did not open its accession list and object details.")
+        return
+    selected = museum.get_selected_items()
+    if selected.size() != 1 or not str(museum.get_item_metadata(selected[0])).contains(artifact["Id"]):
+        fail("The museum did not open the specific artifact from the archive.")
+        return
+    var linked_event: Dictionary = {}
+    for event in state.get("CommunityEvents", []):
+        if event["Id"] == source_id:
+            linked_event = event
+            break
+    if linked_event.is_empty() or not museum_title.text.contains(artifact["Name"]) or not provenance.text.contains(linked_event["Name"]):
+        fail("The museum lost the saved name or provenance.")
+        return
+    if not press("Save", "Сохранить") or not press("Load", "Загрузить"):
+        return
+    selected = museum.get_selected_items()
+    if selected.size() != 1 or not str(museum.get_item_metadata(selected[0])).contains(artifact["Id"]):
+        fail("Reload lost the focused accession.")
+        return
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        await process_frame
+        await RenderingServer.frame_post_draw
+        if root.get_texture().get_image().save_png(destination.path_join("museum-collection.png")) != OK:
+            fail("Could not save the museum screen.")
+            return
+    if not select_group(0):
+        return
+    for row in museum.item_count:
+        if str(museum.get_item_metadata(row)).contains(artifact["Id"]):
+            fail("The museum showed another group's collectible.")
+            return
+    if museum_title.text.contains(artifact["Name"]):
+        fail("The previous group's object stayed open after switching groups.")
+        return
     scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT COMMUNITY PASS: event completion and specific artifact provenance after reload.")
+    print("GODOT COMMUNITY PASS: event, exact museum accession, provenanced reload and group isolation.")
     quit()

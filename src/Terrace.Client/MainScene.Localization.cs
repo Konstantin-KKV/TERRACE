@@ -156,6 +156,7 @@ public partial class MainScene
             ["iceberg-action-failed"] = ("Not done: {0}", "Действие недоступно. {0}"),
             ["iceberg-no-payment"] = ("Action rejected. No funds were spent and nothing was recorded.", "Действие отклонено. Расходов и новых записей нет."),
             ["nav-workshop"] = ("Terrace Workshop", "Мастерская"),
+            ["nav-museum"] = ("Museum", "Музей"),
             ["nav-world"] = ("World & calendar", "Мир и календарь"),
             ["nav-ledger"] = ("Ledger & archive", "Касса и архив"),
             ["language-changed"] = ("Interface language changed.", "Язык интерфейса изменён."),

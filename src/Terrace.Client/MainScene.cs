@@ -147,6 +147,7 @@ public partial class MainScene : Control
         var matchday = CreateWorkspace(Workspace.Matchday);
         var people = CreateWorkspace(Workspace.Relationships);
         var culture = CreateWorkspace(Workspace.Culture);
+        var museum = CreateWorkspace(Workspace.Museum);
         var world = CreateWorkspace(Workspace.World);
         var records = CreateWorkspace(Workspace.Records);
 
@@ -273,6 +274,7 @@ public partial class MainScene : Control
         BuildTerraceCulture(culture);
         BuildChantSection(AddSection(culture, "Chants & atmosphere"));
         BuildCommunitySections(culture);
+        BuildMuseum(museum);
         BuildInternationalSection(AddDetailTab(worldDetails, Ui("calendar-supporter-exchange")));
         _worldClubRules = AddDetailTab(worldDetails, Ui("calendar-club-rules"));
         BuildInstitutions(_worldClubRules);
@@ -324,6 +326,7 @@ public partial class MainScene : Control
         RefreshTerraceCulture();
         RefreshChants();
         RefreshCommunitySections();
+        RefreshMuseum();
         RefreshInternationalSection();
         RefreshInstitutions();
         RefreshRegionalEconomy();

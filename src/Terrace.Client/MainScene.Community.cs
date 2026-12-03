@@ -18,6 +18,7 @@ public partial class MainScene
     private CommunityEventId? _communityEventSelection;
     private ItemList _collectibleArchive = null!;
     private Label _collectibleDescription = null!;
+    private Button _collectibleMuseum = null!;
     private Control _collectionSection = null!;
     private OptionButton _rankingKind = null!;
     private ItemList _rankingList = null!;
@@ -31,15 +32,16 @@ public partial class MainScene
         var calendar = AddSection(right, CommunityUi("calendar"));
         var controls = new HFlowContainer();
         calendar.AddChild(controls);
-        _communityKind = CultureEnum<CommunityEventKind>(controls, "Event", kind => CommunityEventCatalog.Find(kind).Name);
-        _communityScale = CultureEnum<CommunityEventScale>(controls, "Scale", scale => scale == CommunityEventScale.Local ? "Local" : "Open to the wider stand");
-        _communityDays = CultureNumber(controls, "Days ahead", 1, CommunityEventCatalog.MaximumPlanningDays, 4, ShowCommunityPreview);
-        _communityFunding = CultureSelect(controls, "Pay from");
+        _communityKind = CultureEnum<CommunityEventKind>(controls, CommunityUi("event"), CommunityEventName);
+        _communityScale = CultureEnum<CommunityEventScale>(controls, CommunityUi("scale"),
+            scale => CommunityUi(scale == CommunityEventScale.Local ? "local" : "open"));
+        _communityDays = CultureNumber(controls, CommunityUi("days-ahead"), 1, CommunityEventCatalog.MaximumPlanningDays, 4, ShowCommunityPreview);
+        _communityFunding = CultureSelect(controls, CommunityUi("pay-from"));
         _communityKind.ItemSelected += _ => ShowCommunityPreview();
         _communityScale.ItemSelected += _ => ShowCommunityPreview();
         _communityFunding.ItemSelected += _ => ShowCommunityPreview();
         _communityQuote = CultureLabel(calendar);
-        _scheduleCommunity = AddButton(calendar, "Schedule community event", ScheduleCommunity);
+        _scheduleCommunity = AddButton(calendar, CommunityUi("schedule"), ScheduleCommunity);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _communityArchive = NewList(100);
         _communityArchive.Name = "community-event-archive";
@@ -56,6 +58,8 @@ public partial class MainScene
         collection.AddChild(_collectibleArchive);
         _collectibleDescription = CultureLabel(collection);
         _collectibleDescription.Name = "community-collectible-source";
+        _collectibleMuseum = RoomLink(collection, CommunityUi("open-museum"), OpenSelectedCollectibleInMuseum);
+        _collectibleMuseum.Name = "community-museum-link";
 
         var ranks = AddSection(right, "Player tier lists");
         _rankingKind = CultureEnum<PlayerRankingKind>(ranks, "List", kind => kind == PlayerRankingKind.TerraceAchievements ? "Terrace achievements" : "Football seasons");
@@ -92,13 +96,15 @@ public partial class MainScene
         if (_communityQuote is null) return;
         var preview = CurrentCommunityPreview();
         var selection = DraftField(_communityFunding);
-        Fill(_communityFunding, preview.Funding.Select(option => (option.Label, option.FundId?.Value.ToString() ?? string.Empty)), selection);
+        Fill(_communityFunding, preview.Funding.Select(option => (
+            option.FundId is null ? CommunityUi("ordinary-cash") : option.Label, option.FundId?.Value.ToString() ?? string.Empty)), selection);
         EnsureDraftSelection(_communityFunding);
         var paidFrom = DraftField(_communityFunding);
         var funding = preview.Funding.Single(option => (option.FundId?.Value.ToString() ?? string.Empty) == paidFrom);
-        _communityQuote.Text = $"{preview.Template.Description}\n{FormatDate(preview.Date)}, {preview.Venue}\n"
-            + $"Cost {preview.Cost:0.00} units | {preview.ExpectedParticipants} expected, {preview.Required} needed\n"
-            + $"Projected: {preview.EstimatedImpact} {preview.Template.ImpactLabel}.";
+        var description = _russian ? CommunityUi($"description-{preview.Template.Kind}") : preview.Template.Description;
+        var impact = CommunityImpact(preview.Template.Kind, preview.EstimatedImpact);
+        _communityQuote.Text = CommunityUi("event-preview", description, MatchDate(preview.Date), preview.Venue,
+            preview.Cost, preview.ExpectedParticipants, preview.Required, impact);
         SetAvailability(_scheduleCommunity, funding.UnavailableReason);
     }
 
@@ -108,7 +114,7 @@ public partial class MainScene
         var fund = Guid.TryParse(DraftField(_communityFunding), out var id) ? new RestrictedFundId(id) : (RestrictedFundId?)null;
         _simulator.Execute(new ScheduleCommunityEventCommand(GetSelectedOrganization().Id, preview.Template.Kind,
             DraftEnum<CommunityEventScale>(_communityScale), preview.Date, fund));
-        return $"Scheduled {preview.Template.Name} for {FormatDate(preview.Date)}.";
+        return CommunityUi("scheduled", CommunityEventName(preview.Template.Kind), MatchDate(preview.Date));
     });
 
     private void RefreshCommunitySections()
@@ -122,11 +128,12 @@ public partial class MainScene
         foreach (var item in _simulator.CommunityEventsOf(organizationId).OrderByDescending(item => item.EventDate))
         {
             var status = item.Outcome is { } outcome
-                ? $"{CommunityUi(outcome.Result == CommunityEventResult.Completed ? "completed" : "understaffed")} | {outcome.Impact} {CommunityEventCatalog.Find(item.Kind).ImpactLabel}"
+                ? $"{CommunityUi(outcome.Result == CommunityEventResult.Completed ? "completed" : "understaffed")} | {CommunityImpact(item.Kind, outcome.Impact)}"
                     + (outcome.TournamentPlace is { } place ? CommunityUi("place", place) : string.Empty)
                     + (outcome.TraditionHistoryId is not null ? CommunityUi("tradition") : string.Empty)
                 : CommunityUi("booked", item.RequiredParticipants);
-            var row = _communityArchive.AddItem($"{FormatDate(item.EventDate)} | {item.Name} | {status}");
+            var name = item.Name == CommunityEventCatalog.Find(item.Kind).Name ? CommunityEventName(item.Kind) : item.Name;
+            var row = _communityArchive.AddItem($"{FormatDate(item.EventDate)} | {name} | {status}");
             _communityArchive.SetItemMetadata(row, item.Id.Value.ToString());
             if (item.Id == _communityEventSelection) selected = row;
         }
@@ -140,7 +147,10 @@ public partial class MainScene
             _collectibleArchive.SetItemMetadata(index, item.Id.Value.ToString());
         }
         if (_collectibleArchive.ItemCount == 0)
+        {
             _collectibleDescription.Text = CommunityUi("no-artifacts");
+            _collectibleMuseum.Hide();
+        }
         else
         {
             _collectibleArchive.Select(0);
@@ -185,15 +195,50 @@ public partial class MainScene
         var source = item is null ? null : _simulator.CommunityEventsOf(organizationId).SingleOrDefault(record => record.Id == item.SourceEventId);
         _collectibleDescription.Text = source is null ? item?.Description ?? string.Empty
             : CommunityUi("artifact-source", item.Description, source.Name, source.Venue, MatchDate(source.EventDate));
+        _collectibleMuseum.Visible = item is not null;
+    }
+
+    private void OpenSelectedCollectibleInMuseum()
+    {
+        var selected = _collectibleArchive.GetSelectedItems();
+        if (selected.Length == 1 && Guid.TryParse(_collectibleArchive.GetItemMetadata(selected[0]).AsString(), out var id))
+            OpenMuseumCollectible(new CollectibleId(id));
     }
 
     private string CommunityUi(string key, params object[] args) => LocalText(CommunityText, key, args);
+
+    private string CommunityEventName(CommunityEventKind kind) =>
+        _russian ? CommunityUi($"event-{kind}") : CommunityEventCatalog.Find(kind).Name;
+
+    private string CommunityImpact(CommunityEventKind kind, int amount) =>
+        _russian ? CommunityUi($"impact-{kind}", amount) : $"{amount} {CommunityEventCatalog.Find(kind).ImpactLabel}";
 
     private static readonly IReadOnlyDictionary<string, (string English, string Russian)> CommunityText =
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
             ["calendar"] = ("Supporter community events", "События болельщиков"),
+            ["event"] = ("Event", "Событие"),
+            ["scale"] = ("Scale", "Масштаб"),
+            ["local"] = ("Local", "Для своей группы"),
+            ["open"] = ("Open to the wider stand", "Для всей трибуны"),
+            ["days-ahead"] = ("Days ahead", "Через сколько дней"),
+            ["pay-from"] = ("Pay from", "Источник оплаты"),
+            ["ordinary-cash"] = ("Ordinary cash", "Общая касса"),
+            ["schedule"] = ("Schedule community event", "Запланировать событие"),
+            ["scheduled"] = ("Scheduled {0} for {1}.", "Запланировано на {1} · {0}."),
+            ["event-preview"] = ("{0}\n{1}, {2}\nCost {3:0.00} units | {4} expected, {5} needed\nProjected: {6}.",
+                "{0}\n{1} · {2}\nЦена {3:0.00} ед. · Ожидается {4}, нужно {5}\nОжидаемый результат · {6}"),
+            ["event-Culture"] = ("Stand story evening", "Вечер историй трибуны"),
+            ["event-Charity"] = ("Rail depot food drive", "Сбор продуктов у депо"),
+            ["event-Tournament"] = ("Supporters' five-a-side cup", "Кубок болельщиков по мини-футболу"),
+            ["description-Culture"] = ("Members share and document stories for a local audience.", "Участники делятся историями трибуны и записывают их для архива."),
+            ["description-Charity"] = ("Members sort and distribute donated food through a fictional neighbourhood group.", "Участники сортируют и раздают собранные продукты вместе с районным объединением."),
+            ["description-Tournament"] = ("Supporter sides play a small friendly football tournament.", "Команды болельщиков проводят товарищеский турнир."),
+            ["impact-Culture"] = ("{0} stories archived", "Историй для архива · {0}"),
+            ["impact-Charity"] = ("{0} food parcels distributed", "Наборов продуктов · {0}"),
+            ["impact-Tournament"] = ("{0} team performance", "Результат команды · {0}"),
             ["open-artifact"] = ("Open the event memento", "Открыть памятный предмет"),
+            ["open-museum"] = ("View in the museum", "Посмотреть в музее"),
             ["collection"] = ("Collectible archive", "Коллекция группы"),
             ["standing"] = ("Community standing: {0}/100", "Репутация в сообществе: {0}/100"),
             ["completed"] = ("Completed", "Состоялось"),

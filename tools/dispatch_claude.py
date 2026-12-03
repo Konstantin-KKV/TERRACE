@@ -19,6 +19,8 @@ def main() -> int:
     parser.add_argument("task", help="Task identifier, such as A-001")
     parser.add_argument("brief", type=Path, help="Local English brief to send")
     parser.add_argument("--model", default="opus")
+    parser.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"),
+                        help="Set reasoning effort for this Claude Code session")
     parser.add_argument("--resume", type=UUID)
     parser.add_argument("--timeout", type=int, default=900, help="Maximum seconds")
     parser.add_argument("--allow-file", action="append", default=[], metavar="REPO_PATH",
@@ -42,6 +44,8 @@ def main() -> int:
     if allowed_paths:
         command.extend(["--allowedTools", "Read", "Glob", "Grep"])
         command.extend(f"{tool}({path})" for path in allowed_paths for tool in ("Edit", "Write"))
+    if args.effort:
+        command.extend(["--effort", args.effort])
     if args.resume:
         command.extend(["--resume", str(args.resume)])
     print(f"{args.task} logs: {log_dir}", flush=True)

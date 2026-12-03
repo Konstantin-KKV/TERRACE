@@ -6,7 +6,7 @@ using Terrace.Core;
 
 public partial class MainScene
 {
-    private enum Workspace { Overview, Group, Matchday, Relationships, Culture, World, Records }
+    private enum Workspace { Overview, Group, Matchday, Relationships, Culture, Museum, World, Records }
 
     private static readonly Color CanvasPaper = new("eae4d7");
     private static readonly Color Sheet = new("f7f2e7");
@@ -151,7 +151,7 @@ public partial class MainScene
         {
             (Workspace.Overview, Ui("nav-room")), (Workspace.Group, Ui("nav-assembly")), (Workspace.Matchday, Ui("nav-matchday")),
             (Workspace.Relationships, Ui("nav-relationships")), (Workspace.Culture, Ui("nav-workshop")),
-            (Workspace.World, Ui("nav-world")), (Workspace.Records, Ui("nav-ledger"))
+            (Workspace.Museum, Ui("nav-museum")), (Workspace.World, Ui("nav-world")), (Workspace.Records, Ui("nav-ledger"))
         })
         {
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
@@ -188,6 +188,7 @@ public partial class MainScene
         foreach (var entry in _navigationButtons)
             entry.Value.SetPressedNoSignal(entry.Key == workspace);
         _campaignScroll.ScrollVertical = 0;
+        if (workspace == Workspace.Museum) RefreshMuseum();
     }
 
     private void BuildCampaignOverview(VBoxContainer container) => _overview = container;
