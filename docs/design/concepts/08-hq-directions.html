@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERRACE — Three approaches to the Group Room</title>
+<style>
+@font-face{font-family:Terrace Sans;src:url(../../../src/Terrace.Client/fonts/PT_Sans-Web-Regular.ttf)}
+@font-face{font-family:Terrace Serif;src:url(../../../src/Terrace.Client/fonts/PT_Serif-Web-Regular.ttf)}
+:root{--ink:#242320;--paper:#ded8c9;--sheet:#f4efe4;--road:#191c1e;--rule:#817c6c;--red:#8e2630;--blue:#314f60}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.35 "Terrace Sans",sans-serif}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--sheet);border:1px solid var(--rule);padding:.45rem .8rem}
+button[aria-pressed=true]{color:white;background:var(--road);border-color:var(--road)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ae6410;outline-offset:3px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1,h2,h3,.figure{font-family:"Terrace Serif",Georgia,serif}
+h1{font-size:clamp(1.9rem,3vw,3rem);line-height:1.04}
+h2{font-size:1.6rem;line-height:1.1}
+h3{font-size:1.15rem}
+.mast{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem 1rem;padding:.7rem 3vw;background:var(--road);color:var(--sheet)}
+.mast button{background:transparent;color:inherit;border-color:#9c9788}
+.mast button[aria-pressed=true]{background:var(--sheet);color:var(--road)}
+.mast strong{font-family:"Terrace Serif",Georgia,serif;font-size:1.25rem}
+main{width:min(94vw,1500px);margin:2.2rem auto;display:grid;gap:1.5rem}
+section,aside{min-width:0}
+[hidden]{display:none!important}
+.notice{font-size:.92rem;color:var(--blue)}
+.sr{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+.timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid currentColor}
+.timeline div{padding:.75rem;border-right:1px solid var(--rule)}
+.timeline strong{display:block;color:var(--red)}
+.atlas{grid-template-columns:1.3fr 1fr}
+.atlas .lead{padding:1.5rem;background:var(--road);color:var(--sheet)}
+.atlas .lead p{margin-top:.65rem}
+.atlas .places{margin:1.4rem 0 0;padding:0 0 0 1.4rem;list-style:none;border-left:2px solid #b5ab92}
+.places li{position:relative;padding:.4rem 0 1.2rem}
+.places li:last-child{padding-bottom:.4rem}
+.places li::before{content:"";position:absolute;left:-1.83rem;top:.8rem;width:.7rem;height:.7rem;background:var(--road);border:2px solid var(--sheet)}
+.places strong{display:block;font:1.2rem "Terrace Serif",Georgia,serif}
+.atlas .timeline,.people .timeline{grid-column:1/-1}
+.people{grid-template-columns:1fr 1.15fr}
+.people .lead{grid-column:1/-1;border-bottom:3px solid var(--ink);padding-bottom:1rem}
+.people .crew{grid-column:1;grid-row:2;background:var(--sheet);padding:1rem}
+.people .decision{grid-column:2;grid-row:2}
+.crew dl>div{border-top:1px solid var(--rule);padding:.6rem 0}
+.crew dt{font-weight:bold}
+.crew dd{font-size:.92rem}
+.editorial{grid-template-columns:1.3fr .65fr;background:var(--sheet);padding:1.5rem 2rem;border-top:7px solid var(--ink)}
+.editorial .lead{grid-column:1/-1;border-bottom:1px solid var(--ink);padding-bottom:1rem}
+.editorial .timeline{grid-column:2;grid-row:2;display:block}
+.editorial .timeline div{border-right:0;border-bottom:1px solid var(--rule)}
+.decision h2{margin-bottom:.55rem}
+.money{display:flex;align-items:baseline;gap:.5rem;margin:.5rem 0}
+.figure{font-size:2rem;font-variant-numeric:tabular-nums}
+.choices{margin:0;padding:0;border:0;border-top:2px solid var(--ink)}
+.choice{display:grid;grid-template-columns:1fr auto;gap:.2rem .8rem;padding:.7rem 0;border-bottom:1px solid var(--rule)}
+.choice label{font-weight:700}
+.choice p{grid-column:1/-1}
+.choice .short{color:var(--red);font-weight:bold}
+.choice .covered{color:var(--blue);font-weight:bold}
+.actions,.links{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin-top:.75rem}
+.actions button{background:var(--ink);color:var(--sheet)}
+.actions button:disabled{background:var(--paper);color:#4b4740;cursor:default}
+.links{font-size:.9rem}
+details{margin-top:.7rem;padding:.55rem 0;border-top:1px solid var(--rule)}
+details p{padding:.35rem 0}
+@media(max-width:730px){main,.atlas,.people,.editorial{grid-template-columns:1fr;gap:1rem}.people .crew,.people .decision,.editorial .timeline{grid-column:1;grid-row:auto}.editorial{padding:1rem}}
+</style>
+</head>
+<body>
+<header class="mast">
+<strong>North Stand Collective</strong>
+<nav aria-label="Composition">
+<button type="button" data-layout="atlas" aria-pressed="true">Strategic Atlas</button>
+<button type="button" data-layout="people" aria-pressed="false">Human Organization</button>
+<button type="button" data-layout="editorial" aria-pressed="false">Supporter Archive</button>
+</nav>
+</header>
+<main id="sheet" class="atlas">
+<section class="lead">
+<p id="lead-note"></p>
+<h1 id="lead-title"></h1>
+<p>Red Stars v White Borough · Home on 10 July · Confirm by 9 July</p>
+<ul class="places" id="places">
+<li><strong>Moscow</strong><span>North Bank Ground · home display</span></li>
+<li><strong>Saint Petersburg</strong><span>White Borough Oval · away on 24 July</span></li>
+</ul>
+</section>
+<aside class="crew" id="crew" hidden>
+<h2>Who can hold the display?</h2>
+<dl><div><dt>Mikhail Orlov</dt><dd>Available for the home display.</dd><dd><details>
+<summary>Member record</summary><p>28, active member and leader. Strategy and mentorship.</p>
+</details></dd></div>
+<div><dt>Aida Karimova</dt><dd>Available for the home display.</dd><dd><details>
+<summary>Member record</summary><p>24, regular member. Cultural work and community work.</p>
+</details></dd></div></dl>
+<p>Two more people would be needed to fill all card positions.</p>
+<div class="links"><a href="#evidence">Railway Terrace Group · public evidence</a></div>
+</aside>
+<section class="decision" aria-labelledby="question">
+<h2 id="question">What can we put on the stand?</h2>
+<p class="money"><strong class="figure" id="balance">209</strong> in the group’s cash box</p>
+<form id="display-form">
+<fieldset class="choices" id="choices">
+<legend class="sr">Home display</legend>
+<article class="choice">
+<label><input type="radio" name="display" value="flags"> Coordinated flags</label><strong>60</strong>
+<p>Two available, two needed. <span class="covered">59 left after the next rail fare.</span></p>
+</article>
+<article class="choice">
+<label><input type="radio" name="display" value="cards"> Card stripes</label><strong>140</strong>
+<p>Two available, four needed. <span class="short">21 short of the next rail fare.</span></p>
+</article>
+</fieldset>
+<div class="actions">
+<button type="submit" id="pay" disabled>Choose a display</button>
+<button type="button" id="advance" hidden>Show match outcome</button>
+<button type="button" id="restart" hidden>Restart scenario</button>
+</div>
+</form>
+<p id="result" class="notice" role="status" tabindex="-1"></p>
+<div class="links"><a id="match" href="07-matchday-plan.html#open">Matchday record</a></div>
+<details id="evidence">
+<summary>Railway Terrace Group · C, neutrality</summary>
+<p>Public statement, 1 July. “Our treasury is healthy, and we welcome joint projects with every group in the Red Stars home stand.”</p>
+<p>Public position. North Stand has yet to substantiate the claim about their finances.</p>
+</details>
+</section>
+<section class="timeline" aria-label="Campaign dates">
+<div><strong>9 July</strong>Last day to confirm the display</div>
+<div><strong>10 July</strong>Home at North Bank Ground</div>
+<div><strong>24 July</strong>Away rail costs 90</div>
+</section>
+</main>
+<script>
+const find = (id) => document.getElementById(id);
+const displays = {
+  cards: {name:"card stripes", price:140, balance:69, count:"2 of 4", after:"21 short for away rail"},
+  flags: {name:"coordinated flags", price:60, balance:149, count:"2 of 2", after:"59 left if the group books away rail"}
+};
+const layouts = {
+  atlas:["From the home stand to the away end","Fixture locations and travel"],
+  people:["Who can we count on for 10 July?","Home display crew"],
+  editorial:["The July commitments","Working account"]
+};
+let choice = null;
+const form = find("display-form");
+document.querySelector('a[href="#evidence"]').addEventListener("click", () => {find("evidence").open = true;});
+for (const tab of document.querySelectorAll("[data-layout]")) {
+  tab.addEventListener("click", () => selectLayout(tab.dataset.layout));
+}
+function selectLayout(layout) {
+  find("sheet").className = layout;
+  find("lead-title").textContent = layouts[layout][0];
+  find("lead-note").textContent = layouts[layout][1];
+  find("places").hidden = layout !== "atlas";
+  find("crew").hidden = layout !== "people";
+  for (const tab of document.querySelectorAll("[data-layout]")) {
+    tab.setAttribute("aria-pressed", String(tab.dataset.layout === layout));
+  }
+}
+form.addEventListener("change", () => {
+  const selected = displays[new FormData(form).get("display")];
+  find("pay").disabled = !selected;
+  find("pay").textContent = selected ? `Pay ${selected.price} and confirm` : "Choose a display";
+});
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (choice) return;
+  const key = new FormData(form).get("display");
+  const selected = displays[key];
+  if (!selected) return;
+  choice = key;
+  find("balance").textContent = selected.balance;
+  find("choices").disabled = true;
+  find("pay").hidden = true;
+  find("advance").hidden = false;
+  find("restart").hidden = false;
+  find("match").href = `07-matchday-plan.html#committed-${key}`;
+  updateResult(`Paid ${selected.price} on 1 July for ${selected.name}. ${selected.after}.`);
+});
+find("advance").addEventListener("click", () => {
+  const selected = displays[choice];
+  find("match").href = `07-matchday-plan.html#resolved-${choice}`;
+  find("advance").hidden = true;
+  updateResult(`10 July: ${selected.count} took part in ${selected.name}. ${choice === "cards" ? "The pattern was incomplete. " : ""} ${selected.after}.`);
+});
+find("restart").addEventListener("click", () => {
+  choice = null;
+  form.reset();
+  find("choices").disabled = false;
+  find("balance").textContent = "209";
+  find("match").href = "07-matchday-plan.html#open";
+  find("pay").textContent = "Choose a display";
+  find("pay").disabled = true;
+  find("pay").hidden = false;
+  find("advance").hidden = true;
+  find("restart").hidden = true;
+  updateResult("Decision open again.");
+});
+function updateResult(message) {
+  find("result").textContent = message;
+  find("result").focus();
+}
+selectLayout("atlas");
+</script>
+</body>
+</html>

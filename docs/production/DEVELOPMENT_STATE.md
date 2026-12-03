@@ -1,0 +1,75 @@
+# TERRACE development state
+
+## Baseline for Directive 2.0
+
+- Project and Git root at intake: `/Users/konstantinkopenkin/Desktop/Terrace`.
+- Starting point: `145db1c` on `codex/design-campaign-finish`, with the same commit at the GitHub branch tip. This includes the Phase 5 gate and the subsequent native campaign screen work.
+- Working branch: `codex/directive-2-baseline`. Existing local changes to `project.godot` and untracked C# UID files are outside the milestone.
+- Environment observed on 3 December 2026: macOS 14.3.1, x86_64, 16 GiB RAM, .NET SDK 8.0.134, Godot 4.7.2 stable Mono, Claude Code 2.1.334. The installed Claude Code session authenticated and accepted the Opus alias. Other models were not needed for this checkpoint.
+- Claude Design browser access was unavailable. The computer and browser inventory returned a startup/service error. Local design exploration and Claude Code critique were used. All agent tasks ran with restricted tools and MCP servers disabled per invocation.
+
+The [original specification](../product/MASTER_SPECIFICATION.md) governs product scope. The [existing feature matrix](../product/FEATURE_MATRIX.md) records accepted pilot increments. Read the [traceability matrix](SPEC_TRACEABILITY.md) for what each specification section still needs. Documentary and browser experiments are tracked apart from native visual acceptance.
+
+## Agent protocol
+
+1. Codex records task ID, baseline Git tip, observed defect, acceptance criteria and named file ownership. Protect changes already present in the working tree.
+2. Dispatch an English brief through the existing Claude Code subscription. Inspect the returned session status and use the local transcript for review and resumption. A nonzero exit, timeout or approval denial leaves the task open.
+3. Review the actual diff. Reproduce relevant behavior from the game or harness and note evidence separately from agent reports.
+4. Commit accepted work on an authorized working branch and update this file. Keep decisions requiring external rights clearance or release authorization in their own milestone.
+
+```sh
+python3 tools/dispatch_claude.py A-001 /absolute/path/to/english-brief.md
+python3 tools/dispatch_claude.py B-001 /absolute/path/to/english-brief.md \
+  --allow-file src/Terrace.Application/HeadlessCampaignRun.cs
+```
+
+The runner starts in the TERRACE root, uses read-only tools by default, records the session ID/output/exit status in a private temporary directory and accepts a prior session UUID through `--resume`. File-write requests remain subject to the Claude Code approval mechanism. Never commit task logs, credentials, personal information or temporary saves.
+
+## Task queue
+
+| Task | Owner | Acceptance evidence | Next work |
+|---|---|---|---|
+| A-001 Baseline and independent audit | Codex + Claude Code | Baseline tests, deterministic old CLI modes, native card and flag routes, scoped Opus dispatch and reviewed findings | Re-run from each accepted branch tip |
+| A-002 Traceability | Claude Code authors, Codex reviews | Sections 1–143 each appear once with status, evidence and a remaining gap | Verify weak-evidence rows when their milestones become active |
+| B-001 Long-horizon diagnostic | Claude Code implements, Codex verifies | 5/10/25/50-year runs across three seeds, reproducible output and legacy parity | Use to expose post-pilot football inactivity, cash growth and pending decision buildup |
+| B-002 Next seasons | Codex specifies, Claude Code implements | Two distinct season transitions with preserved standings, deterministic IDs, player calendar and reload parity | Define eligible competition schedules and collision handling before expanding formats |
+| B-003 NPC economy and decisions | Codex + Claude Code | Spending tied to action and available cash, bounded pending agendas, independently observable results | Replace the passive cash trend with tracked choices and test conservation |
+| D-001 Art direction | Codex + Claude Code critique | Three distinct layouts with the same campaign state and verified prototype interaction | Compare in context with a native character, relationship view and matchday handoff |
+| E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked from live native views at both resolutions, in RU and EN | Add language resources alongside production screens |
+
+## Verification from the original baseline
+
+- `dotnet test Terrace.sln --no-restore` passed 169 tests on the starting branch.
+- The existing month, season and year reports were each run twice and matched. The one-year report recorded 12 fixtures, one completed season and 18 pending player decisions. Subsequent fixtures are absent from the current pilot.
+- Godot opened, paid and reloaded the cards route at 1280×720 and flags at 1920×1080 with isolated saves. Both recorded participant outcomes. The card route exposed a 21-unit rail shortfall and flags allowed booking, leaving 59.
+- Native visual evidence in this checkpoint is of the existing English client. Direction mockups do not establish native or Russian-localization acceptance.
+
+## Resume
+
+Read the traceability matrix and handoff before changing simulation rules. Preserve the deterministic diagnostic report format unless a recorded measurement requires a new field. Prioritize a verified second-season transition, then measure whether the football-driven mechanics continue into that season. The release step requires separate authorization under the directive.
+
+## Accepted measurement B-001
+
+Commit `6e98e2b` adds deterministic diagnostics at 5, 10, 25 and 50 simulated years with an explicit integer seed. It preserves the original month, year and season output. The suite reached **189 passing tests**. Each of the 12 combinations of horizon and seeds `2026`, `99` and `-7` matched a second run byte for byte. The three seeds produced distinct scorelines for Red Stars v White Borough on 10 July.
+
+| Years | League fixtures resolved | Finished seasons | Cumulative dues | Pending player decisions, seed 2026 |
+|---:|---:|---:|---:|---:|
+| 5 | 12 | 1 | 2,400 | 66 |
+| 10 | 12 | 1 | 4,800 | 126 |
+| 25 | 12 | 1 | 12,000 | 306 |
+| 50 | 12 | 1 | 24,000 | 607 |
+
+The football calendar ends on 18 September 2026. At 50 years, combined ordinary cash grows from 1,620 to 25,620, current membership remains at four and the save model holds 3,038 history entries. These indicators were the same in all three measured seeds. The default 50-year run took 1.60 seconds wall time and reached 51,830,784 bytes of maximum resident memory under macOS `time -l`. Its deterministic report excludes timing. Save byte size, broader autonomous organization behavior and performance under larger worlds remain unmeasured.
+
+```sh
+dotnet run --project tools/Terrace.SimulationHarness -- --years 50 --seed 2026 --metrics
+```
+
+## Reproducible native route
+
+Build the client first. Run this from the repository root with the installed Godot .NET binary. Append `-- flags` for the other branch. The script creates an isolated save location, runs the actual actions, reloads the campaign, and follows a saved archive entry to its fixture. For windowed screenshots, set `TERRACE_CAPTURE_DIR` to an existing absolute directory outside the repository, remove `--headless` and select 1280×720 or 1920×1080 with `--resolution`.
+
+```sh
+godot --headless --path src/Terrace.Client \
+  --script "$PWD/tools/qa/campaign_display_route.gd" --quit-after 950
+```
