@@ -1,0 +1,281 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed record CommunityEventTemplate(CommunityEventKind Kind, string Name, CharacterSkill Skill, int LeadDays,
+    int Participants, decimal Cost, string ImpactLabel, string CollectibleName, string Description)
+{
+    public DataProvenance Provenance { get; init; } = DataProvenance.Fictional;
+}
+
+public static class CommunityEventCatalog
+{
+    public const string FundingPurpose = "community-events";
+    public const string LedgerCategory = "Community event";
+    public const int MaximumPlanningDays = 30;
+
+    public static IReadOnlyList<CommunityEventTemplate> Events { get; } = new[]
+    {
+        new CommunityEventTemplate(CommunityEventKind.Culture, "Stand story evening", CharacterSkill.CulturalWork, 2, 2, 35m,
+            "stories archived", "Stand story programme", "Members share and document stories for a local audience."),
+        new CommunityEventTemplate(CommunityEventKind.Charity, "Rail depot food drive", CharacterSkill.CommunityWork, 3, 3, 60m,
+            "food parcels distributed", "Food drive thank-you card", "Members sort and distribute donated food through a fictional neighbourhood group."),
+        new CommunityEventTemplate(CommunityEventKind.Tournament, "Supporters' five-a-side cup", CharacterSkill.Strategy, 4, 4, 65m,
+            "team performance", "Five-a-side tournament badge", "Supporter sides play a small friendly football tournament.")
+    };
+
+    public static CommunityEventTemplate Find(CommunityEventKind kind) =>
+        Events.SingleOrDefault(item => item.Kind == kind) ?? throw new ArgumentOutOfRangeException(nameof(kind));
+}
+
+public sealed record CommunityFundingOption(RestrictedFundId? FundId, string Label, string? UnavailableReason);
+public sealed record CommunityEventPreview(CommunityEventTemplate Template, DateOnly Date, string Venue, decimal Cost, int Required,
+    int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding);
+public sealed record CommunityVisit(DateOnly Date, string Name, string Venue, string Locality);
+public sealed record RankingCandidate(string Id, string Name, string Evidence, PlayerTier SimulationTier, PlayerTier? PlayerTier);
+
+public sealed partial class CampaignSimulator
+{
+    public IReadOnlyList<CommunityEvent> CommunityEventsOf(OrganizationId organizationId)
+    {
+        GetOrganization(organizationId);
+        return _world.CommunityEvents.Where(item => item.OrganizationId == organizationId).ToList();
+    }
+
+    public IReadOnlyList<SupporterCollectible> CollectiblesOf(OrganizationId organizationId)
+    {
+        GetOrganization(organizationId);
+        return _world.Collectibles.Where(item => item.OwnerId == organizationId).ToList();
+    }
+
+    public int CommunityStanding(OrganizationId organizationId) => Math.Min(100, CommunityEventsOf(organizationId)
+        .Where(item => item.Kind != CommunityEventKind.Tournament && item.Outcome?.Result == CommunityEventResult.Completed)
+        .Sum(item => item.Outcome!.Impact));
+
+    public CommunityEventPreview PreviewCommunityEvent(OrganizationId organizationId, CommunityEventKind kind,
+        CommunityEventScale scale, DateOnly date)
+    {
+        var organization = GetOrganization(organizationId);
+        var template = CommunityEventCatalog.Find(kind);
+        if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
+        var (leadDays, required, cost) = CommunityTerms(template, scale);
+        var reason = CommunityScheduleReason(organization, kind, date, leadDays);
+        var funding = new List<CommunityFundingOption>
+        {
+            new(null, "Ordinary cash", reason ?? (cost > organization.Cash ? $"This event needs {cost:0.00} units of ordinary cash." : null))
+        };
+        funding.AddRange(_world.RestrictedFunds.Where(fund => fund.HolderId == organization.Id && fund.IsOpen
+                && fund.PurposeId == CommunityEventCatalog.FundingPurpose)
+            .Select(fund => new CommunityFundingOption(fund.Id, $"Restricted community fund ({fund.Balance:0.00} units)",
+                reason ?? (fund.Balance < cost ? $"This event needs {cost:0.00} units in the fund." : null))));
+        var roster = MatchdayRoster(organization);
+        var venue = organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
+        return new CommunityEventPreview(template, date, venue, cost, required, roster.Count,
+            ImpactOf(template, scale, roster, required, HasCommunityTradition(organizationId, kind)).Impact, funding);
+    }
+
+    private static (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template, CommunityEventScale scale) =>
+        scale == CommunityEventScale.Open ? (template.LeadDays + 2, template.Participants + 2, template.Cost * 1.5m)
+            : (template.LeadDays, template.Participants, template.Cost);
+
+    private string? CommunityScheduleReason(Organization organization, CommunityEventKind kind, DateOnly date, int leadDays)
+    {
+        var days = date.DayNumber - _world.CurrentDate.DayNumber;
+        if (!IsPlayerControlled(organization.Id)) return OnlySelected;
+        if (days < leadDays || days > CommunityEventCatalog.MaximumPlanningDays)
+            return $"Schedule it {leadDays} to {CommunityEventCatalog.MaximumPlanningDays} days ahead.";
+        if (_world.Fixtures.Any(fixture => fixture.Date == date && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId)))
+            return "The club has a fixture that day.";
+        if (_world.CommunityEvents.Any(item => item.OrganizationId == organization.Id && (item.EventDate == date
+                || (item.Kind == kind && item.Outcome is null))))
+            return "There is already an event on that date or a pending event of this kind.";
+        return null;
+    }
+
+    public CommunityEvent ScheduleCommunityEvent(OrganizationId organizationId, CommunityEventKind kind,
+        CommunityEventScale scale, DateOnly date, RestrictedFundId? fundId)
+    {
+        var organization = GetOrganization(organizationId);
+        var preview = PreviewCommunityEvent(organizationId, kind, scale, date);
+        var payment = preview.Funding.SingleOrDefault(option => option.FundId == fundId);
+        if (payment is null) throw new InvalidOperationException("The selected fund is unavailable for community events.");
+        if (payment.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
+
+        var id = new CommunityEventId(_world.NextDeterministicGuid());
+        var transactionId = _world.NextDeterministicGuid();
+        _world.Transactions.Add(new FinancialTransaction(transactionId, _world.CurrentDate, -preview.Cost, organizationId.Value.ToString(),
+            preview.Template.Name, CommunityEventCatalog.LedgerCategory));
+        var record = RecordInternal(organization, "CommunityEventScheduled",
+            $"{organization.Name} scheduled {preview.Template.Name} for {date:yyyy-MM-dd} at {preview.Venue}. "
+            + $"{preview.Cost:0.00} units paid from {payment.Label.ToLowerInvariant()}.",
+            null, id.Value, organizationId.Value, transactionId);
+        if (fundId is { } restricted)
+        {
+            var fund = _world.RestrictedFunds.Single(item => item.Id == restricted);
+            var paid = fund with
+            {
+                Movements = fund.Movements.Append(new FundMovement(_world.CurrentDate, FundMovementKind.PurposeSpend,
+                    preview.Cost, preview.Template.Name, transactionId, record.Id)).ToList()
+            };
+            ReplaceFund(fund, paid.Balance == 0 ? paid with { ClosedOn = _world.CurrentDate } : paid);
+        }
+        else
+            _world.Organizations[organizationId] = organization with { Cash = organization.Cash - preview.Cost };
+
+        var scheduled = new CommunityEvent(id, organizationId, kind, scale, preview.Template.Name, LocalityOf(organization),
+            preview.Venue, _world.CurrentDate, date, preview.Required, preview.Cost, fundId, transactionId, record.Id);
+        _world.CommunityEvents.Add(scheduled);
+        return scheduled;
+    }
+
+    private bool HasCommunityTradition(OrganizationId organizationId, CommunityEventKind kind) =>
+        _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.Kind == kind
+            && item.Outcome?.TraditionHistoryId is not null);
+
+    private (int Impact, int? TournamentPlace) ImpactOf(CommunityEventTemplate template, CommunityEventScale scale,
+        IReadOnlyList<CharacterId> roster, int required, bool familiar)
+    {
+        if (roster.Count < required) return (0, null);
+        var skilled = roster.Count(id => GetCharacter(id).Skills.Contains(template.Skill));
+        var scaleBonus = scale == CommunityEventScale.Open ? 4 : 0;
+        if (template.Kind == CommunityEventKind.Tournament)
+        {
+            var performance = roster.Count + skilled * 2 + scaleBonus;
+            var position = 1 + new[] { 5, 8, 11 }.Count(rival => rival >= performance);
+            return (performance, position);
+        }
+        if (template.Kind == CommunityEventKind.Charity)
+            return (roster.Count * 4 + skilled * 2 + scaleBonus, null);
+        return (roster.Count + skilled * 2 + scaleBonus + (familiar ? 3 : 0), null);
+    }
+
+    private void ResolveCommunityEvents(DateOnly date)
+    {
+        for (var index = 0; index < _world.CommunityEvents.Count; index++)
+        {
+            var item = _world.CommunityEvents[index];
+            if (item.EventDate != date || item.Outcome is not null) continue;
+            var organization = GetOrganization(item.OrganizationId);
+            var roster = MatchdayRoster(organization);
+            var template = CommunityEventCatalog.Find(item.Kind);
+            var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;
+            var (impact, place) = ImpactOf(template, item.Scale, roster, item.RequiredParticipants, HasCommunityTradition(organization.Id, item.Kind));
+            var description = result == CommunityEventResult.Understaffed
+                ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
+                : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."
+                    + (place is { } position ? $" Finished place {position} out of four sides." : string.Empty);
+            var history = AddHistory(date, "CommunityEventResolved", $"{organization.Name}: {description}", item.Id.Value, organization.Id.Value);
+            AddMemories(roster, history, description, result == CommunityEventResult.Completed ? 4 : 2, true);
+
+            CollectibleId? collectibleId = null;
+            if (result == CommunityEventResult.Completed)
+            {
+                var artifact = new CollectibleId(_world.NextDeterministicGuid());
+                var note = $"{template.CollectibleName}, from {item.Name} in {item.Locality} on {date:yyyy-MM-dd}. {impact} {template.ImpactLabel}."
+                    + (place is { } rank ? $" Tournament place {rank} of four." : string.Empty);
+                var collected = AddHistory(date, "CommunityCollectibleAcquired", $"{organization.Name} archived {note}",
+                    item.Id.Value, organization.Id.Value, artifact.Value, history.Id.Value);
+                _world.Collectibles.Add(new SupporterCollectible(artifact, organization.Id, item.Id, date, template.CollectibleName, note, collected.Id));
+                collectibleId = artifact;
+            }
+
+            EventId? traditionId = null;
+            if (item.Kind == CommunityEventKind.Culture && result == CommunityEventResult.Completed
+                && _world.CommunityEvents.Count(previous => previous.OrganizationId == organization.Id && previous.Kind == item.Kind
+                    && previous.Outcome?.Result == CommunityEventResult.Completed) == 1)
+            {
+                var tradition = AddHistory(date, "CommunityTraditionEstablished",
+                    $"{item.Name} became a tradition of {organization.Name}. Repeat gatherings can archive three more stories.",
+                    organization.Id.Value, item.Id.Value, history.Id.Value);
+                traditionId = tradition.Id;
+            }
+
+            _world.CommunityEvents[index] = item with
+            {
+                Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
+            };
+        }
+    }
+
+    public IReadOnlyList<CommunityVisit> CommunityVisits(OrganizationId organizationId, CharacterId? participant) => _world.CommunityEvents
+        .Where(item => item.Outcome?.Result == CommunityEventResult.Completed
+            && (participant is { } supporter ? item.Outcome.Participants.Contains(supporter) : item.OrganizationId == organizationId))
+        .OrderBy(item => item.EventDate).ThenBy(item => item.Id.Value)
+        .Select(item => new CommunityVisit(item.EventDate, item.Name, item.Venue, item.Locality)).ToList();
+
+    public IReadOnlyList<RankingCandidate> PlayerRankingsOf(OrganizationId ownerId, PlayerRankingKind kind)
+    {
+        GetOrganization(ownerId);
+        var authored = _world.PlayerTierEntries.Where(entry => entry.OwnerId == ownerId && entry.Kind == kind).ToDictionary(entry => entry.TargetId);
+        var candidates = kind switch
+        {
+            PlayerRankingKind.TerraceAchievements => TerraceCandidates(ownerId),
+            PlayerRankingKind.FootballSeasons => FootballCandidates(),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        return candidates.Select(item => authored.TryGetValue(item.Id, out var saved) ? item with { PlayerTier = saved.Tier } : item).ToList();
+    }
+
+    private IEnumerable<RankingCandidate> TerraceCandidates(OrganizationId ownerId)
+    {
+        foreach (var item in CommunityEventsOf(ownerId).Where(item => item.Outcome?.Result == CommunityEventResult.Completed))
+        {
+            var outcome = item.Outcome!;
+            var tier = outcome.TournamentPlace is { } place ? place switch
+            {
+                1 => PlayerTier.S, 2 => PlayerTier.A, 3 => PlayerTier.B, _ => PlayerTier.C
+            } : outcome.Impact >= 18 ? PlayerTier.A : PlayerTier.B;
+            yield return new RankingCandidate($"event:{item.Id.Value:D}", $"{item.Name} ({item.EventDate:yyyy-MM-dd})",
+                outcome.TournamentPlace is { } position ? $"Place {position} out of four" : $"{outcome.Impact} {CommunityEventCatalog.Find(item.Kind).ImpactLabel}",
+                tier, null);
+        }
+        foreach (var banner in BannersOf(ownerId).Where(item => item.Appearances.Count > 0))
+            yield return new RankingCandidate($"banner:{banner.Id.Value:D}", banner.Name,
+                $"{banner.Appearances.Count} appearance(s), {banner.NotableAppearances} notable", banner.NotableAppearances >= 2 ? PlayerTier.A : PlayerTier.B, null);
+        foreach (var display in _world.Choreographies.Where(item => item.Involves(ownerId) && item.Outcome?.Quality is not null))
+        {
+            var quality = display.Outcome!.Quality!.Value;
+            yield return new RankingCandidate($"display:{display.Id.Value:D}", display.LayoutLabel, $"Performance quality {quality}/100",
+                quality >= 80 ? PlayerTier.A : quality >= 50 ? PlayerTier.B : PlayerTier.C, null);
+        }
+    }
+
+    private IEnumerable<RankingCandidate> FootballCandidates()
+    {
+        foreach (var season in _world.Seasons)
+        {
+            foreach (var standing in SeasonStatus(season.Id).Standings.Where(row => row.Played > 0))
+            {
+                var tier = standing.Position switch
+                {
+                    1 when season.IsComplete => PlayerTier.S,
+                    1 => PlayerTier.A,
+                    2 => PlayerTier.B,
+                    3 => PlayerTier.C,
+                    _ => PlayerTier.D
+                };
+                yield return new RankingCandidate($"season:{season.Id.Value:D}:{standing.ClubId.Value:D}",
+                    $"{ClubName(standing.ClubId)} | {season.DisplayName}",
+                    $"{(season.IsComplete ? "Final" : "Provisional")} position {standing.Position}, {standing.Points} points from {standing.Played} matches", tier, null);
+            }
+        }
+    }
+
+    public void SetPlayerTier(OrganizationId ownerId, PlayerRankingKind kind, string targetId, PlayerTier? tier)
+    {
+        if (!IsPlayerControlled(ownerId)) throw new InvalidOperationException(OnlySelected);
+        if (tier is { } assigned && !Enum.IsDefined(assigned)) throw new ArgumentOutOfRangeException(nameof(tier));
+        if (PlayerRankingsOf(ownerId, kind).All(item => item.Id != targetId))
+            throw new InvalidOperationException("The selected entry has no eligible campaign record.");
+        var index = _world.PlayerTierEntries.FindIndex(item => item.OwnerId == ownerId && item.Kind == kind && item.TargetId == targetId);
+        if (tier is null)
+        {
+            if (index >= 0) _world.PlayerTierEntries.RemoveAt(index);
+            return;
+        }
+        if (index >= 0 && _world.PlayerTierEntries[index].Tier == tier) return;
+        var entry = new PlayerTierEntry(ownerId, kind, targetId, tier.Value, _world.CurrentDate);
+        if (index < 0) _world.PlayerTierEntries.Add(entry);
+        else _world.PlayerTierEntries[index] = entry;
+    }
+}

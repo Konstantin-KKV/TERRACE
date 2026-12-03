@@ -54,6 +54,9 @@ public sealed class WorldState
     /// <summary>Banner artifacts of every organization, active or retired, in creation order.</summary>
     public List<BannerArtifact> Banners { get; } = new();
     public List<ChantPlan> ChantPlans { get; } = new();
+    public List<CommunityEvent> CommunityEvents { get; } = new();
+    public List<SupporterCollectible> Collectibles { get; } = new();
+    public List<PlayerTierEntry> PlayerTierEntries { get; } = new();
     private readonly List<StandDesign> _standDesigns = new();
     /// <summary>Saved stand designs in creation order. Mutated only through <see cref="AddStandDesign"/> and <see cref="AddDesignRevision"/>.</summary>
     public IReadOnlyList<StandDesign> StandDesigns => _standDesigns;

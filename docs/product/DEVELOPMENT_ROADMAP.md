@@ -27,6 +27,8 @@
 
 - Second milestone passed. Chants depend on rehearsal, recorded attendance, and fixture results. Repeated performances establish a tradition and contribute to synthesized audio.
 
+- Third milestone passed. The fictional community calendar, event outcomes and collectibles, and editable tier lists complete the playable Phase 3 scope.
+
 ## Phase 4 — World and institutions
 - Global geography, regulations, international relationships, institutions, and crises
 

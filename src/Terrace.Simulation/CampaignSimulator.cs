@@ -145,6 +145,12 @@ public sealed partial class CampaignSimulator
             case PrepareChantCommand chant:
                 PrepareChant(chant.OrganizationId, chant.FixtureId, chant.MotifId);
                 break;
+            case ScheduleCommunityEventCommand community:
+                ScheduleCommunityEvent(community.OrganizationId, community.Kind, community.Scale, community.Date, community.FundId);
+                break;
+            case SetPlayerTierCommand tier:
+                SetPlayerTier(tier.OrganizationId, tier.Kind, tier.TargetId, tier.Tier);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -214,6 +220,7 @@ public sealed partial class CampaignSimulator
 
             // Consumes identifiers only when an inter-organization obligation falls due.
             SettleDueObligations(date);
+            ResolveCommunityEvents(date);
             CheckLeadershipCrises(date);
             // Both steps consume identifiers only when a policy dispute or a leadership decision is open.
             CheckLeadershipChallenges();

@@ -625,6 +625,10 @@ public sealed partial class CampaignSimulator
         }
         Add("Achievements", Math.Min(9, complete * 3 + partial), $"{complete} complete and {partial} incomplete display(s) carried out");
 
+        var community = _world.CommunityEvents.Count(item => item.OrganizationId == organization.Id
+            && item.Outcome is { Result: CommunityEventResult.Completed } outcome && outcome.Participants.Contains(memberId));
+        Add("Community contribution", Math.Min(6, community * 2), $"{community} community event(s) attended");
+
         var regard = _world.Relationships.Where(edge => edge.IsKnown && edge.To == memberId && edge.From != memberId && voting.Contains(edge.From)).ToList();
         var warm = regard.Count(edge => edge.Trust >= 20);
         var wary = regard.Count(edge => edge.Trust <= -20);

@@ -1,0 +1,116 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static CommunityEventSnapshot ToCommunitySnapshot(CommunityEvent item) => new(item.Id.Value, item.OrganizationId.Value,
+        item.Kind, item.Scale, item.Name, item.Locality, item.Venue, item.ScheduledOn, item.EventDate, item.RequiredParticipants,
+        item.Cost, item.FundId?.Value, item.TransactionId, item.SchedulingHistoryId.Value,
+        item.Outcome is { } outcome ? new CommunityOutcomeSnapshot(outcome.Date, outcome.Result, outcome.Participants.Select(id => id.Value).ToList(),
+            outcome.Impact, outcome.TournamentPlace, outcome.HistoryId.Value, outcome.CollectibleId?.Value, outcome.TraditionHistoryId?.Value) : null);
+
+    private static void LoadCommunityState(CampaignSnapshot snapshot, WorldState world)
+    {
+        if (snapshot.FormatVersion < 11 && (snapshot.CommunityEvents is { Count: > 0 } || snapshot.Collectibles is { Count: > 0 }
+                || snapshot.PlayerTierEntries is { Count: > 0 }))
+            throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain community events, collectibles, or player tier lists.");
+        foreach (var item in snapshot.CommunityEvents ?? [])
+            world.CommunityEvents.Add(FromCommunitySnapshot(item, world));
+        foreach (var saved in snapshot.Collectibles ?? [])
+        {
+            var owner = new OrganizationId(saved.OwnerId);
+            var source = world.CommunityEvents.SingleOrDefault(item => item.Id.Value == saved.SourceEventId
+                && item.OrganizationId == owner && item.Outcome?.CollectibleId?.Value == saved.Id);
+            if (source is null || source.EventDate != saved.AcquiredOn || string.IsNullOrWhiteSpace(saved.Name)
+                || world.Collectibles.Any(item => item.Id.Value == saved.Id)
+                || !world.History.Any(item => item.Id.Value == saved.HistoryId && item.Type == "CommunityCollectibleAcquired"))
+                throw new InvalidDataException($"Collectible {saved.Id} lacks its earned event or acquisition record.");
+            world.Collectibles.Add(new SupporterCollectible(new CollectibleId(saved.Id), owner, source.Id, saved.AcquiredOn,
+                saved.Name, saved.Description, new EventId(saved.HistoryId)) { Provenance = saved.Provenance });
+        }
+        if (world.CommunityEvents.Any(item => item.Outcome?.CollectibleId is { } earned && world.Collectibles.All(asset => asset.Id != earned)))
+            throw new InvalidDataException("A completed community event is missing its collectible.");
+
+        foreach (var tier in snapshot.PlayerTierEntries ?? [])
+        {
+            var owner = new OrganizationId(tier.OwnerId);
+            if (!world.Organizations.ContainsKey(owner) || !Enum.IsDefined(tier.Kind) || !Enum.IsDefined(tier.Tier)
+                || !KnownRankingTarget(world, owner, tier.Kind, tier.TargetId)
+                || world.PlayerTierEntries.Any(item => item.OwnerId == owner && item.Kind == tier.Kind && item.TargetId == tier.TargetId))
+                throw new InvalidDataException("A player tier list has an unknown or duplicate entry.");
+            world.PlayerTierEntries.Add(new PlayerTierEntry(owner, tier.Kind, tier.TargetId, tier.Tier, tier.LastChangedOn));
+        }
+    }
+
+    private static CommunityEvent FromCommunitySnapshot(CommunityEventSnapshot saved, WorldState world)
+    {
+        var organization = new OrganizationId(saved.OrganizationId);
+        if (!world.Organizations.ContainsKey(organization) || !Enum.IsDefined(saved.Kind) || !Enum.IsDefined(saved.Scale)
+            || string.IsNullOrWhiteSpace(saved.Name) || string.IsNullOrWhiteSpace(saved.Locality) || string.IsNullOrWhiteSpace(saved.Venue)
+            || saved.ScheduledOn >= saved.EventDate || saved.RequiredParticipants < 1 || saved.Cost <= 0
+            || world.CommunityEvents.Any(item => item.Id.Value == saved.Id || item.TransactionId == saved.TransactionId
+                || (item.OrganizationId == organization && item.EventDate == saved.EventDate))
+            || !world.Transactions.Any(item => item.Id == saved.TransactionId && item.Source == saved.OrganizationId.ToString()
+                && item.Amount == -saved.Cost && item.Date == saved.ScheduledOn)
+            || !world.History.Any(item => item.Id.Value == saved.SchedulingHistoryId && item.Type == "CommunityEventScheduled"))
+            throw new InvalidDataException($"Community event {saved.Id} has inconsistent scheduling or payment data.");
+        RestrictedFundId? fundId = saved.FundId is { } fund ? new RestrictedFundId(fund) : null;
+        if (fundId is { } paidFrom && !world.RestrictedFunds.Any(item => item.Id == paidFrom && item.HolderId == organization
+                && item.Movements.Any(movement => movement.TransactionId == saved.TransactionId
+                    && movement.Kind == FundMovementKind.PurposeSpend && movement.Amount == saved.Cost)))
+            throw new InvalidDataException($"Community event {saved.Id} lacks its restricted-fund payment.");
+        if ((saved.EventDate <= world.CurrentDate) != (saved.Outcome is not null))
+            throw new InvalidDataException($"Community event {saved.Id} has an outcome inconsistent with the campaign date.");
+
+        CommunityEventOutcome? outcome = null;
+        if (saved.Outcome is { } result)
+        {
+            var participants = result.Participants?.Select(id => new CharacterId(id)).ToList();
+            var completed = result.Result == CommunityEventResult.Completed;
+            if (participants is null || participants.Any(id => !world.Characters.ContainsKey(id)) || participants.Distinct().Count() != participants.Count
+                || !Enum.IsDefined(result.Result) || completed != (participants.Count >= saved.RequiredParticipants)
+                || completed != (result.CollectibleId is not null) || result.Date != saved.EventDate || (completed ? result.Impact <= 0 : result.Impact != 0)
+                || (completed && saved.Kind == CommunityEventKind.Tournament) != (result.TournamentPlace is >= 1 and <= 4)
+                || !world.History.Any(item => item.Id.Value == result.HistoryId && item.Type == "CommunityEventResolved")
+                || (result.TraditionHistoryId is { } tradition && (!completed || saved.Kind != CommunityEventKind.Culture
+                    || !world.History.Any(item => item.Id.Value == tradition && item.Type == "CommunityTraditionEstablished"))))
+                throw new InvalidDataException($"Community event {saved.Id} has inconsistent participants or results.");
+            outcome = new CommunityEventOutcome(result.Date, result.Result, participants, result.Impact, result.TournamentPlace,
+                new EventId(result.HistoryId), result.CollectibleId is { } collectible ? new CollectibleId(collectible) : null,
+                result.TraditionHistoryId is { } history ? new EventId(history) : null);
+        }
+
+        return new CommunityEvent(new CommunityEventId(saved.Id), organization, saved.Kind, saved.Scale, saved.Name, saved.Locality,
+            saved.Venue, saved.ScheduledOn, saved.EventDate, saved.RequiredParticipants, saved.Cost, fundId, saved.TransactionId,
+            new EventId(saved.SchedulingHistoryId)) { Outcome = outcome };
+    }
+
+    private static bool KnownRankingTarget(WorldState world, OrganizationId owner, PlayerRankingKind kind, string target)
+    {
+        if (string.IsNullOrWhiteSpace(target)) return false;
+        var parts = target.Split(':');
+        if (parts.Length < 2 || !Guid.TryParse(parts[1], out var id)) return false;
+        if (kind == PlayerRankingKind.FootballSeasons)
+            return parts.Length == 3 && parts[0] == "season" && Guid.TryParse(parts[2], out var club)
+                && world.Seasons.Any(season => season.Id.Value == id && season.Participants.Any(item => item.Value == club));
+        if (parts.Length != 2) return false;
+        return parts[0] switch
+        {
+            "event" => world.CommunityEvents.Any(item => item.Id.Value == id && item.OrganizationId == owner
+                && item.Outcome?.Result == CommunityEventResult.Completed),
+            "banner" => world.Banners.Any(item => item.Id.Value == id && item.OwnerId == owner && item.Appearances.Count > 0),
+            "display" => world.Choreographies.Any(item => item.Id.Value == id && item.Involves(owner) && item.Outcome?.Quality is not null),
+            _ => false
+        };
+    }
+
+    private sealed record CommunityEventSnapshot(Guid Id, Guid OrganizationId, CommunityEventKind Kind, CommunityEventScale Scale,
+        string Name, string Locality, string Venue, DateOnly ScheduledOn, DateOnly EventDate, int RequiredParticipants,
+        decimal Cost, Guid? FundId, Guid TransactionId, Guid SchedulingHistoryId, CommunityOutcomeSnapshot? Outcome);
+    private sealed record CommunityOutcomeSnapshot(DateOnly Date, CommunityEventResult Result, List<Guid> Participants, int Impact,
+        int? TournamentPlace, Guid HistoryId, Guid? CollectibleId, Guid? TraditionHistoryId);
+    private sealed record CollectibleSnapshot(Guid Id, Guid OwnerId, Guid SourceEventId, DateOnly AcquiredOn,
+        string Name, string Description, Guid HistoryId, DataProvenance Provenance);
+    private sealed record PlayerTierSnapshot(Guid OwnerId, PlayerRankingKind Kind, string TargetId, PlayerTier Tier, DateOnly LastChangedOn);
+}

@@ -6,6 +6,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
+    /// Version 11 adds supporter community events, their collectible archive, and organization-owned player tier lists.
     /// Version 10 adds chant preparations, performances, and organizations' chant traditions.
     /// Version 9 adds stand designs, banner artifacts, passports, grounds, and design terms on confirmed choreographies.
     /// Versions 1-8 remain readable without inventing cultural artifacts or past attendance.
@@ -22,7 +23,7 @@ public sealed partial class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 10;
+    public const int CurrentFormatVersion = 11;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -79,6 +80,11 @@ public sealed partial class JsonCampaignStore
             Banners = world.Banners.Select(ToBannerSnapshot).ToList(),
             PassportStamps = world.PassportStamps.Select(ToPassportSnapshot).ToList(),
             ChantPlans = world.ChantPlans.Select(ToChantSnapshot).ToList(),
+            CommunityEvents = world.CommunityEvents.Select(ToCommunitySnapshot).ToList(),
+            Collectibles = world.Collectibles.Select(item => new CollectibleSnapshot(item.Id.Value, item.OwnerId.Value,
+                item.SourceEventId.Value, item.AcquiredOn, item.Name, item.Description, item.HistoryId.Value, item.Provenance)).ToList(),
+            PlayerTierEntries = world.PlayerTierEntries.Select(item => new PlayerTierSnapshot(item.OwnerId.Value, item.Kind,
+                item.TargetId, item.Tier, item.LastChangedOn)).ToList(),
             OrganizationRelationships = world.OrganizationRelationships.Select(r => new OrganizationRelationshipSnapshot(r.From.Value, r.To.Value,
                 r.Trust, r.Affinity, r.Reliability, r.LastChangedOn, r.LastHistoryId?.Value)).ToList(),
             RelationshipFacts = world.RelationshipFacts.Select(f => new RelationshipFactSnapshot(f.Id.Value, f.Kind, f.From.Value, f.To?.Value,
@@ -308,6 +314,7 @@ public sealed partial class JsonCampaignStore
             world.ExpensePayments.Add(FromPaymentSnapshot(payment, world));
         foreach (var review in snapshot.FinancialReviews ?? new())
             world.FinancialReviews.Add(FromReviewSnapshot(review, world));
+        LoadCommunityState(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         return world;
@@ -854,6 +861,9 @@ public sealed partial class JsonCampaignStore
         public List<BannerSnapshot>? Banners { get; init; }
         public List<PassportStampSnapshot>? PassportStamps { get; init; }
         public List<ChantPlanSnapshot>? ChantPlans { get; init; }
+        public List<CommunityEventSnapshot>? CommunityEvents { get; init; }
+        public List<CollectibleSnapshot>? Collectibles { get; init; }
+        public List<PlayerTierSnapshot>? PlayerTierEntries { get; init; }
         public List<ChoreographyProposalSnapshot>? ChoreographyProposals { get; init; }
         public List<OrganizationRelationshipSnapshot>? OrganizationRelationships { get; init; }
         public List<RelationshipFactSnapshot>? RelationshipFacts { get; init; }

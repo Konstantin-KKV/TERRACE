@@ -70,3 +70,6 @@ public sealed record BookBannerCommand(OrganizationId OrganizationId, BannerId B
 /// <summary>Takes a banner out of use for good and keeps it, with its record, in the organization's archive.</summary>
 public sealed record RetireBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;
 public sealed record PrepareChantCommand(OrganizationId OrganizationId, FixtureId FixtureId, string MotifId) : CampaignCommand;
+public sealed record ScheduleCommunityEventCommand(OrganizationId OrganizationId, CommunityEventKind Kind, CommunityEventScale Scale,
+    DateOnly Date, RestrictedFundId? FundId) : CampaignCommand;
+public sealed record SetPlayerTierCommand(OrganizationId OrganizationId, PlayerRankingKind Kind, string TargetId, PlayerTier? Tier) : CampaignCommand;

@@ -65,7 +65,8 @@ public static class BranchPolicy
     public static IReadOnlyList<BudgetPurpose> Purposes { get; } = new[]
     {
         new BudgetPurpose(AwayTravel, "away travel", "Getting members to away matches."),
-        new BudgetPurpose(LocalBanner, "a local banner", "A banner of the group's own, for its meeting place and the home stand.")
+        new BudgetPurpose(LocalBanner, "a local banner", "A banner of the group's own, for its meeting place and the home stand."),
+        new BudgetPurpose(CommunityEventCatalog.FundingPurpose, "community events", "Local cultural gatherings, charity, and supporter sport.")
     };
 
     public static IReadOnlyList<BudgetExpense> Expenses { get; } = new[]

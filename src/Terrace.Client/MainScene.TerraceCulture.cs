@@ -374,12 +374,15 @@ public partial class MainScene
 
     private void ShowPassport()
     {
-        var passport = Guid.TryParse(DraftField(_passportHolder), out var person)
-            ? _simulator.IndividualPassport(new CharacterId(person)) : _simulator.OrganizationPassport(GetSelectedOrganization().Id);
+        var organizationId = GetSelectedOrganization().Id;
+        var supporter = Guid.TryParse(DraftField(_passportHolder), out var person) ? new CharacterId(person) : (CharacterId?)null;
+        var passport = supporter is { } id ? _simulator.IndividualPassport(id) : _simulator.OrganizationPassport(organizationId);
         _passportSummary.Text = $"{passport.Holder} | {passport.HomeMatches} home, {passport.AwayMatches} away | {passport.Grounds.Count} grounds, {passport.Cities.Count} cities";
         _passportEntries.Clear();
         foreach (var entry in passport.Entries)
             _passportEntries.AddItem($"{FormatDate(entry.Date)} | {entry.Venue} | {entry.Match} | {entry.Ground}, {entry.City}");
+        foreach (var visit in _simulator.CommunityVisits(organizationId, supporter))
+            _passportEntries.AddItem($"{FormatDate(visit.Date)} | Event | {visit.Name} | {visit.Venue}, {visit.Locality}");
     }
 
     private void RunCultureAction(Func<string> action)

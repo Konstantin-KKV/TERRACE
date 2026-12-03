@@ -230,6 +230,7 @@ public partial class MainScene : Control
 
         BuildTerraceCulture(right);
         BuildChantSection(AddSection(right, "Chants & atmosphere"));
+        BuildCommunitySections(right);
         BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
 
         var financeSection = AddSection(right, "Organization finances");
@@ -277,6 +278,7 @@ public partial class MainScene : Control
         RefreshMatchdays();
         RefreshTerraceCulture();
         RefreshChants();
+        RefreshCommunitySections();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }
@@ -1125,6 +1127,7 @@ public partial class MainScene : Control
         _selectedClaimId = null;
         ResetCultureDraft();
         _chantAudio.Stop();
+        _rankingTarget = string.Empty;
         RefreshAll();
         _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}. Decisions waiting: {_simulator.PendingPlayerEvents().Count}. "
             + "Other organizations' pending events are decided automatically on the next advance.";
@@ -1245,6 +1248,7 @@ public partial class MainScene : Control
             _simulator = new CampaignSimulator(_world);
             ResetCultureDraft();
             _chantAudio.Stop();
+            _rankingTarget = string.Empty;
             RefreshAll();
             _statusLabel.Text = $"Campaign loaded from {SavePath}.";
         }
