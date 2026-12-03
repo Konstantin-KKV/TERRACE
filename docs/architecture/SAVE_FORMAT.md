@@ -4,6 +4,8 @@
 
 `JsonCampaignStore` writes format version 16. `PersonalCareer.Commitments` store the dated effort and history of supporter relationships, applications, workshops, roles, assemblies, leadership bids and veteran mentoring. Personal Fan ID uses a credential with a personal-ledger payment and no sponsoring group. Version 15 careers have no recorded progression commitments when first loaded in version 16.
 
+New saves use compact UTF-8 JSON. The writer streams to a separate file beside the requested destination and flushes it before replacement. The previous file stays readable while the new snapshot is being written. The loader also accepts existing indented JSON and Unicode byte-order marks.
+
 Version 15 adds the individual supporter mode. Optional `PersonalCareer` stores the selected character, mode, life circumstances, activities and trip records. The existing ledger stores personal outgoings and pay against the character ID. A personal passport stamp references a completed `PersonalTripId`. Group stamps keep their original organization and matchday plan references. Earlier campaigns have no personal career until one begins.
 
 Version 14 adds a regional economy. Optional `EconomicCrises` store the depot funding dispute, locality, staged dates and historical records, response, hearing result, and recovery. The loader verifies the chronology and links, including the mutual aid transaction. Older saves have ordinary economic rates until a scenario starts. Existing paid plans retain their original amounts.

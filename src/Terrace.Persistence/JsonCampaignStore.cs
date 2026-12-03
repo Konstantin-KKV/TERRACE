@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Terrace.Core;
@@ -33,7 +34,6 @@ public sealed partial class JsonCampaignStore
 
     private static readonly JsonSerializerOptions Options = new()
     {
-        WriteIndented = true,
         PropertyNameCaseInsensitive = true
     };
 
@@ -158,13 +158,36 @@ public sealed partial class JsonCampaignStore
                 r.HistoryId.Value)).ToList()
         };
 
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
-        File.WriteAllText(path, JsonSerializer.Serialize(snapshot, Options));
+        var target = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(target) ?? ".";
+        Directory.CreateDirectory(directory);
+        // Stage in the destination directory so a failed write cannot truncate the last valid campaign.
+        var temporary = Path.Combine(directory, $".terrace-save-{Guid.NewGuid():N}.tmp");
+        var stagingCreated = false;
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stagingCreated = true;
+                JsonSerializer.Serialize(stream, snapshot, Options);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, target, overwrite: true);
+        }
+        catch
+        {
+            try { if (stagingCreated) File.Delete(temporary); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Preserve the original save error if the staging file is inaccessible.
+            }
+            throw;
+        }
     }
 
     public WorldState Load(string path)
     {
-        var snapshot = JsonSerializer.Deserialize<CampaignSnapshot>(File.ReadAllText(path), Options)
+        var snapshot = ReadSnapshot(path)
             ?? throw new InvalidDataException("Campaign save could not be read.");
         if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
@@ -348,6 +371,24 @@ public sealed partial class JsonCampaignStore
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         return world;
+    }
+
+    private static CampaignSnapshot? ReadSnapshot(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        Span<byte> signature = stackalloc byte[4];
+        var length = stream.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false);
+        var prefix = signature[..length];
+        stream.Position = 0;
+        // Older files can have a BOM. Keep accepting Unicode encodings the previous text reader recognized.
+        if (prefix.StartsWith(Encoding.Unicode.Preamble) || prefix.StartsWith(Encoding.BigEndianUnicode.Preamble)
+            || prefix.StartsWith(stackalloc byte[] { 0x00, 0x00, 0xfe, 0xff }))
+        {
+            using var reader = new StreamReader(stream, detectEncodingFromByteOrderMarks: true);
+            return JsonSerializer.Deserialize<CampaignSnapshot>(reader.ReadToEnd(), Options);
+        }
+        if (prefix.StartsWith(Encoding.UTF8.Preamble)) stream.Position = Encoding.UTF8.Preamble.Length;
+        return JsonSerializer.Deserialize<CampaignSnapshot>(stream, Options);
     }
 
     /// <summary>

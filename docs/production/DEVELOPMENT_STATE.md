@@ -51,6 +51,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | G-002c Playable club groups | Opus content, Codex verification | Four selectable groups with 14 named supporters. EN/RU Godot routes book and resolve a new group's away trip after reload | Tune multi-group treasury growth and save size before expanding beyond the regional pilot |
 | H-001 Supporter culture expansion | Codex + Claude Code | Autonomous groups can pay for a gathering after the season. Its collectible, provenance and tradition persist. The native archive opens the matching item in both languages | Extend the types of traditions and culture activities in section 161 and revisit the long-run economy |
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
+| I-002 Large saves | Codex | Compact streamed v16 JSON. Verified replacement, blocked-write cleanup, legacy Unicode signatures and full campaign reload | Reduce the underlying growth of personal memories and test interrupted saves on Windows |
 | J Commercial release preparation | Approval gate for external actions | An unsigned private Windows QA package can be built locally | Track release asset rights, final packaging, store materials and separate owner authorization for consequential external steps under section 163 |
 
 ## Verification from the original baseline
@@ -240,3 +241,11 @@ dotnet run --project tools/Terrace.SimulationHarness -- --years 50 --seed 2026 -
 The expanded format adds four fictional organizations with distinct governance, budgets, meeting places and 14 named members. The classic campaign and earlier saves retain their own rosters. Both Godot routes switched to Lamplight Corner Society, booked the train for 90 units, loaded the commitment and confirmed supporters attended the away fixture. The full suite passed 272 .NET tests. The 1920×1080 EN and 1280×720 RU workshop and division captures were inspected.
 
 At 50 years, both repeated seeds still play 1,200 fixtures and add 392 generated supporters. The larger organizations brought the save to 154–156 MB and total dues income to 716,010–721,450 units. Most of the growth comes from personal memories (352,758 at seed 2026). This remains a scalability and balance gap.
+
+## Accepted streamed save replacement I-002
+
+The store writes compact JSON in a sibling temporary file and flushes it before replacing the current save. Reading common UTF-8 snapshots no longer uses a complete intermediate text string. Existing v16 snapshots still load, including UTF-8, UTF-16 and UTF-32 files with byte-order marks. An open reader keeps its previous snapshot during replacement. A blocked replacement cleans up its own staging file. The native succession fixture now reads the target date independently of JSON spacing.
+
+The expanded 50-year saves fell from 154–156 MB to 124–125 MB and reloaded on the same path. Both reports match the earlier version byte for byte. The number of stored memories and the economic outcomes are unchanged by this storage change.
+
+The final build passed 279 .NET tests, the full Godot regression and the repeatable pilot diagnostics. The current Windows x64 export passed its resource pack check on macOS. A Windows playthrough is pending.

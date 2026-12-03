@@ -235,16 +235,18 @@ func verify_npc_admission(state: Dictionary) -> bool:
 
 func seed_handover_boundary() -> bool:
     # Move the existing leader's 65th birthday to the second season's opening in this isolated QA save.
-    var earlier_birth_date := '"BirthDate": "1995-02-20"'
     var original := FileAccess.get_file_as_string(snapshot_path)
-    if original.count(earlier_birth_date) != 1:
+    var earlier_birth_date := RegEx.create_from_string('"BirthDate"\\s*:\\s*"(1995-02-20)"')
+    var matches := earlier_birth_date.search_all(original)
+    if matches.size() != 1:
         fail("The isolated handover fixture failed its birth date check.")
         return false
     var file := FileAccess.open(snapshot_path, FileAccess.WRITE)
     if file == null:
         fail("Could not stage the isolated handover snapshot.")
         return false
-    file.store_string(original.replace(earlier_birth_date, '"BirthDate": "1962-07-10"'))
+    var date_match := matches[0]
+    file.store_string(original.substr(0, date_match.get_start(1)) + "1962-07-10" + original.substr(date_match.get_end(1)))
     file.close()
     return true
 

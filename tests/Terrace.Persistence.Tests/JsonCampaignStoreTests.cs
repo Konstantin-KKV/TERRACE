@@ -1,6 +1,7 @@
 using Terrace.Core;
 using Terrace.Application;
 using Terrace.Simulation;
+using System.Text;
 using System.Text.Json.Nodes;
 using Terrace.Persistence;
 
@@ -8,6 +9,75 @@ namespace Terrace.Persistence.Tests;
 
 public class JsonCampaignStoreTests
 {
+    [Fact]
+    public void Replacing_a_save_publishes_the_new_snapshot_without_truncating_an_open_read()
+    {
+        var directory = Directory.CreateTempSubdirectory("terrace-atomic-save");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "campaign.json");
+            var store = new JsonCampaignStore();
+            store.Save(CampaignFactory.CreateNewCampaign(123), path);
+            using var previous = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            store.Save(CampaignFactory.CreateNewCampaign(456), path);
+
+            Assert.Equal(123, JsonNode.Parse(previous)!["RandomSeed"]!.GetValue<int>());
+            Assert.Equal(456, store.Load(path).RandomSeed);
+            Assert.Single(directory.EnumerateFiles());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void A_blocked_replacement_cleans_up_its_staged_file()
+    {
+        var directory = Directory.CreateTempSubdirectory("terrace-blocked-save");
+        try
+        {
+            var path = Directory.CreateDirectory(Path.Combine(directory.FullName, "campaign.json")).FullName;
+            var marker = Path.Combine(path, "existing.txt");
+            File.WriteAllText(marker, "The existing destination remains intact.");
+            var exception = Record.Exception(() => new JsonCampaignStore().Save(CampaignFactory.CreateNewCampaign(), path));
+            Assert.True(exception is IOException or UnauthorizedAccessException);
+            Assert.Empty(directory.EnumerateFiles());
+            Assert.Equal("The existing destination remains intact.", File.ReadAllText(marker));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(65001)]
+    [InlineData(1200)]
+    [InlineData(1201)]
+    [InlineData(12000)]
+    [InlineData(12001)]
+    public void Loads_an_existing_save_with_a_Unicode_signature(int codePage)
+    {
+        var directory = Directory.CreateTempSubdirectory("terrace-save-encoding");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "campaign.json");
+            var store = new JsonCampaignStore();
+            store.Save(CampaignFactory.CreateNewCampaign(), path);
+            var text = File.ReadAllText(path);
+            var encoding = Encoding.GetEncoding(codePage);
+            var signature = encoding.GetPreamble();
+            Assert.NotEmpty(signature);
+            File.WriteAllBytes(path, signature.Concat(encoding.GetBytes(text)).ToArray());
+            Assert.Equal(CampaignFactory.PilotRandomSeed, store.Load(path).RandomSeed);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void Save_and_load_preserves_world_state()
     {
