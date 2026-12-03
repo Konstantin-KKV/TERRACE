@@ -43,8 +43,8 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | F Expanded interfaces | Open after the core route | Pilot workshop, culture, career and passport have existing routes | Verify the museum, main menu and campaign creation against section 159 |
 | G Geographic and global expansion | G-001a pilot atlas accepted | Four host cities on a native map, with fixture-calendar and Matchday handoffs verified in both languages | Extend city detail, zoom, layers, competition formats, imports and larger worlds against section 160 |
 | H Supporter culture expansion | Open | Pilot display, chants, artifacts and community events have existing mechanics | Verify organizational traditions and broader culture against section 161 |
-| I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks | Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
-| J Commercial release preparation | Approval gate for external actions | The directive permits internal prerequisites | Track asset rights, packaging, store materials and separate owner authorization for consequential external steps under section 163 |
+| I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
+| J Commercial release preparation | Approval gate for external actions | An unsigned private Windows QA package can be built locally | Track release asset rights, final packaging, store materials and separate owner authorization for consequential external steps under section 163 |
 
 ## Verification from the original baseline
 
@@ -163,3 +163,13 @@ World & calendar starts with a geographic view and an inspector for the selected
 - The Godot route checked all four focusable city controls. Kazan selected the Volga Rovers fixture in the calendar. Saint Petersburg opened the White Borough away match on 24 July. Both transitions passed in English and Russian at 1280×720 and 1920×1080 with windowed screenshots.
 - The clean build passed 253 tests. The four localized matchday routes, multi-season route, both atlas routes and the deterministic 50-year reruns passed. Regenerating the map data from the checksum-pinned sources produced an identical file.
 - The viewport is a regional pilot. Street-level locations, zoom and layers, expanded league schedules and larger-world performance remain open. No transport route is plotted. [Atlas provenance and regeneration](../research/RIGHTS_AND_LICENSING.md)
+
+## Accepted private Windows export I-001
+
+Godot 4.7.2 .NET with the official Windows x64 export templates produced `TERRACE.exe`, `TERRACE.pck` and the self-contained Windows x64 .NET runtime. The export script checks the PE architecture, the resource pack header, the packaged runtime and the project's managed assemblies. A separate Godot process mounted the exported resource pack and found the startup scene, both bundled fonts and both OFL notices.
+
+```sh
+GODOT_BIN=/absolute/path/to/Godot tools/qa/export_windows_qa.sh /absolute/path/to/new-output-directory
+```
+
+The build was exported and inspected on macOS with the existing local project settings. Actual launch, input, sound and save paths on Windows still require a Windows runtime. The executable is unsigned and intended for private QA. Steamworks, public distribution and commercial sign-off remain open. [Godot export documentation](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html)
