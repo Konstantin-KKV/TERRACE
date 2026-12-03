@@ -1,0 +1,105 @@
+using System.Text.Json.Nodes;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public class RecurringPilotSeasonPersistenceTests
+{
+    private static readonly DateOnly FinalRound = new(2026, 9, 18);
+
+    [Fact]
+    public void A_scheduled_season_survives_reload_once_and_continues_identically()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world, recurringPilotSeasons: true);
+        simulator.AdvanceTo(FinalRound.AddDays(10));
+        Assert.Equal(2, world.Seasons.Count);
+
+        WithTempFile("recurring-scheduled", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(16, JsonCampaignStore.CurrentFormatVersion);
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(2, json["Seasons"]!.AsArray().Count);
+
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded, recurringPilotSeasons: true);
+            Assert.Equal(Describe(world), Describe(loaded));
+            Assert.Equal(world.Fixtures, loaded.Fixtures);
+
+            // Advancing after reload must not schedule the already scheduled season again.
+            var target = new DateOnly(2028, 1, 1);
+            simulator.AdvanceTo(target);
+            resumed.AdvanceTo(target);
+
+            Assert.Equal(new[] { "2026", "2027", "2028" }, loaded.Seasons.Select(season => season.Name));
+            Assert.Equal(Describe(world), Describe(loaded));
+            Assert.Equal(world.Fixtures, loaded.Fixtures);
+            Assert.Equal(world.History.Select(item => (item.Id, item.Type, item.Description)), loaded.History.Select(item => (item.Id, item.Type, item.Description)));
+            Assert.Equal(world.Memories, loaded.Memories);
+            Assert.Equal(world.Transactions, loaded.Transactions);
+            Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);
+            Assert.Equal(2, loaded.History.Count(item => item.Type == WorldState.SeasonCompletedHistoryType));
+            Assert.Equal(loaded.Fixtures.Count, loaded.Fixtures.Select(fixture => fixture.Id).Distinct().Count());
+        });
+    }
+
+    [Fact]
+    public void A_save_completed_without_recurring_seasons_resumes_once_and_keeps_its_first_season()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        new CampaignSimulator(world).AdvanceTo(new DateOnly(2026, 11, 1));
+
+        WithTempFile("recurring-resume", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var originalSeason = JsonNode.Parse(File.ReadAllText(path))!["Seasons"]![0]!.ToJsonString();
+            var originalFixtures = JsonNode.Parse(File.ReadAllText(path))!["Fixtures"]!.ToJsonString();
+
+            var loaded = store.Load(path);
+            Assert.Single(loaded.Seasons);
+            var resumed = new CampaignSimulator(loaded, recurringPilotSeasons: true);
+            resumed.AdvanceTo(new DateOnly(2026, 11, 2));
+            Assert.Equal(2, loaded.Seasons.Count);
+            Assert.Equal(new DateOnly(2027, 7, 10), resumed.NextFixtureDate());
+
+            store.Save(loaded, path);
+            var resaved = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, resaved["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(originalSeason, resaved["Seasons"]![0]!.ToJsonString());
+            var fixtures = resaved["Fixtures"]!.AsArray();
+            Assert.Equal(24, fixtures.Count);
+            Assert.Equal(originalFixtures, new JsonArray(fixtures.Take(12).Select(item => item!.DeepClone()).ToArray()).ToJsonString());
+
+            // Reloading again and advancing does not add a third season.
+            var reloaded = store.Load(path);
+            new CampaignSimulator(reloaded, recurringPilotSeasons: true).AdvanceTo(new DateOnly(2027, 7, 1));
+            Assert.Equal(Describe(loaded), Describe(reloaded));
+            Assert.Equal(24, reloaded.Fixtures.Count);
+        });
+    }
+
+    private static void WithTempFile(string label, Action<string> body)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");
+        try
+        {
+            body(path);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static List<string> Describe(WorldState world) =>
+        world.Seasons.Select(season => $"{season.Id.Value}|{season.CompetitionId.Value}|{season.CompetitionName}|{season.Name}|"
+            + $"{string.Join(",", season.Participants.Select(club => club.Value))}|{string.Join(",", season.FixtureIds.Select(id => id.Value))}|"
+            + $"{season.Provenance}|{season.CompletedOn}|{season.CompletionHistoryId?.Value}").ToList();
+}

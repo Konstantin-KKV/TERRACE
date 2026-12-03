@@ -87,6 +87,16 @@ public class HarnessBaselineTests
         Assert.DoesNotContain(lines, line => line.Contains("elapsed", StringComparison.OrdinalIgnoreCase) || line.Contains("bytes", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public void Long_horizon_can_compare_live_seasons_with_the_frozen_pilot()
+    {
+        var recurring = HeadlessCampaignRun.RunLongHorizon(5, 2026, recurringPilotSeasons: true);
+        Assert.Contains("fixtures=60; seasonsCompleted=5", recurring);
+        Assert.Contains("played after the original calendar=48; completed seasons=5", recurring);
+        Assert.DoesNotContain("STOPPED", recurring);
+        Assert.Equal(recurring, HeadlessCampaignRun.RunLongHorizon(5, 2026, recurringPilotSeasons: true));
+    }
+
     [Theory]
     [InlineData(5, "--years", "5", "--seed", "2026")]
     [InlineData(50, "--seed", "0", "--years", "50")]

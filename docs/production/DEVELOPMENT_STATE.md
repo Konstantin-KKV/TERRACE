@@ -73,3 +73,18 @@ Build the client first. Run this from the repository root with the installed God
 godot --headless --path src/Terrace.Client \
   --script "$PWD/tools/qa/campaign_display_route.gd" --quit-after 950
 ```
+
+## Accepted continuation B-002
+
+The native game generates the next season of the existing four-club pilot after the final result and retains the completed season. Older completed pilot saves schedule the next available season on their first time advance. The calendar rotates round order, keeps both legs for each pairing, and moves the full schedule off dates already occupied by participating clubs or national friendlies. Fixture IDs depend on the season year and slot, so an unrelated treasury transaction cannot change later football scores. The saved season and fixture representation retains format v16.
+
+- The Godot route completed two seasons, reloaded between them and found 36 unique scheduled fixtures across three seasons. Both 1280×720 and 1920×1080 passed. The finished 2026 table and the 2027 opening were visible together. The display and archive regression ran for flags and cards.
+- The full .NET suite passed **205 tests**. The build had zero warnings and errors.
+- With `--recurring`, each of the 12 combinations of 5/10/25/50 years and three seeds repeated byte for byte. At 50 years, all three cases had 600 played matches, 50 completed seasons and the next scheduled season. The old month, year and season CLI outputs and the frozen 50-year diagnostic still match B-001.
+- The active calendar now exposes additional economic and agenda pressure. The 50-year run has 901 pending player decisions and combined cash of 25,620. B-003 starts by addressing recurring agenda growth, then tests NPC spending against the same diagnostics. Promotion, relegation, cups and broader competition formats are separate work.
+
+```sh
+dotnet run --project tools/Terrace.SimulationHarness -- --years 50 --seed 2026 --recurring --metrics
+godot --headless --path src/Terrace.Client \
+  --script "$PWD/tools/qa/season_continuation_route.gd" --quit-after 950
+```

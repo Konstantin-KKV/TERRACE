@@ -18,10 +18,17 @@ public sealed partial class CampaignSimulator
 {
     private static readonly EventDefinitionId LeadershipCrisisDefinition = new("leadership-crisis");
     private readonly WorldState _world;
+    private readonly bool _recurringPilotSeasons;
 
-    public CampaignSimulator(WorldState world)
+    /// <param name="world">The campaign state this simulator advances.</param>
+    /// <param name="recurringPilotSeasons">
+    /// When true, the repository pilot league schedules its next season after each completed one (see
+    /// <see cref="PilotLeagueCalendar"/>). Off by default so existing runs, harness modes and saves behave exactly as before.
+    /// </param>
+    public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false)
     {
         _world = world;
+        _recurringPilotSeasons = recurringPilotSeasons;
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
@@ -174,6 +181,9 @@ public sealed partial class CampaignSimulator
         {
             date = date.AddDays(1);
             _world.AdvanceDate(date);
+            // A save whose pilot season completed before recurring seasons existed resumes on the first day advanced.
+            if (date.DayNumber == start.DayNumber + 1)
+                PlanNextPilotSeason();
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
             AdvancePersonalCareer(date);
@@ -204,7 +214,13 @@ public sealed partial class CampaignSimulator
 
             // Competitions are updated once all of the day's fixtures are in, before finances and organization activity.
             if (resolvedToday.Count > 0)
-                seasonsCompleted += CompleteSeasons(date, resolvedToday);
+            {
+                var completedToday = CompleteSeasons(date, resolvedToday);
+                seasonsCompleted += completedToday;
+                // The next season is planned right after the final result, so the next fixture is known at once.
+                if (completedToday > 0)
+                    PlanNextPilotSeason();
+            }
 
             if (date.Day == 1)
             {

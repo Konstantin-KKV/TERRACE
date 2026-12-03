@@ -268,6 +268,105 @@ public sealed partial class CampaignSimulator
         return $"{season.DisplayName} completed: {ClubName(top.ClubId)} won the title{decidedBy} with {record}.{runnerUp}";
     }
 
+    /// <summary>Why the latest attempt to schedule the next pilot season added nothing; null when none failed.</summary>
+    public string? PilotSeasonPlanningProblem { get; private set; }
+
+    /// <summary>
+    /// With recurring pilot seasons enabled, schedules the next season of the repository pilot league once its latest season is
+    /// complete (see <see cref="PilotLeagueCalendar"/>). Runs after the final result is recorded and on the first day advanced,
+    /// so saves completed earlier resume. A scheduled season is incomplete, so this never schedules twice. Identifiers are fixed by
+    /// <see cref="PilotLeagueCalendar.SeasonIdFor"/> and <see cref="PilotLeagueCalendar.FixtureIdFor"/> and checked before anything
+    /// is added; on any failure (including a collision) the world is left unchanged. No world identifier is drawn.
+    /// Returns the new season, or null.
+    /// </summary>
+    private LeagueSeason? PlanNextPilotSeason()
+    {
+        if (!_recurringPilotSeasons) return null;
+        var seasons = _world.Seasons.Where(season => season.CompetitionId == PilotLeagueCalendar.CompetitionId).ToList();
+        if (seasons.Count == 0 || !seasons[^1].IsComplete) return null;
+
+        var founding = seasons[0];
+        var foundingFixtures = founding.FixtureIds
+            .Select(id => _world.Fixtures.FirstOrDefault(fixture => fixture.Id == id))
+            .Where(fixture => fixture is not null)
+            .Select(fixture => fixture!)
+            .ToList();
+        var rounds = PilotLeagueCalendar.FoundingRounds(founding, foundingFixtures, out var problem);
+        if (rounds is null) return Reject(problem!);
+        var participants = founding.Participants.ToHashSet();
+        if (seasons.Any(season => !season.Participants.ToHashSet().SetEquals(participants)))
+            return Reject("A pilot league season has different participants; promotion and relegation are not supported.");
+        if (participants.Any(club => !_world.Clubs.ContainsKey(club)))
+            return Reject("A pilot league participant no longer exists.");
+
+        var previousFinal = seasons[^1].CompletedOn!.Value;
+        var after = previousFinal > _world.CurrentDate ? previousFinal : _world.CurrentDate;
+        var occupied = _world.Fixtures
+            .Where(fixture => fixture.Kind == FootballFixtureKind.NationalFriendly
+                || participants.Contains(fixture.HomeClubId) || participants.Contains(fixture.AwayClubId))
+            .Select(fixture => fixture.Date)
+            .ToHashSet();
+        var ordered = PilotLeagueCalendar.Rotate(rounds, seasons.Count);
+        var dates = PilotLeagueCalendar.ScheduleRounds(ordered.Count, after, occupied.Contains);
+        if (dates is null)
+            return Reject($"No free fortnightly window from {PilotLeagueCalendar.WindowDay} July was found within "
+                + $"{PilotLeagueCalendar.MaxShiftDays} days' shift and {PilotLeagueCalendar.MaxYearsSkipped} skipped years.");
+
+        var name = dates[0].Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (seasons.Any(season => season.Name == name))
+            return Reject($"A pilot league season named {name} already exists.");
+
+        // Identifiers come from the competition namespace, opening year and slot, never from the world sequence, so unrelated
+        // activity (purchases, memories, events) cannot change them or the fixture-seeded scores.
+        var year = dates[0].Year;
+        var seasonId = PilotLeagueCalendar.SeasonIdFor(year);
+        var planned = new List<Fixture>();
+        var slot = 0;
+        for (var round = 0; round < ordered.Count; round++)
+            foreach (var (home, away) in ordered[round])
+                planned.Add(new Fixture(PilotLeagueCalendar.FixtureIdFor(year, ++slot), home, away, dates[round])
+                {
+                    Kind = FootballFixtureKind.Club,
+                    Provenance = DataProvenance.Simulated
+                });
+
+        var drawn = planned.Select(fixture => fixture.Id.Value).Append(seasonId.Value).ToList();
+        var taken = _world.Fixtures.Select(fixture => fixture.Id.Value)
+            .Concat(_world.Seasons.Select(season => season.Id.Value))
+            .Append(PilotLeagueCalendar.CompetitionId.Value)
+            .ToHashSet();
+        if (drawn.Contains(Guid.Empty) || drawn.Distinct().Count() != drawn.Count || drawn.Any(taken.Contains))
+        {
+            return Reject("A generated season or fixture identifier is empty or already in use.");
+        }
+
+        var season = new LeagueSeason(seasonId, PilotLeagueCalendar.CompetitionId, founding.CompetitionName, name,
+            founding.Participants.ToList(), planned.Select(fixture => fixture.Id).ToList())
+        {
+            Provenance = DataProvenance.Simulated
+        };
+        var fixturesBefore = _world.Fixtures.Count;
+        try
+        {
+            _world.Fixtures.AddRange(planned);
+            _world.AddSeason(season);
+        }
+        catch (InvalidOperationException exception)
+        {
+            _world.Fixtures.RemoveRange(fixturesBefore, _world.Fixtures.Count - fixturesBefore);
+            return Reject(exception.Message);
+        }
+
+        PilotSeasonPlanningProblem = null;
+        return season;
+
+        LeagueSeason? Reject(string reason)
+        {
+            PilotSeasonPlanningProblem = reason;
+            return null;
+        }
+    }
+
     private IReadOnlyList<Fixture> SeasonFixtures(LeagueSeason season) =>
         season.FixtureIds.Select(GetFixture).ToList();
 

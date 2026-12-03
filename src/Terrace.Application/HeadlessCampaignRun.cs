@@ -111,17 +111,16 @@ public static class HeadlessCampaignRun
     /// <summary>
     /// Diagnostic long-horizon run: a fresh pilot campaign with the given seed, advanced through the current simulator one
     /// calendar year at a time with no player actions, recording counters at the start, at every anniversary, and at the end.
-    /// Nothing is generated to extend the run (no new seasons or fixtures) and no rule or persistence code is involved, so once
-    /// the pilot calendar is exhausted football simply stops and the report says so. The report is deterministic for a given
-    /// (years, seed) and independent of the current culture; it contains no timing or memory measurements.
+    /// By default the original pilot calendar is used without continuation. The optional switch uses the same recurring league
+    /// as the Godot client. The report is deterministic for the same arguments and omits timing and memory measurements.
     /// </summary>
-    public static string RunLongHorizon(int years, int seed)
+    public static string RunLongHorizon(int years, int seed, bool recurringPilotSeasons = false)
     {
         if (!LongHorizonYears.Contains(years))
             throw new ArgumentException($"years must be one of {string.Join(", ", LongHorizonYears)}, not {years}.");
 
         var world = CampaignFactory.CreateNewCampaign(seed);
-        var simulator = new CampaignSimulator(world);
+        var simulator = new CampaignSimulator(world, recurringPilotSeasons);
         var start = world.CurrentDate;
         var end = start.AddYears(years);
         var fixturesAtStart = world.Fixtures.Count;
@@ -133,8 +132,10 @@ public static class HeadlessCampaignRun
         void Line(FormattableString text) => output.AppendLine(FormattableString.Invariant(text));
 
         var player = world.SelectedOrganizationId is { } selectedId ? world.Organizations[selectedId].Name : "(none)";
-        Line($"TERRACE long-horizon diagnostic (--years {years} --seed {seed}): {start:yyyy-MM-dd} -> {end:yyyy-MM-dd}; seed={world.RandomSeed}; player={player}");
-        Line($"Scope: current pilot simulation advanced day by day, checkpoint every year; no player actions (the player organization's decisions stay pending); no generated seasons or fixtures.");
+        var flag = recurringPilotSeasons ? " --recurring" : string.Empty;
+        Line($"TERRACE long-horizon diagnostic (--years {years} --seed {seed}{flag}): {start:yyyy-MM-dd} -> {end:yyyy-MM-dd}; seed={world.RandomSeed}; player={player}");
+        var scheduling = recurringPilotSeasons ? "recurring pilot seasons enabled" : "no generated seasons or fixtures";
+        Line($"Scope: current pilot simulation advanced day by day, checkpoint every year; no player actions (the player organization's decisions stay pending); {scheduling}.");
         Checkpoint("Start", start, null);
 
         int totalFixtures = 0, totalSeasons = 0, totalTriggered = 0, totalResolved = 0;
@@ -154,11 +155,17 @@ public static class HeadlessCampaignRun
 
         Line($"Final {world.CurrentDate:yyyy-MM-dd}: days={end.DayNumber - start.DayNumber}; fixtures={totalFixtures}; seasonsCompleted={totalSeasons}; membershipIncome={totalIncome:0.00}; events={totalTriggered} triggered/{totalResolved} resolved");
 
-        // Football: the pilot calendar is the only source of fixtures; nothing in the current simulation schedules more.
+        // Compare football with the calendar present at the start of the campaign.
         var played = world.Fixtures.Count(fixture => fixture.Result is not null);
         var playedAfterCalendar = lastFixture is { } last ? world.Fixtures.Count(fixture => fixture.Result is not null && fixture.Date > last) : 0;
         Line($"Football: pilot calendar {(firstFixture is { } first ? first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-")} to {(lastFixture is { } final ? final.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-")}; fixtures played {played}/{world.Fixtures.Count}; fixtures added during run={world.Fixtures.Count - fixturesAtStart}; seasons added during run={world.Seasons.Count - seasonsAtStart}");
-        if (lastFixture is { } calendarEnd && calendarEnd < end)
+        if (recurringPilotSeasons)
+        {
+            Line($"Football: played after the original calendar={playedAfterCalendar}; completed seasons={world.Seasons.Count(season => season.IsComplete)}");
+            if (simulator.PilotSeasonPlanningProblem is { } problem)
+                Line($"Scheduling problem: {problem}");
+        }
+        else if (lastFixture is { } calendarEnd && calendarEnd < end)
             Line($"Football: STOPPED after {calendarEnd:yyyy-MM-dd} (pilot calendar ended); fixtures after it={playedAfterCalendar}; days simulated without football={end.DayNumber - calendarEnd.DayNumber} of {end.DayNumber - start.DayNumber}; first year with no fixtures={(firstYearWithoutFootball is { } idle ? FormattableString.Invariant($"Year {idle:00}") : "-")}");
         else
             Line($"Football: pilot calendar still running at {end:yyyy-MM-dd}");

@@ -45,4 +45,5 @@
 - Second milestone passed. The supporter can form ties, earn membership and an organizer role, stand in a governance decision, change groups and become a veteran mentor. Personal and organization mode share the world, calendar, institutions and history. The playable Phase 5 gate is complete (see `docs/architecture/PHASE_5_PERSONAL_CAREER.md`).
 
 ## Phase 6 — Global content and release preparation
-- Current handoff point. Broader content, final visual direction, rights clearance, Steam integration and release preparation are deferred.
+- Directive 2.0 begins at this handoff. The annual fictional pilot league now runs beyond its first season. Broader content, final visual direction, rights clearance and commercial release remain later work.
+- Follow the [current development state](../production/DEVELOPMENT_STATE.md) for accepted evidence and the next tasks.

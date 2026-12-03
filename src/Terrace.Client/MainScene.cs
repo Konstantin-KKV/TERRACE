@@ -81,7 +81,7 @@ public partial class MainScene : Control
     public override void _Ready()
     {
         _world = CampaignFactory.CreateNewCampaign();
-        _simulator = new CampaignSimulator(_world);
+        _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true);
         BuildInterface();
         RefreshAll();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
@@ -1045,6 +1045,15 @@ public partial class MainScene : Control
     {
         _standingsList.Clear();
         var season = _world.Seasons.LastOrDefault();
+        // Until a newly scheduled season plays its first round, the completed one (and its final result) stays on show.
+        LeagueSeason scheduled = null;
+        if (season is { IsComplete: false } && _world.Seasons.Count > 1
+            && _world.Seasons[^2] is { IsComplete: true } previous && previous.CompetitionId == season.CompetitionId
+            && _simulator.SeasonStatus(season.Id).FixturesPlayed == 0)
+        {
+            scheduled = season;
+            season = previous;
+        }
         var worldDetails = (TabContainer)_seasonPanel.GetParent();
         worldDetails.SetTabHidden(worldDetails.GetTabIdxFromControl(_seasonPanel), season is null);
         if (season is null)
@@ -1060,7 +1069,9 @@ public partial class MainScene : Control
             var record = _world.History.SingleOrDefault(item => item.Id == season.CompletionHistoryId);
             _seasonStatus.Text = $"FINAL RESULT ({FormatDate(season.CompletedOn!.Value)})\n"
                 + (record?.Description ?? $"{season.DisplayName} completed.")
-                + "\nSeason complete. No further league rounds are scheduled in this pilot; the calendar continues.";
+                + (scheduled is not null && _simulator.SeasonStatus(scheduled.Id).NextRoundDate is { } opening
+                    ? $"\nSeason complete. Next: {scheduled.DisplayName} begins {FormatDate(opening)}."
+                    : "\nSeason complete. No further league rounds are scheduled in this pilot; the calendar continues.");
         }
         else
         {
@@ -1277,7 +1288,7 @@ public partial class MainScene : Control
             _careerAllPeople = false;
             _careerAllRecords = false;
             _world = restoredWorld;
-            _simulator = new CampaignSimulator(_world);
+            _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true);
             _lastAdvanceFrom = null;
             _calendarFixtureId = null;
             _ledgerEntryId = null;
