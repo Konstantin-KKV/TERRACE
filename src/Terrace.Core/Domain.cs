@@ -38,6 +38,26 @@ public sealed record Fixture(FixtureId Id, ClubId HomeClubId, ClubId AwayClubId,
     public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
 }
 
+/// <summary>
+/// One league season: fixed participants and the fixtures that make up its schedule. Rankings are never stored here; standings
+/// are projected from resolved fixtures. <see cref="CompletedOn"/> and <see cref="CompletionHistoryId"/> are set together, exactly
+/// once, on the day the season's final fixture is resolved (see <see cref="WorldState.RecordSeasonCompletion"/>).
+/// </summary>
+public sealed record LeagueSeason(
+    SeasonId Id,
+    CompetitionId CompetitionId,
+    string CompetitionName,
+    string Name,
+    IReadOnlyList<ClubId> Participants,
+    IReadOnlyList<FixtureId> FixtureIds)
+{
+    public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
+    public DateOnly? CompletedOn { get; init; }
+    public EventId? CompletionHistoryId { get; init; }
+    public bool IsComplete => CompletedOn is not null;
+    public string DisplayName => $"{CompetitionName} {Name}";
+}
+
 public sealed record Relationship(CharacterId From, CharacterId To, int Trust, int Affinity, bool IsKnown)
 {
     public Relationship WithDelta(int trustDelta, int affinityDelta, bool known = true) =>

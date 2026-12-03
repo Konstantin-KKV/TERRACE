@@ -32,3 +32,9 @@ public readonly record struct TriggeredEventId(Guid Value);
 public readonly record struct EventDefinitionId(string Value);
 
 public readonly record struct MatchdayPlanId(Guid Value);
+
+/// <summary>A competition (e.g. a league) that can hold several seasons over a campaign.</summary>
+public readonly record struct CompetitionId(Guid Value);
+
+/// <summary>One season of a competition.</summary>
+public readonly record struct SeasonId(Guid Value);

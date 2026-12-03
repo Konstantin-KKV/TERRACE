@@ -49,6 +49,10 @@ public partial class MainScene : Control
     private Label _matchdayError = null!;
     private Label _matchdayOutcomes = null!;
     private FixtureId? _selectedMatchdayFixtureId;
+    private Button _nextFixtureButton = null!;
+    private Control _seasonPanel = null!;
+    private Label _seasonStatus = null!;
+    private ItemList _standingsList = null!;
 
     public override void _Ready()
     {
@@ -85,14 +89,26 @@ public partial class MainScene : Control
         header.AddChild(_organizationSelector);
         AddButton(header, "+1 day", () => AdvanceTime(1));
         AddButton(header, "+7 days", () => AdvanceTime(7));
+        _nextFixtureButton = AddButton(header, "To next fixture", AdvanceToNextFixture);
         AddButton(header, "Save", SaveCampaign);
         AddButton(header, "Load", LoadCampaign);
 
         _statusLabel = new Label { Text = "Pilot dataset: all clubs, organizations, and characters are fictional placeholders." };
         page.AddChild(_statusLabel);
 
-        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        page.AddChild(columns);
+        var campaignScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true
+        };
+        page.AddChild(campaignScroll);
+        var columns = new HBoxContainer
+        {
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill
+        };
+        campaignScroll.AddChild(columns);
         var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         columns.AddChild(left);
@@ -140,6 +156,14 @@ public partial class MainScene : Control
         _calendarList = NewList(120);
         calendarSection.AddChild(_calendarList);
 
+        // Shown only when the campaign has a league season; older saves have none.
+        var seasonSection = AddSection(right, "League season");
+        _seasonPanel = (Control)seasonSection.GetParent();
+        _seasonStatus = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        seasonSection.AddChild(_seasonStatus);
+        _standingsList = NewList(100);
+        seasonSection.AddChild(_standingsList);
+
         var matchdaySection = AddSection(right, "Matchday planning");
         _matchdayList = NewList(70);
         _matchdayList.ItemSelected += OnMatchdaySelected;
@@ -179,6 +203,7 @@ public partial class MainScene : Control
         RefreshMembers();
         RefreshCandidates();
         RefreshCalendar();
+        RefreshSeason();
         RefreshFinance();
         RefreshHistory();
         ClearDecisionError();
@@ -519,11 +544,69 @@ public partial class MainScene : Control
             var home = _world.Clubs[fixture.HomeClubId].Name;
             var away = _world.Clubs[fixture.AwayClubId].Name;
             var result = fixture.Result is { } score ? $"  {score.HomeGoals}-{score.AwayGoals}" : string.Empty;
-            _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {home} v {away}{result}");
+            var round = _simulator.SeasonRoundOf(fixture.Id) is { } placement
+                ? $"{placement.Season.CompetitionName} R{placement.Round}  |  "
+                : string.Empty;
+            _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {round}{home} v {away}{result}");
         }
         if (_calendarList.ItemCount == 0)
             _calendarList.AddItem("No scheduled fixtures in the pilot calendar.");
+
+        var next = _simulator.NextFixtureDate();
+        _nextFixtureButton.Disabled = next is null;
+        _nextFixtureButton.TooltipText = next is { } date
+            ? $"Advance to {FormatDate(date)}, processing every day on the way."
+            : "No unplayed fixtures remain in the calendar.";
     }
+
+    private void RefreshSeason()
+    {
+        _standingsList.Clear();
+        var season = _world.Seasons.LastOrDefault();
+        _seasonPanel.Visible = season is not null;
+        if (season is null)
+        {
+            _seasonStatus.Text = string.Empty;
+            return;
+        }
+
+        // Standings, rounds, and the champion are projected by the simulation; the client only formats them.
+        var status = _simulator.SeasonStatus(season.Id);
+        if (season.IsComplete)
+        {
+            var record = _world.History.SingleOrDefault(item => item.Id == season.CompletionHistoryId);
+            _seasonStatus.Text = $"FINAL RESULT ({FormatDate(season.CompletedOn!.Value)})\n"
+                + (record?.Description ?? $"{season.DisplayName} completed.")
+                + "\nSeason complete. No further league rounds are scheduled in this pilot; the calendar continues.";
+        }
+        else
+        {
+            _seasonStatus.Text = $"{season.DisplayName} ({ProvenanceLabel(season.Provenance)}): {status.RoundsPlayed} of {status.RoundsTotal} rounds played, "
+                + $"{status.FixturesPlayed} of {status.FixturesTotal} fixtures.\n"
+                + $"Next round: {(status.NextRoundDate is { } next ? FormatDate(next) : "-")}  |  Final round: {FormatDate(status.FinalRoundDate)}\n"
+                + "Ranking: points (3 win, 1 draw), goal difference, goals scored, then head-to-head among level clubs.";
+        }
+
+        var playerClub = GetSelectedOrganization().ClubId;
+        foreach (var row in status.Standings)
+        {
+            var position = row.SharedPosition ? $"={row.Position}" : $"{row.Position}.";
+            var marker = status.Champions.Contains(row.ClubId)
+                ? (status.Champions.Count > 1 ? "  |  Co-champion" : "  |  Champion")
+                : string.Empty;
+            var own = row.ClubId == playerClub ? "  (your club)" : string.Empty;
+            _standingsList.AddItem($"{position} {_world.Clubs[row.ClubId].Name}{own}  |  P{row.Played} W{row.Won} D{row.Drawn} L{row.Lost}  |  "
+                + $"{row.GoalsFor}-{row.GoalsAgainst} ({row.GoalDifference:+0;-0;0})  |  {row.Points} pts{marker}");
+        }
+    }
+
+    private static string ProvenanceLabel(DataProvenance provenance) => provenance switch
+    {
+        DataProvenance.Fictional => "fictional",
+        DataProvenance.Verified => "verified",
+        DataProvenance.Simulated => "simulated",
+        _ => "unverified"
+    };
 
     private void RefreshFinance()
     {
@@ -579,15 +662,27 @@ public partial class MainScene : Control
         _candidateProfile.Text = FormatProfile(_world.Characters[candidateId], null);
     }
 
-    private void AdvanceTime(int days)
+    private void AdvanceTime(int days) => AdvanceTo(_world.CurrentDate.AddDays(days));
+
+    private void AdvanceToNextFixture()
+    {
+        if (_simulator.NextFixtureDate() is { } next)
+            AdvanceTo(next);
+        else
+            _statusLabel.Text = "No unplayed fixtures remain in the calendar. Use +1 day or +7 days to continue.";
+    }
+
+    private void AdvanceTo(DateOnly target)
     {
         var settledBefore = _world.MatchdayPlans.Count(plan => plan.Outcome is not null);
-        var result = _simulator.AdvanceTo(_world.CurrentDate.AddDays(days));
+        var result = _simulator.AdvanceTo(target);
         var settled = _world.MatchdayPlans.Count(plan => plan.Outcome is not null) - settledBefore;
         RefreshAll();
-        _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Membership income received: {result.TotalMembershipIncome:0.00} units. "
+        _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
+            + $"Membership income received: {result.TotalMembershipIncome:0.00} units. "
             + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
-            + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see Matchday planning)." : string.Empty);
+            + (settled > 0 ? $" Matchday outcomes recorded: {settled} (see Matchday planning)." : string.Empty)
+            + (result.SeasonsCompleted > 0 ? " The league season is complete: see League season for the final result." : string.Empty);
     }
 
     private void RecruitSelectedMember()

@@ -5,8 +5,12 @@ namespace Terrace.Persistence;
 
 public sealed class JsonCampaignStore
 {
-    /// <summary>Version 3 adds optional matchday plans; versions 1 and 2 remain readable.</summary>
-    public const int CurrentFormatVersion = 3;
+    /// <summary>
+    /// Version 4 adds league seasons (participants, fixture IDs, completion state). Version 3 added matchday plans. Versions 1-3
+    /// remain readable and load with no season; their fixtures are kept as saved and no season fixtures are injected. Builds that
+    /// only understand version 3 or lower reject version 4 saves instead of silently dropping season state.
+    /// </summary>
+    public const int CurrentFormatVersion = 4;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -39,7 +43,10 @@ public sealed class JsonCampaignStore
             TriggeredEvents = world.TriggeredEvents.Select(e => new TriggeredEventSnapshot(e.Id.Value, e.DefinitionId.Value, e.OrganizationId.Value,
                 e.TriggeredOn, e.TriggeringHistoryId.Value, e.EligibleCharacters.Select(id => id.Value).ToList(),
                 e.SelectedChoiceId, e.ResolvedOn)).ToList(),
-            MatchdayPlans = world.MatchdayPlans.Select(ToPlanSnapshot).ToList()
+            MatchdayPlans = world.MatchdayPlans.Select(ToPlanSnapshot).ToList(),
+            Seasons = world.Seasons.Select(season => new SeasonSnapshot(season.Id.Value, season.CompetitionId.Value, season.CompetitionName,
+                season.Name, season.Participants.Select(club => club.Value).ToList(), season.FixtureIds.Select(id => id.Value).ToList(),
+                season.Provenance, season.CompletedOn, season.CompletionHistoryId?.Value)).ToList()
         };
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
@@ -113,6 +120,26 @@ public sealed class JsonCampaignStore
                 triggeredEvent.SelectedChoiceId, triggeredEvent.ResolvedOn));
         foreach (var plan in snapshot.MatchdayPlans ?? new())
             world.MatchdayPlans.Add(FromPlanSnapshot(plan, world));
+        if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })
+            throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain league seasons.");
+        foreach (var season in snapshot.Seasons ?? new())
+        {
+            try
+            {
+                world.AddSeason(new LeagueSeason(new SeasonId(season.Id), new CompetitionId(season.CompetitionId), season.CompetitionName,
+                    season.Name, season.ParticipantClubIds.Select(id => new ClubId(id)).ToList(),
+                    season.FixtureIds.Select(id => new FixtureId(id)).ToList())
+                {
+                    Provenance = season.Provenance ?? DataProvenance.Unverified,
+                    CompletedOn = season.CompletedOn,
+                    CompletionHistoryId = season.CompletionHistoryId is { } historyId ? new EventId(historyId) : null
+                });
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new InvalidDataException($"Season {season.Id} is invalid: {exception.Message}", exception);
+            }
+        }
         return world;
     }
 
@@ -174,6 +201,7 @@ public sealed class JsonCampaignStore
         public List<EventDefinitionSnapshot> EventDefinitions { get; init; } = new();
         public List<TriggeredEventSnapshot> TriggeredEvents { get; init; } = new();
         public List<MatchdayPlanSnapshot>? MatchdayPlans { get; init; }
+        public List<SeasonSnapshot>? Seasons { get; init; }
     }
 
     private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null);
@@ -198,6 +226,8 @@ public sealed class JsonCampaignStore
         Guid TriggeringHistoryId, List<Guid> EligibleCharacterIds, string? SelectedChoiceId, DateOnly? ResolvedOn);
     private sealed record MatchdayPlanSnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string OptionId, MatchdayVenue Venue,
         decimal Cost, int? Capacity, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId, MatchdayOutcomeSnapshot? Outcome);
+    private sealed record SeasonSnapshot(Guid Id, Guid CompetitionId, string CompetitionName, string Name, List<Guid> ParticipantClubIds,
+        List<Guid> FixtureIds, DataProvenance? Provenance, DateOnly? CompletedOn, Guid? CompletionHistoryId);
     private sealed record MatchdayOutcomeSnapshot(DateOnly ResolvedOn, int EligibleRoster, List<Guid> AttendeeIds, List<Guid> LeftBehindIds,
         Guid HistoryId);
 }

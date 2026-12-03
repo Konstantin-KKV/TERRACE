@@ -4,6 +4,48 @@ namespace Terrace.Application;
 
 public static class CampaignFactory
 {
+    public static readonly CompetitionId PilotLeagueId = new(Guid.Parse("50000000-0000-0000-0000-000000000001"));
+    public static readonly SeasonId PilotSeasonId = new(Guid.Parse("51000000-0000-0000-0000-000000000001"));
+    public static readonly DateOnly PilotFirstRoundDate = new(2026, 7, 10);
+    public const int PilotDaysBetweenRounds = 14;
+
+    /// <summary>
+    /// Fictional pilot league: a four-club paired-leg double round robin. The circle-method pairings of a single round robin are
+    /// taken in order (A-B, C-D | A-C, B-D | A-D, B-C); each pairing's first leg is hosted by the first club and its return leg
+    /// follows in the next round. That gives six fortnightly rounds (10 July to 18 September 2026), two fixtures per round, every
+    /// club playing once per round, three times at home and three away, and every ordered pairing exactly once.
+    /// Fixture IDs are 40000000-0000-0000-0000-0000000000NN, numbered by pairing then leg, so the original pilot fixtures
+    /// (01: Red Stars v White Borough on 10 July; 02: the return on 24 July) keep their IDs, dates, and scores.
+    /// </summary>
+    private static void AddPilotLeagueSeason(WorldState world, IReadOnlyList<ClubId> clubs)
+    {
+        var (a, b, c, d) = (clubs[0], clubs[1], clubs[2], clubs[3]);
+        var pairings = new[] { (a, b), (c, d), (a, c), (b, d), (a, d), (b, c) };
+        var fixtureIds = new List<FixtureId>();
+        for (var index = 0; index < pairings.Length; index++)
+        {
+            var (host, visitor) = pairings[index];
+            var firstLegRound = index / 2 * 2;
+            AddFixture(2 * index + 1, host, visitor, firstLegRound);
+            AddFixture(2 * index + 2, visitor, host, firstLegRound + 1);
+        }
+
+        world.AddSeason(new LeagueSeason(PilotSeasonId, PilotLeagueId, "Pilot League", "2026", clubs.ToList(), fixtureIds)
+        {
+            Provenance = DataProvenance.Fictional
+        });
+
+        void AddFixture(int number, ClubId home, ClubId away, int round)
+        {
+            var id = new FixtureId(Guid.Parse($"40000000-0000-0000-0000-{number:x12}"));
+            world.Fixtures.Add(new Fixture(id, home, away, PilotFirstRoundDate.AddDays(PilotDaysBetweenRounds * round))
+            {
+                Provenance = DataProvenance.Fictional
+            });
+            fixtureIds.Add(id);
+        }
+    }
+
     public static WorldState CreateNewCampaign()
     {
         var world = new WorldState(new DateOnly(2026, 7, 1), 2026);
@@ -60,18 +102,17 @@ public static class CampaignFactory
         world.Organizations[railwayTerrace.Id] = ledRailwayTerrace;
         railwayTerrace = ledRailwayTerrace;
 
-        world.Fixtures.Add(new Fixture(
-            new FixtureId(Guid.Parse("40000000-0000-0000-0000-000000000001")),
-            redStars.Id, whiteBorough.Id, new DateOnly(2026, 7, 10))
+        var volgaRovers = new FootballClub(new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000003")), "Volga Rovers", "Kazan")
         {
             Provenance = DataProvenance.Fictional
-        });
-        world.Fixtures.Add(new Fixture(
-            new FixtureId(Guid.Parse("40000000-0000-0000-0000-000000000002")),
-            whiteBorough.Id, redStars.Id, new DateOnly(2026, 7, 24))
+        };
+        var uralFoundry = new FootballClub(new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000004")), "Ural Foundry", "Yekaterinburg")
         {
             Provenance = DataProvenance.Fictional
-        });
+        };
+        world.Clubs[volgaRovers.Id] = volgaRovers;
+        world.Clubs[uralFoundry.Id] = uralFoundry;
+        AddPilotLeagueSeason(world, new[] { redStars.Id, whiteBorough.Id, volgaRovers.Id, uralFoundry.Id });
 
         world.SelectOrganization(northStand.Id);
         world.History.Add(new HistoricalEvent(new EventId(world.NextDeterministicGuid()), world.CurrentDate, "CampaignStarted",

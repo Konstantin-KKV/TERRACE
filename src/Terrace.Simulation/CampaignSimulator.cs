@@ -8,6 +8,7 @@ public sealed class CampaignSimulationResult
     public DateOnly FinalDate { get; init; }
     public int DaysAdvanced { get; init; }
     public int FixturesResolved { get; init; }
+    public int SeasonsCompleted { get; init; }
     public decimal TotalMembershipIncome { get; init; }
     public int EventsTriggered { get; init; }
     public int EventsResolved { get; init; }
@@ -71,6 +72,7 @@ public sealed partial class CampaignSimulator
 
         var start = _world.CurrentDate;
         var fixturesResolved = 0;
+        var seasonsCompleted = 0;
         decimal membershipIncome = 0;
         var eventsTriggeredBefore = _world.TriggeredEvents.Count;
         var eventsResolvedBefore = _world.TriggeredEvents.Count(e => e.ResolvedOn is not null);
@@ -79,6 +81,7 @@ public sealed partial class CampaignSimulator
         {
             date = date.AddDays(1);
             _world.AdvanceDate(date);
+            var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();
             foreach (var fixture in _world.Fixtures.Where(f => f.Date == date && f.Result is null).ToList())
             {
                 var resolved = ResolveFixture(fixture);
@@ -92,8 +95,13 @@ public sealed partial class CampaignSimulator
                 ResolveMatchdayPlans(resolved, history);
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
+                resolvedToday.Add((resolved, history));
                 fixturesResolved++;
             }
+
+            // Competitions are updated once all of the day's fixtures are in, before finances and organization activity.
+            if (resolvedToday.Count > 0)
+                seasonsCompleted += CompleteSeasons(date, resolvedToday);
 
             if (date.Day == 1)
             {
@@ -123,6 +131,7 @@ public sealed partial class CampaignSimulator
             FinalDate = targetDate,
             DaysAdvanced = targetDate.DayNumber - start.DayNumber,
             FixturesResolved = fixturesResolved,
+            SeasonsCompleted = seasonsCompleted,
             TotalMembershipIncome = membershipIncome,
             EventsTriggered = _world.TriggeredEvents.Count - eventsTriggeredBefore,
             EventsResolved = _world.TriggeredEvents.Count(e => e.ResolvedOn is not null) - eventsResolvedBefore

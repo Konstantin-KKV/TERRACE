@@ -18,7 +18,11 @@ public class MatchdayPlanningTests
         var player = world.SelectedOrganizationId!.Value;
         var leaderBefore = world.Organizations[player].LeaderId;
         var simulator = new CampaignSimulator(world);
-        Assert.Equal(new[] { HomeFixture, AwayFixture }, simulator.UpcomingMatchdays(player).Select(fixture => fixture.Id));
+        // The original pilot pair still opens the calendar; the league season adds Red Stars' remaining four fixtures.
+        Assert.Equal(new[] { HomeFixture, AwayFixture, PilotFixture(5), PilotFixture(6), PilotFixture(9), PilotFixture(10) },
+            simulator.UpcomingMatchdays(player).Select(fixture => fixture.Id));
+        Assert.Equal(new MatchdayVenue?[] { MatchdayVenue.Home, MatchdayVenue.Away, MatchdayVenue.Home, MatchdayVenue.Away, MatchdayVenue.Home, MatchdayVenue.Away },
+            simulator.UpcomingMatchdays(player).Select(fixture => simulator.MatchdayVenueFor(player, fixture.Id)));
         Assert.Equal(MatchdayVenue.Home, simulator.MatchdayVenueFor(player, HomeFixture));
         var preview = Assert.Single(simulator.PreviewMatchdayOptions(player, HomeFixture));
         Assert.Equal(MatchdayPlanCatalog.HomeBanner, preview.Option.Id);
@@ -247,6 +251,8 @@ public class MatchdayPlanningTests
         Assert.True(rail.Capacity < charter.Capacity);
         Assert.Equal(MatchdayPlanCatalog.PilotOptions.Count, MatchdayPlanCatalog.PilotOptions.Select(option => option.Id).Distinct().Count());
     }
+
+    private static FixtureId PilotFixture(int number) => new(Guid.Parse($"40000000-0000-0000-0000-{number:x12}"));
 
     private static WorldState CreatePilotWithRecruits(out CampaignSimulator simulator, out OrganizationId player)
     {

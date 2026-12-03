@@ -28,4 +28,10 @@ Initial entities:
 - `MatchdayPlan` is an authoritative, paid commitment of one organization to one fixture (at most one per pair), identified by `MatchdayPlanId` and linked to its ledger transaction and confirmation history record. It copies cost and seat limit at confirmation.
 - `MatchdayOutcome` is set once when the fixture resolves and lists attendees and members left behind, linked to a `MatchdayOutcome` historical event.
 
+## Phase 1 league season
+
+- `LeagueSeason` (`SeasonId`, belonging to a competition identified by `CompetitionId`) lists its fixed participant clubs and the IDs of the fixtures that make up its schedule, plus its provenance. `CompletedOn` and `CompletionHistoryId` are set together, exactly once, through `WorldState.RecordSeasonCompletion`.
+- `WorldState.Seasons` is read-only; `WorldState.AddSeason` enforces the invariants (distinct existing participants, existing fixtures between participants, no fixture in two seasons, complete exactly when every fixture is resolved, completion record present in history).
+- Standings (`LeagueStandingRow`) and season progress (`LeagueSeasonStatus`) are projections computed in `Terrace.Simulation` from resolved fixtures. No ranking is stored.
+
 Fictional pilot content remains explicitly identified as fictional. This model is a first mechanics slice, not a final taxonomy for all relationship or faction types.

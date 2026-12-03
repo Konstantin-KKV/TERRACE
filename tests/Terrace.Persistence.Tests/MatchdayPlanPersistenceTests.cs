@@ -77,12 +77,15 @@ public class MatchdayPlanPersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var snapshot = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            snapshot["FormatVersion"] = 2;
-            Assert.True(snapshot.Remove("MatchdayPlans"));
+            Assert.NotNull(snapshot["MatchdayPlans"]);
+            LegacySaveShape.Downgrade(snapshot, 2);
+            Assert.Null(snapshot["MatchdayPlans"]);
             File.WriteAllText(path, snapshot.ToJsonString());
 
             var loaded = store.Load(path);
             Assert.Empty(loaded.MatchdayPlans);
+            Assert.Empty(loaded.Seasons);
+            Assert.Equal(new[] { HomeFixture, AwayFixture }, loaded.Fixtures.Select(fixture => fixture.Id));
             Assert.Equal(world.History.Select(item => item.Id), loaded.History.Select(item => item.Id));
             Assert.Equal(world.Organizations[player].Cash, loaded.Organizations[player].Cash);
             Assert.Equal(world.IdentifierSequence, loaded.IdentifierSequence);

@@ -14,7 +14,13 @@ public class CampaignSimulatorTests
         Assert.Equal(new DateOnly(2026, 7, 1), world.CurrentDate);
         Assert.Equal(2, world.Organizations.Count);
         Assert.Equal(8, world.Characters.Count);
-        Assert.Equal(2, world.Fixtures.Count);
+        // The pilot calendar is now one four-club league season (12 fixtures); see LeagueSeasonTests for the schedule itself.
+        Assert.Equal(4, world.Clubs.Count);
+        Assert.Equal(12, world.Fixtures.Count);
+        var season = Assert.Single(world.Seasons);
+        Assert.Equal(world.Fixtures.Select(fixture => fixture.Id), season.FixtureIds);
+        Assert.False(season.IsComplete);
+        Assert.All(world.Fixtures, fixture => Assert.Null(fixture.Result));
         Assert.NotNull(world.SelectedOrganizationId);
         Assert.Equal(2, world.Organizations[world.SelectedOrganizationId!.Value].Members.Count);
         Assert.Contains(world.History, history => history.Type == "CampaignStarted");
