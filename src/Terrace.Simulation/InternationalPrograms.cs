@@ -117,6 +117,8 @@ public sealed partial class CampaignSimulator
         if (!IsPlayerControlled(organizationId)) reason = OnlySelected;
         else if (_world.CountryOf(organization.ClubId)?.Id != PilotWorldGeography.DomesticCountry
             && !PilotWorldGeography.IsDomesticPilotClub(organization.ClubId)) reason = "The pilot exchange invitation is for domestic associations.";
+        else if (kind != InternationalProgramKind.NationalMatch && _world.ClubCompetitionSuspended(organization.ClubId, date))
+            reason = "The domestic federation has suspended international club licensing. National fixtures remain available.";
         else if (day > DateOnly.MaxValue.DayNumber) reason = "There is no date available in the calendar.";
         else if (_world.InternationalPrograms.Any(program => program.OrganizerId == organizationId && program.Kind == kind))
             reason = "This organization already arranged this program.";

@@ -33,6 +33,8 @@
 - Global geography, regulations, international relationships, institutions, and crises
 - First Phase 4 milestone passed. The sandbox has geographic identities, distinct international travel options, a national-team supporter route, and country passport stamps (see `docs/architecture/PHASE_4_WORLD_AND_INSTITUTIONS.md`).
 
+- Second Phase 4 milestone passed. A fictional ownership transfer changes stadium admission and federation eligibility. Registration, a licensing review, and a peaceful boycott give players different responses.
+
 ## Phase 5 — Personal career
 
 ## Phase 6 — Global content and release preparation

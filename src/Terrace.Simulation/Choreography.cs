@@ -137,7 +137,7 @@ public sealed partial class CampaignSimulator
         var fixture = GetFixture(fixtureId);
         if (fixture.Kind == FootballFixtureKind.NationalFriendly || VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<ChoreographyPreview>();
 
-        var roster = MatchdayRoster(organization).Count;
+        var roster = FixtureRoster(organization, fixture).Count;
         var partners = ChoreographyPartnerCandidates(organizationId, fixtureId);
         var previews = new List<ChoreographyPreview>();
         // The two presets first, exactly as before, then the latest revision of each of the organization's own usable designs.
@@ -155,7 +155,7 @@ public sealed partial class CampaignSimulator
             });
             foreach (var partner in partners)
             {
-                var (organizerSeats, partnerSeats) = SectorPlaces(layout.Design, roster, MatchdayRoster(partner).Count);
+                var (organizerSeats, partnerSeats) = SectorPlaces(layout.Design, roster, FixtureRoster(partner, fixture).Count);
                 var participants = organizerSeats + partnerSeats;
                 previews.Add(new ChoreographyPreview(layout, partner.Id, layout.JointOrganizerCost, layout.JointPartnerCost, organizerSeats, partnerSeats,
                     ChoreographyCatalog.ResultFor(participants, layout.MinimumParticipants), organization.Cash - layout.JointOrganizerCost,
@@ -253,7 +253,7 @@ public sealed partial class CampaignSimulator
         var notice = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
         if (notice < ChoreographyCatalog.PartnerNoticeDays)
             return $"it needs at least {ChoreographyCatalog.PartnerNoticeDays} days' notice and was asked {notice} day(s) before the fixture.";
-        if (MatchdayRoster(partner).Count == 0)
+        if (FixtureRoster(partner, fixture).Count == 0)
             return "it has no members available to take part.";
         if (partner.Cash - layout.JointPartnerCost < ChoreographyCatalog.PartnerReserve)
             return $"paying its {layout.JointPartnerCost:0.00}-unit share would leave it below its {ChoreographyCatalog.PartnerReserve:0.00}-unit reserve.";
@@ -362,9 +362,9 @@ public sealed partial class CampaignSimulator
         {
             var organizer = GetOrganization(choreography.OrganizationId);
             var partner = choreography.Partner is { } terms ? GetOrganization(terms.OrganizationId) : null;
-            var organizerRoster = MatchdayRoster(organizer).Where(id => !counted.Contains(id)).ToArray();
+            var organizerRoster = FixtureRoster(organizer, fixture).Where(id => !counted.Contains(id)).ToArray();
             var partnerRoster = partner is null ? Array.Empty<CharacterId>()
-                : MatchdayRoster(partner).Where(id => !counted.Contains(id) && !organizerRoster.Contains(id)).ToArray();
+                : FixtureRoster(partner, fixture).Where(id => !counted.Contains(id) && !organizerRoster.Contains(id)).ToArray();
             var (organizerSeats, partnerSeats) = SectorPlaces(choreography.Design, organizerRoster.Length, partnerRoster.Length);
             var own = organizerRoster.Take(organizerSeats).ToArray();
             counted.UnionWith(own);

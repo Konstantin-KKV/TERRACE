@@ -232,6 +232,7 @@ public partial class MainScene : Control
         BuildChantSection(AddSection(right, "Chants & atmosphere"));
         BuildCommunitySections(right);
         BuildInternationalSection(AddSection(right, "World geography & supporter exchange"));
+        BuildInstitutions(AddSection(right, "Club ownership and regulations"));
         BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
 
         var financeSection = AddSection(right, "Organization finances");
@@ -281,6 +282,7 @@ public partial class MainScene : Control
         RefreshChants();
         RefreshCommunitySections();
         RefreshInternationalSection();
+        RefreshInstitutions();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }

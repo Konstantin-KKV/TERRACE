@@ -55,7 +55,7 @@ public sealed partial class CampaignSimulator
         var motif = ChantCatalog.Find(motifId);
         var attendancePlan = MatchdayPlanFor(organizationId, fixtureId);
         var tradition = HasChantTradition(organizationId, motifId);
-        var projected = attendancePlan is null ? 0 : SeatsFor(attendancePlan.Capacity, MatchdayRoster(organization).Count);
+        var projected = attendancePlan is null ? 0 : SeatsFor(attendancePlan.Capacity, FixtureRoster(organization, fixture).Count);
         var required = Math.Max(1, motif.RequiredVoices - (tradition ? 1 : 0));
         return new ChantOption(motif, required, projected, tradition, ChantUnavailableReason(organization, fixture, attendancePlan, motif));
     }

@@ -174,6 +174,7 @@ public sealed partial class CampaignSimulator
         {
             date = date.AddDays(1);
             _world.AdvanceDate(date);
+            AdvanceClubInstitutions(date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();
             foreach (var fixture in _world.Fixtures.Where(f => f.Date == date && f.Result is null).ToList())
             {
@@ -191,6 +192,7 @@ public sealed partial class CampaignSimulator
                 ResolveBannerBookings(resolved, history);
                 ResolveChants(resolved, history);
                 ResolveInternationalProgram(resolved, history);
+                ResolveBoycotts(resolved);
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 resolvedToday.Add((resolved, history));

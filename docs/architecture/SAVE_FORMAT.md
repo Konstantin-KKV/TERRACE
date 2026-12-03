@@ -2,7 +2,9 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 12. `Countries`, `Cities`, and `Venues` store geographic identities and links. Clubs can name their home venue. Fixtures can name a location and a special fixture kind. Passport stamps copy the country at the time of attendance. `InternationalPrograms` connects the organizer, optional foreign partner, fixture, payment, and resolved attendance. Earlier saves retain their old location labels and passport details. The original fixture JSON omits new fields when they have their defaults.
+`JsonCampaignStore` writes format version 13. Optional `ClubTransitions` store the ownership timeline, supporter credentials, separate federation review, and boycott decisions with their results. The loader validates referenced clubs, organizers, characters, fixtures, dates, fees and historical records. Earlier saves load with no active ownership or regulatory case.
+
+Version 12 adds world geography. `Countries`, `Cities`, and `Venues` store geographic identities and links. Clubs can name their home venue. Fixtures can name a location and a special fixture kind. Passport stamps copy the country at the time of attendance. `InternationalPrograms` connects the organizer, optional foreign partner, fixture, payment, and resolved attendance. Earlier saves retain their old location labels and passport details. The original fixture JSON omits new fields when they have their defaults.
 
 Version 11 adds supporter community events. `CommunityEvents` stores the commitments, their ordinary or restricted payment links, date, place, actual participants, and outcome. `Collectibles` links the earned asset to its resolved event and acquisition record. `PlayerTierEntries` stores the selected tier separately from authoritative records and ratings. Earlier saves load without community events, collectibles, or authored tier entries.
 

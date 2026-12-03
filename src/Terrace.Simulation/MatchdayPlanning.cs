@@ -79,7 +79,7 @@ public sealed partial class CampaignSimulator
         var venue = VenueOf(organization, fixture);
         if (venue is null) return Array.Empty<MatchdayPlanPreview>();
 
-        var roster = MatchdayRoster(organization).Count;
+        var roster = FixtureRoster(organization, fixture).Count;
         return AvailableMatchdayOptions(organization, fixture, venue.Value)
             .Select(option => new MatchdayPlanPreview(option, roster, SeatsFor(option.Capacity, roster),
                 organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option)))
@@ -142,6 +142,12 @@ public sealed partial class CampaignSimulator
         var lead = option.Id == MatchdayPlanCatalog.InternationalCoach ? 3 : option.Id == MatchdayPlanCatalog.InternationalRail ? 2 : 1;
         if (fixture.Date.DayNumber - _world.CurrentDate.DayNumber < lead)
             return $"{option.Label} requires a booking at least {lead} days before the fixture.";
+        if (fixture.Kind == FootballFixtureKind.InternationalClubFriendly
+            && _world.ClubCompetitionSuspended(organization.ClubId, fixture.Date))
+            return "The club's international competition licence is suspended until the federation clears it.";
+        if (_world.StadiumIdentificationOn(fixture) is not null && MatchdayRoster(organization).Count > 0
+            && FixtureRoster(organization, fixture).Count == 0)
+            return "No available attendees can enter under Fan ID or the group's boycott.";
         if (option.Cost > organization.Cash)
             return $"{organization.Name} cannot afford {option.Label}: {option.Cost:0.00} units needed, {organization.Cash:0.00} available.";
         return null;
@@ -162,9 +168,12 @@ public sealed partial class CampaignSimulator
         {
             var organization = GetOrganization(plan.OrganizationId);
             var roster = MatchdayRoster(organization);
-            var seats = SeatsFor(plan.Capacity, roster.Count);
-            var attendees = roster.Take(seats).ToArray();
-            var leftBehind = roster.Skip(seats).ToArray();
+            var eligible = FixtureRoster(organization, fixture);
+            var seats = SeatsFor(plan.Capacity, eligible.Count);
+            var attendees = eligible.Take(seats).ToArray();
+            var capacityExcluded = eligible.Skip(seats).ToArray();
+            var accessExcluded = roster.Except(eligible).ToArray();
+            var leftBehind = roster.Except(attendees).ToArray();
             var label = MatchdayPlanCatalog.Find(plan.OptionId)?.Label ?? plan.OptionId;
 
             // The plan was paid on confirmation and is not refunded, but the record must only claim what actually happened.
@@ -182,13 +191,17 @@ public sealed partial class CampaignSimulator
                     $"{organization.Name} travelled to {FixtureLabel(fixture)} by {label}: {attendees.Length} of {roster.Count} eligible members travelled"
                     + (leftBehind.Length > 0 ? $"; {leftBehind.Length} stayed home for lack of seats." : ".")
             };
+            if (accessExcluded.Length > 0)
+                description = $"{organization.Name}: {attendees.Length} of {roster.Count} available members attended {FixtureLabel(fixture)}. "
+                    + $"{accessExcluded.Length} stayed away under access rules or a boycott, and {capacityExcluded.Length} missed a seat. The original booking remained paid.";
             var history = AddHistory(_world.CurrentDate, "MatchdayOutcome", description,
                 plan.Id.Value, organization.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value);
             AddMemories(attendees, history,
                 fixture.Kind == FootballFixtureKind.NationalFriendly ? "Attended the national friendly with the group."
                 : plan.Venue == MatchdayVenue.Home ? "Raised the group banner at the home match." : $"Travelled to the away match ({label}).",
                 3, true);
-            AddMemories(leftBehind, history, $"Stayed home: {label} had no seat left.", 2, true);
+            AddMemories(capacityExcluded, history, $"Stayed home: {label} had no seat left.", 2, true);
+            AddMemories(accessExcluded, history, "Stayed away under access rules or a boycott.", 2, true);
 
             _world.MatchdayPlans[index] = plan with
             {
