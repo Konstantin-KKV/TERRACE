@@ -170,6 +170,7 @@ public static class HeadlessCampaignRun
             Line($"NPC matchday commitments: paid={plans.Count}; spent={plans.Sum(plan => plan.Cost):0.00}; attendance={plans.Sum(plan => plan.Outcome?.Attendance ?? 0)}");
             Line($"Supporter intake: arrivals={world.History.Count(item => item.Type == SupporterIntake.HistoryType)}; total characters={world.Characters.Count}");
             Line($"NPC recruitment: admitted={world.MembershipCandidacies.Count(item => item.NominatedByNpc && item.Status == CandidacyStatus.Admitted)}");
+            Line($"NPC supporter progression: duties={world.History.Count(item => item.Type == CampaignSimulator.NpcSupporterDutyType)}; roles={world.History.Count(item => item.Type == CampaignSimulator.NpcSupporterRoleType)}");
             Line($"NPC succession: steppedBack={world.Characters.Values.Count(character => character.SteppedBackOn is not null)}");
             if (simulator.PilotSeasonPlanningProblem is { } problem)
                 Line($"Scheduling problem: {problem}");

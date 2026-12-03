@@ -26,6 +26,7 @@ public sealed partial class CampaignSimulator
     private readonly bool _generateSupporterIntake;
     private readonly bool _autonomousRecruitment;
     private readonly bool _autonomousSuccession;
+    private readonly bool _autonomousMentorship;
 
     /// <param name="world">The campaign state this simulator advances.</param>
     /// <param name="recurringPilotSeasons">
@@ -43,9 +44,10 @@ public sealed partial class CampaignSimulator
     /// </param>
     /// <param name="autonomousRecruitment">Lets NPC organizations process qualified bids around the opening round.</param>
     /// <param name="autonomousSuccession">Lets NPC leaders step back when a prepared successor is available.</param>
+    /// <param name="autonomousMentorship">Lets NPC supporters meet hosts and earn matchday responsibilities.</param>
     public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false, bool autonomousMatchdayPlanning = false,
         bool boundRecurringAgenda = false, bool generateSupporterIntake = false, bool autonomousRecruitment = false,
-        bool autonomousSuccession = false)
+        bool autonomousSuccession = false, bool autonomousMentorship = false)
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
@@ -54,6 +56,7 @@ public sealed partial class CampaignSimulator
         _generateSupporterIntake = generateSupporterIntake;
         _autonomousRecruitment = autonomousRecruitment;
         _autonomousSuccession = autonomousSuccession;
+        _autonomousMentorship = autonomousMentorship;
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
@@ -62,7 +65,7 @@ public sealed partial class CampaignSimulator
     /// <summary>The rules used by the interactive pilot and reproducible live diagnostics.</summary>
     public static CampaignSimulator ForLivePilot(WorldState world) =>
         new(world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true,
-            generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true);
+            generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true, autonomousMentorship: true);
 
     public void Execute(CampaignCommand command)
     {
@@ -232,6 +235,8 @@ public sealed partial class CampaignSimulator
                 RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
                 RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
                 ResolveMatchdayPlans(resolved, history);
+                RecordNpcMatchdayIntroductions(resolved);
+                AdvanceNpcMatchdayRoles(resolved);
                 ResolvePersonalTrip(resolved);
                 ResolveChoreographies(resolved, history);
                 // Draws identifiers only when a banner was booked for this fixture.

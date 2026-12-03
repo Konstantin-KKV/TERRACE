@@ -1,0 +1,203 @@
+using System.Globalization;
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+/// <summary>
+/// One after-match meeting between a host from an NPC group and a newly adult supporter from the generated intake. It is read
+/// from an <see cref="CampaignSimulator.NpcIntroductionType"/> record (see <see cref="CampaignSimulator.TryReadNpcIntroduction"/>).
+/// </summary>
+public sealed record NpcIntroductionMeeting(
+    EventId HistoryId,
+    DateOnly On,
+    OrganizationId OrganizationId,
+    CharacterId HostId,
+    CharacterId GuestId,
+    FixtureId FixtureId,
+    EventId ArrivalHistoryId);
+
+public sealed partial class CampaignSimulator
+{
+    /// <summary>
+    /// Internal record of one after-match meeting. Only the group can see it (<see cref="HistoricalEvent.RestrictedTo"/> holds
+    /// just that group). RelatedEntityIds are kept in this order:
+    /// [organization, host, guest, fixture, the guest's <see cref="SupporterIntake.HistoryType"/> record].
+    /// </summary>
+    public const string NpcIntroductionType = "NpcNewcomerIntroduced";
+
+    /// <summary>The number of distinct home meetings with the same host needed for the host's trust to reach a recommendation.</summary>
+    public const int IntroductionMeetings = 2;
+
+    private const string ArrivalIdPrefix = "31100000-0000-0000-";
+
+    /// <summary>
+    /// Reads an introduction record. Returns false for any other type or shape. The persistence layer can use this to check
+    /// provenance on load.
+    /// </summary>
+    public static bool TryReadNpcIntroduction(HistoricalEvent history, out NpcIntroductionMeeting meeting)
+    {
+        meeting = null!;
+        if (history.Type != NpcIntroductionType || history.RestrictedTo is not { Count: 1 } restricted) return false;
+        var ids = history.RelatedEntityIds as IReadOnlyList<Guid> ?? history.RelatedEntityIds.ToList();
+        if (ids.Count != 5 || ids[1] == ids[2]) return false;
+        var organization = new OrganizationId(ids[0]);
+        if (!restricted.Contains(organization)) return false;
+        meeting = new NpcIntroductionMeeting(history.Id, history.Date, organization, new CharacterId(ids[1]), new CharacterId(ids[2]),
+            new FixtureId(ids[3]), new EventId(ids[4]));
+        return true;
+    }
+
+    /// <summary>
+    /// The newcomer named by a persisted <see cref="SupporterIntake.HistoryType"/> record. The newcomer is identified through the
+    /// record's reserved identifier (year and slot) and never by name. The record must also name that character.
+    /// </summary>
+    private static bool TryReadArrival(HistoricalEvent history, out CharacterId newcomer)
+    {
+        newcomer = default;
+        if (history.Type != SupporterIntake.HistoryType) return false;
+        var text = history.Id.Value.ToString("D");
+        if (!text.StartsWith(ArrivalIdPrefix, StringComparison.Ordinal)) return false;
+        if (!int.TryParse(text.AsSpan(ArrivalIdPrefix.Length, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+            || !long.TryParse(text.AsSpan(ArrivalIdPrefix.Length + 5), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var slot)
+            || year < 1 || slot is < 1 or > int.MaxValue
+            || SupporterIntake.HistoryIdFor(year, (int)slot) != history.Id)
+            return false;
+        newcomer = SupporterIntake.CharacterIdFor(year, (int)slot);
+        return history.RelatedEntityIds.Contains(newcomer.Value);
+    }
+
+    /// <summary>
+    /// Runs right after <see cref="ResolveMatchdayPlans"/> for a resolved fixture, and only with the autonomousMentorship option on.
+    /// An NPC group that paid for a domestic home plan, and actually had members attend, can introduce one same-club newcomer from
+    /// the generated intake. The host is an attendee from the plan's outcome who may recommend under the group's rules. The meeting
+    /// happens after the match. It is not a ticket and not attendance: the newcomer is not added to the outcome, no passport is
+    /// stamped and nothing is booked. Each meeting reuses the directional effects of a player's "Spend time" choice (host to guest
+    /// +12 trust and +6 affinity, guest to host +10 and +8, known). The second distinct home meeting with the same host takes a
+    /// fresh tie to <see cref="GovernancePolicy.RecommendationTrust"/>, so the ordinary eve-of-season nomination can use it.
+    ///
+    /// Policy (pilot, reversible):
+    /// - Groups go in plan ID order. A group that is selected, played or protected (see <see cref="CanSimulateMembershipFor"/>) is
+    ///   skipped. So is the active career character, as either host or guest.
+    /// - A group first continues its open introductions: fewer than <see cref="IntroductionMeetings"/> meetings, the guest is
+    ///   still on no roster and has no open bid, and the original host still attended and may still recommend.
+    /// - A group starts at most one new introduction per pilot season, and only while it has no open introduction that can still
+    ///   be completed. It picks the most recent arrival first, then the youngest, then the stable character ID. A newcomer that any
+    ///   group has already met, or who arrived today, is never picked.
+    /// - Only newcomers who are on no organization's roster and have no open bid are eligible. This is the same pool the ordinary
+    ///   recruitment flow nominates from. Admission rules are unchanged.
+    /// A fixture with no qualifying plan returns before the history is read. With the option off, nothing is read, drawn or changed.
+    /// </summary>
+    private void RecordNpcMatchdayIntroductions(Fixture fixture)
+    {
+        if (!_autonomousMentorship) return;
+        if (fixture.Kind != FootballFixtureKind.Club || fixture.Result is null) return;
+        // Domestic only. Club fixtures are league fixtures; a save without geography has no countries to compare.
+        if (_world.CountryOf(fixture.HomeClubId) is { } home && _world.CountryOf(fixture.AwayClubId) is { } away && home.Id != away.Id)
+            return;
+
+        var plans = _world.MatchdayPlans
+            .Where(plan => plan.FixtureId == fixture.Id && plan.Venue == MatchdayVenue.Home && plan.Cost > 0
+                && plan.Outcome is { Attendees.Count: > 0 }
+                && _world.Organizations.TryGetValue(plan.OrganizationId, out var owner) && owner.ClubId == fixture.HomeClubId
+                && CanSimulateMembershipFor(owner))
+            .OrderBy(plan => plan.Id.Value)
+            .ToList();
+        if (plans.Count == 0) return;
+
+        var career = _world.Career?.CharacterId;
+        var today = _world.CurrentDate;
+        var groupIds = plans.Select(plan => plan.OrganizationId).ToHashSet();
+
+        // One pass over the history, only for a fixture with a qualifying host plan.
+        var arrivals = new Dictionary<CharacterId, HistoricalEvent>();
+        var meetings = new List<NpcIntroductionMeeting>();
+        var everMet = new HashSet<CharacterId>();
+        foreach (var history in _world.History)
+        {
+            if (TryReadArrival(history, out var newcomer))
+                arrivals.TryAdd(newcomer, history);
+            else if (TryReadNpcIntroduction(history, out var meeting))
+            {
+                everMet.Add(meeting.GuestId);
+                if (groupIds.Contains(meeting.OrganizationId)) meetings.Add(meeting);
+            }
+        }
+        if (arrivals.Count == 0) return;
+
+        var onRoster = _world.Organizations.Values.SelectMany(organization => organization.Members.Keys).ToHashSet();
+        var openBids = _world.MembershipCandidacies.Where(item => item.IsOpen).Select(item => item.CharacterId).ToHashSet();
+        bool GuestEligible(CharacterId guest, ClubId club) =>
+            guest != career && arrivals.ContainsKey(guest) && !onRoster.Contains(guest) && !openBids.Contains(guest)
+            && _world.Characters.TryGetValue(guest, out var character) && character.ClubAffinity == club;
+
+        var season = _world.Seasons.FirstOrDefault(item => item.CompetitionId == PilotLeagueCalendar.CompetitionId
+            && item.FixtureIds.Contains(fixture.Id));
+        var seasonFixtures = season?.FixtureIds.ToHashSet();
+
+        foreach (var plan in plans)
+        {
+            var organization = GetOrganization(plan.OrganizationId);
+            var attended = plan.Outcome!.Attendees.ToHashSet();
+            var recommenders = EligibleRecommenders(organization).Where(id => id != career).ToList();
+            var hosts = recommenders.Where(attended.Contains).ToList(); // stable ID order
+            if (hosts.Count == 0) continue;
+
+            // Introductions by guest. The first meeting fixes the host; a meeting with anyone else does not count towards it.
+            var introductions = meetings
+                .Where(item => item.OrganizationId == organization.Id)
+                .GroupBy(item => item.GuestId)
+                .Select(entry =>
+                {
+                    var first = entry.OrderBy(item => item.On).ThenBy(item => item.HistoryId.Value).First();
+                    var withHost = entry.Where(item => item.HostId == first.HostId).ToList();
+                    return (Guest: entry.Key, First: first, Count: withHost.Select(item => item.FixtureId).Distinct().Count(),
+                        MetToday: entry.Any(item => item.FixtureId == fixture.Id));
+                })
+                .OrderBy(entry => entry.First.On).ThenBy(entry => entry.Guest.Value)
+                .ToList();
+
+            var stillOpen = false;
+            foreach (var introduction in introductions)
+            {
+                if (introduction.Count >= IntroductionMeetings) continue;
+                var host = introduction.First.HostId;
+                if (!GuestEligible(introduction.Guest, organization.ClubId) || !recommenders.Contains(host)) continue;
+                stillOpen = true;
+                // A late save or a repeated call must not record the same fixture twice.
+                if (introduction.MetToday || !attended.Contains(host)) continue;
+                meetings.Add(MeetAfterMatch(organization, fixture, host, introduction.Guest, arrivals[introduction.Guest],
+                    introduction.Count + 1));
+            }
+
+            // At most one new prospect per pilot season, and never while an earlier introduction can still be completed.
+            if (stillOpen || seasonFixtures is null) continue;
+            if (introductions.Any(entry => seasonFixtures.Contains(entry.First.FixtureId))) continue;
+            var pick = arrivals
+                .Where(entry => entry.Value.Date < today && !everMet.Contains(entry.Key) && GuestEligible(entry.Key, organization.ClubId))
+                .Select(entry => (Guest: entry.Key, Arrival: entry.Value, Born: _world.Characters[entry.Key].BirthDate))
+                .OrderByDescending(entry => entry.Arrival.Date)
+                .ThenByDescending(entry => entry.Born)
+                .ThenBy(entry => entry.Guest.Value)
+                .FirstOrDefault();
+            if (pick.Arrival is null) continue;
+
+            var meeting = MeetAfterMatch(organization, fixture, hosts[0], pick.Guest, pick.Arrival, 1);
+            meetings.Add(meeting);
+            everMet.Add(pick.Guest);
+        }
+    }
+
+    private NpcIntroductionMeeting MeetAfterMatch(Organization organization, Fixture fixture, CharacterId host, CharacterId guest,
+        HistoricalEvent arrival, int meetingNumber)
+    {
+        var description = meetingNumber == 1
+            ? $"After {FixtureLabel(fixture)}, {Name(host)} met {Name(guest)}, a young {ClubName(organization.ClubId)} supporter, outside the ground and told them about {organization.Name}."
+            : $"After {FixtureLabel(fixture)}, {Name(host)} met {Name(guest)} again outside the ground and got to know them better.";
+        var record = AddRestrictedHistory(NpcIntroductionType, description, new[] { organization.Id },
+            organization.Id.Value, host.Value, guest.Value, fixture.Id.Value, arrival.Id.Value);
+        AddMemories(new[] { host, guest }, record, description, 3, true);
+        // The same directional effects as a player's "Spend time" choice, with the newcomer in the player's place.
+        MeetCareerSupporter(guest, host);
+        return new NpcIntroductionMeeting(record.Id, record.Date, organization.Id, host, guest, fixture.Id, arrival.Id);
+    }
+}

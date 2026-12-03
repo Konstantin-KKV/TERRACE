@@ -1016,7 +1016,7 @@ public partial class MainScene : Control
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
         }
 
-        _memberProfile.Text = "Select a member to inspect their profile.";
+        _memberProfile.Text = Ui("profile-select-member");
     }
 
     private void RefreshCalendar()
@@ -1169,6 +1169,9 @@ public partial class MainScene : Control
         var organization = GetSelectedOrganization();
         var character = _world.Characters[memberId];
         _memberProfile.Text = FormatProfile(character, organization.Members[memberId]);
+        if (_world.History.LastOrDefault(item => item.Type == CampaignSimulator.NpcSupporterRoleType
+                && item.RelatedEntityIds.FirstOrDefault() == memberId.Value && _simulator.IsHistoryVisibleTo(item, organization.Id)) is { } role)
+            _memberProfile.Text += "\n" + Ui("profile-earned-role", MatchDate(role.Date));
     }
 
     private void AdvanceTime(int days) => AdvanceTo(_world.CurrentDate.AddDays(days));
@@ -1334,10 +1337,10 @@ public partial class MainScene : Control
 
     private string FormatProfile(Character character, MembershipStatus? status)
     {
-        var membership = status is { } held ? $"Member status: {MembershipStatusLabel(held)}" : "Prospective member";
+        var membership = status is { } held ? Ui("profile-status", MembershipStatusLabel(held)) : Ui("profile-prospect");
         var club = _world.Clubs.TryGetValue(character.ClubAffinity, out var foundClub) ? foundClub.Name : character.ClubAffinity.Value.ToString();
-        var profile = $"{character.Name}  |  age {character.Age(_world.CurrentDate)}\nClub affinity: {club}\n{membership}";
-        return character.SteppedBackOn is { } steppedBack ? $"{profile}\nStepped back from office on {FormatDate(steppedBack)}." : profile;
+        var profile = Ui("profile-identity", character.Name, character.Age(_world.CurrentDate), club, membership);
+        return character.SteppedBackOn is { } steppedBack ? profile + "\n" + Ui("profile-stepped-back", FormatDate(steppedBack)) : profile;
     }
 
     private static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd");

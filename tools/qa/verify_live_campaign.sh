@@ -25,6 +25,8 @@ run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/flags.log" flags
 run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/cards-ru.log" russian
 run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/flags-ru.log" flags russian
 run_godot season_continuation_route 'GODOT CONTINUATION PASS' "$log_dir/seasons.log"
+run_godot npc_cohort_route 'GODOT NPC COHORT PASS' "$log_dir/npc-cohort.log"
+run_godot npc_cohort_route 'GODOT NPC COHORT PASS' "$log_dir/npc-cohort-ru.log" --language=ru
 run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-en.log"
 run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-ru.log" --language=ru
 
@@ -37,6 +39,7 @@ for seed in 2026 99; do
     grep -q '^NPC matchday commitments: paid=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q '^Supporter intake: arrivals=196;' "$log_dir/recurring-$seed.txt"
     grep -q '^NPC recruitment: admitted=[1-9]' "$log_dir/recurring-$seed.txt"
+    grep -q '^NPC supporter progression: duties=[1-9][0-9]*; roles=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q '^NPC succession: steppedBack=[1-9]' "$log_dir/recurring-$seed.txt"
     grep -q 'saveBytes=[1-9]' "$log_dir/recurring-$seed.metrics"
 done

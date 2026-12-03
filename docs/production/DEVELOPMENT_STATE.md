@@ -36,7 +36,8 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | B-003 NPC economy and decisions | Codex + Claude Code | Accepted pilot: paid match bookings, bounded pending prompts, ledger reconciliation and reload checks | Extend autonomous decisions beyond attendance and spending |
 | B-004 Supporter intake | Claude Code + Codex | Accepted pilot: dated cohorts in the normal career chooser, seed repeatability, reload without duplicates and measured save growth | Give the new supporters routes into groups and connect older members to succession |
 | C-001 Membership renewal | Codex + Claude Code | NPC admission and leadership handover are accepted for the pilot. Supporter cohorts have no automatic affiliation | Connect earned mentorship and organizer responsibilities to the generated cohorts |
-| C-002 Newcomer career | Claude Code authors, Codex verifies | A generated Red Stars supporter earned the organizer role through the existing career commands and recovered it from a save | Exercise the full route in the native client and give NPC-controlled newcomers their own participation and progression |
+| C-002 Newcomer career | Claude Code authors, Codex verifies | A generated Red Stars supporter earned the organizer role through the existing career commands and recovered it from a save | Exercise the full player route in the native client |
+| C-003 NPC newcomer progression | Codex + Claude Code | A generated NPC built trust at home fixtures, earned admission and took on an organizer role after actual work with a mentor. Native roster and reload passed | Measure long-run treasury and population balance as groups grow |
 | D-001 Art direction | Codex + Claude Code critique | Three distinct layouts with the same campaign state and verified prototype interaction | Compare in context with a native character, relationship view and matchday handoff |
 | E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked in the native client in English and Russian at both resolutions | Extend the bilingual catalogs and evidence to the other core screens and existing engine records |
 | E-002 Archive navigation | Claude Code proposes, Codex implements and verifies | Accepted pilot: year navigation, search over authorized records, and fixture links verified in Godot | Extend the visual system once Claude Design access or a reviewed replacement is available |
@@ -173,3 +174,11 @@ GODOT_BIN=/absolute/path/to/Godot tools/qa/export_windows_qa.sh /absolute/path/t
 ```
 
 The build was exported and inspected on macOS with the existing local project settings. Actual launch, input, sound and save paths on Windows still require a Windows runtime. The executable is unsigned and intended for private QA. Steamworks, public distribution and commercial sign-off remain open. [Godot export documentation](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html)
+
+## Accepted NPC newcomer progression C-003
+
+At a paid home fixture, a qualified member who actually attended can meet an unaffiliated supporter from the generated cohorts. A second meeting builds enough trust for the existing recommendation route. Meetings outside the ground never produce passport stamps. Once admitted, the member earns the active role after two recorded matchdays working alongside the sponsor and the organizer role after two further matchdays. The group archive retains the evidence. Only directly involved people receive the meeting and duty memories.
+
+- The native route advanced the pilot, loaded the save, and displayed the earned organizer role in Railway Terrace's member profile. EN and RU passed in the full suite. Windowed evidence was inspected at 1280×720 and 1920×1080.
+- The build passed **258 tests** with zero warnings. Both 50-year seeds repeated exactly and their snapshots reloaded. Each recorded 600 matches, 48 NPC admissions of all origins, 187 duties, 93 promotions and four leadership handovers. The frozen diagnostic modes were unchanged.
+- The 50-year saves measured about 31.5 MB after limiting personal memories to involved people. Dues income reached 162,830 units under the expanded membership. The previous checkpoint produced 29,830 units. The resulting treasury and population balance remains open.

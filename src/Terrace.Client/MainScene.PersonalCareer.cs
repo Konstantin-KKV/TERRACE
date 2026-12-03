@@ -777,17 +777,17 @@ public partial class MainScene
         _ => kind.ToString()
     };
 
-    private static string MembershipStatusLabel(MembershipStatus status) => status switch
+    private string MembershipStatusLabel(MembershipStatus status) => status switch
     {
-        MembershipStatus.Candidate => "Candidate",
-        MembershipStatus.NewMember => "New member",
-        MembershipStatus.RegularMember => "Regular member",
-        MembershipStatus.ActiveMember => "Active member",
-        MembershipStatus.Organizer => "Organizer",
-        MembershipStatus.Veteran => "Veteran",
-        MembershipStatus.InactiveMember => "Inactive member",
-        MembershipStatus.FormerMember => "Former member",
-        MembershipStatus.ExpelledMember => "Expelled",
+        MembershipStatus.Candidate => Ui("member-candidate"),
+        MembershipStatus.NewMember => Ui("member-new"),
+        MembershipStatus.RegularMember => Ui("member-regular"),
+        MembershipStatus.ActiveMember => Ui("member-active"),
+        MembershipStatus.Organizer => Ui("member-organizer"),
+        MembershipStatus.Veteran => Ui("member-veteran"),
+        MembershipStatus.InactiveMember => Ui("member-inactive"),
+        MembershipStatus.FormerMember => Ui("member-former"),
+        MembershipStatus.ExpelledMember => Ui("member-expelled"),
         _ => status.ToString()
     };
 
