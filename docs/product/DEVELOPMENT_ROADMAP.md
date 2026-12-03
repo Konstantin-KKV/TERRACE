@@ -25,6 +25,8 @@
 - Choreography, banners, chants, passports, artifacts, events, and tier lists
 - First Phase 3 milestone passed. Editable stand designs carry revisions into matchday, physical banners can be reused and archived, and supporter passports follow recorded attendance (see `docs/architecture/PHASE_3_TERRACE_CULTURE.md`).
 
+- Second milestone passed. Chants depend on rehearsal, recorded attendance, and fixture results. Repeated performances establish a tradition and contribute to synthesized audio.
+
 ## Phase 4 — World and institutions
 - Global geography, regulations, international relationships, institutions, and crises
 

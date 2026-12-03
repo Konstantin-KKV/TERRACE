@@ -6,6 +6,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
+    /// Version 10 adds chant preparations, performances, and organizations' chant traditions.
     /// Version 9 adds stand designs, banner artifacts, passports, grounds, and design terms on confirmed choreographies.
     /// Versions 1-8 remain readable without inventing cultural artifacts or past attendance.
     /// Version 8 adds regional branches and financial oversight: organization and character localities, an organization's seat,
@@ -21,7 +22,7 @@ public sealed partial class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 9;
+    public const int CurrentFormatVersion = 10;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -77,6 +78,7 @@ public sealed partial class JsonCampaignStore
             StandDesigns = world.StandDesigns.Select(ToDesignSnapshot).ToList(),
             Banners = world.Banners.Select(ToBannerSnapshot).ToList(),
             PassportStamps = world.PassportStamps.Select(ToPassportSnapshot).ToList(),
+            ChantPlans = world.ChantPlans.Select(ToChantSnapshot).ToList(),
             OrganizationRelationships = world.OrganizationRelationships.Select(r => new OrganizationRelationshipSnapshot(r.From.Value, r.To.Value,
                 r.Trust, r.Affinity, r.Reliability, r.LastChangedOn, r.LastHistoryId?.Value)).ToList(),
             RelationshipFacts = world.RelationshipFacts.Select(f => new RelationshipFactSnapshot(f.Id.Value, f.Kind, f.From.Value, f.To?.Value,
@@ -222,6 +224,7 @@ public sealed partial class JsonCampaignStore
         foreach (var plan in snapshot.MatchdayPlans ?? new())
             world.MatchdayPlans.Add(FromPlanSnapshot(plan, world));
         LoadTerraceCulture(snapshot, world);
+        LoadChantPlans(snapshot, world);
         if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain league seasons.");
         foreach (var season in snapshot.Seasons ?? new())
@@ -850,6 +853,7 @@ public sealed partial class JsonCampaignStore
         public List<StandDesignSnapshot>? StandDesigns { get; init; }
         public List<BannerSnapshot>? Banners { get; init; }
         public List<PassportStampSnapshot>? PassportStamps { get; init; }
+        public List<ChantPlanSnapshot>? ChantPlans { get; init; }
         public List<ChoreographyProposalSnapshot>? ChoreographyProposals { get; init; }
         public List<OrganizationRelationshipSnapshot>? OrganizationRelationships { get; init; }
         public List<RelationshipFactSnapshot>? RelationshipFacts { get; init; }

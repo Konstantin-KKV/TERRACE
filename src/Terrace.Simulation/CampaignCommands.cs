@@ -69,3 +69,4 @@ public sealed record CreateBannerCommand(OrganizationId OrganizationId, BannerSp
 public sealed record BookBannerCommand(OrganizationId OrganizationId, BannerId BannerId, FixtureId FixtureId) : CampaignCommand;
 /// <summary>Takes a banner out of use for good and keeps it, with its record, in the organization's archive.</summary>
 public sealed record RetireBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;
+public sealed record PrepareChantCommand(OrganizationId OrganizationId, FixtureId FixtureId, string MotifId) : CampaignCommand;

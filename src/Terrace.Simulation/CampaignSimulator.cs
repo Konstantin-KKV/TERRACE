@@ -142,6 +142,9 @@ public sealed partial class CampaignSimulator
             case RetireBannerCommand retirement:
                 RetireBanner(retirement.OrganizationId, retirement.BannerId);
                 break;
+            case PrepareChantCommand chant:
+                PrepareChant(chant.OrganizationId, chant.FixtureId, chant.MotifId);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -177,6 +180,7 @@ public sealed partial class CampaignSimulator
                 ResolveChoreographies(resolved, history);
                 // Draws identifiers only when a banner was booked for this fixture.
                 ResolveBannerBookings(resolved, history);
+                ResolveChants(resolved, history);
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 resolvedToday.Add((resolved, history));

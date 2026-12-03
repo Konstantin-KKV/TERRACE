@@ -1,0 +1,150 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed record ChantMotif(string Id, string Name, string Description, decimal Cost, int RehearsalDays, int RequiredVoices);
+
+public static class ChantCatalog
+{
+    public const string NorthBankPulse = "north-bank-pulse";
+    public const string TwoEndsEcho = "two-ends-echo";
+    public const string LedgerCategory = "Chant rehearsal";
+    public const int TraditionPerformances = 2;
+
+    public static IReadOnlyList<ChantMotif> Motifs { get; } = new[]
+    {
+        new ChantMotif(NorthBankPulse, "North Bank pulse", "A short unison pulse that a small travelling group can carry.", 20m, 1, 2),
+        new ChantMotif(TwoEndsEcho, "Two Ends echo", "A call and response with alternating groups and more rehearsal.", 45m, 3, 4)
+    };
+
+    public static ChantMotif Find(string id) =>
+        Motifs.SingleOrDefault(motif => motif.Id == id) ?? throw new ArgumentException($"Unknown chant '{id}'.", nameof(id));
+}
+
+public sealed record ChantOption(
+    ChantMotif Motif,
+    int RequiredVoices,
+    int ProjectedVoices,
+    bool EstablishedTradition,
+    string? UnavailableReason);
+
+public sealed record ChantTradition(string MotifId, string Name, int CoordinatedPerformances, DateOnly EstablishedOn, EventId HistoryId);
+
+public sealed partial class CampaignSimulator
+{
+    public IReadOnlyList<ChantPlan> ChantsOf(OrganizationId organizationId)
+    {
+        GetOrganization(organizationId);
+        return _world.ChantPlans.Where(plan => plan.OrganizationId == organizationId).ToList();
+    }
+
+    public IReadOnlyList<ChantTradition> ChantTraditionsOf(OrganizationId organizationId)
+    {
+        return ChantsOf(organizationId).Where(plan => plan.Outcome?.Performance == ChantPerformance.Coordinated)
+            .GroupBy(plan => plan.MotifId)
+            .Select(group => (Performances: group.ToList(), First: group.SingleOrDefault(plan => plan.Outcome!.TraditionHistoryId is not null)))
+            .Where(item => item.First is not null)
+            .Select(item => new ChantTradition(item.First!.MotifId, item.First.MotifName,
+                item.Performances.Count, item.First.Outcome!.PerformedOn, item.First.Outcome.TraditionHistoryId!.Value)).ToList();
+    }
+
+    public ChantOption PreviewChant(OrganizationId organizationId, FixtureId fixtureId, string motifId)
+    {
+        var organization = GetOrganization(organizationId);
+        var fixture = GetFixture(fixtureId);
+        var motif = ChantCatalog.Find(motifId);
+        var attendancePlan = MatchdayPlanFor(organizationId, fixtureId);
+        var tradition = HasChantTradition(organizationId, motifId);
+        var projected = attendancePlan is null ? 0 : SeatsFor(attendancePlan.Capacity, MatchdayRoster(organization).Count);
+        var required = Math.Max(1, motif.RequiredVoices - (tradition ? 1 : 0));
+        return new ChantOption(motif, required, projected, tradition, ChantUnavailableReason(organization, fixture, attendancePlan, motif));
+    }
+
+    private bool HasChantTradition(OrganizationId organizationId, string motifId) =>
+        _world.ChantPlans.Any(plan => plan.OrganizationId == organizationId && plan.MotifId == motifId
+            && plan.Outcome?.TraditionHistoryId is not null);
+
+    private string? ChantUnavailableReason(Organization organization, Fixture fixture, MatchdayPlan? attendancePlan, ChantMotif motif)
+    {
+        if (!IsPlayerControlled(organization.Id)) return "Only the selected organization can schedule a rehearsal.";
+        if (attendancePlan is null) return "Confirm a matchday plan so the group has a way to attend.";
+        if (fixture.Result is not null || fixture.Date <= _world.CurrentDate) return "The fixture has already started.";
+        if (_world.ChantPlans.Any(plan => plan.OrganizationId == organization.Id && plan.FixtureId == fixture.Id))
+            return "A rehearsal is already confirmed for this fixture.";
+        if (fixture.Date.DayNumber - _world.CurrentDate.DayNumber < motif.RehearsalDays)
+            return $"{motif.Name} needs at least {motif.RehearsalDays} day(s) to rehearse.";
+        if (organization.Cash < motif.Cost) return $"Rehearsal costs {motif.Cost:0.00} units and exceeds ordinary cash available.";
+        return null;
+    }
+
+    public ChantPlan PrepareChant(OrganizationId organizationId, FixtureId fixtureId, string motifId)
+    {
+        var option = PreviewChant(organizationId, fixtureId, motifId);
+        if (option.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
+        var organization = GetOrganization(organizationId);
+        var fixture = GetFixture(fixtureId);
+        var attendance = MatchdayPlanFor(organizationId, fixtureId)!;
+        var motif = option.Motif;
+        var id = new ChantPlanId(_world.NextDeterministicGuid());
+        var transactionId = _world.NextDeterministicGuid();
+        _world.Organizations[organizationId] = organization with { Cash = organization.Cash - motif.Cost };
+        _world.Transactions.Add(new FinancialTransaction(transactionId, _world.CurrentDate, -motif.Cost, organizationId.Value.ToString(),
+            motif.Name, ChantCatalog.LedgerCategory));
+        var record = RecordInternal(organization, "ChantRehearsalConfirmed",
+            $"{organization.Name} reserved {motif.RehearsalDays} rehearsal day(s) for {motif.Name} at {FixtureLabel(fixture)}. "
+            + $"Cost {motif.Cost:0.00} units, with {option.RequiredVoices} voices needed.",
+            null, id.Value, organizationId.Value, fixtureId.Value, transactionId);
+        var plan = new ChantPlan(id, organizationId, fixtureId, attendance.Id, motifId, motif.Name, _world.CurrentDate,
+            motif.Cost, motif.RehearsalDays, option.RequiredVoices, option.EstablishedTradition, transactionId, record.Id);
+        _world.ChantPlans.Add(plan);
+        return plan;
+    }
+
+    private void ResolveChants(Fixture fixture, HistoricalEvent resultRecord)
+    {
+        for (var index = 0; index < _world.ChantPlans.Count; index++)
+        {
+            var plan = _world.ChantPlans[index];
+            if (plan.FixtureId != fixture.Id || plan.Outcome is not null) continue;
+            var organization = GetOrganization(plan.OrganizationId);
+            var attendance = MatchdayPlanFor(plan.OrganizationId, fixture.Id)!;
+            var voices = attendance.Outcome!.Attendees.ToArray();
+            var performance = voices.Length == 0 ? ChantPerformance.NotPerformed
+                : voices.Length < plan.RequiredVoices ? ChantPerformance.Fragmented : ChantPerformance.Coordinated;
+            var score = fixture.Result!.Value;
+            var scoreDifference = attendance.Venue == MatchdayVenue.Home
+                ? score.HomeGoals - score.AwayGoals : score.AwayGoals - score.HomeGoals;
+            var intensity = performance == ChantPerformance.NotPerformed ? 0 : Math.Clamp(
+                20 + 5 * Math.Min(voices.Length, 12) + (performance == ChantPerformance.Coordinated ? 20 : 0)
+                + Math.Sign(scoreDifference) * 8 + (attendance.Venue == MatchdayVenue.Home ? 6 : 0)
+                + (plan.EstablishedTradition ? 10 : 0), 0, 100);
+            var message = performance switch
+            {
+                ChantPerformance.Coordinated => $"{voices.Length} voices carried {plan.MotifName}, crowd intensity {intensity}/100.",
+                ChantPerformance.Fragmented => $"{voices.Length} of {plan.RequiredVoices} voices tried {plan.MotifName}, crowd intensity {intensity}/100.",
+                _ => $"{plan.MotifName} stayed silent because no members attended."
+            };
+            var history = AddHistory(_world.CurrentDate, "ChantPerformance",
+                $"{organization.Name} at {FixtureLabel(fixture)}. {message}",
+                plan.Id.Value, organization.Id.Value, fixture.Id.Value, resultRecord.Id.Value, attendance.Outcome.HistoryId.Value);
+            AddMemories(voices, history, message, performance == ChantPerformance.Coordinated ? 3 : 2, true);
+
+            var previous = _world.ChantPlans.Count(item => item.OrganizationId == plan.OrganizationId && item.MotifId == plan.MotifId
+                && item.Outcome?.Performance == ChantPerformance.Coordinated);
+            EventId? traditionId = null;
+            if (performance == ChantPerformance.Coordinated && previous == ChantCatalog.TraditionPerformances - 1)
+            {
+                var tradition = AddHistory(_world.CurrentDate, "ChantTraditionEstablished",
+                    $"{plan.MotifName} became a tradition of {organization.Name} after {previous + 1} coordinated performances. "
+                    + "Future rehearsals need one fewer voice and are easier for the crowd to pick up.",
+                    plan.Id.Value, organization.Id.Value, fixture.Id.Value, history.Id.Value);
+                traditionId = tradition.Id;
+                AddMemories(voices, tradition, $"Helped make {plan.MotifName} a tradition.", 4, true);
+            }
+            _world.ChantPlans[index] = plan with
+            {
+                Outcome = new ChantOutcome(_world.CurrentDate, performance, voices, intensity, history.Id, traditionId)
+            };
+        }
+    }
+}

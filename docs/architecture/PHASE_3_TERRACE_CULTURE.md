@@ -18,4 +18,14 @@ The build passed with zero warnings and errors, and all 153 automated tests pass
 
 An independent headless Godot run saved a custom text design, confirmed it for the first home fixture, and added a shape in revision two. The original commitment kept revision one. The same banner was booked for the home and first away fixtures and had two recorded appearances and wear. Four home attendees and three away passengers earned stamps. Sofia had a home stamp and no away stamp. Save/reload preserved the result and retired banner exactly. The season, prior choreography and travel, Relationship Iceberg, candidacy and governance, and both regional split cases passed again.
 
-The next Phase 3 milestones cover chants and atmosphere, cultural and community events, sporting tournaments, collectibles, and tier lists. Final visual assessment remains pending.
+Final visual assessment remains pending.
+
+## Chants, atmosphere, and traditions
+
+A confirmed home or away matchday plan also supports one paid rehearsal. North Bank pulse costs 20 units, needs one day, and starts at two voices. Two Ends echo costs 45 units, needs three days, and starts at four voices. On matchday the attendance roster determines whether the chant was silent, fragmented, or coordinated. The voices, home or away context, and match result contribute to the recorded crowd intensity.
+
+Two coordinated performances of a chant establish an organization tradition. Its historical record keeps both performances visible in the archive. Later preparations need one fewer voice, and a performed tradition receives an atmosphere bonus. Phase 1 fixture scores and previous reservations remain the source of results and attendance.
+
+Godot plays a short original synthesized rhythm after a performed chant and can replay it from the archive. Two rhythmic patterns and the recorded response drive the playback. The atmosphere mixer has independent volume and mute controls. Saves store the performance inputs and outcome, and the client renders audio on demand.
+
+The solution passed 155 automated tests. The standalone month, year, and season traces still matched their original no-action outputs. A headless Godot run verified distinct PCM data for a home win and an away defeat, volume and mute, a fragmented second motif, a tradition, and exact reload. The editor, reusable banner, passports, matchday routes, and season passed again. Audio verification covered generated samples and playback state.

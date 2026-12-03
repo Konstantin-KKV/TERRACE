@@ -229,6 +229,7 @@ public partial class MainScene : Control
         matchdaySection.AddChild(_choreoRecord);
 
         BuildTerraceCulture(right);
+        BuildChantSection(AddSection(right, "Chants & atmosphere"));
         BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
 
         var financeSection = AddSection(right, "Organization finances");
@@ -275,6 +276,7 @@ public partial class MainScene : Control
         ShowChoreographyError(string.Empty);
         RefreshMatchdays();
         RefreshTerraceCulture();
+        RefreshChants();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }
@@ -1122,6 +1124,7 @@ public partial class MainScene : Control
         _icebergSubjectId = null;
         _selectedClaimId = null;
         ResetCultureDraft();
+        _chantAudio.Stop();
         RefreshAll();
         _statusLabel.Text = $"Selected {GetSelectedOrganization().Name}. Decisions waiting: {_simulator.PendingPlayerEvents().Count}. "
             + "Other organizations' pending events are decided automatically on the next advance.";
@@ -1147,6 +1150,7 @@ public partial class MainScene : Control
 
     private void AdvanceTo(DateOnly target)
     {
+        var previousDate = _world.CurrentDate;
         var settledBefore = _world.MatchdayPlans.Count(plan => plan.Outcome is not null);
         var displaysBefore = _world.Choreographies.Count(item => item.Outcome is not null);
         var observer = GetSelectedOrganization().Id;
@@ -1158,6 +1162,7 @@ public partial class MainScene : Control
         var displays = _world.Choreographies.Count(item => item.Outcome is not null) - displaysBefore;
         var relationChanges = RelationRecords() - relationChangesBefore;
         RefreshAll();
+        PlayLatestNewChant(previousDate);
         _statusLabel.Text = $"Advanced {result.DaysAdvanced} day(s). Fixtures played: {result.FixturesResolved}. "
             + $"Membership income received: {result.TotalMembershipIncome:0.00} units. "
             + $"Decisions waiting: {_simulator.PendingPlayerEvents().Count}."
@@ -1239,6 +1244,7 @@ public partial class MainScene : Control
             _world = restoredWorld;
             _simulator = new CampaignSimulator(_world);
             ResetCultureDraft();
+            _chantAudio.Stop();
             RefreshAll();
             _statusLabel.Text = $"Campaign loaded from {SavePath}.";
         }

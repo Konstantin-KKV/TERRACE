@@ -53,6 +53,7 @@ public sealed class WorldState
     public List<FinancialReview> FinancialReviews { get; } = new();
     /// <summary>Banner artifacts of every organization, active or retired, in creation order.</summary>
     public List<BannerArtifact> Banners { get; } = new();
+    public List<ChantPlan> ChantPlans { get; } = new();
     private readonly List<StandDesign> _standDesigns = new();
     /// <summary>Saved stand designs in creation order. Mutated only through <see cref="AddStandDesign"/> and <see cref="AddDesignRevision"/>.</summary>
     public IReadOnlyList<StandDesign> StandDesigns => _standDesigns;
