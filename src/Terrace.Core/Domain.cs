@@ -38,12 +38,15 @@ public sealed record FootballClub(ClubId Id, string Name, string City)
     public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
     /// <summary>The name of the club's home ground. Null when none is recorded (and is what older saves load as).</summary>
     public string? Ground { get; init; }
+    public VenueId? HomeVenueId { get; init; }
 }
 
 public sealed record Fixture(FixtureId Id, ClubId HomeClubId, ClubId AwayClubId, DateOnly Date)
 {
     public (int HomeGoals, int AwayGoals)? Result { get; init; }
     public DataProvenance Provenance { get; init; } = DataProvenance.Unverified;
+    public FootballFixtureKind Kind { get; init; }
+    public VenueId? VenueId { get; init; }
 }
 
 /// <summary>

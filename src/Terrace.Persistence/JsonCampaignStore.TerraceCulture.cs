@@ -21,7 +21,7 @@ public sealed partial class JsonCampaignStore
 
     private static PassportStampSnapshot ToPassportSnapshot(PassportStamp stamp) => new(stamp.CharacterId.Value,
         stamp.OrganizationId.Value, stamp.FixtureId.Value, stamp.PlanId.Value, stamp.Date, stamp.Venue, stamp.HostClubId.Value,
-        stamp.Ground, stamp.City, stamp.HistoryId.Value);
+        stamp.Ground, stamp.City, stamp.HistoryId.Value, stamp.Country);
 
     private static void LoadTerraceCulture(CampaignSnapshot snapshot, WorldState world)
     {
@@ -61,7 +61,7 @@ public sealed partial class JsonCampaignStore
             {
                 world.AddPassportStamp(new PassportStamp(new CharacterId(saved.CharacterId), new OrganizationId(saved.OrganizationId),
                     new FixtureId(saved.FixtureId), new MatchdayPlanId(saved.PlanId), saved.Date, saved.Venue, new ClubId(saved.HostClubId),
-                    saved.Ground, saved.City, new EventId(saved.HistoryId)));
+                    saved.Ground, saved.City, new EventId(saved.HistoryId)) { Country = saved.Country });
             }
             catch (InvalidOperationException exception)
             {
@@ -149,7 +149,7 @@ public sealed partial class JsonCampaignStore
     private sealed record DesignTermsSnapshot(Guid DesignId, int Revision, string SectorId, int Capacity, int PreparationDays, int EstimatedQuality);
 
     private sealed record PassportStampSnapshot(Guid CharacterId, Guid OrganizationId, Guid FixtureId, Guid PlanId, DateOnly Date,
-        MatchdayVenue Venue, Guid HostClubId, string Ground, string City, Guid HistoryId);
+        MatchdayVenue Venue, Guid HostClubId, string Ground, string City, Guid HistoryId, string? Country = null);
 
     private sealed record BannerSnapshot(Guid Id, string Name, Guid OwnerId, Guid CreatorId, DateOnly CreatedOn, string Slogan,
         BannerMaterial Material, DesignColour Colour, DesignColour TextColour, int WidthMetres, int HeightMetres, decimal Cost,

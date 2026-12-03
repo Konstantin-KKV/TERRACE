@@ -210,7 +210,7 @@ public sealed partial class CampaignSimulator
     {
         "CampaignStarted", "FixtureResult", WorldState.SeasonCompletedHistoryType, "ChoreographyOutcome", "LeadershipSuccession",
         OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished",
-        "CommunityEventResolved", "CommunityTraditionEstablished"
+        "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved"
     };
 
     /// <summary>

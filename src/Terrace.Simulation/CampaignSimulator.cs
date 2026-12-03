@@ -151,6 +151,9 @@ public sealed partial class CampaignSimulator
             case SetPlayerTierCommand tier:
                 SetPlayerTier(tier.OrganizationId, tier.Kind, tier.TargetId, tier.Tier);
                 break;
+            case ArrangeInternationalProgramCommand international:
+                ArrangeInternationalProgram(international.OrganizationId, international.Kind);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");
         }
@@ -187,6 +190,7 @@ public sealed partial class CampaignSimulator
                 // Draws identifiers only when a banner was booked for this fixture.
                 ResolveBannerBookings(resolved, history);
                 ResolveChants(resolved, history);
+                ResolveInternationalProgram(resolved, history);
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 resolvedToday.Add((resolved, history));

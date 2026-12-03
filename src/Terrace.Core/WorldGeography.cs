@@ -1,0 +1,62 @@
+namespace Terrace.Core;
+
+public readonly record struct CountryId(Guid Value);
+public readonly record struct CityId(Guid Value);
+public readonly record struct VenueId(Guid Value);
+public readonly record struct InternationalProgramId(Guid Value);
+
+public sealed record WorldCountry(CountryId Id, string Name, DataProvenance Provenance);
+public sealed record WorldCity(CityId Id, CountryId CountryId, string Name, DataProvenance Provenance);
+public sealed record WorldVenue(VenueId Id, CityId CityId, string Name, DataProvenance Provenance);
+
+public enum FootballFixtureKind { Club, InternationalClubFriendly, NationalFriendly }
+public enum InternationalProgramKind { VisitAbroad, HostExchange, NationalMatch }
+
+public sealed record InternationalProgram(
+    InternationalProgramId Id,
+    OrganizationId OrganizerId,
+    OrganizationId? PartnerId,
+    FixtureId FixtureId,
+    InternationalProgramKind Kind,
+    DateOnly AgreedOn,
+    decimal Cost,
+    Guid TransactionId,
+    EventId AgreementHistoryId)
+{
+    public InternationalProgramOutcome? Outcome { get; init; }
+}
+
+public sealed record InternationalProgramOutcome(DateOnly On, IReadOnlyList<CharacterId> Participants, EventId HistoryId);
+
+public sealed partial class WorldState
+{
+    public Dictionary<CountryId, WorldCountry> Countries { get; } = new();
+    public Dictionary<CityId, WorldCity> Cities { get; } = new();
+    public Dictionary<VenueId, WorldVenue> Venues { get; } = new();
+    public List<InternationalProgram> InternationalPrograms { get; } = new();
+
+    public WorldCountry? CountryOf(ClubId clubId)
+    {
+        if (!Clubs.TryGetValue(clubId, out var club) || club.HomeVenueId is not { } id) return null;
+        return CountryOf(id);
+    }
+
+    public WorldCountry? CountryOf(VenueId venueId) =>
+        Venues.TryGetValue(venueId, out var venue) && Cities.TryGetValue(venue.CityId, out var city)
+            && Countries.TryGetValue(city.CountryId, out var country) ? country : null;
+
+    public VenueId? GroundIdOf(Fixture fixture) =>
+        fixture.VenueId ?? (Clubs.TryGetValue(fixture.HomeClubId, out var host) ? host.HomeVenueId : null);
+
+    public WorldCountry? CountryOf(Fixture fixture) =>
+        GroundIdOf(fixture) is { } venue ? CountryOf(venue) : null;
+
+    public MatchdayVenue? SupporterVenueOf(Organization organization, Fixture fixture)
+    {
+        if (fixture.HomeClubId == organization.ClubId) return MatchdayVenue.Home;
+        if (fixture.AwayClubId == organization.ClubId) return MatchdayVenue.Away;
+        if (fixture.Kind != FootballFixtureKind.NationalFriendly || CountryOf(organization.ClubId) is not { } country) return null;
+        if (CountryOf(fixture.HomeClubId)?.Id == country.Id) return MatchdayVenue.Home;
+        return CountryOf(fixture.AwayClubId)?.Id == country.Id ? MatchdayVenue.Away : null;
+    }
+}

@@ -13,7 +13,10 @@ public sealed record PassportEntry(
     string City,
     OrganizationId OrganizationId,
     string With,
-    int Party);
+    int Party)
+{
+    public string? Country { get; init; }
+}
 
 /// <summary>
 /// A supporter's or an organization's passport, projected from the stored stamps. Counts are of matches, so an organization's
@@ -28,7 +31,10 @@ public sealed record PassportView(
     IReadOnlyList<string> Cities,
     DateOnly? FirstMatch,
     DateOnly? FirstAwayMatch,
-    IReadOnlyList<PassportEntry> Entries);
+    IReadOnlyList<PassportEntry> Entries)
+{
+    public IReadOnlyList<string> Countries { get; init; } = Array.Empty<string>();
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -69,7 +75,7 @@ public sealed partial class CampaignSimulator
                 var party = _world.PassportStamps.Count(item => item.FixtureId == stamp.FixtureId && item.OrganizationId == stamp.OrganizationId);
                 return new PassportEntry(stamp.FixtureId, stamp.Date, fixture is null ? "an unrecorded match" : FixtureLabel(fixture),
                     fixture?.Result is { } score ? $"{score.HomeGoals}-{score.AwayGoals}" : null, stamp.Venue, stamp.Ground, stamp.City,
-                    stamp.OrganizationId, OrganizationNameOf(stamp.OrganizationId), party);
+                    stamp.OrganizationId, OrganizationNameOf(stamp.OrganizationId), party) { Country = stamp.Country };
             })
             .OrderBy(entry => entry.Date)
             .ThenBy(entry => entry.FixtureId.Value)
@@ -78,6 +84,9 @@ public sealed partial class CampaignSimulator
         return new PassportView(holder, entries.Count, entries.Count - away.Count, away.Count,
             entries.Select(entry => entry.Ground).Distinct(StringComparer.Ordinal).ToList(),
             entries.Select(entry => entry.City).Distinct(StringComparer.Ordinal).ToList(),
-            entries.Count > 0 ? entries[0].Date : null, away.Count > 0 ? away[0].Date : null, entries);
+            entries.Count > 0 ? entries[0].Date : null, away.Count > 0 ? away[0].Date : null, entries)
+        {
+            Countries = entries.Select(entry => entry.Country).OfType<string>().Distinct(StringComparer.Ordinal).ToList()
+        };
     }
 }

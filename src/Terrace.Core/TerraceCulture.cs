@@ -208,7 +208,10 @@ public sealed record PassportStamp(
     ClubId HostClubId,
     string Ground,
     string City,
-    EventId HistoryId);
+    EventId HistoryId)
+{
+    public string? Country { get; init; }
+}
 
 // ----------------------------------------------------------------------------------------------------------------------
 // Banner artifacts

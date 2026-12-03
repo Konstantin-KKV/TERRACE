@@ -1,4 +1,5 @@
 using Terrace.Core;
+using Terrace.Simulation;
 
 namespace Terrace.Application;
 
@@ -317,6 +318,7 @@ public static class CampaignFactory
         AddPilotIceberg(world, northStand, railwayTerrace, characters);
         AddPilotSociety(world, northStand, characters);
         AddPilotKalinovka(world, redStars.Id, characters);
+        PilotWorldGeography.Populate(world);
         world.SelectOrganization(northStand.Id);
         world.History.Add(new HistoricalEvent(new EventId(world.NextDeterministicGuid()), world.CurrentDate, "CampaignStarted",
             "A new campaign began with fictional pilot organizations, characters, and clubs.",

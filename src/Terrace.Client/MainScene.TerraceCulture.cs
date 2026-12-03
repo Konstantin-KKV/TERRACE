@@ -377,10 +377,12 @@ public partial class MainScene
         var organizationId = GetSelectedOrganization().Id;
         var supporter = Guid.TryParse(DraftField(_passportHolder), out var person) ? new CharacterId(person) : (CharacterId?)null;
         var passport = supporter is { } id ? _simulator.IndividualPassport(id) : _simulator.OrganizationPassport(organizationId);
-        _passportSummary.Text = $"{passport.Holder} | {passport.HomeMatches} home, {passport.AwayMatches} away | {passport.Grounds.Count} grounds, {passport.Cities.Count} cities";
+        _passportSummary.Text = $"{passport.Holder} | {passport.HomeMatches} home, {passport.AwayMatches} away | {passport.Grounds.Count} grounds, "
+            + $"{passport.Cities.Count} cities, {passport.Countries.Count} countries";
         _passportEntries.Clear();
         foreach (var entry in passport.Entries)
-            _passportEntries.AddItem($"{FormatDate(entry.Date)} | {entry.Venue} | {entry.Match} | {entry.Ground}, {entry.City}");
+            _passportEntries.AddItem($"{FormatDate(entry.Date)} | {entry.Venue} | {entry.Match} | {entry.Ground}, {entry.City}"
+                + (entry.Country is null ? string.Empty : $", {entry.Country}"));
         foreach (var visit in _simulator.CommunityVisits(organizationId, supporter))
             _passportEntries.AddItem($"{FormatDate(visit.Date)} | Event | {visit.Name} | {visit.Venue}, {visit.Locality}");
     }

@@ -231,6 +231,7 @@ public partial class MainScene : Control
         BuildTerraceCulture(right);
         BuildChantSection(AddSection(right, "Chants & atmosphere"));
         BuildCommunitySections(right);
+        BuildInternationalSection(AddSection(right, "World geography & supporter exchange"));
         BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
 
         var financeSection = AddSection(right, "Organization finances");
@@ -279,6 +280,7 @@ public partial class MainScene : Control
         RefreshTerraceCulture();
         RefreshChants();
         RefreshCommunitySections();
+        RefreshInternationalSection();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }
@@ -287,7 +289,8 @@ public partial class MainScene : Control
     private void ShowChoreography(Fixture fixture)
     {
         var organization = GetSelectedOrganization();
-        var isHome = fixture is not null && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
+        var isHome = fixture is not null && fixture.Kind != FootballFixtureKind.NationalFriendly
+            && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
         var confirmed = isHome ? _simulator.ChoreographyFor(organization.Id, fixture!.Id) : null;
         _choreoChoiceRow.Visible = isHome && confirmed is null;
         _choreoCommit.Visible = isHome && confirmed is null;
@@ -295,7 +298,9 @@ public partial class MainScene : Control
         _choreoPreview.Visible = isHome;
         if (!isHome)
         {
-            _choreoDetails.Text = fixture is null
+            _choreoDetails.Text = fixture?.Kind == FootballFixtureKind.NationalFriendly
+                ? "The national fixture uses its own supporters' allocation."
+                : fixture is null
                 ? "No upcoming home fixture to prepare a choreography for."
                 : "A choreography can only be prepared for a home fixture. Select a home fixture in the list above.";
             return;
@@ -1025,7 +1030,9 @@ public partial class MainScene : Control
             var round = _simulator.SeasonRoundOf(fixture.Id) is { } placement
                 ? $"{placement.Season.CompetitionName} R{placement.Round}  |  "
                 : string.Empty;
-            _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {round}{home} v {away}{result}");
+            var international = fixture.Kind == FootballFixtureKind.Club ? string.Empty
+                : $"  |  {(fixture.Kind == FootballFixtureKind.NationalFriendly ? "National friendly" : "Club exchange")} in {_world.VenueOf(fixture).City}";
+            _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {round}{home} v {away}{result}{international}");
         }
         if (_calendarList.ItemCount == 0)
             _calendarList.AddItem("No scheduled fixtures in the pilot calendar.");

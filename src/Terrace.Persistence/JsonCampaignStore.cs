@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Terrace.Core;
 
 namespace Terrace.Persistence;
@@ -6,6 +7,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
+    /// Version 12 adds geographic identities, international programs, national fixtures, and countries on passport stamps.
     /// Version 11 adds supporter community events, their collectible archive, and organization-owned player tier lists.
     /// Version 10 adds chant preparations, performances, and organizations' chant traditions.
     /// Version 9 adds stand designs, banner artifacts, passports, grounds, and design terms on confirmed choreographies.
@@ -23,7 +25,7 @@ public sealed partial class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 11;
+    public const int CurrentFormatVersion = 12;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -40,14 +42,18 @@ public sealed partial class JsonCampaignStore
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
             SelectedOrganizationId = world.SelectedOrganizationId?.Value,
-            Clubs = world.Clubs.Values.Select(c => new ClubSnapshot(c.Id.Value, c.Name, c.City, c.Provenance, c.Ground)).ToList(),
+            Countries = world.Countries.Values.Select(item => new CountrySnapshot(item.Id.Value, item.Name, item.Provenance)).ToList(),
+            Cities = world.Cities.Values.Select(item => new CitySnapshot(item.Id.Value, item.CountryId.Value, item.Name, item.Provenance)).ToList(),
+            Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
+            InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
+            Clubs = world.Clubs.Values.Select(c => new ClubSnapshot(c.Id.Value, c.Name, c.City, c.Provenance, c.Ground, c.HomeVenueId?.Value)).ToList(),
             Organizations = world.Organizations.Values.Select(o => new OrganizationSnapshot(o.Id.Value, o.Name, o.ClubId.Value, o.Cash, o.Governance,
                 o.Members.ToDictionary(m => m.Key.Value, m => m.Value), o.Principles.ToList(), o.LeaderId?.Value, o.LeadershipConfidence, o.Provenance,
                 o.Locality, o.Seat)).ToList(),
             Characters = world.Characters.Values.Select(c => new CharacterSnapshot(c.Id.Value, c.Name, c.BirthDate, c.ClubAffinity.Value, c.Skills.ToList(), c.Provenance,
                 c.Locality)).ToList(),
             Fixtures = world.Fixtures.Select(f => new FixtureSnapshot(f.Id.Value, f.HomeClubId.Value, f.AwayClubId.Value, f.Date,
-                f.Result is null ? null : new MatchResultSnapshot(f.Result.Value.HomeGoals, f.Result.Value.AwayGoals), f.Provenance)).ToList(),
+                f.Result is null ? null : new MatchResultSnapshot(f.Result.Value.HomeGoals, f.Result.Value.AwayGoals), f.Provenance, f.Kind, f.VenueId?.Value)).ToList(),
             Relationships = world.Relationships.Select(r => new RelationshipSnapshot(r.From.Value, r.To.Value, r.Trust, r.Affinity, r.IsKnown)).ToList(),
             Memories = world.Memories.Select(m => new MemorySnapshot(m.Id.Value, m.CharacterId.Value, m.Date, m.HistoricalEventId.Value,
                 m.Summary, m.Significance, m.IsKnown)).ToList(),
@@ -158,12 +164,18 @@ public sealed partial class JsonCampaignStore
 
         var world = new WorldState(snapshot.CurrentDate, snapshot.RandomSeed);
         world.RestoreIdentifierSequence(snapshot.IdentifierSequence ?? 0);
+        LoadGeography(snapshot, world);
         foreach (var club in snapshot.Clubs)
+        {
+            if (club.HomeVenueId is { } ground && !world.Venues.ContainsKey(new VenueId(ground)))
+                throw new InvalidDataException($"Club {club.Id} has an unknown home venue.");
             world.Clubs[new ClubId(club.Id)] = new FootballClub(new ClubId(club.Id), club.Name, club.City)
             {
                 Provenance = club.Provenance ?? DataProvenance.Unverified,
-                Ground = club.Ground
+                Ground = club.Ground,
+                HomeVenueId = club.HomeVenueId is { } venue ? new VenueId(venue) : null
             };
+        }
         foreach (var character in snapshot.Characters)
             world.Characters[new CharacterId(character.Id)] = new Character(new CharacterId(character.Id), character.Name, character.BirthDate, new ClubId(character.ClubAffinityId))
             {
@@ -190,13 +202,17 @@ public sealed partial class JsonCampaignStore
             world.SelectOrganization(new OrganizationId(selectedOrganizationId));
         foreach (var fixture in snapshot.Fixtures)
         {
+            if (!Enum.IsDefined(fixture.Kind) || (fixture.VenueId is { } venue && !world.Venues.ContainsKey(new VenueId(venue))))
+                throw new InvalidDataException($"Fixture {fixture.Id} has an unknown kind or venue.");
             (int HomeGoals, int AwayGoals)? result = fixture.Result is null
                 ? null
                 : (fixture.Result.HomeGoals, fixture.Result.AwayGoals);
             world.Fixtures.Add(new Fixture(new FixtureId(fixture.Id), new ClubId(fixture.HomeClubId), new ClubId(fixture.AwayClubId), fixture.Date)
             {
                 Result = result,
-                Provenance = fixture.Provenance ?? DataProvenance.Unverified
+                Provenance = fixture.Provenance ?? DataProvenance.Unverified,
+                Kind = fixture.Kind,
+                VenueId = fixture.VenueId is { } ground ? new VenueId(ground) : null
             });
         }
         foreach (var relationship in snapshot.Relationships)
@@ -315,6 +331,7 @@ public sealed partial class JsonCampaignStore
         foreach (var review in snapshot.FinancialReviews ?? new())
             world.FinancialReviews.Add(FromReviewSnapshot(review, world));
         LoadCommunityState(snapshot, world);
+        LoadInternationalPrograms(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         return world;
@@ -807,8 +824,11 @@ public sealed partial class JsonCampaignStore
     {
         var organizationId = new OrganizationId(plan.OrganizationId);
         var fixtureId = new FixtureId(plan.FixtureId);
-        if (!world.Organizations.ContainsKey(organizationId) || world.Fixtures.All(fixture => fixture.Id != fixtureId))
+        var fixture = world.Fixtures.SingleOrDefault(item => item.Id == fixtureId);
+        if (!world.Organizations.TryGetValue(organizationId, out var organization) || fixture is null)
             throw new InvalidDataException($"Matchday plan {plan.Id} refers to a missing organization or fixture.");
+        if (world.SupporterVenueOf(organization, fixture) != plan.Venue)
+            throw new InvalidDataException($"Matchday plan {plan.Id} uses the wrong side of its fixture.");
         if (world.MatchdayPlans.Any(existing => existing.OrganizationId == organizationId && existing.FixtureId == fixtureId))
             throw new InvalidDataException($"Matchday plan {plan.Id} duplicates an existing plan for the same organization and fixture.");
         return new MatchdayPlan(new MatchdayPlanId(plan.Id), organizationId, fixtureId, plan.OptionId, plan.Venue, plan.Cost, plan.Capacity,
@@ -845,6 +865,10 @@ public sealed partial class JsonCampaignStore
         public long? IdentifierSequence { get; init; }
         public Guid? SelectedOrganizationId { get; init; }
         public List<ClubSnapshot> Clubs { get; init; } = new();
+        public List<CountrySnapshot>? Countries { get; init; }
+        public List<CitySnapshot>? Cities { get; init; }
+        public List<VenueSnapshot>? Venues { get; init; }
+        public List<InternationalProgramSnapshot>? InternationalPrograms { get; init; }
         public List<OrganizationSnapshot> Organizations { get; init; } = new();
         public List<CharacterSnapshot> Characters { get; init; } = new();
         public List<FixtureSnapshot> Fixtures { get; init; } = new();
@@ -951,14 +975,16 @@ public sealed partial class JsonCampaignStore
     private sealed record OrganizationRelationshipSnapshot(Guid From, Guid To, int Trust, int Affinity, int Reliability,
         DateOnly? LastChangedOn, Guid? LastHistoryId);
 
-    private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null, string? Ground = null);
+    private sealed record ClubSnapshot(Guid Id, string Name, string City, DataProvenance? Provenance = null, string? Ground = null, Guid? HomeVenueId = null);
     private sealed record OrganizationSnapshot(Guid Id, string Name, Guid ClubId, decimal Cash, GovernanceKind Governance,
         Dictionary<Guid, MembershipStatus> Members, List<string>? Principles = null, Guid? LeaderId = null, int? LeadershipConfidence = null,
         DataProvenance? Provenance = null, string? Locality = null, string? Seat = null);
     private sealed record CharacterSnapshot(Guid Id, string Name, DateOnly BirthDate, Guid ClubAffinityId, List<CharacterSkill>? Skills = null,
         DataProvenance? Provenance = null, string? Locality = null);
     private sealed record FixtureSnapshot(Guid Id, Guid HomeClubId, Guid AwayClubId, DateOnly Date, MatchResultSnapshot? Result,
-        DataProvenance? Provenance = null);
+        DataProvenance? Provenance = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] FootballFixtureKind Kind = FootballFixtureKind.Club,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? VenueId = null);
     private sealed record MatchResultSnapshot(int HomeGoals, int AwayGoals);
     private sealed record RelationshipSnapshot(Guid From, Guid To, int Trust, int Affinity, bool IsKnown);
     private sealed record MemorySnapshot(Guid Id, Guid CharacterId, DateOnly Date, Guid HistoricalEventId, string Summary, int Significance, bool IsKnown);

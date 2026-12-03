@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Terrace.Core;
 
-public sealed class WorldState
+public sealed partial class WorldState
 {
     public DateOnly CurrentDate { get; private set; }
     public int RandomSeed { get; }
@@ -235,10 +235,14 @@ public sealed class WorldState
     }
 
     /// <summary>Where a fixture is played: the host club's ground and city, as currently recorded.</summary>
-    public (string Ground, string City) VenueOf(Fixture fixture) =>
-        Clubs.TryGetValue(fixture.HomeClubId, out var host)
+    public (string Ground, string City) VenueOf(Fixture fixture)
+    {
+        if (GroundIdOf(fixture) is { } id && Venues.TryGetValue(id, out var venue) && Cities.TryGetValue(venue.CityId, out var city))
+            return (venue.Name, city.Name);
+        return Clubs.TryGetValue(fixture.HomeClubId, out var host)
             ? (string.IsNullOrWhiteSpace(host.Ground) ? $"{host.Name} home ground" : host.Ground, host.City)
             : ("an unrecorded ground", "an unrecorded place");
+    }
 
     /// <summary>
     /// Stamps the passport of every attendee of a resolved matchday plan. Attendance is taken only from the plan's simulated
@@ -259,7 +263,7 @@ public sealed class WorldState
         {
             if (!_stamped.Add((attendee, fixture.Id))) continue;
             var stamp = new PassportStamp(attendee, plan.OrganizationId, fixture.Id, plan.Id, outcome.ResolvedOn, plan.Venue,
-                fixture.HomeClubId, ground, city, outcome.HistoryId);
+                fixture.HomeClubId, ground, city, outcome.HistoryId) { Country = CountryOf(fixture)?.Name };
             _passportStamps.Add(stamp);
             added.Add(stamp);
         }

@@ -31,6 +31,7 @@
 
 ## Phase 4 — World and institutions
 - Global geography, regulations, international relationships, institutions, and crises
+- First Phase 4 milestone passed. The sandbox has geographic identities, distinct international travel options, a national-team supporter route, and country passport stamps (see `docs/architecture/PHASE_4_WORLD_AND_INSTITUTIONS.md`).
 
 ## Phase 5 — Personal career
 

@@ -120,7 +120,7 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
-        if (VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<Organization>();
+        if (fixture.Kind == FootballFixtureKind.NationalFriendly || VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<Organization>();
         return _world.Organizations.Values
             .Where(other => other.Id != organization.Id && other.ClubId == fixture.HomeClubId)
             .OrderBy(other => other.Id.Value)
@@ -135,7 +135,7 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
-        if (VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<ChoreographyPreview>();
+        if (fixture.Kind == FootballFixtureKind.NationalFriendly || VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<ChoreographyPreview>();
 
         var roster = MatchdayRoster(organization).Count;
         var partners = ChoreographyPartnerCandidates(organizationId, fixtureId);
@@ -264,6 +264,8 @@ public sealed partial class CampaignSimulator
     {
         if (!IsPlayerControlled(organization.Id))
             return "Only the selected organization can prepare a choreography in this slice.";
+        if (fixture.Kind == FootballFixtureKind.NationalFriendly)
+            return "The national fixture uses its own supporters' allocation.";
         var venue = VenueOf(organization, fixture);
         if (venue is null)
             return $"{ClubName(organization.ClubId)} does not play in {FixtureLabel(fixture)}.";

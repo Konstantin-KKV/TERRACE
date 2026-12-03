@@ -31,8 +31,22 @@ internal static class LegacySaveShape
 
     public static void Downgrade(JsonObject snapshot, int version)
     {
-        if (version is < 1 or > 10) throw new ArgumentOutOfRangeException(nameof(version));
+        if (version is < 1 or > 11) throw new ArgumentOutOfRangeException(nameof(version));
         snapshot["FormatVersion"] = version;
+        snapshot.Remove("Countries");
+        snapshot.Remove("Cities");
+        snapshot.Remove("Venues");
+        snapshot.Remove("InternationalPrograms");
+        foreach (var club in snapshot["Clubs"]!.AsArray())
+            club!.AsObject().Remove("HomeVenueId");
+        foreach (var fixture in snapshot["Fixtures"]!.AsArray())
+        {
+            fixture!.AsObject().Remove("Kind");
+            fixture.AsObject().Remove("VenueId");
+        }
+        foreach (var stamp in snapshot["PassportStamps"]?.AsArray() ?? new JsonArray())
+            stamp!.AsObject().Remove("Country");
+        if (version == 11) return;
         snapshot.Remove("CommunityEvents");
         snapshot.Remove("Collectibles");
         snapshot.Remove("PlayerTierEntries");

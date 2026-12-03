@@ -11,6 +11,9 @@ public static class MatchdayPlanCatalog
     public const string HomeBanner = "home-banner";
     public const string AwayRail = "away-rail";
     public const string AwayCharter = "away-charter";
+    public const string InternationalRail = "international-rail";
+    public const string InternationalCoach = "international-coach";
+    public const string NationalStand = "national-stand";
 
     public static IReadOnlyList<MatchdayPlanOption> PilotOptions { get; } = new[]
     {
@@ -22,8 +25,19 @@ public static class MatchdayPlanCatalog
             "A hired coach with 8 seats. Costs considerably more but carries the whole pilot roster.")
     };
 
+    public static IReadOnlyList<MatchdayPlanOption> CrossBorderOptions { get; } = new[]
+    {
+        new MatchdayPlanOption(InternationalRail, "Cross-border rail", MatchdayVenue.Away, 200m, 4,
+            "Four seats aboard the international train. Book at least two days ahead."),
+        new MatchdayPlanOption(InternationalCoach, "Cross-border charter", MatchdayVenue.Away, 310m, 8,
+            "A coach with eight seats. Book at least three days ahead.")
+    };
+
+    public static MatchdayPlanOption NationalOption { get; } = new(NationalStand, "National supporters' allocation", MatchdayVenue.Home, 55m, 6,
+        "Six places for local supporters at the national friendly. Club loyalties stay with their respective clubs.");
+
     public static MatchdayPlanOption? Find(string optionId) =>
-        PilotOptions.SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
+        PilotOptions.Concat(CrossBorderOptions).Append(NationalOption).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
 }
 
 /// <summary>
@@ -66,8 +80,7 @@ public sealed partial class CampaignSimulator
         if (venue is null) return Array.Empty<MatchdayPlanPreview>();
 
         var roster = MatchdayRoster(organization).Count;
-        return MatchdayPlanCatalog.PilotOptions
-            .Where(option => option.Venue == venue)
+        return AvailableMatchdayOptions(organization, fixture, venue.Value)
             .Select(option => new MatchdayPlanPreview(option, roster, SeatsFor(option.Capacity, roster),
                 organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option)))
             .ToList();
@@ -124,6 +137,11 @@ public sealed partial class CampaignSimulator
             return "Plans must be confirmed before matchday.";
         if (MatchdayPlanFor(organization.Id, fixture.Id) is not null)
             return $"{organization.Name} has already confirmed a plan for this fixture.";
+        if (AvailableMatchdayOptions(organization, fixture, venue.Value).All(available => available.Id != option.Id))
+            return "This itinerary does not serve the selected match.";
+        var lead = option.Id == MatchdayPlanCatalog.InternationalCoach ? 3 : option.Id == MatchdayPlanCatalog.InternationalRail ? 2 : 1;
+        if (fixture.Date.DayNumber - _world.CurrentDate.DayNumber < lead)
+            return $"{option.Label} requires a booking at least {lead} days before the fixture.";
         if (option.Cost > organization.Cash)
             return $"{organization.Name} cannot afford {option.Label}: {option.Cost:0.00} units needed, {organization.Cash:0.00} available.";
         return null;
@@ -152,6 +170,8 @@ public sealed partial class CampaignSimulator
             // The plan was paid on confirmation and is not refunded, but the record must only claim what actually happened.
             var description = (plan.Venue, attendees.Length) switch
             {
+                (MatchdayVenue.Home, _) when fixture.Kind == FootballFixtureKind.NationalFriendly =>
+                    $"{attendees.Length} of {roster.Count} eligible members of {organization.Name} attended the national friendly.",
                 (MatchdayVenue.Home, 0) =>
                     $"{organization.Name} had prepared {label} for {FixtureLabel(fixture)}, but no eligible members attended and the banner was not raised.",
                 (MatchdayVenue.Home, _) =>
@@ -165,7 +185,8 @@ public sealed partial class CampaignSimulator
             var history = AddHistory(_world.CurrentDate, "MatchdayOutcome", description,
                 plan.Id.Value, organization.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value);
             AddMemories(attendees, history,
-                plan.Venue == MatchdayVenue.Home ? "Raised the group banner at the home match." : $"Travelled to the away match ({label}).",
+                fixture.Kind == FootballFixtureKind.NationalFriendly ? "Attended the national friendly with the group."
+                : plan.Venue == MatchdayVenue.Home ? "Raised the group banner at the home match." : $"Travelled to the away match ({label}).",
                 3, true);
             AddMemories(leftBehind, history, $"Stayed home: {label} had no seat left.", 2, true);
 
@@ -194,10 +215,17 @@ public sealed partial class CampaignSimulator
 
     private static int SeatsFor(int? capacity, int roster) => capacity is { } limit ? Math.Min(limit, roster) : roster;
 
-    private static MatchdayVenue? VenueOf(Organization organization, Fixture fixture) =>
-        fixture.HomeClubId == organization.ClubId ? MatchdayVenue.Home
-        : fixture.AwayClubId == organization.ClubId ? MatchdayVenue.Away
-        : (MatchdayVenue?)null;
+    private MatchdayVenue? VenueOf(Organization organization, Fixture fixture) => _world.SupporterVenueOf(organization, fixture);
+
+    private IEnumerable<MatchdayPlanOption> AvailableMatchdayOptions(Organization organization, Fixture fixture, MatchdayVenue venue)
+    {
+        if (venue == MatchdayVenue.Home && fixture.Kind == FootballFixtureKind.NationalFriendly)
+            return new[] { MatchdayPlanCatalog.NationalOption };
+        if (venue == MatchdayVenue.Away && _world.CountryOf(organization.ClubId) is { } origin
+            && _world.CountryOf(fixture) is { } destination && origin.Id != destination.Id)
+            return MatchdayPlanCatalog.CrossBorderOptions;
+        return MatchdayPlanCatalog.PilotOptions.Where(option => option.Venue == venue);
+    }
 
     private static MatchdayPlanOption GetOption(string optionId)
     {

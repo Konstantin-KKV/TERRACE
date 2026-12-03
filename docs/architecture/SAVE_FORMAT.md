@@ -2,7 +2,9 @@
 
 ## Current format
 
-`JsonCampaignStore` writes format version 11. `CommunityEvents` stores the commitments, their ordinary or restricted payment links, date, place, actual participants, and outcome. `Collectibles` links the earned asset to its resolved event and acquisition record. `PlayerTierEntries` stores the selected tier separately from authoritative records and ratings. Earlier saves load without community events, collectibles, or authored tier entries.
+`JsonCampaignStore` writes format version 12. `Countries`, `Cities`, and `Venues` store geographic identities and links. Clubs can name their home venue. Fixtures can name a location and a special fixture kind. Passport stamps copy the country at the time of attendance. `InternationalPrograms` connects the organizer, optional foreign partner, fixture, payment, and resolved attendance. Earlier saves retain their old location labels and passport details. The original fixture JSON omits new fields when they have their defaults.
+
+Version 11 adds supporter community events. `CommunityEvents` stores the commitments, their ordinary or restricted payment links, date, place, actual participants, and outcome. `Collectibles` links the earned asset to its resolved event and acquisition record. `PlayerTierEntries` stores the selected tier separately from authoritative records and ratings. Earlier saves load without community events, collectibles, or authored tier entries.
 
 Version 10 adds chants. `ChantPlans` links each paid rehearsal to a fixture and attendance plan. It stores the chosen motif, copied cost, rehearsal window and voice requirement, payment and confirmation records, and the resolved performance with its roster, crowd intensity, and any tradition record. The loader checks the payment, attendance, and history links. Earlier saves preserve their existing attendance and gain no retroactive performances.
 
@@ -109,7 +111,7 @@ Version 2 preserves the Phase 1 campaign data and additionally persists:
 
 ## Compatibility
 
-Versions 1–10 remain readable. Missing community and chant lists load as empty. Missing branch, fund, payment, and review lists load as empty, and missing localities and seats as absent. Missing recruitment and governance lists load as empty. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
+Versions 1–11 remain readable. Missing geography and international programs load as empty. Missing community and chant lists load as empty. Missing branch, fund, payment, and review lists load as empty, and missing localities and seats as absent. Missing recruitment and governance lists load as empty. Missing iceberg lists load as empty, missing `RestrictedTo` as unrestricted (the type-based visibility policy applies), and missing counterparts, choice gates, and effect durations as absent. Missing `Choreographies`, `ChoreographyProposals`, and `OrganizationRelationships` fields load as empty. A missing `Seasons` field loads as no seasons. A missing `MatchdayPlans` field loads as no plans. Fields introduced in version 2 are optional at deserialization:
 
 - Missing organization principles become empty; missing leader remains unset; missing confidence becomes 100.
 - Missing character skills, memories, event definitions, and triggered events become empty.
