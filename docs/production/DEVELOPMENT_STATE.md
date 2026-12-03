@@ -338,6 +338,8 @@ The four playable Veyland groups can arrange visits to North Stand Collective in
 
 `matchday_pointer_route --assembly` negotiates the stand-materials policy. The Relationships screen shows each member's declared position and any known current trust towards the group leader. Another group cannot see that record. The signed decision opens its exact archive entry and creates no ledger payment. The route reopens the decision after loading. Both pointer routes run in English and Russian. On macOS the Russian routes also ran in a 1280 × 720 Godot window with mouse and wheel events.
 
+The [Windows check](https://github.com/Konstantin-KKV/TERRACE/actions/runs/47230775457) verified commit `f726962`. The exported Windows x64 game reopened the saved season in a separate process in both languages. The two Russian pointer routes passed in actual 1280 × 720 Godot windows using ANGLE on the hosted runner. The local suite also passed 305 .NET tests, 33 Godot routes, both strategy reports and the reproducible long-horizon runs.
+
 ## Accepted save selection I-003a
 
 The start menu offers three separate saves and remembers the last chosen slot, including after a language change. Slot one opens the existing campaign file. Continue follows the current selection and is unavailable for empty slots. A new game only replaces an occupied slot after confirmation. Campaign navigation returns to the main menu after a separate confirmation about unsaved progress. The two Godot routes kept different seeds and dates in two slots, reloaded one, and explicitly replaced it while preserving the other slot and the empty legacy file.
