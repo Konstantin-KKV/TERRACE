@@ -30,7 +30,9 @@ public sealed partial class JsonCampaignStore
     /// choreography or organization relationship. Builds that only understand a lower version reject newer saves instead of
     /// silently dropping paid commitments or relationship state.
     /// </summary>
-    public const int CurrentFormatVersion = 16;
+    public const int StandardFormatVersion = 16;
+    internal const int YearlyExchangeFormatVersion = 17;
+    public const int CurrentFormatVersion = YearlyExchangeFormatVersion;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -41,7 +43,10 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = CurrentFormatVersion,
+            FormatVersion = world.InternationalPrograms
+                .GroupBy(program => (program.OrganizerId, program.Kind)).Any(group => group.Count() > 1)
+                ? YearlyExchangeFormatVersion
+                : StandardFormatVersion,
             CurrentDate = world.CurrentDate,
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,

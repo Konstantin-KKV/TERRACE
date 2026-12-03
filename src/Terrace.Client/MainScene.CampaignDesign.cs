@@ -190,6 +190,7 @@ public partial class MainScene
             entry.Value.SetPressedNoSignal(entry.Key == workspace);
         _campaignScroll.ScrollVertical = 0;
         if (workspace == Workspace.Museum) RefreshMuseum();
+        if (workspace == Workspace.World) RefreshInternationalSection();
     }
 
     private void BuildCampaignOverview(VBoxContainer container) => _overview = container;

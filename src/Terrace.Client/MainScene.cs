@@ -218,6 +218,7 @@ public partial class MainScene : Control
         decisionsSection.AddChild(_decisionError);
 
         BuildWorldAtlas(world);
+        RoomLink(world, ExchangeUi("open-dossier"), OpenExchangeDossier).Name = "world-open-exchange";
         var calendarSection = BuildWorldFixtureSheet(world);
         _calendarList = NewList(168);
         _calendarList.ItemSelected += index => ShowWorldFixture((int)index);
@@ -311,6 +312,7 @@ public partial class MainScene : Control
         BuildCommunitySections(culture);
         BuildMuseum(museum);
         BuildInternationalSection(AddDetailTab(worldDetails, Ui("calendar-supporter-exchange")));
+        worldDetails.TabChanged += _ => RefreshInternationalSection();
         _worldClubRules = AddDetailTab(worldDetails, Ui("calendar-club-rules"));
         BuildInstitutions(_worldClubRules);
         BuildRegionalEconomy(AddDetailTab(worldDetails, Ui("calendar-regional-economy")));
@@ -848,9 +850,12 @@ public partial class MainScene : Control
         foreach (var preview in _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id))
         {
             var seats = preview.Option.Capacity is { } capacity ? $"{capacity} seats" : "no seat limit";
+            var notes = IsCrossBorder(preview.Option.Id)
+                ? ExchangeUi("ticket-deadline", MatchDate(fixture.Date.AddDays(-preview.BookingDays)))
+                : preview.Option.Summary;
             lines.Add($"- {preview.Option.Label}: {preview.Option.Cost:0.00} units, {seats}; expected attendance "
                 + $"{preview.ProjectedAttendance} of {preview.EligibleRoster} eligible members; balance after {preview.BalanceAfter:0.00}. "
-                + preview.Option.Summary);
+                + notes);
             var fixtureId = fixture.Id;
             var optionId = preview.Option.Id;
             var button = AddButton(_matchdayButtons, $"Confirm: {preview.Option.Label}", () => ConfirmMatchdayPlan(fixtureId, optionId));
@@ -1432,6 +1437,7 @@ public partial class MainScene : Control
                 throw new InvalidDataException("The save contains no selectable organization.");
             if (restoredWorld.SelectedOrganizationId is null)
                 restoredWorld.SelectOrganization(restoredWorld.Organizations.Values.OrderBy(item => item.Name).First().Id);
+            var exchangeWarning = CampaignFactory.RestoreExchangeReferenceData(restoredWorld);
 
             _choosingCareer = false;
             _personalFixture = null;
@@ -1453,7 +1459,8 @@ public partial class MainScene : Control
             _rankingTarget = string.Empty;
             ResetMuseumExhibitionDraft();
             RefreshAll();
-            _statusLabel.Text = Ui("loaded");
+            _statusLabel.Text = Ui(exchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
+            if (exchangeWarning is not null) GD.PushWarning(exchangeWarning);
             _confirmBeforeReplacingSave = false;
         }
         catch (IOException exception)

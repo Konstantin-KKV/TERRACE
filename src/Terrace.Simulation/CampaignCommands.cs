@@ -73,4 +73,5 @@ public sealed record PrepareChantCommand(OrganizationId OrganizationId, FixtureI
 public sealed record ScheduleCommunityEventCommand(OrganizationId OrganizationId, CommunityEventKind Kind, CommunityEventScale Scale,
     DateOnly Date, RestrictedFundId? FundId) : CampaignCommand;
 public sealed record SetPlayerTierCommand(OrganizationId OrganizationId, PlayerRankingKind Kind, string TargetId, PlayerTier? Tier) : CampaignCommand;
-public sealed record ArrangeInternationalProgramCommand(OrganizationId OrganizationId, InternationalProgramKind Kind) : CampaignCommand;
+public sealed record ArrangeInternationalProgramCommand(OrganizationId OrganizationId, InternationalProgramKind Kind,
+    OrganizationId? PartnerId = null) : CampaignCommand;

@@ -51,14 +51,18 @@ public sealed partial class JsonCampaignStore
             OrganizationId? partner = saved.PartnerId is { } other ? new OrganizationId(other) : null;
             var fixtureId = new FixtureId(saved.FixtureId);
             var fixture = world.Fixtures.SingleOrDefault(item => item.Id == fixtureId);
+            var national = saved.Kind == InternationalProgramKind.NationalMatch;
             if (!Enum.IsDefined(saved.Kind) || !world.Organizations.TryGetValue(organizer, out var group)
                 || fixture is null || fixture.Date <= saved.AgreedOn || saved.Cost <= 0
                 || (partner is { } id && (id == organizer || !world.Organizations.ContainsKey(id)))
                 || world.InternationalPrograms.Any(program => program.Id.Value == saved.Id || program.FixtureId == fixtureId
-                    || program.TransactionId == saved.TransactionId || (program.OrganizerId == organizer && program.Kind == saved.Kind)))
+                    || program.TransactionId == saved.TransactionId
+                    || (program.OrganizerId == organizer && program.Kind == saved.Kind
+                        && (national || snapshot.FormatVersion < YearlyExchangeFormatVersion
+                            || world.Fixtures.First(item => item.Id == program.FixtureId).Date.Year == fixture.Date.Year
+                            || program.Outcome is null && saved.Outcome is null))))
                 throw new InvalidDataException($"International program {saved.Id} has duplicate or invalid participants, dates, or fixture.");
 
-            var national = saved.Kind == InternationalProgramKind.NationalMatch;
             var expectedVenue = saved.Kind == InternationalProgramKind.VisitAbroad ? MatchdayVenue.Away : MatchdayVenue.Home;
             if ((national ? FootballFixtureKind.NationalFriendly : FootballFixtureKind.InternationalClubFriendly) != fixture.Kind
                 || (partner is null) != national || world.SupporterVenueOf(group, fixture) != expectedVenue

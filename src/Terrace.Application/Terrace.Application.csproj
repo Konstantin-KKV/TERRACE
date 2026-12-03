@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Content/foundry-2026.json" LogicalName="Terrace.Content.foundry-2026.json" />
+    <EmbeddedResource Include="Content/veyland-exchange.json" LogicalName="Terrace.Content.veyland-exchange.json" />
   </ItemGroup>
 
   <PropertyGroup>

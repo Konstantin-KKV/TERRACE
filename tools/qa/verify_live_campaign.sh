@@ -43,6 +43,8 @@ run_godot two_division_route 'GODOT DIVISIONS PASS' "$log_dir/divisions-en.log"
 run_godot two_division_route 'GODOT DIVISIONS PASS' "$log_dir/divisions-ru.log" --language=ru
 run_godot operating_costs_route 'GODOT OPERATIONS PASS' "$log_dir/operations-en.log"
 run_godot operating_costs_route 'GODOT OPERATIONS PASS' "$log_dir/operations-ru.log" --language=ru
+run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-en.log"
+run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-ru.log" --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 for seed in 2026 99; do

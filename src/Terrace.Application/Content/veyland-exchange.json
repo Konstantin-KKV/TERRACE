@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "veyland-supporter-exchange",
+  "source": "Fictional TERRACE country, ground and club for the second exchange circuit. No map coordinates or real venue claims.",
+  "countries": [
+    { "id": "71000000-0000-0001-0000-000000000001", "name": "Veyland", "provenance": "fictional" }
+  ],
+  "cities": [
+    { "id": "72000000-0000-0001-0000-000000000001", "countryId": "71000000-0000-0001-0000-000000000001", "name": "Breakwater", "provenance": "fictional" }
+  ],
+  "venues": [
+    { "id": "73000000-0000-0001-0000-000000000001", "cityId": "72000000-0000-0001-0000-000000000001", "name": "Harbour Steps Ground", "provenance": "fictional" }
+  ],
+  "clubs": [
+    { "id": "10000000-0000-0001-0000-000000000001", "venueId": "73000000-0000-0001-0000-000000000001", "name": "Breakwater Athletic", "provenance": "fictional" }
+  ]
+}

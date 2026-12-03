@@ -139,8 +139,7 @@ public partial class MainScene
             var option = preview.Option;
             var seats = option.Capacity is { } capacity ? RoomText("seats.count", capacity) : RoomText("seats.unlimited");
             var need = RoomText("option.need_travel", seats, preview.ProjectedAttendance, preview.EligibleRoster);
-            // Cross-border bookings have their own lead time; the catalog's own wording states it.
-            if (IsCrossBorder(option.Id)) need += $" {option.Summary}";
+            if (IsCrossBorder(option.Id)) need += $" {ExchangeUi("ticket-deadline", MatchDate(fixture.Date.AddDays(-preview.BookingDays)))}";
             var optionId = option.Id;
             var travelName = OptionLabel(option.Id);
             var fixtureId = fixture.Id;

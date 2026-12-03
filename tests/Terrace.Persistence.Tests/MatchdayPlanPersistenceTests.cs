@@ -32,7 +32,7 @@ public class MatchdayPlanPersistenceTests
         {
             var store = new JsonCampaignStore();
             store.Save(world, path);
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.StandardFormatVersion, JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
             var loaded = store.Load(path);
             var loadedSimulator = new CampaignSimulator(loaded);
 

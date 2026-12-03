@@ -52,6 +52,7 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | G-002b Two-division campaign | Fable review, Opus content, Codex implementation and QA | The optional eight-club campaign schedules both leagues, promotes and relegates clubs from final tables and resumes from a v16 save. EN/RU Godot routes follow a relegated club into the next season | Add distinct groups for new clubs, leagues in more countries and scalable imports |
 | G-002c Playable club groups | Opus content, Codex verification | Four selectable groups with 14 named supporters. EN/RU Godot routes book and resolve a new group's away trip after reload | Tune multi-group treasury growth and save size before expanding beyond the regional pilot |
 | G-003a Football geography packs | Opus implementation, Codex integration | The playable Foundry clubs and grounds load from a validated v1 pack. Import and reload tests preserve geography and provenance | Build competition and historical content packs on top of the geography format |
+| G-004a Supporter exchanges | Opus implementation, Fable review, Codex integration and QA | The optional campaign compares two foreign supporter groups, books the selected fixture, and records actual attendance and costs | Extend the playable network to more countries and competition formats |
 | H-001 Supporter culture expansion | Codex + Claude Code | Autonomous groups can pay for a gathering after the season. Its collectible, provenance and tradition persist. The native archive opens the matching item in both languages | Extend the types of traditions and culture activities in section 161 and revisit the long-run economy |
 | I Production readiness | Open | Repeatable .NET, native and 50-year pilot checks, plus a verified Windows x64 export package | Boot and playtest the export on Windows. Complete localization, accessibility, scalable QA, save management and candidate verification under section 162 |
 | I-002 Large saves | Codex | Compact streamed v16 JSON. Verified replacement, blocked-write cleanup, legacy Unicode signatures and full campaign reload | Reduce the underlying growth of personal memories and test interrupted saves on Windows |
@@ -281,6 +282,14 @@ The bundled Foundry pack now supplies its four clubs and grounds to the live cam
 ```sh
 dotnet run --project tools/Terrace.SimulationHarness -- --validate-content src/Terrace.Application/Content/foundry-2026.json
 ```
+
+## Accepted supporter exchanges G-004a
+
+Two-division campaigns can visit Northport in Norhaven or Breakwater in the fictional country of Veyland. Each group can arrange one visit and one hosted exchange per fixture calendar year across the two partners. A pending arrangement uses its slot until the fixture is played. Older two-division saves receive the reference geography when opened in Godot, with existing fixtures and ledger entries preserved. The classic campaign retains its original availability rules.
+
+At ordinary rates, visiting Northport starts at 260 units with group travel, compared with 295 for Breakwater. The cheapest travel closes two and four days before kickoff respectively. With actual group attendance the organizer gains 5 or 10 trust toward the partner, subject to the relationship cap. Breakwater can also be hosted for 135 units including the standard preparation, with projected directional trust gains of 7 and 9. Arranging the event and confirming matchday participation remain separate payments.
+
+The bilingual exchange dossier shows the costs against the group's ordinary cash, the date and deadlines, the matchday planning link, and the final receipts. The Godot route `international_exchange_route` verifies choosing Breakwater, booking rail, reloading, and recovering the attendance, trust and payment record. The persistence tests cover the competing choice, the missed booking, the hosted result, and a repeat in a later year.
 
 ## Accepted save selection I-003a
 

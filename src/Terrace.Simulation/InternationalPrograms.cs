@@ -84,7 +84,15 @@ public static class PilotWorldGeography
 }
 
 public sealed record InternationalProgramOption(InternationalProgramKind Kind, string Label, string Destination, DateOnly Date,
-    decimal Cost, int TravelDays, string? UnavailableReason);
+    decimal Cost, int TravelDays, string? UnavailableReason)
+{
+    /// <summary>Organizer-side trust gain toward the partner if the group actually attends; an empty stand earns nothing.</summary>
+    public int ExpectedTrustGain { get; init; }
+    public int ExpectedPartnerTrustGain { get; init; }
+
+    /// <summary>Nominal planning days from the current date; <see cref="Date"/> is the actual calendar date after clashes.</summary>
+    public int BookingLeadDays { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -94,50 +102,94 @@ public sealed partial class CampaignSimulator
         return _world.InternationalPrograms.Where(item => item.OrganizerId == organizationId || item.PartnerId == organizationId).ToList();
     }
 
-    public InternationalProgramOption PreviewInternationalProgram(OrganizationId organizationId, InternationalProgramKind kind)
+    public InternationalProgramOption PreviewInternationalProgram(OrganizationId organizationId, InternationalProgramKind kind,
+        OrganizationId? partner = null)
     {
         var organization = GetOrganization(organizationId);
+        if (kind is not (InternationalProgramKind.VisitAbroad or InternationalProgramKind.HostExchange or InternationalProgramKind.NationalMatch))
+            throw new ArgumentOutOfRangeException(nameof(kind));
         var city = _world.Clubs[organization.ClubId].City;
-        var (label, destination, lead, cost) = kind switch
+        var expanded = InternationalExchangeCatalogue.IsExpanded(_world);
+        var national = kind == InternationalProgramKind.NationalMatch;
+        var chosen = national ? partner : partner ?? PilotWorldGeography.NorthportAssembly;
+        var breakwater = !national && chosen == InternationalExchangeCatalogue.BreakwaterUnion;
+        string? partnerReason = null;
+        if (national && partner is not null) partnerReason = "The national friendly does not take an exchange partner.";
+        else if (!national && !InternationalExchangePartners(organizationId).Any(item => item.Id == chosen))
+            partnerReason = "That exchange partner is not available to this organization.";
+
+        string label, destination;
+        int lead, travel;
+        decimal cost;
+        if (breakwater && partnerReason is null)
         {
-            InternationalProgramKind.VisitAbroad => ("Visit Northport Stand Assembly", "Northport, Norhaven", 10, 60m),
-            InternationalProgramKind.HostExchange => ("Host Northport Stand Assembly", $"{city}, Russia", 8, 40m),
-            InternationalProgramKind.NationalMatch => ("Organize at the national friendly", "Common Field, Moscow", 7, 25m),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind))
-        };
+            var host = InternationalExchangeCatalogue.BreakwaterPartner(_world)!;
+            (label, destination, lead, cost, travel) = kind == InternationalProgramKind.VisitAbroad
+                ? ($"Visit {host.Name}", $"{host.City}, {host.Country}", 15, 95m, BreakwaterVisitBookingDays)
+                : ($"Host {host.Name}", $"{city}, Russia", 11, 55m, 0);
+        }
+        else
+        {
+            (label, destination, lead, cost) = kind switch
+            {
+                InternationalProgramKind.VisitAbroad => ("Visit Northport Stand Assembly", "Northport, Norhaven", 10, 60m),
+                InternationalProgramKind.HostExchange => ("Host Northport Stand Assembly", $"{city}, Russia", 8, 40m),
+                _ => ("Organize at the national friendly", "Common Field, Moscow", 7, 25m)
+            };
+            travel = kind == InternationalProgramKind.VisitAbroad ? NorthportVisitBookingDays : 0;
+        }
+        // The national friendly keeps the classic calendar, which also steps around Northport fixtures.
+        var partnerClub = breakwater && partnerReason is null ? InternationalExchangeCatalogue.BreakwaterClub : PilotWorldGeography.NorthportClub;
+
         var day = (long)_world.CurrentDate.DayNumber + lead;
         while (day <= DateOnly.MaxValue.DayNumber && (_world.Fixtures.Any(fixture => fixture.Date.DayNumber == day
                 && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId
-                    || fixture.HomeClubId == PilotWorldGeography.NorthportClub || fixture.AwayClubId == PilotWorldGeography.NorthportClub
+                    || fixture.HomeClubId == partnerClub || fixture.AwayClubId == partnerClub
                     || fixture.Kind == FootballFixtureKind.NationalFriendly))
             || _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.EventDate.DayNumber == day)))
             day++;
         var date = DateOnly.FromDayNumber((int)Math.Min(day, DateOnly.MaxValue.DayNumber));
+        var sameKind = _world.InternationalPrograms.Where(program => program.OrganizerId == organizationId && program.Kind == kind).ToList();
+        var yearly = expanded && !national;
+        var noun = kind == InternationalProgramKind.VisitAbroad ? "visit abroad" : "hosted exchange";
 
         string? reason = null;
         if (!IsPlayerControlled(organizationId)) reason = OnlySelected;
-        else if (_world.CountryOf(organization.ClubId)?.Id != PilotWorldGeography.DomesticCountry
-            && !PilotWorldGeography.IsDomesticPilotClub(organization.ClubId)) reason = "The pilot exchange invitation is for domestic associations.";
-        else if (kind != InternationalProgramKind.NationalMatch && _world.ClubCompetitionSuspended(organization.ClubId, date))
+        else if (!IsDomesticExchangeOrganizer(organization)) reason = "The pilot exchange invitation is for domestic associations.";
+        else if (partnerReason is not null) reason = partnerReason;
+        else if (!national && _world.ClubCompetitionSuspended(organization.ClubId, date))
             reason = "The domestic federation has suspended international club licensing. National fixtures remain available.";
         else if (day > DateOnly.MaxValue.DayNumber) reason = "There is no date available in the calendar.";
-        else if (_world.InternationalPrograms.Any(program => program.OrganizerId == organizationId && program.Kind == kind))
+        else if (yearly && sameKind.Any(program => program.Outcome is null))
+            reason = $"An earlier {noun} is still pending. It must be played before another is arranged.";
+        else if (yearly && sameKind.Any(program => FixtureYearOf(program) == date.Year))
+            reason = $"This organization already arranged a {noun} for {date.Year}.";
+        else if (!yearly && sameKind.Count > 0)
             reason = "This organization already arranged this program.";
-        else if (kind == InternationalProgramKind.NationalMatch && _world.InternationalPrograms.Any(program => program.Kind == kind))
+        else if (national && _world.InternationalPrograms.Any(program => program.Kind == kind))
             reason = "The national friendly is already on the world calendar. You can make a matchday plan for it.";
         else if (MatchdayRoster(organization).Count < 2) reason = "The exchange needs at least two active supporters.";
         else if (cost > organization.Cash) reason = $"The program costs {cost:0.00} units to arrange, before matchday preparation.";
 
-        return new InternationalProgramOption(kind, label, destination, date, cost, kind == InternationalProgramKind.VisitAbroad ? 2 : 0, reason);
+        return new InternationalProgramOption(kind, label, destination, date, cost, travel, reason)
+        {
+            ExpectedTrustGain = OrganizerTrustGainFor(kind, national ? null : chosen),
+            ExpectedPartnerTrustGain = PartnerTrustGainFor(kind, national ? null : chosen),
+            BookingLeadDays = lead
+        };
     }
 
-    public InternationalProgram ArrangeInternationalProgram(OrganizationId organizationId, InternationalProgramKind kind)
+    private int FixtureYearOf(InternationalProgram program) =>
+        _world.Fixtures.FirstOrDefault(fixture => fixture.Id == program.FixtureId)?.Date.Year ?? program.AgreedOn.Year;
+
+    public InternationalProgram ArrangeInternationalProgram(OrganizationId organizationId, InternationalProgramKind kind,
+        OrganizationId? partner = null)
     {
-        var option = PreviewInternationalProgram(organizationId, kind);
+        var option = PreviewInternationalProgram(organizationId, kind, partner);
         if (option.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
         PilotWorldGeography.Populate(_world);
-        OrganizationId? partner = null;
+        OrganizationId? counterpart = null;
         ClubId home;
         ClubId away;
         if (kind == InternationalProgramKind.NationalMatch)
@@ -148,10 +200,21 @@ public sealed partial class CampaignSimulator
         }
         else
         {
-            PilotWorldGeography.InviteNorthport(_world);
-            partner = PilotWorldGeography.NorthportAssembly;
-            home = kind == InternationalProgramKind.VisitAbroad ? PilotWorldGeography.NorthportClub : organization.ClubId;
-            away = kind == InternationalProgramKind.VisitAbroad ? organization.ClubId : PilotWorldGeography.NorthportClub;
+            ClubId partnerClub;
+            if (partner == InternationalExchangeCatalogue.BreakwaterUnion)
+            {
+                InternationalExchangeCatalogue.InviteBreakwater(_world);
+                counterpart = InternationalExchangeCatalogue.BreakwaterUnion;
+                partnerClub = InternationalExchangeCatalogue.BreakwaterClub;
+            }
+            else
+            {
+                PilotWorldGeography.InviteNorthport(_world);
+                counterpart = PilotWorldGeography.NorthportAssembly;
+                partnerClub = PilotWorldGeography.NorthportClub;
+            }
+            home = kind == InternationalProgramKind.VisitAbroad ? partnerClub : organization.ClubId;
+            away = kind == InternationalProgramKind.VisitAbroad ? organization.ClubId : partnerClub;
         }
 
         var fixtureId = new FixtureId(_world.NextDeterministicGuid());
@@ -171,7 +234,7 @@ public sealed partial class CampaignSimulator
             $"{organization.Name} arranged {option.Label.ToLowerInvariant()} in {option.Destination} on {option.Date:yyyy-MM-dd}. "
             + "Matchday attendance requires a separate plan.",
             id.Value, organizationId.Value, fixtureId.Value, transactionId);
-        var program = new InternationalProgram(id, organizationId, partner, fixtureId, kind, _world.CurrentDate,
+        var program = new InternationalProgram(id, organizationId, counterpart, fixtureId, kind, _world.CurrentDate,
             option.Cost, transactionId, record.Id);
         _world.InternationalPrograms.Add(program);
         return program;
@@ -194,8 +257,8 @@ public sealed partial class CampaignSimulator
         if (participants.Length > 0 && program.PartnerId is { } counterpart)
         {
             var partner = GetOrganization(counterpart);
-            ShiftOrganizationRelationship(organizer, partner, 5, 6, 3, record.Id);
-            ShiftOrganizationRelationship(partner, organizer, 6, 4, 4, record.Id);
+            ShiftOrganizationRelationship(organizer, partner, OrganizerTrustGainFor(program.Kind, counterpart), 6, 3, record.Id);
+            ShiftOrganizationRelationship(partner, organizer, PartnerTrustGainFor(program.Kind, counterpart), 4, 4, record.Id);
         }
         AddMemories(participants, record, message, 4, true);
         _world.InternationalPrograms[index] = program with { Outcome = new InternationalProgramOutcome(_world.CurrentDate, participants, record.Id) };

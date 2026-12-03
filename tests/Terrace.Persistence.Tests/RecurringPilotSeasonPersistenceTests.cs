@@ -23,8 +23,8 @@ public class RecurringPilotSeasonPersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(16, JsonCampaignStore.CurrentFormatVersion);
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(16, JsonCampaignStore.StandardFormatVersion);
+            Assert.Equal(JsonCampaignStore.StandardFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Equal(2, json["Seasons"]!.AsArray().Count);
 
             var loaded = store.Load(path);
@@ -71,7 +71,7 @@ public class RecurringPilotSeasonPersistenceTests
 
             store.Save(loaded, path);
             var resaved = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, resaved["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.StandardFormatVersion, resaved["FormatVersion"]!.GetValue<int>());
             Assert.Equal(originalSeason, resaved["Seasons"]![0]!.ToJsonString());
             var fixtures = resaved["Fixtures"]!.AsArray();
             Assert.Equal(24, fixtures.Count);

@@ -361,7 +361,29 @@ public static class CampaignFactory
         var world = CreateNewCampaign(randomSeed);
         AddFoundryDivision(world);
         AddFoundryDivisionGroups(world);
+        AddVeylandExchange(world);
         return world;
+    }
+
+    public static string? RestoreExchangeReferenceData(WorldState world)
+    {
+        if (!PilotPyramid.IsEnrolled(world) || InternationalExchangeCatalogue.IsSeeded(world)) return null;
+        try
+        {
+            AddVeylandExchange(world);
+            return null;
+        }
+        catch (InvalidDataException exception)
+        {
+            return exception.Message;
+        }
+    }
+
+    private static void AddVeylandExchange(WorldState world)
+    {
+        using var exchangePack = typeof(CampaignFactory).Assembly.GetManifestResourceStream("Terrace.Content.veyland-exchange.json")
+            ?? throw new InvalidOperationException("The bundled Veyland exchange pack is missing.");
+        FootballContentImporter.Import(world, exchangePack);
     }
 
     // Fixed Foundry Division group identifiers. The third GUID group 0001 is reserved for them, so they cannot meet the pilot

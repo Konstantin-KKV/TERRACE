@@ -30,7 +30,7 @@ public class RelationshipIcebergPersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.StandardFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Single(json["KnowledgeClaims"]!.AsArray());
 
             var loaded = store.Load(path);
@@ -128,7 +128,7 @@ public class RelationshipIcebergPersistenceTests
 
             store.Save(loaded, path);
             var resaved = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, resaved["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.StandardFormatVersion, resaved["FormatVersion"]!.GetValue<int>());
             Assert.Empty(resaved["HiddenMotives"]!.AsArray());
             Assert.Empty(resaved["KnowledgeClaims"]!.AsArray());
         });

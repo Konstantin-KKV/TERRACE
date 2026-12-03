@@ -49,7 +49,10 @@ public sealed record MatchdayPlanPreview(
     int EligibleRoster,
     int ProjectedAttendance,
     decimal BalanceAfter,
-    string? UnavailableReason);
+    string? UnavailableReason)
+{
+    public int BookingDays { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -79,6 +82,20 @@ public sealed partial class CampaignSimulator
         return VenueOf(organization, fixture) is null ? [] : FixtureRoster(organization, fixture);
     }
 
+    public decimal LowestExchangeAttendanceQuote(OrganizationId organizationId, InternationalProgramKind kind)
+    {
+        var organization = GetOrganization(organizationId);
+        return kind switch
+        {
+            InternationalProgramKind.VisitAbroad =>
+                MatchdayPlanCatalog.CrossBorderOptions.Min(option => QuoteMatchdayOption(organization, option).Cost),
+            InternationalProgramKind.HostExchange =>
+                QuoteMatchdayOption(organization, GetOption(MatchdayPlanCatalog.HomeBanner)).Cost,
+            InternationalProgramKind.NationalMatch => QuoteMatchdayOption(organization, MatchdayPlanCatalog.NationalOption).Cost,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+    }
+
     /// <summary>Options matching the fixture's venue for this organization, each previewed against current state.</summary>
     public IReadOnlyList<MatchdayPlanPreview> PreviewMatchdayOptions(OrganizationId organizationId, FixtureId fixtureId)
     {
@@ -91,7 +108,10 @@ public sealed partial class CampaignSimulator
         return AvailableMatchdayOptions(organization, fixture, venue.Value)
             .Select(option => QuoteMatchdayOption(organization, option))
             .Select(option => new MatchdayPlanPreview(option, roster, SeatsFor(option.Capacity, roster),
-                organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option)))
+                organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option))
+            {
+                BookingDays = MatchdayBookingDays(organization.Id, fixture.Id, option)
+            })
             .ToList();
     }
 
@@ -161,7 +181,7 @@ public sealed partial class CampaignSimulator
             return $"{organization.Name} has already confirmed a plan for this fixture.";
         if (AvailableMatchdayOptions(organization, fixture, venue.Value).All(available => available.Id != option.Id))
             return "This itinerary does not serve the selected match.";
-        var lead = option.Id == MatchdayPlanCatalog.InternationalCoach ? 3 : option.Id == MatchdayPlanCatalog.InternationalRail ? 2 : 1;
+        var lead = MatchdayBookingDays(organization.Id, fixture.Id, option);
         if (fixture.Date.DayNumber - _world.CurrentDate.DayNumber < lead)
             return $"{option.Label} requires a booking at least {lead} days before the fixture.";
         if (fixture.Kind == FootballFixtureKind.InternationalClubFriendly
@@ -173,6 +193,17 @@ public sealed partial class CampaignSimulator
         if (option.Cost > organization.Cash)
             return $"{organization.Name} cannot afford {option.Label}: {option.Cost:0.00} units needed, {organization.Cash:0.00} available.";
         return null;
+    }
+
+    private int MatchdayBookingDays(OrganizationId owner, FixtureId fixture, MatchdayPlanOption option)
+    {
+        var transport = option.Id switch
+        {
+            MatchdayPlanCatalog.InternationalCoach => 3,
+            MatchdayPlanCatalog.InternationalRail => 2,
+            _ => 1
+        };
+        return option.Venue == MatchdayVenue.Away ? Math.Max(transport, InternationalVisitBookingDays(fixture, owner)) : transport;
     }
 
     /// <summary>

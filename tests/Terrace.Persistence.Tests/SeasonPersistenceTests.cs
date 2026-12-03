@@ -25,7 +25,7 @@ public class SeasonPersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.StandardFormatVersion, json["FormatVersion"]!.GetValue<int>());
             Assert.Single(json["Seasons"]!.AsArray());
             Assert.Null(json["Seasons"]![0]!["CompletedOn"]);
             Assert.Null(json["Standings"]); // standings are projected, never saved
@@ -120,7 +120,7 @@ public class SeasonPersistenceTests
             // Re-saving upgrades the format but still writes no season and the same two fixtures.
             store.Save(loaded, legacyPath);
             var resaved = JsonNode.Parse(File.ReadAllText(legacyPath))!;
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, resaved["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(JsonCampaignStore.StandardFormatVersion, resaved["FormatVersion"]!.GetValue<int>());
             Assert.Empty(resaved["Seasons"]!.AsArray());
             Assert.Equal(savedFixtures, resaved["Fixtures"]!.ToJsonString());
         }

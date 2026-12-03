@@ -1,0 +1,144 @@
+extends SceneTree
+
+const NORTHPORT := "20000000-0000-0000-0000-000000000003"
+const BREAKWATER := "20000000-0000-0002-0000-000000000001"
+
+var russian: bool
+var snapshot_path: String
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func check(condition: bool, message: String) -> bool:
+    if not condition:
+        printerr(message)
+        quit(1)
+    return condition
+
+func press(en: String, ru: String) -> bool:
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and not button.disabled and button.text == (ru if russian else en):
+            button.pressed.emit()
+            return true
+    return check(false, "Campaign action unavailable: " + en)
+
+func press_named(node_name: String) -> bool:
+    var button := current_scene.find_child(node_name, true, false) as Button
+    if not check(button != null and button.is_visible_in_tree() and not button.disabled, "Button unavailable: " + node_name):
+        return false
+    button.pressed.emit()
+    return true
+
+func label_contains(fragment: String) -> bool:
+    for label in current_scene.find_children("*", "Label", true, false):
+        if label.is_visible_in_tree() and label.text.contains(fragment):
+            return true
+    return false
+
+func visit_button(partner: String) -> Button:
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and button.get_meta("partner_id", "") == partner and button.get_meta("program_kind", "") == "VisitAbroad":
+            return button
+    return null
+
+func save_state() -> Dictionary:
+    if not press("Save", "Сохранить"):
+        return {}
+    var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot_path))
+    return data if data is Dictionary else {}
+
+func capture(filename: String) -> bool:
+    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if destination.is_empty() or DisplayServer.get_name() == "headless":
+        return true
+    await process_frame
+    await RenderingServer.frame_post_draw
+    return check(root.get_texture().get_image().save_png(destination.path_join(filename)) == OK, "Could not capture " + filename)
+
+func run() -> void:
+    var isolated := "terrace-codex-exchange-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
+    snapshot_path = ProjectSettings.globalize_path("user://campaign-save.json")
+    if not check(snapshot_path.get_base_dir().get_file() == isolated and not FileAccess.file_exists(snapshot_path),
+        "The exchange route could not isolate its save."):
+        return
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
+    if not check(change_scene_to_file(menu) == OK, "Startup scene is unavailable."):
+        return
+    await scene_changed
+    var format := current_scene.find_child("start-format", true, false) as OptionButton
+    if not check(format != null and format.item_count > 1, "The expanded mode is unavailable."):
+        return
+    format.select(1)
+    if not press("New campaign", "Новая кампания"):
+        return
+    await scene_changed
+    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange"):
+        return
+    var first := visit_button(NORTHPORT)
+    var second := visit_button(BREAKWATER)
+    if not check(first != null and second != null and not first.disabled and not second.disabled, "Two available international partners are required."):
+        return
+    if not check(label_contains("260") and label_contains("295") and label_contains("+5") and label_contains("+10"),
+        "The dossier did not compare the two total travel prices and trust outcomes."):
+        return
+    if not await capture("exchange-comparison.png"):
+        return
+    second.pressed.emit()
+    first = visit_button(NORTHPORT)
+    if not check(first != null and first.disabled, "The competing visit stayed available after committing to Breakwater."):
+        return
+    if not press_named("exchange-open-matchday") or not press("Compare options in the Group Room  →", "Сравнить варианты в штабе  →"):
+        return
+    if not check(label_contains("Бронь до" if russian else "Book by"), "The group travel choice did not show the actual booking deadline."):
+        return
+
+    var rail_caption := "Международный поезд" if russian else "Cross-border rail"
+    var selected := false
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and button.toggle_mode and not button.disabled and button.text == rail_caption:
+            button.button_pressed = true
+            selected = true
+            break
+    if not check(selected, "The international rail choice was unavailable."):
+        return
+    if not press("Pay 200 and book Cross-border rail", "Оплатить 200 и забронировать «Международный поезд»"):
+        return
+    var state := save_state()
+    if not check(state.get("InternationalPrograms", []).size() == 1, "The international program did not save exactly once."):
+        return
+    var program: Dictionary = state["InternationalPrograms"][0]
+    if not check(program["PartnerId"] == BREAKWATER and program["Cost"] == 95, "The saved program lost its partner or price."):
+        return
+    if not press("Load", "Загрузить"):
+        return
+    for round_number in range(2):
+        if not press("To next fixture", "К матчу"):
+            return
+    state = save_state()
+    var settled: Dictionary = state["InternationalPrograms"][0]
+    var outcome: Variant = settled.get("Outcome")
+    if not check(outcome is Dictionary and outcome.get("Participants", []).size() == 2, "The exchange did not record two actual attendees."):
+        return
+    var changed := false
+    for relation in state.get("OrganizationRelationships", []):
+        if relation["From"] == settled["OrganizerId"] and relation["To"] == BREAKWATER:
+            changed = relation["Trust"] == 10
+    if not check(changed, "The supported visit did not award the projected trust."):
+        return
+    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange"):
+        return
+    var receipt := current_scene.find_child("exchange-receipt", true, false) as Label
+    if not check(receipt != null and receipt.text.contains("Harbour Steps Ground") and receipt.text.contains("295")
+        and receipt.text.contains("болельщиков · 2" if russian else "attended · 2"),
+        "The dossier did not recover the foreign ground, recorded attendance, and receipt total."):
+        return
+    await process_frame
+    if not press_named("exchange-open-register"):
+        return
+    if not await capture("exchange-outcome.png"):
+        return
+    print("GODOT EXCHANGE PASS: priced comparison, competing choice lock, booking, reload, attendance and trust.")
+    quit()

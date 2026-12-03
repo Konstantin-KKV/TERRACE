@@ -198,7 +198,7 @@ public sealed partial class CampaignSimulator
                 SetPlayerTier(tier.OrganizationId, tier.Kind, tier.TargetId, tier.Tier);
                 break;
             case ArrangeInternationalProgramCommand international:
-                ArrangeInternationalProgram(international.OrganizationId, international.Kind);
+                ArrangeInternationalProgram(international.OrganizationId, international.Kind, international.PartnerId);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unsupported campaign command.");

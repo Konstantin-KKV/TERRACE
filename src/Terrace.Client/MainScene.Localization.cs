@@ -191,6 +191,8 @@ public partial class MainScene
             ["leave-campaign-accept"] = ("Return to menu", "Выйти в меню"),
             ["menu-open-failed"] = ("The main menu could not be opened.", "Не удалось открыть главное меню."),
             ["loaded"] = ("Campaign loaded.", "Кампания загружена."),
+            ["loaded-with-exchange-warning"] = ("Campaign loaded. The new exchange route is unavailable in this save.",
+                "Кампания загружена. Новый маршрут обмена недоступен в этом сохранении."),
             ["expense-purpose"] = ("Spending purpose", "Назначение расхода"),
             ["spend"] = ("Spend", "Оплатить"),
             ["expense-recorded"] = ("Recorded expense for {0}.", "Расход группы {0} внесён в кассу."),
