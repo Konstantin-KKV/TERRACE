@@ -5,7 +5,11 @@ public partial class MainScene
 {
     private VBoxContainer _regionalEconomy = null!;
 
-    private void BuildRegionalEconomy(VBoxContainer container) => _regionalEconomy = container;
+    private void BuildRegionalEconomy(VBoxContainer container)
+    {
+        _regionalEconomy = new VBoxContainer();
+        container.AddChild(_regionalEconomy);
+    }
 
     private void RefreshRegionalEconomy()
     {

@@ -6,7 +6,11 @@ public partial class MainScene
 {
     private VBoxContainer _institutions = null!;
 
-    private void BuildInstitutions(VBoxContainer container) => _institutions = container;
+    private void BuildInstitutions(VBoxContainer container)
+    {
+        _institutions = new VBoxContainer();
+        container.AddChild(_institutions);
+    }
 
     private void RefreshInstitutions()
     {

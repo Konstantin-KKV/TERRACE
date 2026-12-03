@@ -88,65 +88,55 @@ public partial class MainScene : Control
 
     private void BuildInterface()
     {
+        Theme = BuildCampaignTheme();
+        var background = new ColorRect { Color = CanvasPaper, MouseFilter = MouseFilterEnum.Ignore };
+        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(background);
+
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        margin.AddThemeConstantOverride("margin_left", 20);
-        margin.AddThemeConstantOverride("margin_top", 16);
-        margin.AddThemeConstantOverride("margin_right", 20);
-        margin.AddThemeConstantOverride("margin_bottom", 16);
+        margin.AddThemeConstantOverride("margin_left", 46);
+        margin.AddThemeConstantOverride("margin_top", 32);
+        margin.AddThemeConstantOverride("margin_right", 46);
+        margin.AddThemeConstantOverride("margin_bottom", 20);
         AddChild(margin);
 
         var page = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        page.AddThemeConstantOverride("separation", 20);
         margin.AddChild(page);
+        BuildCampaignHeader(page);
 
-        var header = new HBoxContainer();
-        page.AddChild(header);
-        var title = new Label { Text = "TERRACE  /  CAMPAIGN" };
-        title.AddThemeFontSizeOverride("font_size", 24);
-        header.AddChild(title);
-        _dateLabel = new Label();
-        header.AddChild(_dateLabel);
-        _organizationHeader = new Label { Text = "Organization" };
-        header.AddChild(_organizationHeader);
-        _organizationSelector = new OptionButton { CustomMinimumSize = new Vector2(260, 0) };
-        _organizationSelector.ItemSelected += OnOrganizationSelected;
-        header.AddChild(_organizationSelector);
-        _careerModeButton = AddButton(header, "Personal career", ToggleCareerMode);
-        AddButton(header, "+1 day", () => AdvanceTime(1));
-        AddButton(header, "+7 days", () => AdvanceTime(7));
-        _nextFixtureButton = AddButton(header, "To next fixture", AdvanceToNextFixture);
-        AddButton(header, "Save", SaveCampaign);
-        AddButton(header, "Load", LoadCampaign);
-
-        _statusLabel = new Label { Text = "Pilot dataset: all clubs, organizations, and characters are fictional placeholders." };
-        page.AddChild(_statusLabel);
-
-        var campaignScroll = new ScrollContainer
+        var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 32);
+        page.AddChild(body);
+        BuildWorkspaceNavigation(body);
+        _campaignScroll = new ScrollContainer
         {
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             FollowFocus = true
         };
-        page.AddChild(campaignScroll);
-        var columns = new HBoxContainer
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill
-        };
+        body.AddChild(_campaignScroll);
+
         var campaignBody = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        campaignScroll.AddChild(campaignBody);
-        campaignBody.AddChild(columns);
-        _organizationMode = columns;
+        _campaignScroll.AddChild(campaignBody);
+        _organizationMode = new VBoxContainer();
+        campaignBody.AddChild(_organizationMode);
+        BuildCampaignOverview(CreateWorkspace(Workspace.Overview));
+        var group = CreateWorkspace(Workspace.Group);
+        var matchday = CreateWorkspace(Workspace.Matchday);
+        var people = CreateWorkspace(Workspace.Relationships);
+        var culture = CreateWorkspace(Workspace.Culture);
+        var world = CreateWorkspace(Workspace.World);
+        var records = CreateWorkspace(Workspace.Records);
+
         var personalSection = AddSection(campaignBody, "Personal career");
         _careerPanel = (Control)personalSection.GetParent();
         _careerMode = new VBoxContainer();
         personalSection.AddChild(_careerMode);
-        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        columns.AddChild(left);
-        columns.AddChild(right);
 
-        var organizationSection = AddSection(left, "Organization & governance");
+        var organizationSection = AddSection(group, "Organization & governance");
         _organizationDetails = new Label();
         organizationSection.AddChild(_organizationDetails);
         organizationSection.AddChild(new Label { Text = "Governance decision" });
@@ -157,19 +147,20 @@ public partial class MainScene : Control
         organizationSection.AddChild(_governanceSelector);
         AddButton(organizationSection, "Adopt governance", DecideGovernance);
 
-        var membersSection = AddSection(left, "Members");
+        var membersSection = AddSection(group, "Members");
         _memberList = NewList(140);
         _memberList.ItemSelected += OnMemberSelected;
         membersSection.AddChild(_memberList);
         _memberProfile = new Label { Text = "Select a member to inspect their profile." };
         membersSection.AddChild(_memberProfile);
 
-        BuildRecruitmentSection(AddSection(left, "Recruitment"));
-        BuildGovernanceSection(AddSection(left, "Authority & factions"));
-        BuildLeadershipSection(AddSection(left, "Leadership decision"));
-        BuildBranchSection(AddSection(left, "Regional branches"));
+        BuildRecruitmentSection(AddSection(group, "Recruitment"));
+        BuildGovernanceSection(AddSection(group, "Authority & factions"));
+        BuildLeadershipSection(AddSection(group, "Leadership decision"));
+        BuildBranchSection(AddSection(group, "Regional branches"));
 
-        var decisionsSection = AddSection(right, "Pending decisions");
+        var decisionsSection = AddSection(group, "Pending decisions");
+        group.MoveChild(decisionsSection.GetParent(), 0);
         _pendingEventList = NewList(80);
         _pendingEventList.ItemSelected += OnPendingEventSelected;
         decisionsSection.AddChild(_pendingEventList);
@@ -181,19 +172,20 @@ public partial class MainScene : Control
         _decisionError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
         decisionsSection.AddChild(_decisionError);
 
-        var calendarSection = AddSection(right, "Football calendar");
+        var calendarSection = AddSection(matchday, "Football calendar");
         _calendarList = NewList(120);
         calendarSection.AddChild(_calendarList);
 
         // Shown only when the campaign has a league season; older saves have none.
-        var seasonSection = AddSection(right, "League season");
+        var seasonSection = AddSection(matchday, "League season");
         _seasonPanel = (Control)seasonSection.GetParent();
         _seasonStatus = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         seasonSection.AddChild(_seasonStatus);
         _standingsList = NewList(100);
         seasonSection.AddChild(_standingsList);
 
-        var matchdaySection = AddSection(right, "Matchday planning");
+        var matchdaySection = AddSection(matchday, "Matchday planning");
+        matchday.MoveChild(matchdaySection.GetParent(), 0);
         _matchdayList = NewList(70);
         _matchdayList.ItemSelected += OnMatchdaySelected;
         matchdaySection.AddChild(_matchdayList);
@@ -237,15 +229,15 @@ public partial class MainScene : Control
         _choreoRecord = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_choreoRecord);
 
-        BuildTerraceCulture(right);
-        BuildChantSection(AddSection(right, "Chants & atmosphere"));
-        BuildCommunitySections(right);
-        BuildInternationalSection(AddSection(right, "World geography & supporter exchange"));
-        BuildInstitutions(AddSection(right, "Club ownership and regulations"));
-        BuildRegionalEconomy(AddSection(right, "Regional economy and depot crisis"));
-        BuildIcebergSection(AddSection(right, "Relationship Iceberg"));
+        BuildTerraceCulture(culture);
+        BuildChantSection(AddSection(culture, "Chants & atmosphere"));
+        BuildCommunitySections(culture);
+        BuildInternationalSection(AddSection(world, "World geography & supporter exchange"));
+        BuildInstitutions(AddSection(world, "Club ownership and regulations"));
+        BuildRegionalEconomy(AddSection(world, "Regional economy and depot crisis"));
+        BuildIcebergSection(AddSection(people, "Relationship Iceberg"));
 
-        var financeSection = AddSection(right, "Organization finances");
+        var financeSection = AddSection(records, "Organization finances");
         _balanceLabel = new Label();
         financeSection.AddChild(_balanceLabel);
         var spendingRow = new HBoxContainer();
@@ -257,11 +249,16 @@ public partial class MainScene : Control
         AddButton(spendingRow, "Spend", SpendFunds);
         _transactionList = NewList(120);
         financeSection.AddChild(_transactionList);
-        BuildBudgetSection(AddSection(right, "Budget & oversight"));
+        BuildBudgetSection(AddSection(records, "Budget & oversight"));
 
-        var historySection = AddSection(right, "Historical records");
+        var historySection = AddSection(records, "Historical records");
         _historyList = NewList(180);
         historySection.AddChild(_historyList);
+
+        _statusLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _statusLabel.AddThemeColorOverride("font_color", MutedInk);
+        page.AddChild(_statusLabel);
+        ShowWorkspace(Workspace.Overview);
     }
 
     private void RefreshAll()
@@ -295,6 +292,7 @@ public partial class MainScene : Control
         RefreshInstitutions();
         RefreshRegionalEconomy();
         RefreshPersonalCareer();
+        RefreshCampaignOverview();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
     }
@@ -1337,8 +1335,9 @@ public partial class MainScene : Control
         parent.AddChild(panel);
         var content = new VBoxContainer();
         panel.AddChild(content);
+        content.AddThemeConstantOverride("separation", 10);
         var heading = new Label { Text = title };
-        heading.AddThemeFontSizeOverride("font_size", 18);
+        heading.AddThemeFontSizeOverride("font_size", 28);
         content.AddChild(heading);
         return content;
     }

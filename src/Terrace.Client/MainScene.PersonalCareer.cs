@@ -27,6 +27,7 @@ public partial class MainScene
         var career = _world.Career;
         var active = career?.IsPersonalMode ?? _choosingCareer;
         _organizationMode.Visible = !active;
+        _workspaceNavigation.Visible = !active;
         _organizationHeader.Visible = !active;
         _organizationSelector.Visible = !active;
         _careerPanel.Visible = active;
