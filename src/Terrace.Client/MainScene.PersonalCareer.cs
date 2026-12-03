@@ -23,6 +23,7 @@ public partial class MainScene
     private OrganizationId? _careerGroup;
     private bool _choosingCareer;
     private CharacterId? _careerCandidate;
+    private ClubId? _careerCandidateClub;
     private (DateOnly On, string Message)? _careerRejection;
     private bool _careerAllPeople;
     private bool _careerAllRecords;
@@ -77,8 +78,8 @@ public partial class MainScene
         Rule(_careerMode, Ink, 2);
 
         var sheet = CareerSheet(_careerMode);
-        var choices = _simulator.CareerChoices();
-        if (choices.Count == 0)
+        var eligible = _simulator.CareerChoices();
+        if (eligible.Count == 0)
         {
             var none = AddButton(sheet, "Begin personal career", () => { });
             none.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -86,6 +87,27 @@ public partial class MainScene
             return;
         }
 
+        var clubs = eligible.Select(item => item.ClubAffinity).Distinct()
+            .OrderBy(id => _world.Clubs[id].Name, StringComparer.Ordinal).ToList();
+        if (_careerCandidateClub is { } recordedClub && !clubs.Contains(recordedClub))
+            _careerCandidateClub = null;
+        if (clubs.Count > 1)
+        {
+            var clubFilter = new OptionButton { Name = "career-club", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+            sheet.AddChild(clubFilter);
+            clubFilter.AddItem("All clubs");
+            foreach (var id in clubs)
+                clubFilter.AddItem(_world.Clubs[id].Name);
+            clubFilter.Select(_careerCandidateClub is { } selectedClub ? clubs.IndexOf(selectedClub) + 1 : 0);
+            clubFilter.ItemSelected += index =>
+            {
+                _careerCandidateClub = index == 0 ? null : clubs[(int)index - 1];
+                RefreshPersonalCareer();
+                FocusCareer("career-club");
+            };
+        }
+
+        var choices = eligible.Where(item => _careerCandidateClub is null || item.ClubAffinity == _careerCandidateClub).ToList();
         if (_careerCandidate is not { } wanted || choices.All(item => item.Id != wanted)) _careerCandidate = choices[0].Id;
         var chosen = choices.First(item => item.Id == _careerCandidate);
         var supporters = new OptionButton

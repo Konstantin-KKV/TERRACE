@@ -2,6 +2,7 @@ extends SceneTree
 
 var scene: Node
 var snapshot_path: String
+var destination: String
 
 func _initialize() -> void:
     run.call_deferred()
@@ -73,16 +74,9 @@ func run() -> void:
     if not action("World & calendar") or not visible_label("FINAL RESULT") or not visible_label("Pilot League 2027"):
         fail("The league table must show the finished season and the next season's opening together.")
         return
-    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
-    if not destination.is_empty() and DisplayServer.get_name() != "headless":
-        if not destination.is_absolute_path() or not DirAccess.dir_exists_absolute(destination):
-            fail("TERRACE_CAPTURE_DIR must name an existing absolute directory.")
-            return
-        await process_frame
-        await RenderingServer.frame_post_draw
-        if root.get_texture().get_image().save_png(destination.path_join("season-continuation.png")) != OK:
-            fail("Could not save the season continuation capture.")
-            return
+    destination = OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not await capture("season-continuation"):
+        return
     if not action("Load") or not action("+1 day"):
         return
     var reloaded := save_state()
@@ -99,6 +93,12 @@ func run() -> void:
     if second["Seasons"][0] != first["Seasons"][0]:
         fail("The first season changed.")
         return
+    if not verify_new_supporters(first, second):
+        return
+    if not await capture("career-intake"):
+        return
+    if not action("Organization mode"):
+        return
     var champions := 0
     for event in second["History"]:
         if event["Type"] == "SeasonCompleted":
@@ -114,3 +114,53 @@ func run() -> void:
     await process_frame
     print("GODOT CONTINUATION PASS: 2 completed seasons, 36 distinct scheduled fixtures across 3 seasons, original record unchanged after reload.")
     quit()
+
+func capture(name: String) -> bool:
+    if destination.is_empty() or DisplayServer.get_name() == "headless":
+        return true
+    if not destination.is_absolute_path() or not DirAccess.dir_exists_absolute(destination):
+        fail("TERRACE_CAPTURE_DIR must name an existing absolute directory.")
+        return false
+    await process_frame
+    await RenderingServer.frame_post_draw
+    if root.get_texture().get_image().save_png(destination.path_join(name + ".png")) != OK:
+        fail("Could not save " + name)
+        return false
+    return true
+
+func verify_new_supporters(first: Dictionary, second: Dictionary) -> bool:
+    var originals := {}
+    for character in first["Characters"]:
+        originals[character["Id"]] = true
+    var names: Array[String] = []
+    for character in second["Characters"]:
+        if not originals.has(character["Id"]):
+            names.append(character["Name"])
+    if names.size() != 4 or not action("Personal career"):
+        fail("The second season must introduce four supporters without changing the first year's roster.")
+        return false
+    for field in scene.find_children("*", "OptionButton", true, false):
+        if field.is_visible_in_tree() and field.name == "career-candidate":
+            var found := 0
+            for index in field.item_count:
+                for name in names:
+                    if field.get_item_text(index).begins_with(name + " ·"):
+                        found += 1
+            if found == 4:
+                return verify_career_filter()
+    fail("The new supporters were missing from the personal career chooser.")
+    return false
+
+func verify_career_filter() -> bool:
+    var filter := scene.find_child("career-club", true, false) as OptionButton
+    if filter != null:
+        for index in filter.item_count:
+            if filter.get_item_text(index) == "Volga Rovers":
+                filter.select(index)
+                filter.item_selected.emit(index)
+                var shortlist := scene.find_child("career-candidate", true, false) as OptionButton
+                if shortlist != null and shortlist.item_count == 1 and shortlist.get_item_text(0).ends_with(" · Volga Rovers"):
+                    return true
+                break
+    fail("The club shortlist should isolate the new Volga Rovers supporter.")
+    return false

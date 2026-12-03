@@ -85,6 +85,37 @@ public class RecurringPilotSeasonPersistenceTests
         });
     }
 
+    [Fact]
+    public void New_generation_arrives_once_when_resuming_across_the_opening_round()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var originalIds = world.Characters.Keys.ToHashSet();
+        var simulator = new CampaignSimulator(world, recurringPilotSeasons: true, generateSupporterIntake: true);
+        simulator.AdvanceTo(new DateOnly(2027, 7, 9));
+        Assert.Equal(originalIds.Count, world.Characters.Count);
+
+        WithTempFile("supporter-intake", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            world = store.Load(path);
+            var resumed = new CampaignSimulator(world, recurringPilotSeasons: true, generateSupporterIntake: true);
+            resumed.AdvanceTo(new DateOnly(2027, 7, 10));
+            var arrivals = world.Characters.Keys.Where(id => !originalIds.Contains(id)).OrderBy(id => id.Value).ToArray();
+            Assert.Equal(4, arrivals.Length);
+            Assert.All(arrivals, id => Assert.Equal(18, world.Characters[id].Age(world.CurrentDate)));
+            Assert.All(arrivals, id => Assert.Contains(resumed.CareerChoices(), choice => choice.Id == id));
+            Assert.All(world.Organizations.Values, club => Assert.Empty(arrivals.Intersect(club.Members.Keys)));
+
+            store.Save(world, path);
+            var reloaded = store.Load(path);
+            new CampaignSimulator(reloaded, recurringPilotSeasons: true, generateSupporterIntake: true)
+                .AdvanceTo(new DateOnly(2027, 8, 1));
+            Assert.Equal(arrivals, reloaded.Characters.Keys.Where(id => !originalIds.Contains(id)).OrderBy(id => id.Value));
+            Assert.Equal(arrivals.Select(id => world.Characters[id].Name), arrivals.Select(id => reloaded.Characters[id].Name));
+        });
+    }
+
     private static void WithTempFile(string label, Action<string> body)
     {
         var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");

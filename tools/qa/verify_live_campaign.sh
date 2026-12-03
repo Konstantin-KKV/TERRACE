@@ -25,10 +25,12 @@ run_godot season_continuation_route 'GODOT CONTINUATION PASS' "$log_dir/seasons.
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 for seed in 2026 99; do
-    dotnet "$harness" --years 50 --seed "$seed" --recurring > "$log_dir/recurring-$seed.txt"
+    dotnet "$harness" --years 50 --seed "$seed" --recurring --metrics > "$log_dir/recurring-$seed.txt" 2> "$log_dir/recurring-$seed.metrics"
     dotnet "$harness" --years 50 --seed "$seed" --recurring > "$log_dir/recurring-$seed.repeat"
     cmp "$log_dir/recurring-$seed.txt" "$log_dir/recurring-$seed.repeat"
     grep -q '^Final .*fixtures=600; seasonsCompleted=50;' "$log_dir/recurring-$seed.txt"
     grep -q '^NPC matchday commitments: paid=[1-9]' "$log_dir/recurring-$seed.txt"
+    grep -q '^Supporter intake: arrivals=196;' "$log_dir/recurring-$seed.txt"
+    grep -q 'saveBytes=[1-9]' "$log_dir/recurring-$seed.metrics"
 done
 printf 'Live pilot checks passed.\n'

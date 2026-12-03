@@ -33,9 +33,12 @@ The runner starts in the TERRACE root, uses read-only tools by default, records 
 | A-002 Traceability | Claude Code authors, Codex reviews | Sections 1–143 each appear once with status, evidence and a remaining gap | Verify weak-evidence rows when their milestones become active |
 | B-001 Long-horizon diagnostic | Claude Code implements, Codex verifies | 5/10/25/50-year runs across three seeds, reproducible output and legacy parity | Use to expose post-pilot football inactivity, cash growth and pending decision buildup |
 | B-002 Next seasons | Codex specifies, Claude Code implements | Two distinct season transitions with preserved standings, deterministic IDs, player calendar and reload parity | Define eligible competition schedules and collision handling before expanding formats |
-| B-003 NPC economy and decisions | Codex + Claude Code | Spending tied to action and available cash, bounded pending agendas, independently observable results | Replace the passive cash trend with tracked choices and test conservation |
+| B-003 NPC economy and decisions | Codex + Claude Code | Accepted pilot: paid match bookings, bounded pending prompts, ledger reconciliation and reload checks | Extend autonomous decisions beyond attendance and spending |
+| B-004 Supporter intake | Claude Code + Codex | Accepted pilot: dated cohorts in the normal career chooser, seed repeatability, reload without duplicates and measured save growth | Give the new supporters routes into groups and connect older members to succession |
+| C-001 Membership renewal | Codex + Claude Code | Future: at least one earned NPC admission route and a credible stepping-back path that preserves the group's history | Work through qualification, mentorship and open offices before adding more world content |
 | D-001 Art direction | Codex + Claude Code critique | Three distinct layouts with the same campaign state and verified prototype interaction | Compare in context with a native character, relationship view and matchday handoff |
-| E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked from live native views at both resolutions, in RU and EN | Add language resources alongside production screens |
+| E-001 Production UI route | Codex + Claude Code | Open decision, paid commitment, outcome and archive linked from live native views at both resolutions; English route verified | Add Russian language resources and verify the whole route in both locales |
+| E-002 Archive navigation | Claude Code proposes, Codex implements and verifies | Accepted pilot: year navigation, search over authorized records, and fixture links verified in Godot | Extend the visual system once Claude Design access or a reviewed replacement is available |
 
 ## Verification from the original baseline
 
@@ -101,3 +104,13 @@ Autonomous groups evaluate domestic fixtures the day before kickoff, prefer the 
 - The browser host for Claude Design again failed at startup. Claude Code prepared the native archive candidate. Codex reviewed the patch, moved year-index rebuilding out of the search path and rendered the result.
 
 Run the repeatable verification with `GODOT_BIN=/absolute/path/to/Godot tools/qa/verify_live_campaign.sh`. It compiles, runs .NET tests, checks three Godot routes, and repeats two 50-year live seeds. Art-direction acceptance and rights remain separate from this check.
+
+## Accepted supporter intake B-004
+
+At the opening of a generated pilot season from 2027, each participant club receives one fictional supporter aged 18. The supporters are available in the ordinary character and career routes with neutral membership. Loading an established save only fills the last eligible started cohort if absent. IDs and arrival records are deterministic and separate from the competition ID namespace. No change to v16 was required.
+
+- Native Godot completed two seasons and reloaded between them at 1280×720 and 1920×1080. The four new supporters appeared in the career picker, and choosing Volga Rovers narrowed it to that club's new supporter. The earlier cohort and season records remained.
+- The full suite passes **228 tests**. The clean build had zero warnings and errors.
+- At seed 2026 the 50-year live comparison shows 196 arrivals and 207 total characters. The underlying result stayed byte-identical across the performance correction. Calendar checking adds intake only in the opening window or on the initial advance of an older save.
+- The 50-year run on this machine fell from about 25.5 seconds to 1.85 seconds after correcting daily rescans. Both serialized saves measured 5,148,956 bytes. The deterministic stdout remains separate from stderr metrics. `--metrics` now writes the temporary v16 snapshot only to measure its size.
+- Intake makes people available. NPC admission, leaving active roles, mentorship and succession based on the cohort are still to be designed and verified.

@@ -23,6 +23,7 @@ public sealed partial class CampaignSimulator
     private readonly bool _recurringPilotSeasons;
     private readonly bool _autonomousMatchdayPlanning;
     private readonly bool _boundRecurringAgenda;
+    private readonly bool _generateSupporterIntake;
 
     /// <param name="world">The campaign state this simulator advances.</param>
     /// <param name="recurringPilotSeasons">
@@ -34,13 +35,18 @@ public sealed partial class CampaignSimulator
     /// When true, each organization holds at most one undecided "dues-review" and one undecided "fixture-reflection" prompt
     /// (see <see cref="HasOutstandingRecurringPrompt"/>). Independent of <paramref name="recurringPilotSeasons"/>; off by default.
     /// </param>
+    /// <param name="generateSupporterIntake">
+    /// When true, each generated pilot season from 2027 brings one newly adult simulated supporter per participant club on its
+    /// first-round day (see <see cref="SupporterIntake"/>). Independent of the other options; off by default.
+    /// </param>
     public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false, bool autonomousMatchdayPlanning = false,
-        bool boundRecurringAgenda = false)
+        bool boundRecurringAgenda = false, bool generateSupporterIntake = false)
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
         _autonomousMatchdayPlanning = autonomousMatchdayPlanning;
         _boundRecurringAgenda = boundRecurringAgenda;
+        _generateSupporterIntake = generateSupporterIntake;
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
             ValidateEventDefinition(definition);
@@ -196,6 +202,8 @@ public sealed partial class CampaignSimulator
             // A save whose pilot season completed before recurring seasons existed resumes on the first day advanced.
             if (date.DayNumber == start.DayNumber + 1)
                 PlanNextPilotSeason();
+            // Newcomers arrive before anything else happens on the day, and in particular before its fixtures are settled.
+            AdmitSupporterIntake(date, firstDayAdvanced: date.DayNumber == start.DayNumber + 1);
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
             AdvancePersonalCareer(date);

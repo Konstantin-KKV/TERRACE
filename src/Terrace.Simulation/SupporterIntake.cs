@@ -1,0 +1,229 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+/// <summary>
+/// Generational intake policy (pilot, reversible; spec sections 26 and 81). Each generated season of the repository pilot league
+/// opening in <see cref="FirstIntakeYear"/> or later brings one newly adult, simulated supporter per participant club. That
+/// supporter is 18 on the season's first-round date and supports that club. They have no membership, relationship edges, beliefs,
+/// recruitment background, hidden motive or skills. They are an ordinary unaffiliated supporter, and existing rules decide what
+/// becomes of them.
+///
+/// Identifiers are fixed by opening year and participant slot (the 1-based position in the season's participant list), never
+/// drawn from the world sequence. Characters use 31000000-0000-0000-YYYY-SSSSSSSSSSSS and their arrival records use
+/// 31100000-0000-0000-YYYY-SSSSSSSSSSSS. Neither namespace overlaps the pilot fixtures (40000000-…), seasons (51000000-…) or
+/// hand-authored characters (30000000-…).
+///
+/// Naming (assumption, fictional): given names and surname stems come from small, original pools of everyday names that fit the
+/// pilot setting. Feminine given names take the feminine surname form (stem + "a"). Surnames already used by pilot characters are
+/// left out. A seeded starting point is chosen from the year and slot, and the walk then moves forward until it reaches a full
+/// name that no character in the world already has (ordinal, case-insensitive). Only after all
+/// <see cref="NameCombinations"/> names are taken may a name repeat. The identifier always tells such supporters apart.
+/// </summary>
+public static class SupporterIntake
+{
+    public const int FirstIntakeYear = 2027;
+    public const int AgeAtOpening = 18;
+    public const string HistoryType = "SupporterCameOfAge";
+
+    private static readonly (string Name, bool Feminine)[] GivenNames =
+    {
+        ("Alina", true), ("Artyom", false), ("Darya", true), ("Gleb", false), ("Polina", true), ("Kirill", false),
+        ("Kseniya", true), ("Matvei", false), ("Margarita", true), ("Roman", false), ("Yana", true), ("Stepan", false),
+        ("Veronika", true), ("Lev", false), ("Lidiya", true), ("Zakhar", false), ("Taisiya", true), ("Timofei", false),
+        ("Ulyana", true), ("Yaroslav", false)
+    };
+
+    /// <summary>Masculine surname forms. Each ends in -ov, -ev or -in, so the feminine form is the stem plus "a".</summary>
+    private static readonly string[] SurnameStems =
+    {
+        "Zaitsev", "Sorokin", "Tikhonov", "Gusev", "Krylov", "Nazarov", "Frolov", "Yegorov", "Belyaev", "Gerasimov", "Lapin", "Davydov"
+    };
+
+    public static int NameCombinations => GivenNames.Length * SurnameStems.Length;
+
+    public static CharacterId CharacterIdFor(int year, int slot) => new(Reserved("31000000", year, slot));
+
+    public static EventId HistoryIdFor(int year, int slot) => new(Reserved("31100000", year, slot));
+
+    private static Guid Reserved(string prefix, int year, int slot)
+    {
+        if (year is < 1 or > 9999) throw new ArgumentOutOfRangeException(nameof(year));
+        if (slot < 1) throw new ArgumentOutOfRangeException(nameof(slot));
+        return Guid.Parse($"{prefix}-0000-0000-{year:D4}-{slot:x12}");
+    }
+
+    /// <summary>A birth date on which the supporter is exactly <see cref="AgeAtOpening"/> on <paramref name="opening"/>.</summary>
+    public static DateOnly BirthDateFor(DateOnly opening, uint draw)
+    {
+        var latest = opening.AddYears(-AgeAtOpening);
+        var earliest = opening.AddYears(-(AgeAtOpening + 1)).AddDays(1);
+        var span = latest.DayNumber - earliest.DayNumber + 1;
+        var birth = latest.AddDays(-(int)(draw % (uint)span));
+        return Age(birth, opening) == AgeAtOpening ? birth : latest;
+    }
+
+    /// <summary>
+    /// The first full name not in <paramref name="taken"/>, walking the name space from a seeded start. If every name is
+    /// taken, returns the name at the start.
+    /// </summary>
+    public static string NameFor(uint draw, ISet<string> taken)
+    {
+        var count = NameCombinations;
+        var start = (int)(draw % (uint)count);
+        for (var step = 0; step < count; step++)
+        {
+            var candidate = Compose((start + step) % count);
+            if (!taken.Contains(candidate)) return candidate;
+        }
+
+        return Compose(start);
+    }
+
+    private static string Compose(int index)
+    {
+        // Every index maps to a distinct (given, surname) pair: for a fixed given name, q + r runs through every surname once.
+        var (q, r) = Math.DivRem(index, GivenNames.Length);
+        var (given, feminine) = GivenNames[r];
+        var stem = SurnameStems[(q + r) % SurnameStems.Length];
+        return $"{given} {(feminine ? stem + "a" : stem)}";
+    }
+
+    internal static (uint Name, uint Birth) Draws(int randomSeed, int year, int slot)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(
+            string.Create(CultureInfo.InvariantCulture, $"{randomSeed}:supporter-intake:{year}:{slot}")));
+        // Explicit little-endian so the draws do not depend on the platform's byte order.
+        return (BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(0, 4)), BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4, 4)));
+    }
+
+    private static int Age(DateOnly birth, DateOnly on) =>
+        on.Year - birth.Year - (on.Month < birth.Month || (on.Month == birth.Month && on.Day < birth.Day) ? 1 : 0);
+}
+
+public sealed partial class CampaignSimulator
+{
+    /// <summary>Why the latest supporter intake added nothing; null when the latest attempt succeeded or none was needed.</summary>
+    public string? SupporterIntakeProblem { get; private set; }
+
+    /// <summary>
+    /// Runs once per simulated day, before that day's fixtures are settled. With the generateSupporterIntake option on, a supported
+    /// season (see <see cref="SupporterIntake"/>) whose first round is today receives its newcomers today. Scheduling a season adds
+    /// nobody. On the first day advanced, a world (for example a save loaded from before the option was used) gets intake only for
+    /// the latest supported season whose first round is today or earlier, when that intake is missing. Birth dates still follow the
+    /// opening date, and the arrival record carries today's date. Earlier seasons are never backfilled. Intake that already exists
+    /// is never added again, so reloading or advancing in chunks cannot duplicate it. Any collision or partial presence leaves the
+    /// world unchanged and sets <see cref="SupporterIntakeProblem"/>. No world identifier is drawn.
+    /// </summary>
+    private void AdmitSupporterIntake(DateOnly date, bool firstDayAdvanced)
+    {
+        if (!_generateSupporterIntake) return;
+        // Ordinary days can only be a generated opening inside the July window (window day plus the allowed shift), so every
+        // other day returns before any lookup. First-day catch-up stays available on any date.
+        if (!firstDayAdvanced && !InOpeningWindow(date)) return;
+        if (!firstDayAdvanced && !_world.Fixtures.Any(fixture => fixture.Date == date)) return;
+        var supported = SupportedIntakeSeasons();
+        var due = firstDayAdvanced
+            ? supported.Where(entry => entry.Opening <= date).OrderBy(entry => entry.Opening).TakeLast(1)
+            : supported.Where(entry => entry.Opening == date);
+        foreach (var (season, opening) in due.ToList())
+            AdmitSeasonIntake(season, opening, date);
+    }
+
+    private static bool InOpeningWindow(DateOnly date) =>
+        date.Month == PilotLeagueCalendar.WindowMonth
+        && date.Day >= PilotLeagueCalendar.WindowDay
+        && date.Day <= PilotLeagueCalendar.WindowDay + PilotLeagueCalendar.MaxShiftDays;
+
+    /// <summary>Generated pilot seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
+    private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons()
+    {
+        var result = new List<(LeagueSeason, DateOnly)>();
+        var fixtureDates = new Dictionary<FixtureId, DateOnly>();
+        foreach (var fixture in _world.Fixtures)
+            fixtureDates.TryAdd(fixture.Id, fixture.Date);
+        foreach (var season in _world.Seasons)
+        {
+            if (season.CompetitionId != PilotLeagueCalendar.CompetitionId || season.Id == PilotLeagueCalendar.FoundingSeasonId) continue;
+            var dates = season.FixtureIds.Select(id => fixtureDates.TryGetValue(id, out var day) ? day : (DateOnly?)null).ToList();
+            if (dates.Count == 0 || dates.Any(item => item is null)) continue;
+            var opening = dates.Min()!.Value;
+            if (opening.Year < SupporterIntake.FirstIntakeYear || season.Id != PilotLeagueCalendar.SeasonIdFor(opening.Year)) continue;
+            result.Add((season, opening));
+        }
+
+        return result;
+    }
+
+    private void AdmitSeasonIntake(LeagueSeason season, DateOnly opening, DateOnly arrival)
+    {
+        var year = opening.Year;
+        var slots = season.Participants
+            .Select((club, index) => (Club: club, CharacterId: SupporterIntake.CharacterIdFor(year, index + 1),
+                HistoryId: SupporterIntake.HistoryIdFor(year, index + 1), Slot: index + 1))
+            .ToList();
+
+        var historyIds = _world.History.Select(item => item.Id).ToHashSet();
+        if (slots.All(slot => _world.Characters.ContainsKey(slot.CharacterId) && historyIds.Contains(slot.HistoryId)))
+            return; // already admitted (same run, reload, or an earlier chunk)
+
+        if (slots.Any(slot => _world.Characters.ContainsKey(slot.CharacterId) || historyIds.Contains(slot.HistoryId)))
+        {
+            SupporterIntakeProblem = $"The {season.DisplayName} intake is partly present or its identifiers are already in use; nothing was added.";
+            return;
+        }
+
+        if (slots.Any(slot => !_world.Clubs.ContainsKey(slot.Club)))
+        {
+            SupporterIntakeProblem = $"A participant of the {season.DisplayName} no longer exists; no intake was added.";
+            return;
+        }
+
+        var reserved = slots.SelectMany(slot => new[] { slot.CharacterId.Value, slot.HistoryId.Value }).ToList();
+        var otherIds = _world.Fixtures.Select(item => item.Id.Value)
+            .Concat(_world.Seasons.Select(item => item.Id.Value))
+            .Concat(_world.Clubs.Keys.Select(item => item.Value))
+            .Concat(_world.Organizations.Keys.Select(item => item.Value))
+            .Append(PilotLeagueCalendar.CompetitionId.Value)
+            .ToHashSet();
+        if (reserved.Distinct().Count() != reserved.Count || reserved.Any(otherIds.Contains))
+        {
+            SupporterIntakeProblem = $"A generated {season.DisplayName} intake identifier is already in use; nothing was added.";
+            return;
+        }
+
+        var taken = new HashSet<string>(_world.Characters.Values.Select(character => character.Name), StringComparer.OrdinalIgnoreCase);
+        var newcomers = new List<(Character Character, HistoricalEvent History)>();
+        foreach (var slot in slots)
+        {
+            var (nameDraw, birthDraw) = SupporterIntake.Draws(_world.RandomSeed, year, slot.Slot);
+            var name = SupporterIntake.NameFor(nameDraw, taken);
+            taken.Add(name);
+            var character = new Character(slot.CharacterId, name, SupporterIntake.BirthDateFor(opening, birthDraw), slot.Club)
+            {
+                Provenance = DataProvenance.Simulated
+            };
+            var description = arrival == opening
+                ? $"{name}, a newly adult {ClubName(slot.Club)} supporter, came of age in time for the opening of the {season.DisplayName}."
+                : $"{name}, a newly adult {ClubName(slot.Club)} supporter, joined the stands during the {season.DisplayName}; they turned 18 by its opening on {opening:yyyy-MM-dd}.";
+            var history = new HistoricalEvent(slot.HistoryId, arrival, SupporterIntake.HistoryType, description,
+                new[] { slot.CharacterId.Value, slot.Club.Value, season.Id.Value })
+            {
+                Provenance = DataProvenance.Simulated
+            };
+            newcomers.Add((character, history));
+        }
+
+        foreach (var (character, history) in newcomers)
+        {
+            _world.Characters[character.Id] = character;
+            _world.History.Add(history);
+        }
+
+        SupporterIntakeProblem = null;
+    }
+}

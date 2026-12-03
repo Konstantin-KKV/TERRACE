@@ -114,14 +114,19 @@ public static class HeadlessCampaignRun
     /// By default the original pilot calendar is used without continuation. The optional switch uses the same recurring league
     /// as the Godot client. The report is deterministic for the same arguments and omits timing and memory measurements.
     /// </summary>
-    public static string RunLongHorizon(int years, int seed, bool recurringPilotSeasons = false)
+    public static string RunLongHorizon(int years, int seed, bool recurringPilotSeasons = false) =>
+        RunLongHorizon(years, seed, recurringPilotSeasons, out _);
+
+    /// <summary>Returns the same deterministic report and exposes its final world for optional diagnostics.</summary>
+    public static string RunLongHorizon(int years, int seed, bool recurringPilotSeasons, out WorldState finalWorld)
     {
         if (!LongHorizonYears.Contains(years))
             throw new ArgumentException($"years must be one of {string.Join(", ", LongHorizonYears)}, not {years}.");
 
         var world = CampaignFactory.CreateNewCampaign(seed);
         var simulator = new CampaignSimulator(world, recurringPilotSeasons,
-            autonomousMatchdayPlanning: recurringPilotSeasons, boundRecurringAgenda: recurringPilotSeasons);
+            autonomousMatchdayPlanning: recurringPilotSeasons, boundRecurringAgenda: recurringPilotSeasons,
+            generateSupporterIntake: recurringPilotSeasons);
         var start = world.CurrentDate;
         var end = start.AddYears(years);
         var fixturesAtStart = world.Fixtures.Count;
@@ -165,8 +170,11 @@ public static class HeadlessCampaignRun
             Line($"Football: played after the original calendar={playedAfterCalendar}; completed seasons={world.Seasons.Count(season => season.IsComplete)}");
             var plans = world.MatchdayPlans;
             Line($"NPC matchday commitments: paid={plans.Count}; spent={plans.Sum(plan => plan.Cost):0.00}; attendance={plans.Sum(plan => plan.Outcome?.Attendance ?? 0)}");
+            Line($"Supporter intake: arrivals={world.History.Count(item => item.Type == SupporterIntake.HistoryType)}; total characters={world.Characters.Count}");
             if (simulator.PilotSeasonPlanningProblem is { } problem)
                 Line($"Scheduling problem: {problem}");
+            if (simulator.SupporterIntakeProblem is { } intakeProblem)
+                Line($"Supporter intake problem: {intakeProblem}");
         }
         else if (lastFixture is { } calendarEnd && calendarEnd < end)
             Line($"Football: STOPPED after {calendarEnd:yyyy-MM-dd} (pilot calendar ended); fixtures after it={playedAfterCalendar}; days simulated without football={end.DayNumber - calendarEnd.DayNumber} of {end.DayNumber - start.DayNumber}; first year with no fixtures={(firstYearWithoutFootball is { } idle ? FormattableString.Invariant($"Year {idle:00}") : "-")}");
@@ -189,6 +197,7 @@ public static class HeadlessCampaignRun
         Line($"Events by definition ({world.TriggeredEvents.Count}):");
         foreach (var group in world.TriggeredEvents.GroupBy(item => item.DefinitionId.Value).OrderBy(group => group.Key, StringComparer.Ordinal))
             Line($"  {group.Key}: triggered={group.Count()}; resolved={group.Count(item => item.ResolvedOn is not null)}; pending={group.Count(item => item.ResolvedOn is null)}; last {group.Max(item => item.TriggeredOn):yyyy-MM-dd}");
+        finalWorld = world;
         return output.ToString();
 
         void Checkpoint(string label, DateOnly date, CampaignSimulationResult? period)

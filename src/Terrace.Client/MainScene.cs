@@ -81,7 +81,8 @@ public partial class MainScene : Control
     public override void _Ready()
     {
         _world = CampaignFactory.CreateNewCampaign();
-        _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true);
+        _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true,
+            boundRecurringAgenda: true, generateSupporterIntake: true);
         BuildInterface();
         RefreshAll();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
@@ -1278,11 +1279,13 @@ public partial class MainScene : Control
             _personalFixture = null;
             _careerGroup = null;
             _careerCandidate = null;
+            _careerCandidateClub = null;
             _careerRejection = null;
             _careerAllPeople = false;
             _careerAllRecords = false;
             _world = restoredWorld;
-            _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true);
+            _simulator = new CampaignSimulator(_world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true,
+                boundRecurringAgenda: true, generateSupporterIntake: true);
             _lastAdvanceFrom = null;
             _calendarFixtureId = null;
             _ledgerEntryId = null;
