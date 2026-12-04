@@ -265,6 +265,22 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 259 | Independent Codex verdict | Open verification | — |
 | 260 | Final anti-neuroslop verdict | Open verification | — |
 
+## Remaining work by primary acceptance need
+
+This triage covers every row currently marked Open verification. A requirement can need work in several areas. Its group shows the first check or dependency to resolve. Rows marked Partial retain their individual gaps above.
+
+| Primary need | Requirement numbers | Evidence to obtain |
+|---|---|---|
+| Process and acceptance evidence | 1, 4, 6, 7, 20, 22, 23, 228, 242, 243, 244, 257, 258, 259 | Record the directive trace, defect severity, branch evidence, independent verdict and readiness report at acceptance. |
+| Source assets and permissions | 9, 11, 15, 121, 145, 146, 253 | Review the registered source, fallback and runtime permission for each asset. The kit’s pending legal state remains a dependency. |
+| World data and geography | 24, 26, 27, 28, 29, 31, 32, 80, 174, 175 | Confirm authored scope, provenance, places and map language. Supply missing geography and validate the actual map layers. |
+| Simulation lifecycle and diplomacy | 34, 35, 38, 40, 41, 44, 45, 47, 49, 50, 52, 54, 71, 73, 74, 79, 134, 137, 193 | Exercise the existing model end to end across competing organizations. Inspect changes to autonomous membership, authority, decisions and relationships over several seasons. |
+| Deeper gameplay or content | 36, 39, 42, 46, 48, 53, 56, 57, 64, 69, 75, 124, 130, 132, 138, 139, 140, 141, 142 | Specify and implement the missing choices or outcomes. Give existing pilot mechanics consequences and persistence evidence where applicable. |
+| Feature and screen verification | 37, 55, 60, 61, 62, 63, 66, 68, 98, 100, 102, 122, 123, 125, 126, 133, 164, 167, 168, 173, 176, 178, 179, 184, 185, 186, 187, 188, 190, 191 | Connect each implemented route to a dated scenario and a save or runtime record. Add missing domain or screen behavior identified by the scenario. |
+| Presentation and accessibility | 129, 143, 147, 148, 149, 150, 151, 152, 153, 157, 160, 162, 172, 204, 223, 231, 252, 254, 260 | Review real screens against the Art Bible with long text, both languages, focus, clipping and approved assets. Record differences requiring further design. |
+| Audio integration | 196, 197, 198, 199, 200, 201 | Verify the runtime mixing and controls and review atmosphere and cue assets against the approved audio set. |
+| Performance and playability acceptance | 212, 229, 230, 232, 233, 237, 238, 250, 251, 255 | Reproduce representative scenarios with saves and measured limits. Human play is still needed for strategy quality and acceptance across the entire game. |
+
 ## Evidence families
 
 - **A** [Baseline and prior requirement audit](../qa/BASELINE_RESULTS.md) · [143-section specification traceability](SPEC_TRACEABILITY.md)
