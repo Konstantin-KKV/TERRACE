@@ -45,9 +45,12 @@ class ReleaseAssetsTests(unittest.TestCase):
         source.write_text("test")
         packaged = self.project / source.name
         packaged.write_bytes(source.read_bytes())
+        uid = packaged.with_suffix(".gd.uid")
+        uid.write_text("uid://db2d5a467\n")
         self.assertEqual(check(self.project, self.manifest, source), [])
         packaged.write_text("different")
-        self.assertTrue(check(self.project, self.manifest, source))
+        uid.write_text("invalid")
+        self.assertEqual(len(check(self.project, self.manifest, source)), 2)
 
 
 if __name__ == "__main__":

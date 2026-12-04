@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sys
 
@@ -40,10 +41,15 @@ def check(project: Path, manifest: Path, qa_script: Path | None = None) -> list[
                 if digest != approved[relative]:
                     errors.append(f"Hash mismatch: {relative}")
                 continue
-            if qa_script is not None and root == project and filename == qa_script.name:
-                if entry.read_bytes() != qa_script.read_bytes():
-                    errors.append(f"Packaged QA script differs from the checked source: {relative}")
-                continue
+            if qa_script is not None and root == project:
+                if filename == qa_script.name:
+                    if entry.read_bytes() != qa_script.read_bytes():
+                        errors.append(f"Packaged QA script differs from the checked source: {relative}")
+                    continue
+                if filename == qa_script.name + ".uid" and entry.with_suffix("").is_file():
+                    if not re.fullmatch(rb"uid://[a-z0-9]{1,24}\r?\n?", entry.read_bytes()):
+                        errors.append(f"Invalid Godot script UID: {relative}")
+                    continue
             if filename.endswith(".import") and relative.removesuffix(".import") in approved:
                 continue
             if root == project and (
