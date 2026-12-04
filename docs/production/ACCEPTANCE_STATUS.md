@@ -9,7 +9,7 @@ The playable checkpoint retains the Directive 2 campaign and adds a continuous o
 | World content | Sixteen fictional clubs across the expanded campaign. The longest verified simulation covers 50 years in two seeds. | Broader authored countries, long-term player strategy coverage and regional economies. |
 | Visual direction | Native documentary route, differentiated relationship surface, editorial records and club accents. | Approved place artwork, secondary screen composition and accessibility review across the full client. |
 | Asset readiness | Ten deliveries indexed and six runtime-approved sources checked. Pending source art stays in the review inventory. | File-level development and distribution decisions, approved assets in the client and a perceptual audio review. |
-| Stability | Automated .NET and Godot tests, native input, packaged Windows and Linux paths, and compatibility checks. | Repeat closed-alpha sessions and verification against actual hardware and save corpora. |
+| Stability | Automated .NET and Godot tests, native input, packaged Windows and Linux paths, a native macOS QA bundle launch and compatibility checks. | Repeat closed-alpha sessions and verification against actual hardware and save corpora. |
 | Closed alpha | Playable checkpoint available for review. | Independent sustained playthroughs and acceptance sign-off. |
 | Early Access and release | Outside the current release scope. | Storefront, rights and release decisions belong to a later cycle. |
 

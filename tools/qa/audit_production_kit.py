@@ -7,6 +7,7 @@ from collections import Counter
 import hashlib
 from io import BytesIO
 import json
+import math
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -75,6 +76,10 @@ def wav_metadata(raw):
             pcm.byteswap()
         result["full_scale_samples"] = sum(value in (-32768, 32767) for value in pcm)
         result["loop_edge_delta"] = max(abs(pcm[i] - pcm[i - channels]) for i in range(channels))
+        mean_square = sum(value * value for value in pcm) / len(pcm)
+        peak = max(map(abs, pcm))
+        result["sample_peak_dbfs"] = round(20 * math.log10(peak / 32768), 2) if peak else None
+        result["rms_dbfs"] = round(10 * math.log10(mean_square / (32768 ** 2)), 2) if mean_square else None
     return result
 
 
@@ -124,6 +129,23 @@ def inspect_record(raw, parent, name, category, seen):
     return record
 
 
+def check_audio_registry(registry, records):
+    sounds = {str(record["source"]).partition("!/")[2]: record for record in records if record["format"] == "wav"}
+    registered = set()
+    for item in registry:
+        name = item["path"]
+        if name in registered or name not in sounds:
+            raise ValueError(f"Duplicate or absent WAV in the audio registry: {name}")
+        registered.add(name)
+        record = sounds[name]
+        if (record["sample_rate"] != item["sample_rate"] or record["channels"] != item["channels"]
+                or abs(record["frames"] / record["sample_rate"] - item["duration_seconds"]) > 0.02):
+            raise ValueError(f"Audio registry properties differ from the checked waveform: {name}")
+        record["loop_declared"] = item["loop"]
+    if registered != sounds.keys():
+        raise ValueError("The audio registry omits WAV files")
+
+
 def audit(source):
     seen, assets, receipts = {}, [], []
     with zipfile.ZipFile(source) as outer:
@@ -142,6 +164,8 @@ def audit(source):
                 start = len(assets)
                 for entry in sorted(files):
                     assets.append(inspect_record(nested.read(files[entry]), name, entry, category, seen))
+                if "audio_registry.json" in files:
+                    check_audio_registry(json.loads(nested.read(files["audio_registry.json"])), assets[start:])
                 receipts.append({"source": name, "files": len(assets) - start, "archive_entries": declared["entries"]})
         for declared in manifest["references"]:
             name = declared["path"]
