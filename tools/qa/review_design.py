@@ -56,6 +56,8 @@ def review(engine, destination):
                 ("career", POINTER, ["--career-check"], "CAREER BIOGRAPHY PASS"),
                 ("archive", POINTER, ["--archive-check"], "ARCHIVE PAGE PASS"),
                 ("premises", POINTER, ["--headquarters-check"], "HEADQUARTERS PASS"),
+                ("missed-trip", POINTER, ["--low-budget"], "LOW BUDGET PASS"),
+                ("save-register", "save_slots_route", [], "SLOTS PASS"),
                 ("week-paper", POINTER, ["--week-paper"], "WEEK AND PAPER PASS"),
                 ("settings", POINTER, ["--settings-check"], "SETTINGS PASS"),
                 ("museum", "workshop_museum_route", [], "WORKSHOP PASS"),

@@ -68,6 +68,9 @@ run_godot matchday_pointer_route 'GODOT CAREER RETURN PASS' "$log_dir/career-ret
 run_godot matchday_pointer_route 'GODOT CAREER RETURN PASS' "$log_dir/career-return-ru.log" --career-return-check --language=ru
 run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-en.log" --archive-check
 run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-ru.log" --archive-check --language=ru
+run_godot component_laboratory 'GODOT COMPONENT LAB PASS' "$log_dir/component-lab.log"
+run_godot workshop_transforms_route 'GODOT WORKSHOP TRANSFORM PASS' "$log_dir/workshop-transform.log"
+run_godot room_environment_route 'GODOT ROOM ENVIRONMENT PASS' "$log_dir/room-environment.log" --hq-shipped-art
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-en.log"
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-ru.log" --language=ru
 run_godot matchday_pointer_route 'GODOT WEEK AND PAPER PASS' "$log_dir/week-paper-en.log" --week-paper
