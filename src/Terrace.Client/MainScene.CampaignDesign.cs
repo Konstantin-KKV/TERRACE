@@ -270,5 +270,5 @@ public partial class MainScene
         return label;
     }
 
-    private string OverviewDate(DateOnly date) => date.ToString("d MMM", UiCulture);
+    private string OverviewDate(DateOnly date) => date.ToString(_russian ? "d MMMM" : "d MMM", UiCulture);
 }
