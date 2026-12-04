@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -27,6 +28,9 @@ public partial class MainScene : Control
     private OptionButton _organizationSelector = null!;
     private OptionButton _governanceSelector = null!;
     private ItemList _memberList = null!;
+    private LineEdit _memberNameFilter = null!;
+    private OptionButton _memberStatusFilter = null!;
+    private CharacterId? _shownMember;
     private ItemList _calendarList = null!;
     private ItemList _transactionList = null!;
     private ItemList _historyList = null!;
@@ -196,7 +200,24 @@ public partial class MainScene : Control
         AddButton(organizationSection, Ui("assembly-adopt-governance"), DecideGovernance);
 
         var membersSection = AddSection(roster, Ui("assembly-members"));
+        var rosterFilters = new HFlowContainer();
+        membersSection.AddChild(rosterFilters);
+        _memberNameFilter = new LineEdit
+        {
+            Name = "assembly-member-search", PlaceholderText = Ui("profile-search"),
+            ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(145, 0)
+        };
+        rosterFilters.AddChild(_memberNameFilter);
+        _memberStatusFilter = new OptionButton { Name = "assembly-member-status" };
+        _memberStatusFilter.AddItem(Ui("profile-all-roles"), 0);
+        foreach (var status in Enum.GetValues<MembershipStatus>())
+            _memberStatusFilter.AddItem(MembershipStatusLabel(status), (int)status + 1);
+        rosterFilters.AddChild(_memberStatusFilter);
+        _memberNameFilter.TextChanged += _ => RefreshMembers();
+        _memberStatusFilter.ItemSelected += _ => RefreshMembers();
         _memberList = NewList(140);
+        _memberList.Name = "assembly-member-list";
         _memberList.ItemSelected += OnMemberSelected;
         membersSection.AddChild(_memberList);
         _memberProfile = new Label { Name = "assembly-member-profile", Text = "Select a member to inspect their profile.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -1100,19 +1121,26 @@ public partial class MainScene : Control
     private void RefreshMembers()
     {
         _memberList.Clear();
+        _memberProfile.Text = Ui("profile-select-member");
+        var status = _memberStatusFilter.GetSelectedId() - 1;
+        var name = _memberNameFilter.Text.Trim();
         var organization = GetSelectedOrganization();
         var members = organization.Members
+            .Where(item => status < 0 || (int)item.Value == status)
             .Select(pair => (Character: _world.Characters[pair.Key], Status: pair.Value))
-            .OrderBy(item => item.Character.Name)
-            .ToList();
-
+            .Where(item => name.Length == 0 || UiCulture.CompareInfo.IndexOf(item.Character.Name, name,
+                CompareOptions.IgnoreCase) >= 0)
+            .OrderBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true));
         foreach (var member in members)
         {
-            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}");
+            var index = _memberList.AddItem($"{member.Character.Name} · {MembershipStatusLabel(member.Status)}");
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
+            if (member.Character.Id != _shownMember) continue;
+            _memberList.Select(index);
+            OnMemberSelected(index);
         }
-
-        _memberProfile.Text = Ui("profile-select-member");
+        if (_memberList.ItemCount == 0)
+            _memberList.SetItemSelectable(_memberList.AddItem(Ui("profile-no-match")), false);
     }
 
     private void RefreshCalendar()
@@ -1271,6 +1299,7 @@ public partial class MainScene : Control
         _world.SelectOrganization(new OrganizationId(id));
         _workshopFixture = null;
         ResetDossierFilters();
+        ResetMemberFilters();
         // Knowledge belongs to the organization: the iceberg restarts from the new organization's own view.
         _icebergSubjectId = null;
         _selectedClaimId = null;
@@ -1290,11 +1319,27 @@ public partial class MainScene : Control
     {
         var memberId = new CharacterId(Guid.Parse(_memberList.GetItemMetadata((int)index).AsString()));
         var organization = GetSelectedOrganization();
+        if (!organization.Members.TryGetValue(memberId, out var status)) return;
+        _shownMember = memberId;
         var character = _world.Characters[memberId];
-        _memberProfile.Text = FormatProfile(character, organization.Members[memberId]);
+        _memberProfile.Text = FormatProfile(character, status);
+        if (organization.LeaderId == memberId)
+            _memberProfile.Text += "\n" + Ui("profile-leads-group", organization.Name);
+        if (character.Skills.Count > 0)
+            _memberProfile.Text += "\n" + Ui("profile-skills",
+                string.Join(", ", character.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
+        if (_world.SupporterBackgrounds.FirstOrDefault(background => background.CharacterId == memberId) is { } bio)
+            _memberProfile.Text += "\n\n" + bio.PublicRecord;
         if (_world.History.LastOrDefault(item => item.Type == CampaignSimulator.NpcSupporterRoleType
                 && item.RelatedEntityIds.FirstOrDefault() == memberId.Value && _simulator.IsHistoryVisibleTo(item, organization.Id)) is { } role)
             _memberProfile.Text += "\n" + Ui("profile-earned-role", MatchDate(role.Date));
+    }
+
+    private void ResetMemberFilters()
+    {
+        _shownMember = null;
+        _memberStatusFilter.Select(0);
+        _memberNameFilter.Text = string.Empty;
     }
 
     private void AdvanceTime(int days) => AdvanceTo(_world.CurrentDate.AddDays(days));
@@ -1463,6 +1508,7 @@ public partial class MainScene : Control
             _world = restoredWorld;
             _workshopFixture = null;
             ResetDossierFilters();
+            ResetMemberFilters();
             _simulator = CampaignSimulator.ForLivePilot(_world);
             _lastAdvanceFrom = null;
             _calendarFixtureId = null;

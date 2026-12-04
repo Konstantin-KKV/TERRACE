@@ -386,6 +386,26 @@ func assembly_route() -> void:
     if not check(profile != null and profile.is_visible_in_tree() and profile.text.contains("Mikhail Orlov"),
         "The steward shortcut did not open the leader's roster profile."):
         return
+    var roster := current_scene.find_child("assembly-member-list", true, false) as ItemList
+    var search := current_scene.find_child("assembly-member-search", true, false) as LineEdit
+    var statuses := current_scene.find_child("assembly-member-status", true, false) as OptionButton
+    search.text = "Aida"
+    search.text_changed.emit(search.text)
+    if not check(roster.item_count == 1 and roster.get_item_text(0).contains("Aida") and not profile.text.contains("Mikhail"),
+        "Roster search kept a filtered member or stale profile."):
+        return
+    roster.select(0)
+    roster.item_selected.emit(0)
+    if not check(profile.text.contains("Aida"), "The search result did not open a member profile."):
+        return
+    statuses.select(statuses.item_count - 1)
+    statuses.item_selected.emit(statuses.selected)
+    if not check(roster.item_count == 1 and not roster.is_item_selectable(0), "Member role filter did not report an empty result."):
+        return
+    statuses.select(0)
+    statuses.item_selected.emit(0)
+    search.text = ""
+    search.text_changed.emit("")
     var initial := await read_pointer_save()
     if not await click(choose("Raise: Should we accept the club's offer", "Вынести на обсуждение: Принять предложение клуба"), false, true):
         return

@@ -85,6 +85,8 @@ public partial class MainScene
 
     private string Ui(string key, params object[] args) => LocalText(InterfaceText, key, args);
 
+    private string LocalizedSkill(CharacterSkill skill) => Ui($"profile-skill-{skill}");
+
     private string MatchDate(DateOnly date) => date.ToString("d MMMM yyyy", UiCulture);
 
     private string LayoutName(string id, string label) => id switch
@@ -166,6 +168,17 @@ public partial class MainScene
             ["archive-start-record"] = ("A new campaign began with fictional pilot organizations, characters, and clubs.", "Началась новая кампания с вымышленными группами, персонажами и клубами."),
             ["budget-balances"] = ("Ordinary cash {0:0.00} · restricted funds {1:0.00} · total {2:0.00}",
                 "Свободно в кассе {0:0.00} · целевые средства {1:0.00} · всего {2:0.00}"),
+            ["profile-search"] = ("Find a member by name", "Найти участника по имени"),
+            ["profile-all-roles"] = ("All member roles", "Все роли"),
+            ["profile-no-match"] = ("No members match these filters.", "По этим условиям никого не найдено."),
+            ["profile-leads-group"] = ("Leads {0}.", "Руководит группой «{0}»."),
+            ["profile-skills"] = ("Experience: {0}", "Опыт: {0}"),
+            ["profile-skill-CulturalWork"] = ("cultural work", "культурная работа"),
+            ["profile-skill-Logistics"] = ("logistics", "логистика"),
+            ["profile-skill-Finance"] = ("finance", "финансы"),
+            ["profile-skill-CommunityWork"] = ("community work", "общественная работа"),
+            ["profile-skill-Strategy"] = ("strategy", "стратегия"),
+            ["profile-skill-Mentorship"] = ("mentorship", "наставничество"),
             ["profile-select-member"] = ("Select a member to inspect their profile.", "Выберите участника, чтобы открыть его профиль."),
             ["profile-earned-role"] = ("Last matchday role earned on {0}.", "Последняя роль за работу на матчах получена {0}."),
             ["profile-status"] = ("Member status: {0}", "Роль в группе: {0}"),

@@ -184,8 +184,8 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 178 | Diplomatic detail | Open verification | D |
 | 179 | Council | Open verification | D |
 | 180 | Voting | Verified pilot. Existing decision and ballot cases | D |
-| 181 | Membership | Open verification | O |
-| 182 | Character profile | Open verification | O |
+| 181 | Membership | Verified pilot. Search, role filters and live member profile | O |
+| 182 | Character profile | Partial. Visible roles, skills and known public record | O |
 | 183 | Personal career | Open verification | E |
 | 184 | Personal finances | Open verification | E |
 | 185 | Organization finances | Open verification | O |

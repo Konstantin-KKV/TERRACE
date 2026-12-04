@@ -278,6 +278,8 @@ public partial class MainScene
     private void OpenStewardProfile(CharacterId leader)
     {
         ShowWorkspace(Workspace.Group);
+        ResetMemberFilters();
+        RefreshMembers();
         for (var index = 0; index < _memberList.ItemCount; index++)
         {
             if (_memberList.GetItemMetadata(index).AsString() != leader.Value.ToString()) continue;
