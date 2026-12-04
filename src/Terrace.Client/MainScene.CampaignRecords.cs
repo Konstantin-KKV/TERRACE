@@ -52,7 +52,7 @@ public partial class MainScene
     {
         EditorialLabel(world, Ui("calendar"), 37, Ink);
         var fixtureStrip = new PanelContainer();
-        fixtureStrip.AddThemeStyleboxOverride("panel", PaperStyle(Ink, Ink, 19, 13));
+        TerracePresentation.UseStyle(fixtureStrip, "panel", PaperStyle(Ink, Ink, 19, 13));
         world.AddChild(fixtureStrip);
         var ticket = new HBoxContainer();
         ticket.AddThemeConstantOverride("separation", 20);
@@ -115,7 +115,7 @@ public partial class MainScene
     {
         EditorialLabel(records, Ui("ledger-title"), 37, Ink);
         var binding = new PanelContainer();
-        binding.AddThemeStyleboxOverride("panel", PaperStyle(Sheet, RuleInk, 20, 15));
+        TerracePresentation.UseStyle(binding, "panel", PaperStyle(Sheet, RuleInk, 20, 15));
         records.AddChild(binding);
         var spread = new HBoxContainer();
         spread.AddThemeConstantOverride("separation", 23);
@@ -169,7 +169,7 @@ public partial class MainScene
         archive.AddChild(_historyList);
         // The selected record reads as a filed sheet: burgundy spine, record kind, date, then the full wording.
         _archiveFile = new PanelContainer { FocusMode = FocusModeEnum.All };
-        var spine = PaperStyle(Sheet, Burgundy, 18, 12);
+        using var spine = PaperStyle(Sheet, Burgundy, 18, 12);
         spine.SetBorderWidthAll(0);
         spine.BorderWidthLeft = 4;
         _archiveFile.AddThemeStyleboxOverride("panel", spine);

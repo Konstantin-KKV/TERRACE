@@ -235,7 +235,7 @@ public partial class PilotAtlasView : Control
         button.AddThemeStyleboxOverride("hover", hover);
         button.AddThemeStyleboxOverride("pressed", selected ? rest : hover);
         button.AddThemeStyleboxOverride("hover_pressed", selected ? rest : hover);
-        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Paper };
+        using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Paper };
         focus.SetBorderWidthAll(2);
         focus.SetCornerRadiusAll(3);
         focus.SetExpandMarginAll(3);

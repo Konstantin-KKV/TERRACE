@@ -7,7 +7,6 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private TabContainer _fanzineTabs = null!;
     private Control _fanzinePage = null!;
     private LineEdit _fanzineTitle = null!;
     private TextEdit _fanzineText = null!;
@@ -23,7 +22,6 @@ public partial class MainScene
 
     private void BuildFanzineTab(TabContainer tabs)
     {
-        _fanzineTabs = tabs;
         var paper = _fanzinePage = AddDetailTab(tabs, "Fanzines");
         tabs.SetTabTitle(tabs.GetTabIdxFromControl(paper), FanzineCopy("Fanzines", "Фанзины"));
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -46,8 +44,8 @@ public partial class MainScene
         };
         _fanzineText.AddThemeColorOverride("font_color", Ink);
         _fanzineText.AddThemeColorOverride("font_placeholder_color", MutedInk);
-        _fanzineText.AddThemeStyleboxOverride("normal", PaperStyle(Sheet, RuleInk, 12, 8));
-        _fanzineText.AddThemeStyleboxOverride("focus", FocusOutline());
+        TerracePresentation.UseStyle(_fanzineText, "normal", PaperStyle(Sheet, RuleInk, 12, 8));
+        TerracePresentation.UseStyle(_fanzineText, "focus", FocusOutline());
         proof.AddChild(_fanzineText);
 
         var print = new HFlowContainer();
@@ -142,7 +140,7 @@ public partial class MainScene
         var row = _fanzineEntries.FindIndex(issue => issue.Id == id);
         if (row < 0) return;
         ShowWorkspace(Workspace.Culture);
-        _fanzineTabs.CurrentTab = _fanzineTabs.GetTabIdxFromControl(_fanzinePage);
+        _workshopTabs.CurrentTab = _workshopTabs.GetTabIdxFromControl(_fanzinePage);
         _fanzineArchive.Select(row);
         ShowFanzineIssue(row);
         _fanzineArchive.GrabFocus();

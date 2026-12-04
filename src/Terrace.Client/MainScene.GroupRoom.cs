@@ -343,7 +343,7 @@ public partial class MainScene
             : RoomText("item.deadline", OverviewDate(fixture.Date), opponent, OverviewDate(fixture.Date.AddDays(-1)));
         BoldLabel(titles, deadline, 20, Ink);
 
-        var group = new ButtonGroup();
+        using var group = new ButtonGroup();
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 0);
         minutes.AddChild(list);
@@ -391,10 +391,10 @@ public partial class MainScene
         };
         letter.AddThemeFontOverride("font", BoldFont);
         letter.AddThemeFontSizeOverride("font_size", 24);
-        letter.AddThemeStyleboxOverride("normal", PaperStyle(Sheet, Ink, 14, 6));
-        letter.AddThemeStyleboxOverride("hover", PaperStyle(new Color("e2d7c6"), Ink, 14, 6));
-        letter.AddThemeStyleboxOverride("pressed", PaperStyle(Ink, Ink, 14, 6));
-        letter.AddThemeStyleboxOverride("hover_pressed", PaperStyle(Ink, Ink, 14, 6));
+        TerracePresentation.UseStyle(letter, "normal", PaperStyle(Sheet, Ink, 14, 6));
+        TerracePresentation.UseStyle(letter, "hover", PaperStyle(new Color("e2d7c6"), Ink, 14, 6));
+        TerracePresentation.UseStyle(letter, "pressed", PaperStyle(Ink, Ink, 14, 6));
+        TerracePresentation.UseStyle(letter, "hover_pressed", PaperStyle(Ink, Ink, 14, 6));
         var unavailable = PaperStyle(Sheet, RuleInk, 14, 6);
         letter.AddThemeStyleboxOverride("disabled", unavailable);
         letter.AddThemeColorOverride("font_pressed_color", Sheet);
@@ -443,7 +443,7 @@ public partial class MainScene
     {
         var selected = _roomRows.FirstOrDefault(entry => entry.Option.Key == _roomChoice);
         foreach (var (option, _, row) in _roomRows)
-            row.AddThemeStyleboxOverride("panel", RowStyle(option.Key == _roomChoice));
+            TerracePresentation.UseStyle(row, "panel", RowStyle(option.Key == _roomChoice));
 
         if (_roomPlan is not null && _roomRows.Count > 0 && _roomRows[0].Option.Sketch.Pattern.Count > 0)
         {
@@ -647,7 +647,7 @@ public partial class MainScene
     private VBoxContainer Panel(HBoxContainer parent, StyleBox style, float ratio)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
-        panel.AddThemeStyleboxOverride("panel", style);
+        TerracePresentation.UseStyle(panel, "panel", style);
         parent.AddChild(panel);
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 10);
@@ -680,14 +680,14 @@ public partial class MainScene
 
     private static void PrimaryStyle(Button button)
     {
-        button.AddThemeStyleboxOverride("normal", PaperStyle(Ink, Ink, 18, 10));
-        button.AddThemeStyleboxOverride("hover", PaperStyle(new Color("3a3a33"), Ink, 18, 10));
-        button.AddThemeStyleboxOverride("pressed", PaperStyle(Burgundy, Burgundy, 18, 10));
+        TerracePresentation.UseStyle(button, "normal", PaperStyle(Ink, Ink, 18, 10));
+        TerracePresentation.UseStyle(button, "hover", PaperStyle(new Color("3a3a33"), Ink, 18, 10));
+        TerracePresentation.UseStyle(button, "pressed", PaperStyle(Burgundy, Burgundy, 18, 10));
         button.AddThemeColorOverride("font_color", Sheet);
         button.AddThemeColorOverride("font_hover_color", Sheet);
         button.AddThemeColorOverride("font_focus_color", Sheet);
         button.AddThemeColorOverride("font_pressed_color", Sheet);
-        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Burgundy };
+        using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Burgundy };
         focus.SetBorderWidthAll(3);
         focus.SetExpandMarginAll(4);
         button.AddThemeStyleboxOverride("focus", focus);
@@ -729,7 +729,7 @@ public partial class MainScene
     private static void AddStamp(Container parent, string text)
     {
         var stamp = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        var style = new StyleBoxFlat { DrawCenter = false, BorderColor = StampViolet };
+        using var style = new StyleBoxFlat { DrawCenter = false, BorderColor = StampViolet };
         style.SetBorderWidthAll(3);
         style.ContentMarginLeft = style.ContentMarginRight = 10;
         style.ContentMarginTop = style.ContentMarginBottom = 4;
@@ -815,7 +815,7 @@ public partial class MainScene
             post.AddThemeStyleboxOverride("hover", here);
             post.AddThemeStyleboxOverride("pressed", here);
             post.AddThemeStyleboxOverride("hover_pressed", here);
-            var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePlanView.Stock };
+            using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePlanView.Stock };
             focus.SetBorderWidthAll(2);
             post.AddThemeStyleboxOverride("focus", focus);
             foreach (var colour in new[] { "font_color", "font_hover_color", "font_focus_color" })

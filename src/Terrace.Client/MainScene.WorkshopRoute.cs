@@ -32,8 +32,7 @@ public partial class MainScene
     {
         _workshopFixture = fixture;
         RefreshWorkshopReturn();
-        if (_workspaces[Workspace.Culture].GetNodeOrNull<TabContainer>("workshop-tabs") is { } tabs)
-            tabs.CurrentTab = 0;
+        _workshopTabs.CurrentTab = 0;
         ShowWorkspace(Workspace.Culture);
         _workshopReturn.GrabFocus();
     }

@@ -222,7 +222,7 @@ public partial class MainScene
             CustomMinimumSize = new Vector2(220, Math.Clamp(240f * banner.HeightMetres / Math.Max(1, banner.WidthMetres), 72f, 160f)),
             SizeFlagsHorizontal = SizeFlags.ShrinkBegin
         };
-        cloth.AddThemeStyleboxOverride("panel", PaperStyle(fabric, Ink, 22, 12));
+        TerracePresentation.UseStyle(cloth, "panel", PaperStyle(fabric, Ink, 22, 12));
         _museumBody.AddChild(cloth);
         var inscription = EditorialLabel(cloth, banner.Slogan ?? string.Empty, 28, lettering);
         inscription.HorizontalAlignment = HorizontalAlignment.Center;

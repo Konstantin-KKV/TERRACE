@@ -52,6 +52,7 @@ public partial class MainScene
     private OptionButton _bannerMaterial = null!;
     private OptionButton _bannerColour = null!;
     private OptionButton _bannerTextColour = null!;
+    private TabContainer _workshopTabs = null!;
     private SpinBox _bannerWidth = null!;
     private SpinBox _bannerHeight = null!;
     private Label _bannerQuote = null!;
@@ -75,7 +76,7 @@ public partial class MainScene
     private void BuildTerraceCulture(VBoxContainer right)
     {
         EditorialLabel(right, Ui("nav-workshop"), 37, Ink);
-        var tabs = new TabContainer { Name = "workshop-tabs" };
+        var tabs = _workshopTabs = new TabContainer { Name = "workshop-tabs" };
         right.AddChild(tabs);
         BuildStandEditor(WorkshopTab(tabs, "Stand designs", "tab-designs"));
         BuildBannerArchive(WorkshopTab(tabs, "Banners", "tab-banners"));

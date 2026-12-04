@@ -60,7 +60,7 @@ public partial class MainScene
         {
             Name = "world-atlas-inspector", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(360, 0)
         };
-        var spine = PaperStyle(Sheet, Burgundy, 22, 18);
+        using var spine = PaperStyle(Sheet, Burgundy, 22, 18);
         spine.SetBorderWidthAll(0);
         spine.BorderWidthLeft = 4;
         inspector.AddThemeStyleboxOverride("panel", spine);

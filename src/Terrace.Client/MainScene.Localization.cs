@@ -15,7 +15,7 @@ public partial class MainScene
 
     private void ReadLanguage()
     {
-        var settings = new ConfigFile();
+        using var settings = new ConfigFile();
         if (settings.Load(LanguageSettingsPath) == Error.Ok)
             _russian = settings.GetValue("interface", "language", "en").AsString() == "ru";
 
@@ -47,7 +47,7 @@ public partial class MainScene
         var year = _archiveYear.GetSelectedId();
         var expense = _spendingAmount.Value;
         var purpose = _spendingPurpose.Text;
-        var workshopTab = _fanzineTabs.CurrentTab;
+        var workshopTab = _workshopTabs.CurrentTab;
         var zineTitle = _fanzineTitle.Text;
         var zineText = _fanzineText.Text;
         var printRun = _fanzineCopies.GetSelectedId();
@@ -65,13 +65,13 @@ public partial class MainScene
         ApplyArchiveFilter();
         _spendingAmount.Value = expense;
         _spendingPurpose.Text = purpose;
-        _fanzineTabs.CurrentTab = workshopTab;
+        _workshopTabs.CurrentTab = workshopTab;
         _fanzineTitle.Text = zineTitle;
         _fanzineText.Text = zineText;
         _fanzineCopies.Select(Math.Max(0, _fanzineCopies.GetItemIndex(printRun)));
         ShowFanzineQuote();
 
-        var settings = new ConfigFile();
+        using var settings = new ConfigFile();
         settings.Load(LanguageSettingsPath);
         settings.SetValue("interface", "language", russian ? "ru" : "en");
         var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));

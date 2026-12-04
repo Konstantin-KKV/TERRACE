@@ -122,7 +122,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 116 | Headquarters as a living environment | Partial. HQ room lease and consequences work. Evolving scenery remains open | O |
 | 117 | Headquarters progression | Partial. Informal place and rented room alter cost and culture | O |
 | 118 | Headquarters states | Partial. Active and lost rental states tracked. Other states open | O |
-| 119 | Interactive objects | Partial. HQ roster and Assembly entry points verified | O |
+| 119 | Interactive objects | Partial. Roster, council, noticeboard, cabinet and banner shelf verified | O |
 | 120 | Infrastructure costs | Verified pilot. Deposit, weekly charge, refund and arrears affect play | O |
 | 121 | Heritage asset integration | Open verification | H |
 | 122 | Collectible categories | Open verification | H |

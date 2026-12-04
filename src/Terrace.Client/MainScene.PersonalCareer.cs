@@ -307,7 +307,7 @@ public partial class MainScene
             }, key));
             shift.Name = key;
             var current = employment == career.Employment;
-            if (current) shift.AddThemeStyleboxOverride("disabled", PaperStyle(new Color("ece4d2"), Ink, 12, 8));
+            if (current) TerracePresentation.UseStyle(shift, "disabled", PaperStyle(new Color("ece4d2"), Ink, 12, 8));
             if (current) shift.AddThemeColorOverride("font_disabled_color", Ink);
             var reason = _simulator.PersonalEmploymentUnavailableReason(employment);
             SetAvailability(shift, reason);
@@ -831,7 +831,7 @@ public partial class MainScene
     private static VBoxContainer CareerSheet(VBoxContainer parent)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        panel.AddThemeStyleboxOverride("panel", MinutesStyle());
+        TerracePresentation.UseStyle(panel, "panel", MinutesStyle());
         parent.AddChild(panel);
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 10);

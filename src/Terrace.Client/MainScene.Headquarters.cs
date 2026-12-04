@@ -47,6 +47,36 @@ public partial class MainScene
         }));
         leave.Name = "hq-leave-room";
         SetAvailability(leave, LocalizedPremisesBlock(offer.ReturnUnavailableReason, offer.NextDecisionFrom, null));
+        BuildRoomFurniture(place);
+    }
+
+    private void BuildRoomFurniture(VBoxContainer place)
+    {
+        Rule(place, TerracePresentation.Rule, 1);
+        var room = new HFlowContainer { Theme = _campaignFrame };
+        room.AddThemeConstantOverride("h_separation", 6);
+        room.AddThemeConstantOverride("v_separation", 5);
+        place.AddChild(room);
+
+        AddButton(room, PremisesCopy("Noticeboard", "Доска объявлений"), () =>
+        {
+            ShowWorkspace(Workspace.World);
+            _calendarList.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_calendarList);
+        }).Name = "hq-noticeboard";
+        AddButton(room, PremisesCopy("Archive cabinet", "Шкаф с архивом"), () =>
+        {
+            ShowWorkspace(Workspace.Records);
+            _archiveSearch.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_archiveSearch);
+        }).Name = "hq-archive-cabinet";
+        AddButton(room, PremisesCopy("Banner shelf", "Полка с баннерами"), () =>
+        {
+            ShowWorkspace(Workspace.Culture);
+            _workshopTabs.CurrentTab = 1;
+            _bannerPicker.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_bannerPicker);
+        }).Name = "hq-banner-shelf";
     }
 
     private string LocalizedPremisesBlock(string reason, System.DateOnly? nextDecision, string cashReason)

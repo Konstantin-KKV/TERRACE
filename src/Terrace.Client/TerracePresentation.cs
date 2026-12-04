@@ -23,5 +23,16 @@ internal static class TerracePresentation
         [new ClubId(Guid.Parse("10000000-0000-0001-0000-000000000001"))] = new("8EC4B5")
     };
 
+    // Godot retains its own reference after a theme takes ownership.
+    internal static void UseStyle(Control control, string name, StyleBox style)
+    {
+        using (style) control.AddThemeStyleboxOverride(name, style);
+    }
+
+    internal static void UseStyle(Theme theme, string name, string type, StyleBox style)
+    {
+        using (style) theme.SetStylebox(name, type, style);
+    }
+
     internal static Color AccentFor(ClubId club) => Accents.TryGetValue(club, out var accent) ? accent : NeutralAccent;
 }

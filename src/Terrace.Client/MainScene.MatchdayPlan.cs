@@ -63,7 +63,7 @@ public partial class MainScene
         }
 
         var rail = new PanelContainer();
-        rail.AddThemeStyleboxOverride("panel", PaperStyle(TerracePlanView.Spread, TerracePlanView.Spread, 18, 8));
+        TerracePresentation.UseStyle(rail, "panel", PaperStyle(TerracePlanView.Spread, TerracePlanView.Spread, 18, 8));
         _matchdayGround.AddChild(rail);
         var fixtureStrip = new VBoxContainer();
         rail.AddChild(fixtureStrip);

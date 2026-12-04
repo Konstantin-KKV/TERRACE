@@ -606,7 +606,21 @@ func headquarters_route() -> void:
         return
     if not check(text_visible(choose("Rented room", "Арендованная комната")), "HQ did not show an active tenancy."):
         return
-    if not await capture("hq-rented-room.png") or not await click(choose("+7 days", "+7 дней")):
+    if not await capture("hq-rented-room.png") or not await click("hq-archive-cabinet", true):
+        return
+    var archive := current_scene.find_child("archive-search", true, false) as LineEdit
+    if not check(archive.is_visible_in_tree() and archive.has_focus(), "The cabinet did not open the group's archive.") \
+        or not await click(choose("Group Room", "Штаб")) or not await click("hq-banner-shelf", true):
+        return
+    var workshop := current_scene.find_child("workshop-tabs", true, false) as TabContainer
+    if not check(workshop.is_visible_in_tree() and workshop.current_tab == 1, "The shelf did not open the banner inventory.") \
+        or not await click(choose("Group Room", "Штаб")) or not await click("hq-noticeboard", true):
+        return
+    var calendar := current_scene.find_child("world-fixture-calendar", true, false) as ItemList
+    if not check(calendar != null and calendar.is_visible_in_tree() and calendar.has_focus(),
+        "The noticeboard did not focus the fixture calendar."):
+        return
+    if not await click(choose("Group Room", "Штаб")) or not await click(choose("+7 days", "+7 дней")):
         return
     var snapshot := await read_pointer_save()
     var charges: Array = snapshot.get("HeadquartersCharges", [])
@@ -627,7 +641,7 @@ func headquarters_route() -> void:
     if not check(decisions.size() == 2 and text_visible(choose("Informal meeting place", "Неформальное место встреч")),
         "HQ did not release its room after the minimum term."):
         return
-    print("GODOT HEADQUARTERS PASS: room move, weekly rent, save reload and deposit refund.")
+    print("GODOT HEADQUARTERS PASS: room links, weekly rent, save reload and deposit refund.")
     quit()
 
 

@@ -119,7 +119,7 @@ public partial class MainScene
 
         // One waterline: the observer's private records and its claims stay together beneath it.
         var privateSheet = new PanelContainer { Name = "relationship-waterline" };
-        var waterline = new StyleBoxFlat
+        using var waterline = new StyleBoxFlat
         {
             BgColor = new Color("dce5e5"),
             BorderColor = new Color("4c6267"),

@@ -181,7 +181,7 @@ public partial class RelationshipNetworkView : Control
         _titleLine.Width = Math.Max(1f, Size.X - 2 * Margin);
         if (font is not null) _titleLine.AddString(_title, font, 17);
 
-        _placed.Clear();
+        ClearNodeText();
         var columns = Math.Clamp((int)((Size.X - 2 * Margin) / SlotW), 1, 6);
         var y = BandsTop;
         for (var band = 0; band < 3; band++)
@@ -202,6 +202,22 @@ public partial class RelationshipNetworkView : Control
         if (Find(_hoverId) is null) _hoverId = null;
         ClampPan();
         QueueRedraw();
+    }
+
+    public override void _ExitTree()
+    {
+        ClearNodeText();
+        _titleLine.Dispose();
+    }
+
+    private void ClearNodeText()
+    {
+        foreach (var node in _placed)
+        {
+            node.Title.Dispose();
+            node.Tier.Dispose();
+        }
+        _placed.Clear();
     }
 
     private static TextLine Line(Font font, string text, int size)

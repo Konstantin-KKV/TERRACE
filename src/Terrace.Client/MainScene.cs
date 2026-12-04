@@ -134,7 +134,11 @@ public partial class MainScene : Control
 
     private void BuildInterface()
     {
-        Theme = BuildCampaignTheme();
+        if (Theme is null)
+        {
+            using var theme = BuildCampaignTheme();
+            Theme = theme;
+        }
         var background = new ColorRect { Color = CanvasPaper, MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
@@ -246,6 +250,7 @@ public partial class MainScene : Control
         RoomLink(world, ExchangeUi("open-dossier"), OpenExchangeDossier).Name = "world-open-exchange";
         var calendarSection = BuildWorldFixtureSheet(world);
         _calendarList = NewList(168);
+        _calendarList.Name = "world-fixture-calendar";
         _calendarList.ItemSelected += index => ShowWorldFixture((int)index);
         calendarSection.AddChild(_calendarList);
         RoomLink(matchday, Ui("calendar"), () =>

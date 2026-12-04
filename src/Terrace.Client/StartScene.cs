@@ -124,7 +124,7 @@ public partial class StartScene : Control
 
     private void ReadLanguage()
     {
-        var settings = new ConfigFile();
+        using var settings = new ConfigFile();
         if (settings.Load(LanguageSettingsPath) == Error.Ok)
             _russian = settings.GetValue("interface", "language", "en").AsString() == "ru";
 
@@ -138,7 +138,7 @@ public partial class StartScene : Control
     /// <summary>The preferred slot lives beside the language in interface.cfg and is independent of any campaign.</summary>
     private void ReadSlot()
     {
-        var settings = new ConfigFile();
+        using var settings = new ConfigFile();
         if (settings.Load(LanguageSettingsPath) != Error.Ok) return;
         var stored = settings.GetValue(SlotSection, SlotKey, DefaultSlot);
         if (stored.VariantType == Variant.Type.Int)
@@ -149,7 +149,8 @@ public partial class StartScene : Control
     {
         _serif = GD.Load<Font>("res://fonts/PT_Serif-Web-Regular.ttf");
         _sans = GD.Load<Font>("res://fonts/PT_Sans-Web-Regular.ttf");
-        Theme = BuildTheme();
+        using var theme = BuildTheme();
+        Theme = theme;
 
         var ground = new ColorRect { Color = Asphalt, MouseFilter = MouseFilterEnum.Ignore };
         ground.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -192,7 +193,7 @@ public partial class StartScene : Control
         row.AddThemeConstantOverride("separation", 52);
         page.AddChild(row);
         var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0) };
-        sheet.AddThemeStyleboxOverride("panel", Flat(Stock, Stock, 0, 52, 44));
+        TerracePresentation.UseStyle(sheet, "panel", Flat(Stock, Stock, 0, 52, 44));
         row.AddChild(sheet);
         var dossier = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         dossier.AddThemeConstantOverride("separation", 14);
@@ -455,7 +456,7 @@ public partial class StartScene : Control
         ApplyText();
 
         // Only an explicit choice is persisted; other keys in the file are kept.
-        var settings = new ConfigFile();
+        using var settings = new ConfigFile();
         settings.Load(LanguageSettingsPath);
         settings.SetValue("interface", "language", russian ? "ru" : "en");
         var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
@@ -475,7 +476,7 @@ public partial class StartScene : Control
         LinkFocus();
 
         // Only an explicit choice is persisted; the language and any other keys in the file are kept.
-        var settings = new ConfigFile();
+        using var settings = new ConfigFile();
         settings.Load(LanguageSettingsPath);
         settings.SetValue(SlotSection, SlotKey, slot);
         var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
@@ -515,14 +516,14 @@ public partial class StartScene : Control
         theme.SetColor("font_placeholder_color", "LineEdit", MutedInk);
         theme.SetColor("caret_color", "LineEdit", Ink);
         theme.SetColor("selection_color", "LineEdit", new Color(ClubInk, 0.3f));
-        theme.SetStylebox("normal", "LineEdit", Flat(FieldStock, Rule, 1, 14, 8));
-        theme.SetStylebox("focus", "LineEdit", FocusOutline());
+        TerracePresentation.UseStyle(theme, "normal", "LineEdit", Flat(FieldStock, Rule, 1, 14, 8));
+        TerracePresentation.UseStyle(theme, "focus", "LineEdit", FocusOutline());
 
-        theme.SetStylebox("panel", "PopupMenu", Flat(Stock, Ink, 1, 10, 6));
-        theme.SetStylebox("hover", "PopupMenu", Flat(StockHover, StockHover, 0, 10, 6));
+        TerracePresentation.UseStyle(theme, "panel", "PopupMenu", Flat(Stock, Ink, 1, 10, 6));
+        TerracePresentation.UseStyle(theme, "hover", "PopupMenu", Flat(StockHover, StockHover, 0, 10, 6));
         theme.SetColor("font_color", "PopupMenu", Ink);
         theme.SetColor("font_hover_color", "PopupMenu", Ink);
-        theme.SetStylebox("panel", "TooltipPanel", Flat(Stock, Ink, 1, 10, 6));
+        TerracePresentation.UseStyle(theme, "panel", "TooltipPanel", Flat(Stock, Ink, 1, 10, 6));
         theme.SetColor("font_color", "TooltipLabel", Ink);
         return theme;
     }
@@ -533,11 +534,11 @@ public partial class StartScene : Control
         var text = primary ? Stock : Ink;
         button.CustomMinimumSize = new Vector2(0, 64);
         button.AddThemeFontSizeOverride("font_size", 28);
-        button.AddThemeStyleboxOverride("normal", Flat(fill, Ink, 2, 22, 10));
-        button.AddThemeStyleboxOverride("hover", Flat(primary ? InkHover : StockHover, Ink, 2, 22, 10));
-        button.AddThemeStyleboxOverride("pressed", Flat(ClubInk, ClubInk, 2, 22, 10));
-        button.AddThemeStyleboxOverride("disabled", Flat(Stock, Rule, 1, 22, 10));
-        button.AddThemeStyleboxOverride("focus", FocusOutline());
+        TerracePresentation.UseStyle(button, "normal", Flat(fill, Ink, 2, 22, 10));
+        TerracePresentation.UseStyle(button, "hover", Flat(primary ? InkHover : StockHover, Ink, 2, 22, 10));
+        TerracePresentation.UseStyle(button, "pressed", Flat(ClubInk, ClubInk, 2, 22, 10));
+        TerracePresentation.UseStyle(button, "disabled", Flat(Stock, Rule, 1, 22, 10));
+        TerracePresentation.UseStyle(button, "focus", FocusOutline());
         foreach (var color in new[] { "font_color", "font_hover_color", "font_focus_color" })
             button.AddThemeColorOverride(color, text);
         button.AddThemeColorOverride("font_pressed_color", Stock);
@@ -549,19 +550,19 @@ public partial class StartScene : Control
     {
         foreach (var color in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" })
             button.AddThemeColorOverride(color, Ink);
-        button.AddThemeStyleboxOverride("normal", Flat(FieldStock, Rule, 1, 14, 8));
-        button.AddThemeStyleboxOverride("hover", Flat(StockHover, Rule, 1, 14, 8));
-        button.AddThemeStyleboxOverride("pressed", Flat(StockHover, Ink, 1, 14, 8));
-        button.AddThemeStyleboxOverride("focus", FocusOutline());
+        TerracePresentation.UseStyle(button, "normal", Flat(FieldStock, Rule, 1, 14, 8));
+        TerracePresentation.UseStyle(button, "hover", Flat(StockHover, Rule, 1, 14, 8));
+        TerracePresentation.UseStyle(button, "pressed", Flat(StockHover, Ink, 1, 14, 8));
+        TerracePresentation.UseStyle(button, "focus", FocusOutline());
     }
 
     private static void StyleLanguage(OptionButton button)
     {
         button.AddThemeFontSizeOverride("font_size", 20);
-        button.AddThemeStyleboxOverride("normal", Flat(Asphalt, GroundRule, 1, 12, 6));
-        button.AddThemeStyleboxOverride("hover", Flat(InkHover, GroundRule, 1, 12, 6));
-        button.AddThemeStyleboxOverride("pressed", Flat(InkHover, Stock, 1, 12, 6));
-        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Stock };
+        TerracePresentation.UseStyle(button, "normal", Flat(Asphalt, GroundRule, 1, 12, 6));
+        TerracePresentation.UseStyle(button, "hover", Flat(InkHover, GroundRule, 1, 12, 6));
+        TerracePresentation.UseStyle(button, "pressed", Flat(InkHover, Stock, 1, 12, 6));
+        using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Stock };
         focus.SetBorderWidthAll(2);
         focus.SetExpandMarginAll(3);
         button.AddThemeStyleboxOverride("focus", focus);

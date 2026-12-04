@@ -272,7 +272,7 @@ internal static class PresentationSettingsDialog
             text = Encoding.UTF8.GetString(file.GetBuffer((long)length));
         }
 
-        var config = new ConfigFile();
+        using var config = new ConfigFile();
         if (config.Parse(text) != Error.Ok || !config.HasSection(Section)) return false;
 
         var volume = Math.Clamp(ReadInt(config, "master_volume", 100), 0, 100);
@@ -305,7 +305,7 @@ internal static class PresentationSettingsDialog
     private static bool Write(Settings settings)
     {
         var chosen = settings.SizeId > 0 ? WindowSizes[settings.SizeId - 1] : Vector2I.Zero;
-        var config = new ConfigFile();
+        using var config = new ConfigFile();
         config.SetValue(Section, "version", 1);
         config.SetValue(Section, "master_volume", settings.Volume);
         config.SetValue(Section, "mode", settings.Fullscreen ? "fullscreen" : "windowed");
