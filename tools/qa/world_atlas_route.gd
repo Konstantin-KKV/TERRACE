@@ -87,7 +87,9 @@ func run() -> void:
     if not await capture("01-world-atlas"):
         return
     fixture.pressed.emit()
-    if not shows("White Borough Oval") or not shows("24 июля" if russian else "24 Jul"):
+    var match_date := scene.find_child("matchday-fixture-date", true, false) as Label
+    if not shows("White Borough Oval") or match_date == null or not match_date.is_visible_in_tree() \
+        or match_date.get_meta("fixture-date", "") != "2026-07-24":
         fail("Atlas city did not lead to the 24 July White Borough fixture.")
         return
     if not await capture("02-world-fixture"):
