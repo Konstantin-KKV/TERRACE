@@ -1,4 +1,8 @@
-# Directive 3 campaign
+# TERRACE campaign state
+
+The internal Directive 4 game checkpoint is `0b4647c` on `codex/directive-4-campaign`. The [milestone report](DIRECTIVE_4_PROGRESS.md) records A–K, the build location, evidence and remaining limits.
+
+## Earlier campaign record
 
 Working branch `codex/directive-3` in `/Users/konstantinkopenkin/Desktop/Terrace-directive-3`. Its source baseline is `e1f2369`. The original checkout stays on `codex/directive-2-baseline`. The remote is the existing public TERRACE repository.
 

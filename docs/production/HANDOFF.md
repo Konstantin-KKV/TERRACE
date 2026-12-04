@@ -1,4 +1,8 @@
-# Handoff
+# Internal build handoff
+
+Use `/Users/konstantinkopenkin/Desktop/Terrace-directive-3` on `codex/directive-4-campaign`. Open `src/Terrace.Client/project.godot` with the .NET edition of Godot, or open `~/Desktop/TERRACE-Directive-4-QA/builds/TERRACE.app` on the tested Intel Mac. The local gallery starts at `~/Desktop/TERRACE-Directive-4-QA/index.html`. The nearby receipts include measurements, export integrity and packaged gameplay. Run `dotnet test` and `bash tools/qa/verify_live_campaign.sh` from the repository root with `GODOT_BIN` set to the engine executable. [Directive 4 report](DIRECTIVE_4_PROGRESS.md)
+
+## Earlier campaign record
 
 Work from `/Users/konstantinkopenkin/Desktop/Terrace-directive-3` on `codex/directive-3`. The branch starts from Directive 2 baseline `e1f2369`. Verify the working tree and remote tip before new edits. The original workspace is `/Users/konstantinkopenkin/Desktop/Terrace`.
 

@@ -15,3 +15,5 @@
 
 The pointer route uses 1280 × 720 by default when `--expect-window` is set. Use `--window-size=1920x1080` or `--window-size=2560x1440` after Godot's `--` separator to verify and capture a different size. Capture validation checks the PNG dimensions as well as the window size printed by the route.
 Evidence and platform limits are recorded separately. [Baseline](BASELINE_RESULTS.md) · [Platforms](PLATFORM_VERIFICATION.md)
+
+Directive 4 adds the regional launcher and calendar/atlas, charter/roster/holdings folios, personal scrapbook, bylined publication, public newspaper, component laboratory, paid room states, editable layers and compact save replay. The group history, newspaper and relationship graph apply different visibility rules. A restricted result was exercised in the domain even when its category normally appears in the paper. Fixture and room routes exercise payment, cancellation, settled history, live localization and save/reopen. The local evidence bundle contains the actual logs and native captures.

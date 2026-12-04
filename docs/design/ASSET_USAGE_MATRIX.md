@@ -14,3 +14,14 @@ python3 tools/qa/audit_interface_kits.py "$DESIGN_KIT" "$EXPANSION_KIT"
 ```
 
 [Export allowlist](../assets/RUNTIME_EXPORT_ALLOWLIST.json) · [Individual review categories](../assets/ASSET_AUDIT.md)
+
+| Asset family | What the player sees and what was withheld |
+|---|---|
+| Premises and people | A rented room has clickable physical objects. The local staged Expansion environment is 1672 × 941. The bundled room and portrait sheet are separately reviewed TERRACE images. An available sheet face has stable assignment and a missing face uses initials. Tiny room fragments and unreviewed portrait sets stay outside the package. |
+| Stand layouts and tifo artwork | A stadium sector opens its own editable supporter grid. Selection, freehand drawing, lettering, rotation, opacity, layer order, material use and outcome are derived from game state. Sector geometry can be staged privately. Flattened lettering in decorative templates is unsuitable for editable bilingual text. |
+| Paper, museum, ticket and printed issue | The receipt, newspaper masthead, provenance note, archive index and ticket use native controls and actual dates, amounts and authors. Baked dates, illegible microtype and unsupported ownership claims are omitted. |
+| Cartography | The world reference layer uses the checked Natural Earth outline. Real cities have sourced coordinates and linked club references. Domestic map elements and regional competition records use simulation data. The land SVG is allowlisted by hash with LF normalization across platforms. |
+| Sound and motion | Reviewed internal preview material stays local. Bundled audio has independently configurable buses and procedural fallback. Reduced motion is persisted. The manifest does not authorize distribution of the 54 WAVs. |
+| Type and frames | The game bundles IBM Plex Sans, Roboto Condensed and PT Serif with license notices. Native frame margins can accommodate real Russian and English strings. Club trim stays distinct from semantic action and warning colors. |
+
+The local receipts directory contains one member-level Production inventory (2,915 records), and Design and Expansion inventories with member hashes, sizes and PNG dimensions. These reports can be regenerated against the three original ZIPs using the repository QA tools. [Runtime allowlist](../assets/RUNTIME_EXPORT_ALLOWLIST.json) · [Rights status](../assets/LEGAL_REVIEW_STATUS.md)

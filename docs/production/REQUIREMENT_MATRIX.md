@@ -1,4 +1,20 @@
-# Directive 3 requirement matrix
+# Campaign requirement matrix
+
+| Directive 4 sections | Review evidence |
+|---|---|
+| 1–20 · scope, archives, collaboration and baseline | [Campaign report](DIRECTIVE_4_PROGRESS.md), [baseline](../qa/BASELINE_RESULTS.md), [kit audit](../design/ASSET_USAGE_MATRIX.md) |
+| 21–50 · art direction and components | [Visual review](../design/VISUAL_REVIEW.md), [laboratory](../design/COMPONENT_LIBRARY.md) |
+| 51–75 · headquarters, matches, council and relationships | [Screen workflows](../design/SCREEN_WORKFLOWS.md), [interaction checks](../design/SCREEN_ACCEPTANCE_MATRIX.md) |
+| 76–91 · world and personal career | [World, league and career checks](../qa/GAMEPLAY_SCENARIOS.md), [atlas](../design/SCREEN_ATLAS.md) |
+| 92–109 · workshop, museum, publication, travel and calendar | [Workflows](../design/SCREEN_WORKFLOWS.md), [acceptance](../design/SCREEN_ACCEPTANCE_MATRIX.md) |
+| 110–124 · autonomy, events and economics | [Scenario evidence](../qa/GAMEPLAY_SCENARIOS.md), [known limits](KNOWN_ISSUES.md) |
+| 125–140 · architecture, sound, performance, accessibility and export | [Performance](../qa/PERFORMANCE_REPORT.md), [save validation](../qa/SAVE_COMPATIBILITY.md), [release allowlist](../assets/RUNTIME_EXPORT_ALLOWLIST.json) |
+| 141–158 · screens, input, languages, regression and platforms | [31 work areas](../design/SCREEN_WORKFLOWS.md), [runtime matrix](../qa/REGRESSION_MATRIX.md), [platforms](../qa/PLATFORM_VERIFICATION.md) |
+| 159–171 · delivery, review and continuity | [Handoff](HANDOFF.md), [readiness assessment](DIRECTIVE_4_PROGRESS.md), [artistic assessment](../design/VISUAL_REVIEW.md) |
+
+These links describe the tested implementation and list remaining limits in the corresponding section.
+
+## Earlier campaign record
 
 This matrix indexes every numbered section in the third directive. A verified pilot result covers only the cited behavior. Open rows require either new work or independent reconciliation with the implementation. The [original 143-section matrix](SPEC_TRACEABILITY.md) remains the reference for inherited requirements.
 

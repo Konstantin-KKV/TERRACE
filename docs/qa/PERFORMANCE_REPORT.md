@@ -41,3 +41,21 @@ The same compact 50-year Northern Circuit campaign was opened twice with Godot 4
 Across 12 scroll updates in each view, the final median was 15.8 ms in the archive, 16.4 ms in the diary and 15.5 ms in the map workspace. Timing includes Godot drawing the updated view. The evidence supports the improvement on diary entry. Load time and platform-wide memory requirements need separate measurements.
 
 To repeat the test, start a career in a Northern Circuit campaign, switch to organization mode, advance 50 years and save the campaign in compact form. Run `tools/qa/workspace_performance_route.gd` in a native Godot window and pass the absolute path to the snapshot after `--`. The route copies the fixture to an isolated slot before timing the load.
+
+## Directive 4 measurement on a played 50-year save
+
+The same 20,616,805-byte Northern Circuit fixture opens as 169,326,605 bytes of JSON. It contains 56,966 attendance stamps for 2,448 fixtures. Profiling on the development Intel Mac located 11.37–12.36 seconds in the culture restore phase. The old bulk load looked up a fixture and attendance plan by scanning their full lists for each stamp. Reusing the attendance rules against indexed fixtures, plans and trips reduced one measured culture restore to 101 ms. The resulting next-day state hash matched both independent replays. Community event validation now reuses the load-time payment/history indexes.
+
+| Native measurement, 1280 × 720, OpenGL Compatibility, 60 FPS cap | Observed time |
+|---|---:|
+| Read file / inflate gzip | 15.9 / 163.3 ms |
+| Deserialize / validate and materialize | 2,081.9 / 929.3 ms |
+| Prepare simulator / bind loaded campaign / first UI refresh | 0.91 / 1.37 / 266.13 ms |
+| Select Continue to first rendered loaded frame | 4,584 ms |
+| Open archive / diary / world to first rendered frame | 111.7 / 165.9 / 66.7 ms |
+| Scroll frame median in archive / diary / world | 15.85 / 16.39 / 16.25 ms |
+| Select a city on the domestic map | 16.17 ms |
+
+The earlier measurement on this fixture took 16,651 ms from Continue to the loaded frame. This run used 583 MiB of maximum resident memory and a 503 MiB peak macOS memory footprint. The new archive and diary take longer to open than in the earlier report. The timing includes layout, projection and drawing, with concurrent QA on the machine. Separate samples would be needed for stable device-level budgets.
+
+The renderer rebuilds the room, matchday ground and world atlas on entry if their campaign data became dirty. Hidden pages can accumulate multiple changes before a single redraw. The local PNG preview cache accepts three named files, reads PNG dimensions before decoding, and limits each file to 12 MiB and three megapixels. The release build uses its bundled room/portrait imagery and procedurally generated sound.

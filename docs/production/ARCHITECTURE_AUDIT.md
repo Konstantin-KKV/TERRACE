@@ -27,3 +27,9 @@ flowchart LR
 Financial and historical records belong to the simulation. The client presents authorized views and sends commands. The export path validates approved files independently of the save format.
 
 The save compatibility notes identify retained legacy formats and the current versioned extension. [Save notes](../qa/SAVE_COMPATIBILITY.md)
+
+## After Directive 4
+
+The regional catalog creates additional competitions from validated definitions. The world directory uses a separate geographic catalog, preserving the boundary between sourced locations and fictional supporter histories. The newspaper, private organization archive, personal scrapbook and relationship graph apply their own audience projections. The workshop persists ordered editable layers alongside the matchday outcome. The HQ, world and matchday screens defer a hidden page refresh until it becomes visible.
+
+Profiling a 50-year save identified repeated scans during passport restoration. The loader now validates dated attendances using an index and checks the full batch before inserting it. Old slot replay verifies that the optimization preserved the next-day state. The preparation task builds the world off the rendering thread before the completed load is bound. Shared scene ownership, expansion beyond the two regional four-club schedules, independent hardware measurements and corpus rights remain development concerns. [Performance](../qa/PERFORMANCE_REPORT.md) · [Save compatibility](../qa/SAVE_COMPATIBILITY.md) · [Campaign state](DIRECTIVE_4_PROGRESS.md)

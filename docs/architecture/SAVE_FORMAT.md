@@ -2,7 +2,21 @@
 
 ## Current format
 
-`JsonCampaignStore` reads through version 17. It writes version 17 when a group has arranged more than one visit or more than one hosted exchange over its career. These records must fall in different fixture calendar years, and at most one exchange of each kind per group may be pending. National friendlies retain their previous limits. Snapshots within the original lifetime limits continue to use version 16.
+`JsonCampaignStore` currently reads versions 1 through 26. The writer picks the lowest applicable format for the data it must preserve. The outer slot may be JSON or gzip, and the loader detects the encoding from the file header.
+
+| Format | Data requiring this version |
+|---:|---|
+| 26 | Supporter identity, personal keepsake or a fan publication with a named editor |
+| 25 | Explicit simulated country economy or a history record using the regional rules |
+| 24 | A stand design layer with non-default rotation or transparency |
+| 23 | A cancelled away matchday plan and its settlement |
+| 22 | A headquarters fit-out |
+| 21 | A recorded return to personal career activity |
+| 20 | Banner restoration history |
+| 19 | A headquarters decision |
+| 18 | A printed fan publication |
+
+The earlier rule selects version 17 when a group has arranged more than one visit or more than one hosted exchange over its career. These records must fall in different fixture calendar years, and at most one exchange of each kind per group may be pending. National friendlies retain their previous limits. Snapshots within the original lifetime limits continue to use version 16.
 
 Version 16 adds `PersonalCareer.Commitments` for the dated effort and history of supporter relationships, applications, workshops, roles, assemblies, leadership bids and veteran mentoring. Personal Fan ID uses a credential with a personal-ledger payment and no sponsoring group. Version 15 careers have no recorded progression commitments when first loaded in version 16.
 
@@ -136,6 +150,6 @@ Existing membership, finance, fixture, relationship, and historical records are 
 
 The campaign seed and identifier sequence are authoritative save state. Generated simulation records and transactions draw IDs from this sequence. The current fixture score generator remains keyed by campaign seed and fixture ID. Tests compare uninterrupted and save/load-continuation histories, transactions, memories, relationships, events, balances, and fixture results. They also compare season state and projected standings, from a midseason save through to a single identical season completion. A save taken between an accepted joint choreography and its fixture continues to the same outcome, the same organization-relationship edges, and the same history, ledger, and identifier sequence as the uninterrupted campaign; a retried proposal or confirmation after reload is rejected without charging anyone. A save with corroborated claims, an evaded direct question, and an open advance continues after reload to the same missed repayment, grievance, ledger, relationship edges, and identifier sequence. A save with a pending advance request keeps its counterpart and its knowledge-gated choice.
 
-## Limitations
+## Historical limitations of version 2
 
 Version 2 is an early JSON snapshot schema, not a general migration framework. It has no content-version fingerprint, corruption checksum, slots, autosave policy, or migration chain beyond the explicit version 1 defaults described above.
