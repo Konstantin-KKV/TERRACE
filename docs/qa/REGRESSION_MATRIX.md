@@ -4,8 +4,11 @@
 |---|---|
 | Core and persistence | `dotnet test Terrace.sln` covers fixtures, spending, save compatibility and visibility. |
 | Client | `verify_live_campaign.sh` exercises both languages with Godot and checks explicit route markers. |
+| Slot recovery | The save-slot route exercises an invalid slot with unsaved progress in memory, then saves that progress. Valid large slots must show a loading screen and restore the saved date. |
+| Career continuity | Pointer routes cover the week away from duties, return, save/reload and resumption of workshop shifts. Persistence tests exercise the owner and audience checks on personal records. |
+| Headquarters | Pointer routes cover rental, weekly rent, six functional room links and the refund. Domain checks cover reserve shortfall, repossession, and private versus shared display activity. |
 | Multi-season simulation | Fixed seeds and byte-for-byte repeats for established campaigns plus Northern Circuit mode. |
-| Native pointer input | Dated matchday, constrained budgets, council, biography, settings, archive and cultural workflows. |
+| Native pointer input | Dated matchday, constrained budgets, council, biography, settings, archive and cultural workflows. Career return and the rented room are also tested at 720p, 1080p and 1440p in RU and EN. |
 | Package contents | Allowlist checker verifies Godot resource paths and hashes. Windows CI validates package and launches. |
 
 Evidence and platform limits are recorded separately. [Baseline](BASELINE_RESULTS.md) · [Platforms](PLATFORM_VERIFICATION.md)

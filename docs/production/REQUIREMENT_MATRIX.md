@@ -222,7 +222,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 216 | Determinism | Verified pilot. Repeatable seeded harness results | P |
 | 217 | Baseline verification | Verified pilot. Clean starting suite logged | P |
 | 218 | Automated testing | Verified pilot. Passing automated baseline | P |
-| 219 | Integration testing | Open verification | P |
+| 219 | Integration testing | Partial. Connected organizer route and career continuation tested through save/reload. A single career-to-leadership-to-project end-to-end route is still open | P |
 | 220 | Pointer-driven testing | Verified pilot. Game viewport pointer routed through actual controls | P |
 | 221 | Screenshot evidence | Verified pilot. Actual Godot screenshots at the requested sizes for the tested route | P |
 | 222 | Screenshot review | Partial. Selected screens reviewed independently | P |
@@ -230,7 +230,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 224 | Manual gameplay | External dependency. Human playtest still required | P |
 | 225 | Failure scenarios | Partial. Corruption leaves unsaved campaign progress intact. Broader failure and recovery coverage remains open | P |
 | 226 | Cross-platform verification | Partial. macOS native and Windows/Linux CI checkpoints. Latest Linux stability tracked separately | P |
-| 227 | Regression matrix | Open verification | P |
+| 227 | Regression matrix | Partial. Manually maintained test inventory links gameplay, slot recovery, cross-platform and native scenarios | P |
 | 228 | Defect severity | Open verification | P |
 | 229 | Core gameplay loop | Open verification | — |
 | 230 | Meaningful decisions | Open verification | — |

@@ -349,7 +349,7 @@ public partial class MainScene
         ConditionFigure(condition, $"{career.EducationSessions}/{PersonalCareer.EducationTarget}", CareerUi("condition-study"));
         var skills = _world.Characters[career.CharacterId].Skills;
         if (skills.Count > 0)
-            OverviewLabel(page, CareerUi("skills-list", string.Join(", ", skills.OrderBy(item => item).Select(SkillLabel))), 18, MutedInk);
+            OverviewLabel(page, CareerUi("skills-list", string.Join(", ", skills.OrderBy(item => item).Select(LocalizedSkill))), 18, MutedInk);
     }
 
     /// <summary>The ticket page: the match picked on the rail, its date and hours, and either the paid ticket or the offers.</summary>
@@ -612,6 +612,7 @@ public partial class MainScene
                     CareerCommitmentKind.Retire => BiographyText(choice.Label, "Перейти в ветераны"),
                     CareerCommitmentKind.ReturnToActivity => BiographyText(choice.Label, "Вернуться к активной жизни в группе"),
                     CareerCommitmentKind.HelpGroup => BiographyText(choice.Label, "Взять смену в мастерской"),
+                    CareerCommitmentKind.Resign => BiographyText(choice.Label, $"Выйти из группы «{organization.Name}»"),
                     _ => choice.Label
                 };
                 if (choice.Kind == CareerCommitmentKind.ReturnToActivity && choice.UnavailableReason is not null)
@@ -634,7 +635,7 @@ public partial class MainScene
         var record = career.Commitments.Where(item => item.OrganizationId == organization.Id).Reverse().Take(8).ToList();
         if (record.Count == 0) OverviewLabel(right, BiographyText("Nothing yet.", "Записей пока нет."), 19, MutedInk);
         foreach (var commitment in record)
-            FieldLine(right, OverviewDate(commitment.On), OwnRecordText(commitment.RecordId, career.CharacterId));
+            FieldLine(right, OverviewDate(commitment.On), OwnRecordText(commitment, career.CharacterId));
     }
 
     /// <summary>
@@ -651,7 +652,7 @@ public partial class MainScene
             .ThenBy(person => CharacterName(person), StringComparer.Ordinal).ToList();
         if (people.Count == 0) return;
 
-        BoldLabel(column, "People", 21, Ink);
+        BoldLabel(column, BiographyText("People", "Люди"), 21, Ink);
         var reasons = choices.Select(item => item.UnavailableReason).Distinct().ToList();
         var shared = reasons.Count == 1 ? reasons[0] : null;
         if (shared is not null) OverviewLabel(column, $"Not available now: {shared}", 18, Burgundy);
@@ -667,8 +668,9 @@ public partial class MainScene
             name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             name.CustomMinimumSize = new Vector2(180, 0);
             var tie = ties.TryGetValue(person, out var known)
-                ? $"Your trust {known.Trust:+0;-0;0} · affinity {known.Affinity:+0;-0;0}"
-                : "Not yet acquainted";
+                ? BiographyText($"Your trust {known.Trust:+0;-0;0} · affinity {known.Affinity:+0;-0;0}",
+                    $"Доверие {known.Trust:+0;-0;0} · симпатия {known.Affinity:+0;-0;0}")
+                : BiographyText("Not yet acquainted", "Пока не знакомы");
             var status = organization.Members.TryGetValue(person, out var their) ? $"{MembershipStatusLabel(their)} · " : string.Empty;
             var detail = OverviewLabel(grid, status + tie, 18, MutedInk);
             detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -715,7 +717,7 @@ public partial class MainScene
 
         EditorialLabel(days, CareerUi("record-diary"), 26, Ink);
         var diary = career.Activities.Select(item => (item.On, Hours: item.Hours, Text: CareerUi($"activity-{item.Kind}")))
-            .Concat(career.Commitments.Select(item => (item.On, item.Hours, Text: OwnRecordText(item.RecordId, career.CharacterId))))
+            .Concat(career.Commitments.Select(item => (item.On, item.Hours, Text: OwnRecordText(item, career.CharacterId))))
             .OrderByDescending(item => item.On).ToList();
         longest = Math.Max(longest, diary.Count);
         if (diary.Count == 0) OverviewLabel(days, CareerUi("record-no-diary"), 19, MutedInk);
@@ -775,7 +777,7 @@ public partial class MainScene
             var date = OverviewLabel(line, OverviewDate(payment.Date), 19, MutedInk);
             date.AutowrapMode = TextServer.AutowrapMode.Off;
             date.CustomMinimumSize = new Vector2(80, 0);
-            OverviewLabel(line, payment.Category.StartsWith("Personal: ", StringComparison.Ordinal) ? payment.Category[10..] : payment.Category, 19, Ink)
+            OverviewLabel(line, PersonalPaymentLabel(payment.Category), 19, Ink)
                 .SizeFlagsHorizontal = SizeFlags.ExpandFill;
             var amount = OverviewLabel(line, payment.Amount.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture), 19, Ink);
             amount.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -803,7 +805,7 @@ public partial class MainScene
             yield return (activity.Hours, CareerUi($"activity-{activity.Kind}") + paid);
         }
         foreach (var commitment in career.Commitments.Where(item => item.On == day))
-            yield return (commitment.Hours, OwnRecordText(commitment.RecordId, career.CharacterId));
+            yield return (commitment.Hours, OwnRecordText(commitment, career.CharacterId));
         foreach (var trip in career.Trips.Where(item => item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup))
             if (_world.Fixtures.SingleOrDefault(item => item.Id == trip.FixtureId) is { } fixture && fixture.Date == day)
                 yield return (trip.Hours, $"Match: {FixtureLabel(fixture)}");
@@ -863,9 +865,7 @@ public partial class MainScene
             () =>
             {
                 var result = _simulator.DoCareerChoice(choice.Kind, organization, choice.Counterpart, choice.Position);
-                return choice.Kind == CareerCommitmentKind.ReturnToActivity
-                    ? BiographyText(result, "Вы вернулись к делам группы. Распределение должностей сохраняется.")
-                    : result;
+                return CareerCommitmentCopy(choice.Kind, result);
             });
 
     private static VBoxContainer CareerSheet(VBoxContainer parent)
@@ -887,21 +887,41 @@ public partial class MainScene
     }
 
     /// <summary>The supporter's own record of a commitment, without the leading name the history line carries.</summary>
-    private string OwnRecordText(EventId recordId, CharacterId owner)
+    private string OwnRecordText(CareerCommitment commitment, CharacterId owner)
     {
-        var text = _simulator.PersonalCommitmentText(recordId, owner)
-            ?? BiographyText("Entry unavailable", "Запись недоступна");
+        if (_simulator.PersonalCommitmentText(commitment.RecordId, owner) is not { } text)
+            return BiographyText("Entry unavailable", "Запись недоступна");
         var prefix = $"{CharacterName(owner)}: ";
-        return text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
+        var caption = text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
+        return CareerCommitmentCopy(commitment.Kind, caption);
     }
 
-    private static string PersonActionLabel(CareerCommitmentKind kind) => kind switch
+    private string CareerCommitmentCopy(CareerCommitmentKind kind, string recorded) => kind switch
     {
-        CareerCommitmentKind.MeetSupporter => "Spend time",
-        CareerCommitmentKind.SeekSponsor => "Ask to vouch",
-        CareerCommitmentKind.Mentor => "Mentor",
+        CareerCommitmentKind.Retire => BiographyText(recorded, "Переход в ветераны. Можно наставлять новичков."),
+        CareerCommitmentKind.ReturnToActivity => BiographyText(recorded, "Возвращение к делам группы. Должности сохраняются за их нынешними обладателями."),
+        CareerCommitmentKind.HelpGroup => BiographyText(recorded, "Смена в мастерской группы завершена."),
+        _ => recorded
+    };
+
+    private string PersonActionLabel(CareerCommitmentKind kind) => kind switch
+    {
+        CareerCommitmentKind.MeetSupporter => BiographyText("Spend time", "Пообщаться"),
+        CareerCommitmentKind.SeekSponsor => BiographyText("Ask to vouch", "Просить рекомендацию"),
+        CareerCommitmentKind.Mentor => BiographyText("Mentor", "Помочь освоиться"),
         _ => kind.ToString()
     };
+
+    private string PersonalPaymentLabel(string category)
+    {
+        var label = category.StartsWith("Personal: ", StringComparison.Ordinal) ? category[10..] : category;
+        return label switch
+        {
+            "Starting savings" => BiographyText(label, "Начальные сбережения"),
+            "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            _ => label
+        };
+    }
 
     private string MembershipStatusLabel(MembershipStatus status) => status switch
     {
@@ -915,13 +935,6 @@ public partial class MainScene
         MembershipStatus.FormerMember => Ui("member-former"),
         MembershipStatus.ExpelledMember => Ui("member-expelled"),
         _ => status.ToString()
-    };
-
-    private static string SkillLabel(CharacterSkill skill) => skill switch
-    {
-        CharacterSkill.CulturalWork => "Cultural work",
-        CharacterSkill.CommunityWork => "Community work",
-        _ => skill.ToString()
     };
 
     /// <summary>Personal commands validate before mutating, so a rejection leaves nothing paid or recorded.</summary>
