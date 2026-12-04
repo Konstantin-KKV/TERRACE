@@ -93,6 +93,172 @@ public sealed class PersonalCareerPersistenceTests
         });
     }
 
+    [Fact]
+    public void Repeated_away_attendance_earns_a_rail_routine_without_changing_old_tickets()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.BeginPersonalCareer(Nikita);
+        var club = world.Characters[Nikita].ClubAffinity;
+        var away = simulator.UpcomingPersonalFixtures().Where(item => item.AwayClubId == club).Take(3).ToArray();
+        foreach (var fixture in away.Take(2))
+        {
+            simulator.BookPersonalTrip(fixture.Id, PersonalTravel.AwayRail);
+            simulator.AdvanceTo(fixture.Date);
+        }
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded);
+            Assert.True(resumed.CareerPractice().KnowsAwayRoutine);
+            Assert.All(loaded.Career!.Trips, trip => Assert.Equal(7, trip.Hours));
+            Assert.Equal(6, resumed.PersonalTripOffers(away[2].Id).Single(offer => offer.Travel == PersonalTravel.AwayRail).Hours);
+            Assert.Equal(4, resumed.PersonalTripOffers(away[2].Id).Single(offer => offer.Travel == PersonalTravel.AwayExpress).Hours);
+        });
+    }
+
+    [Fact]
+    public void Workshop_routine_requires_practice_across_weeks_and_survives_reload()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.BeginPersonalCareer(Nikita);
+        var start = world.CurrentDate;
+        simulator.DoPersonalActivity(PersonalActionKind.Volunteer);
+        simulator.AdvanceTo(start.AddDays(1));
+        simulator.DoPersonalActivity(PersonalActionKind.Volunteer);
+        Assert.Equal(1, simulator.CareerPractice().WorkshopWeeks);
+        simulator.AdvanceTo(start.AddDays(7));
+        simulator.DoPersonalActivity(PersonalActionKind.Volunteer);
+        simulator.AdvanceTo(start.AddDays(14));
+        simulator.DoPersonalActivity(PersonalActionKind.Volunteer);
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded);
+            resumed.AdvanceTo(start.AddDays(15));
+            var before = loaded.Career!.Health;
+            resumed.DoPersonalActivity(PersonalActionKind.Volunteer);
+            Assert.Equal(3, before - loaded.Career.Health);
+            Assert.False(resumed.CareerPractice().KnowsAwayRoutine);
+        });
+    }
+
+    [Fact]
+    public void A_shorter_workday_cannot_fit_two_prepaid_tickets_on_the_same_date()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var club = world.Characters[Nikita].ClubAffinity;
+        var otherClubs = world.Clubs.Keys.Where(item => item != club).Take(2).ToArray();
+        var date = world.CurrentDate.AddDays(1);
+        foreach (var other in otherClubs)
+            world.Fixtures.Add(new Fixture(new FixtureId(world.NextDeterministicGuid()), club, other, date));
+        var simulator = new CampaignSimulator(world);
+        simulator.BeginPersonalCareer(Nikita);
+        foreach (var fixture in simulator.UpcomingPersonalFixtures().Where(item => item.Date == date))
+            simulator.BookPersonalTrip(fixture.Id, PersonalTravel.HomeTicket);
+
+        simulator.ChangePersonalEmployment(PersonalEmployment.FullTime);
+        simulator.AdvanceTo(date);
+
+        Assert.Single(world.Career!.Trips, trip => trip.Result == PersonalTripResult.Attended);
+        Assert.Single(world.Career.Trips, trip => trip.Result == PersonalTripResult.TimeConflict);
+        Assert.Equal(56m, world.PersonalBalance(Nikita));
+    }
+
+    [Theory]
+    [InlineData("independent")]
+    [InlineData("away")]
+    [InlineData("workshop")]
+    [InlineData("leadership")]
+    public void Career_paths_continue_for_three_seasons_after_a_compact_save(string pathKind)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var group = world.SelectedOrganizationId!.Value;
+        var supporter = pathKind == "leadership" ? Mikhail : Nikita;
+        var club = world.Characters[supporter].ClubAffinity;
+        var start = world.CurrentDate;
+        var simulator = CampaignSimulator.ForLivePilot(world);
+        simulator.BeginPersonalCareer(supporter);
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            var reviewedAgendas = 0;
+            for (var year = 0; year < 3; year++)
+            {
+                simulator.AdvanceTo(start.AddYears(year));
+                if (pathKind == "workshop")
+                {
+                    for (var week = 0; week < 3; week++)
+                    {
+                        simulator.AdvanceTo(start.AddYears(year).AddDays(week * 7));
+                        simulator.DoPersonalActivity(PersonalActionKind.Volunteer);
+                    }
+                }
+                else if (pathKind == "leadership")
+                {
+                    simulator.SetPersonalMode(false);
+                    var decisionEnd = start.AddYears(year).AddDays(33);
+                    while (world.CurrentDate < decisionEnd)
+                    {
+                        foreach (var pending in simulator.PendingPlayerEvents())
+                        {
+                            var option = world.EventDefinitions[pending.DefinitionId].Choices
+                                .FirstOrDefault(choice => simulator.ChoiceUnavailableReason(pending.Id, choice.Id) is null);
+                            if (option is null) continue;
+                            simulator.Execute(new ResolveEventCommand(pending.Id, option.Id));
+                            reviewedAgendas++;
+                        }
+                        simulator.AdvanceTo(world.CurrentDate.AddDays(1));
+                    }
+                    simulator.SetPersonalMode(true);
+                }
+                else
+                {
+                    var away = pathKind == "away";
+                    var fixture = simulator.UpcomingPersonalFixtures()
+                        .First(item => away ? item.AwayClubId == club : item.HomeClubId == club);
+                    simulator.BookPersonalTrip(fixture.Id, away ? PersonalTravel.AwayRail : PersonalTravel.HomeTicket);
+                    simulator.AdvanceTo(fixture.Date);
+                }
+
+                store.Save(world, path, compress: true);
+                world = store.Load(path);
+                simulator = CampaignSimulator.ForLivePilot(world);
+                Assert.Equal(supporter, world.Career!.CharacterId);
+                Assert.True(world.Career.IsPersonalMode);
+            }
+
+            var passport = simulator.IndividualPassport(supporter);
+            switch (pathKind)
+            {
+                case "independent":
+                    Assert.Equal(3, passport.HomeMatches);
+                    Assert.DoesNotContain(supporter, world.Organizations[group].Members.Keys);
+                    break;
+                case "away":
+                    Assert.Equal(3, passport.AwayMatches);
+                    Assert.True(simulator.CareerPractice().KnowsAwayRoutine);
+                    break;
+                case "workshop":
+                    Assert.Equal(9, simulator.CareerPractice().WorkshopWeeks);
+                    Assert.Equal(0, passport.Matches);
+                    break;
+                case "leadership":
+                    Assert.True(reviewedAgendas > 0);
+                    Assert.Equal(supporter, world.Organizations[group].LeaderId);
+                    break;
+            }
+        });
+    }
+
     private static void WithSave(Action<string> run)
     {
         var directory = Directory.CreateTempSubdirectory("terrace-career-");

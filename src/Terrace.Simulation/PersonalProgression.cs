@@ -235,7 +235,7 @@ public sealed partial class CampaignSimulator
     private string HelpCareerOrganization(PersonalCareer career, Organization organization)
     {
         career.Reputation = Math.Min(100, career.Reputation + 5);
-        career.Health = Math.Max(0, career.Health - 4);
+        career.Health = Math.Max(0, career.Health - (CareerPractice().HasWorkshopRoutine ? 2 : 4));
         return $"You completed a workshop shift for {organization.Name}.";
     }
 

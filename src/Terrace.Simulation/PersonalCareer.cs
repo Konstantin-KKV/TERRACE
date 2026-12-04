@@ -4,6 +4,15 @@ namespace Terrace.Simulation;
 
 public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason);
 
+public sealed record PersonalPractice(int CompletedAwayTrips, int WorkshopWeeks)
+{
+    public const int AwayTripTarget = 2;
+    public const int WorkshopWeekTarget = 3;
+
+    public bool KnowsAwayRoutine => CompletedAwayTrips >= AwayTripTarget;
+    public bool HasWorkshopRoutine => WorkshopWeeks >= WorkshopWeekTarget;
+}
+
 public sealed partial class CampaignSimulator
 {
     public IReadOnlyList<Character> CareerChoices() => _world.Characters.Values
@@ -59,6 +68,17 @@ public sealed partial class CampaignSimulator
             yield return trip.BookedId;
             if (trip.OutcomeId is { } outcome) yield return outcome;
         }
+    }
+
+    public PersonalPractice CareerPractice()
+    {
+        var career = ActiveCareer();
+        var awayTrips = career.Trips.Count(trip => trip.Venue == MatchdayVenue.Away
+            && trip.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup);
+        var workshopWeeks = career.Activities.Where(item => item.Kind == PersonalActionKind.Volunteer).Select(item => item.On)
+            .Concat(career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup).Select(item => item.On))
+            .Select(day => day.DayNumber / 7).Distinct().Count();
+        return new PersonalPractice(awayTrips, workshopWeeks);
     }
 
     private PersonalCareer ActiveCareer() => _world.Career is { IsPersonalMode: true } career
@@ -150,7 +170,7 @@ public sealed partial class CampaignSimulator
                 break;
             case PersonalActionKind.Volunteer:
                 career.Reputation = Math.Min(100, career.Reputation + 5);
-                career.Health = Math.Max(0, career.Health - 6);
+                career.Health = Math.Max(0, career.Health - (CareerPractice().HasWorkshopRoutine ? 3 : 6));
                 break;
         }
         var references = payment is { } id ? new[] { career.CharacterId.Value, id } : new[] { career.CharacterId.Value };
@@ -222,6 +242,8 @@ public sealed partial class CampaignSimulator
             PersonalTravel.AwayExpress => ("Away express ticket", 75m, 4, MatchdayVenue.Away),
             _ => throw new ArgumentOutOfRangeException(nameof(travel))
         };
+        // The reserved time includes advance planning. An experienced traveler spends less of it arranging a regular rail trip.
+        if (travel == PersonalTravel.AwayRail && CareerPractice().KnowsAwayRoutine) hours--;
         var character = GetCharacter(career.CharacterId);
         var cost = _world.EconomyAt(character.ClubAffinity, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
         string? reason = null;
@@ -255,9 +277,13 @@ public sealed partial class CampaignSimulator
         if (index < 0) return;
         var id = career.CharacterId;
         var trip = career.Trips[index];
+        var otherHours = career.Activities.Where(item => item.On == fixture.Date).Sum(item => item.Hours)
+            + career.Commitments.Where(item => item.On == fixture.Date).Sum(item => item.Hours)
+            + career.Trips.Where(item => item.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup
+                && GetFixture(item.FixtureId).Date == fixture.Date).Sum(item => item.Hours);
         var result = HasAttended(id, fixture.Id) ? PersonalTripResult.AttendedWithGroup
             : !PersonalAccess(career, fixture) ? PersonalTripResult.AccessDenied
-            : PersonalDayHours(career, fixture.Date) < trip.Hours ? PersonalTripResult.TimeConflict
+            : PersonalDayHours(career, fixture.Date) - otherHours < trip.Hours ? PersonalTripResult.TimeConflict
             : career.Health < MinimumTripHealth(trip.Travel) ? PersonalTripResult.HealthConflict
             : PersonalTripResult.Attended;
         var summary = result switch
