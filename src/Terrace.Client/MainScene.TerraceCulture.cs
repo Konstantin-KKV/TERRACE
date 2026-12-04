@@ -86,6 +86,9 @@ public partial class MainScene
         _passportEntries = NewList(90);
         passports.AddChild(_passportEntries);
         BuildFanzineTab(tabs);
+        var chants = AddDetailTab(tabs, "Atmosphere");
+        tabs.SetTabTitle(tabs.GetTabIdxFromControl(chants), ChantUi("heading"));
+        BuildChantSection(chants);
         _cultureError = NewErrorLabel(right);
     }
 

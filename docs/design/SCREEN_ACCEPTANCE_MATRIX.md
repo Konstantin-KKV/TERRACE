@@ -5,7 +5,7 @@
 | Launcher | Campaign format, save slot, language, resume | Individual setup identity and richer slot context |
 | Headquarters and council | Real members, agenda and binding decision | Evolving environment and historical states |
 | Matchday | Planning, saved stand work, result and receipt | Dedicated event and outcome composition |
-| Workshop | Layer edits, undo/redo, banner archive, print proof | Visible resources and an artwork pass |
+| Workshop | Layer edits, undo/redo, banner archive, print proof and a dedicated atmosphere tab | Visible resources and an artwork pass |
 | Personal career | Time, booking and reopenable biography | Character-specific presentation and long arcs |
 | Relationships | Zoomable graph of known evidence, confidence and tier filters, dated evidence and keyboard list | Deeper decision feedback and large-world composition |
 | Ledger and archive | Pagination, year, search and file detail | Dense multi-year and keyboard review |

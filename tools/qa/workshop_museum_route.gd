@@ -32,6 +32,11 @@ func run() -> void:
     await process_frame
     if not press("Terrace Workshop", "Мастерская"):
         return
+    var tabs := scene.find_child("workshop-tabs", true, false) as TabContainer
+    if not require(tabs != null and tabs.get_tab_count() == 5, "The five workshop tools were unavailable."):
+        return
+    tabs.current_tab = 4
+    await process_frame
     var localized_chant := false
     var chant_caption := "Прослушать запись" if russian else "Replay atmosphere"
     for button in scene.find_children("*", "Button", true, false):
@@ -40,12 +45,11 @@ func run() -> void:
             break
     if not require(localized_chant, "The localized atmosphere control was missing or actionable without a recording."):
         return
-    var tabs := scene.find_child("workshop-tabs", true, false) as TabContainer
     var label := scene.find_child("banner-name-input", true, false) as LineEdit
     var lettering := scene.find_child("banner-lettering-input", true, false) as LineEdit
     var make := scene.find_child("banner-make", true, false) as Button
-    if not require(tabs != null and tabs.get_tab_count() == 4 and label != null and lettering != null and make != null,
-        "Expected designs, banners, passports and fanzines plus the banner crafting controls."):
+    if not require(label != null and lettering != null and make != null,
+        "Expected banner crafting controls."):
         return
     tabs.current_tab = 1
     await process_frame

@@ -337,7 +337,6 @@ public partial class MainScene : Control
 
         BuildWorkshopReturn(culture);
         BuildTerraceCulture(culture);
-        BuildChantSection(AddSection(culture, ChantUi("heading")));
         BuildCommunitySections(culture);
         BuildMuseum(museum);
         BuildInternationalSection(AddDetailTab(worldDetails, Ui("calendar-supporter-exchange")));
@@ -1133,7 +1132,7 @@ public partial class MainScene : Control
             .OrderBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true));
         foreach (var member in members)
         {
-            var index = _memberList.AddItem($"{member.Character.Name} · {MembershipStatusLabel(member.Status)}");
+            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}");
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
             if (member.Character.Id != _shownMember) continue;
             _memberList.Select(index);

@@ -653,6 +653,17 @@ func fanzine_route() -> void:
     await process_frame
     if not check(not print_button.disabled, print_button.tooltip_text):
         return
+    for interface_language in [int(not russian), int(russian)]:
+        var language := current_scene.find_child("interface-language", true, false) as OptionButton
+        language.select(interface_language)
+        language.item_selected.emit(interface_language)
+        await process_frame
+        await process_frame
+        tabs = current_scene.find_child("workshop-tabs", true, false) as TabContainer
+        title = current_scene.find_child("fanzine-title", true, false) as LineEdit
+        body = current_scene.find_child("fanzine-text", true, false) as TextEdit
+        if not check(tabs.current_tab == 3 and title.text == issue_title and body.text == issue_text, "Changing language lost the open print proof."):
+            return
     if not await click("fanzine-print", true) or not text_visible(issue_text):
         return
     if not await capture("02-fanzine-issue.png"):

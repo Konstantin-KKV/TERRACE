@@ -25,7 +25,7 @@ public partial class MainScene
         section.AddChild(planner);
         _chantFixture = CultureSelect(planner, ChantUi("fixture"));
         _chantMotif = CultureSelect(planner, ChantUi("motif"));
-        Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (motif.Name, motif.Id)), ChantCatalog.NorthBankPulse);
+        Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (ChantName(motif.Id, motif.Name), motif.Id)), ChantCatalog.NorthBankPulse);
         _chantFixture.ItemSelected += _ => ShowChantPreview();
         _chantMotif.ItemSelected += _ => ShowChantPreview();
         _chantPreview = CultureLabel(section);
@@ -67,7 +67,7 @@ public partial class MainScene
         var traditions = _simulator.ChantTraditionsOf(organization.Id);
         _chantTraditions.Text = traditions.Count > 0
             ? string.Join("\n", traditions.Select(item =>
-                ChantUi("tradition", item.Name, MatchDate(item.EstablishedOn), item.CoordinatedPerformances)))
+                ChantUi("tradition", ChantName(item.MotifId, item.Name), MatchDate(item.EstablishedOn), item.CoordinatedPerformances)))
             : ChantUi("no-tradition");
         var recorded = _simulator.ChantsOf(organization.Id).Where(plan => plan.Outcome is not null)
             .OrderByDescending(plan => plan.Outcome!.PerformedOn).ThenBy(plan => plan.Id.Value).ToList();
@@ -85,7 +85,7 @@ public partial class MainScene
             {
                 var plan = recorded[index];
                 var outcome = plan.Outcome!;
-                _chantArchive.AddItem(ChantUi("performance", FormatDate(outcome.PerformedOn), plan.MotifName,
+                _chantArchive.AddItem(ChantUi("performance", FormatDate(outcome.PerformedOn), ChantName(plan.MotifId, plan.MotifName),
                     ChantUi($"performance-{outcome.Performance}"), outcome.Voices.Count, outcome.CrowdIntensity));
                 _chantArchive.SetItemMetadata(index, plan.Id.Value.ToString());
                 if (plan.Id == _recordedChant) _chantArchive.Select(index);
@@ -108,12 +108,12 @@ public partial class MainScene
         var confirmed = _simulator.ChantsOf(organizationId).FirstOrDefault(plan => plan.FixtureId == fixture);
         if (confirmed is not null)
         {
-            _chantPreview.Text = ChantUi("confirmed", confirmed.MotifName, MatchDate(confirmed.ConfirmedOn), confirmed.Cost);
+            _chantPreview.Text = ChantUi("confirmed", ChantName(confirmed.MotifId, confirmed.MotifName), MatchDate(confirmed.ConfirmedOn), confirmed.Cost);
             SetAvailability(_rehearseChant, ChantUi("already-confirmed"));
             return;
         }
         var preview = _simulator.PreviewChant(organizationId, fixture, DraftField(_chantMotif));
-        _chantPreview.Text = $"{preview.Motif.Description}\n"
+        _chantPreview.Text = $"{ChantDescription(preview.Motif)}\n"
             + ChantUi("preview", preview.Motif.RehearsalDays, preview.Motif.Cost, preview.ProjectedVoices, preview.RequiredVoices)
             + (preview.EstablishedTradition ? $" | {ChantUi("established")}" : string.Empty);
         SetAvailability(_rehearseChant, preview.UnavailableReason);
@@ -132,12 +132,22 @@ public partial class MainScene
     private void ShowChantAudioButton() => SetAvailability(_listenToChant, SelectedChant()?.Outcome is { CrowdIntensity: > 0 }
         ? null : ChantUi("choose-record"));
 
+    private string ChantName(string id, string name) =>
+        _russian && ChantText.ContainsKey($"name-{id}") ? ChantUi($"name-{id}") : name;
+
+    private string ChantDescription(ChantMotif motif) =>
+        _russian && ChantText.ContainsKey($"description-{motif.Id}") ? ChantUi($"description-{motif.Id}") : motif.Description;
+
     private string ChantUi(string key, params object[] args) => LocalText(ChantText, key, args);
 
     private static readonly IReadOnlyDictionary<string, (string English, string Russian)> ChantText =
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
             ["heading"] = ("Chants & atmosphere", "Заряды и атмосфера"),
+            [$"name-{ChantCatalog.NorthBankPulse}"] = ("North Bank pulse", "Ритм северного сектора"),
+            [$"name-{ChantCatalog.TwoEndsEcho}"] = ("Two Ends echo", "Перекличка двух секторов"),
+            [$"description-{ChantCatalog.NorthBankPulse}"] = ("", "Короткий заряд в унисон для небольшой выездной группы."),
+            [$"description-{ChantCatalog.TwoEndsEcho}"] = ("", "Две группы отвечают друг другу. Перед матчем нужно больше времени на репетиции."),
             ["fixture"] = ("Chant fixture", "Матч для заряда"),
             ["motif"] = ("Chant", "Заряд"),
             ["confirm"] = ("Confirm chant rehearsal", "Подтвердить репетицию"),

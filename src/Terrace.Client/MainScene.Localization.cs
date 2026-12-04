@@ -47,6 +47,10 @@ public partial class MainScene
         var year = _archiveYear.GetSelectedId();
         var expense = _spendingAmount.Value;
         var purpose = _spendingPurpose.Text;
+        var workshopTab = _fanzineTabs.CurrentTab;
+        var zineTitle = _fanzineTitle.Text;
+        var zineText = _fanzineText.Text;
+        var printRun = _fanzineCopies.GetSelectedId();
         _russian = russian;
 
         ClearChildren(this);
@@ -61,6 +65,11 @@ public partial class MainScene
         ApplyArchiveFilter();
         _spendingAmount.Value = expense;
         _spendingPurpose.Text = purpose;
+        _fanzineTabs.CurrentTab = workshopTab;
+        _fanzineTitle.Text = zineTitle;
+        _fanzineText.Text = zineText;
+        _fanzineCopies.Select(Math.Max(0, _fanzineCopies.GetItemIndex(printRun)));
+        ShowFanzineQuote();
 
         var settings = new ConfigFile();
         settings.Load(LanguageSettingsPath);
