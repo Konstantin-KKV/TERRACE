@@ -8,6 +8,9 @@ Baseline reference is `e1f2369`. Active branch is `codex/directive-3`. [Baseline
 - Six windowed runs verified that route in Russian and English at 1280 × 720, 1920 × 1080 and 2560 × 1440. The archive and relationship checks switch organizations to verify the boundary. The original clean regression suite also passed after the changes.
 - The council policy changes the group's position. It does not create a club grant. HQ room levels and approved documentary imagery still require separate product and art work.
 
+- The Northern Circuit and supporter biographies passed persistence and native interaction checks. [Long-run evidence](../qa/LONG_RUN_SIMULATION.md)
+- Presentation settings, authorized archive search across pages, observer-scoped dossier filters and printed fanzines passed targeted checks. Printed issues persist their cash receipt and open directly from the group archive. [Scenarios](../qa/GAMEPLAY_SCENARIOS.md)
+
 Claude Design access failed at the host. Fable supplied the independent kit receipt, which was corrected and reconciled with the file-level audit. Opus supplied draft undo and redo. Codex retested the edit sequence, fixed the native input route and reviewed the actual match outcome.
 
 [Current state](CAMPAIGN_STATE.md) · [Design system](../design/DESIGN_SYSTEM.md)

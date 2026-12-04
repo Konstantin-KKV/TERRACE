@@ -7,6 +7,9 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private RelationshipIcebergView _relationshipDossier;
+    private OptionButton _claimConfidence = null!;
+    private LineEdit _claimSearch = null!;
     private Label _relationshipConfidence = null!;
     private Label _relationshipActionNote = null!;
     private FoldableContainer _relationshipTierReasonsPanel = null!;
@@ -140,6 +143,23 @@ public partial class MainScene
         _relationshipTierReasons = RelationshipBody(_relationshipTierReasonsPanel);
         privateEvidence.AddChild(new HSeparator());
         RelationshipHeading(privateEvidence, RelationshipUi("claims.title"), 23);
+        var filters = new HFlowContainer();
+        privateEvidence.AddChild(filters);
+        _claimConfidence = new OptionButton { Name = "relationship-claim-confidence" };
+        _claimConfidence.AddItem(RelationshipUi("claims.all-statuses"), 0);
+        foreach (var status in Enum.GetValues<ClaimStatus>())
+            _claimConfidence.AddItem(IcebergClaimLabel(status), (int)status + 1);
+        _claimConfidence.Select(0);
+        _claimConfidence.ItemSelected += _ => RefreshDossierClaims();
+        filters.AddChild(_claimConfidence);
+        _claimSearch = new LineEdit
+        {
+            Name = "relationship-claim-search", PlaceholderText = RelationshipUi("claims.search"),
+            ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(220, 0)
+        };
+        _claimSearch.TextChanged += _ => RefreshDossierClaims();
+        filters.AddChild(_claimSearch);
         _icebergClaimList = NewList(90);
         _icebergClaimList.Name = "relationship-claims";
         _icebergClaimList.ItemSelected += OnIcebergClaimSelected;
@@ -148,6 +168,46 @@ public partial class MainScene
         _icebergClaimDetails.Name = "relationship-claim-evidence";
         _icebergClaimButtons = new HFlowContainer { Name = "relationship-claim-checks" };
         privateEvidence.AddChild(_icebergClaimButtons);
+    }
+
+    private void ResetDossierFilters()
+    {
+        _relationshipDossier = null;
+        _claimConfidence.Select(0);
+        _claimSearch.Text = string.Empty;
+    }
+
+    private void RefreshDossierClaims()
+    {
+        var view = _relationshipDossier;
+        ClearChildren(_icebergClaimButtons);
+        _icebergClaimList.Clear();
+        _icebergClaimDetails.Text = string.Empty;
+        if (view is null) return;
+
+        var status = _claimConfidence.GetSelectedId() - 1;
+        var query = _claimSearch.Text.Trim();
+        var claims = view.Claims.Where(claim => status < 0 || (int)claim.Status == status)
+            .Select(claim => (Claim: claim, Wording: IcebergClaimStatement(claim.LeadId, claim.Statement)))
+            .Where(item => query.Length == 0 || UiCulture.CompareInfo.IndexOf(item.Wording, query,
+                System.Globalization.CompareOptions.IgnoreCase) >= 0)
+            .OrderBy(item => item.Claim.LearnedOn).ToList();
+        if (claims.Count == 0)
+        {
+            var empty = _icebergClaimList.AddItem(view.Claims.Count == 0 ? Ui("iceberg-no-claims") : RelationshipUi("claims.no-match"));
+            _icebergClaimList.SetItemSelectable(empty, false);
+            return;
+        }
+
+        var selected = claims.FindIndex(item => item.Claim.Id == _selectedClaimId);
+        if (selected < 0) selected = claims.Count - 1;
+        foreach (var (claim, wording) in claims)
+        {
+            var row = _icebergClaimList.AddItem($"[{IcebergClaimLabel(claim.Status)}] {OverviewDate(claim.LearnedOn)} · {wording}");
+            _icebergClaimList.SetItemMetadata(row, claim.Id.Value.ToString());
+        }
+        _icebergClaimList.Select(selected);
+        ShowClaim(claims[selected].Claim);
     }
 
     private void RefreshPolicyRelationships(Organization observer)

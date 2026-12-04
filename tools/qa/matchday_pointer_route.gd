@@ -127,6 +127,15 @@ func run() -> void:
             "The native window was too small for the pointer route: " + str(size)):
             return
         print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
+    if OS.get_cmdline_user_args().has("--settings-check"):
+        await settings_route()
+        return
+    if OS.get_cmdline_user_args().has("--fanzine-check"):
+        await fanzine_route()
+        return
+    if OS.get_cmdline_user_args().has("--archive-check"):
+        await archive_route()
+        return
     if OS.get_cmdline_user_args().has("--career-check"):
         await career_route()
         return
@@ -530,4 +539,139 @@ func career_route() -> void:
     if not await capture("career-book-and-biography.png"):
         return
     print("GODOT CAREER BIOGRAPHY PASS: localized planner, study, ticket, funds and own biography after reload.")
+    quit()
+
+
+func archive_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")):
+        return
+    var next_match := find_button(choose("To next fixture", "К матчу"))
+    for round_index in range(30):
+        next_match.pressed.emit()
+        await process_frame
+    if not await click(choose("Ledger & archive", "Касса и архив")):
+        return
+    var records := current_scene.find_child("archive-records", true, false) as ItemList
+    if not check(records != null and records.item_count == 80, "The desktop archive did not cap visible rows."):
+        return
+    var first := records.get_item_text(0)
+    if not await click("archive-next-page", true) or not check(records.get_item_text(0) != first and records.item_count <= 80,
+        "An older archive page did not expose a distinct set of records."):
+        return
+    if not await click("archive-previous-page", true) or not check(records.get_item_text(0) == first, "A newer archive page did not return to the same entry."):
+        return
+    var search := current_scene.find_child("archive-search", true, false) as LineEdit
+    search.text = "CampaignStarted"
+    search.text_changed.emit(search.text)
+    if not check(records.item_count == 1 and not records.is_item_selectable(0), "The raw implementation type should not be needed when searching."):
+        return
+    search.text = choose("Campaign started", "Начало кампании")
+    search.text_changed.emit(search.text)
+    if not check(records.item_count == 1 and records.is_item_selectable(0) and records.get_item_text(0).begins_with("2026"),
+        "Searching the whole archive did not find its oldest authorized history."):
+        return
+    if not await capture("archive-search-history.png"):
+        return
+    print("GODOT ARCHIVE PAGE PASS: 80-row view, page navigation and search beyond the visible page.")
+    quit()
+
+
+func fanzine_route() -> void:
+    if not await capture("01-launcher.png") or not await click(choose("New campaign", "Новая кампания")):
+        return
+    if not await click(choose("Terrace Workshop", "Мастерская")):
+        return
+    var tabs := current_scene.find_child("workshop-tabs", true, false) as TabContainer
+    tabs.current_tab = 3
+    await process_frame
+    var title := current_scene.find_child("fanzine-title", true, false) as LineEdit
+    var body := current_scene.find_child("fanzine-text", true, false) as TextEdit
+    var print_button := find_button("fanzine-print", true)
+    var issue_title := choose("The Rail", "У путей")
+    var issue_text := choose("A night on the terrace.", "Вечер на трибуне.")
+    if not check(print_button.disabled, "A blank proof could be printed."):
+        return
+    title.text = issue_title
+    title.text_changed.emit(title.text)
+    body.insert_text_at_caret(issue_text)
+    await process_frame
+    await process_frame
+    if not check(not print_button.disabled, print_button.tooltip_text):
+        return
+    if not await click("fanzine-print", true) or not text_visible(issue_text):
+        return
+    if not await capture("02-fanzine-issue.png"):
+        return
+    var save := await read_pointer_save()
+    var issues: Array = save.get("FanzineIssues", [])
+    if not check(issues.size() == 1 and issues[0].get("Cost") == 30 and save.get("FormatVersion") == 18, "The paid issue was absent from save v18."):
+        return
+    if not await click(choose("Load", "Загрузить")) or not await click(choose("Ledger & archive", "Касса и архив")):
+        return
+    var search := current_scene.find_child("archive-search", true, false) as LineEdit
+    search.text = issue_title
+    search.text_changed.emit(search.text)
+    await process_frame
+    if not await click("archive-open-fanzine", true) or not check(tabs.current_tab == 3 and text_visible(issue_text),
+        "The archive did not open the saved issue."):
+        return
+    if not select_group("Railway Terrace Group"):
+        return
+    await process_frame
+    if not check(not text_visible(issue_text), "Another group could read the issue."):
+        return
+    print("GODOT FANZINE PASS: printed receipt, archive jump, save reload and group privacy.")
+    quit()
+
+
+func settings_route() -> void:
+    var settings := ProjectSettings.globalize_path("user://presentation.cfg")
+    if not check(not FileAccess.file_exists(settings), "The settings test was not isolated."):
+        return
+    var initial_scale := root.content_scale_factor
+    var initial_volume := AudioServer.get_bus_volume_db(0)
+    if not await click("presentation-open", true):
+        return
+    var dialog := current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
+    if not check(dialog != null and dialog.visible, "The start settings dialog did not open."):
+        return
+    var volume := dialog.find_child("presentation-volume", true, false) as HSlider
+    var scale := dialog.find_child("presentation-scale", true, false) as OptionButton
+    volume.value = 25
+    scale.select(1)
+    dialog.get_cancel_button().pressed.emit()
+    await process_frame
+    await process_frame
+    if not check(not FileAccess.file_exists(settings) and root.content_scale_factor == initial_scale
+        and AudioServer.get_bus_volume_db(0) == initial_volume, "Cancel altered the active display or sound settings."):
+        return
+    if not await click("presentation-open", true):
+        return
+    dialog = current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
+    volume = dialog.find_child("presentation-volume", true, false) as HSlider
+    scale = dialog.find_child("presentation-scale", true, false) as OptionButton
+    volume.value = 25
+    scale.select(1)
+    if not await capture("presentation-settings.png"):
+        return
+    dialog.get_ok_button().pressed.emit()
+    await process_frame
+    await process_frame
+    var configuration := ConfigFile.new()
+    if not check(configuration.load(settings) == OK and configuration.get_value("presentation", "master_volume") == 25
+        and root.content_scale_factor > initial_scale and AudioServer.get_bus_volume_db(0) < initial_volume,
+        "Apply did not update and persist the display scale and audio gain."):
+        return
+    if not await click(choose("New campaign", "Новая кампания")):
+        return
+    if not await capture("headquarters-larger-interface.png"):
+        return
+    if not await click(choose("Matchday", "День матча")) or not await click("presentation-open", true):
+        return
+    dialog = current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
+    volume = dialog.find_child("presentation-volume", true, false) as HSlider
+    scale = dialog.find_child("presentation-scale", true, false) as OptionButton
+    if not check(volume.value == 25 and scale.selected == 1, "The campaign dialog lost the selected settings."):
+        return
+    print("GODOT SETTINGS PASS: cancel, stored sound and scale, and navigable enlarged campaign.")
     quit()

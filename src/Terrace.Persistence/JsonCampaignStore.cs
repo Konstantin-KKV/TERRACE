@@ -32,22 +32,24 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     public const int StandardFormatVersion = 16;
     internal const int YearlyExchangeFormatVersion = 17;
-    public const int CurrentFormatVersion = YearlyExchangeFormatVersion;
+    internal const int FanzineFormatVersion = 18;
+    public const int CurrentFormatVersion = FanzineFormatVersion;
 
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    public void Save(WorldState world, string path)
+    public void Save(WorldState world, string path, bool writeSummary = false)
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.InternationalPrograms
+            FormatVersion = world.FanzineIssues.Count > 0 ? FanzineFormatVersion : world.InternationalPrograms
                 .GroupBy(program => (program.OrganizerId, program.Kind)).Any(group => group.Count() > 1)
                 ? YearlyExchangeFormatVersion
                 : StandardFormatVersion,
             CurrentDate = world.CurrentDate,
+            FanzineIssues = world.FanzineIssues.Count == 0 ? null : world.FanzineIssues.ToList(),
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
             SelectedOrganizationId = world.SelectedOrganizationId?.Value,
@@ -177,7 +179,11 @@ public sealed partial class JsonCampaignStore
                 JsonSerializer.Serialize(stream, snapshot, Options);
                 stream.Flush(flushToDisk: true);
             }
+            var stamp = writeSummary ? new FileInfo(temporary) : null;
+            var length = stamp?.Length ?? 0;
+            var lastWriteTicks = stamp?.LastWriteTimeUtc.Ticks ?? 0;
             File.Move(temporary, target, overwrite: true);
+            if (writeSummary) TryWriteSummary(world, snapshot, target, length, lastWriteTicks);
         }
         catch
         {
@@ -369,6 +375,7 @@ public sealed partial class JsonCampaignStore
         foreach (var review in snapshot.FinancialReviews ?? new())
             world.FinancialReviews.Add(FromReviewSnapshot(review, world));
         LoadCommunityState(snapshot, world);
+        LoadFanzines(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);
         ValidateCareerProgression(snapshot, world);
@@ -929,6 +936,8 @@ public sealed partial class JsonCampaignStore
         public List<CitySnapshot>? Cities { get; init; }
         public List<VenueSnapshot>? Venues { get; init; }
         public List<InternationalProgramSnapshot>? InternationalPrograms { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<FanzineIssue>? FanzineIssues { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ClubTransition>? ClubTransitions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

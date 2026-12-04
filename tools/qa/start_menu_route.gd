@@ -39,6 +39,15 @@ func run() -> void:
     if not require(resume != null and create != null and seed != null and error != null and resume.disabled,
         "Expected the new campaign menu without a saved campaign."):
         return
+    var format := current_scene.find_child("start-format", true, false) as OptionButton
+    var description := current_scene.find_child("start-format-description", true, false) as Label
+    format.select(format.get_item_index(3))
+    format.item_selected.emit(format.selected)
+    if not require(description != null and description.text.contains("Harbour Field"),
+        "Selecting the Northern Circuit did not explain where the campaign starts."):
+        return
+    format.select(format.get_item_index(0))
+    format.item_selected.emit(format.selected)
     seed.text = "2147483648"
     create.pressed.emit()
     if not require(error.visible and error.text.contains("2147483647"), "An out-of-range seed was accepted."):

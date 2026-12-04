@@ -31,7 +31,15 @@ func pick_slot(number: int, occupied: bool) -> bool:
         return false
     picker.select(index)
     picker.item_selected.emit(index)
-    return check(resume.visible == occupied and resume.disabled != occupied, "Continue did not reflect the selected slot.")
+    if not check(resume.visible == occupied and resume.disabled != occupied, "Continue did not reflect the selected slot."):
+        return false
+    if not occupied:
+        return true
+    var description := current_scene.find_child("start-continue-saved", true, false) as Label
+    return check(description != null and description.visible
+        and description.text.contains("North Stand Collective") and description.text.contains("16"),
+        "The slot did not disclose its saved group and actual campaign format.")
+
 
 func prepare_new(seed: int) -> bool:
     var entry := current_scene.find_child("start-seed", true, false) as LineEdit

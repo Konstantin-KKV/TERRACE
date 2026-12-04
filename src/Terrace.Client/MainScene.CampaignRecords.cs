@@ -26,10 +26,17 @@ public partial class MainScene
     private Label _archiveDetail = null!;
     private Button _ledgerMatchday = null!;
     private Button _archiveMatchday = null!;
+    private Button _archiveFanzine = null!;
+    private FanzineIssueId? _archiveFanzineId;
     private FixtureId? _ledgerFixtureId;
     private FixtureId? _archiveFixtureId;
     private OptionButton _archiveYear = null!;
     private LineEdit _archiveSearch = null!;
+    private const int ArchivePageSize = 80;
+    private readonly List<int> _archiveMatches = [];
+    private int _archivePage;
+    private Button _archivePrevious = null!;
+    private Button _archiveNext = null!;
     private Label _archiveCount = null!;
     private Label _archiveKind = null!;
     private PanelContainer _archiveFile = null!;
@@ -147,7 +154,15 @@ public partial class MainScene
         };
         _archiveSearch.TextChanged += _ => ApplyArchiveFilter();
         filters.AddChild(_archiveSearch);
-        _archiveCount = OverviewLabel(archive, string.Empty, 18, MutedInk);
+        var pagination = new HFlowContainer();
+        archive.AddChild(pagination);
+        _archiveCount = OverviewLabel(pagination, string.Empty, 18, MutedInk);
+        _archiveCount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _archiveCount.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _archivePrevious = AddButton(pagination, Ui("archive-previous"), () => StepArchivePage(-1));
+        _archivePrevious.Name = "archive-previous-page";
+        _archiveNext = AddButton(pagination, Ui("archive-next"), () => StepArchivePage(1));
+        _archiveNext.Name = "archive-next-page";
         _historyList = NewList(175);
         _historyList.Name = "archive-records";
         _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
@@ -167,6 +182,11 @@ public partial class MainScene
         _archiveDetail = OverviewLabel(record, string.Empty, 21, Ink);
         _archiveDetail.Name = "archive-selected-detail";
         _archiveMatchday = RoomLink(record, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
+        _archiveFanzine = RoomLink(record, FanzineCopy("Open printed issue", "Открыть номер"), () =>
+        {
+            if (_archiveFanzineId is { } id) OpenPrintedFanzine(id);
+        });
+        _archiveFanzine.Name = "archive-open-fanzine";
 
         return AddSection(records, Ui("ledger-expense"));
     }
@@ -202,6 +222,7 @@ public partial class MainScene
         "Matchday preparation" => Ui("ledger-preparation"),
         "Organizational expense" => Ui("ledger-group-expense"),
         "International program" => Ui("matchday-exchange-arrangement"),
+        FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
         _ => category
     };
@@ -235,39 +256,67 @@ public partial class MainScene
         _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(chosenYear)));
     }
 
-    /// <summary>Filters the already authorized archive records and retains the selected record when visible.</summary>
+    /// <summary>Searches only records already authorized for the current observer.</summary>
     private void ApplyArchiveFilter()
     {
-        var shownYear = _archiveYear.GetSelectedId();
+        var year = _archiveYear.GetSelectedId();
         var query = _archiveSearch.Text.Trim();
-
-        _historyList.Clear();
-        var selectedRow = 0;
+        _archiveMatches.Clear();
+        var selectedMatch = -1;
         for (var index = 0; index < _archiveEntries.Count; index++)
         {
             var entry = _archiveEntries[index];
-            if (shownYear != 0 && entry.Date.Year != shownYear) continue;
+            if (year != 0 && entry.Date.Year != year) continue;
+            if (query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+                && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)
+                && !ArchiveText(entry).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
+            if (entry.Id == _archiveEntryId) selectedMatch = _archiveMatches.Count;
+            _archiveMatches.Add(index);
+        }
+        _archivePage = Math.Max(0, selectedMatch) / ArchivePageSize;
+        DisplayArchivePage(Math.Max(0, selectedMatch) % ArchivePageSize);
+    }
+
+    private void StepArchivePage(int direction)
+    {
+        _archivePage += direction;
+        DisplayArchivePage(0);
+        if (_historyList.ItemCount > 0)
+            ShowArchiveEntry(ArchiveIndexAt(0));
+    }
+
+    private void DisplayArchivePage(int selection)
+    {
+        _historyList.Clear();
+        var first = _archivePage * ArchivePageSize;
+        var end = Math.Min(first + ArchivePageSize, _archiveMatches.Count);
+        for (var position = first; position < end; position++)
+        {
+            var index = _archiveMatches[position];
+            var entry = _archiveEntries[index];
             var text = ArchiveText(entry);
-            if (query.Length > 0 && !text.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             var summary = entry.Type == "PolicySettled" ? text.Split('\n', 2)[0] : text;
             var row = _historyList.AddItem($"{FormatDate(entry.Date)}  |  {summary}");
             _historyList.SetItemMetadata(row, index);
-            if (entry.Id == _archiveEntryId) selectedRow = row;
         }
-        var shown = _historyList.ItemCount;
-        _archiveCount.Text = shown == _archiveEntries.Count
-            ? Ui("archive-count", shown)
-            : Ui("archive-filtered-count", shown, _archiveEntries.Count);
+        var shown = _archiveMatches.Count;
+        _archivePrevious.Visible = _archiveNext.Visible = shown > ArchivePageSize;
+        _archivePrevious.Disabled = first == 0;
+        _archiveNext.Disabled = end == shown;
+        _archiveCount.Text = shown > ArchivePageSize
+            ? Ui("archive-range", first + 1, end, shown)
+            : shown == _archiveEntries.Count ? Ui("archive-count", shown) : Ui("archive-filtered-count", shown, _archiveEntries.Count);
         if (shown == 0)
+        {
             _historyList.SetItemSelectable(_historyList.AddItem(_archiveEntries.Count == 0 ? Ui("archive-empty") : Ui("archive-no-match")), false);
+            ShowArchiveEntry(_archiveEntries.Count, remember: false);
+        }
         else
         {
-            _historyList.Select(selectedRow);
+            _historyList.Select(selection);
             _historyList.EnsureCurrentIsVisible();
+            ShowArchiveEntry(ArchiveIndexAt(selection), remember: false);
         }
-        ShowArchiveEntry(shown > 0 ? ArchiveIndexAt(selectedRow) : _archiveEntries.Count, remember: false);
     }
 
     private int ArchiveIndexAt(int row) =>
@@ -280,6 +329,7 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
+        FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
         CampaignSimulator.MuseumExhibitionClosedHistoryType => Ui("archive-exhibition-closed"),
@@ -298,6 +348,8 @@ public partial class MainScene
             && _world.Fixtures.FirstOrDefault(item => item.Id == plan.FixtureId) is { } booked)
             return Ui("archive-booking-record", OrganizationName(plan.OrganizationId), OptionLabel(plan.OptionId),
                 FixtureLabel(booked), MatchDate(booked.Date), Money(plan.Cost));
+        if (_russian && ArchivedFanzine(entry) is { } issue)
+            return $"Отпечатано {issue.Copies} экз. «{issue.Title}» за {Money(issue.Cost)}.";
         if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
         if (display is null || display.Partner is not null) return entry.Text;
@@ -306,6 +358,10 @@ public partial class MainScene
         return Ui("archive-display-record", OrganizationName(display.OrganizationId), LayoutName(display.LayoutId, display.LayoutLabel),
             FixtureLabel(fixture), MatchDate(fixture.Date), Money(display.Cost), display.MinimumParticipants);
     }
+
+    private FanzineIssue ArchivedFanzine(VisibleHistoryEntry entry) => entry?.Type == FanzineCatalog.HistoryType
+        ? _world.FanzineIssues.FirstOrDefault(issue => issue.HistoryId == entry.Id && issue.OrganizationId == GetSelectedOrganization().Id)
+        : null;
 
     private async void OpenArchiveRecord(EventId record)
     {
@@ -339,5 +395,7 @@ public partial class MainScene
                 && _simulator.MatchdayVenueFor(group, fixture.Id) is not null)?.Id;
         }
         _archiveMatchday.Visible = _archiveFixtureId is not null;
+        _archiveFanzineId = ArchivedFanzine(entry)?.Id;
+        _archiveFanzine.Visible = _archiveFanzineId is not null;
     }
 }

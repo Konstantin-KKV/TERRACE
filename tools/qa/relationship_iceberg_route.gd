@@ -115,6 +115,28 @@ func run() -> void:
     if not press(caption("Load", "Загрузить")) or not open_iceberg() or not shows(corroborated):
         fail("The relationship evidence did not survive reloading.")
         return
+    var filter := scene.find_child("relationship-claim-confidence", true, false) as OptionButton
+    var search := scene.find_child("relationship-claim-search", true, false) as LineEdit
+    if filter == null or search == null:
+        fail("The relationship filters are unavailable.")
+        return
+    filter.select(1)
+    filter.item_selected.emit(1)
+    if shows(learnt) or shows(corroborated):
+        fail("The confidence filter exposed a claim outside its status or kept its detail visible.")
+        return
+    filter.select(0)
+    filter.item_selected.emit(0)
+    search.text = "no matching subject"
+    search.text_changed.emit(search.text)
+    if shows(learnt) or shows(corroborated):
+        fail("Searching an unmatched term showed evidence or a stale detail.")
+        return
+    search.text = "денег" if russian else "money"
+    search.text_changed.emit(search.text)
+    if not shows(corroborated):
+        fail("The search did not restore the known translated claim.")
+        return
     if not await capture("iceberg-corroborated"):
         return
     if not select_railway():
@@ -125,5 +147,5 @@ func run() -> void:
     scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT ICEBERG PASS: inquiry, corroboration, payment, reload and observer switch.")
+    print("GODOT ICEBERG PASS: inquiry, corroboration, payment, reload, claim filters and observer switch.")
     quit()

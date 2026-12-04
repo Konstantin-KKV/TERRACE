@@ -163,8 +163,9 @@ public partial class MainScene
         var rail = new PanelContainer { Theme = _campaignFrame };
         rail.AddThemeStyleboxOverride("panel", PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 16, 10));
         page.AddChild(rail);
-        var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 10);
+        var header = new HFlowContainer();
+        header.AddThemeConstantOverride("h_separation", 10);
+        header.AddThemeConstantOverride("v_separation", 6);
         rail.AddChild(header);
         _campaignWordmark = EditorialLabel(header, "TERRACE", 37, TerracePresentation.Text);
         _campaignWordmark.CustomMinimumSize = new Vector2(178, 0);
@@ -188,6 +189,7 @@ public partial class MainScene
         AddButton(header, Ui("save"), SaveCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
         AddButton(header, Ui("load"), LoadCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
         AddLanguageSelector(header);
+        AddButton(header, Ui("display-settings"), () => PresentationSettingsDialog.Open(this, _russian)).Name = "presentation-open";
     }
 
     private void BuildWorkspaceNavigation(HBoxContainer body)

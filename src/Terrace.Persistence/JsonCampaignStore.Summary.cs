@@ -1,0 +1,48 @@
+using System.Text.Json;
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed record CampaignSaveSummary(DateOnly Date, int FormatVersion, string? Organization, string? Supporter);
+
+public sealed partial class JsonCampaignStore
+{
+    private sealed record SummarySidecar(long Length, long LastWriteTicks, CampaignSaveSummary Campaign);
+
+    /// <summary>A bounded, optional description of a slot. The campaign JSON is still the authoritative save.</summary>
+    public CampaignSaveSummary? ReadSummary(string path)
+    {
+        try
+        {
+            var campaign = new FileInfo(path);
+            if (!campaign.Exists) return null;
+            using var stream = File.OpenRead(path + ".summary");
+            if (stream.Length is <= 0 or > 16_384) return null;
+            var summary = JsonSerializer.Deserialize<SummarySidecar>(stream, Options);
+            return summary?.Length == campaign.Length && summary.LastWriteTicks == campaign.LastWriteTimeUtc.Ticks
+                ? summary.Campaign : null;
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static void TryWriteSummary(WorldState world, CampaignSnapshot snapshot, string path, long length, long lastWriteTicks)
+    {
+        var organization = world.SelectedOrganizationId is { } selected && world.Organizations.TryGetValue(selected, out var group)
+            ? group.Name : null;
+        var supporter = world.Career is { } career && world.Characters.TryGetValue(career.CharacterId, out var character)
+            ? character.Name : null;
+        var summary = new SummarySidecar(length, lastWriteTicks, new CampaignSaveSummary(snapshot.CurrentDate,
+            snapshot.FormatVersion, organization, supporter));
+        try
+        {
+            File.WriteAllBytes(path + ".summary", JsonSerializer.SerializeToUtf8Bytes(summary, Options));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The committed campaign is playable if optional presentation data cannot be written.
+        }
+    }
+}

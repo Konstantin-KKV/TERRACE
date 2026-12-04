@@ -1,0 +1,320 @@
+using System;
+using System.Text;
+using Godot;
+
+// Display and sound preferences for the whole client. Stored in user://presentation.cfg only;
+// campaign saves and user://interface.cfg are never read or written here.
+internal static class PresentationSettingsDialog
+{
+    internal const string SettingsPath = "user://presentation.cfg";
+
+    // Stable node names for input tests.
+    internal const string DialogName = "presentation-settings";
+    internal const string VolumeName = "presentation-volume";
+    internal const string VolumeValueName = "presentation-volume-value";
+    internal const string ModeName = "presentation-mode";
+    internal const string WindowSizeName = "presentation-window-size";
+    internal const string WindowSizeNoteName = "presentation-window-size-note";
+    internal const string ScaleName = "presentation-scale";
+    internal const string StatusName = "presentation-status";
+    internal const string ApplyName = "presentation-apply";
+    internal const string CancelName = "presentation-cancel";
+
+    internal const float NormalScale = 1.0f;
+    internal const float LargerScale = 1.25f;
+
+    private const string Section = "presentation";
+    private const ulong MaxSettingsBytes = 4096;
+    private const int MasterBus = 0;
+    private const int VolumeStep = 5;
+    private const float SilentDb = -80f;
+
+    // Item id 0 in the size selector means "leave the window size alone"; ids 1..n index this table.
+    private static readonly Vector2I[] WindowSizes = { new(1280, 720), new(1920, 1080), new(2560, 1440) };
+
+    private readonly record struct Settings(int Volume, bool Fullscreen, int SizeId, bool Larger);
+
+    /// <summary>Applies previously saved settings. Does nothing when no valid settings file exists.</summary>
+    internal static void ApplySaved(Window window)
+    {
+        if (!GodotObject.IsInstanceValid(window)) return;
+        if (TryRead(out var saved)) Apply(window, saved);
+    }
+
+    /// <summary>Opens the dialog over <paramref name="parent"/>. Live settings change only on a saved Apply.</summary>
+    internal static void Open(Control parent, bool russian)
+    {
+        if (!GodotObject.IsInstanceValid(parent) || !parent.IsInsideTree()) return;
+        if (parent.GetNodeOrNull<Window>(DialogName) is { } open)
+        {
+            open.GrabFocus();
+            return;
+        }
+
+        string T(string english, string russianText) => russian ? russianText : english;
+
+        var root = parent.GetTree().Root;
+        var previousFocus = parent.GetViewport().GuiGetFocusOwner();
+        var initial = TryRead(out var saved) ? saved : Live(root);
+
+        var dialog = new ConfirmationDialog
+        {
+            Name = DialogName,
+            Title = T("Display and sound", "Экран и звук"),
+            OkButtonText = T("Apply", "Применить"),
+            CancelButtonText = T("Cancel", "Отмена"),
+            DialogHideOnOk = false
+        };
+        dialog.GetOkButton().Name = ApplyName;
+        dialog.GetCancelButton().Name = CancelName;
+
+        var body = new VBoxContainer();
+        body.AddThemeConstantOverride("separation", 12);
+        var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 16);
+        grid.AddThemeConstantOverride("v_separation", 10);
+        body.AddChild(grid);
+
+        // Master volume.
+        grid.AddChild(new Label { Text = T("Master volume", "Общая громкость") });
+        var volumeRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var volume = new HSlider
+        {
+            Name = VolumeName,
+            MinValue = 0,
+            MaxValue = 100,
+            Step = VolumeStep,
+            Value = initial.Volume,
+            CustomMinimumSize = new Vector2(260, 0),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            FocusMode = Control.FocusModeEnum.All
+        };
+        var volumeValue = new Label
+        {
+            Name = VolumeValueName,
+            Text = $"{initial.Volume}%",
+            CustomMinimumSize = new Vector2(56, 0),
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        volume.ValueChanged += value => volumeValue.Text = $"{(int)Math.Round(value)}%";
+        volumeRow.AddChild(volume);
+        volumeRow.AddChild(volumeValue);
+        grid.AddChild(volumeRow);
+
+        // Windowed / fullscreen.
+        grid.AddChild(new Label { Text = T("Display mode", "Режим экрана") });
+        var mode = new OptionButton { Name = ModeName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        mode.AddItem(T("Windowed", "В окне"), 0);
+        mode.AddItem(T("Fullscreen", "Во весь экран"), 1);
+        mode.Select(initial.Fullscreen ? 1 : 0);
+        grid.AddChild(mode);
+
+        // Window size. Sizes this display cannot hold are listed but disabled.
+        grid.AddChild(new Label { Text = T("Window size", "Размер окна") });
+        var size = new OptionButton { Name = WindowSizeName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        size.AddItem(T("Keep current size", "Не менять размер"), 0);
+        var anyUnavailable = false;
+        for (var i = 0; i < WindowSizes.Length; i++)
+        {
+            var fits = Fits(root, WindowSizes[i]);
+            anyUnavailable |= !fits;
+            var label = $"{WindowSizes[i].X} × {WindowSizes[i].Y}";
+            size.AddItem(fits ? label : label + T(" (unavailable)", " (недоступно)"), i + 1);
+            size.SetItemDisabled(i + 1, !fits);
+        }
+        var savedSizeDropped = initial.SizeId > 0 && size.IsItemDisabled(initial.SizeId);
+        size.Select(savedSizeDropped ? 0 : initial.SizeId);
+        grid.AddChild(size);
+
+        grid.AddChild(new Control());
+        var sizeNote = new Label
+        {
+            Name = WindowSizeNoteName,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(320, 0)
+        };
+        grid.AddChild(sizeNote);
+
+        void RefreshSizeState()
+        {
+            var fullscreen = mode.Selected == 1;
+            size.Disabled = fullscreen;
+            if (fullscreen)
+                sizeNote.Text = T("Window size is used in windowed mode only.", "Размер окна действует только в оконном режиме.");
+            else if (anyUnavailable)
+                sizeNote.Text = T("Unavailable sizes do not fit on this display.", "Недоступные размеры не помещаются на этом экране.");
+            else
+                sizeNote.Text = string.Empty;
+            sizeNote.Visible = sizeNote.Text.Length > 0;
+        }
+        mode.ItemSelected += _ => RefreshSizeState();
+        RefreshSizeState();
+
+        // Interface scale.
+        grid.AddChild(new Label { Text = T("Interface scale", "Масштаб интерфейса") });
+        var scale = new OptionButton { Name = ScaleName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        scale.AddItem(T("Normal", "Обычный"), 0);
+        scale.AddItem(T("Larger", "Крупнее"), 1);
+        scale.Select(initial.Larger ? 1 : 0);
+        grid.AddChild(scale);
+
+        var status = new Label
+        {
+            Name = StatusName,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(420, 0),
+            Text = savedSizeDropped
+                ? T("The saved window size does not fit on this display.", "Сохранённый размер окна не помещается на этом экране.")
+                : string.Empty
+        };
+        body.AddChild(status);
+        dialog.AddChild(body);
+
+        dialog.Confirmed += () =>
+        {
+            var chosen = new Settings(
+                Math.Clamp((int)Math.Round(volume.Value), 0, 100),
+                mode.Selected == 1,
+                size.GetSelectedId(),
+                scale.Selected == 1);
+            if (!Write(chosen))
+            {
+                status.Text = T(
+                    "Settings could not be saved. Nothing was changed.",
+                    "Не удалось сохранить настройки. Ничего не изменено.");
+                return;
+            }
+
+            Apply(root, chosen);
+            dialog.Hide();
+        };
+
+        // Apply-success, Cancel, Escape and the title-bar close all end here.
+        dialog.VisibilityChanged += () =>
+        {
+            if (dialog.Visible) return;
+            if (GodotObject.IsInstanceValid(previousFocus) && previousFocus.IsInsideTree() && previousFocus.IsVisibleInTree())
+                previousFocus.GrabFocus();
+            dialog.QueueFree();
+        };
+
+        parent.AddChild(dialog);
+        dialog.PopupCentered();
+        // Deferred so it lands after the dialog's own default focus; Enter then cannot apply by accident.
+        Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(volume) && volume.IsInsideTree()) volume.GrabFocus();
+        }).CallDeferred();
+    }
+
+    private static Settings Live(Window window)
+    {
+        var linear = Mathf.DbToLinear(AudioServer.GetBusVolumeDb(MasterBus));
+        var volume = AudioServer.IsBusMute(MasterBus) ? 0
+            : Math.Clamp((int)Math.Round(linear * 100f / VolumeStep) * VolumeStep, 0, 100);
+        return new Settings(volume, IsFullscreen(window), 0, window.ContentScaleFactor >= (NormalScale + LargerScale) / 2f);
+    }
+
+    private static void Apply(Window window, Settings settings)
+    {
+        AudioServer.SetBusMute(MasterBus, settings.Volume == 0);
+        AudioServer.SetBusVolumeDb(MasterBus, settings.Volume <= 0 ? SilentDb : Mathf.LinearToDb(settings.Volume / 100f));
+        window.ContentScaleFactor = settings.Larger ? LargerScale : NormalScale;
+
+        if (settings.Fullscreen)
+        {
+            if (!IsFullscreen(window)) window.Mode = Window.ModeEnum.Fullscreen;
+            return;
+        }
+
+        // Decide what fits before leaving fullscreen: the mode change may not be reflected immediately.
+        var resize = settings.SizeId > 0 && Fits(window, WindowSizes[settings.SizeId - 1]);
+        if (IsFullscreen(window)) window.Mode = Window.ModeEnum.Windowed;
+        if (!resize) return;
+
+        if (window.Mode != Window.ModeEnum.Windowed) window.Mode = Window.ModeEnum.Windowed;
+        window.Size = WindowSizes[settings.SizeId - 1];
+        window.MoveToCenter();
+    }
+
+    private static bool IsFullscreen(Window window) =>
+        window.Mode is Window.ModeEnum.Fullscreen or Window.ModeEnum.ExclusiveFullscreen;
+
+    // A size is offered only when the client area plus the window frame fits the usable screen area.
+    // Unknown screen metrics (for example a headless display) mean no size is offered.
+    private static bool Fits(Window window, Vector2I size)
+    {
+        var usable = DisplayServer.ScreenGetUsableRect(window.CurrentScreen).Size;
+        if (usable.X <= 0 || usable.Y <= 0) return false;
+
+        if (window.Mode == Window.ModeEnum.Windowed)
+        {
+            var frame = window.GetSizeWithDecorations() - window.Size;
+            return size.X + Math.Max(0, frame.X) <= usable.X && size.Y + Math.Max(0, frame.Y) <= usable.Y;
+        }
+
+        // Frame size is not measurable outside windowed mode; require spare height for a title bar.
+        return size.X <= usable.X && size.Y < usable.Y;
+    }
+
+    private static bool TryRead(out Settings settings)
+    {
+        settings = default;
+        if (!FileAccess.FileExists(SettingsPath)) return false;
+
+        string text;
+        using (var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Read))
+        {
+            if (file == null) return false;
+            var length = file.GetLength();
+            if (length == 0 || length > MaxSettingsBytes) return false;
+            text = Encoding.UTF8.GetString(file.GetBuffer((long)length));
+        }
+
+        var config = new ConfigFile();
+        if (config.Parse(text) != Error.Ok || !config.HasSection(Section)) return false;
+
+        var volume = Math.Clamp(ReadInt(config, "master_volume", 100), 0, 100);
+        var fullscreen = ReadString(config, "mode") == "fullscreen";
+        var larger = ReadString(config, "interface_scale") == "larger";
+        var width = ReadInt(config, "window_width", 0);
+        var height = ReadInt(config, "window_height", 0);
+        var sizeId = 0;
+        for (var i = 0; i < WindowSizes.Length; i++)
+            if (WindowSizes[i].X == width && WindowSizes[i].Y == height) sizeId = i + 1;
+
+        settings = new Settings(volume, fullscreen, sizeId, larger);
+        return true;
+    }
+
+    private static int ReadInt(ConfigFile config, string key, int fallback)
+    {
+        var value = config.GetValue(Section, key, fallback);
+        if (value.VariantType != Variant.Type.Int) return fallback;
+        return (int)Math.Clamp(value.AsInt64(), 0L, 100000L);
+    }
+
+    private static string ReadString(ConfigFile config, string key)
+    {
+        var value = config.GetValue(Section, key, string.Empty);
+        return value.VariantType == Variant.Type.String ? value.AsString() : string.Empty;
+    }
+
+    // True only when the file was saved and reads back as exactly what was asked for.
+    private static bool Write(Settings settings)
+    {
+        var chosen = settings.SizeId > 0 ? WindowSizes[settings.SizeId - 1] : Vector2I.Zero;
+        var config = new ConfigFile();
+        config.SetValue(Section, "version", 1);
+        config.SetValue(Section, "master_volume", settings.Volume);
+        config.SetValue(Section, "mode", settings.Fullscreen ? "fullscreen" : "windowed");
+        config.SetValue(Section, "window_width", chosen.X);
+        config.SetValue(Section, "window_height", chosen.Y);
+        config.SetValue(Section, "interface_scale", settings.Larger ? "larger" : "normal");
+
+        var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
+        if (error == Error.Ok) error = config.Save(SettingsPath);
+        return error == Error.Ok && TryRead(out var written) && written == settings;
+    }
+}

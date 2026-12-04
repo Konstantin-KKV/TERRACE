@@ -2,14 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Godot;
+using Terrace.Persistence;
 
 internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
 /// exists) and New (with an optional 32-bit seed), plus a small EN/RU selector. Launches MainScene through
-/// <see cref="MainScene.ConfigureLaunch"/> with the selected slot. It never reads, writes or deletes campaign
-/// saves; it only checks whether the selected slot's file exists and when it was last modified.
+/// <see cref="MainScene.ConfigureLaunch"/> with the selected slot. It checks the file and its optional summary
+/// without opening or rewriting the campaign JSON.
 /// </summary>
 public partial class StartScene : Control
 {
@@ -20,7 +21,7 @@ public partial class StartScene : Control
     private const string MainScenePath = "res://MainScene.tscn";
 
     // Asphalt spread, cool ticket stock, ink, and one flat club ink (see docs/design/REFERENCE_NOTES.md).
-    private static readonly Color Asphalt = new("1b1c18");
+    private static readonly Color Asphalt = TerracePresentation.Graphite;
     private static readonly Color Stock = new("e4e2d6");
     private static readonly Color StockHover = new("d5d3c5");
     private static readonly Color FieldStock = new("eeede4");
@@ -35,18 +36,29 @@ public partial class StartScene : Control
     private static readonly IReadOnlyDictionary<string, (string English, string Russian)> Text =
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
+            ["settings"] = ("Display and sound", "Экран и звук"),
             ["slot"] = ("Save slot", "Ячейка сохранения"),
             ["slot-item"] = ("Slot {0}", "Ячейка {0}"),
             ["slot-item-empty"] = ("Slot {0} · empty", "Ячейка {0} · пусто"),
             ["slot-failed"] = ("The save slot choice could not be saved.", "Не удалось запомнить ячейку сохранения."),
             ["continue"] = ("Continue campaign", "Продолжить кампанию"),
             ["saved"] = ("Saved {0}", "Сохранено {0}"),
+            ["summary-save"] = ("Campaign date {0} · save format {1}", "Дата кампании: {0} · формат сохранения: {1}"),
+            ["summary-unsupported"] = ("This save is from a newer version.", "Сохранение из более новой версии игры."),
             ["new"] = ("New campaign", "Новая кампания"),
             ["format"] = ("Campaign format", "Формат кампании"),
             ["format-classic"] = ("Classic pilot", "Пилотная лига"),
             ["format-two-divisions"] = ("Two divisions", "Два дивизиона"),
             ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
             ["format-northern"] = ("Northern Circuit", "Северный круг"),
+            ["format-classic-detail"] = ("Start in North Stand Collective. Prepare home displays and away trips while four clubs play a full pilot league.",
+                "Начните в North Stand Collective. Планируйте оформление трибуны и выезды в пилотной лиге из четырёх клубов."),
+            ["format-divisions-detail"] = ("Two domestic divisions with promotion and relegation. Play through the calendar with recurring group costs.",
+                "Два внутренних дивизиона с повышением и вылетом. В кассе группы учитываются регулярные расходы."),
+            ["format-veyland-detail"] = ("Start in Breakwater. Veyland plays its own seasons alongside the two domestic divisions and can arrange supporter exchanges.",
+                "Начните в Брейкуотере. Вейланд проводит свои сезоны рядом с двумя внутренними дивизионами и сам организует обмены болельщиков."),
+            ["format-northern-detail"] = ("Start at Harbour Field in Northport. Norhaven and Veyland keep independent calendars beside both domestic divisions.",
+                "Начните на Harbour Field в Нортпорте. У Норхейвена и Вейланда свои календари, рядом идут два внутренних дивизиона."),
             ["seed"] = ("Campaign seed (optional)", "Сид кампании (необязательно)"),
             ["seed-placeholder"] = ("Default", "По умолчанию"),
             ["seed-invalid"] = ("The seed must be a whole number from -2147483648 to 2147483647.",
@@ -63,12 +75,15 @@ public partial class StartScene : Control
     private Font _serif = null!;
     private Font _sans = null!;
     private Label _slotLabel = null!;
+    private Button _presentationSettings = null!;
     private OptionButton _slotPicker = null!;
     private Button _continue = null!;
     private Label _savedDetail = null!;
     private Control _continueRule = null!;
     private Button _new = null!;
     private Label _formatLabel = null!;
+    private Label _formatTitle = null!;
+    private Label _formatDetail = null!;
     private OptionButton _format = null!;
     private Label _seedLabel = null!;
     private LineEdit _seed = null!;
@@ -82,6 +97,7 @@ public partial class StartScene : Control
     {
         ReadLanguage();
         ReadSlot();
+        PresentationSettingsDialog.ApplySaved(GetTree().Root);
         BuildInterface();
         RefreshContinue();
         ApplyText();
@@ -154,6 +170,9 @@ public partial class StartScene : Control
         var top = new HBoxContainer();
         page.AddChild(top);
         top.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        _presentationSettings = new Button { Name = "presentation-open" };
+        _presentationSettings.Pressed += () => PresentationSettingsDialog.Open(this, _russian);
+        top.AddChild(_presentationSettings);
         _language = new OptionButton
         {
             Name = "start-language",
@@ -170,11 +189,24 @@ public partial class StartScene : Control
         page.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
 
         var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 52);
         page.AddChild(row);
         var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0) };
         sheet.AddThemeStyleboxOverride("panel", Flat(Stock, Stock, 0, 52, 44));
         row.AddChild(sheet);
-        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var dossier = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        dossier.AddThemeConstantOverride("separation", 14);
+        row.AddChild(dossier);
+        dossier.AddChild(RuleLine(TerracePresentation.NeutralAccent, 2));
+        _formatTitle = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _formatTitle.AddThemeFontOverride("font", _serif);
+        _formatTitle.AddThemeFontSizeOverride("font_size", 47);
+        _formatTitle.AddThemeColorOverride("font_color", TerracePresentation.Text);
+        dossier.AddChild(_formatTitle);
+        _formatDetail = new Label { Name = "start-format-description", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _formatDetail.AddThemeFontSizeOverride("font_size", 24);
+        _formatDetail.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
+        dossier.AddChild(_formatDetail);
 
         page.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.25f });
 
@@ -210,7 +242,7 @@ public partial class StartScene : Control
         StyleAction(_continue, primary: true);
         _continue.Pressed += ContinueCampaign;
         content.AddChild(_continue);
-        _savedDetail = new Label { Name = "start-continue-saved" };
+        _savedDetail = new Label { Name = "start-continue-saved", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _savedDetail.AddThemeColorOverride("font_color", MutedInk);
         _savedDetail.AddThemeFontSizeOverride("font_size", 20);
         content.AddChild(_savedDetail);
@@ -240,6 +272,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Veyland);
         _format.AddItem(string.Empty, (int)CampaignFormat.NorthernCircuit);
         _format.Select(0);
+        _format.ItemSelected += _ => ShowFormatDescription();
         formatRow.AddChild(_format);
         content.AddChild(Gap(10));
 
@@ -283,6 +316,7 @@ public partial class StartScene : Control
 
     private void ApplyText()
     {
+        _presentationSettings.Text = T("settings");
         _slotLabel.Text = T("slot");
         for (var index = 0; index < _slotPicker.ItemCount; index++)
         {
@@ -298,6 +332,14 @@ public partial class StartScene : Control
         {
             var stamp = DateTimeOffset.FromUnixTimeSeconds((long)FileAccess.GetModifiedTime(SelectedSavePath)).LocalDateTime;
             _savedDetail.Text = T("saved", stamp.ToString("d MMMM yyyy, HH:mm", UiCulture));
+            if (new JsonCampaignStore().ReadSummary(ProjectSettings.GlobalizePath(SelectedSavePath)) is { } summary)
+            {
+                _savedDetail.Text = T("summary-save", summary.Date.ToString("d MMMM yyyy", UiCulture), summary.FormatVersion);
+                if (summary.Organization is { } organization) _savedDetail.Text += "\n" + organization;
+                if (summary.Supporter is { } supporter) _savedDetail.Text += " · " + supporter;
+                if (summary.FormatVersion > JsonCampaignStore.CurrentFormatVersion)
+                    _savedDetail.Text += "\n" + T("summary-unsupported");
+            }
         }
 
         _new.Text = T("new");
@@ -306,10 +348,24 @@ public partial class StartScene : Control
         _format.SetItemText(1, T("format-two-divisions"));
         _format.SetItemText((int)CampaignFormat.Veyland, T("format-veyland"));
         _format.SetItemText((int)CampaignFormat.NorthernCircuit, T("format-northern"));
+        ShowFormatDescription();
         _seedLabel.Text = T("seed");
         _seed.PlaceholderText = T("seed-placeholder");
         _error.Text = _errorKey is null ? string.Empty : T(_errorKey);
         _error.Visible = _errorKey is not null;
+    }
+
+    private void ShowFormatDescription()
+    {
+        var key = (CampaignFormat)_format.GetSelectedId() switch
+        {
+            CampaignFormat.TwoDivisions => "format-divisions-detail",
+            CampaignFormat.Veyland => "format-veyland-detail",
+            CampaignFormat.NorthernCircuit => "format-northern-detail",
+            _ => "format-classic-detail"
+        };
+        _formatTitle.Text = _format.GetItemText(_format.Selected);
+        _formatDetail.Text = T(key);
     }
 
     private void LinkFocus()
@@ -319,6 +375,7 @@ public partial class StartScene : Control
         chain.Add(_format);
         chain.Add(_seed);
         chain.Add(_new);
+        chain.Add(_presentationSettings);
         chain.Add(_language);
 
         for (var index = 0; index < chain.Count; index++)

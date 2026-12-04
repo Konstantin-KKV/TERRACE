@@ -60,6 +60,12 @@ run_godot veyland_campaign_route 'GODOT NORTHERN CIRCUIT PASS' "$log_dir/norhave
 run_godot veyland_campaign_route 'GODOT NORTHERN CIRCUIT PASS' "$log_dir/norhaven-ru.log" --northern-circuit --language=ru
 run_godot matchday_pointer_route 'GODOT CAREER BIOGRAPHY PASS' "$log_dir/career-en.log" --career-check
 run_godot matchday_pointer_route 'GODOT CAREER BIOGRAPHY PASS' "$log_dir/career-ru.log" --career-check --language=ru
+run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-en.log" --archive-check
+run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-ru.log" --archive-check --language=ru
+run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-en.log" --settings-check
+run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-ru.log" --settings-check --language=ru
+run_godot matchday_pointer_route 'GODOT FANZINE PASS' "$log_dir/fanzine-en.log" --fanzine-check
+run_godot matchday_pointer_route 'GODOT FANZINE PASS' "$log_dir/fanzine-ru.log" --fanzine-check --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 dotnet "$harness" --strategy-season > "$log_dir/strategies-domestic.txt"

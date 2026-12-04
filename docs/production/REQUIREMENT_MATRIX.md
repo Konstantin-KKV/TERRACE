@@ -134,7 +134,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 128 | Historical archive | Open verification | H |
 | 129 | History presentation | Open verification | H |
 | 130 | Media simulation | Open verification | H |
-| 131 | Fanzines | Open verification | H |
+| 131 | Fanzines | Verified pilot. Real print cost, cadence, receipt and protected history | H |
 | 132 | Public reputation | Open verification | H |
 | 133 | Community projects | Open verification | H |
 | 134 | Club relations | Open verification | O |
@@ -166,7 +166,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 160 | Navigation | Open verification | D |
 | 161 | Time controls | Verified pilot. Existing time controls verified by native routes | D |
 | 162 | Animation | Open verification | D |
-| 163 | Main menu | Open verification | P |
+| 163 | Main menu | Partial. New campaign descriptions and slot summaries verified | P |
 | 164 | Career setup | Open verification | E |
 | 165 | Headquarters screen | Partial. Functional case confirmed; context and evolving scene remain | O |
 | 166 | Calendar | Verified pilot. Existing calendar, dates and result links | W |
@@ -180,7 +180,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 174 | World map | Open verification | W |
 | 175 | City view | Open verification | W |
 | 176 | Organization profile | Open verification | O |
-| 177 | Relationship iceberg | Verified pilot. Verified inquiry, corroboration and observer boundaries | D |
+| 177 | Relationship iceberg | Verified pilot. Inquiry, corroboration, confidence and known-evidence search | D |
 | 178 | Diplomatic detail | Open verification | D |
 | 179 | Council | Open verification | D |
 | 180 | Voting | Verified pilot. Existing decision and ballot cases | D |
@@ -195,9 +195,9 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 189 | Historical archive | Verified pilot. Authorized history, filters and deep links | H |
 | 190 | Fan passport | Open verification | E |
 | 191 | Media and news | Open verification | H |
-| 192 | Fanzine editor | Open verification | H |
+| 192 | Fanzine editor | Verified pilot. Bilingual proof, price, publication and archive navigation | H |
 | 193 | National-team supporter activity | Open verification | W |
-| 194 | Settings | Open verification | P |
+| 194 | Settings | Partial. Sound, display mode and stored UI scale | P |
 | 195 | Save management | Verified pilot. Isolated save slots and continue | P |
 | 196 | Audio integration | Open verification | H |
 | 197 | Audio architecture | Open verification | H |

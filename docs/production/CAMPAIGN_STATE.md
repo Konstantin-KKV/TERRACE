@@ -12,10 +12,11 @@ Working branch `codex/directive-3` in `/Users/konstantinkopenkin/Desktop/Terrace
 | D · Vertical slice | Integrated and tested | HQ → roster and council → dated workshop → committed design → actual match result. HQ environments and additional infrastructure rules remain open. |
 | E · Career | Partial, playable increment | Localized day planning and travel. Keyboard opens the current supporter’s saved biography. See the native career route. |
 | F · World | Partial, playable increment | Optional Northern Circuit with four competitions, Norhaven’s own career start and fixtures, exchanges and deterministic continuation. |
-| G–J · Remaining roadmap | Active | Relationship dossier and remaining culture, screen compositions, performance and closed-alpha verification. |
+| G · Culture and social evidence | Partial | Fanzine printing with cash receipts and private history. Observer-specific dossier filters, paged archive and basic presentation settings. |
+| H–J · Remaining roadmap | Active | Additional cultural mechanics, distinct screen compositions, performance and closed-alpha verification. |
 
 Fable provided the independent kit receipt. Opus implemented native layer undo and redo. Claude Design access returned a computer-use startup failure and no connected browser. The local design path uses the supplied art direction and fresh Godot captures.
 
 The production kit is staged locally outside both the Godot source tree and Git. The supplied artwork has no release approval. No public game release or storefront action is in scope.
 
-Latest verified remote vertical-slice checkpoint is `ba25f55`. The next executable step is to verify the relationship dossier filters against observer-specific evidence and continue the visual atlas.
+The vertical slice is at `ba25f55` and the Northern Circuit at `e693ce3`. Active work moves to headquarters room progression and recurring costs. [Handoff](HANDOFF.md)

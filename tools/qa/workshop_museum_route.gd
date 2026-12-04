@@ -44,8 +44,8 @@ func run() -> void:
     var label := scene.find_child("banner-name-input", true, false) as LineEdit
     var lettering := scene.find_child("banner-lettering-input", true, false) as LineEdit
     var make := scene.find_child("banner-make", true, false) as Button
-    if not require(tabs != null and tabs.get_tab_count() == 3 and label != null and lettering != null and make != null,
-        "Expected designs, banners and passports plus the banner crafting controls."):
+    if not require(tabs != null and tabs.get_tab_count() == 4 and label != null and lettering != null and make != null,
+        "Expected designs, banners, passports and fanzines plus the banner crafting controls."):
         return
     tabs.current_tab = 1
     await process_frame

@@ -85,6 +85,7 @@ public partial class MainScene
         _passportSummary = CultureLabel(passports);
         _passportEntries = NewList(90);
         passports.AddChild(_passportEntries);
+        BuildFanzineTab(tabs);
         _cultureError = NewErrorLabel(right);
     }
 

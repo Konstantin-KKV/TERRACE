@@ -58,7 +58,7 @@ public sealed class ExpandedExchangeTests
             var nextVisit = game.ArrangeInternationalProgram(group, InternationalProgramKind.VisitAbroad, other);
             store.Save(world, path);
             var snapshot = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(JsonCampaignStore.CurrentFormatVersion, snapshot["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(17, snapshot["FormatVersion"]!.GetValue<int>());
             game = CampaignSimulator.ForLivePilot(store.Load(path));
             Assert.Equal(new[] { recorded.Id, nextVisit.Id }, game.InternationalProgramsOf(group).Select(item => item.Id));
             snapshot["FormatVersion"] = JsonCampaignStore.StandardFormatVersion;

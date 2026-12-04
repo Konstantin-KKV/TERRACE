@@ -369,6 +369,7 @@ public partial class MainScene : Control
         RefreshMatchdays();
         RefreshMatchdayGround();
         RefreshTerraceCulture();
+        RefreshFanzines();
         RefreshWorkshopReturn();
         RefreshChants();
         RefreshCommunitySections();
@@ -582,11 +583,11 @@ public partial class MainScene : Control
         RefreshPolicyRelationships(observer);
         var subjects = _world.Organizations.Values.Where(item => item.Id != observer.Id).OrderBy(item => item.Name).ToList();
         _icebergSubjectSelector.Clear();
-        ClearChildren(_icebergClaimButtons);
-        _icebergClaimList.Clear();
         if (subjects.Count == 0)
         {
             _icebergSubjectId = null;
+            _relationshipDossier = null;
+            RefreshDossierClaims();
             MarkRelationshipTier(null);
             _icebergTier.Text = Ui("iceberg-no-other-group");
             _relationshipConfidence.Text = string.Empty;
@@ -639,26 +640,8 @@ public partial class MainScene : Control
         SetAvailability(_inquiryButton, inquiryReason);
         ShowRelationshipActionReason(inquiryReason, view.MeetingUnavailableReason);
 
-        if (view.Claims.Count == 0)
-        {
-            _selectedClaimId = null;
-            var empty = _icebergClaimList.AddItem(Ui("iceberg-no-claims"));
-            _icebergClaimList.SetItemSelectable(empty, false);
-            _icebergClaimDetails.Text = string.Empty;
-            return;
-        }
-
-        var selectedIndex = view.Claims.Count - 1;
-        for (var index = 0; index < view.Claims.Count; index++)
-        {
-            var claim = view.Claims[index];
-            _icebergClaimList.AddItem($"[{IcebergClaimLabel(claim.Status)}] {IcebergClaimStatement(claim.LeadId, claim.Statement)}");
-            _icebergClaimList.SetItemMetadata(index, claim.Id.Value.ToString());
-            if (claim.Id == _selectedClaimId)
-                selectedIndex = index;
-        }
-        _icebergClaimList.Select(selectedIndex);
-        ShowClaim(view.Claims[selectedIndex]);
+        _relationshipDossier = view;
+        RefreshDossierClaims();
 
         string Lines(IReadOnlyList<IcebergEntry> entries, string empty) =>
             entries.Count == 0
@@ -1283,6 +1266,7 @@ public partial class MainScene : Control
         var id = Guid.Parse(_organizationSelector.GetItemMetadata((int)index).AsString());
         _world.SelectOrganization(new OrganizationId(id));
         _workshopFixture = null;
+        ResetDossierFilters();
         // Knowledge belongs to the organization: the iceberg restarts from the new organization's own view.
         _icebergSubjectId = null;
         _selectedClaimId = null;
@@ -1291,6 +1275,7 @@ public partial class MainScene : Control
         _archiveEntryId = null;
         ResetPlanSelection();
         ResetCultureDraft();
+        ResetFanzineDraft();
         _chantAudio.Stop();
         _rankingTarget = string.Empty;
         RefreshAll();
@@ -1428,7 +1413,7 @@ public partial class MainScene : Control
     {
         try
         {
-            _campaignStore.Save(_world, path);
+            _campaignStore.Save(_world, path, writeSummary: true);
             _statusLabel.Text = Ui("saved");
             return true;
         }
@@ -1471,6 +1456,7 @@ public partial class MainScene : Control
             _careerAllRecords = false;
             _world = restoredWorld;
             _workshopFixture = null;
+            ResetDossierFilters();
             _simulator = CampaignSimulator.ForLivePilot(_world);
             _lastAdvanceFrom = null;
             _calendarFixtureId = null;
@@ -1478,6 +1464,7 @@ public partial class MainScene : Control
             _archiveEntryId = null;
             ResetPlanSelection();
             ResetCultureDraft();
+            ResetFanzineDraft();
             _chantAudio.Stop();
             _rankingTarget = string.Empty;
             ResetMuseumExhibitionDraft();

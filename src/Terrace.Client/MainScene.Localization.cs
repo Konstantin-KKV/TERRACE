@@ -99,6 +99,7 @@ public partial class MainScene
     private static readonly IReadOnlyDictionary<string, (string English, string Russian)> InterfaceText =
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
+            ["display-settings"] = ("Display and sound", "Экран и звук"),
             ["organization"] = ("Organization", "Группа"),
             ["career"] = ("Personal career", "Личная карьера"),
             ["organization-mode"] = ("Organization mode", "Режим группы"),
@@ -436,6 +437,9 @@ public partial class MainScene
             ["matchday-display-result-quality"] = (" Scored {0} of 100.", " Качество: {0} из 100."),
             ["matchday-display-on"] = ("{0}, confirmed {1}. Needs {2}.{3}", "{0}. Подтверждено {1}. Нужно участников: {2}.{3}"),
             ["matchday-participants"] = ("Took part: {0}.", "Участвовали: {0}."),
+            ["archive-previous"] = ("Newer", "Новее"),
+            ["archive-next"] = ("Older", "Старее"),
+            ["archive-range"] = ("Records {0}–{1} of {2}", "Записи {0}–{1} из {2}"),
             ["archive-count"] = ("{0} records", "Всего записей: {0}"),
             ["archive-filtered-count"] = ("Showing {0} of {1} records", "Найдено: {0} из {1}"),
             ["archive-display-confirmed"] = ("Choreography confirmed", "Оформление подтверждено"),
