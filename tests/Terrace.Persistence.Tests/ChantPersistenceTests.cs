@@ -24,6 +24,8 @@ public sealed class ChantPersistenceTests
         var second = simulator.PrepareChant(NorthStand, Away, ChantCatalog.NorthBankPulse);
         Assert.Equal(790m, world.Organizations[NorthStand].Cash);
         var before = (world.IdentifierSequence, world.History.Count, world.Transactions.Count);
+        Assert.Equal(AwayTravelCancellationBlock.RehearsalBooked, simulator.PreviewAwayTravelCancellation(NorthStand, Away).Block);
+        Assert.Throws<InvalidOperationException>(() => simulator.CancelAwayTravel(NorthStand, Away));
         Assert.Throws<InvalidOperationException>(() => simulator.PrepareChant(NorthStand, Home, ChantCatalog.TwoEndsEcho));
         Assert.Equal(before, (world.IdentifierSequence, world.History.Count, world.Transactions.Count));
 

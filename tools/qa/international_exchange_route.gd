@@ -163,9 +163,17 @@ func run() -> void:
     await process_frame
     if not press_named("exchange-open-register"):
         return
-    if not await capture("exchange-outcome.png"):
+    if not await capture("exchange-outcome.png") or not open_exchange_register(BREAKWATER):
         return
-    print("GODOT EXCHANGE PASS: priced comparison, competing choice lock, booking, reload, attendance and trust.")
+    var response := current_scene.find_child("exchange-response", true, false) as Label
+    receipt = current_scene.find_child("exchange-receipt", true, false) as Label
+    if not check(response != null and response.text.contains("· 2 чел." if russian else "recorded 2 supporters")
+        and receipt != null and not receipt.text.contains("295") and not receipt.text.contains("95"),
+        "The invited group did not see the recorded attendance without the payer's costs."):
+        return
+    if not await capture("exchange-attendance-partner.png"):
+        return
+    print("GODOT EXCHANGE PASS: priced comparison, competing choice lock, booking, reload, two perspectives on attendance and trust.")
     quit()
 
 
@@ -207,7 +215,11 @@ func cancel_visit(program: Dictionary) -> void:
     if not check(proof != null and proof.is_visible_in_tree() and proof.text.contains("100"),
         "The reopened ticket did not lead to its dated cancellation record."):
         return
-    if not await capture("exchange-withdrawal-receipt.png"):
+    if not await capture("exchange-withdrawal-receipt.png") or not open_exchange_register(BREAKWATER):
+        return
+    if not check(exchange_response_shows_withdrawal(), "The invited group could not see the withdrawal before matchday."):
+        return
+    if not await capture("exchange-withdrawal-notice.png") or not select_group(str(program["OrganizerId"])):
         return
     for round_number in range(2):
         if not press("To next fixture", "К матчу"):
@@ -226,24 +238,31 @@ func cancel_visit(program: Dictionary) -> void:
             or (relation["From"] == BREAKWATER and relation["To"] == program["OrganizerId"]):
             if not check(relation["Trust"] == 0, "Withdrawal created attendance-based trust."):
                 return
-    var group_picker := current_scene.find_child("campaign-group", true, false) as OptionButton
-    var partner_index := -1
-    for index in group_picker.item_count:
-        if group_picker.get_item_metadata(index) == BREAKWATER:
-            partner_index = index
-            break
-    if not check(partner_index >= 0, "The invited group is not selectable."):
+    if not open_exchange_register(BREAKWATER):
         return
-    group_picker.select(partner_index)
-    group_picker.item_selected.emit(partner_index)
-    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange") \
-        or not press_named("exchange-open-register"):
-        return
-    var response := current_scene.find_child("exchange-response", true, false) as Label
-    if not check(response != null and response.text.contains("отменила выезд" if russian else "withdrew its group travel")
-        and not response.text.contains("100"), "The invited group did not see the withdrawal without the payer's refund."):
+    if not check(exchange_response_shows_withdrawal(), "The invited group did not see the withdrawal without the payer's refund."):
         return
     if not await capture("exchange-withdrawal-partner.png"):
         return
     print("GODOT EXCHANGE CANCELLATION PASS: confirm, half refund, original payments, reload, readable receipt and zero participants.")
     quit()
+
+
+func select_group(group_id: String) -> bool:
+    var picker := current_scene.find_child("campaign-group", true, false) as OptionButton
+    for index in picker.item_count:
+        if picker.get_item_metadata(index) == group_id:
+            picker.select(index)
+            picker.item_selected.emit(index)
+            return true
+    return check(false, "The requested group is not selectable: " + group_id)
+
+func open_exchange_register(group_id: String) -> bool:
+    return select_group(group_id) and press("World & calendar", "Мир и календарь") \
+        and press_named("world-open-exchange") and press_named("exchange-open-register")
+
+func exchange_response_shows_withdrawal() -> bool:
+    var response := current_scene.find_child("exchange-response", true, false) as Label
+    var receipt := current_scene.find_child("exchange-receipt", true, false) as Label
+    return response != null and response.text.contains("отменила выезд" if russian else "withdrew its group travel") \
+        and not response.text.contains("100") and receipt != null and not receipt.text.contains("100")

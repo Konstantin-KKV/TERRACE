@@ -427,14 +427,14 @@ public partial class MainScene
         var recordedOn = fixture.Date;
         if (!organizedHere)
         {
-            if (program.Outcome is { } result && ExchangeRecordVisible(result.HistoryId, group))
+            // The invited group can see a withdrawal from its own agreement. Only the payer sees the ledger.
+            if (_simulator.CancelledMatchdayPlanFor(other, fixture.Id)?.Cancellation is { } withdrawal)
             {
-                (attended, recordedOn) = (result.Participants.Count, result.On);
-                // The public result establishes the withdrawal for both participants. Its private ledger details stay with the payer.
-                if (attended == 0 && _simulator.CancelledMatchdayPlanFor(other, fixture.Id)?.Cancellation is { } cancellation
-                    && _world.History.Any(item => item.Id == result.HistoryId && item.RelatedEntityIds.Contains(cancellation.HistoryId.Value)))
-                    lines.Add(ExchangeUi("response-withdrew", name, MatchDate(cancellation.CancelledOn)));
+                lines.Add(ExchangeUi("response-withdrew", name, MatchDate(withdrawal.CancelledOn)));
+                if (program.Outcome is null) return string.Join("\n", lines);
             }
+            if (program.Outcome is { } result && ExchangeRecordVisible(result.HistoryId, group))
+                (attended, recordedOn) = (result.Participants.Count, result.On);
         }
         else if (_simulator.MatchdayPlanFor(other, fixture.Id)?.Outcome is { } theirs && ExchangeRecordVisible(theirs.HistoryId, group))
             (attended, recordedOn) = (theirs.Attendance, theirs.ResolvedOn);
