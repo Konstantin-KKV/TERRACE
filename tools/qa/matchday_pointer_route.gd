@@ -715,7 +715,7 @@ func career_route() -> void:
     var stamp := current_scene.find_child("career-passport-stamp-0", true, false) as Control
     if not check(passport != null and stamp != null and stamp.is_visible_in_tree(), "Attendance failed to produce a passport stamp."):
         return
-    diary_scroll.ensure_control_visible(stamp)
+    diary_scroll.ensure_control_visible(passport)
     await process_frame
     if not await capture("career-passport.png"):
         return

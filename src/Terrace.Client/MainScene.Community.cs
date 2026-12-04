@@ -103,7 +103,7 @@ public partial class MainScene
         var funding = preview.Funding.Single(option => (option.FundId?.Value.ToString() ?? string.Empty) == paidFrom);
         var description = _russian ? CommunityUi($"description-{preview.Template.Kind}") : preview.Template.Description;
         var impact = CommunityImpact(preview.Template.Kind, preview.EstimatedImpact);
-        _communityQuote.Text = CommunityUi("event-preview", description, MatchDate(preview.Date), preview.Venue,
+        _communityQuote.Text = CommunityUi("event-preview", description, MatchDate(preview.Date), MeetingPlaceText(preview.Venue),
             preview.Cost, preview.ExpectedParticipants, preview.Required, impact);
         SetAvailability(_scheduleCommunity, funding.UnavailableReason);
     }
@@ -194,7 +194,7 @@ public partial class MainScene
         var item = _simulator.CollectiblesOf(organizationId).SingleOrDefault(asset => asset.Id.Value == id);
         var source = item is null ? null : _simulator.CommunityEventsOf(organizationId).SingleOrDefault(record => record.Id == item.SourceEventId);
         _collectibleDescription.Text = source is null ? item?.Description ?? string.Empty
-            : CommunityUi("artifact-source", item.Description, source.Name, source.Venue, MatchDate(source.EventDate));
+            : CommunityUi("artifact-source", item.Description, source.Name, MeetingPlaceText(source.Venue), MatchDate(source.EventDate));
         _collectibleMuseum.Visible = item is not null;
     }
 

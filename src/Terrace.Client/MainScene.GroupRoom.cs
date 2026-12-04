@@ -246,15 +246,17 @@ public partial class MainScene
         }
     }
 
+    private string MeetingPlaceText(string seat) => _russian ? seat switch
+    {
+        "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
+        "a back room of the station cafe" => "Подсобка привокзального кафе",
+        _ => seat
+    } : seat;
+
     private void BuildHeadquartersDesk(VBoxContainer place, Organization organization, bool leadingRule = true)
     {
         if (leadingRule) Rule(place, TerracePresentation.Rule, 1);
-        var seat = _russian ? organization.Seat switch
-        {
-            "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
-            "a back room of the station cafe" => "Подсобка привокзального кафе",
-            _ => organization.Seat
-        } : organization.Seat;
+        var seat = MeetingPlaceText(organization.Seat);
         if (_russian && _world.HeadquartersTenancyOn(organization.Id, _world.CurrentDate) is not null)
             seat = $"Комната болельщиков · {_world.Clubs[organization.ClubId].City}";
         if (!string.IsNullOrWhiteSpace(seat))

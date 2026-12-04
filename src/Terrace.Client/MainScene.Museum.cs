@@ -396,8 +396,7 @@ public partial class MainScene
     {
         var holder = _world.Organizations.TryGetValue(owner, out var organization) ? organization.Name : owner.Value.ToString();
         var parts = new List<string> { MuseumUi("held-by", holder) };
-        // Storage is simulation text (a seat or "with the members of …"); it keeps its wording.
-        if (!string.IsNullOrWhiteSpace(storage)) parts.Add(MuseumUi("kept-at", storage));
+        if (!string.IsNullOrWhiteSpace(storage)) parts.Add(MuseumUi("kept-at", MeetingPlaceText(storage)));
         parts.Add(MuseumUi("record-" + provenance));
         // One custody fact per line: the card column is narrow at 720p and each line is read on its own.
         return string.Join("\n", parts);

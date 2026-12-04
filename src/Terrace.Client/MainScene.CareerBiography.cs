@@ -103,7 +103,7 @@ public partial class MainScene
         head.AutowrapMode = TextServer.AutowrapMode.Off;
         var match = _world.Fixtures.FirstOrDefault(item => item.Id == entry.FixtureId) is { } fixture ? FixtureLabel(fixture) : entry.Match;
         BoldLabel(body, entry.Score is { } score ? $"{match} {score}" : match, 18, Ink);
-        OverviewLabel(body, $"{entry.Ground}, {AtlasCityLabel(entry.City)}" + (entry.Country is { } country ? $" · {country}" : string.Empty),
+        OverviewLabel(body, $"{entry.Ground}, {AtlasCityLabel(entry.City)}" + (entry.Country is { } country ? " · " + (_russian && country == "Russia" ? "Россия" : country) : string.Empty),
             17, MutedInk);
         var company = entry.OrganizationId is null
             ? BiographyText("Independently", "Самостоятельно")

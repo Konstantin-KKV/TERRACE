@@ -718,6 +718,8 @@ public partial class MainScene
                 {
                     CareerCommitmentKind.Retire => BiographyText(choice.Label, "Перейти в ветераны"),
                     CareerCommitmentKind.ReturnToActivity => BiographyText(choice.Label, "Вернуться к активной жизни в группе"),
+                    CareerCommitmentKind.Promote => BiographyText(choice.Label, choice.Label == "Take an active member role"
+                        ? "Стать активным участником" : "Стать организатором"),
                     CareerCommitmentKind.HelpGroup => BiographyText(choice.Label, "Взять смену в мастерской"),
                     CareerCommitmentKind.Resign => BiographyText(choice.Label, $"Выйти из группы «{organization.Name}»"),
                     _ => choice.Label
@@ -1062,6 +1064,9 @@ public partial class MainScene
         {
             "You have already done this today." => "Сегодня это занятие уже было.",
             "The logistics course is complete." => "Курс логистики пройден.",
+            "Take one group shift and attend a match during this career first." => "Сначала отработайте смену в группе и посетите матч за время этой карьеры.",
+            "Organizer requirements: two group shifts, two matches, 15 reputation and the completed logistics course." =>
+                "Для организатора нужны две смены, два матча, 15 очков репутации и пройденный курс логистики.",
             "That work schedule is already in effect." => "Этот график уже действует.",
             "You can change your work schedule once a day." => "График работы можно менять раз в день.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
