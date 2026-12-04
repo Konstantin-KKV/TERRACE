@@ -56,17 +56,18 @@ var metrics = args.Count(arg => arg == "--metrics");
 var recurring = args.Count(arg => arg == "--recurring");
 var twoDivisions = args.Count(arg => arg == "--two-divisions");
 var veyland = args.Count(arg => arg == "--veyland");
+var northern = args.Count(arg => arg == "--northern-circuit");
 if (metrics > 1)
     return Fail($"--metrics may be given once. {HeadlessCampaignRun.LongHorizonUsage} [--metrics]");
 if (recurring > 1)
     return Fail($"--recurring may be given once. {HeadlessCampaignRun.LongHorizonUsage} [--recurring]");
-if (twoDivisions + recurring + veyland > 1)
-    return Fail("Choose at most one recurring format: --recurring, --two-divisions or --veyland.");
+if (twoDivisions + recurring + veyland + northern > 1)
+    return Fail("Choose at most one recurring format: --recurring, --two-divisions, --veyland or --northern-circuit.");
 
 HeadlessCampaignRun.LongHorizonOptions options;
 try
 {
-    options = HeadlessCampaignRun.ParseLongHorizon(args.Where(arg => arg is not "--metrics" and not "--recurring" and not "--two-divisions" and not "--veyland").ToArray());
+    options = HeadlessCampaignRun.ParseLongHorizon(args.Where(arg => arg is not "--metrics" and not "--recurring" and not "--two-divisions" and not "--veyland" and not "--northern-circuit").ToArray());
 }
 catch (ArgumentException exception)
 {
@@ -75,7 +76,7 @@ catch (ArgumentException exception)
 
 var stopwatch = Stopwatch.StartNew();
 var report = HeadlessCampaignRun.RunLongHorizon(options.Years, options.Seed, recurringPilotSeasons: recurring == 1, out var world,
-    twoDivisions: twoDivisions == 1, veyland: veyland == 1);
+    twoDivisions: twoDivisions == 1, veyland: veyland == 1, northern: northern == 1);
 stopwatch.Stop();
 Console.Write(report);
 if (metrics == 1)

@@ -127,6 +127,9 @@ func run() -> void:
             "The native window was too small for the pointer route: " + str(size)):
             return
         print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
+    if OS.get_cmdline_user_args().has("--career-check"):
+        await career_route()
+        return
     if OS.get_cmdline_user_args().has("--low-budget"):
         await low_budget_route()
         return
@@ -481,3 +484,50 @@ func council_to_tifo() -> bool:
         "The fixture did not record the committed design revision and its outcome."):
         return false
     return await capture("07-committed-tifo-result.png")
+
+
+func career_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Personal career", "Личная карьера")):
+        return
+    var candidates := current_scene.find_child("career-candidate", true, false) as OptionButton
+    var aida := -1
+    for index in candidates.item_count:
+        if candidates.get_item_text(index).begins_with("Aida Karimova"):
+            aida = index
+            break
+    if not check(aida >= 0, "Aida was not eligible to start a career."):
+        return
+    candidates.select(aida)
+    candidates.item_selected.emit(aida)
+    if not await click(choose("Begin as Aida Karimova", "Начать за: Aida Karimova")):
+        return
+    if not check(text_visible(choose("Part-time shifts", "Неполная занятость"))
+        and text_visible(choose("Next match", "Следующий матч")), "The career day and next match were not localized."):
+        return
+    if not await click("act-Study", true) or not await click("trip-HomeTicket", true):
+        return
+    var saved := await read_pointer_save()
+    var career: Dictionary = saved.get("PersonalCareer", {})
+    if not check(career.get("Activities", []).size() == 1 and career.get("Trips", []).size() == 1
+        and career["Trips"][0]["Cost"] == 22 and text_visible("66"), "The course or ticket did not spend the expected personal funds."):
+        return
+    if not await click(choose("Load", "Загрузить")):
+        return
+    var biography := current_scene.find_child("career-biography", true, false) as Button
+    if not check(biography != null and biography.is_visible_in_tree() and not biography.button_pressed, "No career biography after reload."):
+        return
+    biography.grab_focus()
+    await process_frame
+    for pressed in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = KEY_ENTER
+        event.pressed = pressed
+        root.push_input(event)
+        await process_frame
+    if not check(biography.button_pressed and text_visible(choose("Personal career opened", "Личная карьера началась"))
+        and text_visible(choose("Booked Home ticket", "Бронь внесена в календарь: Домашний билет")), "The biography did not open by keyboard with the reloaded career records."):
+        return
+    if not await capture("career-book-and-biography.png"):
+        return
+    print("GODOT CAREER BIOGRAPHY PASS: localized planner, study, ticket, funds and own biography after reload.")
+    quit()

@@ -114,6 +114,7 @@ public partial class MainScene : Control
         _world = _launchFormat switch
         {
             CampaignFormat.Veyland => VeylandCampaign.Create(seed),
+            CampaignFormat.NorthernCircuit => NorthernCircuitCampaign.Create(seed),
             CampaignFormat.TwoDivisions => CampaignFactory.CreateTwoDivisionCampaign(seed),
             _ => CampaignFactory.CreateNewCampaign(seed)
         };

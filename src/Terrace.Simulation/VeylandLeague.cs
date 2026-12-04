@@ -3,81 +3,173 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
+/// <summary>
+/// A fictional four-club national league run by the shared seasonal scheduler: a founding double round robin opened explicitly,
+/// then (with recurring pilot seasons) one rotated season after each completed one. Each league owns its competition identifier,
+/// country and a separate identifier namespace <c>N</c>: seasons 51000000-0000-000N-YYYY-000000000001 and fixtures
+/// 40000000-0000-000N-YYYY-SSSSSSSSSSSS, where the founding season uses year 0000.
+/// </summary>
+internal sealed class FourClubLeague
+{
+    internal static readonly FourClubLeague Veyland = new("Veyland League", "Veyland",
+        new CompetitionId(Guid.Parse("50000000-0000-0000-0000-000000000003")), InternationalExchangeCatalogue.VeylandCountry, 2);
+
+    internal static readonly FourClubLeague Norhaven = new("Norhaven League", "Norhaven",
+        new CompetitionId(Guid.Parse("50000000-0000-0000-0000-000000000004")), PilotWorldGeography.Norhaven, 3);
+
+    private readonly int _namespace;
+
+    private FourClubLeague(string name, string countryName, CompetitionId competition, CountryId country, int idNamespace)
+    {
+        Name = name;
+        CountryName = countryName;
+        Competition = competition;
+        Country = country;
+        _namespace = idNamespace;
+        FoundingSeason = SeasonIdFor(0);
+    }
+
+    public string Name { get; }
+    public string CountryName { get; }
+    public CompetitionId Competition { get; }
+    public CountryId Country { get; }
+    public SeasonId FoundingSeason { get; }
+
+    public SeasonId SeasonIdFor(int year) =>
+        new(Guid.Parse(string.Create(CultureInfo.InvariantCulture, $"51000000-0000-{_namespace:D4}-{year:D4}-000000000001")));
+
+    public FixtureId FixtureIdFor(int year, int slot) =>
+        new(Guid.Parse(string.Create(CultureInfo.InvariantCulture, $"40000000-0000-{_namespace:D4}-{year:D4}-{slot:x12}")));
+
+    public bool IsEnrolled(WorldState world) => world.Seasons.Any(season =>
+        season.Id == FoundingSeason && season.CompetitionId == Competition);
+}
+
 public static class VeylandLeague
 {
     public const string Name = "Veyland League";
-    public static readonly CompetitionId Competition = new(Guid.Parse("50000000-0000-0000-0000-000000000003"));
-    public static readonly SeasonId FoundingSeason = SeasonIdFor(0);
+    public static readonly CompetitionId Competition = FourClubLeague.Veyland.Competition;
+    public static readonly SeasonId FoundingSeason = FourClubLeague.Veyland.FoundingSeason;
 
-    internal static SeasonId SeasonIdFor(int year) => new(Guid.Parse($"51000000-0000-0002-{year:D4}-000000000001"));
-    internal static FixtureId FixtureIdFor(int year, int slot) => new(Guid.Parse($"40000000-0000-0002-{year:D4}-{slot:x12}"));
+    internal static SeasonId SeasonIdFor(int year) => FourClubLeague.Veyland.SeasonIdFor(year);
+    internal static FixtureId FixtureIdFor(int year, int slot) => FourClubLeague.Veyland.FixtureIdFor(year, slot);
 
-    public static bool IsEnrolled(WorldState world) => world.Seasons.Any(season =>
-        season.Id == FoundingSeason && season.CompetitionId == Competition);
+    public static bool IsEnrolled(WorldState world) => FourClubLeague.Veyland.IsEnrolled(world);
+}
+
+/// <summary>
+/// Optional fictional fourth competition: four clubs with grounds in Norhaven, scheduled exactly like the Veyland League but in its
+/// own identifier namespace (seasons 51000000-0000-0003-…, fixtures 40000000-0000-0003-…).
+/// </summary>
+public static class NorhavenLeague
+{
+    public const string Name = "Norhaven League";
+    public static readonly CompetitionId Competition = FourClubLeague.Norhaven.Competition;
+    public static readonly SeasonId FoundingSeason = FourClubLeague.Norhaven.FoundingSeason;
+
+    internal static SeasonId SeasonIdFor(int year) => FourClubLeague.Norhaven.SeasonIdFor(year);
+    internal static FixtureId FixtureIdFor(int year, int slot) => FourClubLeague.Norhaven.FixtureIdFor(year, slot);
+
+    public static bool IsEnrolled(WorldState world) => FourClubLeague.Norhaven.IsEnrolled(world);
 }
 
 public sealed partial class CampaignSimulator
 {
     public string? VeylandSeasonPlanningProblem { get; private set; }
+    public string? NorhavenSeasonPlanningProblem { get; private set; }
 
-    public static void OpenVeylandLeague(WorldState world, IReadOnlyList<ClubId> clubs)
+    public static void OpenVeylandLeague(WorldState world, IReadOnlyList<ClubId> clubs) =>
+        OpenFourClubLeague(world, clubs, FourClubLeague.Veyland);
+
+    /// <summary>
+    /// Opens the founding Norhaven League season for four distinct clubs whose grounds are in Norhaven (the national select side is
+    /// not eligible). Round dates avoid every day on which a participant or a national friendly already has a fixture.
+    /// </summary>
+    public static void OpenNorhavenLeague(WorldState world, IReadOnlyList<ClubId> clubs)
     {
-        if (VeylandLeague.IsEnrolled(world) || clubs.Count != 4 || clubs.Distinct().Count() != 4
+        if (clubs.Contains(PilotWorldGeography.NorhavenSelect))
+            throw new InvalidOperationException("The Norhaven League requires four distinct clubs with grounds in Norhaven.");
+        OpenFourClubLeague(world, clubs, FourClubLeague.Norhaven);
+    }
+
+    private static void OpenFourClubLeague(WorldState world, IReadOnlyList<ClubId> clubs, FourClubLeague league)
+    {
+        if (league.IsEnrolled(world) || clubs.Count != 4 || clubs.Distinct().Count() != 4
             || clubs.Any(id => !world.Clubs.TryGetValue(id, out var club) || club.HomeVenueId is not { } venueId
                 || !world.Venues.TryGetValue(venueId, out var venue) || !world.Cities.TryGetValue(venue.CityId, out var city)
-                || city.CountryId != InternationalExchangeCatalogue.VeylandCountry))
-            throw new InvalidOperationException("The Veyland League requires four distinct clubs with grounds in Veyland.");
+                || city.CountryId != league.Country))
+            throw new InvalidOperationException($"The {league.Name} requires four distinct clubs with grounds in {league.CountryName}.");
 
         IReadOnlyList<IReadOnlyList<(int Home, int Away)>> rounds = new (int, int)[][]
         {
             new[] { (0, 3), (1, 2) }, new[] { (2, 0), (3, 1) }, new[] { (0, 1), (2, 3) },
             new[] { (3, 0), (2, 1) }, new[] { (0, 2), (1, 3) }, new[] { (1, 0), (3, 2) }
         };
-        var dates = VeylandRoundDates(world, clubs, rounds.Count, world.CurrentDate)
-            ?? throw new InvalidOperationException("No opening dates are available for the Veyland League.");
-        var fixtures = PlanFixtures(rounds, clubs, dates, (_, slot) => VeylandLeague.FixtureIdFor(0, slot));
-        var season = new LeagueSeason(VeylandLeague.FoundingSeason, VeylandLeague.Competition, VeylandLeague.Name,
+        var dates = FourClubRoundDates(world, clubs, rounds.Count, world.CurrentDate)
+            ?? throw new InvalidOperationException($"No opening dates are available for the {league.Name}.");
+        var fixtures = PlanFixtures(rounds, clubs, dates, (_, slot) => league.FixtureIdFor(0, slot));
+        var season = new LeagueSeason(league.FoundingSeason, league.Competition, league.Name,
             dates[0].Year.ToString(CultureInfo.InvariantCulture), clubs.ToArray(), fixtures.Select(item => item.Id).ToArray())
         { Provenance = DataProvenance.Fictional };
-        if (!TryAddVeylandSeason(world, season, fixtures))
-            throw new InvalidOperationException("A founding season or fixture identifier for Veyland is already in use.");
+        if (!TryAddFourClubSeason(world, league, season, fixtures))
+            throw new InvalidOperationException($"A founding season or fixture identifier for {league.CountryName} is already in use.");
     }
 
     private void PlanNextVeylandSeason()
     {
-        if (!_recurringPilotSeasons || !VeylandLeague.IsEnrolled(_world)) return;
-        var seasons = _world.Seasons.Where(season => season.CompetitionId == VeylandLeague.Competition).ToList();
+        if (TryPlanNextFourClubSeason(FourClubLeague.Veyland, out var problem)) VeylandSeasonPlanningProblem = problem;
+    }
+
+    private void PlanNextNorhavenSeason()
+    {
+        if (TryPlanNextFourClubSeason(FourClubLeague.Norhaven, out var problem)) NorhavenSeasonPlanningProblem = problem;
+    }
+
+    /// <summary>
+    /// Plans the next season once the latest one is complete. Returns false (leaving the planning problem untouched) when the
+    /// option is off, the league is not enrolled, or its latest season is still being played.
+    /// </summary>
+    private bool TryPlanNextFourClubSeason(FourClubLeague league, out string? problem)
+    {
+        problem = null;
+        if (!_recurringPilotSeasons || !league.IsEnrolled(_world)) return false;
+        var seasons = _world.Seasons.Where(season => season.CompetitionId == league.Competition).ToList();
         var founding = seasons[0];
         var last = seasons[^1];
-        if (!last.IsComplete) return;
+        if (!last.IsComplete) return false;
 
         var rounds = FoundingSlotRounds(founding);
         if (rounds is null || last.CompletedOn is not { } completed
             || !last.Participants.ToHashSet().SetEquals(founding.Participants))
         {
-            VeylandSeasonPlanningProblem = "The Veyland League needs a completed season and the four founding clubs.";
-            return;
+            problem = $"The {league.Name} needs a completed season and the four founding clubs.";
+            return true;
         }
-        var dates = VeylandRoundDates(_world, founding.Participants, rounds.Count, completed > _world.CurrentDate ? completed : _world.CurrentDate);
+        var dates = FourClubRoundDates(_world, founding.Participants, rounds.Count, completed > _world.CurrentDate ? completed : _world.CurrentDate);
         if (dates is null)
         {
-            VeylandSeasonPlanningProblem = "No conflict-free round dates are available for the Veyland League.";
-            return;
+            problem = $"No conflict-free round dates are available for the {league.Name}.";
+            return true;
         }
         var year = dates[0].Year;
         var name = year.ToString(CultureInfo.InvariantCulture);
         if (seasons.Any(season => season.Name == name))
         {
-            VeylandSeasonPlanningProblem = $"The Veyland League already has a season named {name}.";
-            return;
+            problem = $"The {league.Name} already has a season named {name}.";
+            return true;
         }
-        var fixtures = PlanFixtures(PilotLeagueCalendar.Rotate(rounds, seasons.Count), founding.Participants, dates, VeylandLeague.FixtureIdFor);
-        var season = CreateSeason(last, VeylandLeague.SeasonIdFor(year), name, founding.Participants, fixtures);
-        VeylandSeasonPlanningProblem = TryAddVeylandSeason(_world, season, fixtures)
-            ? null : "A generated Veyland season or fixture identifier is already in use.";
+        var fixtures = PlanFixtures(PilotLeagueCalendar.Rotate(rounds, seasons.Count), founding.Participants, dates, league.FixtureIdFor);
+        var season = CreateSeason(last, league.SeasonIdFor(year), name, founding.Participants, fixtures);
+        if (!TryAddFourClubSeason(_world, league, season, fixtures))
+            problem = $"A generated {league.CountryName} season or fixture identifier is already in use.";
+        return true;
     }
 
-    private static IReadOnlyList<DateOnly>? VeylandRoundDates(WorldState world, IReadOnlyList<ClubId> clubs, int roundCount, DateOnly after)
+    /// <summary>
+    /// Round dates on which no participant already plays and no national friendly is staged, so a club never has two matches on
+    /// one day across competitions.
+    /// </summary>
+    private static IReadOnlyList<DateOnly>? FourClubRoundDates(WorldState world, IReadOnlyList<ClubId> clubs, int roundCount, DateOnly after)
     {
         var participants = clubs.ToHashSet();
         var occupied = world.Fixtures.Where(fixture => fixture.Kind == FootballFixtureKind.NationalFriendly
@@ -85,11 +177,11 @@ public sealed partial class CampaignSimulator
         return PilotLeagueCalendar.ScheduleRounds(roundCount, after, occupied.Contains);
     }
 
-    private static bool TryAddVeylandSeason(WorldState world, LeagueSeason season, IReadOnlyList<Fixture> fixtures)
+    private static bool TryAddFourClubSeason(WorldState world, FourClubLeague league, LeagueSeason season, IReadOnlyList<Fixture> fixtures)
     {
         var occupied = world.Fixtures.Select(fixture => fixture.Id.Value)
             .Concat(world.Seasons.Select(item => item.Id.Value)).Concat(world.Seasons.Select(item => item.CompetitionId.Value))
-            .Concat(world.Clubs.Keys.Select(id => id.Value)).Append(VeylandLeague.Competition.Value).ToHashSet();
+            .Concat(world.Clubs.Keys.Select(id => id.Value)).Append(league.Competition.Value).ToHashSet();
         if (fixtures.Select(fixture => fixture.Id.Value).Append(season.Id.Value).Any(id => !occupied.Add(id))) return false;
         world.Fixtures.AddRange(fixtures);
         world.AddSeason(season);

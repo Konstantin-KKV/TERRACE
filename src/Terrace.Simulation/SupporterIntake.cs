@@ -13,7 +13,8 @@ namespace Terrace.Simulation;
 /// recruitment background, hidden motive or skills. They are an ordinary unaffiliated supporter, and existing rules decide what
 /// becomes of them.
 ///
-/// Identifiers are fixed by opening year and participant slot. The domestic divisions use slots 1–8 and Veyland uses 9–12.
+/// Identifiers are fixed by opening year and participant slot. The domestic divisions use slots 1–8, Veyland uses 9–12 and
+/// Norhaven uses 13–16.
 /// Characters use 31000000-0000-0000-YYYY-SSSSSSSSSSSS and their arrival records use
 /// 31100000-0000-0000-YYYY-SSSSSSSSSSSS. Neither namespace overlaps the pilot fixtures (40000000-…), seasons (51000000-…) or
 /// hand-authored characters (30000000-…).
@@ -49,6 +50,13 @@ public static class SupporterIntake
 
     private static readonly string[] VeylandSurnames =
         ["Arden", "Beck", "Cain", "Dacre", "Ellis", "Field", "Gale", "Hale", "Ives", "Keel", "Lowe", "North", "Prior", "Reed", "Shaw", "Ward"];
+
+    // Fictional, original pools for the Norhaven League (assumption): short coastal-northern given names and place-like surnames.
+    private static readonly string[] NorhavenGivenNames =
+        ["Aske", "Brita", "Eira", "Halvar", "Ingrid", "Jorun", "Kael", "Liv", "Maren", "Oskar", "Runa", "Sindre", "Tove", "Ulf", "Vida", "Yrsa"];
+
+    private static readonly string[] NorhavenSurnames =
+        ["Bakke", "Dahl", "Fjeld", "Holm", "Lund", "Moen", "Nygard", "Rud", "Skog", "Strand", "Tangen", "Vik", "Aasen", "Berg", "Haug", "Sand"];
 
     public static int NameCombinations => GivenNames.Length * SurnameStems.Length;
 
@@ -99,21 +107,25 @@ public static class SupporterIntake
         return $"{given} {(feminine ? stem + "a" : stem)}";
     }
 
-    internal static string VeylandNameFor(uint draw, ISet<string> taken)
+    internal static string VeylandNameFor(uint draw, ISet<string> taken) => PooledNameFor(draw, taken, VeylandGivenNames, VeylandSurnames);
+
+    internal static string NorhavenNameFor(uint draw, ISet<string> taken) => PooledNameFor(draw, taken, NorhavenGivenNames, NorhavenSurnames);
+
+    private static string PooledNameFor(uint draw, ISet<string> taken, string[] givenNames, string[] surnames)
     {
-        var combinations = VeylandGivenNames.Length * VeylandSurnames.Length;
+        var combinations = givenNames.Length * surnames.Length;
         var start = (int)(draw % (uint)combinations);
         for (var step = 0; step < combinations; step++)
         {
-            var candidate = ComposeVeyland((start + step) % combinations);
+            var candidate = Compose((start + step) % combinations);
             if (!taken.Contains(candidate)) return candidate;
         }
-        return ComposeVeyland(start);
+        return Compose(start);
 
-        static string ComposeVeyland(int index)
+        string Compose(int index)
         {
-            var (surname, given) = Math.DivRem(index, VeylandGivenNames.Length);
-            return $"{VeylandGivenNames[given]} {VeylandSurnames[surname]}";
+            var (surname, given) = Math.DivRem(index, givenNames.Length);
+            return $"{givenNames[given]} {surnames[surname]}";
         }
     }
 
@@ -166,7 +178,8 @@ public sealed partial class CampaignSimulator
 
     private bool IsLiveCompetition(CompetitionId id) => id == PilotLeagueCalendar.CompetitionId
         || id == PilotPyramid.SecondCompetitionId && PilotPyramid.IsEnrolled(_world)
-        || id == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world);
+        || id == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world)
+        || id == NorhavenLeague.Competition && NorhavenLeague.IsEnrolled(_world);
 
     /// <summary>Generated pilot seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
     private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons()
@@ -178,14 +191,18 @@ public sealed partial class CampaignSimulator
         foreach (var season in _world.Seasons)
         {
             var veyland = season.CompetitionId == VeylandLeague.Competition;
+            var norhaven = season.CompetitionId == NorhavenLeague.Competition;
             if (!IsLiveCompetition(season.CompetitionId) || season.Id == PilotLeagueCalendar.FoundingSeasonId
-                || season.Id == PilotPyramid.SecondFoundingSeasonId || season.Id == VeylandLeague.FoundingSeason) continue;
+                || season.Id == PilotPyramid.SecondFoundingSeasonId || season.Id == VeylandLeague.FoundingSeason
+                || season.Id == NorhavenLeague.FoundingSeason) continue;
             var dates = season.FixtureIds.Select(id => fixtureDates.TryGetValue(id, out var day) ? day : (DateOnly?)null).ToList();
             if (dates.Count == 0 || dates.Any(item => item is null)) continue;
             var opening = dates.Min()!.Value;
             if (opening.Year < SupporterIntake.FirstIntakeYear) continue;
-            var generatedId = veyland ? VeylandLeague.SeasonIdFor(opening.Year) : season.CompetitionId == PilotLeagueCalendar.CompetitionId
-                ? PilotLeagueCalendar.SeasonIdFor(opening.Year) : PilotPyramid.SecondSeasonIdFor(opening.Year);
+            var generatedId = veyland ? VeylandLeague.SeasonIdFor(opening.Year)
+                : norhaven ? NorhavenLeague.SeasonIdFor(opening.Year)
+                : season.CompetitionId == PilotLeagueCalendar.CompetitionId
+                    ? PilotLeagueCalendar.SeasonIdFor(opening.Year) : PilotPyramid.SecondSeasonIdFor(opening.Year);
             if (season.Id != generatedId) continue;
             result.Add((season, opening));
         }
@@ -197,7 +214,9 @@ public sealed partial class CampaignSimulator
     {
         var year = opening.Year;
         var veyland = season.CompetitionId == VeylandLeague.Competition;
-        var offset = veyland ? 2 * PilotLeagueCalendar.ParticipantCount
+        var norhaven = season.CompetitionId == NorhavenLeague.Competition;
+        var offset = norhaven ? 3 * PilotLeagueCalendar.ParticipantCount
+            : veyland ? 2 * PilotLeagueCalendar.ParticipantCount
             : season.CompetitionId == PilotPyramid.SecondCompetitionId ? PilotLeagueCalendar.ParticipantCount : 0;
         var slots = season.Participants
             .Select((club, index) => (Club: club, Slot: offset + index + 1))
@@ -239,7 +258,8 @@ public sealed partial class CampaignSimulator
         foreach (var slot in slots)
         {
             var (nameDraw, birthDraw) = SupporterIntake.Draws(_world.RandomSeed, year, slot.Slot);
-            var name = veyland ? SupporterIntake.VeylandNameFor(nameDraw, taken) : SupporterIntake.NameFor(nameDraw, taken);
+            var name = norhaven ? SupporterIntake.NorhavenNameFor(nameDraw, taken)
+                : veyland ? SupporterIntake.VeylandNameFor(nameDraw, taken) : SupporterIntake.NameFor(nameDraw, taken);
             taken.Add(name);
             var character = new Character(slot.CharacterId, name, SupporterIntake.BirthDateFor(opening, birthDraw), slot.Club)
             {

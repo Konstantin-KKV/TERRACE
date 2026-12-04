@@ -98,7 +98,7 @@ public sealed partial class CampaignSimulator
     /// <summary>
     /// Exchange partners the organizer may name when previewing or arranging a visit or hosted exchange. Northport is always
     /// listed (classic behaviour); Breakwater joins it for domestic groups in expanded two-division campaigns with the seeded
-    /// catalogue. In the Veyland campaign, Veyland groups instead get the reverse route to the existing domestic partners whose
+    /// catalogue. In the expanded international campaigns, eligible foreign groups get the reverse route to the existing domestic partners whose
     /// grounds are recorded at home; the first one listed is their default. Eligibility of the organizer itself is still
     /// reported by <see cref="PreviewInternationalProgram"/>.
     /// </summary>
@@ -109,7 +109,7 @@ public sealed partial class CampaignSimulator
     {
         var organizer = organization.Id;
         var partners = new List<InternationalExchangePartner>();
-        if (IsVeylandExchangeOrganizer(organization))
+        if (IsForeignLeagueExchangeOrganizer(organization))
         {
             foreach (var id in InternationalExchangeCatalogue.ReversePartners)
                 if (_world.Organizations.TryGetValue(id, out var group)
@@ -150,17 +150,19 @@ public sealed partial class CampaignSimulator
         || PilotWorldGeography.IsDomesticPilotClub(organization.ClubId);
 
     /// <summary>
-    /// A group whose club plays in Veyland, in an expanded campaign running the Veyland League. Such groups use the reverse route
+    /// A group whose club plays in an enrolled foreign league. Such groups use the reverse route
     /// (to domestic partners) for visits and hosted exchanges; the national friendly stays domestic-only.
     /// </summary>
-    private bool IsVeylandExchangeOrganizer(Organization organization) =>
-        VeylandLeague.IsEnrolled(_world) && InternationalExchangeCatalogue.IsExpanded(_world)
-        && _world.CountryOf(organization.ClubId)?.Id == InternationalExchangeCatalogue.VeylandCountry;
+    private bool IsForeignLeagueExchangeOrganizer(Organization organization) =>
+        InternationalExchangeCatalogue.IsExpanded(_world)
+        && _world.CountryOf(organization.ClubId)?.Id is { } country
+        && ((country == InternationalExchangeCatalogue.VeylandCountry && VeylandLeague.IsEnrolled(_world))
+            || (country == PilotWorldGeography.Norhaven && NorhavenLeague.IsEnrolled(_world)));
 
     /// <summary>The partner a visit or hosted exchange is arranged with when none is named: Northport classically, else the first reverse partner.</summary>
     private OrganizationId? ChosenExchangePartner(Organization organization, InternationalProgramKind kind, OrganizationId? partner) =>
         kind == InternationalProgramKind.NationalMatch ? partner
-        : partner ?? (IsVeylandExchangeOrganizer(organization)
+        : partner ?? (IsForeignLeagueExchangeOrganizer(organization)
             ? ExchangePartnersOf(organization).Select(item => (OrganizationId?)item.Id).FirstOrDefault()
             : PilotWorldGeography.NorthportAssembly);
 

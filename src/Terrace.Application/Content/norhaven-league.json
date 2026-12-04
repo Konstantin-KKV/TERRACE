@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "id": "norhaven-league",
+  "source": "Authored fictional TERRACE clubs, settlements and grounds. Northport Athletic uses its existing exchange content. No real-world locations or inferred biographies.",
+  "cities": [
+    {
+      "id": "72000000-0000-0002-0000-000000000001",
+      "countryId": "71000000-0000-0000-0000-000000000002",
+      "name": "Stonehaven",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0002-0000-000000000002",
+      "countryId": "71000000-0000-0000-0000-000000000002",
+      "name": "Lark Sound",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0002-0000-000000000003",
+      "countryId": "71000000-0000-0000-0000-000000000002",
+      "name": "Narrow Vale",
+      "provenance": "fictional"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0002-0000-000000000001",
+      "cityId": "72000000-0000-0002-0000-000000000001",
+      "name": "Quay Road",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0002-0000-000000000002",
+      "cityId": "72000000-0000-0002-0000-000000000002",
+      "name": "Netmakers Lane",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0002-0000-000000000003",
+      "cityId": "72000000-0000-0002-0000-000000000003",
+      "name": "Millbridge Park",
+      "provenance": "fictional"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0002-0000-000000000001",
+      "venueId": "73000000-0000-0002-0000-000000000001",
+      "name": "Stonehaven Rovers",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0002-0000-000000000002",
+      "venueId": "73000000-0000-0002-0000-000000000002",
+      "name": "Lark Sound Athletic",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0002-0000-000000000003",
+      "venueId": "73000000-0000-0002-0000-000000000003",
+      "name": "Narrow Vale Town",
+      "provenance": "fictional"
+    }
+  ]
+}

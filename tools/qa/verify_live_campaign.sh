@@ -56,6 +56,10 @@ run_godot matchday_pointer_route 'GODOT ASSEMBLY POINTER PASS' "$log_dir/assembl
 run_godot matchday_pointer_route 'GODOT ASSEMBLY POINTER PASS' "$log_dir/assembly-ru.log" --assembly --language=ru
 run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-en.log"
 run_godot veyland_campaign_route 'GODOT VEYLAND PASS' "$log_dir/veyland-ru.log" --language=ru
+run_godot veyland_campaign_route 'GODOT NORTHERN CIRCUIT PASS' "$log_dir/norhaven-en.log" --northern-circuit
+run_godot veyland_campaign_route 'GODOT NORTHERN CIRCUIT PASS' "$log_dir/norhaven-ru.log" --northern-circuit --language=ru
+run_godot matchday_pointer_route 'GODOT CAREER BIOGRAPHY PASS' "$log_dir/career-en.log" --career-check
+run_godot matchday_pointer_route 'GODOT CAREER BIOGRAPHY PASS' "$log_dir/career-ru.log" --career-check --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 dotnet "$harness" --strategy-season > "$log_dir/strategies-domestic.txt"

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -46,6 +46,7 @@ public partial class StartScene : Control
             ["format-classic"] = ("Classic pilot", "Пилотная лига"),
             ["format-two-divisions"] = ("Two divisions", "Два дивизиона"),
             ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
+            ["format-northern"] = ("Northern Circuit", "Северный круг"),
             ["seed"] = ("Campaign seed (optional)", "Сид кампании (необязательно)"),
             ["seed-placeholder"] = ("Default", "По умолчанию"),
             ["seed-invalid"] = ("The seed must be a whole number from -2147483648 to 2147483647.",
@@ -237,6 +238,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, 0);
         _format.AddItem(string.Empty, 1);
         _format.AddItem(string.Empty, (int)CampaignFormat.Veyland);
+        _format.AddItem(string.Empty, (int)CampaignFormat.NorthernCircuit);
         _format.Select(0);
         formatRow.AddChild(_format);
         content.AddChild(Gap(10));
@@ -303,6 +305,7 @@ public partial class StartScene : Control
         _format.SetItemText(0, T("format-classic"));
         _format.SetItemText(1, T("format-two-divisions"));
         _format.SetItemText((int)CampaignFormat.Veyland, T("format-veyland"));
+        _format.SetItemText((int)CampaignFormat.NorthernCircuit, T("format-northern"));
         _seedLabel.Text = T("seed");
         _seed.PlaceholderText = T("seed-placeholder");
         _error.Text = _errorKey is null ? string.Empty : T(_errorKey);

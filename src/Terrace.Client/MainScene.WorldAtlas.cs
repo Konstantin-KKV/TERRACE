@@ -97,15 +97,17 @@ public partial class MainScene
     {
         _atlasFixtureId = null;
         _atlasCities = _atlasView.HasMap ? PlottedAtlasCities(PilotAtlasData.Cities) : [];
+        var norhaven = NorhavenLeague.IsEnrolled(_world);
         _atlasDirectoryCities = VeylandLeague.IsEnrolled(_world) ? _world.Cities.Values
-            .Where(city => city.CountryId == InternationalExchangeCatalogue.VeylandCountry)
+            .Where(city => city.CountryId == InternationalExchangeCatalogue.VeylandCountry
+                || (norhaven && city.CountryId == PilotWorldGeography.Norhaven))
             .OrderBy(city => city.Name, StringComparer.Ordinal)
             .Select(city => new AtlasCity(city.Name, new HashSet<CityId> { city.Id }, Vector2.Zero)).ToList() : [];
         _atlasRoot.Visible = _atlasCities.Count > 0;
         if (_atlasCities.Count == 0) return;
 
         _atlasDirectory.Clear();
-        _atlasDirectory.AddItem(AtlasUi("veyland-directory"));
+        _atlasDirectory.AddItem(AtlasUi(norhaven ? "foreign-directory" : "veyland-directory"));
         foreach (var city in _atlasDirectoryCities)
             _atlasDirectory.AddItem(AtlasCityLabel(city.Name));
         _atlasDirectory.Visible = _atlasDirectoryCities.Count > 0;
@@ -140,7 +142,7 @@ public partial class MainScene
         var foreign = _atlasDirectoryCities.Contains(city);
         _atlasView.Visible = !foreign;
         ((Control)_atlasLeagueSheet.GetParent()).Visible = foreign;
-        if (foreign) BuildAtlasLeagueSheet();
+        if (foreign) BuildAtlasLeagueSheet(_world.Cities[city.Ids.Single()].CountryId);
 
         var organization = GetSelectedOrganization();
         _atlasCityTitle.Text = AtlasCityLabel(city.Name);
@@ -219,12 +221,12 @@ public partial class MainScene
         _atlasFixtureButton.TooltipText = FixtureLabel(next);
     }
 
-    private void BuildAtlasLeagueSheet()
+    private void BuildAtlasLeagueSheet(CountryId country)
     {
         ClearChildren(_atlasLeagueSheet);
-        EditorialLabel(_atlasLeagueSheet, AtlasUi("veyland-league"), 33, Ink);
+        EditorialLabel(_atlasLeagueSheet, AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league"), 33, Ink);
         var upcoming = _world.Fixtures.Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate
-                && _atlasDirectoryCities.Any(city => FixtureIsIn(fixture, city)))
+                && _world.CountryOf(fixture)?.Id == country)
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).Take(4).ToList();
         if (upcoming.Count == 0)
             OverviewLabel(_atlasLeagueSheet, AtlasUi("no-country-fixtures"), 21, MutedInk);
@@ -350,6 +352,8 @@ public partial class MainScene
         {
             ["title"] = ("Host cities", "Города матчей"),
             ["canvas-scope"] = ("European Russia and the Urals · Natural Earth", "Европейская часть России и Урал · Natural Earth"),
+            ["foreign-directory"] = ("Domestic map", "Карта внутренней лиги"),
+            ["norhaven-league"] = ("Norhaven League", "Лига Норхейвена"),
             ["veyland-directory"] = ("Domestic map", "Карта страны пилотной лиги"),
             ["veyland-league"] = ("Veyland · upcoming fixtures", "Вейланд · ближайшие матчи"),
             ["no-country-fixtures"] = ("No upcoming fixtures in Veyland.", "В Вейланде пока нет ближайших матчей."),

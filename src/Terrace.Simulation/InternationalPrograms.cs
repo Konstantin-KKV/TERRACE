@@ -112,7 +112,7 @@ public sealed partial class CampaignSimulator
         var expanded = InternationalExchangeCatalogue.IsExpanded(_world);
         var national = kind == InternationalProgramKind.NationalMatch;
         // Reverse route: a Veyland group visits or hosts an existing domestic group on the Breakwater schedule.
-        var reverse = !national && IsVeylandExchangeOrganizer(organization);
+        var reverse = !national && IsForeignLeagueExchangeOrganizer(organization);
         var chosen = ChosenExchangePartner(organization, kind, partner);
         var breakwater = !national && chosen == InternationalExchangeCatalogue.BreakwaterUnion;
         var counterpart = national ? null : ExchangePartnersOf(organization).FirstOrDefault(item => item.Id == chosen);
@@ -201,7 +201,7 @@ public sealed partial class CampaignSimulator
         if (option.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
         // Resolved exactly as the preview resolved it, before any reference data is filled in.
-        OrganizationId? reversePartner = kind != InternationalProgramKind.NationalMatch && IsVeylandExchangeOrganizer(organization)
+        OrganizationId? reversePartner = kind != InternationalProgramKind.NationalMatch && IsForeignLeagueExchangeOrganizer(organization)
             ? ChosenExchangePartner(organization, kind, partner) : null;
         PilotWorldGeography.Populate(_world);
         OrganizationId? counterpart = null;

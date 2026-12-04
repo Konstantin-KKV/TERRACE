@@ -119,14 +119,14 @@ public static class HeadlessCampaignRun
 
     /// <summary>Returns the same deterministic report and exposes its final world for optional diagnostics.</summary>
     public static string RunLongHorizon(int years, int seed, bool recurringPilotSeasons, out WorldState finalWorld,
-        bool twoDivisions = false, bool veyland = false)
+        bool twoDivisions = false, bool veyland = false, bool northern = false)
     {
         if (!LongHorizonYears.Contains(years))
             throw new ArgumentException($"years must be one of {string.Join(", ", LongHorizonYears)}, not {years}.");
 
-        var world = veyland ? VeylandCampaign.Create(seed)
+        var world = northern ? NorthernCircuitCampaign.Create(seed) : veyland ? VeylandCampaign.Create(seed)
             : twoDivisions ? CampaignFactory.CreateTwoDivisionCampaign(seed) : CampaignFactory.CreateNewCampaign(seed);
-        var recurring = recurringPilotSeasons || twoDivisions || veyland;
+        var recurring = recurringPilotSeasons || twoDivisions || veyland || northern;
         var simulator = recurring ? CampaignSimulator.ForLivePilot(world) : new CampaignSimulator(world);
         var start = world.CurrentDate;
         var end = start.AddYears(years);
@@ -139,9 +139,10 @@ public static class HeadlessCampaignRun
         void Line(FormattableString text) => output.AppendLine(FormattableString.Invariant(text));
 
         var player = world.SelectedOrganizationId is { } selectedId ? world.Organizations[selectedId].Name : "(none)";
-        var flag = veyland ? " --veyland" : twoDivisions ? " --two-divisions" : recurringPilotSeasons ? " --recurring" : string.Empty;
+        var flag = northern ? " --northern-circuit" : veyland ? " --veyland" : twoDivisions ? " --two-divisions" : recurringPilotSeasons ? " --recurring" : string.Empty;
         Line($"TERRACE long-horizon diagnostic (--years {years} --seed {seed}{flag}): {start:yyyy-MM-dd} -> {end:yyyy-MM-dd}; seed={world.RandomSeed}; player={player}");
-        var scheduling = veyland ? "recurring seasons in the two domestic divisions and Veyland"
+        var scheduling = northern ? "recurring seasons in the domestic divisions, Veyland and Norhaven"
+            : veyland ? "recurring seasons in the two domestic divisions and Veyland"
             : twoDivisions ? "recurring seasons in two divisions"
             : recurringPilotSeasons ? "recurring pilot seasons enabled" : "no generated seasons or fixtures";
         Line($"Scope: current pilot simulation advanced day by day, checkpoint every year; no player actions (the player organization's decisions stay pending); {scheduling}.");
@@ -204,18 +205,24 @@ public static class HeadlessCampaignRun
         Line($"Events by definition ({world.TriggeredEvents.Count}):");
         foreach (var group in world.TriggeredEvents.GroupBy(item => item.DefinitionId.Value).OrderBy(group => group.Key, StringComparer.Ordinal))
             Line($"  {group.Key}: triggered={group.Count()}; resolved={group.Count(item => item.ResolvedOn is not null)}; pending={group.Count(item => item.ResolvedOn is null)}; last {group.Max(item => item.TriggeredOn):yyyy-MM-dd}");
-        if (twoDivisions || veyland)
+        if (twoDivisions || veyland || northern)
         {
             var decisions = world.History.Count(item => item.Type == PilotPyramid.DecisionHistoryType);
             Line($"Divisions: final competitions={world.Seasons.Select(season => season.CompetitionId).Distinct().Count()}; boundaries={decisions}");
             var operations = world.Transactions.Where(item => item.Category == CampaignSimulator.OperatingCostLedgerCategory).ToList();
             Line($"Group operations: payments={operations.Count}; spent={-operations.Sum(item => item.Amount):0.00}");
         }
-        if (veyland)
+        if (veyland || northern)
         {
             var seasons = world.Seasons.Where(season => season.CompetitionId == VeylandLeague.Competition).ToList();
             Line($"Veyland: completed seasons={seasons.Count(season => season.IsComplete)}; scheduled seasons={seasons.Count}");
             if (simulator.VeylandSeasonPlanningProblem is { } problem) Line($"Veyland scheduling problem: {problem}");
+        }
+        if (northern)
+        {
+            var seasons = world.Seasons.Where(season => season.CompetitionId == NorhavenLeague.Competition).ToList();
+            Line($"Norhaven: completed seasons={seasons.Count(season => season.IsComplete)}; scheduled seasons={seasons.Count}");
+            if (simulator.NorhavenSeasonPlanningProblem is { } problem) Line($"Norhaven scheduling problem: {problem}");
         }
         finalWorld = world;
         return output.ToString();

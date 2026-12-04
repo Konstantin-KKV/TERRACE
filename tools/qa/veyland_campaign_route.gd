@@ -80,6 +80,10 @@ func run() -> void:
         return
     await scene_changed
 
+    if args.has("--northern-circuit"):
+        await northern_circuit()
+        return
+
     if not continuing:
         if not await prepare_campaign():
             return
@@ -160,3 +164,39 @@ func prepare_campaign() -> bool:
     var displays: Array = played.get("Choreographies", [])
     return check(played.get("CurrentDate") == "2026-07-10" and displays.size() == 1 and displays[0].get("Outcome") != null,
         "The paid flags display did not produce a recorded result.")
+
+func northern_circuit() -> void:
+    var picker := current_scene.find_child("start-format", true, false) as OptionButton
+    if not check(picker != null and picker.get_item_index(3) >= 0, "The Northern Circuit was missing from the menu."):
+        return
+    picker.select(picker.get_item_index(3))
+    if not await activate_focused_menu_action("New campaign", "Новая кампания"):
+        return
+    await scene_changed
+    if not press("World & calendar", "Мир и календарь"):
+        return
+    var cities := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
+    if not check(cities != null and cities.item_count == 9 and cities.text == ("Нортпорт" if russian else "Northport"),
+        "Northport did not open among the eight foreign cities."):
+        return
+    if not await capture("northern-circuit-northport.png") or not press("Group Room", "Штаб"):
+        return
+    var competition := "50000000-0000-0000-0000-000000000004"
+    var initial := save()
+    if not check(initial.get("Seasons", []).size() == 4, "Expected four seeded competitions."):
+        return
+    for round_index in range(6):
+        if not press("To next fixture", "К матчу"):
+            return
+    var calendar := save()
+    var seasons: Array = calendar.get("Seasons", []).filter(func(item: Dictionary) -> bool: return item["CompetitionId"] == competition)
+    if not check(seasons.size() == 2 and seasons[0].get("CompletedOn") != null
+        and seasons[1]["Name"] == "2027" and seasons[1]["FixtureIds"].size() == 12,
+        "Norhaven did not complete and roll over its own season."):
+        return
+    if not press("Load", "Загрузить") or not press("World & calendar", "Мир и календарь"):
+        return
+    if not await capture("northern-circuit-after-reload.png"):
+        return
+    print("GODOT NORTHERN CIRCUIT PASS: selectable campaign, foreign city directory, four competitions, Norhaven rollover and reload.")
+    quit()

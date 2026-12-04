@@ -225,6 +225,7 @@ public sealed partial class CampaignSimulator
             {
                 PlanNextPilotSeason();
                 PlanNextVeylandSeason();
+                PlanNextNorhavenSeason();
             }
             // Newcomers arrive before anything else happens on the day, and in particular before its fixtures are settled.
             AdmitSupporterIntake(date, firstDayAdvanced: date.DayNumber == start.DayNumber + 1);
@@ -272,6 +273,7 @@ public sealed partial class CampaignSimulator
                 {
                     PlanNextPilotSeason();
                     PlanNextVeylandSeason();
+                    PlanNextNorhavenSeason();
                     PlanNpcCommunityEvents(date);
                 }
             }
