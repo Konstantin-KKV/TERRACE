@@ -691,8 +691,12 @@ public partial class MainScene : Control
             ClaimStatus.Disputed => "iceberg-contradiction",
             _ => "iceberg-no-longer-applies"
         }) : claim.StatusExplanation;
-        _icebergClaimDetails.Text = $"{IcebergClaimStatement(claim.LeadId, claim.Statement)}\n{IcebergClaimLabel(claim.Status)}: {explanation}\n"
-            + string.Join("\n", claim.Evidence.Select(line => $"  {line}"));
+        var lastCheck = claim.EvidenceDetails.Where(item => item.Method != EvidenceMethod.Inquiry)
+            .Select(item => (DateOnly?)item.Date).Max();
+        var dated = RelationshipUi("claims.learned", MatchDate(claim.LearnedOn)) + " · "
+            + (lastCheck is { } recent ? RelationshipUi("claims.checked", MatchDate(recent)) : RelationshipUi("claims.unchecked"));
+        _icebergClaimDetails.Text = $"{IcebergClaimStatement(claim.LeadId, claim.Statement)}\n{IcebergClaimLabel(claim.Status)} · {explanation}\n{dated}\n"
+            + string.Join("\n", claim.EvidenceDetails.Select(ClaimEvidenceCaption));
         foreach (var check in claim.Checks)
         {
             var claimId = claim.Id;

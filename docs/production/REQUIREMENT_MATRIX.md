@@ -80,7 +80,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 74 | International relationships | Open verification | W |
 | 75 | Relationship decay | Open verification | W |
 | 76 | Relationship iceberg | Verified pilot. Existing hidden-knowledge route | W |
-| 77 | Information confidence | Open verification | W |
+| 77 | Information confidence | Verified pilot. Observed source type, discovery and last check, with explicit findings | W |
 | 78 | Iceberg visualization | Verified pilot. Interactive knowledge layers, tiers, list, filters and dated records | W |
 | 79 | Diplomatic autonomy | Open verification | W |
 | 80 | Historical relationship accuracy | Open verification | W |
@@ -218,7 +218,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 212 | Simulation performance | Open verification | P |
 | 213 | UI performance | Open verification | P |
 | 214 | Long-term simulation | Verified pilot. Two repeatable 50-year Northern Circuit runs | P |
-| 215 | World balance | Open verification | P |
+| 215 | World balance | Partial. Two-seed comparison across three active strategies and baseline | P |
 | 216 | Determinism | Verified pilot. Repeatable seeded harness results | P |
 | 217 | Baseline verification | Verified pilot. Clean starting suite logged | P |
 | 218 | Automated testing | Verified pilot. Passing automated baseline | P |

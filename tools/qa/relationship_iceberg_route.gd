@@ -137,6 +137,9 @@ func run() -> void:
     if not shows(corroborated):
         fail("The search did not restore the known translated claim.")
         return
+    if not shows(caption("Last checked", "Последняя проверка")) or not shows(caption("Independent source", "Независимый источник")):
+        fail("The corroborated claim did not show a verification date and source type.")
+        return
     if not await capture("iceberg-corroborated"):
         return
     var network := scene.find_child("relationship-network", true, false) as FoldableContainer

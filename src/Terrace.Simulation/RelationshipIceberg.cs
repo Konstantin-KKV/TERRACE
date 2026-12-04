@@ -163,6 +163,8 @@ public sealed record RelationshipObservations(int Accepted, int Declined, int An
 /// <summary>A check the observer could run on one of its claims, with the reason it is unavailable if it is.</summary>
 public sealed record ClaimCheckOption(EvidenceMethod Method, string Label, string? UnavailableReason);
 
+public sealed record VisibleClaimEvidence(DateOnly Date, EvidenceMethod Method, EvidenceFinding Finding, string Summary);
+
 public sealed record IcebergClaimView(
     KnowledgeClaimId Id,
     ClaimTopic Topic,
@@ -175,6 +177,7 @@ public sealed record IcebergClaimView(
 {
     /// <summary>The source key of this already visible claim, for localized authored statements.</summary>
     public InformationLeadId? LeadId { get; init; }
+    public IReadOnlyList<VisibleClaimEvidence> EvidenceDetails { get; init; } = Array.Empty<VisibleClaimEvidence>();
 }
 
 public sealed record TierAssessment(
@@ -819,7 +822,11 @@ public sealed partial class CampaignSimulator
                     ClaimCheckUnavailableReason(observerId, claim.Id, EvidenceMethod.SecondSource)),
                 new ClaimCheckOption(EvidenceMethod.DirectQuestion, "Ask them directly (free; they may evade and resent it)",
                     ClaimCheckUnavailableReason(observerId, claim.Id, EvidenceMethod.DirectQuestion))
-            }) { LeadId = claim.LeadId };
+            })
+        {
+            LeadId = claim.LeadId,
+            EvidenceDetails = claim.Evidence.Select(item => new VisibleClaimEvidence(item.On, item.Method, item.Finding, item.Summary)).ToArray()
+        };
 
     /// <summary>What the observer can see of the subject's view of it: only behaviour, never the subject's values.</summary>
     private RelationshipObservations AssessObservations(Organization observer, Organization subject)

@@ -6,7 +6,7 @@ using Terrace.SimulationHarness;
 
 // Baselines: --month (default), --year, or --season (runs the pilot league season to completion).
 // Long-horizon diagnostic: --years 5|10|25|50 --seed <integer> [--metrics] [--recurring | --two-divisions | --veyland].
-// Strategy playtest: --strategy-season [--veyland] (one founding season, seeds 2026 and 99, three strategies
+// Strategy playtest: --strategy-season [--veyland | --northern-circuit] (one founding season, seeds 2026 and 99, three strategies
 // plus a baseline for the primary and the lowest-cash group). It exits 1 when a command was rejected or a consistency check failed.
 // The report on standard output is deterministic;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
@@ -14,9 +14,9 @@ using Terrace.SimulationHarness;
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
 if (args.FirstOrDefault() == StrategySeasonComparison.Flag)
 {
-    if (args.Length != 1 && (args.Length != 2 || args[1] != "--veyland"))
-        return Fail($"Use {StrategySeasonComparison.Flag} [--veyland]. It always runs seeds {string.Join(" and ", StrategySeasonComparison.Seeds)}.");
-    var comparison = StrategySeasonComparison.Run(veyland: args.Length == 2);
+    if (args.Length > 2 || (args.Length == 2 && args[1] is not ("--veyland" or "--northern-circuit")))
+        return Fail($"Use {StrategySeasonComparison.Flag} [--veyland | --northern-circuit]. It always runs seeds {string.Join(" and ", StrategySeasonComparison.Seeds)}.");
+    var comparison = StrategySeasonComparison.Run(args.ElementAtOrDefault(1) ?? string.Empty);
     Console.Write(comparison.Report);
     if (comparison.Passed) return 0;
     Console.Error.WriteLine($"{StrategySeasonComparison.Flag}: {comparison.RejectedCommands} rejected command(s) and "

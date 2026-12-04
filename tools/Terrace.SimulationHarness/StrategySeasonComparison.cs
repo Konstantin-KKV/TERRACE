@@ -49,7 +49,7 @@ public static class StrategySeasonComparison
             + "The choreography is joint when a stand partner accepts. No matchday plans.")
     };
 
-    public static Outcome Run(bool veyland = false)
+    public static Outcome Run(string campaign)
     {
         var culture = CultureInfo.CurrentCulture;
         var uiCulture = CultureInfo.CurrentUICulture;
@@ -58,7 +58,12 @@ public static class StrategySeasonComparison
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
         try
         {
-            return RunInvariant(veyland);
+            return campaign switch
+            {
+                "--northern-circuit" => RunInvariant("the Northern Circuit", NorthernCircuitCampaign.Create),
+                "--veyland" => RunInvariant("the two domestic divisions and Veyland", VeylandCampaign.Create),
+                _ => RunInvariant("the two domestic divisions", CampaignFactory.CreateTwoDivisionCampaign)
+            };
         }
         finally
         {
@@ -67,14 +72,13 @@ public static class StrategySeasonComparison
         }
     }
 
-    private static Outcome RunInvariant(bool veyland)
+    private static Outcome RunInvariant(string format, Func<int, WorldState> createCampaign)
     {
         var report = new Report();
         var problems = new List<string>();
         var summaries = new List<Summary>();
         var rejected = 0;
 
-        var format = veyland ? "the two domestic divisions and Veyland" : "the two domestic divisions";
         report.Line($"TERRACE strategy season comparison ({Flag}): {format}; seeds {string.Join(" and ", Seeds)}");
         report.Line($"Scope: each run builds a fresh campaign and applies the live pilot rules (CampaignSimulator.ForLivePilot). It advances one day at a time from the campaign start to the final round of the founding season. One group is selected per run and every other group remains autonomous.");
         report.Line($"Commands: only CampaignSimulator.Execute, after the simulator's own preview and unavailable-reason queries. Rejected commands are listed and fail the diagnostic.");
@@ -86,7 +90,7 @@ public static class StrategySeasonComparison
 
         foreach (var seed in Seeds)
         {
-            var probe = CreateWorld(seed, veyland);
+            var probe = createCampaign(seed);
             var initial = Fingerprint(probe);
             var primary = probe.SelectedOrganizationId ?? throw new InvalidOperationException("The expanded campaign selects no group.");
             var primaryCash = probe.Organizations[primary].Cash;
@@ -104,7 +108,7 @@ public static class StrategySeasonComparison
             var seedRuns = new List<Playtest>();
             foreach (var group in new[] { primary, lower })
             {
-                var runs = Plans.Select(plan => Play(seed, group, plan.Kind, veyland)).ToList();
+                var runs = Plans.Select(plan => Play(seed, group, plan.Kind, createCampaign)).ToList();
                 seedRuns.AddRange(runs);
                 foreach (var run in runs.Where(item => item.InitialFingerprint != initial))
                     problems.Add(Inv($"seed {seed} {Id(run.Strategy)} {run.Organization.Name}: initial world differs ({run.InitialFingerprint})"));
@@ -131,12 +135,9 @@ public static class StrategySeasonComparison
     // One run
     // ------------------------------------------------------------------------------------------------------------------------
 
-    private static WorldState CreateWorld(int seed, bool veyland) =>
-        veyland ? VeylandCampaign.Create(seed) : CampaignFactory.CreateTwoDivisionCampaign(seed);
-
-    private static Playtest Play(int seed, OrganizationId group, Strategy strategy, bool veyland)
+    private static Playtest Play(int seed, OrganizationId group, Strategy strategy, Func<int, WorldState> createCampaign)
     {
-        var world = CreateWorld(seed, veyland);
+        var world = createCampaign(seed);
         var fingerprint = Fingerprint(world);
         world.SelectOrganization(group);
         var simulator = CampaignSimulator.ForLivePilot(world);

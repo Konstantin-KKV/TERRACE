@@ -50,6 +50,15 @@ public partial class MainScene
             ["claims.title"] = ("Claims to check", "Сведения на проверку"),
             ["claims.all-statuses"] = ("All levels of confidence", "Любая достоверность"),
             ["claims.search"] = ("Search known claims", "Поиск по известным сведениям"),
+            ["claims.learned"] = ("Learned {0}", "Получено {0}"),
+            ["claims.checked"] = ("Last checked {0}", "Последняя проверка {0}"),
+            ["claims.unchecked"] = ("No verification recorded", "Проверок пока нет"),
+            ["claims.method-Inquiry"] = ("Inquiry", "Справка"),
+            ["claims.method-SecondSource"] = ("Independent source", "Независимый источник"),
+            ["claims.method-DirectQuestion"] = ("Direct question", "Прямой вопрос"),
+            ["claims.finding-Supports"] = ("Supports the report", "Подтверждает"),
+            ["claims.finding-Contradicts"] = ("Contradicts the report", "Опровергает"),
+            ["claims.finding-Inconclusive"] = ("Inconclusive", "Без определённого ответа"),
             ["claims.no-match"] = ("None of your known claims match the filters.", "Среди известных группе сведений совпадений нет."),
             ["entry.shared-club"] = ("Both organizations support {0} and share its home stand.", "Обе группы поддерживают {0} на одной трибуне."),
             ["entry.club"] = ("{0} supports {1}.", "Группа «{0}» поддерживает {1}."),
@@ -80,6 +89,10 @@ public partial class MainScene
         };
 
     private string RelationshipUi(string key, params object[] args) => LocalText(RelationshipText, key, args);
+
+    private string ClaimEvidenceCaption(VisibleClaimEvidence record) =>
+        $"{MatchDate(record.Date)} · {RelationshipUi($"claims.method-{record.Method}")} · "
+        + $"{RelationshipUi($"claims.finding-{record.Finding}")}\n{record.Summary}";
 
     private string IcebergEvidenceLine(IcebergEntry entry)
     {

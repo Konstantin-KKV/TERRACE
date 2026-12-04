@@ -72,6 +72,7 @@ run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarter
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 dotnet "$harness" --strategy-season > "$log_dir/strategies-domestic.txt"
 dotnet "$harness" --strategy-season --veyland > "$log_dir/strategies-veyland.txt"
+dotnet "$harness" --strategy-season --northern-circuit > "$log_dir/strategies-northern-circuit.txt"
 for seed in 2026 99; do
     dotnet "$harness" --years 50 --seed "$seed" --recurring --metrics > "$log_dir/recurring-$seed.txt" 2> "$log_dir/recurring-$seed.metrics"
     dotnet "$harness" --years 50 --seed "$seed" --recurring > "$log_dir/recurring-$seed.repeat"

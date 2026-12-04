@@ -182,7 +182,6 @@ func run() -> void:
     if not check(snapshot_matches(slot_two, 77, "2026-07-01") and snapshot_matches(slot_three, 42, "2026-07-08")
         and not FileAccess.file_exists(slot_one), "Replacement changed another slot."):
         return
-    current_scene.call("DrainRetiredScenesForQa")
     current_scene.queue_free()
     await process_frame
     await process_frame

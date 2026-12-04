@@ -29,18 +29,17 @@ public partial class MainScene
     {
         _campaignFrame?.Dispose();
         _campaignFrame = null;
-    }
-
 #if DEBUG
-    // Let scene and theme finalizers run before the headless Mono host tears down its native bindings.
-    // Godot issue 119984 describes the engine-side shutdown race.
-    public void DrainRetiredScenesForQa()
-    {
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-    }
+        // Godot issue 119984 describes a shutdown race with pending Mono finalizers.
+        // On the Linux QA host, drain retired scenes while Godot's bindings still exist.
+        if (OS.HasEnvironment("TERRACE_QA_DRAIN_MANAGED_SCENES"))
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
 #endif
+    }
 
     private Theme BuildCampaignTheme()
     {
