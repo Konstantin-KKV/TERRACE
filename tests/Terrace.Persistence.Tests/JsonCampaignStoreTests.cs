@@ -9,6 +9,62 @@ namespace Terrace.Persistence.Tests;
 
 public class JsonCampaignStoreTests
 {
+    [Theory]
+    [InlineData("null-organizations", "Organizations is null")]
+    [InlineData("null-record", "Organizations contains a null record")]
+    [InlineData("null-members", "null member list")]
+    [InlineData("orphan-member", "unknown member")]
+    [InlineData("duplicate-organization", "Duplicate organization")]
+    [InlineData("unknown-selection", "Selected organization")]
+    [InlineData("negative-sequence", "identifier sequence is negative")]
+    public void Invalid_campaign_structure_is_rejected(string mutation, string reason)
+    {
+        var directory = Directory.CreateTempSubdirectory("terrace-invalid-save");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "campaign.json");
+            var store = new JsonCampaignStore();
+            var world = CampaignFactory.CreateNewCampaign(123);
+            store.Save(world, path);
+            Assert.Equal(world.Organizations.Count, store.Load(path).Organizations.Count);
+            var snapshot = JsonNode.Parse(File.ReadAllText(path))!;
+            var organizations = snapshot["Organizations"]!.AsArray();
+            switch (mutation)
+            {
+                case "null-organizations":
+                    snapshot["Organizations"] = null;
+                    break;
+                case "null-record":
+                    organizations.Add((JsonNode?)null);
+                    break;
+                case "null-members":
+                    organizations[0]!["Members"] = null;
+                    break;
+                case "orphan-member":
+                    var members = organizations[0]!["Members"]!.AsObject();
+                    members.Add(Guid.Empty.ToString(), members.First().Value!.DeepClone());
+                    break;
+                case "duplicate-organization":
+                    organizations.Add(organizations[0]!.DeepClone());
+                    break;
+                case "unknown-selection":
+                    snapshot["SelectedOrganizationId"] = Guid.Empty.ToString();
+                    break;
+                case "negative-sequence":
+                    snapshot["IdentifierSequence"] = -1;
+                    break;
+            }
+            File.WriteAllText(path, snapshot.ToJsonString());
+
+            var error = Assert.Throws<InvalidDataException>(() => store.Load(path));
+            Assert.Contains(reason, error.Message);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void Replacing_a_save_publishes_the_new_snapshot_without_truncating_an_open_read()
     {

@@ -361,7 +361,7 @@ public partial class MainScene : Control
         AddButton(spendingRow, Ui("spend"), SpendFunds);
         BuildBudgetSection(AddSection(records, Ui("budget")));
 
-        _statusLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _statusLabel = new Label { Name = "campaign-status", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _statusLabel.AddThemeColorOverride("font_color", MutedInk);
         page.AddChild(_statusLabel);
         ShowWorkspace(Workspace.Overview);
@@ -1495,67 +1495,58 @@ public partial class MainScene : Control
         var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
         if (!File.Exists(path))
         {
-            _statusLabel.Text = "No campaign save exists yet. Use Save to create one.";
+            _statusLabel.Text = Ui("load-missing");
             return;
         }
 
+        WorldState restoredWorld;
+        CampaignSimulator restoredSimulator;
+        string exchangeWarning;
         try
         {
-            var restoredWorld = _campaignStore.Load(path);
+            restoredWorld = _campaignStore.Load(path);
             if (restoredWorld.Organizations.Count == 0)
                 throw new InvalidDataException("The save contains no selectable organization.");
             if (restoredWorld.SelectedOrganizationId is null)
                 restoredWorld.SelectOrganization(restoredWorld.Organizations.Values.OrderBy(item => item.Name).First().Id);
-            var exchangeWarning = CampaignFactory.RestoreExchangeReferenceData(restoredWorld);
+            exchangeWarning = CampaignFactory.RestoreExchangeReferenceData(restoredWorld);
+            restoredSimulator = CampaignSimulator.ForLivePilot(restoredWorld);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or JsonException or InvalidDataException or KeyNotFoundException)
+        {
+            _statusLabel.Text = Ui("load-failed");
+            GD.PushWarning(exception.Message);
+            return;
+        }
 
-            _choosingCareer = false;
-            _personalFixture = null;
-            _careerGroup = null;
-            _careerCandidate = null;
-            _careerCandidateClub = null;
-            _careerRejection = null;
-            _careerAllPeople = false;
-            _careerAllRecords = false;
-            _world = restoredWorld;
-            _workshopFixture = null;
-            ResetDossierFilters();
-            ResetMemberFilters();
-            _simulator = CampaignSimulator.ForLivePilot(_world);
-            _lastAdvanceFrom = null;
-            _calendarFixtureId = null;
-            _ledgerEntryId = null;
-            _archiveEntryId = null;
-            ResetPlanSelection();
-            ResetCultureDraft();
-            ResetFanzineDraft();
-            _chantAudio.Stop();
-            _rankingTarget = string.Empty;
-            ResetMuseumExhibitionDraft();
-            RefreshAll();
-            _statusLabel.Text = Ui(exchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
-            if (exchangeWarning is not null) GD.PushWarning(exchangeWarning);
-            _confirmBeforeReplacingSave = false;
-        }
-        catch (IOException exception)
-        {
-            _statusLabel.Text = $"Load failed: {exception.Message}";
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            _statusLabel.Text = $"Load failed: {exception.Message}";
-        }
-        catch (JsonException exception)
-        {
-            _statusLabel.Text = $"Load failed: {exception.Message}";
-        }
-        catch (InvalidDataException exception)
-        {
-            _statusLabel.Text = $"Load failed: {exception.Message}";
-        }
-        catch (KeyNotFoundException exception)
-        {
-            _statusLabel.Text = $"Load failed: {exception.Message}";
-        }
+        _choosingCareer = false;
+        _personalFixture = null;
+        _careerGroup = null;
+        _careerCandidate = null;
+        _careerCandidateClub = null;
+        _careerRejection = null;
+        _careerAllPeople = false;
+        _careerAllRecords = false;
+        _world = restoredWorld;
+        _workshopFixture = null;
+        ResetDossierFilters();
+        ResetMemberFilters();
+        _simulator = restoredSimulator;
+        _lastAdvanceFrom = null;
+        _calendarFixtureId = null;
+        _ledgerEntryId = null;
+        _archiveEntryId = null;
+        ResetPlanSelection();
+        ResetCultureDraft();
+        ResetFanzineDraft();
+        _chantAudio.Stop();
+        _rankingTarget = string.Empty;
+        ResetMuseumExhibitionDraft();
+        RefreshAll();
+        _statusLabel.Text = Ui(exchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
+        if (exchangeWarning is not null) GD.PushWarning(exchangeWarning);
+        _confirmBeforeReplacingSave = false;
     }
 
     private void ReturnToMainMenu()

@@ -217,6 +217,19 @@ public sealed partial class JsonCampaignStore
         if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
+        ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
+        ValidateRequiredRecords(snapshot.Characters, nameof(snapshot.Characters));
+        ValidateRequiredRecords(snapshot.Organizations, nameof(snapshot.Organizations));
+        ValidateRequiredRecords(snapshot.Fixtures, nameof(snapshot.Fixtures));
+        ValidateRequiredRecords(snapshot.Relationships, nameof(snapshot.Relationships));
+        ValidateRequiredRecords(snapshot.Memories, nameof(snapshot.Memories));
+        ValidateRequiredRecords(snapshot.History, nameof(snapshot.History));
+        ValidateRequiredRecords(snapshot.Transactions, nameof(snapshot.Transactions));
+        ValidateRequiredRecords(snapshot.EventDefinitions, nameof(snapshot.EventDefinitions));
+        ValidateRequiredRecords(snapshot.TriggeredEvents, nameof(snapshot.TriggeredEvents));
+        if (snapshot.IdentifierSequence is < 0)
+            throw new InvalidDataException("The campaign identifier sequence is negative.");
+
         var world = new WorldState(snapshot.CurrentDate, snapshot.RandomSeed);
         world.RestoreIdentifierSequence(snapshot.IdentifierSequence ?? 0);
         LoadGeography(snapshot, world);
@@ -250,12 +263,25 @@ public sealed partial class JsonCampaignStore
                 Locality = organization.Locality,
                 Seat = organization.Seat
             };
+            if (organization.Members is null)
+                throw new InvalidDataException($"Organization {organization.Id} has a null member list.");
             foreach (var member in organization.Members)
-                restored.Members[new CharacterId(member.Key)] = member.Value;
-            world.Organizations[restored.Id] = restored;
+            {
+                var memberId = new CharacterId(member.Key);
+                if (!world.Characters.ContainsKey(memberId))
+                    throw new InvalidDataException($"Organization {organization.Id} has an unknown member {member.Key}.");
+                restored.Members.Add(memberId, member.Value);
+            }
+            if (!world.Organizations.TryAdd(restored.Id, restored))
+                throw new InvalidDataException($"Duplicate organization {organization.Id}.");
         }
         if (snapshot.SelectedOrganizationId is { } selectedOrganizationId)
-            world.SelectOrganization(new OrganizationId(selectedOrganizationId));
+        {
+            var selected = new OrganizationId(selectedOrganizationId);
+            if (!world.Organizations.ContainsKey(selected))
+                throw new InvalidDataException($"Selected organization {selectedOrganizationId} does not exist.");
+            world.SelectOrganization(selected);
+        }
         foreach (var fixture in snapshot.Fixtures)
         {
             if (!Enum.IsDefined(fixture.Kind) || (fixture.VenueId is { } venue && !world.Venues.ContainsKey(new VenueId(venue))))
@@ -398,6 +424,14 @@ public sealed partial class JsonCampaignStore
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         return world;
+    }
+
+    private static void ValidateRequiredRecords<T>(List<T>? records, string section) where T : class
+    {
+        if (records is null)
+            throw new InvalidDataException($"Campaign section {section} is null.");
+        if (records.Exists(static record => record is null))
+            throw new InvalidDataException($"Campaign section {section} contains a null record.");
     }
 
     private static CampaignSnapshot? ReadSnapshot(string path)

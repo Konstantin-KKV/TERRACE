@@ -163,6 +163,22 @@ func run() -> void:
     if not check(snapshot_matches(slot_two, -41, "2026-07-03") and snapshot_matches(slot_three, 42, "2026-07-08"),
         "Continue did not use the requested save slot."):
         return
+    if not press("+1 day", "+1 день"):
+        return
+    file = FileAccess.open(slot_two, FileAccess.WRITE)
+    if not check(file != null, "Could not create the damaged slot fixture."):
+        return
+    file.store_string('{"FormatVersion":1,"Organizations":null}')
+    file.close()
+    if not press("Load", "Загрузить"):
+        return
+    var status := current_scene.find_child("campaign-status", true, false) as Label
+    if not check(status != null and status.text.begins_with("Не удалось загрузить" if russian else "Could not load"),
+        "Loading a damaged slot did not display a localized failure."):
+        return
+    if not press("Save", "Сохранить") or not check(snapshot_matches(slot_two, -41, "2026-07-04"),
+        "A damaged slot replaced the active campaign or lost unsaved progress."):
+        return
     leave = request_menu()
     if leave == null:
         return
@@ -175,7 +191,7 @@ func run() -> void:
     if not press("Save", "Сохранить"):
         return
     var replace := current_scene.find_child("replace-campaign-save", true, false) as ConfirmationDialog
-    if not check(replace != null and replace.visible and snapshot_matches(slot_two, -41, "2026-07-03"),
+    if not check(replace != null and replace.visible and snapshot_matches(slot_two, -41, "2026-07-04"),
         "Starting a new campaign overwrote the occupied slot."):
         return
     replace.get_ok_button().pressed.emit()
@@ -185,5 +201,5 @@ func run() -> void:
     current_scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT SLOTS PASS: separate campaign files, compact continue with stale summary, return confirmation and targeted replacement.")
+    print("GODOT SLOTS PASS: separate campaign files, compact continue with stale summary, failed-load recovery, return confirmation and targeted replacement.")
     quit()
