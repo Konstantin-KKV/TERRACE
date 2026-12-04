@@ -613,6 +613,9 @@ func career_route() -> void:
         return
     if not await click("act-Study", true) or not await click("trip-HomeTicket", true):
         return
+    if not check(text_visible(choose("You have already done this today.", "Сегодня это занятие уже было.")),
+        "The diary did not localize a disabled activity reason."):
+        return
     var saved := await read_pointer_save()
     var career: Dictionary = saved.get("PersonalCareer", {})
     if not check(career.get("Activities", []).size() == 1 and career.get("Trips", []).size() == 1

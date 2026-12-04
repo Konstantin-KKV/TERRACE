@@ -374,7 +374,7 @@ public partial class MainScene
                 TerracePresentation.UseStyle(shift, "disabled", held);
                 shift.AddThemeColorOverride("font_disabled_color", Ink);
             }
-            var reason = _simulator.PersonalEmploymentUnavailableReason(employment);
+            var reason = CareerRestrictionText(_simulator.PersonalEmploymentUnavailableReason(employment));
             SetAvailability(shift, reason);
             if (!current && reason is not null) blockedChange = reason;
         }
@@ -524,7 +524,7 @@ public partial class MainScene
             var post = new Button
             {
                 Name = $"post-{fixture.Id.Value}",
-                Text = $"{fixture.Date.ToString("ddd d MMM", UiCulture)} · {CareerUi(away ? "away" : "home")}"
+                Text = $"{fixture.Date.ToString(_russian ? "dd.MM" : "d MMM", UiCulture)} · {CareerUi(away ? "away" : "home")}"
                     + (booked ? " · " + CareerUi("rail-paid") : string.Empty),
                 ToggleMode = true,
                 ClipText = true,
@@ -578,7 +578,7 @@ public partial class MainScene
         OverviewLabel(text, leftHours < 0
             ? CareerUi("trade-hours-short", freeOnMatchday, -leftHours)
             : CareerUi("trade-hours", freeOnMatchday, leftHours), 19, leftHours < 0 ? Burgundy : Ink);
-        if (offer.UnavailableReason is { } reason) BoldLabel(text, reason, 18, Burgundy);
+        if (offer.UnavailableReason is { } reason) BoldLabel(text, CareerRestrictionText(reason), 18, Burgundy);
 
         var key = $"trip-{offer.Travel}";
         var book = AddButton(text, CareerUi("offer-book", Money(offer.Cost)), () => RunCareerAction(() =>
@@ -590,7 +590,7 @@ public partial class MainScene
         book.Name = key;
         book.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(book);
-        SetAvailability(book, offer.UnavailableReason);
+        SetAvailability(book, CareerRestrictionText(offer.UnavailableReason));
 
         var price = EditorialLabel(row, Money(offer.Cost), 38, offer.UnavailableReason is null ? Ink : MutedInk);
         price.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -1054,9 +1054,36 @@ public partial class MainScene
         return grid;
     }
 
+    private string CareerRestrictionText(string reason)
+    {
+        if (!_russian || reason is null) return reason;
+        const string timePrefix = "This takes ";
+        const string timeSuffix = " free hours.";
+        if (reason.StartsWith(timePrefix, StringComparison.Ordinal) && reason.EndsWith(timeSuffix, StringComparison.Ordinal))
+            return $"Нужно свободное время · {reason[timePrefix.Length..^timeSuffix.Length]} ч.";
+        const string costPrefix = "This costs ";
+        const string costSuffix = " units from your personal funds.";
+        if (reason.StartsWith(costPrefix, StringComparison.Ordinal) && reason.EndsWith(costSuffix, StringComparison.Ordinal))
+            return $"Из личных средств потребуется {reason[costPrefix.Length..^costSuffix.Length]} ед.";
+        return reason switch
+        {
+            "You have already done this today." => "Сегодня это занятие уже было.",
+            "The logistics course is complete." => "Курс логистики пройден.",
+            "That work schedule is already in effect." => "Этот график уже действует.",
+            "You can change your work schedule once a day." => "График работы можно менять раз в день.",
+            "You have already booked this match." => "Билет на этот матч уже куплен.",
+            "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",
+            "This ticket does not serve the upcoming fixture." => "Этот билет не подходит для выбранного матча.",
+            "Stadium admission, club licensing or the group's boycott prevents entry." =>
+                "Попасть на матч мешают правила допуска, лицензия клуба или бойкот группы.",
+            _ => reason
+        };
+    }
+
     /// <summary>An action and, beside it, the simulation's reason when it cannot be taken now, so the reason is read without hovering.</summary>
     private void CareerActionRow(GridContainer grid, string key, string label, string reason, Func<string> action)
     {
+        reason = CareerRestrictionText(reason);
         var button = AddButton(grid, label, () => RunCareerAction(action, key));
         button.Name = key;
         button.Alignment = HorizontalAlignment.Left;
