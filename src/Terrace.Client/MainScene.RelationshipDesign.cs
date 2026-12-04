@@ -17,6 +17,11 @@ public partial class MainScene
     private Button _relationshipRequest = null!;
     private FoldableContainer _internalPolicyPanel = null!;
     private VBoxContainer _internalPolicyRecords = null!;
+    private HBoxContainer _relationshipLedger = null!;
+    private Label _relationshipPublicCount = null!;
+    private Label _relationshipPrivateCount = null!;
+    private Label _relationshipCheckableCount = null!;
+    private Button _relationshipNextCheck = null!;
     private TriggeredEventId? _relationshipRequestId;
     private readonly Dictionary<RelationshipTier, Label> _relationshipScale = new();
 
@@ -24,7 +29,8 @@ public partial class MainScene
     //   relationship-subject, relationship-tier, relationship-tier-scale, relationship-tier-{S..F|Unknown},
     //   relationship-basis, relationship-their-view, relationship-public-record, relationship-waterline,
     //   relationship-private-record, relationship-claims, relationship-claim-evidence, relationship-claim-checks,
-    //   relationship-actions, relationship-request, relationship-inquiry, relationship-meeting.
+    //   relationship-actions, relationship-request, relationship-inquiry, relationship-meeting,
+    //   relationship-evidence-ledger, relationship-ledger-{public|private|checks}, relationship-decision, relationship-next-check.
     private void BuildRelationshipEdition(VBoxContainer workspace)
     {
         // One top line: whose standing we are reading. Wraps under the lead when Russian copy runs long.
@@ -70,11 +76,13 @@ public partial class MainScene
         evidence.AddThemeConstantOverride("separation", 12);
         brief.AddChild(evidence);
 
-        // Tier focus: the visible tier, the S-F scale, and the basis the observer's own projection gives for it.
-        _icebergTier = RelationshipHeading(standing, string.Empty, 31);
+        // Verdict: a kicker, the visible tier as the largest line, then the S-F ladder. The current rung is filled; the rung the
+        // open claims would move us to is outlined, so the two read apart by shape as well as by colour.
+        BoldLabel(standing, StandingUi("standing.kicker"), 17, MutedInk).Name = "relationship-standing-kicker";
+        _icebergTier = RelationshipHeading(standing, string.Empty, 34);
         _icebergTier.Name = "relationship-tier";
         var scale = new HBoxContainer { Name = "relationship-tier-scale" };
-        scale.AddThemeConstantOverride("separation", 3);
+        scale.AddThemeConstantOverride("separation", 4);
         standing.AddChild(scale);
         foreach (var tier in Enum.GetValues<RelationshipTier>())
         {
@@ -86,26 +94,53 @@ public partial class MainScene
             mark.TooltipText = TierName(tier);
             mark.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             mark.HorizontalAlignment = HorizontalAlignment.Center;
+            mark.CustomMinimumSize = new Vector2(30, 38);
+            mark.VerticalAlignment = VerticalAlignment.Center;
             _relationshipScale.Add(tier, mark);
         }
         _relationshipConfidence = RelationshipBody(standing);
         _relationshipConfidence.Name = "relationship-confidence";
+        _relationshipConfidence.AddThemeColorOverride("font_color", Burgundy);
+
+        // Evidence ledger: how much the observer actually holds, counted from its own projection.
+        _relationshipLedger = new HBoxContainer { Name = "relationship-evidence-ledger", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _relationshipLedger.AddThemeConstantOverride("separation", 14);
+        standing.AddChild(_relationshipLedger);
+        _relationshipPublicCount = RelationshipFigure(_relationshipLedger, "relationship-ledger-public", StandingUi("ledger.public"));
+        _relationshipPrivateCount = RelationshipFigure(_relationshipLedger, "relationship-ledger-private", StandingUi("ledger.private"));
+        _relationshipCheckableCount = RelationshipFigure(_relationshipLedger, "relationship-ledger-checks", StandingUi("ledger.checks"));
+        Rule(standing, RuleInk, 1);
         _icebergUncertainty = RelationshipBody(standing);
         _icebergUncertainty.Name = "relationship-basis";
         _icebergTheirView = RelationshipBody(standing);
         _icebergTheirView.Name = "relationship-their-view";
+        _icebergTheirView.AddThemeColorOverride("font_color", MutedInk);
 
-        // Action area: the open request first, then the two paid actions with any reason they are unavailable.
-        standing.AddChild(new HSeparator());
+        // Decision block: the open request first, then the two paid actions and the next claim we can check, with any reason
+        // an action is unavailable printed beneath rather than hidden in a tooltip.
+        var decision = new PanelContainer { Name = "relationship-decision", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var decisionStyle = PaperStyle(new Color("ece4d2"), Burgundy, 14, 12);
+        decisionStyle.SetBorderWidthAll(0);
+        decisionStyle.BorderWidthTop = 3;
+        TerracePresentation.UseStyle(decision, "panel", decisionStyle);
+        standing.AddChild(decision);
         var actions = new VBoxContainer { Name = "relationship-actions" };
         actions.AddThemeConstantOverride("separation", 6);
-        standing.AddChild(actions);
+        decision.AddChild(actions);
+        BoldLabel(actions, StandingUi("decision.title"), 18, Burgundy);
         _relationshipRequest = RelationshipButton(actions, "relationship-request", string.Empty, OpenRelationshipRequest);
         _relationshipRequest.Visible = false;
+        PrimaryStyle(_relationshipRequest);
         _inquiryButton = RelationshipButton(actions, "relationship-inquiry",
             RelationshipUi("action.inquiry", RelationshipIcebergPolicy.InquiryCost), MakeInquiry);
         _meetingButton = RelationshipButton(actions, "relationship-meeting",
             RelationshipUi("action.meeting", RelationshipIcebergPolicy.MeetingCost), HoldMeeting);
+        _relationshipNextCheck = RoomLink(actions, string.Empty, ReviewCheckableClaim);
+        _relationshipNextCheck.Name = "relationship-next-check";
+        _relationshipNextCheck.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _relationshipNextCheck.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _relationshipNextCheck.Alignment = HorizontalAlignment.Left;
+        _relationshipNextCheck.Visible = false;
         _relationshipActionNote = RelationshipBody(actions);
         _relationshipActionNote.Name = "relationship-action-note";
         _relationshipActionNote.AddThemeColorOverride("font_color", MutedInk);
@@ -199,7 +234,10 @@ public partial class MainScene
         ClearChildren(_icebergClaimButtons);
         _icebergClaimList.Clear();
         _icebergClaimDetails.Text = string.Empty;
+        // RefreshIceberg sets the dossier and then calls here, so the ladder and ledger always follow the subject shown.
+        ShowRelationshipLedger(view);
         if (view is null) return;
+        MarkRelationshipTier(view.Tier.Visible, view.Tier.IfOpenClaimsHold);
 
         var status = _claimConfidence.GetSelectedId() - 1;
         var query = _claimSearch.Text.Trim();
@@ -266,13 +304,90 @@ public partial class MainScene
             _campaignScroll.EnsureControlVisible(record);
     }
 
-    private void MarkRelationshipTier(RelationshipTier? current)
+    /// <summary>
+    /// The ladder: the visible rung filled in ink, the rung the open claims would move us to outlined, every other rung a plain
+    /// underline. Shape carries the difference, so it survives without colour.
+    /// </summary>
+    private void MarkRelationshipTier(RelationshipTier? current, RelationshipTier? ifClaimsHold = null)
     {
         foreach (var (tier, mark) in _relationshipScale)
         {
-            mark.AddThemeColorOverride("font_color", tier == current ? Burgundy : MutedInk);
-            mark.Text = tier == current ? $"[{TierMark(tier)}]" : TierMark(tier);
+            var here = tier == current;
+            var possible = !here && tier == ifClaimsHold;
+            var style = PaperStyle(here ? Burgundy : Sheet, here || possible ? Burgundy : RuleInk, 4, 4);
+            style.DrawCenter = here;
+            if (possible) style.SetBorderWidthAll(2);
+            else if (!here)
+            {
+                style.SetBorderWidthAll(0);
+                style.BorderWidthBottom = 2;
+            }
+            mark.AddThemeStyleboxOverride("normal", style);
+            mark.AddThemeColorOverride("font_color", here ? Sheet : possible ? Burgundy : MutedInk);
+            mark.Text = TierMark(tier);
         }
+    }
+
+    /// <summary>Counts from the observer's own projection only: what is public, what is in our records, and what we can check now.</summary>
+    private void ShowRelationshipLedger(RelationshipIcebergView view)
+    {
+        _relationshipLedger.Visible = view is not null;
+        _relationshipNextCheck.Visible = false;
+        if (view is null) return;
+        _relationshipPublicCount.Text = view.AboveSurface.Count.ToString(UiCulture);
+        _relationshipPrivateCount.Text = view.BelowSurface.Count.ToString(UiCulture);
+        var checkable = view.Claims.Where(CanCheckNow).ToList();
+        _relationshipCheckableCount.Text = checkable.Count.ToString(UiCulture);
+        _relationshipCheckableCount.AddThemeColorOverride("font_color", checkable.Count > 0 ? Burgundy : Ink);
+        if (checkable.Count == 0) return;
+        _relationshipNextCheck.Visible = true;
+        _relationshipNextCheck.Text = StandingUi(checkable.Count == 1 ? "decision.next-check-one" : "decision.next-check",
+            checkable.Count) + "  →";
+    }
+
+    /// <summary>Interface wording for the standing ladder, evidence ledger and decision block (EN, RU).</summary>
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> StandingText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["standing.kicker"] = ("Where we stand", "Наша оценка"),
+            // Captions sit under a figure, so they are labels rather than phrases that must agree with the number.
+            ["ledger.public"] = ("Public records", "Публичные записи"),
+            ["ledger.private"] = ("Our records", "Наши записи"),
+            ["ledger.checks"] = ("Claims to check now", "Проверить можно сейчас"),
+            ["decision.title"] = ("What we can do", "Что можно сделать"),
+            ["decision.next-check-one"] = ("Review the claim we can check now", "Открыть сведение, которое можно проверить"),
+            ["decision.next-check"] = ("Review the oldest of {0} claims we can check now",
+                "Открыть самое раннее из сведений на проверку ({0})")
+        };
+
+    private string StandingUi(string key, params object[] args) => LocalText(StandingText, key, args);
+
+    private static bool CanCheckNow(IcebergClaimView claim) => claim.Checks.Any(check => check.UnavailableReason is null);
+
+    /// <summary>Clears the claim filters and opens the oldest claim that can be checked today, with its checks beside it.</summary>
+    private void ReviewCheckableClaim()
+    {
+        if (_relationshipDossier?.Claims.Where(CanCheckNow).OrderBy(claim => claim.LearnedOn).FirstOrDefault() is not { } claim) return;
+        _claimConfidence.Select(0);
+        _claimSearch.Text = string.Empty;
+        _selectedClaimId = claim.Id;
+        RefreshDossierClaims();
+        _icebergClaimList.GrabFocus();
+        Callable.From(() =>
+        {
+            if (_icebergClaimButtons.IsVisibleInTree()) _campaignScroll.EnsureControlVisible(_icebergClaimButtons);
+        }).CallDeferred();
+    }
+
+    private Label RelationshipFigure(HBoxContainer ledger, string name, string caption)
+    {
+        var cell = new VBoxContainer { Name = name, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        cell.AddThemeConstantOverride("separation", 0);
+        ledger.AddChild(cell);
+        var value = EditorialLabel(cell, "0", 28, Ink);
+        value.AutowrapMode = TextServer.AutowrapMode.Off;
+        OverviewLabel(cell, caption, 16, MutedInk);
+        return value;
     }
 
     private void ShowRelationshipActionReason(string inquiryReason, string meetingReason)

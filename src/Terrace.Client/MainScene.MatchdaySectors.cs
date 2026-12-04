@@ -5,7 +5,11 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private void BuildMatchdaySectors(VBoxContainer ticket, Organization organization, Fixture fixture)
+    /// <summary>
+    /// The design sectors of the home stand, kept directly under the venue plan in the stadium panel. They are the workshop's
+    /// own fictional grid for a display, not blocks of the ground: the plan above only marks the home end.
+    /// </summary>
+    private void BuildMatchdaySectors(VBoxContainer ground, Organization organization, Fixture fixture)
     {
         if (fixture.Kind == FootballFixtureKind.NationalFriendly
             || _simulator.MatchdayVenueFor(organization.Id, fixture.Id) != MatchdayVenue.Home) return;
@@ -16,7 +20,7 @@ public partial class MainScene
             Name = "stadium-sector-sheet", Folded = true,
             Title = russian ? "Секторы домашней трибуны" : "Home stand sectors"
         };
-        ticket.AddChild(panel);
+        ground.AddChild(panel);
         var board = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         panel.AddChild(board);
 

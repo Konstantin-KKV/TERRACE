@@ -166,6 +166,7 @@ public partial class MainScene
         _organizationHeader.Visible = !active;
         _organizationSelector.Visible = !active;
         _careerPanel.Visible = active;
+        ApplyWorkspaceSurface(active || !_overview.Visible);
         _careerModeButton.Text = active ? Ui("organization-mode") : Ui("career");
         if (!active) return;
 
@@ -193,6 +194,10 @@ public partial class MainScene
         BuildPersonalSchedule(day, career);
         BuildPersonalFixtures(match, career);
 
+        // The passport is its own document: stamped attendance, never the diary's plans.
+        var passport = _simulator.IndividualPassport(career.CharacterId);
+        BuildCareerPassport(career, character, passport);
+
         // The group is worked on the open desk, without a sheet of its own.
         var group = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         group.AddThemeConstantOverride("separation", 10);
@@ -206,7 +211,7 @@ public partial class MainScene
         var register = new VBoxContainer();
         register.AddThemeConstantOverride("separation", 6);
         record.AddChild(register);
-        BuildPersonalRecords(register, career);
+        BuildPersonalRecords(register, career, passport);
         BuildCareerBiography(register, career, character);
     }
 
@@ -812,23 +817,10 @@ public partial class MainScene
     /// their own columns. A paid activity or ticket carries its own payment; other payments stand as their own lines, so every
     /// movement of the personal account still appears exactly once. Passport stamps join the matchday line of the same match.
     /// </summary>
-    private void BuildPersonalRecords(VBoxContainer register, PersonalCareer career)
+    private void BuildPersonalRecords(VBoxContainer register, PersonalCareer career, PassportView passport)
     {
-        var passport = _simulator.IndividualPassport(career.CharacterId);
-        var head = new HBoxContainer();
-        head.AddThemeConstantOverride("separation", 24);
-        register.AddChild(head);
-        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        title.AddThemeConstantOverride("separation", 2);
-        head.AddChild(title);
-        EditorialLabel(title, CareerUi("record-title"), 30, Ink);
-        var figures = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd };
-        figures.AddThemeConstantOverride("separation", 22);
-        head.AddChild(figures);
-        ConditionFigure(figures, $"{passport.Matches}", CareerUi("figure-matches"), wrap: false);
-        ConditionFigure(figures, $"{passport.HomeMatches}", CareerUi("home"), wrap: false);
-        ConditionFigure(figures, $"{passport.AwayMatches}", CareerUi("away"), wrap: false);
-        ConditionFigure(figures, $"{passport.Grounds.Count}", CareerUi("figure-grounds"), wrap: false);
+        // The passport band above carries the attendance figures; the register head is the title alone.
+        EditorialLabel(register, CareerUi("record-title"), 30, Ink);
         Rule(register, Ink, 2);
 
         var lines = PersonalRecordLines(career, passport);

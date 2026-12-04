@@ -97,6 +97,25 @@ public partial class MainScene
     private string IcebergEvidenceLine(IcebergEntry entry)
     {
         var wording = entry.WordingKey is { } key ? RelationshipUi("entry." + key, entry.WordingValues.ToArray()) : entry.Text;
+        if (_russian && entry.WordingKey == "principles" && entry.WordingValues is [string publishedPrinciples])
+        {
+            var principles = publishedPrinciples.Split(", ").Select(value => value switch
+            {
+                "Mutual support" => "Взаимопомощь", "Member accountability" => "Подотчётность участникам",
+                "Independent organization" => "Независимость группы", "Shared responsibility" => "Общая ответственность",
+                _ => value
+            });
+            wording = RelationshipUi("entry.principles", string.Join(", ", principles));
+        }
+        if (_russian && entry.Basis == "Public statement")
+            wording = wording switch
+            {
+                "Railway Terrace Group: \"Our treasury is healthy, and we welcome joint projects with every group in the Red Stars home stand.\"" =>
+                    "Railway Terrace Group: «С кассой у нас порядок. Мы готовы делать совместные проекты с любой группой на домашней трибуне Red Stars».",
+                "North Stand Collective: \"Members decide together, and the stand is big enough for every group that respects it.\"" =>
+                    "North Stand Collective: «Решения принимаем вместе. На трибуне хватит места каждой группе, которая её уважает».",
+                _ => wording
+            };
         var basis = "basis." + entry.Basis;
         var caption = RelationshipText.ContainsKey(basis) ? RelationshipUi(basis) : entry.Basis;
         return $"- {(entry.Date is { } date ? MatchDate(date) + " · " : string.Empty)}{wording} ({caption})";

@@ -400,6 +400,12 @@ public partial class MainScene
         };
         if (_simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(fixture => fixture.HomeClubId == organization.ClubId) is { } next)
             lines.Add(WorkshopUi("design-next-home", OverviewDate(next.Date), _simulator.ProjectedMatchdayMembers(organization.Id, next.Id).Count));
+        if (_draftLayers.Count > 0)
+        {
+            var materials = _draftLayers.GroupBy(layer => layer.Material).OrderBy(group => group.Key)
+                .Select(group => $"{WorkshopDesignMaterial(group.Key)} × {group.Count()}");
+            lines.Add(BiographyText("Layers by material", "Слои по материалам") + " · " + string.Join(", ", materials));
+        }
         lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
         var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
         if (saveReason is not null && !lines.Contains(saveReason)) lines.Add(saveReason);

@@ -157,6 +157,9 @@ func run() -> void:
             "Native pointer window did not match %s; observed %s." % [target, size]):
             return
         print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
+    if OS.get_cmdline_user_args().has("--design-review"):
+        await design_review()
+        return
     if OS.get_cmdline_user_args().has("--settings-check"):
         await settings_route()
         return
@@ -708,6 +711,14 @@ func career_route() -> void:
         newer = find_button("career-records-newer", true)
     if not check(newer.disabled and not text_visible(opening), "Returning to the latest page failed."):
         return
+    var passport := current_scene.find_child("career-passport", true, false) as Control
+    var stamp := current_scene.find_child("career-passport-stamp-0", true, false) as Control
+    if not check(passport != null and stamp != null and stamp.is_visible_in_tree(), "Attendance failed to produce a passport stamp."):
+        return
+    diary_scroll.ensure_control_visible(stamp)
+    await process_frame
+    if not await capture("career-passport.png"):
+        return
     print("GODOT CAREER BIOGRAPHY PASS: localized planner, own biography after reload and paginated personal history.")
     quit()
 
@@ -1009,3 +1020,34 @@ func settings_route() -> void:
         return
     print("GODOT SETTINGS PASS: cancel, stored sound and scale, and navigable enlarged campaign.")
     quit()
+
+# Capture displayed controls on a reproducible campaign; this route never touches a player's slots.
+func design_review() -> void:
+    for path in ["res://fonts/IBMPlexSans.ttf", "res://fonts/RobotoCondensed.ttf"]:
+        var font := load(path) as Font
+        for character in "ЁёЙйЩщ0123456789−":
+            if not check(font != null and font.has_char(character.unicode_at(0)), "Missing character %s in %s" % [character, path]):
+                return
+    var seed := current_scene.find_child("start-seed", true, false) as LineEdit
+    seed.text = "2026"
+    if not await capture("00-launcher.png") or not await click(choose("New campaign", "Новая кампания")):
+        return
+    if not await capture("01-headquarters.png"):
+        return
+    var save := await read_pointer_save()
+    if not check(save.get("CurrentDate") == "2026-07-01" and not save.get("Organizations", []).is_empty(), "Missing comparison campaign."):
+        return
+    var finances := {}
+    for group in save.Organizations:
+        finances[group.Name] = group.Cash
+    print("DESIGN COMPARISON ", JSON.stringify([save.CurrentDate, save.SelectedOrganizationId, finances, save.Fixtures.size()]))
+    if not OS.get_cmdline_user_args().has("--room-only"):
+        for page in [
+            ["Assembly", "Собрание", "02-assembly"], ["Terrace Workshop", "Мастерская", "03-workshop"],
+            ["Matchday", "День матча", "04-matchday"], ["Ledger & archive", "Касса и архив", "05-cashbook"],
+            ["Relationships", "Отношения", "06-relationships"], ["World & calendar", "Мир и календарь", "07-world"],
+            ["Museum", "Музей", "08-museum"], ["Group Room", "Штаб", "09-return"]]:
+            if not await click(choose(page[0], page[1])) or not await capture(page[2] + ".png"):
+                return
+    print("GODOT DESIGN REVIEW PASS")
+    quit(0)

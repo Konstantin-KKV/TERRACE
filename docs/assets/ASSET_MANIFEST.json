@@ -44,6 +44,55 @@
       "sha256": "a4951fade06ff8f09b7673aa81ffb65a8cd409e24d3289a6dc670bc4dda2557a",
       "review": "approved_for_release",
       "provenance": "PT fonts with bundled SIL Open Font License"
+    },
+    {
+      "id": "runtime:art/room-informal.jpg",
+      "runtime_path": "art/room-informal.jpg",
+      "sha256": "4580b2a96c06b9deaa2f7025907c9c020ee34c6bb0084276e11a7d2854fd7ca7",
+      "review": "approved_for_release",
+      "provenance": "Original fictional TERRACE production illustration, generated and visually reviewed for the internal game build."
+    },
+    {
+      "id": "runtime:art/supporter-register.jpg",
+      "runtime_path": "art/supporter-register.jpg",
+      "sha256": "346f18ffa2fed04ee8fa603d332a57ae7674a9984ce48755be918d33bd02f9cb",
+      "review": "approved_for_release",
+      "provenance": "Original fictional TERRACE production illustration, generated and visually reviewed for the internal game build."
+    },
+    {
+      "id": "runtime:art/room-rented.jpg",
+      "runtime_path": "art/room-rented.jpg",
+      "sha256": "450e3d0c39befeadbfa18188bf3b270cab0f6eb0033b4e8c4d491ba5b2eb3b0e",
+      "review": "approved_for_release",
+      "provenance": "Original fictional TERRACE production illustration, generated and visually reviewed for the internal game build."
+    },
+    {
+      "id": "runtime:fonts/IBMPlexSans.ttf",
+      "runtime_path": "fonts/IBMPlexSans.ttf",
+      "sha256": "3b031aa4216174205bd8471f88a49b91f093169e9e87bd5262242bc5967fe2e3",
+      "review": "approved_for_release",
+      "provenance": "Google Fonts / IBM Plex Sans under the accompanying SIL Open Font License."
+    },
+    {
+      "id": "runtime:fonts/RobotoCondensed.ttf",
+      "runtime_path": "fonts/RobotoCondensed.ttf",
+      "sha256": "dace262afcee68a5276f200d8026c57221735c0118ab5fda8c2c0d3dc409a8d0",
+      "review": "approved_for_release",
+      "provenance": "Google Fonts / Roboto Condensed under the accompanying SIL Open Font License."
+    },
+    {
+      "id": "runtime:fonts/IBMPlexSans-OFL.txt",
+      "runtime_path": "fonts/IBMPlexSans-OFL.txt",
+      "sha256": "d741e57d5f865e294df801f96b7b5161a88b211df65887e4358d271c9fc5fb4f",
+      "review": "approved_for_release",
+      "provenance": "Google Fonts / IBM Plex Sans under the accompanying SIL Open Font License."
+    },
+    {
+      "id": "runtime:fonts/RobotoCondensed-OFL.txt",
+      "runtime_path": "fonts/RobotoCondensed-OFL.txt",
+      "sha256": "0b3098464626138c0e2b29b95239e9f27ffbe322c6256305852018d8a9587ede",
+      "review": "approved_for_release",
+      "provenance": "Google Fonts / Roboto Condensed under the accompanying SIL Open Font License."
     }
   ],
   "pending_production_kit": {

@@ -19,9 +19,12 @@ public partial class MainScene
     private readonly Dictionary<Workspace, Button> _navigationButtons = new();
     private Control _workspaceNavigation = null!;
     private ScrollContainer _campaignScroll = null!;
+    private bool? _paperSurface;
     private VBoxContainer _overview = null!;
+    private Font _displayFont = null!;
     private Font _editorialFont = null!;
     private Label _campaignWordmark = null!;
+    private TextureRect _clubBadge;
     private Label _campaignClub = null!;
     private Theme _campaignFrame = null!;
 
@@ -44,7 +47,8 @@ public partial class MainScene
     private Theme BuildCampaignTheme()
     {
         _editorialFont = GD.Load<Font>("res://fonts/PT_Serif-Web-Regular.ttf");
-        var uiFont = GD.Load<Font>("res://fonts/PT_Sans-Web-Regular.ttf");
+        _displayFont = GD.Load<Font>("res://fonts/RobotoCondensed.ttf");
+        var uiFont = GD.Load<Font>("res://fonts/IBMPlexSans.ttf");
         var theme = new Theme { DefaultFont = uiFont, DefaultFontSize = 21 };
         theme.SetColor("font_color", "Label", Ink);
 
@@ -162,6 +166,15 @@ public partial class MainScene
         var accent = TerracePresentation.AccentFor(club.Id);
         _campaignWordmark.AddThemeColorOverride("font_color", accent);
         _campaignClub.Text = club.Name;
+        var key = club.Id.Value.ToString("D");
+        var badge = key switch
+        {
+            "10000000-0000-0000-0000-000000000001" => DesignKitPreview.Picture("fictional_badges_01.png"),
+            "10000000-0000-0000-0000-000000000002" => DesignKitPreview.Picture("fictional_badges_16.png"),
+            _ => null
+        };
+        _clubBadge.Texture = badge;
+        _clubBadge.Visible = badge is not null;
         _campaignClub.AddThemeColorOverride("font_color", accent);
         foreach (var button in _navigationButtons.Values)
         {
@@ -224,7 +237,16 @@ public partial class MainScene
         var navigation = new VBoxContainer();
         navigation.AddThemeConstantOverride("separation", 6);
         rail.AddChild(navigation);
-        _campaignClub = OverviewLabel(navigation, string.Empty, 20, TerracePresentation.Text);
+        var clubMasthead = new HBoxContainer();
+        navigation.AddChild(clubMasthead);
+        _clubBadge = new TextureRect
+        {
+            CustomMinimumSize = new Vector2(30, 30), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore
+        };
+        clubMasthead.AddChild(_clubBadge);
+        _campaignClub = OverviewLabel(clubMasthead, string.Empty, 20, TerracePresentation.Text);
+        _campaignClub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _campaignClub.Name = "campaign-club-identity";
         Rule(navigation, TerracePresentation.Rule, 1);
 
@@ -264,11 +286,20 @@ public partial class MainScene
             entry.Value.Visible = entry.Key == workspace;
         foreach (var entry in _navigationButtons)
             entry.Value.SetPressedNoSignal(entry.Key == workspace);
+        ApplyWorkspaceSurface(workspace != Workspace.Overview || (_careerPanel?.Visible ?? false));
         _campaignScroll.ScrollVertical = 0;
         if (workspace == Workspace.Records) RefreshHistory();
         if (workspace == Workspace.Museum) RefreshMuseum();
         if (workspace == Workspace.Relationships) RefreshRelationshipNetwork();
         if (workspace == Workspace.World) RefreshInternationalSection();
+    }
+
+    private void ApplyWorkspaceSurface(bool paper)
+    {
+        if (_paperSurface == paper) return;
+        _paperSurface = paper;
+        var colour = paper ? CanvasPaper : TerracePresentation.Graphite;
+        TerracePresentation.UseStyle(_campaignScroll, "panel", PaperStyle(colour, colour, paper ? 12 : 0, paper ? 8 : 0));
     }
 
     private void BuildCampaignOverview(VBoxContainer container) => _overview = container;
@@ -279,7 +310,8 @@ public partial class MainScene
     private Label EditorialLabel(Container parent, string text, int size, Color color)
     {
         var label = OverviewLabel(parent, text, size, color);
-        if (_editorialFont is not null) label.AddThemeFontOverride("font", _editorialFont);
+        var face = size >= 32 ? _displayFont : _editorialFont;
+        if (face is not null) label.AddThemeFontOverride("font", face);
         return label;
     }
 

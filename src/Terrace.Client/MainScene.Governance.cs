@@ -188,7 +188,10 @@ public partial class MainScene
 
     private void BuildGovernanceSection(VBoxContainer section)
     {
+        // The open question is kept as a protocol: a ruled paper sheet with a margin line.
+        TerracePresentation.UseStyle((Control)section.GetParent(), "panel", ProtocolStyle());
         _assemblyQuestion = new VBoxContainer();
+        _assemblyQuestion.AddThemeConstantOverride("separation", 8);
         section.AddChild(_assemblyQuestion);
         _assemblyStatements = new FoldableContainer { Title = Ui("assembly-statements"), Folded = true };
         section.AddChild(_assemblyStatements);
@@ -202,6 +205,31 @@ public partial class MainScene
         section.AddChild(authority);
         _authorityLabel = OverviewLabel(authority, string.Empty, 20, Ink);
         _governanceError = NewErrorLabel(section);
+    }
+
+    private static StyleBoxFlat ProtocolStyle()
+    {
+        var paper = PaperStyle(Sheet, RuleInk, 18, 14);
+        paper.SetBorderWidthAll(0);
+        paper.BorderWidthLeft = 4;
+        paper.BorderColor = Burgundy;
+        return paper;
+    }
+
+    private void BuildDeclaredPositions(VBoxContainer sheet, GovernanceView view, PolicyDispute policy, PolicyDisputeView dispute)
+    {
+        EditorialLabel(sheet, PolicyTitle(policy?.PolicyId, dispute.Title), 29, Ink);
+        OverviewLabel(sheet, Ui("assembly-raised", OverviewDate(dispute.RaisedOn)), 17, MutedInk);
+        foreach (var bloc in view.Factions)
+        {
+            Rule(sheet, RuleInk, 1);
+            BoldLabel(sheet, PolicyPositionTitle(policy?.PolicyId, bloc.Position, bloc.Label), 21, Ink);
+            var people = new HFlowContainer();
+            sheet.AddChild(people);
+            foreach (var member in bloc.Members)
+                PersonButton(people, member, CharacterName(member), dark: false);
+            OverviewLabel(sheet, BiographyText($"Authority weight {bloc.AuthorityWeight}", $"Вес голосов: {bloc.AuthorityWeight}"), 17, MutedInk);
+        }
     }
 
     private void RefreshGovernance()
@@ -224,20 +252,7 @@ public partial class MainScene
         if (view.Dispute is { } dispute)
         {
             var policy = _simulator.OpenDispute(organization.Id);
-            EditorialLabel(_assemblyQuestion, PolicyTitle(policy?.PolicyId, dispute.Title), 29, Ink);
-            OverviewLabel(_assemblyQuestion, Ui("assembly-raised", OverviewDate(dispute.RaisedOn)), 19, MutedInk);
-            var positions = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            positions.AddThemeConstantOverride("separation", 20);
-            _assemblyQuestion.AddChild(positions);
-            foreach (var (position, title) in new[] { (PolicyPosition.For, dispute.ForLabel), (PolicyPosition.Against, dispute.AgainstLabel) })
-            {
-                var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-                positions.AddChild(column);
-                var bloc = view.Factions.SingleOrDefault(item => item.Position == position);
-                EditorialLabel(column, PolicyPositionTitle(policy?.PolicyId, position, title), 23, bloc?.IncludesLeader == true ? Burgundy : Ink);
-                if (bloc is not null)
-                    OverviewLabel(column, Ui("assembly-bloc", string.Join(", ", bloc.Members.Select(CharacterName)), bloc.AuthorityWeight), 20, Ink);
-            }
+            BuildDeclaredPositions(_assemblyQuestion, view, policy, dispute);
             _assemblyStanceText.Text = string.Join("\n", dispute.Stances);
         }
         if (view.Dispute is not null && view.Factions.Count == 0) lines.Add(view.FactionSummary);
@@ -363,6 +378,7 @@ public partial class MainScene
     private void BuildLeadershipSection(VBoxContainer section)
     {
         _leadershipSheet = (Control)section.GetParent();
+        TerracePresentation.UseStyle(_leadershipSheet, "panel", ProtocolStyle());
         _leadershipLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_leadershipLabel);
         _leadershipCandidates = new VBoxContainer();

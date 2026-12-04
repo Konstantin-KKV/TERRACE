@@ -6,11 +6,11 @@ public partial class MainScene
 {
     private string PremisesCopy(string english, string russian) => _russian ? russian : english;
 
-    private void BuildPremisesDecision(VBoxContainer place, Organization organization)
+    private void BuildPremisesDecision(VBoxContainer place, Organization organization, bool leadingRule = true)
     {
         var offer = _simulator.PreviewHeadquarters(organization.Id);
         var rented = offer.Premises == HeadquartersPremisesKind.RentedRoom;
-        Rule(place, TerracePresentation.Rule, 1);
+        if (leadingRule) Rule(place, TerracePresentation.Rule, 1);
         SpreadLabel(place, rented ? PremisesCopy("Rented room", "Арендованная комната")
             : PremisesCopy("Informal meeting place", "Неформальное место встреч"), 21, TerracePresentation.Text).Name = "hq-premises-state";
         ShowRoomActivity(place, organization.Id);

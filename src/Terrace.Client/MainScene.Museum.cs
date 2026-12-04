@@ -265,7 +265,7 @@ public partial class MainScene
 
         _museumNotice.Text = string.Empty;
         _museumAccessioned.Text = MatchDate(entry.AccessionedOn);
-        _museumPlate.Visible = entry.IsBanner;
+        _museumPlate.Visible = true;
         if (entry.Banner is { } banner) ShowMuseumBanner(banner);
         else ShowMuseumSouvenir(entry.Souvenir);
     }
@@ -357,6 +357,15 @@ public partial class MainScene
         _museumProvenance.Text = source is null ? MuseumUi("origin-souvenir-unknown") : MuseumUi("origin-souvenir", source.Name);
         _museumCustody.Text = MuseumCustody(item.OwnerId, null, item.Provenance);
 
+        var slip = new PanelContainer { CustomMinimumSize = new Vector2(188, 0) };
+        TerracePresentation.UseStyle(slip, "panel", PaperStyle(new Color("d8d1bc"), Ink, 12, 12));
+        _museumPlate.AddChild(slip);
+        var copy = new VBoxContainer { CustomMinimumSize = new Vector2(154, 0) };
+        slip.AddChild(copy);
+        BoldLabel(copy, MuseumUi("field-accessioned"), 15, Burgundy);
+        EditorialLabel(copy, _museumAccessioned.Text, 23, Ink);
+        Rule(copy, Ink, 2);
+        if (source is not null) OverviewLabel(copy, source.Locality, 17, Ink);
         MuseumHeading(MuseumUi("description"));
         if (string.IsNullOrWhiteSpace(item.Description))
             OverviewLabel(_museumBody, MuseumUi("no-description"), 19, MutedInk);

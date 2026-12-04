@@ -33,7 +33,7 @@ public partial class MainScene
 
     private Font BoldFont => _boldFont ??= new FontVariation
     {
-        BaseFont = GD.Load<Font>("res://fonts/PT_Sans-Web-Regular.ttf"),
+        BaseFont = GD.Load<Font>("res://fonts/IBMPlexSans.ttf"),
         VariationEmbolden = 0.75f
     };
 
@@ -49,21 +49,23 @@ public partial class MainScene
         var item = OpenAgendaItem(organization, upcoming);
         if (item is null) _roomFixtureId = null;
 
-        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        spread.AddThemeConstantOverride("separation", 24);
-        _overview.AddChild(spread);
-
-        var place = Panel(spread, PlanSpreadStyle(), 1f);
-        ((Control)place.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var minutes = Panel(spread, MinutesStyle(), 1.55f);
-
         var options = item is { } open ? RoomOptions(organization, open.Fixture, open.Display, upcoming) : new List<RoomOption>();
         if (options.All(option => option.Key != _roomChoice)) _roomChoice = null;
 
-        BuildRoomPlace(place, organization, item, options, upcoming);
-        BuildHeadquartersDesk(place, organization);
-        BuildPremisesDecision(place, organization);
-        BuildRoomMinutes(minutes, organization, item, options, upcoming);
+        // Same save, same previews, same commands: the launch argument only chooses the composition.
+        var rented = HasRentedRoom(organization);
+        switch (RoomComposition)
+        {
+            case HqComposition.People:
+                BuildPeopleRoom(organization, item, options, upcoming, rented);
+                break;
+            case HqComposition.Space:
+                BuildSpatialRoom(organization, item, options, upcoming, rented);
+                break;
+            default:
+                BuildEditorialRoom(organization, item, options, upcoming, rented);
+                break;
+        }
         UpdateRoomSelection();
     }
 
@@ -176,20 +178,24 @@ public partial class MainScene
             : (RoomText("followup.short", OptionLabel(rail.Option.Id), date, Money(-balance)), true);
     }
 
-    private void BuildRoomPlace(VBoxContainer place, Organization organization, (Fixture Fixture, bool Display)? item,
-        IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
+    /// <summary>When more than one fixture decision is open, the rail picks which one the room is about.</summary>
+    private void BuildRoomRail(VBoxContainer place, Organization organization, (Fixture Fixture, bool Display)? item, IReadOnlyList<Fixture> upcoming)
     {
         var open = upcoming.Where(fixture => IsOpenDisplay(organization, fixture) || IsOpenTravel(organization, fixture)).ToList();
-        if (open.Count > 1)
+        if (open.Count <= 1) return;
+        BuildFixtureRail(place, organization, item?.Fixture.Id, fixture =>
         {
-            BuildFixtureRail(place, organization, item?.Fixture.Id, fixture =>
-            {
-                _roomFixtureId = fixture;
-                _roomChoice = null;
-                BuildGroupRoom();
-                FocusPressedIn(_overview);
-            }, open, compact: true);
-        }
+            _roomFixtureId = fixture;
+            _roomChoice = null;
+            BuildGroupRoom();
+            FocusPressedIn(_overview);
+        }, open, compact: true);
+    }
+
+    private void BuildRoomPlace(VBoxContainer place, Organization organization, (Fixture Fixture, bool Display)? item,
+        IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming, bool withRail = true)
+    {
+        if (withRail) BuildRoomRail(place, organization, item, upcoming);
 
         if (item is { Display: false } travel)
         {
@@ -240,10 +246,15 @@ public partial class MainScene
         }
     }
 
-    private void BuildHeadquartersDesk(VBoxContainer place, Organization organization)
+    private void BuildHeadquartersDesk(VBoxContainer place, Organization organization, bool leadingRule = true)
     {
-        Rule(place, TerracePresentation.Rule, 1);
-        var seat = organization.Seat;
+        if (leadingRule) Rule(place, TerracePresentation.Rule, 1);
+        var seat = _russian ? organization.Seat switch
+        {
+            "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
+            "a back room of the station cafe" => "Подсобка привокзального кафе",
+            _ => organization.Seat
+        } : organization.Seat;
         if (_russian && _world.HeadquartersTenancyOn(organization.Id, _world.CurrentDate) is not null)
             seat = $"Комната болельщиков · {_world.Clubs[organization.ClubId].City}";
         if (!string.IsNullOrWhiteSpace(seat))
@@ -278,14 +289,17 @@ public partial class MainScene
         }
     }
 
-    private void OpenStewardProfile(CharacterId leader)
+    private void OpenStewardProfile(CharacterId leader) => OpenMemberProfile(leader);
+
+    /// <summary>Opens the Assembly roster on one member's profile, with keyboard focus on the roster.</summary>
+    private void OpenMemberProfile(CharacterId member)
     {
         ShowWorkspace(Workspace.Group);
         ResetMemberFilters();
         RefreshMembers();
         for (var index = 0; index < _memberList.ItemCount; index++)
         {
-            if (_memberList.GetItemMetadata(index).AsString() != leader.Value.ToString()) continue;
+            if (_memberList.GetItemMetadata(index).AsString() != member.Value.ToString()) continue;
             _memberList.Select(index);
             OnMemberSelected(index);
             _memberList.GrabFocus();
@@ -293,28 +307,33 @@ public partial class MainScene
         }
     }
 
-    private void BuildRoomMinutes(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item,
-        IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
+    /// <summary>Head: the group and the money it holds as the largest figure, kept to one band so the question sits high.</summary>
+    private void BuildMinutesHead(VBoxContainer minutes, Organization organization)
     {
-        // Head: the document, the meeting date, and the money the group holds as the largest figure.
         var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 16);
         minutes.AddChild(head);
         var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        title.AddThemeConstantOverride("separation", 2);
+        title.AddThemeConstantOverride("separation", 0);
         head.AddChild(title);
-        EditorialLabel(title, organization.Name, 33, Ink);
-        OverviewLabel(title, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 20, MutedInk);
+        EditorialLabel(title, organization.Name, 30, Ink);
+        OverviewLabel(title, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 18, MutedInk);
         var money = new VBoxContainer();
         money.AddThemeConstantOverride("separation", 0);
         head.AddChild(money);
-        var cash = EditorialLabel(money, Money(organization.Cash), 46, Ink);
+        var cash = EditorialLabel(money, Money(organization.Cash), 42, Ink);
         cash.AutowrapMode = TextServer.AutowrapMode.Off;
         cash.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, RoomText("minutes.cash_unit"), 19, MutedInk);
+        var unit = OverviewLabel(money, RoomText("minutes.cash_unit"), 17, MutedInk);
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
         Rule(minutes, Ink, 2);
+    }
 
+    /// <summary>The open item and its options, or the statement that nothing is open.</summary>
+    private void BuildMinutesBody(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item,
+        IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
+    {
         if (item is { } open)
             BuildRoomItem(minutes, organization, open.Fixture, open.Display, options);
         else
@@ -326,9 +345,16 @@ public partial class MainScene
             var review = RoomLink(minutes, RoomText("minutes.open_plan"),() => OpenMatchday(upcoming.FirstOrDefault()?.Id));
             review.Disabled = upcoming.Count == 0;
         }
+    }
 
+    /// <summary>Second layer: what happened last, the paid commitments on record, and the further items by date.</summary>
+    private void BuildMinutesTrail(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item, IReadOnlyList<Fixture> upcoming)
+    {
+        var records = CommittedRecords(organization, upcoming, item?.Fixture).ToList();
+        if (_roomOptionShape == RoomOptionShape.Entry && records.Count > 0)
+            BoldLabel(minutes, HqUi("ledger.on_record").ToUpper(UiCulture), 16, MutedInk);
         if (LatestPlayedRecord(organization) is { } since) FieldLine(minutes, RoomText("minutes.last_match"), since);
-        foreach (var record in CommittedRecords(organization, upcoming, item?.Fixture))
+        foreach (var record in records)
             AddStampedRecord(minutes, record.Text, record.Stamp, record.Fixture);
         BuildRoomLater(minutes, organization, item?.Fixture, upcoming);
     }
@@ -339,7 +365,7 @@ public partial class MainScene
         titles.AddThemeConstantOverride("separation", 4);
         minutes.AddChild(titles);
         var opponent = _world.Clubs[fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId].Name;
-        EditorialLabel(titles, display ? RoomText("item.display_title") : RoomText("item.travel_title", opponent), 43, Ink);
+        EditorialLabel(titles, display ? RoomText("item.display_title") : RoomText("item.travel_title", opponent), 38, Ink);
         // Displays and domestic bookings close the day before the match. Cross-border trips need more notice, stated per option.
         var deadline = options.Any(option => IsCrossBorder(option.Key))
             ? RoomText("item.deadline_cross", MatchDate(fixture.Date), opponent)
@@ -347,10 +373,7 @@ public partial class MainScene
         BoldLabel(titles, deadline, 20, Ink);
 
         using var group = new ButtonGroup();
-        var list = new VBoxContainer();
-        list.AddThemeConstantOverride("separation", 0);
-        minutes.AddChild(list);
-        Rule(list, Ink, 1);
+        var list = RoomOptionList(minutes, options.Count);
         foreach (var option in options)
             AddRoomOptionRow(list, option, group);
 
@@ -369,17 +392,22 @@ public partial class MainScene
                 .Name = "room-open-partner";
     }
 
-    private void AddRoomOptionRow(VBoxContainer list, RoomOption option, ButtonGroup group)
+    private void AddRoomOptionRow(Container list, RoomOption option, ButtonGroup group)
     {
+        var shape = _roomOptionShape;
         var row = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         list.AddChild(row);
-        var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 16);
-        row.AddChild(line);
-
-        var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        text.AddThemeConstantOverride("separation", 3);
-        line.AddChild(text);
+        // Row: name and terms beside the price. Card: name, price, terms stacked. Entry: amount and balance above the terms.
+        BoxContainer line = shape == RoomOptionShape.Card ? new VBoxContainer() : new HBoxContainer();
+        line.AddThemeConstantOverride("separation", shape == RoomOptionShape.Card ? 6 : 16);
+        VBoxContainer ledgerEntry = null;
+        if (shape == RoomOptionShape.Entry)
+        {
+            ledgerEntry = new VBoxContainer();
+            row.AddChild(ledgerEntry);
+            ledgerEntry.AddChild(line);
+        }
+        else row.AddChild(line);
 
         var letter = new Button
         {
@@ -387,13 +415,15 @@ public partial class MainScene
             ToggleMode = true,
             ButtonGroup = group,
             Alignment = HorizontalAlignment.Left,
-            CustomMinimumSize = new Vector2(0, 46),
-            SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+            CustomMinimumSize = new Vector2(0, 44),
+            SizeFlagsHorizontal = shape == RoomOptionShape.Card ? SizeFlags.Fill : SizeFlags.ShrinkBegin,
+            SizeFlagsVertical = SizeFlags.ShrinkBegin,
+            AutowrapMode = shape == RoomOptionShape.Entry ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
             Disabled = option.Reason is not null,
             TooltipText = option.Reason ?? $"{Money(GetSelectedOrganization().Cash)} − {Money(option.Price)} = {Money(option.After)}"
         };
         letter.AddThemeFontOverride("font", BoldFont);
-        letter.AddThemeFontSizeOverride("font_size", 24);
+        letter.AddThemeFontSizeOverride("font_size", shape == RoomOptionShape.Entry ? 21 : 23);
         TerracePresentation.UseStyle(letter, "normal", PaperStyle(Sheet, Ink, 14, 6));
         TerracePresentation.UseStyle(letter, "hover", PaperStyle(new Color("e2d7c6"), Ink, 14, 6));
         TerracePresentation.UseStyle(letter, "pressed", PaperStyle(Ink, Ink, 14, 6));
@@ -409,26 +439,59 @@ public partial class MainScene
             _roomChoice = option.Key;
             UpdateRoomSelection();
         };
-        text.AddChild(letter);
 
-        OverviewLabel(text, option.Need, 21, Ink);
+        var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        text.AddThemeConstantOverride("separation", 2);
+        var priceInk = option.Reason is null ? Ink : MutedInk;
+        switch (shape)
+        {
+            case RoomOptionShape.Card:
+                line.AddChild(letter);
+                var figure = EditorialLabel(line, Money(option.Price), 40, priceInk);
+                figure.AutowrapMode = TextServer.AutowrapMode.Off;
+                line.AddChild(text);
+                break;
+            case RoomOptionShape.Entry:
+                letter.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                line.AddChild(letter);
+                ledgerEntry.AddChild(text);
+                break;
+            default:
+                line.AddChild(text);
+                text.AddChild(letter);
+                break;
+        }
+
+        OverviewLabel(text, option.Need, 19, Ink);
         var cash = GetSelectedOrganization().Cash;
         if (option.Reason is { } reason && IsShortfallOnly(reason, option.Price, cash))
             // One statement for money: the fare line on the left draws it, this says it.
-            BoldLabel(text, RoomText("row.short", Money(option.Price - cash), Money(option.Price)), 21, Ink);
+            BoldLabel(text, RoomText("row.short", Money(option.Price - cash), Money(option.Price)), 20, Ink);
         else
         {
             if (option.FollowUp.Length != 0)
-                BoldLabel(text, option.FollowUp, 23, option.AtRisk ? Burgundy : Ink);
-            else OverviewLabel(text, RoomText("row.left_after", Money(option.After)), 21, MutedInk);
-            if (option.Reason is { } other) BoldLabel(text, other, 21, Burgundy);
+                BoldLabel(text, option.FollowUp, 21, option.AtRisk ? Burgundy : Ink);
+            else if (shape != RoomOptionShape.Entry) OverviewLabel(text, RoomText("row.left_after", Money(option.After)), 19, MutedInk);
+            if (option.Reason is { } other) BoldLabel(text, other, 19, Burgundy);
         }
 
-        var price = EditorialLabel(line, Money(option.Price), 38, option.Reason is null ? Ink : MutedInk);
-        price.AutowrapMode = TextServer.AutowrapMode.Off;
-        price.HorizontalAlignment = HorizontalAlignment.Right;
-        price.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        price.CustomMinimumSize = new Vector2(96, 0);
+        if (shape != RoomOptionShape.Card)
+        {
+            var price = EditorialLabel(line, Money(option.Price), shape == RoomOptionShape.Entry ? 30 : 36, priceInk);
+            price.AutowrapMode = TextServer.AutowrapMode.Off;
+            price.HorizontalAlignment = HorizontalAlignment.Right;
+            price.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            price.CustomMinimumSize = new Vector2(96, 0);
+        }
+        if (shape == RoomOptionShape.Entry)
+        {
+            // The balance column: what the cash box would hold after this entry alone.
+            var after = EditorialLabel(line, Money(option.After), 30, option.After < 0 ? Burgundy : priceInk);
+            after.AutowrapMode = TextServer.AutowrapMode.Off;
+            after.HorizontalAlignment = HorizontalAlignment.Right;
+            after.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            after.CustomMinimumSize = new Vector2(96, 0);
+        }
 
         // The whole row picks the option, as the letter does.
         row.GuiInput += input =>
@@ -446,7 +509,7 @@ public partial class MainScene
     {
         var selected = _roomRows.FirstOrDefault(entry => entry.Option.Key == _roomChoice);
         foreach (var (option, _, row) in _roomRows)
-            TerracePresentation.UseStyle(row, "panel", RowStyle(option.Key == _roomChoice));
+            TerracePresentation.UseStyle(row, "panel", OptionStyle(_roomOptionShape, option.Key == _roomChoice));
 
         if (_roomPlan is not null && _roomRows.Count > 0 && _roomRows[0].Option.Sketch.Pattern.Count > 0)
         {
@@ -467,7 +530,12 @@ public partial class MainScene
         if (_roomDecision is null) return;
         ClearChildren(_roomDecision);
         Rule(_roomDecision, Ink, 1);
-        if (selected.Option is not { } pick) return;
+        if (selected.Option is not { } pick)
+        {
+            // The decision line is always on the first screen; before a choice it says what will appear.
+            if (_roomRows.Count > 0) OverviewLabel(_roomDecision, HqUi("decision.choose"), 19, MutedInk);
+            return;
+        }
 
         var terms = pick.Key.Contains("/", StringComparison.Ordinal)
             ? RoomText("terms.joint", Money(pick.Price), Money(pick.After))
@@ -647,7 +715,7 @@ public partial class MainScene
 
     // ---- shared paper and spread elements for the Group Room and the matchday plan ----
 
-    private VBoxContainer Panel(HBoxContainer parent, StyleBox style, float ratio)
+    private VBoxContainer Panel(BoxContainer parent, StyleBox style, float ratio)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
         TerracePresentation.UseStyle(panel, "panel", style);
@@ -855,4 +923,323 @@ public partial class MainScene
     private string Money(decimal value) => value.ToString("0.##", UiCulture);
 
     private string LongDate(DateOnly date) => MatchDate(date);
+
+    // ---- art-direction compositions: --hq-room= ----
+
+    /// <summary>
+    /// <c>06</c> (editorial stand plan and minutes, the default), <c>people</c> (human organization: the crew beside the options
+    /// as cards) or <c>space</c> (the meeting room and its equipment). All three read the same campaign through the same simulator
+    /// calls and confirm through the same commands; only placement and emphasis differ.
+    /// </summary>
+    private enum HqComposition { Editorial, People, Space }
+
+    private enum RoomOptionShape { Row, Card, Entry }
+
+    private HqComposition? _hqRoom;
+    private RoomOptionShape _roomOptionShape = RoomOptionShape.Row;
+
+    private HqComposition RoomComposition => _hqRoom ??= ReadComposition("--hq-room");
+
+    /// <summary>Developer launch argument, as <c>--hq-room=people</c> or <c>--hq-room people</c>. Anything unknown is concept 06.</summary>
+    private static HqComposition ReadComposition(string flag)
+    {
+        var arguments = OS.GetCmdlineUserArgs();
+        for (var index = 0; index < arguments.Length; index++)
+        {
+            string value = null;
+            if (arguments[index].StartsWith(flag + "=", StringComparison.Ordinal)) value = arguments[index][(flag.Length + 1)..];
+            else if (arguments[index] == flag && index + 1 < arguments.Length) value = arguments[index + 1];
+            if (value is null) continue;
+            return value.Trim().ToLowerInvariant() switch
+            {
+                "people" => HqComposition.People,
+                "space" => HqComposition.Space,
+                _ => HqComposition.Editorial
+            };
+        }
+        return HqComposition.Editorial;
+    }
+
+    /// <summary>Wording added by the headquarters compositions (Group Room and Assembly), in both languages.</summary>
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> HqText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["decision.choose"] = ("Choose one option above. What it pays and what remains are stated here before anything is paid.",
+                "Выберите вариант выше. Здесь появятся сумма и остаток — до любой оплаты."),
+            ["photo.rented"] = ("Our rented room", "Наша арендованная комната"),
+            ["photo.informal"] = ("Where we meet now", "Где мы собираемся сейчас"),
+
+            ["crew.title"] = ("Who can be there", "Кто сможет прийти"),
+            ["crew.available"] = ("{0} members free on {1}", "Свободны {1}: {0}"),
+            ["crew.unavailable"] = ("Not free that day · {0}", "В этот день заняты · {0}"),
+            ["crew.more"] = ("+{0} more in Assembly", "ещё {0} — в собрании"),
+            ["crew.nobody"] = ("No member is free for this fixture.", "На этот матч свободных участников нет."),
+            ["crew.no_item"] = ("No fixture decision is open, so nobody is being counted.",
+                "Открытых решений по матчам нет — считать участников не для чего."),
+
+            ["ledger.title"] = ("Statement of account · {0}", "Выписка по кассе · {0}"),
+            ["ledger.balance"] = ("Balance in the cash box", "Остаток в кассе"),
+            ["ledger.option"] = ("Entry", "Статья"),
+            ["ledger.paid"] = ("Pays", "Платёж"),
+            ["ledger.after"] = ("Leaves", "Остаток"),
+            ["ledger.on_record"] = ("Entries on record", "Проведённые записи"),
+
+        };
+
+    private string HqUi(string key, params object[] args) => LocalText(HqText, key, args);
+
+    private bool HasRentedRoom(Organization organization) =>
+        _world.HeadquartersTenancyOn(organization.Id, _world.CurrentDate) is not null;
+
+    /// <summary>
+    /// Concept 06. The place (the room photograph above the stand plan or the fares) faces the minutes, whose compact head lets
+    /// the question, every option and the decision line sit in the first screen at 1280×720. The house follows below.
+    /// </summary>
+    private void BuildEditorialRoom(Organization organization, (Fixture Fixture, bool Display)? item, List<RoomOption> options,
+        IReadOnlyList<Fixture> upcoming, bool rented)
+    {
+        _roomOptionShape = RoomOptionShape.Row;
+        var spread = RoomBand();
+        var place = Panel(spread, PlanSpreadStyle(), 1f);
+        ((Control)place.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var minutes = Panel(spread, MinutesStyle(), 1.55f);
+
+        AddRoomPhotograph(place, rented, 176);
+        BuildRoomPlace(place, organization, item, options, upcoming);
+        BuildMinutesHead(minutes, organization);
+        BuildMinutesBody(minutes, organization, item, options, upcoming);
+        BuildMinutesTrail(minutes, organization, item, upcoming);
+
+        var house = RoomBand();
+        var desk = Panel(house, PlanSpreadStyle(), 1f);
+        ((Control)desk.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        BuildHeadquartersDesk(desk, organization, leadingRule: false);
+        var premises = Panel(house, PlanSpreadStyle(), 1.55f);
+        BuildPremisesDecision(premises, organization, leadingRule: false);
+    }
+
+    /// <summary>
+    /// Human organization. A dark band shows the room beside the group's name and cash; under it the crew free for the fixture
+    /// stands beside the options laid out as cards, so "two free, four needed" is read before any price.
+    /// </summary>
+    private void BuildPeopleRoom(Organization organization, (Fixture Fixture, bool Display)? item, List<RoomOption> options,
+        IReadOnlyList<Fixture> upcoming, bool rented)
+    {
+        _roomOptionShape = RoomOptionShape.Card;
+        var band = RoomBand();
+        var photo = Panel(band, PlanSpreadStyle(), 0.8f);
+        AddRoomPhotograph(photo, rented, 150);
+        var identity = Panel(band, PlanSpreadStyle(), 1.6f);
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 18);
+        identity.AddChild(line);
+        var names = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        names.AddThemeConstantOverride("separation", 2);
+        line.AddChild(names);
+        SpreadLabel(names, organization.Name, 34, TerracePlanView.Stock, serif: true);
+        SpreadLabel(names, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 19, TerracePlanView.Pencil);
+        var money = new VBoxContainer();
+        money.AddThemeConstantOverride("separation", 0);
+        line.AddChild(money);
+        var cash = EditorialLabel(money, Money(organization.Cash), 46, TerracePlanView.Stock);
+        cash.AutowrapMode = TextServer.AutowrapMode.Off;
+        cash.HorizontalAlignment = HorizontalAlignment.Right;
+        var unit = OverviewLabel(money, RoomText("minutes.cash_unit"), 18, TerracePlanView.Pencil);
+        unit.AutowrapMode = TextServer.AutowrapMode.Off;
+        unit.HorizontalAlignment = HorizontalAlignment.Right;
+        BuildHeadquartersDesk(identity, organization);
+
+        var main = RoomBand();
+        var crew = Panel(main, PlanSpreadStyle(), 1f);
+        ((Control)crew.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var minutes = Panel(main, MinutesStyle(), 1.7f);
+        BuildRoomCrew(crew, organization, item, options, upcoming);
+        BuildMinutesBody(minutes, organization, item, options, upcoming);
+        BuildMinutesTrail(minutes, organization, item, upcoming);
+
+        var house = RoomBand();
+        var premises = Panel(house, PlanSpreadStyle(), 1f);
+        BuildPremisesDecision(premises, organization, leadingRule: false);
+    }
+
+    /// <summary>
+    /// The meeting place and its furniture lead into the dated statement and comparable payments.
+    /// </summary>
+    private void BuildSpatialRoom(Organization organization, (Fixture Fixture, bool Display)? item, List<RoomOption> options,
+        IReadOnlyList<Fixture> upcoming, bool rented)
+    {
+        _roomOptionShape = RoomOptionShape.Entry;
+        var spread = RoomBand();
+        var side = Panel(spread, PlanSpreadStyle(), 1.5f);
+        var statement = Panel(spread, LedgerStyle(), 1.1f);
+        ((Control)side.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+
+        var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 16);
+        statement.AddChild(head);
+        var titles = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        titles.AddThemeConstantOverride("separation", 2);
+        head.AddChild(titles);
+        BoldLabel(titles, HqUi("ledger.title", MatchDate(_world.CurrentDate)).ToUpper(UiCulture), 17, MutedInk);
+        EditorialLabel(titles, organization.Name, 30, Ink);
+        var balance = new VBoxContainer();
+        balance.AddThemeConstantOverride("separation", 0);
+        head.AddChild(balance);
+        var caption = OverviewLabel(balance, HqUi("ledger.balance"), 17, MutedInk);
+        caption.AutowrapMode = TextServer.AutowrapMode.Off;
+        caption.HorizontalAlignment = HorizontalAlignment.Right;
+        var cash = EditorialLabel(balance, Money(organization.Cash), 44, Ink);
+        cash.AutowrapMode = TextServer.AutowrapMode.Off;
+        cash.HorizontalAlignment = HorizontalAlignment.Right;
+        Rule(statement, Ink, 2);
+        BuildMinutesBody(statement, organization, item, options, upcoming);
+        BuildMinutesTrail(statement, organization, item, upcoming);
+
+        AddRoomPhotograph(side, rented, 320);
+        BuildRoomRail(side, organization, item, upcoming);
+        BuildHeadquartersDesk(side, organization, leadingRule: false);
+        BuildPremisesDecision(side, organization);
+    }
+
+    private HBoxContainer RoomBand()
+    {
+        var band = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        band.AddThemeConstantOverride("separation", 24);
+        _overview.AddChild(band);
+        return band;
+    }
+
+    /// <summary>The photograph follows the actual tenancy on today's date, never an offer or a preview.</summary>
+    private void AddRoomPhotograph(VBoxContainer parent, bool rented, int height)
+    {
+        var photograph = RoomPhotograph(rented, height);
+        if (photograph is null) return;
+        photograph.Name = "hq-room-photograph";
+        if (string.IsNullOrEmpty(photograph.TooltipText)) photograph.TooltipText = HqUi(rented ? "photo.rented" : "photo.informal");
+        parent.AddChild(photograph);
+    }
+
+    /// <summary>Who is free for the open fixture, from the simulator's own matchday roster, each opening their member profile.</summary>
+    private void BuildRoomCrew(VBoxContainer crew, Organization organization, (Fixture Fixture, bool Display)? item,
+        IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
+    {
+        BuildRoomRail(crew, organization, item, upcoming);
+        SpreadLabel(crew, HqUi("crew.title"), 30, TerracePlanView.Stock, serif: true);
+        if (item is not { } open)
+        {
+            SpreadLabel(crew, HqUi("crew.no_item"), 19, TerracePlanView.Pencil);
+            BuildRoomPlace(crew, organization, null, options, upcoming, withRail: false);
+            return;
+        }
+
+        var free = _simulator.ProjectedMatchdayMembers(organization.Id, open.Fixture.Id);
+        SpreadLabel(crew, HqUi("crew.available", free.Count, OverviewDate(open.Fixture.Date)), 20, TerracePlanView.Pencil);
+        if (open.Display)
+        {
+            _roomPlanCaption = SpreadLabel(crew, string.Empty, 20, TerracePlanView.Stock, bold: true);
+            _roomPlan = new TerracePlanView { CompactPattern = true, UnfilledLabel = Ui("ground-missing"), CustomMinimumSize = new Vector2(0, 150) };
+            crew.AddChild(_roomPlan);
+        }
+
+        if (free.Count == 0) SpreadLabel(crew, HqUi("crew.nobody"), 20, TerracePresentation.Text);
+        var list = new VBoxContainer();
+        list.AddThemeConstantOverride("separation", 2);
+        crew.AddChild(list);
+        const int shown = 8;
+        foreach (var id in free.Take(shown))
+        {
+            var status = organization.Members.TryGetValue(id, out var standing) ? MembershipStatusLabel(standing) : string.Empty;
+            PersonButton(list, id, status.Length == 0 ? CharacterName(id) : $"{CharacterName(id)} · {status}", dark: true);
+        }
+        if (free.Count > shown) SpreadLabel(crew, HqUi("crew.more", free.Count - shown), 18, TerracePlanView.Pencil);
+
+        var busy = organization.Members
+            .Where(member => member.Value is not (MembershipStatus.Candidate or MembershipStatus.FormerMember or MembershipStatus.ExpelledMember)
+                && !free.Contains(member.Key))
+            .Select(member => CharacterName(member.Key)).OrderBy(name => name, StringComparer.CurrentCulture).ToList();
+        if (busy.Count > 0) SpreadLabel(crew, HqUi("crew.unavailable", string.Join(", ", busy)), 18, TerracePresentation.QuietText);
+    }
+
+    /// <summary>A name that opens the member's profile in the Assembly roster; keyboard and pointer reach it as any button.</summary>
+    private Button PersonButton(Container parent, CharacterId id, string text, bool dark)
+    {
+        var button = AddButton(parent, text, () => OpenMemberProfile(id));
+        button.Name = $"hq-person-{id.Value}";
+        button.Icon = DesignKitPreview.Portrait(id);
+        button.AddThemeConstantOverride("icon_max_width", 34);
+        button.Alignment = HorizontalAlignment.Left;
+        button.SizeFlagsHorizontal = dark ? SizeFlags.Fill : SizeFlags.ShrinkBegin;
+        button.ClipText = dark;
+        button.AddThemeFontSizeOverride("font_size", dark ? 20 : 19);
+        var idle = PaperStyle(dark ? TerracePlanView.Spread : Sheet, dark ? TerracePlanView.Dim : RuleInk, 8, 4);
+        idle.SetBorderWidthAll(0);
+        idle.BorderWidthLeft = 3;
+        var hover = PaperStyle(dark ? TerracePresentation.Hover : new Color("e2d7c6"), dark ? TerracePlanView.Stock : Ink, 8, 4);
+        hover.SetBorderWidthAll(0);
+        hover.BorderWidthLeft = 3;
+        button.AddThemeStyleboxOverride("normal", idle);
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("pressed", hover);
+        using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = dark ? TerracePresentation.Focus : Burgundy };
+        focus.SetBorderWidthAll(2);
+        button.AddThemeStyleboxOverride("focus", focus);
+        var ink = dark ? TerracePlanView.Stock : Ink;
+        foreach (var colour in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" })
+            button.AddThemeColorOverride(colour, ink);
+        return button;
+    }
+
+    private static StyleBoxFlat LedgerStyle()
+    {
+        var style = PaperStyle(Sheet, Ink, 30, 24);
+        style.BorderWidthTop = 6;
+        return style;
+    }
+
+    private static StyleBoxFlat CardStyle(bool selected)
+    {
+        var style = PaperStyle(selected ? new Color("ece4d2") : Sheet, selected ? Ink : RuleInk, 14, 12);
+        style.SetBorderWidthAll(selected ? 3 : 1);
+        return style;
+    }
+
+    private static StyleBoxFlat OptionStyle(RoomOptionShape shape, bool selected) =>
+        shape == RoomOptionShape.Card ? CardStyle(selected) : RowStyle(selected);
+
+    /// <summary>The option container for the active shape: a stacked list, a grid of cards, or a ledger with column heads.</summary>
+    private Container RoomOptionList(VBoxContainer minutes, int count)
+    {
+        if (_roomOptionShape == RoomOptionShape.Card)
+        {
+            var grid = new GridContainer { Columns = Math.Clamp(count, 1, 3), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            grid.AddThemeConstantOverride("h_separation", 12);
+            grid.AddThemeConstantOverride("v_separation", 12);
+            minutes.AddChild(grid);
+            return grid;
+        }
+
+        var list = new VBoxContainer();
+        list.AddThemeConstantOverride("separation", 0);
+        minutes.AddChild(list);
+        if (_roomOptionShape == RoomOptionShape.Entry)
+        {
+            var header = new HBoxContainer();
+            header.AddThemeConstantOverride("separation", 16);
+            list.AddChild(header);
+            LedgerHeading(header, HqUi("ledger.option"), 0, HorizontalAlignment.Left).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            LedgerHeading(header, HqUi("ledger.paid"), 96, HorizontalAlignment.Right);
+            LedgerHeading(header, HqUi("ledger.after"), 96, HorizontalAlignment.Right);
+        }
+        Rule(list, Ink, 1);
+        return list;
+    }
+
+    private Label LedgerHeading(Container parent, string text, int width, HorizontalAlignment alignment)
+    {
+        var label = BoldLabel(parent, text.ToUpper(UiCulture), 16, MutedInk);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.HorizontalAlignment = alignment;
+        label.CustomMinimumSize = new Vector2(width, 0);
+        return label;
+    }
 }

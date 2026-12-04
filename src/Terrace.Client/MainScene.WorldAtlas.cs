@@ -17,7 +17,10 @@ public partial class MainScene
     private VBoxContainer _atlasRoot = null!;
     private PilotAtlasView _atlasView = null!;
     private Label _atlasCityTitle = null!;
+    private Label _atlasHomeMark = null!;
     private VBoxContainer _atlasFacts = null!;
+    private VBoxContainer _atlasTrips = null!;
+    private const int AtlasTripLimit = 5;
     private Label _atlasFixtureDate = null!;
     private Label _atlasFixtureTitle = null!;
     private Label _atlasFixtureDetail = null!;
@@ -77,24 +80,48 @@ public partial class MainScene
             else ChooseAtlasCity(DefaultDomesticAtlasCity());
         };
         sheet.AddChild(_atlasDirectory);
-        _atlasCityTitle = EditorialLabel(sheet, string.Empty, 32, Ink);
-        _atlasFacts = new VBoxContainer();
-        _atlasFacts.AddThemeConstantOverride("separation", 6);
-        sheet.AddChild(_atlasFacts);
-        Rule(sheet, RuleInk, 1);
-        OverviewLabel(sheet, AtlasUi("next"), 16, MutedInk);
-        _atlasFixtureDate = EditorialLabel(sheet, string.Empty, 24, Burgundy);
-        _atlasFixtureTitle = EditorialLabel(sheet, string.Empty, 24, Ink);
-        _atlasFixtureDetail = OverviewLabel(sheet, string.Empty, 19, Ink);
-        _atlasFixtureButton = RoomLink(sheet, AtlasUi("open-calendar"), OpenAtlasFixture);
+        _atlasCityTitle = EditorialLabel(sheet, string.Empty, 34, Ink);
+        _atlasCityTitle.Name = "world-atlas-city-title";
+        _atlasHomeMark = BoldLabel(sheet, string.Empty, 18, Burgundy);
+        _atlasHomeMark.Name = "world-atlas-home";
+        _atlasHomeMark.Hide();
+
+        // The one decision a city offers, set apart as a ticket: the next unplayed fixture and where it leads.
+        var ticket = new PanelContainer { Name = "world-atlas-next", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var ticketStyle = PaperStyle(new Color("ece4d2"), Burgundy, 16, 12);
+        ticketStyle.SetBorderWidthAll(0);
+        ticketStyle.BorderWidthTop = 3;
+        TerracePresentation.UseStyle(ticket, "panel", ticketStyle);
+        sheet.AddChild(ticket);
+        var next = new VBoxContainer();
+        next.AddThemeConstantOverride("separation", 4);
+        ticket.AddChild(next);
+        OverviewLabel(next, AtlasUi("next"), 16, MutedInk);
+        _atlasFixtureDate = EditorialLabel(next, string.Empty, 24, Burgundy);
+        _atlasFixtureTitle = EditorialLabel(next, string.Empty, 24, Ink);
+        _atlasFixtureDetail = OverviewLabel(next, string.Empty, 19, Ink);
+        _atlasFixtureButton = RoomLink(next, AtlasUi("open-calendar"), OpenAtlasFixture);
         _atlasFixtureButton.Name = "world-atlas-fixture";
-        _atlasAwayButton = RoomLink(sheet, string.Empty, () =>
+        _atlasAwayButton = RoomLink(next, string.Empty, () =>
         {
             if (_atlasAwayFixture is { } fixture) OpenAtlasFixture(fixture);
         });
         _atlasAwayButton.Name = "world-atlas-own-trip";
         _atlasAwayButton.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _atlasAwayButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _atlasAwayButton.Alignment = HorizontalAlignment.Left;
         _atlasAwayButton.Hide();
+
+        // What the campaign records in the city, read after the decision.
+        BoldLabel(sheet, AtlasUi("recorded-here"), 17, MutedInk);
+        _atlasFacts = new VBoxContainer();
+        _atlasFacts.AddThemeConstantOverride("separation", 6);
+        sheet.AddChild(_atlasFacts);
+
+        // The selected group's own matchdays as a route: each row selects its host city on the map.
+        _atlasTrips = new VBoxContainer { Name = "world-atlas-trips" };
+        _atlasTrips.AddThemeConstantOverride("separation", 4);
+        sheet.AddChild(_atlasTrips);
 
 
         _atlasUnplotted = OverviewLabel(_atlasRoot, string.Empty, 18, MutedInk);
@@ -149,6 +176,8 @@ public partial class MainScene
     {
         var city = _atlasCities.Concat(_atlasDirectoryCities).FirstOrDefault(item => item.Name == _atlasCity);
         ClearChildren(_atlasFacts);
+        ClearChildren(_atlasTrips);
+        _atlasHomeMark.Hide();
         _atlasFixtureId = null;
         if (city is null) return;
         var foreign = _atlasDirectoryCities.Contains(city);
@@ -181,8 +210,9 @@ public partial class MainScene
         var homeHere = organization.Locality is { } home
             ? string.Equals(home, city.Name, StringComparison.Ordinal)
             : clubIds.Contains(organization.ClubId);
-        if (homeHere)
-            OverviewLabel(_atlasFacts, AtlasUi("home-city", organization.Name), 19, Burgundy);
+        _atlasHomeMark.Text = homeHere ? AtlasUi("home-city", organization.Name) : string.Empty;
+        _atlasHomeMark.Visible = homeHere;
+        ShowAtlasTrips(organization, city);
 
         var fixtures = _world.Fixtures
             .Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate && FixtureIsIn(fixture, city))
@@ -275,6 +305,69 @@ public partial class MainScene
             OverviewLabel(fixtureNote, $"{city} · {ground}", 18, MutedInk);
         }
     }
+
+    /// <summary>
+    /// The selected group's next matchdays as a route through the atlas: date, host city, side and whether a plan is recorded.
+    /// A row whose city is plotted or listed selects that city; the row for the city already shown, or for a host the atlas does
+    /// not cover, opens the fixture itself.
+    /// </summary>
+    private void ShowAtlasTrips(Organization organization, AtlasCity shown)
+    {
+        ClearChildren(_atlasTrips);
+        var trips = _simulator.UpcomingMatchdays(organization.Id).Take(AtlasTripLimit).ToList();
+        _atlasTrips.Visible = trips.Count > 0;
+        if (trips.Count == 0) return;
+
+        Rule(_atlasTrips, RuleInk, 1);
+        BoldLabel(_atlasTrips, AtlasUi("trips-title", organization.Name), 17, MutedInk);
+        var places = _atlasCities.Concat(_atlasDirectoryCities).ToList();
+        foreach (var fixture in trips)
+        {
+            var host = places.FirstOrDefault(place => FixtureIsIn(fixture, place));
+            var cityName = host?.Name ?? _world.VenueOf(fixture).City;
+            var side = AtlasUi(_simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away ? "trip-away" : "trip-home");
+            var state = _simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id)?.Cancellation is not null ? AtlasUi("trip-cancelled")
+                : _simulator.MatchdayPlanFor(organization.Id, fixture.Id) is not null ? AtlasUi("trip-planned")
+                : AtlasUi("trip-open");
+            var here = host is not null && host.Name == shown.Name;
+            var id = fixture.Id;
+            var key = $"world-atlas-trip-{fixture.Id.Value}";
+            var row = new Button
+            {
+                Name = key,
+                Text = $"{OverviewDate(fixture.Date)} · {AtlasCityLabel(cityName)} · {side} · {state}",
+                ToggleMode = true,
+                Alignment = HorizontalAlignment.Left,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                TooltipText = FixtureLabel(fixture)
+            };
+            row.SetPressedNoSignal(here);
+            row.AddThemeStyleboxOverride("normal", RowStyle(false));
+            row.AddThemeStyleboxOverride("hover", RowStyle(true));
+            row.AddThemeStyleboxOverride("pressed", RowStyle(true));
+            row.AddThemeStyleboxOverride("hover_pressed", RowStyle(true));
+            foreach (var colour in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
+                row.AddThemeColorOverride(colour, Ink);
+            row.AddThemeFontSizeOverride("font_size", 18);
+            row.Pressed += () =>
+            {
+                if (host is not null && host.Name != _atlasCity)
+                {
+                    ChooseAtlasCity(host.Name);
+                    FocusAtlas(key);
+                }
+                else OpenAtlasFixture(id);
+            };
+            _atlasTrips.AddChild(row);
+        }
+    }
+
+    private void FocusAtlas(string key) => Callable.From(() =>
+    {
+        if (_atlasRoot.IsVisibleInTree() && _atlasRoot.FindChild(key, true, false) is Control target && target.IsVisibleInTree())
+            target.GrabFocus();
+    }).CallDeferred();
 
     /// <summary>Matchday when the selected group has a side in the fixture; otherwise the same fixture selected in the calendar.</summary>
     private void OpenAtlasFixture()
@@ -410,6 +503,13 @@ public partial class MainScene
             ["open-matchday"] = ("Open in Matchday", "Открыть день матча"),
             ["open-calendar"] = ("Show in the calendar", "Показать в календаре"),
             ["no-fixture-button"] = ("No fixture to open", "Матча нет"),
+            ["recorded-here"] = ("On record in this city", "В записях об этом городе"),
+            ["trips-title"] = ("Next matchdays for {0}", "Ближайшие матчи группы {0}"),
+            ["trip-home"] = ("home", "дома"),
+            ["trip-away"] = ("away", "выезд"),
+            ["trip-planned"] = ("plan recorded", "план записан"),
+            ["trip-cancelled"] = ("travel cancelled", "поездка отменена"),
+            ["trip-open"] = ("no plan yet", "плана пока нет"),
             ["city.Moscow"] = ("Moscow", "Москва"),
             ["city.Saint Petersburg"] = ("Saint Petersburg", "Санкт-Петербург"),
             ["city.Kazan"] = ("Kazan", "Казань"),

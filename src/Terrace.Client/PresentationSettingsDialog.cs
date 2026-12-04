@@ -73,10 +73,13 @@ internal static class PresentationSettingsDialog
         var grid = new GridContainer { Columns = 2 };
         grid.AddThemeConstantOverride("h_separation", 16);
         grid.AddThemeConstantOverride("v_separation", 10);
-        body.AddChild(grid);
+        body.Theme = new Theme { DefaultFont = GD.Load<Font>("res://fonts/IBMPlexSans.ttf") };
 
         // Master volume.
-        grid.AddChild(new Label { Text = T("Master volume", "Общая громкость") });
+        var sound = new HBoxContainer();
+        sound.AddThemeConstantOverride("separation", 20);
+        body.AddChild(sound);
+        sound.AddChild(new Label { Text = T("Master volume", "Общая громкость") });
         var volumeRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var volume = new HSlider
         {
@@ -100,7 +103,9 @@ internal static class PresentationSettingsDialog
         volume.ValueChanged += value => volumeValue.Text = $"{(int)Math.Round(value)}%";
         volumeRow.AddChild(volume);
         volumeRow.AddChild(volumeValue);
-        grid.AddChild(volumeRow);
+        sound.AddChild(volumeRow);
+        body.AddChild(new HSeparator());
+        body.AddChild(grid);
 
         // Windowed / fullscreen.
         grid.AddChild(new Label { Text = T("Display mode", "Режим экрана") });

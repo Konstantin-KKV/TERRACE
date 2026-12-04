@@ -148,7 +148,7 @@ public partial class StartScene : Control
     private void BuildInterface()
     {
         _serif = GD.Load<Font>("res://fonts/PT_Serif-Web-Regular.ttf");
-        _sans = GD.Load<Font>("res://fonts/PT_Sans-Web-Regular.ttf");
+        _sans = GD.Load<Font>("res://fonts/IBMPlexSans.ttf");
         using var theme = BuildTheme();
         Theme = theme;
 
@@ -198,6 +198,7 @@ public partial class StartScene : Control
         var dossier = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         dossier.AddThemeConstantOverride("separation", 14);
         row.AddChild(dossier);
+        dossier.AddChild(MainScene.RoomPhotograph(false, 240));
         dossier.AddChild(RuleLine(TerracePresentation.NeutralAccent, 2));
         _formatTitle = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _formatTitle.AddThemeFontOverride("font", _serif);
@@ -216,7 +217,7 @@ public partial class StartScene : Control
         sheet.AddChild(content);
 
         var title = new Label { Text = "TERRACE" };
-        title.AddThemeFontOverride("font", _serif);
+        title.AddThemeFontOverride("font", GD.Load<Font>("res://fonts/RobotoCondensed.ttf"));
         title.AddThemeFontSizeOverride("font_size", 92);
         title.AddThemeColorOverride("font_color", Ink);
         content.AddChild(title);

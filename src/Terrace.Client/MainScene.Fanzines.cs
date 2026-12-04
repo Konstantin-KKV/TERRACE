@@ -14,6 +14,10 @@ public partial class MainScene
     private Label _fanzineQuote = null!;
     private Button _fanzinePrint = null!;
     private ItemList _fanzineArchive = null!;
+    private Control _printedCover = null!;
+    private Label _coverTitle = null!;
+    private Label _coverMasthead = null!;
+    private Label _coverImprint = null!;
     private Label _fanzineIssue = null!;
     private List<FanzineIssue> _fanzineEntries = new();
     private FanzineIssueId? _fanzineSelected;
@@ -70,7 +74,14 @@ public partial class MainScene
         _fanzineArchive.Name = "fanzine-issues";
         _fanzineArchive.ItemSelected += row => ShowFanzineIssue((int)row);
         archive.AddChild(_fanzineArchive);
-        _fanzineIssue = OverviewLabel(archive, string.Empty, 20, Ink);
+        var cover = Panel(archive, PaperStyle(new Color("e6decb"), Ink, 22, 16), 1f);
+        _printedCover = (Control)cover.GetParent();
+        _coverMasthead = BoldLabel(cover, string.Empty, 16, Burgundy);
+        Rule(cover, Ink, 4);
+        _coverTitle = EditorialLabel(cover, string.Empty, 43, Ink);
+        _fanzineIssue = OverviewLabel(cover, string.Empty, 22, Ink);
+        Rule(cover, RuleInk, 1);
+        _coverImprint = OverviewLabel(cover, string.Empty, 17, MutedInk);
         _fanzineIssue.Name = "fanzine-issue-detail";
     }
 
@@ -87,6 +98,7 @@ public partial class MainScene
         _fanzineArchive.Clear();
         foreach (var issue in _fanzineEntries)
             _fanzineArchive.AddItem($"{OverviewDate(issue.PublishedOn)} · {issue.Title}");
+        _printedCover.Visible = _fanzineEntries.Count > 0;
         if (_fanzineEntries.Count > 0)
         {
             var selected = Math.Max(0, _fanzineEntries.FindIndex(issue => issue.Id == _fanzineSelected));
@@ -94,7 +106,7 @@ public partial class MainScene
             ShowFanzineIssue(selected);
         }
         else
-            _fanzineIssue.Text = FanzineCopy("This group has no printed issues yet.", "Группа пока не печатала фанзины.");
+            _fanzineArchive.SetItemSelectable(_fanzineArchive.AddItem(FanzineCopy("No printed issues yet", "Пока нет отпечатанных номеров")), false);
         ShowFanzineQuote();
     }
 
@@ -150,8 +162,10 @@ public partial class MainScene
     {
         var issue = _fanzineEntries[row];
         _fanzineSelected = issue.Id;
-        _fanzineIssue.Text = $"{issue.Title}\n{MatchDate(issue.PublishedOn)} · "
-            + FanzineCopy($"{issue.Copies} copies · paid {Money(issue.Cost)}", $"{issue.Copies} экз. · оплачено {Money(issue.Cost)}")
-            + $"\n\n{issue.Text}";
+        _coverMasthead.Text = GetSelectedOrganization().Name.ToUpper(UiCulture);
+        _coverTitle.Text = issue.Title;
+        _fanzineIssue.Text = issue.Text;
+        _coverImprint.Text = MatchDate(issue.PublishedOn) + " · "
+            + FanzineCopy($"{issue.Copies} copies · paid {Money(issue.Cost)}", $"{issue.Copies} экз. · оплачено {Money(issue.Cost)}");
     }
 }

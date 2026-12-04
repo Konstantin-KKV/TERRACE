@@ -23,6 +23,7 @@ public partial class MainScene
     private int _archivePreferredYear;
     private Guid? _ledgerEntryId;
     private EventId? _archiveEntryId;
+    private Label _ledgerAmount = null!;
     private Label _ledgerDetail = null!;
     private Label _archiveDate = null!;
     private Label _archiveDetail = null!;
@@ -137,6 +138,8 @@ public partial class MainScene
         _transactionList = NewList(175);
         _transactionList.ItemSelected += index => ShowLedgerEntry((int)index);
         cashbook.AddChild(_transactionList);
+        Rule(cashbook, Ink, 1);
+        _ledgerAmount = EditorialLabel(cashbook, string.Empty, 30, Ink);
         _ledgerDetail = OverviewLabel(cashbook, string.Empty, 21, Ink);
         _ledgerMatchday = RoomLink(cashbook, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
         _ledgerMatchday.Name = "ledger-open-paid-fixture";
@@ -216,10 +219,13 @@ public partial class MainScene
         var entry = index < _ledgerEntries.Count ? _ledgerEntries[index] : null;
         if (remember) _ledgerEntryId = entry?.Id;
         _ledgerFixtureId = null;
+        _ledgerAmount.Visible = entry is not null;
         _ledgerDetail.Text = string.Empty;
         if (entry is not null)
         {
             var organization = GetSelectedOrganization().Id;
+            _ledgerAmount.Text = (entry.Amount < 0 ? "−" : "+") + Money(Math.Abs(entry.Amount));
+            _ledgerAmount.AddThemeColorOverride("font_color", entry.Amount < 0 ? Burgundy : Ink);
             _ledgerDetail.Text = $"{OverviewDate(entry.Date)} · {LedgerCategoryText(entry.Category)}\n{LedgerCounterparty(entry, organization)}";
             _ledgerFixtureId = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == organization
                     && plan.TransactionId == entry.Id)?.FixtureId

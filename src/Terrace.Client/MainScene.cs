@@ -145,7 +145,7 @@ public partial class MainScene : Control
             using var theme = BuildCampaignTheme();
             Theme = theme;
         }
-        var background = new ColorRect { Color = CanvasPaper, MouseFilter = MouseFilterEnum.Ignore };
+        var background = new ColorRect { Color = TerracePresentation.Graphite, MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
 
@@ -166,6 +166,7 @@ public partial class MainScene : Control
         body.AddThemeConstantOverride("separation", 32);
         page.AddChild(body);
         BuildWorkspaceNavigation(body);
+        _paperSurface = null;
         _campaignScroll = new ScrollContainer
         {
             Name = "campaign-scroll",
@@ -228,6 +229,7 @@ public partial class MainScene : Control
         _memberNameFilter.TextChanged += _ => RefreshMembers();
         _memberStatusFilter.ItemSelected += _ => RefreshMembers();
         _memberList = NewList(140);
+        _memberList.FixedIconSize = new Vector2I(38, 38);
         _memberList.Name = "assembly-member-list";
         _memberList.ItemSelected += OnMemberSelected;
         membersSection.AddChild(_memberList);
@@ -370,7 +372,7 @@ public partial class MainScene : Control
         BuildBudgetSection(AddSection(records, Ui("budget")));
 
         _statusLabel = new Label { Name = "campaign-status", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _statusLabel.AddThemeColorOverride("font_color", MutedInk);
+        _statusLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         page.AddChild(_statusLabel);
         ShowWorkspace(Workspace.Overview);
     }
@@ -1155,7 +1157,7 @@ public partial class MainScene : Control
             .OrderBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true));
         foreach (var member in members)
         {
-            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}");
+            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}", DesignKitPreview.Portrait(member.Character.Id));
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
             if (member.Character.Id != _shownMember) continue;
             _memberList.Select(index);

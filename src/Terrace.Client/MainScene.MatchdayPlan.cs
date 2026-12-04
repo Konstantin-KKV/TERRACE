@@ -72,12 +72,72 @@ public partial class MainScene
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 24);
         _matchdayGround.AddChild(spread);
-        var ticket = Panel(spread, TicketStyle(), 1.32f);
+        // The stadium comes first: where the group stands, then its sectors, then the places it has filled. The ticket beside it
+        // keeps the title, date and status in the first screen at 1280×720.
         var ground = Panel(spread, PlanSpreadStyle(), 1f);
         ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        BuildTicket(ticket, organization, fixture);
+        var ticket = Panel(spread, TicketStyle(), 1.32f);
+        BuildGroundLocator(ground, organization, fixture);
+        BuildMatchdaySectors(ground, organization, fixture);
         BuildGroundPlan(ground, organization, fixture);
-        BuildMatchdaySectors(ticket, organization, fixture);
+        BuildTicket(ticket, organization, fixture);
+    }
+
+    /// <summary>
+    /// The venue plan at the head of the stadium panel. The diagram is a fictional plan used only as a locator: it marks which
+    /// end is the group's (home or visiting allocation). No block, row, seat or capacity of the ground is known, and the caption
+    /// says so. Which of the two plan shapes a ground gets is fixed by its name, so the same ground always looks the same.
+    /// </summary>
+    private void BuildGroundLocator(VBoxContainer ground, Organization organization, Fixture fixture)
+    {
+        var (groundName, city) = _world.VenueOf(fixture);
+        var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
+
+        var masthead = new HBoxContainer();
+        masthead.AddThemeConstantOverride("separation", 12);
+        ground.AddChild(masthead);
+        var place = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        place.AddThemeConstantOverride("separation", 0);
+        masthead.AddChild(place);
+        SpreadLabel(place, groundName, 27, TerracePlanView.Stock, serif: true).Name = "matchday-ground-name";
+        SpreadLabel(place, AtlasCityLabel(city), 19, TerracePlanView.Pencil);
+
+        var end = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        using (var outline = new StyleBoxFlat { DrawCenter = false, BorderColor = away ? TerracePlanView.Pencil : TerracePlanView.Stock })
+        {
+            outline.SetBorderWidthAll(2);
+            outline.ContentMarginLeft = outline.ContentMarginRight = 10;
+            outline.ContentMarginTop = outline.ContentMarginBottom = 4;
+            end.AddThemeStyleboxOverride("panel", outline);
+        }
+        masthead.AddChild(end);
+        var allocation = SpreadLabel(end, BiographyText(away ? "VISITING END" : "HOME END", away ? "ГОСТЕВАЯ СТОРОНА" : "ДОМАШНЯЯ СТОРОНА"),
+            18, away ? TerracePlanView.Pencil : TerracePlanView.Stock, bold: true);
+        allocation.Name = "matchday-ground-allocation";
+        allocation.AutowrapMode = TextServer.AutowrapMode.Off;
+
+        var locator = GroundDiagram(away, OvalGroundPlan(groundName));
+        locator.Name = "matchday-ground-locator";
+        locator.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (locator.CustomMinimumSize.Y < 150) locator.CustomMinimumSize = new Vector2(locator.CustomMinimumSize.X, 168);
+        if (string.IsNullOrEmpty(locator.TooltipText))
+            locator.TooltipText = BiographyText(
+                away ? "Fictional plan: the group stands at the visiting end." : "Fictional plan: the group stands at the home end.",
+                away ? "Вымышленная схема: группа стоит на гостевой стороне." : "Вымышленная схема: группа стоит на домашней стороне.");
+        ground.AddChild(locator);
+
+        var note = SpreadLabel(ground, BiographyText(
+            "Fictional plan. It shows only which end is the group's; block, row and capacity are not known.",
+            "Вымышленная схема. Показана только сторона группы; блок, ряд и вместимость неизвестны."), 18, TerracePlanView.Pencil);
+        note.Name = "matchday-ground-note";
+    }
+
+    /// <summary>One of two fictional plan shapes, chosen from the ground's name alone so that it never changes between visits.</summary>
+    private static bool OvalGroundPlan(string groundName)
+    {
+        var sum = 0;
+        foreach (var letter in groundName ?? string.Empty) sum += letter;
+        return (sum & 1) == 1;
     }
 
     private void ChoosePlanFixture(FixtureId id)
@@ -92,8 +152,10 @@ public partial class MainScene
 
     private void BuildGroundPlan(VBoxContainer ground, Organization organization, Fixture fixture)
     {
+        Rule(ground, TerracePlanView.Dim, 1);
         var caption = SpreadLabel(ground, string.Empty, 25, TerracePlanView.Stock, serif: true);
-        var plan = new TerracePlanView { UnfilledLabel = Ui("ground-empty"), CustomMinimumSize = new Vector2(0, 232) };
+        caption.Name = "matchday-ground-status";
+        var plan = new TerracePlanView { UnfilledLabel = Ui("ground-empty"), CustomMinimumSize = new Vector2(0, 196) };
         ground.AddChild(plan);
         var people = SpreadLabel(ground, string.Empty, 21, TerracePlanView.Stock);
 
@@ -223,11 +285,16 @@ public partial class MainScene
         day.Name = "matchday-fixture-date";
         day.SetMeta("fixture_date", fixture.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         day.AutowrapMode = TextServer.AutowrapMode.Off;
-        var where = OverviewLabel(date, Ui("matchday-ground", fixture.Date.Year, venue == MatchdayVenue.Home ? Ui("home") : Ui("away"), groundName, city), 19, Ink);
+        var where = OverviewLabel(date, Ui("matchday-ground", fixture.Date.Year, venue == MatchdayVenue.Home ? Ui("home") : Ui("away"), groundName, AtlasCityLabel(city)), 19, Ink);
         where.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         where.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         if (fixture.Result is { } result)
             BoldLabel(ticket, Ui("matchday-score", _world.Clubs[fixture.HomeClubId].Name, result.HomeGoals, result.AwayGoals, _world.Clubs[fixture.AwayClubId].Name), 20, Ink);
+        // The state of the day at a glance; filled in below, once the display and the booking have been read.
+        var statusBand = new HFlowContainer { Name = "matchday-ticket-status" };
+        statusBand.AddThemeConstantOverride("h_separation", 8);
+        statusBand.AddThemeConstantOverride("v_separation", 6);
+        ticket.AddChild(statusBand);
         Rule(ticket, Ink, 2);
 
         var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
@@ -311,6 +378,43 @@ public partial class MainScene
         (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away && !closedAway
             ? (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)) : default;
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
+
+        // Status chips repeat, in two or three words each, what the numbered items below state in full.
+        var daysLeft = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
+        if (played)
+            TicketChip(statusBand, BiographyText("Played", "Сыгран"), TicketTone.Quiet);
+        else if (daysLeft <= 0)
+            TicketChip(statusBand, BiographyText("Today", "Сегодня"), TicketTone.Committed);
+        else
+            TicketChip(statusBand, BiographyText(daysLeft == 1 ? "Tomorrow" : $"In {daysLeft} days",
+                daysLeft == 1 ? "Завтра" : $"Через {daysLeft} дн."), TicketTone.Open);
+        if (displayFixture)
+        {
+            if (display?.Outcome is { } shown)
+                TicketChip(statusBand, BiographyText("Display", "Оформление") + $": {ResultLabel(shown.Result)}",
+                    shown.Result == ChoreographyResult.Complete ? TicketTone.Committed : TicketTone.Alert);
+            else if (display is not null)
+                TicketChip(statusBand, BiographyText("Display paid", "Оформление оплачено"), TicketTone.Committed);
+            else
+                TicketChip(statusBand, played ? BiographyText("No display", "Без оформления") : BiographyText("Display open", "Оформление не выбрано"),
+                    played ? TicketTone.Quiet : TicketTone.Open);
+        }
+        var travel = venue == MatchdayVenue.Away;
+        if (withdrawn?.Cancellation is not null)
+            TicketChip(statusBand, BiographyText("Travel cancelled", "Выезд отменён"), TicketTone.Alert);
+        else if (booking?.Outcome is { } attended)
+            TicketChip(statusBand, BiographyText($"Attended {attended.Attendance} of {attended.EligibleRoster}",
+                $"Были {attended.Attendance} из {attended.EligibleRoster}"), TicketTone.Committed);
+        else if (booking is not null)
+            TicketChip(statusBand, travel ? BiographyText("Travel paid", "Выезд оплачен") : BiographyText("Booking paid", "Бронь оплачена"),
+                TicketTone.Committed);
+        else if (played)
+            TicketChip(statusBand, BiographyText("Not booked", "Без брони"), TicketTone.Quiet);
+        else if (closedAway)
+            TicketChip(statusBand, BiographyText("Booking closed", "Бронь закрыта"), TicketTone.Alert);
+        else if (quote.Count > 0)
+            TicketChip(statusBand, travel ? BiographyText("Travel open", "Выезд не оплачен") : BiographyText("Booking open", "Бронь не оплачена"),
+                TicketTone.Open);
         if (booking is { Venue: MatchdayVenue.Away, Cancellation: null } && !played)
         {
             var cancellationQuote = _simulator.PreviewAwayTravelCancellation(organization.Id, fixture.Id);
@@ -367,6 +471,24 @@ public partial class MainScene
             return Ui("matchday-display-status", LayoutName(display.LayoutId, display.LayoutLabel), ResultLabel(outcome.Result), outcome.Participants, display.MinimumParticipants)
                 + (outcome.Quality is { } quality ? Ui("matchday-display-result-quality", quality) : string.Empty) + joint;
         return Ui("matchday-display-on", LayoutName(display.LayoutId, display.LayoutLabel), MatchDate(display.ConfirmedOn), display.MinimumParticipants, joint);
+    }
+
+    /// <summary>Ink: paid or done. Outline: still open. Burgundy: cancelled, closed or fallen short. Quiet: nothing was arranged.</summary>
+    private enum TicketTone { Committed, Open, Alert, Quiet }
+
+    private void TicketChip(Container band, string text, TicketTone tone)
+    {
+        var edge = tone switch { TicketTone.Alert => Burgundy, TicketTone.Quiet => RuleInk, _ => Ink };
+        var chip = new PanelContainer();
+        using (var style = PaperStyle(tone == TicketTone.Committed ? Ink : Sheet, edge, 10, 3))
+        {
+            style.SetBorderWidthAll(2);
+            chip.AddThemeStyleboxOverride("panel", style);
+        }
+        band.AddChild(chip);
+        var ink = tone switch { TicketTone.Committed => Sheet, TicketTone.Alert => Burgundy, TicketTone.Quiet => MutedInk, _ => Ink };
+        var label = BoldLabel(chip, text.ToUpper(UiCulture), 18, ink);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
     }
 
     private void TicketItem(VBoxContainer ticket, string title, string status, (string Text, Action Go) action)
