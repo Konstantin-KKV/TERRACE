@@ -4,7 +4,7 @@ The playable checkpoint retains the Directive 2 campaign and adds a continuous o
 
 | Dimension | Observed state | Remaining acceptance |
 |---|---|---|
-| Technical foundation | Builds and regression checks run on the intended platforms. Save compatibility includes snapshots v16–v20 and compact large saves. | Older builds require plain JSON and a compatible snapshot version. |
+| Technical foundation | Builds and regression checks run on the intended platforms. Save compatibility includes snapshots through v21 and compact large saves. | Older builds require plain JSON and a compatible snapshot version. |
 | Gameplay depth | Rental, council, travel, cultural work, relationship inquiries, printing and banner restoration affect cash or persistent history. | Wider career, organizational and diplomatic progression needs more implementation and longer human playthroughs. |
 | World content | Sixteen fictional clubs across the expanded campaign. The longest verified simulation covers 50 years in two seeds. | Broader authored countries, long-term player strategy coverage and regional economies. |
 | Visual direction | Native documentary route, differentiated relationship surface, editorial records and club accents. | Approved place artwork, secondary screen composition and accessibility review across the full client. |

@@ -46,6 +46,46 @@ public sealed class PersonalProgressionPersistenceTests
     }
 
     [Fact]
+    public void A_voluntary_retirement_can_end_after_a_week_without_restoring_office()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var supporter = world.Organizations[North].LeaderId!.Value;
+        var simulator = CampaignSimulator.ForLivePilot(world);
+        simulator.BeginPersonalCareer(supporter);
+        var retiredOn = world.CurrentDate;
+        simulator.DoCareerChoice(CareerCommitmentKind.Retire, North);
+        Assert.Equal(retiredOn.AddDays(7), simulator.PersonalReturnAvailableOn());
+        Assert.NotEqual(supporter, world.Organizations[North].LeaderId);
+        Assert.Throws<InvalidOperationException>(() => simulator.DoCareerChoice(CareerCommitmentKind.ReturnToActivity, North));
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            Assert.True(loaded.Career!.IsRetired);
+            var resumed = CampaignSimulator.ForLivePilot(loaded);
+            resumed.AdvanceTo(retiredOn.AddDays(6));
+            Assert.Throws<InvalidOperationException>(() => resumed.DoCareerChoice(CareerCommitmentKind.ReturnToActivity, North));
+            resumed.AdvanceTo(retiredOn.AddDays(7));
+            resumed.DoCareerChoice(CareerCommitmentKind.ReturnToActivity, North);
+            Assert.False(loaded.Career!.IsRetired);
+            Assert.Equal(MembershipStatus.Veteran, loaded.Organizations[North].Members[supporter]);
+            Assert.NotEqual(supporter, loaded.Organizations[North].LeaderId);
+            Assert.Throws<InvalidOperationException>(() => resumed.DoCareerChoice(CareerCommitmentKind.ReturnToActivity, North));
+            resumed.DoCareerChoice(CareerCommitmentKind.HelpGroup, North);
+            store.Save(loaded, path);
+            var snapshot = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(21, snapshot["FormatVersion"]!.GetValue<int>());
+            var continued = store.Load(path);
+            Assert.False(continued.Career!.IsRetired);
+            Assert.Contains(continued.Career.Commitments, item => item.Kind == CareerCommitmentKind.ReturnToActivity);
+            snapshot["FormatVersion"] = 20;
+            File.WriteAllText(path, snapshot.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
     public void A_career_earns_membership_and_authority_and_participates_in_the_existing_election()
     {
         var world = CampaignFactory.CreateNewCampaign();

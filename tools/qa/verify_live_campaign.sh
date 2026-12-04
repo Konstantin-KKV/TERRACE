@@ -60,6 +60,8 @@ run_godot veyland_campaign_route 'GODOT NORTHERN CIRCUIT PASS' "$log_dir/norhave
 run_godot veyland_campaign_route 'GODOT NORTHERN CIRCUIT PASS' "$log_dir/norhaven-ru.log" --northern-circuit --language=ru
 run_godot matchday_pointer_route 'GODOT CAREER BIOGRAPHY PASS' "$log_dir/career-en.log" --career-check
 run_godot matchday_pointer_route 'GODOT CAREER BIOGRAPHY PASS' "$log_dir/career-ru.log" --career-check --language=ru
+run_godot matchday_pointer_route 'GODOT CAREER RETURN PASS' "$log_dir/career-return-en.log" --career-return-check
+run_godot matchday_pointer_route 'GODOT CAREER RETURN PASS' "$log_dir/career-return-ru.log" --career-return-check --language=ru
 run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-en.log" --archive-check
 run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-ru.log" --archive-check --language=ru
 run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-en.log" --settings-check

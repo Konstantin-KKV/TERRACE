@@ -36,7 +36,8 @@ public sealed partial class JsonCampaignStore
     internal const int FanzineFormatVersion = 18;
     internal const int HeadquartersFormatVersion = 19;
     internal const int BannerRestorationFormatVersion = 20;
-    public const int CurrentFormatVersion = BannerRestorationFormatVersion;
+    internal const int CareerContinuationFormatVersion = 21;
+    public const int CurrentFormatVersion = CareerContinuationFormatVersion;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -48,7 +49,9 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Banners.Any(banner => banner.Restorations.Count > 0) ? BannerRestorationFormatVersion
+            FormatVersion = world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.ReturnToActivity) == true
+                ? CareerContinuationFormatVersion
+                : world.Banners.Any(banner => banner.Restorations.Count > 0) ? BannerRestorationFormatVersion
                 : world.HeadquartersDecisions.Count > 0 ? HeadquartersFormatVersion
                 : world.FanzineIssues.Count > 0 ? FanzineFormatVersion : world.InternationalPrograms
                 .GroupBy(program => (program.OrganizerId, program.Kind)).Any(group => group.Count() > 1)

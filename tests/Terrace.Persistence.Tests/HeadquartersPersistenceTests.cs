@@ -69,11 +69,22 @@ public sealed class HeadquartersPersistenceTests
         world.Organizations[group] = world.Organizations[group] with { Cash = 135m };
         var game = CampaignSimulator.ForLivePilot(world);
         var move = game.RentHeadquartersRoom(group);
+        var due = world.CurrentDate.AddDays(7);
+        var sequence = world.IdentifierSequence;
+        Assert.Equal(new HeadquartersOperatingStatus(HeadquartersSituation.AtRisk, due, move.Decision.HistoryId),
+            game.InspectHeadquartersOperations(group));
+        Assert.Equal(sequence, world.IdentifierSequence);
+        var other = world.Organizations.Keys.First(id => id != group);
+        Assert.Equal(HeadquartersSituation.Normal, game.InspectHeadquartersOperations(other).Situation);
         game.AdvanceTo(world.CurrentDate.AddDays(7));
         Assert.Equal(HeadquartersDecisionKind.RoomLostForArrears, world.HeadquartersDecisions[^1].Kind);
         Assert.Equal(HeadquartersPremisesKind.Informal, world.HeadquartersPremisesOn(group, world.CurrentDate));
         Assert.Equal(0m, world.Organizations[group].Cash);
         Assert.Equal(move.Charges, world.HeadquartersCharges);
         Assert.NotEmpty(game.VisibleHistory(group).Where(item => item.Type == HeadquartersCatalog.RoomLostHistoryType));
+        Assert.Equal(new HeadquartersOperatingStatus(HeadquartersSituation.Inactive, due, world.HeadquartersDecisions[^1].HistoryId),
+            game.InspectHeadquartersOperations(group));
+        game.AdvanceTo(due.AddDays(8));
+        Assert.NotEqual(HeadquartersSituation.Inactive, game.InspectHeadquartersOperations(group).Situation);
     }
 }

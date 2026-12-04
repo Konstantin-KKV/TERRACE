@@ -15,6 +15,28 @@ public class ChoreographyPersistenceTests
     private static readonly DateOnly Matchday = new(2026, 7, 10);
 
     [Fact]
+    public void Headquarters_uses_its_own_committed_preparation_and_recent_display()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var display = simulator.ConfirmChoreography(NorthStand, HomeFixture, ChoreographyCatalog.CoordinatedFlags);
+        Assert.Equal(HeadquartersSituation.Normal, simulator.InspectHeadquartersOperations(NorthStand).Situation);
+        simulator.AdvanceTo(Matchday.AddDays(-7));
+
+        Assert.Equal(new HeadquartersOperatingStatus(HeadquartersSituation.Preparing, Matchday, display.ConfirmationHistoryId),
+            simulator.InspectHeadquartersOperations(NorthStand));
+        Assert.Equal(HeadquartersSituation.Normal, simulator.InspectHeadquartersOperations(RailwayTerrace).Situation);
+
+        simulator.AdvanceTo(Matchday);
+        var outcome = Assert.Single(world.Choreographies).Outcome!;
+        Assert.Equal(new HeadquartersOperatingStatus(HeadquartersSituation.Celebrating, Matchday, outcome.HistoryId),
+            simulator.InspectHeadquartersOperations(NorthStand));
+        Assert.Equal(HeadquartersSituation.Normal, simulator.InspectHeadquartersOperations(RailwayTerrace).Situation);
+        simulator.AdvanceTo(Matchday.AddDays(3));
+        Assert.NotEqual(HeadquartersSituation.Celebrating, simulator.InspectHeadquartersOperations(NorthStand).Situation);
+    }
+
+    [Fact]
     public void Pending_joint_display_survives_save_load_and_reaches_the_same_relationship_outcome()
     {
         var world = CampaignFactory.CreateNewCampaign();

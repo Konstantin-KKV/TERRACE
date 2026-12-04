@@ -70,10 +70,10 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 64 | Personality and beliefs | Open verification | E |
 | 65 | Character development | Partial. Existing course, organizer, leadership and veteran paths | E |
 | 66 | Career setbacks | Open verification | E |
-| 67 | Personal biography | Partial. Career owner biography verified after reload | E |
+| 67 | Personal biography | Partial. Career owner and group audience checks shared by diary and biography | E |
 | 68 | Fan passport | Open verification | E |
 | 69 | Aging | Open verification | E |
-| 70 | Retirement and continuation | Open verification | E |
+| 70 | Retirement and continuation | Partial. Voluntary retirement and return after a week survive reload without reinstating office. Age-driven continuation remains open | E |
 | 71 | Relationship model | Open verification | W |
 | 72 | Relationship tiers | Verified pilot. Existing observer-specific tier verification | W |
 | 73 | Relationship history | Open verification | W |
@@ -121,8 +121,8 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 115 | Financial failure | Partial. Rent arrears lose the room, low-budget plans are gated | O |
 | 116 | Headquarters as a living environment | Partial. HQ room lease and consequences work. Evolving scenery remains open | O |
 | 117 | Headquarters progression | Partial. Informal place and rented room alter cost and culture | O |
-| 118 | Headquarters states | Partial. Active and lost rental states tracked. Other states open | O |
-| 119 | Interactive objects | Partial. Roster, council, noticeboard, cabinet and banner shelf verified | O |
+| 118 | Headquarters states | Partial. Rent risk, room loss, near-match preparation and recent successful displays come from the campaign. Renovations remain open | O |
+| 119 | Interactive objects | Verified pilot. Meeting table, noticeboard, cabinet, banner shelf, work bench and travel map connect to playable screens | O |
 | 120 | Infrastructure costs | Verified pilot. Deposit, weekly charge, refund and arrears affect play | O |
 | 121 | Heritage asset integration | Open verification | H |
 | 122 | Collectible categories | Open verification | H |
@@ -211,7 +211,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 205 | Input | Partial. Native pointer checks plus an existing start-menu keyboard route | P |
 | 206 | Accessibility | Partial. Focus and contrast foundation; full audit pending | P |
 | 207 | Resolution targets | Partial. All sizes in both locales for the tested vertical route | P |
-| 208 | Save compatibility | Verified pilot. Current v16/v17 and historical loader tests | P |
+| 208 | Save compatibility | Verified pilot. Historical loader tests and version 21 round trips for career returns | P |
 | 209 | Save integrity | Partial. Atomic snapshot replacement and verified rejection of malformed organization records before changing campaigns | P |
 | 210 | Save round-trip tests | Verified pilot. Save and continue regressions | P |
 | 211 | Save size optimization | Verified pilot. Matched 50-year gzip reduction about 88 percent | P |

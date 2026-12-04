@@ -61,10 +61,12 @@ public sealed partial class JsonCampaignStore
         if (career.Commitments is null || (snapshot.FormatVersion < 16 && career.Commitments.Count > 0))
             throw new InvalidDataException("A personal career has commitments in an incompatible or incomplete save.");
         var ids = new HashSet<EventId>();
+        DateOnly? retirement = null;
+        DateOnly? lastDate = null;
         foreach (var item in career.Commitments)
         {
             if (item is null || !Enum.IsDefined(item.Kind) || !ids.Add(item.RecordId) || item.On < career.StartedOn
-                || item.On > world.CurrentDate || item.Hours is < 1 or > 3
+                || item.On > world.CurrentDate || item.On < lastDate || item.Hours is < 1 or > 3
                 || (item.OrganizationId is { } group && (!world.Organizations.TryGetValue(group, out var organization)
                     || organization.ClubId != world.Characters[career.CharacterId].ClubAffinity))
                 || (item.OrganizationId is null) != (item.Kind == CareerCommitmentKind.Register)
@@ -77,9 +79,23 @@ public sealed partial class JsonCampaignStore
                 .Where(reference => reference.HasValue).Select(reference => reference!.Value).ToArray();
             if (!InstitutionRecord(world, item.RecordId, "CareerCommitment", item.On, references))
                 throw new InvalidDataException($"Career commitment {item.RecordId.Value} has no matching historical record.");
+            lastDate = item.On;
+            if (item.Kind == CareerCommitmentKind.Retire)
+            {
+                if (retirement is not null)
+                    throw new InvalidDataException("A career cannot retire again before returning to activity.");
+                retirement = item.On;
+            }
+            else if (item.Kind == CareerCommitmentKind.ReturnToActivity)
+            {
+                if (snapshot.FormatVersion < CareerContinuationFormatVersion || retirement is not { } since
+                    || item.On.DayNumber - since.DayNumber < PersonalCareer.RetirementBreakDays || item.Hours != 1
+                    || world.Characters[career.CharacterId].SteppedBackOn is { } steppedBack && steppedBack <= item.On)
+                    throw new InvalidDataException("A career return has no compatible retirement or sufficient break.");
+                retirement = null;
+            }
         }
-        if (career.Commitments.Count(item => item.Kind == CareerCommitmentKind.Retire) > 1
-            || (career.IsRetired && world.Organizations.Values.Any(organization => organization.LeaderId == career.CharacterId)))
+        if (retirement is not null && world.Organizations.Values.Any(organization => organization.LeaderId == career.CharacterId))
             throw new InvalidDataException("A retired supporter cannot still hold office.");
     }
 

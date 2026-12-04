@@ -30,6 +30,8 @@ public sealed partial class CampaignSimulator
             choices.Add(new CareerChoice(label, CareerChoiceBlockedReason(career, kind, organization, other, position),
                 kind, other, position));
 
+        if (career.IsRetired && GetCharacter(career.CharacterId).SteppedBackOn is null)
+            Add(CareerCommitmentKind.ReturnToActivity, "Return to active supporter life");
         if (!steppedBack && !WorldState.IsCurrentMember(status))
             Add(CareerCommitmentKind.Apply, $"Apply to {organization.Name}");
         if (status == MembershipStatus.Candidate)
@@ -83,6 +85,7 @@ public sealed partial class CampaignSimulator
             CareerCommitmentKind.StandForOffice => StandForCareerOffice(organization, supporter, out subject),
             CareerCommitmentKind.SpeakAtAssembly => SpeakAsCareerSupporter(organization, supporter, position!.Value, out subject),
             CareerCommitmentKind.Retire => RetireCareerSupporter(organization, supporter),
+            CareerCommitmentKind.ReturnToActivity => "You returned to active supporter life. Previous offices remain vacant or with their current holders.",
             CareerCommitmentKind.Mentor => MentorCareerSupporter(organization, supporter, counterpart!.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
@@ -160,6 +163,7 @@ public sealed partial class CampaignSimulator
                 && OpenDispute(organization.Id) is { } dispute && DeclaredStanceOf(dispute, id) is null ? null : "No new statement is available.",
             CareerCommitmentKind.Retire => !HasSteppedBack(career) && status is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran
                 ? null : "A veteran transition requires an active or organizing role.",
+            CareerCommitmentKind.ReturnToActivity => CareerReturnBlockedReason(career),
             CareerCommitmentKind.Mentor => status == MembershipStatus.Veteran && otherIsMember
                 && organization.Members[other!.Value] is MembershipStatus.NewMember or MembershipStatus.RegularMember
                 ? null : "Choose a newcomer to mentor as a veteran.",
@@ -191,6 +195,23 @@ public sealed partial class CampaignSimulator
         if (HasSteppedBack(career) || status != MembershipStatus.Organizer || organization.LeaderId == career.CharacterId)
             return "An organizer who does not hold office can ask for a decision.";
         return LeadershipReviewBlockedReason(organization);
+    }
+
+    public DateOnly? PersonalReturnAvailableOn()
+    {
+        if (_world.Career is not { } career || career.CurrentRetirement() is not { } retirement
+            || GetCharacter(career.CharacterId).SteppedBackOn is not null
+            || retirement.On.DayNumber > DateOnly.MaxValue.DayNumber - PersonalCareer.RetirementBreakDays)
+            return null;
+        return retirement.On.AddDays(PersonalCareer.RetirementBreakDays);
+    }
+
+    private string? CareerReturnBlockedReason(PersonalCareer career)
+    {
+        if (!career.IsRetired || GetCharacter(career.CharacterId).SteppedBackOn is not null)
+            return "A voluntary retirement is required.";
+        return PersonalReturnAvailableOn() is { } available && _world.CurrentDate >= available
+            ? null : $"Returning requires {PersonalCareer.RetirementBreakDays} days away from active duties.";
     }
 
     private bool HasSteppedBack(PersonalCareer career) =>

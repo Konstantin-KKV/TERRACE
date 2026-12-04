@@ -1,5 +1,6 @@
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
@@ -12,6 +13,7 @@ public partial class MainScene
         Rule(place, TerracePresentation.Rule, 1);
         SpreadLabel(place, rented ? PremisesCopy("Rented room", "Арендованная комната")
             : PremisesCopy("Informal meeting place", "Неформальное место встреч"), 21, TerracePresentation.Text).Name = "hq-premises-state";
+        ShowRoomActivity(place, organization.Id);
         var terms = rented
             ? PremisesCopy($"Rent {Money(offer.WeeklyRent)} per week. Next payment {MatchDate(offer.NextRentDueOn ?? _world.CurrentDate)}.",
                 $"Аренда {Money(offer.WeeklyRent)} в неделю. Следующий платёж {MatchDate(offer.NextRentDueOn ?? _world.CurrentDate)}.")
@@ -50,6 +52,25 @@ public partial class MainScene
         BuildRoomFurniture(place);
     }
 
+    private void ShowRoomActivity(VBoxContainer place, OrganizationId organization)
+    {
+        var activity = _simulator.InspectHeadquartersOperations(organization);
+        if (activity.Situation == HeadquartersSituation.Normal || activity.SituationDate is not { } on) return;
+        var date = MatchDate(on);
+        var line = activity.Situation switch
+        {
+            HeadquartersSituation.AtRisk => PremisesCopy($"Cash is short for rent due {date}.", $"В кассе не хватает денег на аренду к {date}."),
+            HeadquartersSituation.Inactive => PremisesCopy($"The group lost the room on {date}.", $"Группа потеряла комнату {date}."),
+            HeadquartersSituation.Preparing => PremisesCopy($"Preparing for the match on {date}.", $"Идёт подготовка к матчу {date}."),
+            HeadquartersSituation.Celebrating => PremisesCopy($"The group carried out its stand display on {date}.", $"Группа провела перформанс на трибуне {date}."),
+            _ => string.Empty
+        };
+        var urgent = activity.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive;
+        SpreadLabel(place, line, 19, urgent ? Burgundy : TerracePresentation.Text).Name = "hq-activity";
+        if (activity.EvidenceHistoryId is { } id && _simulator.HistoryTextFor(id, organization) is not null)
+            RoomLink(place, PremisesCopy("Open the record", "Открыть запись"), () => OpenArchiveRecord(id)).Name = "hq-activity-record";
+    }
+
     private void BuildRoomFurniture(VBoxContainer place)
     {
         Rule(place, TerracePresentation.Rule, 1);
@@ -64,6 +85,13 @@ public partial class MainScene
             _calendarList.GrabFocus();
             _campaignScroll.EnsureControlVisible(_calendarList);
         }).Name = "hq-noticeboard";
+        AddButton(room, PremisesCopy("Meeting table", "Стол собраний"), () =>
+        {
+            ShowWorkspace(Workspace.Group);
+            Control target = _assemblyAgenda.Visible ? _pendingEventList : _governanceSelector;
+            target.GrabFocus();
+            _campaignScroll.EnsureControlVisible(target);
+        }).Name = "hq-meeting-table";
         AddButton(room, PremisesCopy("Archive cabinet", "Шкаф с архивом"), () =>
         {
             ShowWorkspace(Workspace.Records);
@@ -77,6 +105,21 @@ public partial class MainScene
             _bannerPicker.GrabFocus();
             _campaignScroll.EnsureControlVisible(_bannerPicker);
         }).Name = "hq-banner-shelf";
+        AddButton(room, PremisesCopy("Work bench", "Верстак"), () =>
+        {
+            ShowWorkspace(Workspace.Culture);
+            _workshopTabs.CurrentTab = 0;
+            _designName.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_designName);
+        }).Name = "hq-work-bench";
+        AddButton(room, PremisesCopy("Travel map", "Карта выездов"), () =>
+        {
+            ShowWorkspace(Workspace.World);
+            Control target = _atlasDirectory.IsVisibleInTree() ? _atlasDirectory
+                : _atlasFixtureButton.IsVisibleInTree() ? _atlasFixtureButton : _calendarList;
+            target.GrabFocus();
+            _campaignScroll.EnsureControlVisible(target);
+        }).Name = "hq-travel-map";
     }
 
     private string LocalizedPremisesBlock(string reason, System.DateOnly? nextDecision, string cashReason)

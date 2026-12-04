@@ -109,7 +109,18 @@ public partial class MainScene
             ["record-passport"] = ("Tickets and passport", "Билеты и паспорт"),
             ["record-passport-stamps"] = ("Passport stamps", "Штампы в паспорте"),
             ["record-no-ticket"] = ("No ticket booked and no match attended yet.", "Билетов и посещённых матчей пока нет."),
-            ["record-ledger"] = ("Personal ledger", "Личная касса")
+            ["record-ledger"] = ("Personal ledger", "Личная касса"),
+            ["record-passport-totals"] = ("Matches {0} · Home {1} · Away {2}", "Матчи {0} · Дома {1} · В гостях {2}"),
+            ["record-grounds"] = (" · Grounds {0}", " · Стадионы {0}"),
+            ["record-attended"] = ("Attended independently", "Посетил самостоятельно"),
+            ["record-attended-with-group"] = ("Attended with the group", "Посетил с группой"),
+            ["record-denied"] = ("Denied entry", "Отказано во входе"),
+            ["record-time-conflict"] = ("Missed due to a schedule conflict", "Пропустил из-за расписания"),
+            ["record-health-conflict"] = ("Missed for health reasons", "Пропустил по состоянию здоровья"),
+            ["record-booked"] = ("Booked {0}. Match to come", "Бронь от {0}. Матч впереди"),
+            ["record-ticket-line"] = ("{0}. Paid {1}. {2}.", "{0}. Оплачено {1}. {2}."),
+            ["record-show-recent"] = ("Show recent records", "Показать последние записи"),
+            ["record-show-all"] = ("Show all records", "Показать все записи")
         };
 
     private void ToggleCareerMode()
@@ -537,7 +548,7 @@ public partial class MainScene
             head.AddChild(list);
             for (var index = 0; index < groups.Count; index++)
             {
-                list.AddItem($"{club} group · {groups[index].Name}");
+                list.AddItem(groups[index].Name);
                 if (groups[index].Id == organization.Id) list.Select(index);
             }
             list.ItemSelected += index =>
@@ -554,13 +565,13 @@ public partial class MainScene
         {
             standing.Add(MembershipStatusLabel(status));
             if (_simulator.AuthorityOf(organization.Id).FirstOrDefault(item => item.CharacterId == id) is { } authority)
-                standing.Add($"authority {authority.Total}");
-            if (organization.LeaderId == id) standing.Add("holds office");
+                standing.Add(BiographyText($"authority {authority.Total}", $"авторитет {authority.Total}"));
+            if (organization.LeaderId == id) standing.Add(BiographyText("holds office", "занимает должность"));
         }
-        else standing.Add("Not on the register");
-        var retirement = career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.Retire && item.OrganizationId == organization.Id)?.On;
+        else standing.Add(BiographyText("Not on the register", "В списках группы нет"));
+        var retirement = career.CurrentRetirement()?.On;
         if ((retirement ?? (status == MembershipStatus.Veteran ? _world.Characters[id].SteppedBackOn : null)) is { } steppedBack)
-            standing.Add($"stepped back {OverviewDate(steppedBack)}");
+            standing.Add(BiographyText($"stepped back {OverviewDate(steppedBack)}", $"отошёл от дел {OverviewDate(steppedBack)}"));
         BoldLabel(sheet, string.Join(" · ", standing), 21, Ink);
         Rule(sheet, Ink, 1);
 
@@ -591,16 +602,37 @@ public partial class MainScene
             .OrderBy(item => item.Kind is CareerCommitmentKind.Resign or CareerCommitmentKind.Retire).ToList();
         if (roles.Count > 0)
         {
-            BoldLabel(left, "In the group today", 21, Ink);
+            BoldLabel(left, BiographyText("In the group today", "Дела группы сегодня"), 21, Ink);
             var grid = ActionGrid(left);
             for (var index = 0; index < roles.Count; index++)
-                AddCareerChoice(grid, $"role-{roles[index].Kind}-{index}", roles[index].Label, roles[index], organization.Id);
+            {
+                var choice = roles[index];
+                var label = choice.Kind switch
+                {
+                    CareerCommitmentKind.Retire => BiographyText(choice.Label, "Перейти в ветераны"),
+                    CareerCommitmentKind.ReturnToActivity => BiographyText(choice.Label, "Вернуться к активной жизни в группе"),
+                    CareerCommitmentKind.HelpGroup => BiographyText(choice.Label, "Взять смену в мастерской"),
+                    _ => choice.Label
+                };
+                if (choice.Kind == CareerCommitmentKind.ReturnToActivity && choice.UnavailableReason is not null)
+                    choice = choice with
+                    {
+                        UnavailableReason = _simulator.PersonalReturnAvailableOn() switch
+                        {
+                            { } date when date > _world.CurrentDate =>
+                                BiographyText($"Available from {OverviewDate(date)}.", $"Можно вернуться с {OverviewDate(date)}."),
+                            null => BiographyText("The break runs beyond the campaign calendar.", "Перерыв выходит за пределы календаря."),
+                            _ => BiographyText("One free hour is required.", "Нужен один свободный час.")
+                        }
+                    };
+                AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id);
+            }
         }
         BuildCareerPeople(left, career, organization, choices.Where(item => item.Counterpart is not null).ToList());
 
-        BoldLabel(right, "On record with the group", 21, Ink);
+        BoldLabel(right, BiographyText("On record with the group", "В записях группы"), 21, Ink);
         var record = career.Commitments.Where(item => item.OrganizationId == organization.Id).Reverse().Take(8).ToList();
-        if (record.Count == 0) OverviewLabel(right, "Nothing yet.", 19, MutedInk);
+        if (record.Count == 0) OverviewLabel(right, BiographyText("Nothing yet.", "Записей пока нет."), 19, MutedInk);
         foreach (var commitment in record)
             FieldLine(right, OverviewDate(commitment.On), OwnRecordText(commitment.RecordId, career.CharacterId));
     }
@@ -688,12 +720,13 @@ public partial class MainScene
         longest = Math.Max(longest, diary.Count);
         if (diary.Count == 0) OverviewLabel(days, CareerUi("record-no-diary"), 19, MutedInk);
         foreach (var entry in diary.Take(limit))
-            FieldLine(days, OverviewDate(entry.On), $"{entry.Text} ({entry.Hours} h)");
+            FieldLine(days, OverviewDate(entry.On), $"{entry.Text} ({CareerUi("hours-short", entry.Hours)})");
 
         var passport = _simulator.IndividualPassport(career.CharacterId);
         EditorialLabel(travel, CareerUi("record-passport"), 26, Ink);
-        OverviewLabel(travel, $"{passport.Matches} matches attended · {passport.HomeMatches} home · {passport.AwayMatches} away"
-            + (passport.Grounds.Count > 0 ? $" · {passport.Grounds.Count} grounds" : string.Empty), 19, MutedInk);
+        var totals = CareerUi("record-passport-totals", passport.Matches, passport.HomeMatches, passport.AwayMatches);
+        if (passport.Grounds.Count > 0) totals += CareerUi("record-grounds", passport.Grounds.Count);
+        OverviewLabel(travel, totals, 19, MutedInk);
         var trips = career.Trips.Select(item => (Trip: item, Match: _world.Fixtures.SingleOrDefault(fixture => fixture.Id == item.FixtureId)))
             .Where(item => item.Match is not null).OrderByDescending(item => item.Match!.Date).ToList();
         longest = Math.Max(longest, trips.Count);
@@ -701,12 +734,12 @@ public partial class MainScene
         {
             var (outcome, setback) = trip.Result switch
             {
-                PersonalTripResult.Attended => ("attended independently", false),
-                PersonalTripResult.AttendedWithGroup => ("attended with the organization", false),
-                PersonalTripResult.AccessDenied => ("denied entry", true),
-                PersonalTripResult.TimeConflict => ("missed: schedule conflict", true),
-                PersonalTripResult.HealthConflict => ("missed for health reasons", true),
-                _ => ($"booked {OverviewDate(trip.BookedOn)}, match to come", false)
+                PersonalTripResult.Attended => (CareerUi("record-attended"), false),
+                PersonalTripResult.AttendedWithGroup => (CareerUi("record-attended-with-group"), false),
+                PersonalTripResult.AccessDenied => (CareerUi("record-denied"), true),
+                PersonalTripResult.TimeConflict => (CareerUi("record-time-conflict"), true),
+                PersonalTripResult.HealthConflict => (CareerUi("record-health-conflict"), true),
+                _ => (CareerUi("record-booked", OverviewDate(trip.BookedOn)), false)
             };
             var line = new HBoxContainer();
             line.AddThemeConstantOverride("separation", 14);
@@ -715,7 +748,8 @@ public partial class MainScene
             date.AutowrapMode = TextServer.AutowrapMode.Off;
             date.CustomMinimumSize = new Vector2(80, 0);
             var score = match.Result is { } result ? $" {result.HomeGoals}–{result.AwayGoals}" : string.Empty;
-            OverviewLabel(line, $"{FixtureLabel(match)}{score}. Paid {Money(trip.Cost)}; {outcome}.", 19, setback ? Burgundy : Ink)
+            OverviewLabel(line, CareerUi("record-ticket-line", FixtureLabel(match) + score, Money(trip.Cost), outcome),
+                19, setback ? Burgundy : Ink)
                 .SizeFlagsHorizontal = SizeFlags.ExpandFill;
         }
         if (passport.Entries.Count > 0)
@@ -749,7 +783,7 @@ public partial class MainScene
         }
 
         if (longest > 6)
-            RoomLink(container, _careerAllRecords ? "Show recent records only" : "Show the full records", () =>
+            RoomLink(container, CareerUi(_careerAllRecords ? "record-show-recent" : "record-show-all"), () =>
             {
                 _careerAllRecords = !_careerAllRecords;
                 RefreshPersonalCareer();
@@ -826,7 +860,13 @@ public partial class MainScene
 
     private void AddCareerChoice(GridContainer grid, string key, string label, CareerChoice choice, OrganizationId organization) =>
         CareerActionRow(grid, key, label, choice.UnavailableReason,
-            () => _simulator.DoCareerChoice(choice.Kind, organization, choice.Counterpart, choice.Position));
+            () =>
+            {
+                var result = _simulator.DoCareerChoice(choice.Kind, organization, choice.Counterpart, choice.Position);
+                return choice.Kind == CareerCommitmentKind.ReturnToActivity
+                    ? BiographyText(result, "Вы вернулись к делам группы. Распределение должностей сохраняется.")
+                    : result;
+            });
 
     private static VBoxContainer CareerSheet(VBoxContainer parent)
     {

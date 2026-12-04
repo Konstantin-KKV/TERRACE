@@ -139,6 +139,9 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--archive-check"):
         await archive_route()
         return
+    if OS.get_cmdline_user_args().has("--career-return-check"):
+        await career_return_route()
+        return
     if OS.get_cmdline_user_args().has("--career-check"):
         await career_route()
         return
@@ -533,6 +536,52 @@ func council_to_tifo() -> bool:
     return await capture("07-committed-tifo-result.png")
 
 
+func career_return_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Personal career", "Личная карьера")):
+        return
+    var candidates := current_scene.find_child("career-candidate", true, false) as OptionButton
+    var candidate := -1
+    for index in candidates.item_count:
+        if candidates.get_item_text(index).begins_with("Mikhail Orlov"):
+            candidate = index
+            break
+    if not check(candidate >= 0, "Mikhail was not eligible to start a career."):
+        return
+    candidates.select(candidate)
+    candidates.item_selected.emit(candidate)
+    if not await click(choose("Begin as Mikhail Orlov", "Начать за: Mikhail Orlov")):
+        return
+    if not await click(choose("Step back into a veteran role", "Перейти в ветераны")):
+        return
+    var caption := choose("Return to active supporter life", "Вернуться к активной жизни в группе")
+    var return_button := find_button(caption)
+    if not check(return_button != null and return_button.disabled, "A new retirement can be ended without a break."):
+        return
+    if not await capture("career-return-break.png"):
+        return
+    if not await click(choose("+7 days", "+7 дней")) or not await click(caption):
+        return
+    var saved := await read_pointer_save()
+    var career: Dictionary = saved.get("PersonalCareer", {})
+    var group: Dictionary = saved.get("Organizations", [])[0]
+    var leader: Variant = group.get("LeaderId")
+    var supporter: Dictionary = career.get("CharacterId", {})
+    if not check(saved.get("FormatVersion") == 21 and career.get("IsRetired") == false
+        and career.get("Commitments", []).size() == 2 and (leader == null or leader == "" or leader != supporter.get("Value")),
+        "Career return did not preserve the retirement or changed who held office."):
+        return
+    if not await capture("career-return-record.png"):
+        return
+    if not await click(choose("Load", "Загрузить")):
+        return
+    if not check(find_button(caption) == null, "Continuing the save replayed a completed return."):
+        return
+    if not await click(choose("Take a workshop shift with the group", "Взять смену в мастерской")):
+        return
+    print("GODOT CAREER RETURN PASS: retirement, seven-day break, save reload and workshop duties with no office reinstatement.")
+    quit()
+
+
 func career_route() -> void:
     if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Personal career", "Личная карьера")):
         return
@@ -636,6 +685,30 @@ func headquarters_route() -> void:
     var calendar := current_scene.find_child("world-fixture-calendar", true, false) as ItemList
     if not check(calendar != null and calendar.is_visible_in_tree() and calendar.has_focus(),
         "The noticeboard did not focus the fixture calendar."):
+        return
+    if not await click(choose("Group Room", "Штаб")) or not await capture("hq-rented-room.png") \
+        or not await click("hq-meeting-table", true):
+        return
+    var agenda := current_scene.find_child("assembly-agenda-list", true, false) as ItemList
+    var governance := current_scene.find_child("assembly-governance-kind", true, false) as OptionButton
+    if not check(agenda != null and governance != null
+        and (agenda.has_focus() if agenda.is_visible_in_tree() else governance.has_focus()),
+        "The meeting table did not focus the assembly."):
+        return
+    if not await click(choose("Group Room", "Штаб")) or not await click("hq-work-bench", true):
+        return
+    var design := current_scene.find_child("design-name-input", true, false) as LineEdit
+    if not check(design != null and design.is_visible_in_tree() and design.has_focus(),
+        "The work bench did not open the stand design."):
+        return
+    if not await click(choose("Group Room", "Штаб")) or not await click("hq-travel-map", true):
+        return
+    var cities := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
+    var atlas := current_scene.find_child("world-atlas", true, false) as Control
+    var next_match := current_scene.find_child("world-atlas-fixture", true, false) as Button
+    if not check(atlas != null and atlas.is_visible_in_tree() and cities != null and next_match != null
+        and (cities.has_focus() if cities.is_visible_in_tree() else next_match.has_focus()),
+        "The travel map did not open the atlas and focus an available route."):
         return
     if not await click(choose("Group Room", "Штаб")) or not await click(choose("+7 days", "+7 дней")):
         return

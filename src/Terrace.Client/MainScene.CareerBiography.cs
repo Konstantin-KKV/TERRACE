@@ -71,6 +71,8 @@ public partial class MainScene
             return BiographyText("Personal career opened.", "Личная карьера началась.");
         if (career.Activities.FirstOrDefault(item => item.RecordId == record.Id) is { } activity)
             return $"{CareerUi($"activity-{activity.Kind}")} · {CareerUi("hours-short", activity.Hours)}";
+        if (career.Commitments.Any(item => item.RecordId == record.Id && item.Kind == CareerCommitmentKind.ReturnToActivity))
+            return BiographyText("Returned to active supporter life.", "Возвращение к делам группы.");
         if (career.Trips.FirstOrDefault(item => item.BookedId == record.Id) is { } trip)
             return CareerUi("offer-booked", CareerUi($"travel-{trip.Travel}"));
         return record.Description;

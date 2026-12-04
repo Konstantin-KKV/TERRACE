@@ -204,7 +204,7 @@ public partial class MainScene : Control
         _organizationDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         organizationSection.AddChild(_organizationDetails);
         organizationSection.AddChild(new Label { Text = Ui("assembly-governance") });
-        _governanceSelector = new OptionButton();
+        _governanceSelector = new OptionButton { Name = "assembly-governance-kind" };
         foreach (var governance in GovernanceChoices) _governanceSelector.AddItem(GovernanceLabel(governance));
         organizationSection.AddChild(_governanceSelector);
         AddButton(organizationSection, Ui("assembly-adopt-governance"), DecideGovernance);
@@ -242,6 +242,7 @@ public partial class MainScene : Control
         _assemblyAgenda = (Control)decisionsSection.GetParent();
         minutes.MoveChild(decisionsSection.GetParent(), 0);
         _pendingEventList = NewList(80);
+        _pendingEventList.Name = "assembly-agenda-list";
         _pendingEventList.ItemSelected += OnPendingEventSelected;
         decisionsSection.AddChild(_pendingEventList);
         _pendingEventDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };

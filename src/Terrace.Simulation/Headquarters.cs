@@ -53,6 +53,33 @@ public sealed record HeadquartersCapacity(
     HeadquartersDecisionId? TenancyId);
 
 /// <summary>
+/// What the organization's headquarters is mostly occupied with today, derived only from records. Exactly one applies; when
+/// several hold, the first in this order wins: <see cref="HeadquartersSituation.AtRisk"/>,
+/// <see cref="HeadquartersSituation.Inactive"/>, <see cref="HeadquartersSituation.Celebrating"/>,
+/// <see cref="HeadquartersSituation.Preparing"/>, <see cref="HeadquartersSituation.Normal"/>.
+/// </summary>
+public enum HeadquartersSituation
+{
+    /// <summary>None of the other situations is on record.</summary>
+    Normal,
+    /// <summary>The room was lost for arrears within the last <see cref="HeadquartersOperatingStatus.RecentDays"/> days.</summary>
+    Inactive,
+    /// <summary>A confirmed, unresolved matchday plan or choreography is due within <see cref="HeadquartersOperatingStatus.RecentDays"/> days.</summary>
+    Preparing,
+    /// <summary>A room is rented and ordinary cash is below one week's rent, so the next settlement would end the tenancy.</summary>
+    AtRisk,
+    /// <summary>A choreography the organization took part in was carried out complete within the last <see cref="HeadquartersOperatingStatus.CelebrationDays"/> days.</summary>
+    Celebrating
+}
+
+/// <summary>The organization's current operating situation and the date and record that explain it.</summary>
+public sealed record HeadquartersOperatingStatus(HeadquartersSituation Situation, DateOnly? SituationDate, EventId? EvidenceHistoryId)
+{
+    internal const int RecentDays = 7;
+    internal const int CelebrationDays = 2;
+}
+
+/// <summary>
 /// Headquarters pilot: an organization meets informally until the selected organization rents a room, and can later return to
 /// an informal place. Every cash movement is paid in full from or to ordinary cash and kept as a typed
 /// <see cref="HeadquartersCharge"/> with a ledger transaction; every change of premises is a typed <see cref="HeadquartersDecision"/>
@@ -114,7 +141,7 @@ public sealed partial class CampaignSimulator
         var forfeits = plan.DefaultOn is not null;
         var refund = tenancy is null || forfeits ? 0m : deposit;
         // The earliest unpaid week, which may already be overdue; the search stops at the first one.
-        DateOnly? nextDue = tenancy is null ? null : UnsettledRentWeeks(tenancy, DateOnly.MaxValue, inclusive: true, limit: 1)[0];
+        var nextDue = tenancy is null ? null : NextUnsettledRent(tenancy);
 
         return new HeadquartersPreview(
             tenancy is null ? HeadquartersPremisesKind.Informal : HeadquartersPremisesKind.RentedRoom,
@@ -137,6 +164,58 @@ public sealed partial class CampaignSimulator
             tenancy?.IndoorCapacity ?? HeadquartersCatalog.RentedIndoorCapacity,
             RentUnavailableReason(organization, tenancy, costToRent),
             ReturnUnavailableReason(organization, tenancy));
+    }
+
+    /// <summary>
+    /// The organization's headquarters situation as of today. Read-only and deterministic: changes nothing, draws no identifiers
+    /// and no random numbers, and settles no rent. It reads only the organization's own cash, headquarters decisions and charges,
+    /// its own confirmed matchday plans, and choreographies it organizes or joined as the accepted partner; other organizations'
+    /// plans, proposals, finances and premises are never consulted.
+    /// Precedence, first match wins:
+    /// 1. <see cref="HeadquartersSituation.AtRisk"/>: a room is rented and cash is below its weekly rent.
+    /// 2. <see cref="HeadquartersSituation.Inactive"/>: the latest decision is a loss for arrears effective 0 to
+    ///    <see cref="HeadquartersOperatingStatus.RecentDays"/> days ago. A voluntary return is a decision, not a loss.
+    /// 3. <see cref="HeadquartersSituation.Celebrating"/>: a choreography resolved complete 0 to
+    ///    <see cref="HeadquartersOperatingStatus.CelebrationDays"/> days ago in which the organization's own members took part.
+    /// 4. <see cref="HeadquartersSituation.Preparing"/>: the nearest unplayed fixture 1 to
+    ///    <see cref="HeadquartersOperatingStatus.RecentDays"/> days ahead for which the organization holds a confirmed, unresolved
+    ///    matchday plan or choreography.
+    /// 5. <see cref="HeadquartersSituation.Normal"/>.
+    /// </summary>
+    public HeadquartersOperatingStatus InspectHeadquartersOperations(OrganizationId organizationId)
+    {
+        var organization = GetOrganization(organizationId);
+        var today = _world.CurrentDate;
+        var latest = _world.HeadquartersDecisions.LastOrDefault(item => item.OrganizationId == organizationId);
+        if (latest is { Kind: HeadquartersDecisionKind.RentRoom } tenancy && organization.Cash < tenancy.WeeklyRent
+            && NextUnsettledRent(tenancy) is { } due)
+            return new(HeadquartersSituation.AtRisk, due, tenancy.HistoryId);
+
+        if (latest is { Kind: HeadquartersDecisionKind.RoomLostForArrears } lost
+            && today.DayNumber - lost.EffectiveOn.DayNumber is >= 0 and <= HeadquartersOperatingStatus.RecentDays)
+            return new(HeadquartersSituation.Inactive, lost.EffectiveOn, lost.HistoryId);
+
+        var display = _world.Choreographies
+            .Where(item => item.Involves(organizationId) && item.Outcome is { Result: ChoreographyResult.Complete } outcome
+                && today.DayNumber - outcome.ResolvedOn.DayNumber is >= 0 and <= HeadquartersOperatingStatus.CelebrationDays
+                && (item.OrganizationId == organizationId ? outcome.OrganizerParticipants : outcome.PartnerParticipants).Count > 0)
+            .OrderByDescending(item => item.Outcome!.ResolvedOn)
+            .ThenBy(item => item.Id.Value)
+            .FirstOrDefault();
+        if (display?.Outcome is { } shown)
+            return new(HeadquartersSituation.Celebrating, shown.ResolvedOn, shown.HistoryId);
+
+        var horizon = today.DayNumber + HeadquartersOperatingStatus.RecentDays;
+        foreach (var fixture in UpcomingMatchdays(organizationId))
+        {
+            if (fixture.Date.DayNumber > horizon) break;
+            if (MatchdayPlanFor(organizationId, fixture.Id) is { Outcome: null } plan)
+                return new(HeadquartersSituation.Preparing, fixture.Date, plan.ConfirmationHistoryId);
+            if (ChoreographyFor(organizationId, fixture.Id) is { Outcome: null } pending)
+                return new(HeadquartersSituation.Preparing, fixture.Date, pending.ConfirmationHistoryId);
+        }
+
+        return new(HeadquartersSituation.Normal, latest?.EffectiveOn, latest?.HistoryId);
     }
 
     private string? RentUnavailableReason(Organization organization, HeadquartersDecision? tenancy, decimal cost)
@@ -272,6 +351,12 @@ public sealed partial class CampaignSimulator
     private HeadquartersDecision? CurrentTenancy(OrganizationId organizationId) =>
         _world.HeadquartersDecisions.LastOrDefault(item => item.OrganizationId == organizationId) is
             { Kind: HeadquartersDecisionKind.RentRoom } tenancy ? tenancy : null;
+
+    private DateOnly? NextUnsettledRent(HeadquartersDecision tenancy)
+    {
+        var due = UnsettledRentWeeks(tenancy, DateOnly.MaxValue, inclusive: true, limit: 1);
+        return due.Count == 0 ? null : due[0];
+    }
 
     /// <summary>Due dates of the tenancy's unpaid weeks up to <paramref name="through"/>, oldest first.</summary>
     private IReadOnlyList<DateOnly> UnsettledRentWeeks(HeadquartersDecision tenancy, DateOnly through, bool inclusive, int limit = int.MaxValue)

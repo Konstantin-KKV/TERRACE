@@ -2,7 +2,7 @@ namespace Terrace.Core;
 
 public enum PersonalEmployment { Unemployed, PartTime, FullTime }
 public enum PersonalActionKind { Rest, Family, Study, Volunteer }
-public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register }
+public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity }
 public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress }
 public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict }
 public readonly record struct PersonalTripId(Guid Value);
@@ -11,6 +11,7 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
 {
     public const decimal OpeningSavings = 100m;
     public const int EducationTarget = 3;
+    public const int RetirementBreakDays = 7;
 
     public bool IsPersonalMode { get; set; }
     public PersonalEmployment Employment { get; set; } = PersonalEmployment.PartTime;
@@ -21,7 +22,10 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
     public List<PersonalActivity> Activities { get; init; } = new();
     public List<PersonalTrip> Trips { get; init; } = new();
     public List<CareerCommitment> Commitments { get; init; } = new();
-    public bool IsRetired => Commitments.Any(item => item.Kind == CareerCommitmentKind.Retire);
+    public CareerCommitment? CurrentRetirement() => Commitments.LastOrDefault(item =>
+        item.Kind is CareerCommitmentKind.Retire or CareerCommitmentKind.ReturnToActivity) is { Kind: CareerCommitmentKind.Retire } retirement
+        ? retirement : null;
+    public bool IsRetired => CurrentRetirement() is not null;
 }
 
 public sealed record PersonalActivity(PersonalActionKind Kind, DateOnly On, int Hours, EventId RecordId, Guid? TransactionId);
