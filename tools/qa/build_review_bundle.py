@@ -59,7 +59,9 @@ def generate(root, previous, revision):
                         shutil.copyfile(old, dest)
                     before = dest.relative_to(root).as_posix()
             record = {"image": relative.as_posix(), "language": language, "width": width, "height": height,
-                      "sha256": digest, "revision": revision, "state": state, "before": before}
+                      "sha256": digest, "revision": revision if dirname == "screens" else None,
+                      "capture_origin": "final campaign capture" if dirname == "screens" else "development capture during Directive 4",
+                      "state": state, "before": before}
             records.append(record)
             label = html.escape(relative.as_posix())
             href = quote(relative.as_posix())
@@ -79,7 +81,7 @@ def generate(root, previous, revision):
 h1,h2{font-family:Georgia,serif}nav{display:flex;gap:12px;flex-wrap:wrap}select{font:inherit}a{color:#e1c98d}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
 figure{margin:0;background:#252723;padding:8px}img{width:100%;height:auto}figcaption{overflow-wrap:anywhere;font-size:13px}
-</style><h1>TERRACE · экраны внутренней сборки</h1><p>Фильтр по языку и размеру окна. Ссылка сравнения ведёт на прежний снимок с совпадающими игровыми параметрами.</p>
+</style><h1>TERRACE · экраны внутренней сборки</h1><p>Кампания снята на итоговой игровой ревизии. Досье и особые состояния сняты во время разработки. Часть кадров штаба использует частный набор иллюстраций. В экспортированной игре используется собственная иллюстрация. Ссылка сравнения ведёт на прежний снимок с совпадающими игровыми параметрами.</p>
 <nav><label>Язык <select id="lang"><option value="">Все</option><option>ru</option><option>en</option></select></label>
 <label>Размер <select id="size"><option value="">Все</option><option>1280x720</option><option>1920x1080</option><option>2560x1440</option></select></label></nav>"""
     page += "".join(sections)

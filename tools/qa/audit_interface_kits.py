@@ -68,7 +68,17 @@ def audit(path, check):
         bad = archive.testzip()
         if bad:
             raise ValueError(f"Invalid CRC: {bad}")
-        return {"sha256": digest, **check(archive, files)}
+        members = []
+        for name, info in sorted(files.items()):
+            data = archive.read(info)
+            members.append({
+                "path": name,
+                "bytes": info.file_size,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "export_status": "private reference",
+                **(png_metadata(data) if name.lower().endswith(".png") else {}),
+            })
+        return {"sha256": digest, **check(archive, files), "members": members}
 
 
 if __name__ == "__main__":
