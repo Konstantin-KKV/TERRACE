@@ -89,7 +89,7 @@ func run() -> void:
     fixture.pressed.emit()
     var match_date := scene.find_child("matchday-fixture-date", true, false) as Label
     if not shows("White Borough Oval") or match_date == null or not match_date.is_visible_in_tree() \
-        or match_date.get_meta("fixture-date", "") != "2026-07-24":
+        or match_date.get_meta("fixture_date", "") != "2026-07-24":
         fail("Atlas city did not lead to the 24 July White Borough fixture.")
         return
     if not await capture("02-world-fixture"):

@@ -176,7 +176,7 @@ public partial class MainScene
         ticket.AddChild(date);
         var day = EditorialLabel(date, OverviewDate(fixture.Date), 52, Ink);
         day.Name = "matchday-fixture-date";
-        day.SetMeta("fixture-date", fixture.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        day.SetMeta("fixture_date", fixture.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         day.AutowrapMode = TextServer.AutowrapMode.Off;
         var where = OverviewLabel(date, Ui("matchday-ground", fixture.Date.Year, venue == MatchdayVenue.Home ? Ui("home") : Ui("away"), groundName, city), 19, Ink);
         where.SizeFlagsHorizontal = SizeFlags.ExpandFill;
