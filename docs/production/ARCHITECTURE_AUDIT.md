@@ -8,4 +8,22 @@
 | Persistence | JSON snapshots have versioned optional sections. The launcher can use a validated lightweight summary. | Profile multi-decade save size, long-history retrieval and low-disk behavior. |
 | Asset isolation | A source inventory and export gate protect the Godot source tree. | Audit rights, record acceptable usage and add lazy resource loading for the first approved delivery. |
 
+## Campaign data flow
+
+```mermaid
+flowchart LR
+    Client["Godot controls"] --> Commands["Campaign commands and previews"]
+    Commands --> Engine["Simulation and calendar"]
+    Engine --> State["Typed world state"]
+    State --> Views["Observer-specific dossiers and records"]
+    Views --> Client
+    State --> Save["Versioned JSON or gzip slot"]
+    Save --> State
+    Kit["Production Kit inventory"] --> Review["Asset review gate"]
+    Review --> Package["Approved game exports"]
+    Client --> Package
+```
+
+Financial and historical records belong to the simulation. The client presents authorized views and sends commands. The export path validates approved files independently of the save format.
+
 The save compatibility notes identify retained legacy formats and the current versioned extension. [Save notes](../qa/SAVE_COMPATIBILITY.md)

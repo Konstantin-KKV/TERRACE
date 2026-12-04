@@ -24,7 +24,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 18 | Asset manifest deliverable | Verified pilot. Runtime register plus local source-level manifest | B |
 | 19 | Full requirement reconciliation | Verified pilot. Both specification indices established; detailed reopened rows remain | A |
 | 20 | Feature completeness standard | Open verification | A |
-| 21 | Architecture map | Open verification | A |
+| 21 | Architecture map | Verified pilot. Runtime, save and asset review boundaries documented | A |
 | 22 | Simulation authority | Open verification | A |
 | 23 | Technical debt prioritization | Open verification | A |
 | 24 | World scope | Open verification | W |
