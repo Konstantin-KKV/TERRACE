@@ -81,7 +81,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 75 | Relationship decay | Open verification | W |
 | 76 | Relationship iceberg | Verified pilot. Existing hidden-knowledge route | W |
 | 77 | Information confidence | Open verification | W |
-| 78 | Iceberg visualization | Open verification | W |
+| 78 | Iceberg visualization | Verified pilot. Interactive knowledge layers, tiers, list, filters and dated records | W |
 | 79 | Diplomatic autonomy | Open verification | W |
 | 80 | Historical relationship accuracy | Open verification | W |
 | 81 | Matchday as a gameplay loop | Open verification | D |

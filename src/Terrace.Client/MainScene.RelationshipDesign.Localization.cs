@@ -16,6 +16,22 @@ public partial class MainScene
             ["subject.lead"] = ("Our standing with", "Отношения с группой"),
             ["subject.hint"] = ("Choose the organization to assess", "Выберите группу для оценки"),
 
+            ["network.title"] = ("Known connections", "Известные связи"),
+            ["network.search"] = ("Find a known group", "Найти знакомую группу"),
+            ["network.all-tiers"] = ("All tiers", "Все тиры"),
+            ["network.all-depths"] = ("All depths", "Все уровни известности"),
+            ["network.public"] = ("Public connection", "Публичная связь"),
+            ["network.confirmed"] = ("Confirmed privately", "Подтверждена внутри группы"),
+            ["network.unverified"] = ("Unverified report", "Непроверенные сведения"),
+            ["network.zoom-in"] = ("Zoom in", "Приблизить"),
+            ["network.zoom-out"] = ("Zoom out", "Отдалить"),
+            ["network.reset"] = ("Reset view", "Вернуть вид"),
+            ["network.list"] = ("List view", "Показать списком"),
+            ["network.open"] = ("Open dossier", "Открыть досье"),
+            ["network.empty"] = ("No known connections match these filters.", "Известных связей по этим условиям нет."),
+            ["network.timeline"] = ("Dated evidence", "Хронология сведений"),
+            ["network.no-history"] = ("No dated evidence yet.", "Датированных сведений пока нет."),
+
             // ---- tiers: same meanings as RelationshipTierPolicy.Label ----
             ["tier.S"] = ("S · Brotherhood", "S · Братство"),
             ["tier.A"] = ("A · Strong alliance", "A · Крепкий союз"),

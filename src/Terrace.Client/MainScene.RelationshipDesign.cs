@@ -32,6 +32,8 @@ public partial class MainScene
         _internalPolicyRecords = new VBoxContainer { Name = "relationship-internal-policy" };
         _internalPolicyPanel.AddChild(_internalPolicyRecords);
 
+        BuildRelationshipNetwork(workspace);
+
         // One top line: whose standing we are reading. Wraps under the lead when Russian copy runs long.
         var top = new HFlowContainer { Name = "relationship-top", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         top.AddThemeConstantOverride("h_separation", 14);
@@ -168,6 +170,7 @@ public partial class MainScene
         _icebergClaimDetails.Name = "relationship-claim-evidence";
         _icebergClaimButtons = new HFlowContainer { Name = "relationship-claim-checks" };
         privateEvidence.AddChild(_icebergClaimButtons);
+        BuildRelationshipTimeline(privateEvidence);
     }
 
     private void ResetDossierFilters()

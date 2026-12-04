@@ -179,7 +179,24 @@ func northern_circuit() -> void:
     if not check(cities != null and cities.item_count == 9 and cities.text == ("Нортпорт" if russian else "Northport"),
         "Northport did not open among the eight foreign cities."):
         return
-    if not await capture("northern-circuit-northport.png") or not press("Group Room", "Штаб"):
+    if not await capture("northern-circuit-northport.png"):
+        return
+    if not press("Relationships", "Отношения"):
+        return
+    var graph := current_scene.find_child("relationship-network", true, false) as FoldableContainer
+    var list_mode := current_scene.find_child("relationship-network-list-mode", true, false) as CheckButton
+    var list := current_scene.find_child("relationship-network-known-list", true, false) as ItemList
+    var dossier := current_scene.find_child("relationship-subject", true, false) as OptionButton
+    if not check(graph != null and list_mode != null and list != null and dossier != null,
+        "The Northern Circuit did not expose a dossier and known network."):
+        return
+    graph.folded = false
+    graph.folding_changed.emit(false)
+    list_mode.button_pressed = true
+    if not check(dossier.item_count > 8 and list.item_count < dossier.item_count,
+        "The network included every rostered group, regardless of knowledge."):
+        return
+    if not press("Group Room", "Штаб"):
         return
     var competition := "50000000-0000-0000-0000-000000000004"
     var initial := save()

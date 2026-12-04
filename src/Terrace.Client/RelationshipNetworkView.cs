@@ -1,0 +1,284 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+/// <summary>
+/// The documentary relationship canvas. It draws only the projected nodes it is given: an observer mark at the top and three
+/// horizontal bands (public, confirmed, unverified), each with its own line treatment. Node labels are drawn, button-like hit regions;
+/// a left click chooses the node under the pointer, a left drag pans, the wheel zooms. Keyboard access, the accessible list, filters
+/// and the dossier live elsewhere; this control never reads simulation state. The nested <see cref="Node"/> shadows Godot.Node here.
+/// </summary>
+public partial class RelationshipNetworkView : Control
+{
+    public enum Depth { Public, Confirmed, Unverified }
+
+    public sealed record Node(string Id, string Title, string TierLabel, Depth Layer);
+
+    private sealed record Placed(Node Source, Rect2 Box, TextLine Title, TextLine Tier);
+
+    private static readonly Color Graphite = new("252523");
+    private static readonly Color Ink = new("1c1c1a");
+    private static readonly Color Paper = new("e6dfd0");
+    private static readonly Color Dim = new("aaa497");
+    private static readonly Color Selection = new("8a3d35");
+    private static readonly Color[] BandTones = [new("2d2d2a"), new("31302c"), new("292826")];
+
+    private const float TopBar = 40f, ObserverY = 30f, BandsTop = 76f, HeaderH = 36f, RowH = 70f, BandPad = 14f;
+    private const float BoxW = 236f, BoxH = 56f, SlotW = 252f, TextInset = 10f, Margin = 24f, DragSlop = 6f;
+    private const float MinZoom = 0.5f, MaxZoom = 2.25f;
+
+    private readonly List<Placed> _placed = [];
+    private readonly float[] _bandTop = new float[4];
+    private readonly TextLine _titleLine = new() { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+    private string _title = string.Empty;
+    private string[] _layerLabels = [];
+    private IReadOnlyList<Node> _nodes = [];
+    private string _selectedId, _hoverId, _pressId;
+    private Vector2 _pan, _lastDrag, _pressAt;
+    private float _zoom = 1f;
+    private bool _pressed, _dragging;
+
+    /// <summary>Raised with the node id when a node label is clicked (press and release on the same node, without dragging).</summary>
+    public event Action<string> NodeChosen;
+
+    public RelationshipNetworkView()
+    {
+        MouseFilter = MouseFilterEnum.Stop;
+        MouseForcePassScrollEvents = true;
+        ClipContents = true;
+        CustomMinimumSize = new Vector2(560, 440);
+        SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        SizeFlagsVertical = SizeFlags.ExpandFill;
+        Resized += Layout;
+    }
+
+    /// <summary>Replaces the drawn network. Pan and zoom are kept, so changing the selection never moves the camera.</summary>
+    public void Present(string title, string[] layerLabels, IReadOnlyList<Node> nodes, string selectedId)
+    {
+        _title = title ?? string.Empty;
+        _layerLabels = layerLabels ?? [];
+        _nodes = nodes ?? [];
+        _selectedId = selectedId;
+        Layout();
+    }
+
+    /// <summary>Adds <paramref name="step"/> to the zoom factor (1 = actual size), keeping the view centre fixed.</summary>
+    public void ChangeZoom(float step) => ZoomAt(Size / 2f, _zoom + step);
+
+    public void ResetCamera()
+    {
+        _pan = Vector2.Zero;
+        _zoom = 1f;
+        QueueRedraw();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationThemeChanged) Layout();
+        else if (what == NotificationMouseExit && _hoverId is not null && !_pressed) { _hoverId = null; QueueRedraw(); }
+    }
+
+    public override string _GetTooltip(Vector2 atPosition) =>
+        !_dragging && Find(HitId(atPosition)) is { } hit ? $"{hit.Source.Title}\n{hit.Source.TierLabel}" : string.Empty;
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        switch (@event)
+        {
+            case InputEventMouseButton { Pressed: true, CtrlPressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
+                ZoomAt(wheel.Position, _zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.1f : 1f / 1.1f));
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when button.Pressed:
+                _pressed = true;
+                _dragging = false;
+                _pressAt = _lastDrag = button.Position;
+                _pressId = HitId(button.Position);
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when _pressed:
+                var chosen = _dragging ? null : HitId(button.Position);
+                _pressed = _dragging = false;
+                if (chosen is not null && chosen == _pressId) NodeChosen?.Invoke(chosen);
+                Hover(button.Position);
+                break;
+            case InputEventMouseMotion motion:
+                if (_pressed && (_dragging || motion.Position.DistanceTo(_pressAt) > DragSlop))
+                {
+                    _dragging = true;
+                    _pan += motion.Position - _lastDrag;
+                    _lastDrag = motion.Position;
+                    ClampPan();
+                    QueueRedraw();
+                }
+                Hover(motion.Position);
+                break;
+            default:
+                return;
+        }
+        AcceptEvent();
+    }
+
+    public override void _Draw()
+    {
+        DrawRect(new Rect2(Vector2.Zero, Size), Graphite);
+        for (var y = TopBar + 9f; y < Size.Y; y += 18f) DrawLine(new Vector2(0, y), new Vector2(Size.X, y), Paper with { A = 0.03f }, 1f);
+
+        var font = GetThemeDefaultFont();
+        for (var band = 0; band < 3; band++)
+        {
+            float top = ScreenY(_bandTop[band]), bottom = ScreenY(_bandTop[band + 1]);
+            DrawRect(new Rect2(0, top, Size.X, bottom - top), BandTones[band] with { A = 0.85f });
+            Rule(new Vector2(0, top), new Vector2(Size.X, top), (Depth)band, Paper with { A = 0.32f });
+            var label = band < _layerLabels.Length ? _layerLabels[band] ?? string.Empty : string.Empty;
+            if (font is not null && label.Length > 0)
+                DrawString(font, new Vector2(Margin, top + 23f), label, HorizontalAlignment.Left, Math.Max(1f, Size.X - 2 * Margin), 13, Dim);
+        }
+
+        DrawSetTransform(Origin, 0f, Vector2.One * _zoom);
+        var observer = new Vector2(0, ObserverY);
+        foreach (var placed in _placed)
+        {
+            var selected = placed.Source.Id == _selectedId;
+            var target = new Vector2(placed.Box.GetCenter().X, placed.Box.Position.Y);
+            Rule(observer, target, placed.Source.Layer, selected ? Selection : Paper with { A = 0.3f }, selected ? 1.5f : 0f);
+        }
+
+        DrawCircle(observer, 14f, Ink);
+        DrawArc(observer, 14f, 0f, Mathf.Tau, 40, Paper, 1.5f, true);
+        DrawArc(observer, 8f, 0f, Mathf.Tau, 28, Paper with { A = 0.5f }, 1f, true);
+        DrawCircle(observer, 3.5f, Paper);
+        DrawLine(observer - new Vector2(30, 0), observer - new Vector2(18, 0), Paper with { A = 0.5f }, 1f);
+        DrawLine(observer + new Vector2(18, 0), observer + new Vector2(30, 0), Paper with { A = 0.5f }, 1f);
+
+        foreach (var placed in _placed)
+        {
+            var id = placed.Source.Id;
+            var selected = id == _selectedId;
+            var fill = selected ? Selection : id == _hoverId ? new Color("3b3a35") : Ink;
+            DrawRect(placed.Box, fill);
+            var edge = selected ? Paper : Paper with { A = id == _hoverId ? 0.75f : 0.45f };
+            switch (placed.Source.Layer)
+            {
+                case Depth.Unverified: DashedRect(placed.Box, edge, 1.25f); break;
+                case Depth.Confirmed: DrawRect(placed.Box.Grow(-1f), edge, false, 2f); break;
+                default: DrawRect(placed.Box, edge, false, 1f); break;
+            }
+            var text = placed.Box.Position + new Vector2(TextInset, 7f);
+            placed.Title.Draw(GetCanvasItem(), text, Paper);
+            placed.Tier.Draw(GetCanvasItem(), text + new Vector2(0, 22f), selected ? Paper with { A = 0.85f } : Dim);
+        }
+
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+        DrawRect(new Rect2(0, 0, Size.X, TopBar), Ink);
+        DrawLine(new Vector2(0, TopBar), new Vector2(Size.X, TopBar), Paper with { A = 0.25f }, 1f);
+        _titleLine.Draw(GetCanvasItem(), new Vector2(Margin, (TopBar - _titleLine.GetSize().Y) / 2f), Paper);
+        DrawRect(new Rect2(Vector2.One * 0.5f, Size - Vector2.One), Paper with { A = 0.16f }, false, 1f);
+    }
+
+    private void Layout()
+    {
+        var font = GetThemeDefaultFont();
+        _titleLine.Clear();
+        _titleLine.Width = Math.Max(1f, Size.X - 2 * Margin);
+        if (font is not null) _titleLine.AddString(_title, font, 17);
+
+        _placed.Clear();
+        var columns = Math.Clamp((int)((Size.X - 2 * Margin) / SlotW), 1, 6);
+        var y = BandsTop;
+        for (var band = 0; band < 3; band++)
+        {
+            _bandTop[band] = y;
+            var members = new List<Node>();
+            foreach (var node in _nodes) if (node is not null && (int)node.Layer == band) members.Add(node);
+            for (var index = 0; index < members.Count; index++)
+            {
+                int row = index / columns, inRow = Math.Min(columns, members.Count - row * columns);
+                var x = (index % columns - (inRow - 1) / 2f) * SlotW - BoxW / 2f;
+                var box = new Rect2(x, y + HeaderH + row * RowH, BoxW, BoxH);
+                _placed.Add(new Placed(members[index], box, Line(font, members[index].Title, 17), Line(font, members[index].TierLabel, 14)));
+            }
+            y += HeaderH + (members.Count + columns - 1) / columns * RowH + BandPad;
+        }
+        _bandTop[3] = y;
+        if (Find(_hoverId) is null) _hoverId = null;
+        ClampPan();
+        QueueRedraw();
+    }
+
+    private static TextLine Line(Font font, string text, int size)
+    {
+        var line = new TextLine { Width = BoxW - 2 * TextInset, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        if (font is not null) line.AddString(text ?? string.Empty, font, size);
+        return line;
+    }
+
+    private void Rule(Vector2 from, Vector2 to, Depth depth, Color colour, float extra = 0f)
+    {
+        switch (depth)
+        {
+            case Depth.Public: DrawLine(from, to, colour, 1f + extra, true); break;
+            case Depth.Confirmed:
+                var normal = (to - from).Orthogonal().Normalized() * 1.75f;
+                DrawLine(from + normal, to + normal, colour, 1f + extra, true);
+                DrawLine(from - normal, to - normal, colour, 1f + extra, true);
+                break;
+            default: DrawDashedLine(from, to, colour, 1.25f + extra, 6f); break;
+        }
+    }
+
+    private void DashedRect(Rect2 box, Color colour, float width)
+    {
+        Vector2 a = box.Position, b = new(box.End.X, box.Position.Y), c = box.End, d = new(box.Position.X, box.End.Y);
+        DrawDashedLine(a, b, colour, width, 5f);
+        DrawDashedLine(b, c, colour, width, 5f);
+        DrawDashedLine(c, d, colour, width, 5f);
+        DrawDashedLine(d, a, colour, width, 5f);
+    }
+
+    private Vector2 Origin => new Vector2(Size.X / 2f, TopBar) + _pan;
+
+    private float ScreenY(float worldY) => Origin.Y + worldY * _zoom;
+
+    private Placed Find(string id)
+    {
+        if (id is null) return null;
+        foreach (var placed in _placed) if (placed.Source.Id == id) return placed;
+        return null;
+    }
+
+    private string HitId(Vector2 screen)
+    {
+        if (screen.Y <= TopBar) return null;
+        var world = (screen - Origin) / _zoom;
+        for (var index = _placed.Count - 1; index >= 0; index--)
+            if (_placed[index].Box.HasPoint(world)) return _placed[index].Source.Id;
+        return null;
+    }
+
+    private void Hover(Vector2 screen)
+    {
+        var hover = _dragging ? null : HitId(screen);
+        MouseDefaultCursorShape = _dragging ? CursorShape.Drag : hover is null ? CursorShape.Arrow : CursorShape.PointingHand;
+        if (hover == _hoverId) return;
+        _hoverId = hover;
+        QueueRedraw();
+    }
+
+    private void ZoomAt(Vector2 pivot, float zoom)
+    {
+        var world = (pivot - Origin) / _zoom;
+        _zoom = Mathf.Clamp(zoom, MinZoom, MaxZoom);
+        _pan += pivot - (Origin + world * _zoom);
+        ClampPan();
+        QueueRedraw();
+    }
+
+    // Keeps some of the network on screen however far it is dragged or zoomed.
+    private void ClampPan()
+    {
+        var halfWidth = BoxW;
+        foreach (var placed in _placed) halfWidth = Math.Max(halfWidth, Math.Max(-placed.Box.Position.X, placed.Box.End.X));
+        var limitX = Math.Max(Size.X / 2f, halfWidth * _zoom);
+        var limitUp = Math.Max(0f, _bandTop[3] * _zoom - 80f);
+        _pan = new Vector2(Mathf.Clamp(_pan.X, -limitX, limitX), Mathf.Clamp(_pan.Y, -limitUp, Math.Max(0f, Size.Y - TopBar - 80f)));
+    }
+}

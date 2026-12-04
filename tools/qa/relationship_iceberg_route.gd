@@ -139,13 +139,44 @@ func run() -> void:
         return
     if not await capture("iceberg-corroborated"):
         return
+    var network := scene.find_child("relationship-network", true, false) as FoldableContainer
+    var graph := scene.find_child("relationship-network-chart", true, false) as Control
+    var list_mode := scene.find_child("relationship-network-list-mode", true, false) as CheckButton
+    var list := scene.find_child("relationship-network-known-list", true, false) as ItemList
+    var group_filter := scene.find_child("relationship-network-search", true, false) as LineEdit
+    if network == null or graph == null or list_mode == null or list == null or group_filter == null:
+        fail("The relationship graph and its list mode were unavailable.")
+        return
+    network.folded = false
+    network.folding_changed.emit(false)
+    await process_frame
+    if not graph.is_visible_in_tree() or not await capture("iceberg-network"):
+        return
+    list_mode.button_pressed = true
+    if not list.visible or list.item_count != 1 or not list.get_item_text(0).contains("Railway Terrace Group"):
+        fail("The graph and its accessible list did not expose the known shared stand.")
+        return
+    group_filter.text = "Nonexistent connection"
+    group_filter.text_changed.emit(group_filter.text)
+    if list.item_count != 0:
+        fail("The known network kept a filtered connection.")
+        return
+    group_filter.text = ""
+    group_filter.text_changed.emit("")
+    if list.item_count != 1:
+        fail("The known network did not restore its filtered connection.")
+        return
+    list.item_activated.emit(0)
     if not select_railway():
         return
     if shows(LEARNT) or shows(learnt) or shows(corroborated):
         fail("A claim leaked into another organization's Iceberg.")
         return
+    if list.item_count != 1 or not list.get_item_text(0).contains("North Stand Collective"):
+        fail("The network still used the previous observer.")
+        return
     scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT ICEBERG PASS: inquiry, corroboration, payment, reload, claim filters and observer switch.")
+    print("GODOT ICEBERG PASS: inquiry, corroboration, payment, reload, claim filters, network list and observer switch.")
     quit()

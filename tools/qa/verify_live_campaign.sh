@@ -20,7 +20,7 @@ run_godot() {
     "$godot" --headless --path src/Terrace.Client \
         --script "$root/tools/qa/$route.gd" --quit-after 950 -- "$@" 2>&1 | tee "$log"
     grep -Fq "$marker" "$log"
-    if grep -Fq 'Missing interface key:' "$log"; then return 1; fi
+    if grep -Eq '^(SCRIPT )?ERROR:|Missing interface key:' "$log"; then return 1; fi
 }
 
 run_godot campaign_display_route 'NATIVE DESIGN PASS' "$log_dir/cards.log"

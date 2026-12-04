@@ -588,6 +588,8 @@ public partial class MainScene : Control
             _icebergSubjectId = null;
             _relationshipDossier = null;
             RefreshDossierClaims();
+            RefreshRelationshipTimeline(null);
+            RefreshRelationshipNetwork();
             MarkRelationshipTier(null);
             _icebergTier.Text = Ui("iceberg-no-other-group");
             _relationshipConfidence.Text = string.Empty;
@@ -642,6 +644,8 @@ public partial class MainScene : Control
 
         _relationshipDossier = view;
         RefreshDossierClaims();
+        RefreshRelationshipTimeline(view);
+        RefreshRelationshipNetwork();
 
         string Lines(IReadOnlyList<IcebergEntry> entries, string empty) =>
             entries.Count == 0
