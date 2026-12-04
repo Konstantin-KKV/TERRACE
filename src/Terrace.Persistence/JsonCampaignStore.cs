@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -41,7 +42,8 @@ public sealed partial class JsonCampaignStore
         PropertyNameCaseInsensitive = true
     };
 
-    public void Save(WorldState world, string path, bool writeSummary = false)
+    /// <summary>Large campaigns can store the same snapshot inside a gzip stream.</summary>
+    public void Save(WorldState world, string path, bool writeSummary = false, bool compress = false)
     {
         var snapshot = new CampaignSnapshot
         {
@@ -180,7 +182,13 @@ public sealed partial class JsonCampaignStore
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stagingCreated = true;
-                JsonSerializer.Serialize(stream, snapshot, Options);
+                if (compress)
+                {
+                    using var compressed = new GZipStream(stream, CompressionLevel.Fastest, leaveOpen: true);
+                    JsonSerializer.Serialize(compressed, snapshot, Options);
+                }
+                else
+                    JsonSerializer.Serialize(stream, snapshot, Options);
                 stream.Flush(flushToDisk: true);
             }
             var stamp = writeSummary ? new FileInfo(temporary) : null;
@@ -397,6 +405,11 @@ public sealed partial class JsonCampaignStore
         var length = stream.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false);
         var prefix = signature[..length];
         stream.Position = 0;
+        if (prefix.StartsWith(stackalloc byte[] { 0x1f, 0x8b }))
+        {
+            using var compressed = new GZipStream(stream, CompressionMode.Decompress);
+            return JsonSerializer.Deserialize<CampaignSnapshot>(compressed, Options);
+        }
         // Older files can have a BOM. Keep accepting Unicode encodings the previous text reader recognized.
         if (prefix.StartsWith(Encoding.Unicode.Preamble) || prefix.StartsWith(Encoding.BigEndianUnicode.Preamble)
             || prefix.StartsWith(stackalloc byte[] { 0x00, 0x00, 0xfe, 0xff }))

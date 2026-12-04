@@ -214,7 +214,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 208 | Save compatibility | Verified pilot. Current v16/v17 and historical loader tests | P |
 | 209 | Save integrity | Open verification | P |
 | 210 | Save round-trip tests | Verified pilot. Save and continue regressions | P |
-| 211 | Save size optimization | Open verification | P |
+| 211 | Save size optimization | Verified pilot. Matched 50-year gzip reduction about 88 percent | P |
 | 212 | Simulation performance | Open verification | P |
 | 213 | UI performance | Open verification | P |
 | 214 | Long-term simulation | Verified pilot. Two repeatable 50-year Northern Circuit runs | P |

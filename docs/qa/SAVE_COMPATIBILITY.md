@@ -5,3 +5,6 @@ Standard and extended campaigns retain their earlier formats where their state p
 Campaigns with recorded headquarters decisions use v19. The loader checks active and closed tenancies, dated charges, matching internal records and cash entries. Older campaigns stay informal and accrue no room charges until a lease is signed.
 
 The slot screen can read a bounded sidecar only when it matches the main save file. Missing, stale or corrupt summaries fall back to the existing save reader. The authoritative campaign stays in the primary JSON. Presentation preferences live separately.
+
+
+Large slots can store that same JSON snapshot in a gzip stream. Current builds detect the encoding from the file header. Smaller slots and existing files continue to use JSON. Builds predating gzip support can open plain saves from a supported snapshot version. They cannot open a gzip slot, even if its snapshot uses an older version.

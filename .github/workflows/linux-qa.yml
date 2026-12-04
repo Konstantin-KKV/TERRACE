@@ -1,0 +1,69 @@
+name: Linux game QA
+
+on:
+  push:
+    branches: [codex/directive-3]
+    paths: ['src/**', 'tools/qa/**', 'tests/**', 'docs/assets/RUNTIME_EXPORT_ALLOWLIST.json', '.github/workflows/linux-qa.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playable-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Install checked Godot editor and Linux export template
+        run: |
+          release=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          mkdir -p "$RUNNER_TEMP/godot-editor"
+          curl --fail --location --retry 3 "$release/Godot_v4.7.2-stable_mono_linux_x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
+          curl --fail --location --retry 3 "$release/Godot_v4.7.2-stable_mono_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          printf '%s  %s\n' 129f82db7bafd54ae14bb5bb284041c73860e8c7a009a3a026ca5e946cbff247 "$RUNNER_TEMP/editor.zip" \
+            92f8681e349ef1f90891b792da95e3b2b0bd1ed610b78018c58feb2d87e15a9d "$RUNNER_TEMP/templates.tpz" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP/godot-editor"
+          godot=$(find "$RUNNER_TEMP/godot-editor" -type f -name 'Godot*linux*x86_64' -print -quit)
+          test -x "$godot"
+          echo "GODOT_BIN=$godot" >> "$GITHUB_ENV"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/godot-data" >> "$GITHUB_ENV"
+          templates="$RUNNER_TEMP/godot-data/godot/export_templates/4.7.2.stable.mono"
+          mkdir -p "$templates"
+          unzip -j "$RUNNER_TEMP/templates.tpz" '*/version.txt' '*/linux_release.x86_64' -d "$templates"
+          chmod +x "$templates/linux_release.x86_64"
+      - name: Verify live gameplay and saves
+        run: bash tools/qa/verify_live_campaign.sh
+      - name: Verify rendered pointer input
+        run: |
+          for language in en ru; do
+            log="$RUNNER_TEMP/pointer-$language.log"
+            xvfb-run -a --server-args='-screen 0 1920x1080x24' "$GODOT_BIN" --path src/Terrace.Client \
+              --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 \
+              --script "$GITHUB_WORKSPACE/tools/qa/matchday_pointer_route.gd" --quit-after 950 -- \
+              "--language=$language" --headquarters-check --expect-window | tee "$log"
+            grep -q 'GODOT HEADQUARTERS PASS' "$log"
+          done
+      - name: Export and reopen a played campaign from the Linux executable
+        run: |
+          project=src/Terrace.Client
+          scenario=tools/qa/veyland_campaign_route.gd
+          cp "$scenario" "$project/veyland_campaign_route.gd"
+          sed -i '/^\[application\]$/a run/main_loop_type="VeylandQaLoop"' "$project/project.godot"
+          "$GODOT_BIN" --headless --path "$project" --editor --import
+          python3 tools/qa/check_release_assets.py "$project" docs/assets/RUNTIME_EXPORT_ALLOWLIST.json --qa-script "$scenario"
+          build="$RUNNER_TEMP/terrace-linux"
+          mkdir -p "$build"
+          dotnet restore "$project/Terrace.Client.csproj" --runtime linux-x64
+          "$GODOT_BIN" --headless --path "$project" --export-release 'Linux QA x64' "$build/TERRACE"
+          test -s "$build/TERRACE.pck"
+          export TERRACE_QA_RUN_ID="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-linux"
+          for stage in prepare continue; do
+            log="$RUNNER_TEMP/export-$stage.log"
+            "$build/TERRACE" --headless --log-file "$log" --quit-after 950 -- "--$stage" --language=en
+            grep -q "GODOT VEYLAND $(if [ "$stage" = prepare ]; then echo PREPARED; else echo PASS; fi)" "$log"
+            if grep -Eq '^\s*(SCRIPT )?ERROR:' "$log"; then exit 1; fi
+          done

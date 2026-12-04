@@ -53,10 +53,13 @@ if (args.Length <= 1)
 }
 
 var metrics = args.Count(arg => arg == "--metrics");
+var compareEncoding = args.Count(arg => arg == "--compare-save-encoding");
 var recurring = args.Count(arg => arg == "--recurring");
 var twoDivisions = args.Count(arg => arg == "--two-divisions");
 var veyland = args.Count(arg => arg == "--veyland");
 var northern = args.Count(arg => arg == "--northern-circuit");
+if (compareEncoding > 1 || (compareEncoding == 1 && metrics != 1))
+    return Fail("--compare-save-encoding requires --metrics and may be given once.");
 if (metrics > 1)
     return Fail($"--metrics may be given once. {HeadlessCampaignRun.LongHorizonUsage} [--metrics]");
 if (recurring > 1)
@@ -67,7 +70,7 @@ if (twoDivisions + recurring + veyland + northern > 1)
 HeadlessCampaignRun.LongHorizonOptions options;
 try
 {
-    options = HeadlessCampaignRun.ParseLongHorizon(args.Where(arg => arg is not "--metrics" and not "--recurring" and not "--two-divisions" and not "--veyland" and not "--northern-circuit").ToArray());
+    options = HeadlessCampaignRun.ParseLongHorizon(args.Where(arg => arg is not "--metrics" and not "--compare-save-encoding" and not "--recurring" and not "--two-divisions" and not "--veyland" and not "--northern-circuit").ToArray());
 }
 catch (ArgumentException exception)
 {
@@ -83,9 +86,17 @@ if (metrics == 1)
 {
     using var process = Process.GetCurrentProcess();
     var peak = process.PeakWorkingSet64;
-    Console.Error.WriteLine($"metrics: elapsedMs={stopwatch.ElapsedMilliseconds}; allocatedBytes={GC.GetTotalAllocatedBytes()}; "
-        + $"managedHeapBytes={GC.GetTotalMemory(false)}; peakWorkingSetBytes={(peak > 0 ? peak.ToString() : "unavailable")}"
-        + $"; saveBytes={MeasureSave(world)}");
+    var allocated = GC.GetTotalAllocatedBytes();
+    var heap = GC.GetTotalMemory(false);
+    var plain = MeasureSave(world, compress: false);
+    Console.Error.WriteLine($"metrics: elapsedMs={stopwatch.ElapsedMilliseconds}; allocatedBytes={allocated}; "
+        + $"managedHeapBytes={heap}; peakWorkingSetBytes={(peak > 0 ? peak.ToString() : "unavailable")}; saveBytes={plain.Bytes}");
+    if (compareEncoding == 1)
+    {
+        var compact = MeasureSave(world, compress: true);
+        Console.Error.WriteLine($"save encoding: plainBytes={plain.Bytes}; compactBytes={compact.Bytes}; "
+            + $"plainWriteMs={plain.WriteMs}; compactWriteMs={compact.WriteMs}; plainLoadMs={plain.LoadMs}; compactLoadMs={compact.LoadMs}");
+    }
 }
 
 return 0;
@@ -96,21 +107,25 @@ static int Fail(string message)
     return 2;
 }
 
-static long MeasureSave(WorldState world)
+static (long Bytes, long WriteMs, long LoadMs) MeasureSave(WorldState world, bool compress)
 {
     var directory = Directory.CreateTempSubdirectory("terrace-harness-");
     try
     {
         var path = Path.Combine(directory.FullName, "campaign.json");
         var store = new JsonCampaignStore();
-        store.Save(world, path);
+        var stopwatch = Stopwatch.StartNew();
+        store.Save(world, path, compress: compress);
+        var writeMs = stopwatch.ElapsedMilliseconds;
         var length = new FileInfo(path).Length;
+        stopwatch.Restart();
         var loaded = store.Load(path);
+        var loadMs = stopwatch.ElapsedMilliseconds;
         if (loaded.CurrentDate != world.CurrentDate || loaded.IdentifierSequence != world.IdentifierSequence
             || loaded.Characters.Count != world.Characters.Count || loaded.Fixtures.Count != world.Fixtures.Count
             || loaded.History.Count != world.History.Count || loaded.Seasons.Count != world.Seasons.Count)
             throw new InvalidDataException("Reloaded diagnostic save does not match the final world.");
-        return length;
+        return (length, writeMs, loadMs);
     }
     finally
     {

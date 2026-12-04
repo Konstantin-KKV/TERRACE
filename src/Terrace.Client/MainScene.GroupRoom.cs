@@ -241,6 +241,8 @@ public partial class MainScene
     {
         Rule(place, TerracePresentation.Rule, 1);
         var seat = organization.Seat;
+        if (_russian && _world.HeadquartersTenancyOn(organization.Id, _world.CurrentDate) is not null)
+            seat = $"Комната болельщиков · {_world.Clubs[organization.ClubId].City}";
         if (!string.IsNullOrWhiteSpace(seat))
             SpreadLabel(place, seat, 19, TerracePresentation.QuietText);
 

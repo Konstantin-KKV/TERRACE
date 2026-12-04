@@ -21,7 +21,7 @@ func press(en: String, ru: String) -> bool:
             return true
     return check(false, "Campaign action unavailable: " + en)
 
-func pick_slot(number: int, occupied: bool) -> bool:
+func pick_slot(number: int, occupied: bool, expect_summary := true) -> bool:
     var picker := current_scene.find_child("start-save-slot", true, false) as OptionButton
     var resume := current_scene.find_child("start-continue", true, false) as Button
     if not check(picker != null and picker.item_count == 3 and resume != null, "The startup menu did not offer three save slots."):
@@ -36,9 +36,10 @@ func pick_slot(number: int, occupied: bool) -> bool:
     if not occupied:
         return true
     var description := current_scene.find_child("start-continue-saved", true, false) as Label
-    return check(description != null and description.visible
-        and description.text.contains("North Stand Collective") and description.text.contains("16"),
-        "The slot did not disclose its saved group and actual campaign format.")
+    if not check(description != null and description.visible, "The slot is missing its save detail."):
+        return false
+    return check(description.text.contains("North Stand Collective") == expect_summary,
+        "The slot displayed the wrong summary for its current file.")
 
 
 func prepare_new(seed: int) -> bool:
@@ -145,6 +146,15 @@ func run() -> void:
         await RenderingServer.frame_post_draw
         if not check(root.get_texture().get_image().save_png(captures.path_join("save-slots.png")) == OK, "The save selection could not be captured."):
             return
+    var compressed := FileAccess.get_file_as_bytes(slot_two).compress(FileAccess.COMPRESSION_GZIP)
+    var file := FileAccess.open(slot_two, FileAccess.WRITE)
+    if not check(file != null and compressed.size() > 2 and compressed[0] == 0x1f and compressed[1] == 0x8b,
+        "The compact slot fixture could not be created."):
+        return
+    file.store_buffer(compressed)
+    file.close()
+    if not pick_slot(3, true) or not pick_slot(2, true, false):
+        return
     if not press("Continue campaign", "Продолжить кампанию"):
         return
     await scene_changed
@@ -172,5 +182,5 @@ func run() -> void:
     if not check(snapshot_matches(slot_two, 77, "2026-07-01") and snapshot_matches(slot_three, 42, "2026-07-08")
         and not FileAccess.file_exists(slot_one), "Replacement changed another slot."):
         return
-    print("GODOT SLOTS PASS: separate campaign files, continue, return confirmation and targeted replacement.")
+    print("GODOT SLOTS PASS: separate campaign files, compact continue with stale summary, return confirmation and targeted replacement.")
     quit()

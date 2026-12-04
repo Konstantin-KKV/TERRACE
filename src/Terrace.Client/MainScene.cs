@@ -1413,7 +1413,9 @@ public partial class MainScene : Control
     {
         try
         {
-            _campaignStore.Save(_world, path, writeSummary: true);
+            const int compressedHistoryThreshold = 50_000;
+            var compress = _world.Memories.Count + (long)_world.History.Count >= compressedHistoryThreshold;
+            _campaignStore.Save(_world, path, writeSummary: true, compress: compress);
             _statusLabel.Text = Ui("saved");
             return true;
         }
