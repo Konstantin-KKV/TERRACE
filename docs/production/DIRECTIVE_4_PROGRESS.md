@@ -25,7 +25,7 @@ The source baseline was `0e21d74`. The branch is `codex/directive-4-campaign` an
 | World content | The playable regional circuit and the verified geographic directory work. The two added leagues have a fixed roster and a single tier. Larger national pyramids and other regions are future content. |
 | Visual direction | The lived-in room, stand workshop, matchday, iceberg and archive give the game an identifiable supporter culture. The cashbook and the museum before its first acquisition retain a more functional character. |
 | Assets | Runtime selections, internally staged references and source/rights status are recorded separately. Authentic documentary coverage and file-level release permissions are outstanding. |
-| Performance | The measured Intel Mac handles the 50-year fixture. Archive and diary entry cost rose with their new contents. Other hardware needs its own measurements. |
+| Performance | The measured Intel Mac handles the 50-year fixture. Archive and diary entry cost rose with their new contents. A separate density trial imported 1,000 synthetic clubs and placed 1,000 selectable markers. Marker setup cost 686 ms. Other hardware needs its own measurements. |
 | Stability | Automated coverage includes 389 domain/persistence tests, native Godot scenarios, failure states and replay. Native Apple Silicon and an independent sustained human playthrough remain unverified. |
 | Internal build | An isolated Intel Mac build, two-language screenshot gallery, integrity checks and platform workflows support internal evaluation. Public distribution is outside this handoff. |
 
