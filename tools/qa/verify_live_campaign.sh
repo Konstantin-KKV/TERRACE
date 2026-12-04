@@ -66,6 +66,8 @@ run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-en.log
 run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-ru.log" --settings-check --language=ru
 run_godot matchday_pointer_route 'GODOT FANZINE PASS' "$log_dir/fanzine-en.log" --fanzine-check
 run_godot matchday_pointer_route 'GODOT FANZINE PASS' "$log_dir/fanzine-ru.log" --fanzine-check --language=ru
+run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-en.log" --headquarters-check
+run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-ru.log" --headquarters-check --language=ru
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
 dotnet "$harness" --strategy-season > "$log_dir/strategies-domestic.txt"

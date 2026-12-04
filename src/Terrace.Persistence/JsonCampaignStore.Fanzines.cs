@@ -6,7 +6,10 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadFanzines(CampaignSnapshot snapshot, WorldState world)
     {
-        if (snapshot.FanzineIssues is not { Count: > 0 } issues) return;
+        var transactions = world.Transactions.Where(item => item.Category == FanzineCatalog.LedgerCategory).ToLookup(item => item.Id);
+        var records = world.History.Where(item => item.Type == FanzineCatalog.HistoryType).ToLookup(item => item.Id);
+        var issues = snapshot.FanzineIssues ?? new();
+        if (issues.Count == 0 && transactions.Count == 0 && records.Count == 0) return;
         if (snapshot.FormatVersion < FanzineFormatVersion)
             throw new InvalidDataException("This save format does not support printed fanzines.");
 
@@ -14,18 +17,17 @@ public sealed partial class JsonCampaignStore
         var payments = new HashSet<Guid>();
         var histories = new HashSet<EventId>();
         var lastPrint = new Dictionary<OrganizationId, DateOnly>();
-        var transactions = world.Transactions.Where(item => item.Category == FanzineCatalog.LedgerCategory).ToLookup(item => item.Id);
-        var records = world.History.Where(item => item.Type == FanzineCatalog.HistoryType).ToLookup(item => item.Id);
+        // Published terms in v18 remain valid if the live printing catalog changes.
         foreach (var issue in issues)
         {
             if (issue is null || issue.Id.Value == Guid.Empty || !world.Organizations.ContainsKey(issue.OrganizationId)
                 || issue.PublishedOn == default || issue.PublishedOn > world.CurrentDate
-                || string.IsNullOrWhiteSpace(issue.Title) || issue.Title.Length > FanzineCatalog.MaximumTitleLength
-                || string.IsNullOrWhiteSpace(issue.Text) || issue.Text.Length > FanzineCatalog.MaximumTextLength
-                || !FanzineCatalog.IsCopyChoice(issue.Copies) || issue.Cost <= 0
+                || string.IsNullOrWhiteSpace(issue.Title) || issue.Title.Length > 56
+                || string.IsNullOrWhiteSpace(issue.Text) || issue.Text.Length > 1200
+                || issue.Copies is not (20 or 50 or 100) || issue.Cost <= 0
                 || !issueIds.Add(issue.Id) || !payments.Add(issue.TransactionId) || !histories.Add(issue.HistoryId)
                 || lastPrint.TryGetValue(issue.OrganizationId, out var previous)
-                    && issue.PublishedOn.DayNumber - previous.DayNumber < FanzineCatalog.IssueIntervalDays)
+                    && issue.PublishedOn.DayNumber - previous.DayNumber < 7)
                 throw new InvalidDataException("A printed fanzine has invalid identity, content, dates or terms.");
 
             var payer = issue.OrganizationId.Value.ToString();
@@ -41,5 +43,7 @@ public sealed partial class JsonCampaignStore
             lastPrint[issue.OrganizationId] = issue.PublishedOn;
             world.FanzineIssues.Add(issue);
         }
+        if (transactions.Count != payments.Count || records.Count != histories.Count)
+            throw new InvalidDataException("A fanzine payment or history has no associated printed issue.");
     }
 }

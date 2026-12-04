@@ -302,6 +302,7 @@ public sealed partial class CampaignSimulator
 
             // Consumes identifiers only when an inter-organization obligation falls due.
             SettleDueObligations(date);
+            SettleDueHeadquarters(date);
             ResolveCommunityEvents(date);
             CheckLeadershipCrises(date);
             // Both steps consume identifiers only when a policy dispute or a leadership decision is open.

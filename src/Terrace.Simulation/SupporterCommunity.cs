@@ -76,10 +76,23 @@ public sealed partial class CampaignSimulator
         CommunityEventScale scale, DateOnly date, IReadOnlyList<CommunityFundingOption> funding)
     {
         var (_, required, cost) = CommunityTerms(template, scale);
+        var (roster, room) = CommunityVenueRoster(organization, template.Kind, date);
+        var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
+        var impact = ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact;
+        if (roster.Count >= required && room?.Premises == HeadquartersPremisesKind.RentedRoom)
+            impact += HeadquartersCatalog.CultureStoryBonus;
+        return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding);
+    }
+
+    private (IReadOnlyList<CharacterId> Roster, HeadquartersCapacity? Room) CommunityVenueRoster(
+        Organization organization, CommunityEventKind kind, DateOnly date)
+    {
         var roster = MatchdayRoster(organization);
-        var venue = organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
-        return new CommunityEventPreview(template, date, venue, cost, required, roster.Count,
-            ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact, funding);
+        if (!HeadquartersCatalog.IsIndoor(kind) || !_world.HeadquartersDecisions.Any(item =>
+            item.OrganizationId == organization.Id && item.EffectiveOn <= date))
+            return (roster, null);
+        var room = IndoorEventCapacity(organization.Id, date);
+        return (roster.Take(room.Capacity).ToArray(), room);
     }
 
     private static (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template, CommunityEventScale scale) =>
@@ -189,10 +202,13 @@ public sealed partial class CampaignSimulator
             var item = _world.CommunityEvents[index];
             if (item.EventDate != date || item.Outcome is not null) continue;
             var organization = GetOrganization(item.OrganizationId);
-            var roster = MatchdayRoster(organization);
+            var (roster, room) = CommunityVenueRoster(organization, item.Kind, date);
+            if (room is not null) item = item with { Venue = room.Place };
             var template = CommunityEventCatalog.Find(item.Kind);
             var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;
             var (impact, place) = ImpactOf(template, item.Scale, roster, item.RequiredParticipants, HasCommunityTradition(organization.Id, item.Kind));
+            if (result == CommunityEventResult.Completed && room?.Premises == HeadquartersPremisesKind.RentedRoom)
+                impact += HeadquartersCatalog.CultureStoryBonus;
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
                 : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."

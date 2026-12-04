@@ -42,6 +42,9 @@ public static class FanzineCatalog
     /// <summary>The print runs on offer, smallest first.</summary>
     public static IReadOnlyList<int> CopyChoices { get; } = Array.AsReadOnly(new[] { 20, 50, 100 });
 
+    public static DateOnly NextIssueDate(DateOnly publishedOn) =>
+        DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, publishedOn.DayNumber + IssueIntervalDays));
+
     public static bool IsCopyChoice(int copies) => CopyChoices.Contains(copies);
 
     /// <summary>Price of a print run: a fixed setup cost plus one unit per copy.</summary>

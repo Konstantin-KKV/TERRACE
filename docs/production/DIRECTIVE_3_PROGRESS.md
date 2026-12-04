@@ -11,6 +11,9 @@ Baseline reference is `e1f2369`. Active branch is `codex/directive-3`. [Baseline
 - The Northern Circuit and supporter biographies passed persistence and native interaction checks. [Long-run evidence](../qa/LONG_RUN_SIMULATION.md)
 - Presentation settings, authorized archive search across pages, observer-scoped dossier filters and printed fanzines passed targeted checks. Printed issues persist their cash receipt and open directly from the group archive. [Scenarios](../qa/GAMEPLAY_SCENARIOS.md)
 
+- Headquarters rental posts an initial deposit and charge, then rent each week. The rented room affects story events. The decision, valid charges and refunded deposit survive save/reload.
+- Both Northern Circuit seeds played 2,400 fixtures over 50 years. Plain saves measured 168.7 and 169.7 MB. [Results](../qa/LONG_RUN_SIMULATION.md)
+
 Claude Design access failed at the host. Fable supplied the independent kit receipt, which was corrected and reconciled with the file-level audit. Opus supplied draft undo and redo. Codex retested the edit sequence, fixed the native input route and reviewed the actual match outcome.
 
 [Current state](CAMPAIGN_STATE.md) · [Design system](../design/DESIGN_SYSTEM.md)

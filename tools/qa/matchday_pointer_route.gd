@@ -130,6 +130,9 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--settings-check"):
         await settings_route()
         return
+    if OS.get_cmdline_user_args().has("--headquarters-check"):
+        await headquarters_route()
+        return
     if OS.get_cmdline_user_args().has("--fanzine-check"):
         await fanzine_route()
         return
@@ -573,6 +576,38 @@ func archive_route() -> void:
     if not await capture("archive-search-history.png"):
         return
     print("GODOT ARCHIVE PAGE PASS: 80-row view, page navigation and search beyond the visible page.")
+    quit()
+
+
+func headquarters_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")):
+        return
+    if not await click("hq-rent-room", true):
+        return
+    if not check(text_visible(choose("Rented room", "Арендованная комната")), "HQ did not show an active tenancy."):
+        return
+    if not await capture("hq-rented-room.png") or not await click(choose("+7 days", "+7 дней")):
+        return
+    var snapshot := await read_pointer_save()
+    var charges: Array = snapshot.get("HeadquartersCharges", [])
+    if not check(charges.size() == 3 and charges[2].get("Amount") == 15 and snapshot.get("FormatVersion") == 19,
+        "Expected two initial payments and one weekly charge."):
+        return
+    if not await click(choose("Load", "Загрузить")):
+        return
+    if not check(text_visible(choose("Rented room", "Арендованная комната")), "HQ did not restore the leased room."):
+        return
+    for week in range(3):
+        if not await click(choose("+7 days", "+7 дней")):
+            return
+    if not await click("hq-leave-room", true):
+        return
+    snapshot = await read_pointer_save()
+    var decisions: Array = snapshot.get("HeadquartersDecisions", [])
+    if not check(decisions.size() == 2 and text_visible(choose("Informal meeting place", "Неформальное место встреч")),
+        "HQ did not release its room after the minimum term."):
+        return
+    print("GODOT HEADQUARTERS PASS: room move, weekly rent, save reload and deposit refund.")
     quit()
 
 

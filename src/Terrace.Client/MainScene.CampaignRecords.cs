@@ -222,6 +222,7 @@ public partial class MainScene
         "Matchday preparation" => Ui("ledger-preparation"),
         "Organizational expense" => Ui("ledger-group-expense"),
         "International program" => Ui("matchday-exchange-arrangement"),
+        HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
         FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
         _ => category

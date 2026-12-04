@@ -44,6 +44,9 @@ public sealed class FanzinePersistenceTests
             snapshot["FanzineIssues"]![0]!["Cost"] = 31m;
             File.WriteAllText(path, snapshot.ToJsonString());
             Assert.Throws<InvalidDataException>(() => store.Load(path));
+            snapshot["FanzineIssues"] = new JsonArray();
+            File.WriteAllText(path, snapshot.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
         }
         finally
         {

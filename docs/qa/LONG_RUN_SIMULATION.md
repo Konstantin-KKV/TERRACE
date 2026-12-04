@@ -17,3 +17,15 @@ Measured on macOS x86-64. These are observed baseline measurements for the new f
 | 99 | 7,578 ms | 561,492,808 | 64,373,968 | 50,719,922 |
 
 The host did not report peak working set. Save sizes remain a profiling target. The test does not measure large-population UI responsiveness.
+
+
+## 50-year Northern Circuit
+
+Both seeds resolved 2,400 fixtures and completed 200 seasons, including 50 Norhaven seasons. The full reports for each seed matched their repeats byte for byte.
+
+| Seed | Advance time | Allocated bytes | Managed heap at end | Plain save bytes |
+|---:|---:|---:|---:|---:|
+| 2026 | 48,614 ms | 2,132,688,184 | 181,530,776 | 168,688,185 |
+| 99 | 46,936 ms | 2,133,745,176 | 185,562,792 | 169,689,593 |
+
+The simulator and other local checks were running on the same development machine. Treat elapsed time as an observed workload, with save bytes as the reproducible baseline for the same seed and horizon.

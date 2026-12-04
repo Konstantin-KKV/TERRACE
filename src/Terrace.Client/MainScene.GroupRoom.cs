@@ -62,6 +62,7 @@ public partial class MainScene
 
         BuildRoomPlace(place, organization, item, options, upcoming);
         BuildHeadquartersDesk(place, organization);
+        BuildPremisesDecision(place, organization);
         BuildRoomMinutes(minutes, organization, item, options, upcoming);
         UpdateRoomSelection();
     }

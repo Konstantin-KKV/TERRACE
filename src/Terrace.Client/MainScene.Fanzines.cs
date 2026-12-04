@@ -122,7 +122,7 @@ public partial class MainScene
             _ when reason?.Contains("characters of text.", StringComparison.Ordinal) == true =>
                 $"В тексте может быть не более {FanzineCatalog.MaximumTextLength} знаков.",
             _ when reason?.Contains("next can be printed from", StringComparison.Ordinal) == true =>
-                $"Следующий тираж доступен {_simulator.FanzineIssuesOf(group.Id).Last().PublishedOn.AddDays(FanzineCatalog.IssueIntervalDays).ToString("d MMMM", UiCulture)}.",
+                $"Следующий тираж доступен {FanzineCatalog.NextIssueDate(_simulator.FanzineIssuesOf(group.Id).Last().PublishedOn).ToString("d MMMM", UiCulture)}.",
             _ when reason?.Contains("cannot afford this print run", StringComparison.Ordinal) == true =>
                 $"На тираж нужно {Money(quote.Cost)}. В кассе {Money(group.Cash)}.",
             _ => reason

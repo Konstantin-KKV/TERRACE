@@ -33,7 +33,8 @@ public sealed partial class JsonCampaignStore
     public const int StandardFormatVersion = 16;
     internal const int YearlyExchangeFormatVersion = 17;
     internal const int FanzineFormatVersion = 18;
-    public const int CurrentFormatVersion = FanzineFormatVersion;
+    internal const int HeadquartersFormatVersion = 19;
+    public const int CurrentFormatVersion = HeadquartersFormatVersion;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -44,11 +45,14 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.FanzineIssues.Count > 0 ? FanzineFormatVersion : world.InternationalPrograms
+            FormatVersion = world.HeadquartersDecisions.Count > 0 ? HeadquartersFormatVersion
+                : world.FanzineIssues.Count > 0 ? FanzineFormatVersion : world.InternationalPrograms
                 .GroupBy(program => (program.OrganizerId, program.Kind)).Any(group => group.Count() > 1)
                 ? YearlyExchangeFormatVersion
                 : StandardFormatVersion,
             CurrentDate = world.CurrentDate,
+            HeadquartersDecisions = world.HeadquartersDecisions.Count == 0 ? null : world.HeadquartersDecisions.ToList(),
+            HeadquartersCharges = world.HeadquartersCharges.Count == 0 ? null : world.HeadquartersCharges.ToList(),
             FanzineIssues = world.FanzineIssues.Count == 0 ? null : world.FanzineIssues.ToList(),
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
@@ -376,6 +380,7 @@ public sealed partial class JsonCampaignStore
             world.FinancialReviews.Add(FromReviewSnapshot(review, world));
         LoadCommunityState(snapshot, world);
         LoadFanzines(snapshot, world);
+        LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);
         ValidateCareerProgression(snapshot, world);
@@ -938,6 +943,10 @@ public sealed partial class JsonCampaignStore
         public List<InternationalProgramSnapshot>? InternationalPrograms { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<FanzineIssue>? FanzineIssues { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<HeadquartersDecision>? HeadquartersDecisions { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<HeadquartersCharge>? HeadquartersCharges { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ClubTransition>? ClubTransitions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

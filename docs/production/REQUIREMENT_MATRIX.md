@@ -119,11 +119,11 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 113 | Economic variation | Open verification | O |
 | 114 | Financial reporting | Open verification | O |
 | 115 | Financial failure | Open verification | O |
-| 116 | Headquarters as a living environment | Partial. HQ route live; room progression and scenery open | O |
-| 117 | Headquarters progression | Open verification | O |
-| 118 | Headquarters states | Open verification | O |
+| 116 | Headquarters as a living environment | Partial. HQ room lease and consequences work. Evolving scenery remains open | O |
+| 117 | Headquarters progression | Partial. Informal place and rented room alter cost and culture | O |
+| 118 | Headquarters states | Partial. Active and lost rental states tracked. Other states open | O |
 | 119 | Interactive objects | Partial. HQ roster and Assembly entry points verified | O |
-| 120 | Infrastructure costs | Open verification | O |
+| 120 | Infrastructure costs | Verified pilot. Deposit, weekly charge, refund and arrears affect play | O |
 | 121 | Heritage asset integration | Open verification | H |
 | 122 | Collectible categories | Open verification | H |
 | 123 | Collectible provenance | Open verification | H |
@@ -217,7 +217,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 211 | Save size optimization | Open verification | P |
 | 212 | Simulation performance | Open verification | P |
 | 213 | UI performance | Open verification | P |
-| 214 | Long-term simulation | Open verification | P |
+| 214 | Long-term simulation | Verified pilot. Two repeatable 50-year Northern Circuit runs | P |
 | 215 | World balance | Open verification | P |
 | 216 | Determinism | Verified pilot. Repeatable seeded harness results | P |
 | 217 | Baseline verification | Verified pilot. Clean starting suite logged | P |
@@ -251,7 +251,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 245 | Development documents | Partial. Checkpoint docs in use | — |
 | 246 | Visual documents | Partial. Design system first pass | — |
 | 247 | Testing documents | Partial. Baseline and route notes | — |
-| 248 | Screenshot structure | Partial. Local baseline and vertical atlas | — |
+| 248 | Screenshot structure | Partial. Local baseline and native proof across multiple workflows | — |
 | 249 | Development checkpoints | Partial. Resumable status maintained | — |
 | 250 | Technical acceptance | Open verification | — |
 | 251 | Gameplay acceptance | Open verification | — |

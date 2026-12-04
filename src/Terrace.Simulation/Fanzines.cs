@@ -40,7 +40,7 @@ public sealed partial class CampaignSimulator
             && _world.CurrentDate.DayNumber - issue.PublishedOn.DayNumber < FanzineCatalog.IssueIntervalDays);
         if (recent is not null)
             return $"{organization.Name} printed an issue on {recent.PublishedOn:yyyy-MM-dd}; the next can be printed from "
-                + $"{recent.PublishedOn.AddDays(FanzineCatalog.IssueIntervalDays):yyyy-MM-dd}.";
+                + $"{FanzineCatalog.NextIssueDate(recent.PublishedOn):yyyy-MM-dd}.";
         if (cost > organization.Cash)
             return $"{organization.Name} cannot afford this print run: {cost:0.00} units needed, {organization.Cash:0.00} available.";
         return null;
@@ -63,7 +63,7 @@ public sealed partial class CampaignSimulator
         _world.Transactions.Add(new FinancialTransaction(transactionId, _world.CurrentDate, -quote.Cost, organization.Id.Value.ToString(),
             cleanTitle, FanzineCatalog.LedgerCategory));
         var history = RecordInternal(organization, FanzineCatalog.HistoryType,
-            $"{organization.Name} printed {copies} copies of the fanzine \"{cleanTitle}\" ({quote.Cost:0.00} units).",
+            FormattableString.Invariant($"{organization.Name} printed {copies} copies of the fanzine \"{cleanTitle}\" ({quote.Cost:0.00} units)."),
             null, id.Value, organization.Id.Value, transactionId);
         var issue = new FanzineIssue(id, organization.Id, _world.CurrentDate, cleanTitle, cleanText, copies, quote.Cost, transactionId, history.Id);
         _world.FanzineIssues.Add(issue);
