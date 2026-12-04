@@ -29,6 +29,8 @@ func click(label: String, by_name := false, prefix := false) -> bool:
     return await click_button(button)
 
 func click_button(button: Button) -> bool:
+    await process_frame
+    await process_frame
     var title := button.text
     var fired := [false]
     var observe := func() -> void: fired[0] = true
@@ -62,6 +64,13 @@ func click_button(button: Button) -> bool:
     motion.global_position = point
     root.push_input(motion, true)
     await process_frame
+    var settled := button.get_global_rect().get_center()
+    if settled != point:
+        point = settled
+        motion.position = point
+        motion.global_position = point
+        root.push_input(motion, true)
+        await process_frame
     for pressed in [true, false]:
         var event := InputEventMouseButton.new()
         event.position = point
@@ -354,10 +363,18 @@ func select_group(group_name: String) -> bool:
     return check(false, "Missing campaign group: " + group_name)
 
 func assembly_route() -> void:
-    if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Assembly", "Собрание")):
+    if not await click(choose("New campaign", "Новая кампания")):
+        return
+    if not await capture("00-headquarters.png") or not await click("hq-open-steward", true):
+        return
+    var profile := current_scene.find_child("assembly-member-profile", true, false) as Label
+    if not check(profile != null and profile.is_visible_in_tree() and profile.text.contains("Mikhail Orlov"),
+        "The steward shortcut did not open the leader's roster profile."):
         return
     var initial := await read_pointer_save()
     if not await click(choose("Raise: Should we accept the club's offer", "Вынести на обсуждение: Принять предложение клуба"), false, true):
+        return
+    if not await click(choose("Group Room", "Штаб")) or not await click("hq-open-council", true):
         return
     var review := find_button(choose("Open a leadership review", "Обсудить руководство"))
     if review != null and not await click_button(review):
@@ -404,5 +421,63 @@ func assembly_route() -> void:
         return
     if not await click("assembly-minutes-club-funded-materials", true) or not check(text_visible(decision), "The signed decision did not survive reloading."):
         return
-    print("GODOT ASSEMBLY POINTER PASS: declared positions, observer privacy, policy minutes, no cash transfer and reload.")
+    if not await council_to_tifo():
+        return
+    print("GODOT ASSEMBLY POINTER PASS: HQ, council, privacy, archive, dated workshop, undo/redo and recorded tifo outcome.")
     quit()
+
+func council_to_tifo() -> bool:
+    if not await click(choose("Assembly", "Собрание")) or not await click("assembly-next-home-plan", true):
+        return false
+    if not await click("matchday-open-stand-workshop", true):
+        return false
+    var design := current_scene.find_child("design-name-input", true, false) as LineEdit
+    var layers := current_scene.find_child("design-layers", true, false) as ItemList
+    var kind := current_scene.find_child("design-element-kind", true, false) as OptionButton
+    var id := -1
+    for index in kind.item_count:
+        if kind.get_item_metadata(index) == "Flags":
+            id = index
+            break
+    if not check(id >= 0 and layers.item_count == 0, "The fixture did not open an empty draft editor."):
+        return false
+    kind.select(id)
+    kind.item_selected.emit(id)
+    var name := choose("North Bank flags", "Флаги северного сектора")
+    design.text = name
+    design.text_changed.emit(name)
+    if not await click("design-layer-add", true) or not check(layers.item_count == 1, "The stand layer was not drawn."):
+        return false
+    if not await click("design-layer-undo", true) or not check(layers.item_count == 0, "Undo did not clear the new layer."):
+        return false
+    if not await click("design-layer-redo", true) or not check(layers.item_count == 1, "Redo did not restore the layer."):
+        return false
+    if not await click("design-layer-remove", true) or not await click("design-layer-undo", true):
+        return false
+    if not check(layers.item_count == 1 and layers.is_selected(0), "Undo of removal did not restore the selection."):
+        return false
+    if not await capture("06-tifo-undo.png") or not await click("design-save", true):
+        return false
+    if not check(find_button("design-layer-undo", true).disabled and find_button("design-layer-redo", true).disabled,
+        "Editing history crossed a saved revision boundary."):
+        return false
+    if not await click("workshop-return-fixture", true):
+        return false
+    var layouts := current_scene.find_child("matchday-layout-picker", true, false) as OptionButton
+    var revision := -1
+    for index in layouts.item_count:
+        if layouts.get_item_text(index).contains(name):
+            revision = index
+            break
+    if not check(revision >= 0, "The saved design was unavailable for this dated match."):
+        return false
+    layouts.select(revision)
+    layouts.item_selected.emit(revision)
+    if not await click("matchday-choreography-commit", true) or not await click(choose("To next fixture", "К матчу")):
+        return false
+    var saved := await read_pointer_save()
+    var displays: Array = saved.get("Choreographies", [])
+    if not check(displays.size() == 1 and displays[0].get("Outcome") != null and displays[0].get("Design") != null,
+        "The fixture did not record the committed design revision and its outcome."):
+        return false
+    return await capture("07-committed-tifo-result.png")

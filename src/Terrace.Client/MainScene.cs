@@ -198,7 +198,7 @@ public partial class MainScene : Control
         _memberList = NewList(140);
         _memberList.ItemSelected += OnMemberSelected;
         membersSection.AddChild(_memberList);
-        _memberProfile = new Label { Text = "Select a member to inspect their profile.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _memberProfile = new Label { Name = "assembly-member-profile", Text = "Select a member to inspect their profile.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         membersSection.AddChild(_memberProfile);
 
         BuildRecruitmentSection(AddSection(roster, Ui("assembly-recruitment")));
@@ -289,7 +289,7 @@ public partial class MainScene : Control
         _choreoChoiceRow = new HFlowContainer();
         _choreographySection.AddChild(_choreoChoiceRow);
         _choreoChoiceRow.AddChild(new Label { Text = Ui("matchday-layout") });
-        _choreoLayoutSelector = new OptionButton();
+        _choreoLayoutSelector = new OptionButton { Name = "matchday-layout-picker" };
         _choreoLayoutSelector.ItemSelected += OnChoreographyLayoutSelected;
         _choreoChoiceRow.AddChild(_choreoLayoutSelector);
         _choreoChoiceRow.AddChild(new Label { Text = Ui("matchday-prepared-with") });
@@ -313,6 +313,7 @@ public partial class MainScene : Control
         // The plan of the day sits above the booking controls; see MainScene.MatchdayPlan.cs.
         BuildMatchdayGround(matchday);
 
+        BuildWorkshopReturn(culture);
         BuildTerraceCulture(culture);
         BuildChantSection(AddSection(culture, ChantUi("heading")));
         BuildCommunitySections(culture);
@@ -367,6 +368,7 @@ public partial class MainScene : Control
         RefreshMatchdays();
         RefreshMatchdayGround();
         RefreshTerraceCulture();
+        RefreshWorkshopReturn();
         RefreshChants();
         RefreshCommunitySections();
         RefreshMuseum();
@@ -1099,6 +1101,7 @@ public partial class MainScene : Control
         var organization = GetSelectedOrganization();
         _organizationSelector.TooltipText = organization.Name;
         var club = _world.Clubs[organization.ClubId];
+        RefreshCampaignFrame(club);
         _organizationDetails.Text = Ui("assembly-group-details", organization.Name, club.Name, club.City,
             organization.Members.Count, GovernanceLabel(organization.Governance));
         var selectedGovernance = Array.IndexOf(GovernanceChoices, organization.Governance);
@@ -1278,6 +1281,7 @@ public partial class MainScene : Control
     {
         var id = Guid.Parse(_organizationSelector.GetItemMetadata((int)index).AsString());
         _world.SelectOrganization(new OrganizationId(id));
+        _workshopFixture = null;
         // Knowledge belongs to the organization: the iceberg restarts from the new organization's own view.
         _icebergSubjectId = null;
         _selectedClaimId = null;
@@ -1465,6 +1469,7 @@ public partial class MainScene : Control
             _careerAllPeople = false;
             _careerAllRecords = false;
             _world = restoredWorld;
+            _workshopFixture = null;
             _simulator = CampaignSimulator.ForLivePilot(_world);
             _lastAdvanceFrom = null;
             _calendarFixtureId = null;

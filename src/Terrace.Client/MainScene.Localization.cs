@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using Terrace.Core;
 using Terrace.Simulation;
@@ -90,6 +91,8 @@ public partial class MainScene
     {
         ChoreographyCatalog.CoordinatedFlags => Ui("flags"),
         ChoreographyCatalog.CardStripes => Ui("cards"),
+        _ when _russian && StandDesignCatalog.TryParseLayoutId(id, out var designId, out var revision)
+            && _world.StandDesigns.FirstOrDefault(item => item.Id == designId) is { } design => Ui("matchday-design-revision", design.Name, revision),
         _ => label
     };
 
@@ -212,6 +215,8 @@ public partial class MainScene
             ["iceberg-claim-checked"] = ("Claim checked: {0}. {1}", "Сведение проверено. Статус: {0}. {1}"),
             ["iceberg-action-failed"] = ("Not done: {0}", "Действие недоступно. {0}"),
             ["iceberg-no-payment"] = ("Action rejected. No funds were spent and nothing was recorded.", "Действие отклонено. Расходов и новых записей нет."),
+            ["matchday-open-stand-workshop"] = ("Open stand design workshop", "Открыть мастерскую оформления"),
+            ["workshop-return-fixture"] = ("Back to bookings for {0}", "К брони на {0}"),
             ["nav-workshop"] = ("Terrace Workshop", "Мастерская"),
             ["nav-museum"] = ("Museum", "Музей"),
             ["table-latest"] = ("Latest table", "Последняя таблица"),
@@ -416,7 +421,7 @@ public partial class MainScene
             ["archive-all-years"] = ("All years", "Все годы"),
             ["archive-empty"] = ("No records yet.", "Записей пока нет."),
             ["archive-no-match"] = ("No records match.", "Ничего не найдено."),
-            ["matchday-participated"] = ("{0} of {1} took part", "Участвовали {0} из {1}"),
+            ["matchday-participated"] = ("{0} took part · minimum {1}", "Участвовали {0} · минимум {1}"),
             ["matchday-display-paid"] = ("{0}, paid. {1} places needed.", "{0}. Оплачено. Нужно участников: {1}."),
             ["matchday-holders"] = ("Projection from today's members: {0} of {1} places held. Who takes part is settled on matchday.", "По текущему составу занято {0} мест из {1}. Участие уточнится в день матча."),
             ["matchday-went"] = ("{0}: {1} of {2} members went.", "{0}. Поехали {1} из {2}."),
@@ -426,7 +431,9 @@ public partial class MainScene
             ["matchday-score"] = ("Result: {0} {1}–{2} {3}", "Счёт: {0} {1}–{2} {3}"),
             ["matchday-bal"] = ("The group holds {0} now.", "Сейчас в кассе {0}."),
             ["matchday-stamp"] = ("Paid {0}, {1}", "Оплачено {0} · {1}"),
-            ["matchday-display-status"] = ("{0}: {1}. {2} of {3} needed took part.", "{0}: {1}. Участвовали {2} из {3}."),
+            ["matchday-display-status"] = ("{0}: {1}. {2} took part, with {3} needed.", "{0}: {1}. Участвовали {2}, требовалось {3}."),
+            ["matchday-design-revision"] = ("{0} (revision {1})", "{0} (версия {1})"),
+            ["matchday-display-result-quality"] = (" Scored {0} of 100.", " Качество: {0} из 100."),
             ["matchday-display-on"] = ("{0}, confirmed {1}. Needs {2}.{3}", "{0}. Подтверждено {1}. Нужно участников: {2}.{3}"),
             ["matchday-participants"] = ("Took part: {0}.", "Участвовали: {0}."),
             ["archive-count"] = ("{0} records", "Всего записей: {0}"),

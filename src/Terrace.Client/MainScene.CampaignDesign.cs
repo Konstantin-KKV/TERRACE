@@ -21,6 +21,9 @@ public partial class MainScene
     private ScrollContainer _campaignScroll = null!;
     private VBoxContainer _overview = null!;
     private Font _editorialFont = null!;
+    private Label _campaignWordmark = null!;
+    private Label _campaignClub = null!;
+    private Theme _campaignFrame = null!;
 
     private Theme BuildCampaignTheme()
     {
@@ -111,15 +114,63 @@ public partial class MainScene
         return style;
     }
 
+    private Theme BuildCampaignFrame()
+    {
+        var frame = new Theme { DefaultFont = Theme.DefaultFont, DefaultFontSize = 21 };
+        foreach (var type in new[] { "Button", "OptionButton" })
+        {
+            frame.SetColor("font_color", type, TerracePresentation.Text);
+            frame.SetColor("font_pressed_color", type, TerracePresentation.Text);
+            frame.SetColor("font_hover_color", type, TerracePresentation.Text);
+            frame.SetColor("font_hover_pressed_color", type, TerracePresentation.Text);
+            frame.SetColor("font_focus_color", type, TerracePresentation.Text);
+            frame.SetColor("font_disabled_color", type, TerracePresentation.QuietText);
+            frame.SetStylebox("normal", type, PaperStyle(TerracePresentation.Panel, TerracePresentation.Rule, 10, 7));
+            frame.SetStylebox("hover", type, PaperStyle(TerracePresentation.Hover, TerracePresentation.QuietText, 10, 7));
+            frame.SetStylebox("pressed", type, PaperStyle(TerracePresentation.Hover, TerracePresentation.Rule, 10, 7));
+            frame.SetStylebox("disabled", type, PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 10, 7));
+            var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePresentation.Focus };
+            focus.SetBorderWidthAll(2);
+            frame.SetStylebox("focus", type, focus);
+        }
+        frame.SetColor("font_color", "Label", TerracePresentation.Text);
+        frame.SetColor("font_color", "PopupMenu", TerracePresentation.Text);
+        frame.SetColor("font_hover_color", "PopupMenu", TerracePresentation.Text);
+        frame.SetStylebox("panel", "PopupMenu", PaperStyle(TerracePresentation.Graphite, TerracePresentation.QuietText, 8, 6));
+        frame.SetStylebox("hover", "PopupMenu", PaperStyle(TerracePresentation.Hover, TerracePresentation.Rule, 8, 6));
+        return frame;
+    }
+
+    private void RefreshCampaignFrame(FootballClub club)
+    {
+        var accent = TerracePresentation.AccentFor(club.Id);
+        _campaignWordmark.AddThemeColorOverride("font_color", accent);
+        _campaignClub.Text = club.Name;
+        _campaignClub.AddThemeColorOverride("font_color", accent);
+        foreach (var button in _navigationButtons.Values)
+        {
+            var selected = PaperStyle(TerracePresentation.Hover, accent, 12, 8);
+            selected.SetBorderWidthAll(0);
+            selected.BorderWidthLeft = 4;
+            button.AddThemeStyleboxOverride("pressed", selected);
+            button.AddThemeStyleboxOverride("hover_pressed", selected);
+        }
+    }
+
     private void BuildCampaignHeader(VBoxContainer page)
     {
+        _campaignFrame = BuildCampaignFrame();
+        var rail = new PanelContainer { Theme = _campaignFrame };
+        rail.AddThemeStyleboxOverride("panel", PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 16, 10));
+        page.AddChild(rail);
         var header = new HBoxContainer();
-        page.AddChild(header);
-        var title = EditorialLabel(header, "TERRACE", 37, Burgundy);
-        title.CustomMinimumSize = new Vector2(198, 0);
+        header.AddThemeConstantOverride("separation", 10);
+        rail.AddChild(header);
+        _campaignWordmark = EditorialLabel(header, "TERRACE", 37, TerracePresentation.Text);
+        _campaignWordmark.CustomMinimumSize = new Vector2(178, 0);
 
         _dateLabel = new Label();
-        _dateLabel.AddThemeColorOverride("font_color", MutedInk);
+        _dateLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         header.AddChild(_dateLabel);
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _organizationHeader = new Label { Text = Ui("organization") };
@@ -137,15 +188,22 @@ public partial class MainScene
         AddButton(header, Ui("save"), SaveCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
         AddButton(header, Ui("load"), LoadCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
         AddLanguageSelector(header);
-        page.AddChild(new HSeparator());
     }
 
     private void BuildWorkspaceNavigation(HBoxContainer body)
     {
-        var navigation = new VBoxContainer { CustomMinimumSize = new Vector2(205, 0) };
-        navigation.AddThemeConstantOverride("separation", 9);
-        body.AddChild(navigation);
-        _workspaceNavigation = navigation;
+        var rail = new PanelContainer
+        {
+            Theme = _campaignFrame, CustomMinimumSize = new Vector2(205, 0), SizeFlagsVertical = SizeFlags.ShrinkBegin
+        };
+        rail.AddThemeStyleboxOverride("panel", PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 10, 10));
+        body.AddChild(rail);
+        _workspaceNavigation = rail;
+        var navigation = new VBoxContainer();
+        navigation.AddThemeConstantOverride("separation", 6);
+        rail.AddChild(navigation);
+        _campaignClub = OverviewLabel(navigation, string.Empty, 20, TerracePresentation.Text);
+        Rule(navigation, TerracePresentation.Rule, 1);
 
         foreach (var (workspace, label) in new[]
         {
@@ -157,21 +215,16 @@ public partial class MainScene
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
             button.Alignment = HorizontalAlignment.Left;
             button.CustomMinimumSize = new Vector2(0, 49);
-            var unselected = PaperStyle(CanvasPaper, RuleInk, 12, 8);
+            var unselected = PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 12, 8);
             unselected.SetBorderWidthAll(0);
             unselected.BorderWidthBottom = 1;
             button.AddThemeStyleboxOverride("normal", unselected);
-            var selected = PaperStyle(Sheet, Burgundy, 12, 8);
-            selected.SetBorderWidthAll(0);
-            selected.BorderWidthLeft = 4;
-            button.AddThemeStyleboxOverride("pressed", selected);
-            button.AddThemeStyleboxOverride("hover_pressed", selected);
-            button.AddThemeColorOverride("font_pressed_color", Ink);
-            button.AddThemeColorOverride("font_hover_pressed_color", Ink);
             button.ToggleMode = true;
             _navigationButtons.Add(workspace, button);
         }
-        RoomLink(navigation, Ui("main-menu"), ReturnToMainMenu).Name = "campaign-main-menu";
+        var menu = AddButton(navigation, Ui("main-menu") + "  →", ReturnToMainMenu);
+        menu.Alignment = HorizontalAlignment.Left;
+        menu.Name = "campaign-main-menu";
     }
 
     private VBoxContainer CreateWorkspace(Workspace workspace)

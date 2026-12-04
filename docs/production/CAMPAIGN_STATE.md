@@ -6,14 +6,15 @@ Working branch `codex/directive-3` in `/Users/konstantinkopenkin/Desktop/Terrace
 
 | Milestone | State | Evidence or dependency |
 |---|---|---|
-| A · Baseline | In verification | Clean import, build, .NET and Godot regressions. Historical evidence starts at [the prior development state](DEVELOPMENT_STATE.md#veyland-exchanges-and-the-opening-rounds). |
-| B · Production assets | In progress | Outer archive and ten libraries passed CRC. The kit marks supplied items pending release review. A file-level audit and packaging gate are in progress. |
-| C · UI foundation | In progress | Build native graphite surfaces and preserve the readable sections of the existing layouts. |
-| D · Vertical slice | In progress | Connect actionable HQ context to recorded governance and the dated match plan. |
-| E–J · Remaining roadmap | Open | Career, global simulation, culture, remaining screens, optimization and closed-alpha verification. |
+| A · Baseline | Verified | 305 .NET tests and 33 Godot routes, both strategy reports and repeatable long runs. [Evidence](../qa/BASELINE_RESULTS.md) |
+| B · Production assets | Partial | 2,915 indexed files. Independent receipt and export gate verified. Full visual, licensing and audio review remain open. |
+| C · UI foundation | Partial | Graphite campaign frame, contrast/focus styling and four authored club accents. The component and typographic work continues. |
+| D · Vertical slice | Integrated and tested | HQ → roster and council → dated workshop → committed design → actual match result. HQ environments and additional infrastructure rules remain open. |
+| E · Career | Active | Localize the day planner and travel sheet. Opus is implementing the biography projection. |
+| F–J · Remaining roadmap | Open | Global simulation, remaining culture and screens, optimization and closed-alpha verification. |
 
-Fable is implementing the offline kit inventory. Opus is reviewing HQ, Assembly and Matchday. Claude Design access returned a computer-use startup failure and no connected browser. The ongoing local design path uses the supplied art direction and fresh Godot captures.
+Fable provided the independent kit receipt. Opus implemented native layer undo and redo. Claude Design access returned a computer-use startup failure and no connected browser. The local design path uses the supplied art direction and fresh Godot captures.
 
 The production kit is staged locally outside both the Godot source tree and Git. The supplied artwork has no release approval. No public game release or storefront action is in scope.
 
-Next executable task after the asset gate is to render the new HQ and its live Assembly route at 1280 × 720, then repeat against the other target resolutions and both locales.
+Latest verified remote asset checkpoint is `df65833`. The next executable step is to finish the personal biography and verify the dated personal ticket and ledger in both languages.

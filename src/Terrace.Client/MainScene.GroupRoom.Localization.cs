@@ -36,6 +36,7 @@ public partial class MainScene
             ["place.away_cash"] = ("{0} · {1} available for travel", "{0} · средства группы на выезд: {1}"),
             ["place.option_price"] = ("{0}, {1}", "{0}, {1}"),
             ["place.covered"] = ("Covered, {0} would remain.", "Средств хватает, останется {0}."),
+            ["desk.steward"] = ("Profile of {0}", "Профиль: {0}"),
             ["place.home_ground"] = ("Home ground", "Домашний стадион"),
             ["place.group_today"] = ("Our group today · {0}", "Наша группа в этот день · {0}"),
             ["place.more_people"] = (" · +{0}", " · ещё {0}"),
@@ -100,7 +101,7 @@ public partial class MainScene
             ["record.stamp"] = ("Paid {0}\n{1}", "Оплачено {0}\n{1}"),
 
             // ---- last played fixture ----
-            ["latest.display"] = ("{0}: {1}, {2} of {3} needed took part.", "«{0}»: {1}; участвовали {2} из {3} необходимых."),
+            ["latest.display"] = ("{0}: {1}, {2} took part, with {3} needed.", "«{0}»: {1}. Участвовали {2}, требовалось {3}."),
             ["latest.travel"] = ("{0}: {1} of {2} members attended.", "{0}: были {1} из {2} участников."),
             ["latest.nothing"] = ("The group had nothing committed.", "У группы не было оплаченных обязательств."),
             ["latest.line"] = ("{0}, {1}{2}. {3}", "{0}, {1}{2}. {3}"),

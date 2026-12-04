@@ -231,7 +231,7 @@ func verify_archive(flags: bool) -> bool:
                 list.item_selected.emit(index)
                 if not press(caption("Open the fixture record  →", "Открыть запись матча  →")):
                     return false
-                if text_visible(caption("2 of 2 took part", "Участвовали 2 из 2") if flags else caption("2 of 4 took part", "Участвовали 2 из 4")):
+                if text_visible(caption("2 took part · minimum 2", "Участвовали 2 · минимум 2") if flags else caption("2 took part · minimum 4", "Участвовали 2 · минимум 4")):
                     return true
                 fail("The archive opened the wrong fixture outcome.")
                 return false

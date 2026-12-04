@@ -61,6 +61,7 @@ public partial class MainScene
         if (options.All(option => option.Key != _roomChoice)) _roomChoice = null;
 
         BuildRoomPlace(place, organization, item, options, upcoming);
+        BuildHeadquartersDesk(place, organization);
         BuildRoomMinutes(minutes, organization, item, options, upcoming);
         UpdateRoomSelection();
     }
@@ -232,6 +233,55 @@ public partial class MainScene
                 _roomPlan.Visible = false;
                 _roomPlanCaption.Text = RoomText("place.nothing_planned");
             }
+        }
+    }
+
+    private void BuildHeadquartersDesk(VBoxContainer place, Organization organization)
+    {
+        Rule(place, TerracePresentation.Rule, 1);
+        var seat = organization.Seat;
+        if (!string.IsNullOrWhiteSpace(seat))
+            SpreadLabel(place, seat, 19, TerracePresentation.QuietText);
+
+        var actions = new HFlowContainer { Theme = _campaignFrame };
+        actions.AddThemeConstantOverride("h_separation", 8);
+        actions.AddThemeConstantOverride("v_separation", 6);
+        place.AddChild(actions);
+
+        if (organization.LeaderId is { } leader && organization.Members.ContainsKey(leader))
+            AddButton(actions, RoomText("desk.steward", CharacterName(leader)), () => OpenStewardProfile(leader)).Name = "hq-open-steward";
+
+        var pending = _simulator.PendingPlayerEvents();
+        if (pending.Count > 0)
+        {
+            var next = pending[0];
+            SpreadLabel(place, pending.Count == 1 ? EventTitle(next)
+                : RoomText("later.events_more", EventTitle(next), pending.Count - 1), 21, TerracePresentation.Text);
+            AddButton(actions, RoomText("later.open_group"), () =>
+            {
+                _selectedPendingEventId = next.Id;
+                RefreshPendingEvents();
+                ShowWorkspace(Workspace.Group);
+                _pendingEventList.GrabFocus();
+            }).Name = "hq-open-council";
+        }
+        else if (_simulator.OpenDispute(organization.Id) is { } dispute)
+        {
+            SpreadLabel(place, PolicyTitle(dispute.PolicyId, dispute.Title), 21, TerracePresentation.Text);
+            AddButton(actions, RoomText("later.open_group"), () => ShowWorkspace(Workspace.Group)).Name = "hq-open-council";
+        }
+    }
+
+    private void OpenStewardProfile(CharacterId leader)
+    {
+        ShowWorkspace(Workspace.Group);
+        for (var index = 0; index < _memberList.ItemCount; index++)
+        {
+            if (_memberList.GetItemMetadata(index).AsString() != leader.Value.ToString()) continue;
+            _memberList.Select(index);
+            OnMemberSelected(index);
+            _memberList.GrabFocus();
+            break;
         }
     }
 
@@ -437,12 +487,6 @@ public partial class MainScene
     private void BuildRoomLater(VBoxContainer minutes, Organization organization, Fixture itemFixture, IReadOnlyList<Fixture> upcoming)
     {
         var lines = new List<(string Date, string Text, string Action, Action Go)>();
-        var pending = _simulator.PendingPlayerEvents();
-        if (pending.Count > 0)
-            lines.Add((OverviewDate(pending[0].TriggeredOn),
-                pending.Count == 1 ? EventTitle(pending[0]) : RoomText("later.events_more", EventTitle(pending[0]), pending.Count - 1),
-                RoomText("later.open_group"), () => ShowWorkspace(Workspace.Group)));
-
         var homeBanner = upcoming.FirstOrDefault(fixture => fixture.Kind != FootballFixtureKind.NationalFriendly
             && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home
             && _simulator.MatchdayPlanFor(organization.Id, fixture.Id) is null);

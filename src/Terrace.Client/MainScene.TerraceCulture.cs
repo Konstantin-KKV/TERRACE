@@ -32,9 +32,19 @@ public partial class MainScene
     private Button _raiseLayer = null!;
     private Button _removeLayer = null!;
     private Button _saveDesign = null!;
+    private Button _undoLayer = null!;
+    private Button _redoLayer = null!;
     private readonly List<DesignElement> _draftLayers = new();
     private StandDesignId? _editedDesign;
     private int _selectedLayer = -1;
+
+    // Layer history for the uncommitted draft only. Each step keeps the layers and selection on the other side of one edit, plus
+    // which edit it was so the buttons can name it. Saved revisions are never touched: a load, organization switch or successful
+    // save starts a fresh history. Undo and redo move steps between the lists, so together they never exceed the limit.
+    private const int LayerHistoryLimit = 50;
+    private sealed record LayerDraftStep(DesignElement[] Layers, int Selected, string Action);
+    private readonly List<LayerDraftStep> _layerUndo = new();
+    private readonly List<LayerDraftStep> _layerRedo = new();
 
     private LineEdit _bannerName = null!;
     private LineEdit _bannerSlogan = null!;
@@ -88,6 +98,7 @@ public partial class MainScene
         Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (WorkshopSector(sector), sector.Id)), StandDesignCatalog.LowerBlock);
         _designSector.ItemSelected += _ => ShowDesign();
         _designName = DraftText(section, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
+        _designName.Name = "design-name-input";
         var bench = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         bench.AddThemeConstantOverride("separation", 20);
         section.AddChild(bench);
@@ -101,16 +112,19 @@ public partial class MainScene
         EditorialLabel(job, WorkshopUi("work-order"), 25, Ink);
         _designQuote = CultureLabel(job);
         _saveDesign = AddButton(job, WorkshopUi("save-design"), SaveDesign);
+        _saveDesign.Name = "design-save";
         _saveDesign.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(_saveDesign);
         _designRecord = CultureLabel(job);
         EditorialLabel(section, WorkshopUi("layers"), 23, Ink);
         _designLayerList = NewList(72);
+        _designLayerList.Name = "design-layers";
         section.AddChild(_designLayerList);
         _designLayerList.ItemSelected += index => ReadLayer((int)index);
         var element = new HFlowContainer();
         section.AddChild(element);
         _elementKind = CultureEnum<DesignElementKind>(element, WorkshopUi("element"), WorkshopKind);
+        _elementKind.Name = "design-element-kind";
         _elementKind.ItemSelected += _ => SelectMaterials(DraftField(_elementMaterial));
         _elementMaterial = CultureSelect(element, WorkshopUi("material"));
         _elementColour = CultureEnum<DesignColour>(element, WorkshopUi("colour"), WorkshopColour);
@@ -126,10 +140,16 @@ public partial class MainScene
         var actions = new HFlowContainer();
         section.AddChild(actions);
         _addLayer = AddButton(actions, WorkshopUi("add-layer"), () => EditLayer(add: true));
+        _addLayer.Name = "design-layer-add";
         _replaceLayer = AddButton(actions, WorkshopUi("replace-layer"), () => EditLayer(add: false));
         _lowerLayer = AddButton(actions, WorkshopUi("layer-down"), () => MoveLayer(-1));
         _raiseLayer = AddButton(actions, WorkshopUi("layer-up"), () => MoveLayer(1));
         _removeLayer = AddButton(actions, WorkshopUi("remove-layer"), RemoveLayer);
+        _removeLayer.Name = "design-layer-remove";
+        _undoLayer = AddButton(actions, WorkshopUi("undo"), () => StepLayerHistory(_layerUndo, _layerRedo));
+        _undoLayer.Name = "design-layer-undo";
+        _redoLayer = AddButton(actions, WorkshopUi("redo"), () => StepLayerHistory(_layerRedo, _layerUndo));
+        _redoLayer.Name = "design-layer-redo";
         SelectMaterials(string.Empty);
     }
 
@@ -235,6 +255,7 @@ public partial class MainScene
         _editedDesign = null;
         _selectedLayer = -1;
         _draftLayers.Clear();
+        ClearLayerHistory();
         _designName.Text = string.Empty;
         _designName.Editable = true;
         SetDraftField(_designSector, StandDesignCatalog.LowerBlock);
@@ -268,6 +289,8 @@ public partial class MainScene
             Text = kind == DesignElementKind.Text ? _elementLetters.Text : null,
             Shape = kind == DesignElementKind.Shape ? DraftEnum<DesignShape>(_elementShape) : null
         };
+        if (!add && _draftLayers[_selectedLayer] == element) return;
+        RecordLayerEdit(add ? "add" : "replace");
         if (add)
         {
             _selectedLayer = _draftLayers.Count;
@@ -309,6 +332,7 @@ public partial class MainScene
     {
         var destination = _selectedLayer + direction;
         if (_selectedLayer < 0 || destination < 0 || destination >= _draftLayers.Count) return;
+        RecordLayerEdit("order");
         (_draftLayers[destination], _draftLayers[_selectedLayer]) = (_draftLayers[_selectedLayer], _draftLayers[destination]);
         _selectedLayer = destination;
         ShowDesign();
@@ -317,9 +341,38 @@ public partial class MainScene
     private void RemoveLayer()
     {
         if (_selectedLayer < 0) return;
+        RecordLayerEdit("remove");
         _draftLayers.RemoveAt(_selectedLayer);
         _selectedLayer = -1;
         ShowDesign();
+    }
+
+    /// <summary>Call just before a layer edit: remembers the draft as it was and forgets anything that could be redone.</summary>
+    private void RecordLayerEdit(string action)
+    {
+        _layerUndo.Add(new LayerDraftStep(_draftLayers.ToArray(), _selectedLayer, action));
+        if (_layerUndo.Count > LayerHistoryLimit) _layerUndo.RemoveAt(0);
+        _layerRedo.Clear();
+    }
+
+    /// <summary>Undo (undo → redo) or redo (redo → undo): restores the latest step and keeps the current draft on the other list.</summary>
+    private void StepLayerHistory(List<LayerDraftStep> from, List<LayerDraftStep> to)
+    {
+        if (from.Count == 0) return;
+        var step = from[^1];
+        from.RemoveAt(from.Count - 1);
+        to.Add(step with { Layers = _draftLayers.ToArray(), Selected = _selectedLayer });
+        _draftLayers.Clear();
+        _draftLayers.AddRange(step.Layers);
+        _selectedLayer = step.Selected < _draftLayers.Count ? step.Selected : -1;
+        if (_selectedLayer >= 0) ReadLayer(_selectedLayer);
+        ShowDesign();
+    }
+
+    private void ClearLayerHistory()
+    {
+        _layerUndo.Clear();
+        _layerRedo.Clear();
     }
 
     private void ShowDesign()
@@ -369,6 +422,7 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         _simulator.Execute(new SaveStandDesignCommand(organization.Id, _editedDesign, _designName.Text, DraftField(_designSector), _draftLayers.ToArray(), null));
+        ClearLayerHistory();
         _editedDesign ??= _simulator.StandDesignsOf(organization.Id).Last().Id;
         _designName.Editable = false;
         return WorkshopUi("design-saved", _designName.Text, _simulator.GetStandDesign(_editedDesign.Value).Latest.Number);
@@ -380,6 +434,15 @@ public partial class MainScene
         _replaceLayer.Disabled = _removeLayer.Disabled = _selectedLayer < 0;
         _lowerLayer.Disabled = _selectedLayer <= 0;
         _raiseLayer.Disabled = _selectedLayer < 0 || _selectedLayer == _draftLayers.Count - 1;
+        ShowLayerHistory(_undoLayer, _layerUndo, "undo");
+        ShowLayerHistory(_redoLayer, _layerRedo, "redo");
+    }
+
+    /// <summary>Names the edit the button would reverse or reapply; with nothing to do it stays disabled and says why.</summary>
+    private void ShowLayerHistory(Button button, List<LayerDraftStep> steps, string verb)
+    {
+        button.Text = steps.Count == 0 ? WorkshopUi(verb) : WorkshopUi($"{verb}-step", WorkshopUi($"step-{steps[^1].Action}"));
+        SetAvailability(button, steps.Count == 0 ? WorkshopUi($"{verb}-empty") : null);
     }
 
     private BannerSpecification BannerDraft() => new(_bannerName.Text, _bannerSlogan.Text, DraftEnum<BannerMaterial>(_bannerMaterial),
@@ -637,6 +700,16 @@ public partial class MainScene
             ["layer-down"] = ("Move layer down", "Опустить слой"),
             ["layer-up"] = ("Move layer up", "Поднять слой"),
             ["remove-layer"] = ("Remove selected layer", "Удалить выбранный слой"),
+            ["undo"] = ("Undo", "Отменить"),
+            ["redo"] = ("Redo", "Повторить"),
+            ["undo-step"] = ("Undo {0}", "Отменить: {0}"),
+            ["redo-step"] = ("Redo {0}", "Повторить: {0}"),
+            ["undo-empty"] = ("No layer edit to undo in this draft.", "В этом черновике нет правок слоёв для отмены."),
+            ["redo-empty"] = ("No undone layer edit to redo.", "Нет отменённых правок слоёв для повтора."),
+            ["step-add"] = ("add layer", "добавление слоя"),
+            ["step-replace"] = ("replace layer", "замена слоя"),
+            ["step-order"] = ("layer order", "порядок слоёв"),
+            ["step-remove"] = ("remove layer", "удаление слоя"),
             ["design-quote"] = ("{0:0.##} units · {1} participants\n{2} days to prepare · quality estimate {3}/100",
                 "Бюджет: {0:0.##} · нужно участников: {1}\nДней на подготовку: {2} · ожидаемое качество: {3}/100"),
             ["design-next-home"] = ("{0} · {1} own members projected for the ground", "{0} · по текущему составу ожидается участников группы: {1}"),

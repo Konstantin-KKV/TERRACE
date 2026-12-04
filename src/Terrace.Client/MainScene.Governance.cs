@@ -259,6 +259,10 @@ public partial class MainScene
                     .Name = $"assembly-minutes-{policy.PolicyId}";
                 RoomLink(links, Ui("relationship-internal-policy"), () => OpenPolicyRelationships(policy.PolicyId))
                     .Name = $"assembly-relations-{policy.PolicyId}";
+                if (policy.PolicyId == GovernancePolicy.ClubFundedMaterials
+                    && _simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(item =>
+                        item.HomeClubId == organization.ClubId && item.Kind != FootballFixtureKind.NationalFriendly) is { } home)
+                    RoomLink(links, Ui("matchday-plan-link"), () => OpenMatchday(home.Id)).Name = "assembly-next-home-plan";
             }
         }
         if (view.Dispute is null && settled.Count == 0) lines.Add(Ui("assembly-no-dispute"));

@@ -230,6 +230,9 @@ public partial class MainScene
             (string, Action) displayAction = default;
             if (!played && display is null) displayAction = (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id));
             TicketItem(ticket, Ui("matchday-display"), DisplayStatus(organization, fixture, display), displayAction);
+            if (!played && display is null)
+                RoomLink(ticket, Ui("matchday-open-stand-workshop"), () => OpenStandWorkshopForFixture(fixture.Id))
+                    .Name = "matchday-open-stand-workshop";
         }
         var bookingLabel = venue == MatchdayVenue.Home ? fixture.Kind == FootballFixtureKind.NationalFriendly ? Ui("matchday-allocation") : Ui("matchday-home-banner") : Ui("matchday-travel");
         var quote = booking is null && !played ? _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id) : Array.Empty<MatchdayPlanPreview>();
@@ -289,7 +292,7 @@ public partial class MainScene
             : string.Empty;
         if (display.Outcome is { } outcome)
             return Ui("matchday-display-status", LayoutName(display.LayoutId, display.LayoutLabel), ResultLabel(outcome.Result), outcome.Participants, display.MinimumParticipants)
-                + (outcome.Quality is { } quality ? $" Scored {quality} of 100." : string.Empty) + joint;
+                + (outcome.Quality is { } quality ? Ui("matchday-display-result-quality", quality) : string.Empty) + joint;
         return Ui("matchday-display-on", LayoutName(display.LayoutId, display.LayoutLabel), MatchDate(display.ConfirmedOn), display.MinimumParticipants, joint);
     }
 
