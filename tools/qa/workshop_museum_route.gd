@@ -112,11 +112,22 @@ func run() -> void:
     if not require(str(list.get_item_metadata(0)).contains(banner["Id"]) and title.text.contains(banner_name) and not provenance.text.is_empty(),
         "The museum did not show the actual banner and its creation provenance."):
         return
+    var restoration := scene.find_child("museum-latest-restoration", true, false) as Label
+    if not require(restoration != null and restoration.is_visible_in_tree() and restoration.text.contains("100/100"),
+        "The museum did not show the banner's latest restoration."):
+        return
     if not destination.is_empty() and DisplayServer.get_name() != "headless":
         await process_frame
         await RenderingServer.frame_post_draw
         if not require(root.get_texture().get_image().save_png(destination.path_join("museum-banner.png")) == OK,
             "The banner museum capture could not be saved."):
             return
+    if not press("Open restoration receipt  →", "Открыть акт реставрации  →"):
+        return
+    await process_frame
+    var detail := scene.find_child("archive-selected-detail", true, false) as Label
+    if not require(detail != null and detail.is_visible_in_tree() and detail.text.contains(banner_name),
+        "The museum receipt did not open the corresponding private file."):
+        return
     print("GODOT WORKSHOP PASS: localized controls, match appearance, paid restoration and museum record after reload.")
     quit()

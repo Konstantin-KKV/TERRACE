@@ -231,6 +231,14 @@ public partial class MainScene
             MuseumColour(banner.Colour), MuseumColour(banner.TextColour), BannerCatalog.CarriersFor(banner.WidthMetres)), 19, Ink);
         OverviewLabel(_museumBody, MuseumUi("cost", banner.Cost), 19, Ink);
         OverviewLabel(_museumBody, MuseumUi("condition", banner.Condition, MuseumConditionLabel(banner.Condition)), 22, Ink);
+        var latestRepair = banner.Restorations.LastOrDefault();
+        if (latestRepair is not null)
+        {
+            var conservation = OverviewLabel(_museumBody, $"{MatchDate(latestRepair.On)} · "
+                + WorkshopUi("banner-repair-record", latestRepair.PreviousCondition, latestRepair.RestoredCondition, Money(latestRepair.Cost)), 19, Ink);
+            conservation.Name = "museum-latest-restoration";
+            RoomLink(_museumBody, MuseumUi("restoration-file"), () => OpenArchiveRecord(latestRepair.HistoryId));
+        }
 
         MuseumHeading(MuseumUi("appearances"));
         if (banner.Appearances.Count == 0)
@@ -346,6 +354,7 @@ public partial class MainScene
             ["make"] = ("{0} × {1} m, {2} · fabric {3}, letters {4} · {5} carrier(s) needed to raise it",
                 "{0} × {1} м, {2} · цвет ткани: {3}, цвет букв: {4} · чтобы поднять, нужно человек: {5}"),
             ["cost"] = ("Paid {0:0.00} units when it was made", "Оплачен при изготовлении: {0:0.00} ед."),
+            ["restoration-file"] = ("Open restoration receipt", "Открыть акт реставрации"),
             ["condition"] = ("Condition {0}/100, {1}", "Состояние: {0} из 100, {1}"),
             ["appearances"] = ("Dated appearances", "Выходы на матчах"),
             ["no-appearances"] = ("Not yet raised at a match.", "Ещё ни разу не поднимался на матче."),
