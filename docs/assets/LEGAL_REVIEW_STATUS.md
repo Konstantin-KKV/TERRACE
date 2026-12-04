@@ -5,3 +5,5 @@ The Production Kit 1.0 labels every library and composition reference as pending
 The private QA export path and the Windows CI job check the Godot project against [the runtime allowlist](RUNTIME_EXPORT_ALLOWLIST.json). It approves only existing authored scenes and bundled PT fonts with their SIL Open Font License notices. The gate rejects unlisted assets and hash changes. Godot-generated import caches and managed build outputs are separate from source asset review. Developer scenes and code still require ordinary review for embedded data.
 
 A hash confirms identity. It supplies neither rights evidence nor a visual review.
+
+Use the [asset register](ASSET_MANIFEST.json) to locate runtime evidence and the local per-item Production Kit inventory. A decision about a kit file stays tied to its source identifier and SHA-256. Record development and release decisions independently. Pending artwork has no runtime path.

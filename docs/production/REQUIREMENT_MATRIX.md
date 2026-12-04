@@ -21,7 +21,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 15 | Missing asset strategy | Open verification | B |
 | 16 | Legal review pipeline | External dependency. Rights evidence and release review required | B |
 | 17 | Sensitive visual content | Verified pilot. Pending content stays outside package | B |
-| 18 | Asset manifest deliverable | Partial. Local file-level manifest and public review notes | B |
+| 18 | Asset manifest deliverable | Verified pilot. Runtime register plus local source-level manifest | B |
 | 19 | Full requirement reconciliation | Verified pilot. Both specification indices established; detailed reopened rows remain | A |
 | 20 | Feature completeness standard | Open verification | A |
 | 21 | Architecture map | Open verification | A |
@@ -84,21 +84,21 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 78 | Iceberg visualization | Verified pilot. Interactive knowledge layers, tiers, list, filters and dated records | W |
 | 79 | Diplomatic autonomy | Open verification | W |
 | 80 | Historical relationship accuracy | Open verification | W |
-| 81 | Matchday as a gameplay loop | Open verification | D |
+| 81 | Matchday as a gameplay loop | Partial. Dated preparation, paid commitments, participation, result and linked history | D |
 | 82 | Matchday preparation | Verified pilot. Dated pilot matchday and spending | D |
 | 83 | Attendance | Verified pilot. Verified independent and group attendance paths | D |
 | 84 | Stadium representation | Open verification | D |
 | 85 | Interactive stadium screen | Open verification | D |
 | 86 | Match atmosphere | Verified pilot. Chant preparation and actual outcome | D |
-| 87 | Matchday consequences | Open verification | D |
+| 87 | Matchday consequences | Partial. Match receipts, dated history, stamps and banner wear | D |
 | 88 | Matchday outcome screen | Verified pilot. Verified result ticket and stored outcome | D |
-| 89 | Travel planning | Open verification | W |
-| 90 | Transport modes | Open verification | W |
-| 91 | Personal and organizational travel | Open verification | W |
-| 92 | International travel | Open verification | W |
-| 93 | Travel consequences | Open verification | W |
-| 94 | Travel UI | Open verification | W |
-| 95 | Tifo Creator integration | Open verification | D |
+| 89 | Travel planning | Partial. Destination, fixture, route terms and booking deadlines | W |
+| 90 | Transport modes | Partial. Rail and charter exercise different costs and attendance | W |
+| 91 | Personal and organizational travel | Verified pilot. Individual tickets plus organization travel receipts | W |
+| 92 | International travel | Partial. Costed journeys with deadlines, attendance and trust | W |
+| 93 | Travel consequences | Partial. Missed deadlines, turnout and exchange trust persist | W |
+| 94 | Travel UI | Partial. Native comparisons, paid quotes and blocked bookings | W |
+| 95 | Tifo Creator integration | Partial. Dated entry opens editor and returns to same fixture | D |
 | 96 | Editor architecture | Partial. Layered design editor and stable fixture association | D |
 | 97 | Editing operations | Partial. Draft add, remove, reorder, undo and redo verified; other operations remain | D |
 | 98 | Canvas | Open verification | D |
@@ -106,19 +106,19 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 100 | Stadium preview | Open verification | D |
 | 101 | Resource estimation | Verified pilot. Estimate shown before committing | D |
 | 102 | Cultural impact | Open verification | D |
-| 103 | Project lifecycle | Open verification | D |
+| 103 | Project lifecycle | Partial. Draft and committed revisions plus recorded display outcome | D |
 | 104 | Banner ownership | Verified pilot. Existing banner ownership and archive | D |
-| 105 | Reuse and restoration | Open verification | D |
-| 106 | Cultural traditions | Open verification | D |
-| 107 | Chants and audio culture | Open verification | D |
-| 108 | Financial separation | Open verification | O |
-| 109 | Income | Open verification | O |
-| 110 | Expenses | Open verification | O |
-| 111 | Financial commitments | Open verification | O |
-| 112 | Budget approval | Open verification | O |
-| 113 | Economic variation | Open verification | O |
-| 114 | Financial reporting | Open verification | O |
-| 115 | Financial failure | Open verification | O |
+| 105 | Reuse and restoration | Partial. Reuse and wear tested. Restoration open | D |
+| 106 | Cultural traditions | Partial. Repeated chants and story evenings establish traditions | D |
+| 107 | Chants and audio culture | Partial. Original rhythmic fallback, rehearsal and recorded playback | D |
+| 108 | Financial separation | Verified pilot. Separate supporter, group, branch and restricted funds | O |
+| 109 | Income | Partial. Monthly dues, restricted donations and branch remittances | O |
+| 110 | Expenses | Partial. Ledger-backed operations, plans, materials, events and rent | O |
+| 111 | Financial commitments | Partial. Paid bookings, indexed receipts, refunds and due obligations | O |
+| 112 | Budget approval | Partial. Restricted allocations and approved branch spending | O |
+| 113 | Economic variation | Partial. Regional costs and crisis aid use authored values | O |
+| 114 | Financial reporting | Partial. Cash, allocations, receipts, expense categories and reports | O |
+| 115 | Financial failure | Partial. Rent arrears lose the room, low-budget plans are gated | O |
 | 116 | Headquarters as a living environment | Partial. HQ room lease and consequences work. Evolving scenery remains open | O |
 | 117 | Headquarters progression | Partial. Informal place and rented room alter cost and culture | O |
 | 118 | Headquarters states | Partial. Active and lost rental states tracked. Other states open | O |

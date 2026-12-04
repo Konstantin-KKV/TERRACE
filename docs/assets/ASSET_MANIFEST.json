@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "release_allowed_by_default": false,
+  "runtime_allowlist": "RUNTIME_EXPORT_ALLOWLIST.json",
+  "approved_files": [
+    {
+      "id": "runtime:MainScene.tscn",
+      "runtime_path": "MainScene.tscn",
+      "sha256": "0aa0946020bd786afcd48630730c6ee7c8898813f4cc50171261b9ad9f0af1b3",
+      "review": "approved_for_release",
+      "provenance": "Existing project scene"
+    },
+    {
+      "id": "runtime:StartScene.tscn",
+      "runtime_path": "StartScene.tscn",
+      "sha256": "ae9cbe2e4c8f89776364b1eecdf0d00f7289ab33b76d94a72ceaeaae2650c83f",
+      "review": "approved_for_release",
+      "provenance": "Existing project scene"
+    },
+    {
+      "id": "runtime:fonts/PT-Sans-OFL.txt",
+      "runtime_path": "fonts/PT-Sans-OFL.txt",
+      "sha256": "a816af9634aae415b38801d3f8ffb815252060c6e3d3f2b95b779436d98aa62c",
+      "review": "approved_for_release",
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    },
+    {
+      "id": "runtime:fonts/PT-Serif-OFL.txt",
+      "runtime_path": "fonts/PT-Serif-OFL.txt",
+      "sha256": "1037c6ad244bddf78bb822ec4b74354015ddae6db0a6c4e35d942e6ecfa5f5e3",
+      "review": "approved_for_release",
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    },
+    {
+      "id": "runtime:fonts/PT_Sans-Web-Regular.ttf",
+      "runtime_path": "fonts/PT_Sans-Web-Regular.ttf",
+      "sha256": "9cc831490532009bae2b3ce0d39c62adfc889060beb421593bfd9d2396d0f10a",
+      "review": "approved_for_release",
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    },
+    {
+      "id": "runtime:fonts/PT_Serif-Web-Regular.ttf",
+      "runtime_path": "fonts/PT_Serif-Web-Regular.ttf",
+      "sha256": "a4951fade06ff8f09b7673aa81ffb65a8cd409e24d3289a6dc670bc4dda2557a",
+      "review": "approved_for_release",
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    }
+  ],
+  "pending_production_kit": {
+    "file_count": 2915,
+    "full_inventory": "Generate locally with tools/qa/audit_production_kit.py",
+    "review": "pending",
+    "release_allowed": false,
+    "libraries": [
+      {
+        "category": "TERRACE_Portraits_Regional_v0.3",
+        "files": 912
+      },
+      {
+        "category": "TERRACE_World_Assets_v0.2_legal_review",
+        "files": 304
+      },
+      {
+        "category": "TERRACE_Tifo_Creator_v0.1",
+        "files": 515
+      },
+      {
+        "category": "TERRACE_Stadium_Layouts_v0.1",
+        "files": 74
+      },
+      {
+        "category": "TERRACE_Club_Identity_v0.1",
+        "files": 156
+      },
+      {
+        "category": "TERRACE_UI_Iconography_v0.1",
+        "files": 387
+      },
+      {
+        "category": "TERRACE_Audio_v0.1",
+        "files": 56
+      },
+      {
+        "category": "TERRACE_Heritage_v0.1",
+        "files": 323
+      },
+      {
+        "category": "TERRACE_Cartography_v0",
+        "files": 170
+      },
+      {
+        "category": "TERRACE_Art_Direction",
+        "files": 4
+      }
+    ]
+  },
+  "review_states": [
+    "pending",
+    "restricted",
+    "rejected",
+    "approved_for_development",
+    "approved_for_release"
+  ]
+}
