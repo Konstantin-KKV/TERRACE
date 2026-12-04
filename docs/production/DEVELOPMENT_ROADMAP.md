@@ -18,3 +18,13 @@
 
 
 The status of each required section is tracked in the directive matrix. [Requirements](REQUIREMENT_MATRIX.md)
+
+
+## Before closed alpha
+
+1. Verify continuity from a personal setback and return to activity through the group's succession. Test the group ledger, the cultural project and the private archive across both the vacancy and room loss. Track the remaining faction, split and dissolution gaps in the issue list.
+2. Verify international travel completion and withdrawal in both languages and from both groups' perspectives. Inspect the separate refund and saved original charges, then verify the domestic, Veyland and Northern Circuit campaign routes.
+3. Exercise assembly, travel, group headquarters, inventory links and media through the native interface. Check focus, activation, task copy, receipts and the mute setting at the target proof sizes. Use the existing Art Bible and asset allowlist.
+4. Exercise old and damaged saves, measure the long archive, diary and map, and verify an internal build on the local Intel Mac and in Windows and Linux CI. Track independent human playthroughs separately for closed-alpha acceptance.
+
+[Regression matrix](../qa/REGRESSION_MATRIX.md) · [Platform scope](../qa/PLATFORM_VERIFICATION.md) · [Open issues](KNOWN_ISSUES.md)

@@ -13,6 +13,8 @@ Campaigns with a supporter returning from voluntary retirement use v21. The load
 
 Campaigns with a room fit-out use v22. The loader verifies the tenancy, dated private receipt and matching one-time charge. Campaigns without an improvement keep the earlier format allowed by their state. The room's extra capacity and cultural benefit are derived from the project and apply only while its original lease is active.
 
+A cancelled away booking uses v23. The original payment and receipt stay in place. The cancellation adds a dated event and, if cancelled at least two calendar days before the fixture, a separate half refund. The loader checks the dates, amount, owner and links of both payments and the cancellation record, and rejects duplicate or orphan refund entries. A save without an away cancellation retains the earliest permitted version.
+
 Large slots can store that same JSON snapshot in a gzip stream. Current builds detect the encoding from the file header. Smaller slots and existing files continue to use JSON. Builds predating gzip support can open plain saves from a supported snapshot version. They cannot open a gzip slot, even if its snapshot uses an older version.
 
 

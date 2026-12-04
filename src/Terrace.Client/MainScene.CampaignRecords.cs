@@ -239,6 +239,7 @@ public partial class MainScene
     {
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
         "Away travel" => Ui("ledger-travel"),
+        MatchdayPlanCancellation.RefundLedgerCategory => BiographyText("Away travel refund", "Возврат за выезд"),
         "Matchday preparation" => Ui("ledger-preparation"),
         "Organizational expense" => Ui("ledger-group-expense"),
         "International program" => Ui("matchday-exchange-arrangement"),
@@ -349,6 +350,7 @@ public partial class MainScene
     {
         "CampaignStarted" => Ui("archive-start-kind"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
+        MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
         HeadquartersCatalog.FitOutStartedHistoryType => PremisesCopy("Room fit-out", "Обустройство комнаты"),
@@ -363,6 +365,10 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == MatchdayPlanCancellation.HistoryType
+            && _world.MatchdayPlans.FirstOrDefault(item => item.Cancellation?.HistoryId == entry.Id
+                && item.OrganizationId == GetSelectedOrganization().Id)?.Cancellation is { } cancellation)
+            return CancelledTravelText(cancellation);
         if (entry.Type == "PolicySettled" && _world.PolicyDisputes.FirstOrDefault(item => item.SettledHistoryId == entry.Id
                 && item.OrganizationId == GetSelectedOrganization().Id && item.SettledPosition is not null && item.SettledOn is not null) is { } policy)
             return PolicySettlementText(policy);

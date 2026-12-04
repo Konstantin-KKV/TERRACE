@@ -93,6 +93,7 @@ public partial class MainScene
     private bool IsOpenTravel(Organization organization, Fixture fixture) =>
         _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away
         && _simulator.MatchdayPlanFor(organization.Id, fixture.Id) is null
+        && _simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id) is null
         && _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id)
             .Any(option => fixture.Date.DayNumber - _world.CurrentDate.DayNumber >= option.BookingDays);
 
@@ -162,6 +163,8 @@ public partial class MainScene
         var date = OverviewDate(nextAway.Date);
         if (_simulator.MatchdayPlanFor(organization.Id, nextAway.Id) is { } booked)
             return (RoomText("followup.paid", date, Money(booked.Cost)), false);
+        if (_simulator.CancelledMatchdayPlanFor(organization.Id, nextAway.Id)?.Cancellation is { } cancellation)
+            return (CancelledTravelText(cancellation), false);
         var travel = _simulator.PreviewMatchdayOptions(organization.Id, nextAway.Id);
         var rail = travel.FirstOrDefault(item => item.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
             ?? travel.OrderBy(item => item.Option.Cost).FirstOrDefault();

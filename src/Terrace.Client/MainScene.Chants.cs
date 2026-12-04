@@ -17,6 +17,8 @@ public partial class MainScene
     private HSlider _chantVolume = null!;
     private CheckButton _chantMute = null!;
     private AudioStreamPlayer _chantAudio = null!;
+    private Label _chantFeedback = null!;
+    private ChantPlanId? _playingChant;
     private ChantPlanId? _recordedChant;
 
     private void BuildChantSection(VBoxContainer section)
@@ -24,6 +26,7 @@ public partial class MainScene
         var planner = new HFlowContainer();
         section.AddChild(planner);
         _chantFixture = CultureSelect(planner, ChantUi("fixture"));
+        _chantFixture.Name = "chant-fixture";
         _chantMotif = CultureSelect(planner, ChantUi("motif"));
         Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (ChantName(motif.Id, motif.Name), motif.Id)), ChantCatalog.NorthBankPulse);
         _chantFixture.ItemSelected += _ => ShowChantPreview();
@@ -31,28 +34,65 @@ public partial class MainScene
         _chantPreview = CultureLabel(section);
         _rehearseChant = AddButton(section, ChantUi("confirm"), RehearseChant);
         _rehearseChant.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _rehearseChant.Name = "chant-prepare";
 
         _chantTraditions = CultureLabel(section);
         _chantArchive = NewList(90);
+        _chantArchive.Name = "chant-records";
         _chantArchive.ItemSelected += index =>
         {
-            _recordedChant = new ChantPlanId(Guid.Parse(_chantArchive.GetItemMetadata((int)index).AsString()));
+            if (!Guid.TryParse(_chantArchive.GetItemMetadata((int)index).AsString(), out var id)) return;
+            _recordedChant = new ChantPlanId(id);
+            if (_recordedChant != _playingChant) StopChantPlayback();
             ShowChantAudioButton();
         };
         section.AddChild(_chantArchive);
         var audioControls = new HFlowContainer();
         section.AddChild(audioControls);
         _listenToChant = AddButton(audioControls, ChantUi("replay"), PlayChant);
+        _listenToChant.Name = "chant-replay";
         audioControls.AddChild(new Label { Text = ChantUi("volume") });
-        _chantVolume = new HSlider { MinValue = 0, MaxValue = 100, Value = 50, Step = 1, CustomMinimumSize = new Vector2(90, 0) };
+        _chantVolume = new HSlider { Name = "chant-volume", MinValue = 0, MaxValue = 100, Value = 50, Step = 1, CustomMinimumSize = new Vector2(90, 0) };
         audioControls.AddChild(_chantVolume);
-        _chantMute = new CheckButton { Text = ChantUi("mute") };
+        _chantMute = new CheckButton { Name = "chant-mute", Text = ChantUi("mute") };
         audioControls.AddChild(_chantMute);
+        _chantFeedback = CultureLabel(section);
+        _chantFeedback.Name = "chant-feedback";
         _chantAudio = new AudioStreamPlayer { Name = "ChantAtmospherePlayback" };
         AddChild(_chantAudio);
-        _chantVolume.ValueChanged += _ => UpdateChantVolume();
-        _chantMute.Toggled += _ => UpdateChantVolume();
+        _chantAudio.Finished += () =>
+        {
+            _playingChant = null;
+            ShowChantAudioButton();
+        };
+        _playingChant = null;
+        ReadChantPreferences();
+        _chantVolume.ValueChanged += _ => ApplyChantPreferences();
+        _chantMute.Toggled += _ => ApplyChantPreferences();
         UpdateChantVolume();
+    }
+
+    private void ReadChantPreferences()
+    {
+        using var settings = new ConfigFile();
+        if (settings.Load(LanguageSettingsPath) != Error.Ok) return;
+        var level = settings.GetValue("atmosphere", "volume", 50);
+        if (level.VariantType == Variant.Type.Int) _chantVolume.Value = Math.Clamp(level.AsInt32(), 0, 100);
+        var silent = settings.GetValue("atmosphere", "muted", false);
+        if (silent.VariantType == Variant.Type.Bool) _chantMute.SetPressedNoSignal(silent.AsBool());
+    }
+
+    private void ApplyChantPreferences()
+    {
+        UpdateChantVolume();
+        ShowChantAudioButton();
+        using var settings = new ConfigFile();
+        settings.Load(LanguageSettingsPath);
+        settings.SetValue("atmosphere", "volume", (int)_chantVolume.Value);
+        settings.SetValue("atmosphere", "muted", _chantMute.ButtonPressed);
+        var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
+        if (error == Error.Ok) error = settings.Save(LanguageSettingsPath);
+        if (error != Error.Ok) _chantFeedback.Text += "\n" + ChantUi("preferences-failed");
     }
 
     private void RefreshChants()
@@ -129,8 +169,24 @@ public partial class MainScene
     private ChantPlan SelectedChant() =>
         _simulator.ChantsOf(GetSelectedOrganization().Id).SingleOrDefault(plan => plan.Id == _recordedChant);
 
-    private void ShowChantAudioButton() => SetAvailability(_listenToChant, SelectedChant()?.Outcome is { CrowdIntensity: > 0 }
-        ? null : ChantUi("choose-record"));
+    private bool ChantSoundMuted => _chantMute.ButtonPressed || _chantVolume.Value <= 0 || AudioServer.IsBusMute(0);
+
+    private void ShowChantAudioButton()
+    {
+        var chant = SelectedChant();
+        var outcome = chant?.Outcome;
+        var silent = ChantSoundMuted;
+        SetAvailability(_listenToChant, outcome is not { CrowdIntensity: > 0 }
+            ? ChantUi("choose-record")
+            : silent ? ChantUi("sound-muted") : null);
+        _chantFeedback.Text = outcome is null ? string.Empty
+            : DescribeChant(chant, outcome) + (silent ? "\n" + ChantUi("sound-muted")
+                : _playingChant == chant.Id ? "\n" + ChantUi("sound-playing") : string.Empty);
+    }
+
+    private string DescribeChant(ChantPlan chant, ChantOutcome outcome) =>
+        ChantUi("performance", FormatDate(outcome.PerformedOn), ChantName(chant.MotifId, chant.MotifName),
+            ChantUi($"performance-{outcome.Performance}"), outcome.Voices.Count, outcome.CrowdIntensity);
 
     private string ChantName(string id, string name) =>
         _russian && ChantText.ContainsKey($"name-{id}") ? ChantUi($"name-{id}") : name;
@@ -153,6 +209,10 @@ public partial class MainScene
             ["confirm"] = ("Confirm chant rehearsal", "Подтвердить репетицию"),
             ["replay"] = ("Replay atmosphere", "Прослушать запись"),
             ["volume"] = ("Atmosphere volume", "Громкость трибуны"),
+            ["sound-muted"] = ("Atmosphere audio is muted. The performance is described above.",
+                "Звук трибуны выключен. Описание исполнения доступно выше."),
+            ["sound-playing"] = ("Playing the atmosphere from this record.", "Воспроизводится атмосфера этой записи."),
+            ["preferences-failed"] = ("Could not save atmosphere preferences.", "Не удалось сохранить настройки звука трибуны."),
             ["mute"] = ("Mute atmosphere", "Выключить звук трибуны"),
             ["tradition"] = ("{0} became a tradition on {1} after two coordinated performances. Total: {2}.",
                 "«{0}» стал традицией {1} после двух слаженных исполнений. Всего исполнений · {2}."),
@@ -176,16 +236,23 @@ public partial class MainScene
     private void PlayChant()
     {
         var chant = SelectedChant();
-        if (chant?.Outcome is not { CrowdIntensity: > 0 } outcome) return;
-        _chantAudio.Stop();
+        if (chant?.Outcome is not { CrowdIntensity: > 0 } outcome || ChantSoundMuted) return;
+        StopChantPlayback();
         _chantAudio.Stream = SynthesizeAtmosphere(chant.MotifId, outcome);
+        _playingChant = chant.Id;
         _chantAudio.Play();
-        UpdateChantVolume();
+        ShowChantAudioButton();
+    }
+
+    private void StopChantPlayback()
+    {
+        _chantAudio.Stop();
+        _playingChant = null;
     }
 
     private void PlayLatestNewChant(DateOnly previousDate)
     {
-        if (_chantMute.ButtonPressed || _chantVolume.Value <= 0) return;
+        if (ChantSoundMuted) return;
         var latest = _simulator.ChantsOf(GetSelectedOrganization().Id)
             .Where(item => item.Outcome is { CrowdIntensity: > 0 } result && result.PerformedOn > previousDate)
             .OrderByDescending(item => item.Outcome!.PerformedOn).ThenBy(item => item.Id.Value).FirstOrDefault();
@@ -198,9 +265,9 @@ public partial class MainScene
     private void UpdateChantVolume()
     {
         var linear = _chantVolume.Value / _chantVolume.MaxValue;
-        var silent = _chantMute.ButtonPressed || linear <= 0;
+        var silent = ChantSoundMuted;
         _chantAudio.VolumeDb = silent ? -80f : (float)(20 * Math.Log10(linear));
-        _chantAudio.StreamPaused = silent;
+        if (silent) StopChantPlayback();
     }
 
     // Original pulse patterns rendered into short PCM clips. Intensity affects tempo and timbre and keeps each record reproducible.

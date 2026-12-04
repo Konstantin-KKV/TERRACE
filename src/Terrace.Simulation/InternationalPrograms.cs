@@ -266,14 +266,25 @@ public sealed partial class CampaignSimulator
         if (index < 0) return;
         var program = _world.InternationalPrograms[index];
         var organizer = GetOrganization(program.OrganizerId);
-        var participants = MatchdayPlanFor(organizer.Id, fixture.Id)?.Outcome?.Attendees.ToArray() ?? Array.Empty<CharacterId>();
+        // Attendance comes only from a standing plan's outcome. Cancelled travel has no outcome and is not a standing plan, so the
+        // organizer is recorded with no participants and the attendance-based trust gains below are not applied. The arrangement
+        // itself was paid when it was agreed and is left as it is.
+        var withdrawal = CancelledMatchdayPlanFor(organizer.Id, fixture.Id)?.Cancellation;
+        var participants = withdrawal is null
+            ? MatchdayPlanFor(organizer.Id, fixture.Id)?.Outcome?.Attendees.ToArray() ?? Array.Empty<CharacterId>()
+            : Array.Empty<CharacterId>();
         var (ground, city) = _world.VenueOf(fixture);
         var message = participants.Length > 0
             ? $"{participants.Length} of {organizer.Name}'s supporters attended at {ground}, {city}."
-            : $"{organizer.Name} sent no participants to {ground}, {city}.";
+            : withdrawal is not null
+                ? FormattableString.Invariant(
+                    $"{organizer.Name} cancelled its group travel on {withdrawal.CancelledOn:yyyy-MM-dd} and sent no participants to {ground}, {city}. The exchange arrangement stayed paid.")
+                : $"{organizer.Name} sent no participants to {ground}, {city}.";
         if (program.PartnerId is { } partnerId) message += $" Exchange partner: {OrganizationNameOf(partnerId)}.";
+        var related = new List<Guid> { program.Id.Value, organizer.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value };
+        if (withdrawal is not null) related.Add(withdrawal.HistoryId.Value);
         var record = AddHistory(_world.CurrentDate, "InternationalProgramResolved",
-            $"{FixtureLabel(fixture)}. {message}", program.Id.Value, organizer.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value);
+            $"{FixtureLabel(fixture)}. {message}", related.ToArray());
         if (participants.Length > 0 && program.PartnerId is { } counterpart)
         {
             var partner = GetOrganization(counterpart);

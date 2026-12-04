@@ -13,6 +13,67 @@ public class MatchdayPlanPersistenceTests
     private static readonly CharacterId Nikita = new(Guid.Parse("30000000-0000-0000-0000-000000000005"));
     private static readonly CharacterId Sofia = new(Guid.Parse("30000000-0000-0000-0000-000000000006"));
 
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    public void Cancelling_away_travel_keeps_the_receipt_and_only_refunds_before_the_deadline(int notice, bool refundable)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        var simulator = new CampaignSimulator(world);
+        var fixture = world.Fixtures.Single(item => item.Id == AwayFixture);
+        var booking = simulator.ConfirmMatchdayPlan(player, AwayFixture, MatchdayPlanCatalog.AwayRail);
+        simulator.AdvanceTo(fixture.Date.AddDays(-notice));
+        var refund = refundable ? booking.Cost / 2m : 0m;
+        var balance = world.Organizations[player].Cash;
+        var sequence = world.IdentifierSequence;
+        var preview = simulator.PreviewAwayTravelCancellation(player, AwayFixture);
+        Assert.Null(preview.UnavailableReason);
+        Assert.Equal(refund, preview.Refund);
+        Assert.Equal(balance + refund, preview.BalanceAfter);
+        Assert.Equal(sequence, world.IdentifierSequence);
+
+        var cancelled = simulator.CancelAwayTravel(player, AwayFixture);
+        var cancellation = Assert.IsType<MatchdayPlanCancellation>(cancelled.Cancellation);
+        Assert.Equal(balance + refund, world.Organizations[player].Cash);
+        Assert.Equal(refund, cancellation.Refund);
+        Assert.Equal(refundable, cancellation.RefundTransactionId.HasValue);
+        Assert.Equal(-booking.Cost, Assert.Single(world.Transactions, item => item.Id == booking.TransactionId).Amount);
+        Assert.Null(simulator.MatchdayPlanFor(player, AwayFixture));
+        Assert.Equal(cancelled, simulator.CancelledMatchdayPlanFor(player, AwayFixture));
+        Assert.Throws<InvalidOperationException>(() => simulator.ConfirmMatchdayPlan(player, AwayFixture, MatchdayPlanCatalog.AwayRail));
+        sequence = world.IdentifierSequence;
+        Assert.Throws<InvalidOperationException>(() => simulator.CancelAwayTravel(player, AwayFixture));
+        Assert.Equal(sequence, world.IdentifierSequence);
+
+        var directory = Directory.CreateTempSubdirectory("terrace-cancelled-trip-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "campaign.json");
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded);
+            resumed.AdvanceTo(fixture.Date);
+            Assert.Equal(cancelled, resumed.CancelledMatchdayPlanFor(player, AwayFixture));
+            Assert.DoesNotContain(loaded.History, item => item.Type == "MatchdayOutcome" && item.RelatedEntityIds.Contains(booking.Id.Value));
+            store.Save(loaded, path);
+            var snapshot = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(23, snapshot["FormatVersion"]!.GetValue<int>());
+            snapshot["FormatVersion"] = 22;
+            File.WriteAllText(path, snapshot.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+            snapshot["FormatVersion"] = 23;
+            snapshot["MatchdayPlans"]![0]!["Cancellation"]!["Refund"] = refund + 1m;
+            File.WriteAllText(path, snapshot.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void Completed_and_pending_plans_survive_save_load_and_continue_deterministically()
     {

@@ -281,6 +281,13 @@ This triage covers every row currently marked Open verification. A requirement c
 | Audio integration | 196, 197, 198, 199, 200, 201 | Verify the runtime mixing and controls and review atmosphere and cue assets against the approved audio set. |
 | Performance and playability acceptance | 212, 229, 230, 232, 233, 237, 238, 250, 251, 255 | Reproduce representative scenarios with saves and measured limits. Human play is still needed for strategy quality and acceptance across the entire game. |
 
+## Evidence from the internal build pass
+
+- Leadership succession (45) now has a dated retirement, a save and reload of the vacant office, an election and a second save after the old chair returns. The test checks the cultural event, printed issue and room loss as separate group outcomes. Faction, split and dissolution coverage (46–48) remains tracked in the issue list.
+- Travel, fixture and financial records are linked across the atlas, match ticket and exchange desk. The completed and withdrawn runs show what the organizer and the invited group can each read. Cancellation payments use the v23 save rules.
+- The atmosphere control has a persistent mute setting and a written performance result. This checks the existing audio path and preserves the pending asset-level decisions for the broader audio requirements (196–201).
+- A native rendered 50-year workload measures archive pagination, diary navigation and map browsing. This supplies one machine's evidence for the performance requirements. Cross-platform verification covers packaged game smoke and has its own documented scope.
+
 ## Evidence families
 
 - **A** [Baseline and prior requirement audit](../qa/BASELINE_RESULTS.md) · [143-section specification traceability](SPEC_TRACEABILITY.md)

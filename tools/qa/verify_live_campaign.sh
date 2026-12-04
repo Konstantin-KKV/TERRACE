@@ -48,6 +48,8 @@ run_godot operating_costs_route 'GODOT OPERATIONS PASS' "$log_dir/operations-en.
 run_godot operating_costs_route 'GODOT OPERATIONS PASS' "$log_dir/operations-ru.log" --language=ru
 run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-en.log"
 run_godot international_exchange_route 'GODOT EXCHANGE PASS' "$log_dir/exchange-ru.log" --language=ru
+run_godot international_exchange_route 'GODOT EXCHANGE CANCELLATION PASS' "$log_dir/exchange-cancel-en.log" --cancel-trip
+run_godot international_exchange_route 'GODOT EXCHANGE CANCELLATION PASS' "$log_dir/exchange-cancel-ru.log" --cancel-trip --language=ru
 run_godot matchday_pointer_route 'GODOT MATCHDAY POINTER PASS' "$log_dir/matchday-pointer-en.log"
 run_godot matchday_pointer_route 'GODOT MATCHDAY POINTER PASS' "$log_dir/matchday-pointer-ru.log" --language=ru
 run_godot matchday_pointer_route 'GODOT LOW BUDGET PASS' "$log_dir/brow-end-en.log" --low-budget
@@ -64,6 +66,8 @@ run_godot matchday_pointer_route 'GODOT CAREER RETURN PASS' "$log_dir/career-ret
 run_godot matchday_pointer_route 'GODOT CAREER RETURN PASS' "$log_dir/career-return-ru.log" --career-return-check --language=ru
 run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-en.log" --archive-check
 run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-ru.log" --archive-check --language=ru
+run_godot matchday_pointer_route 'GODOT AUDIO ACCESS PASS' "$log_dir/audio-en.log" --audio-accessibility-check
+run_godot matchday_pointer_route 'GODOT AUDIO ACCESS PASS' "$log_dir/audio-ru.log" --audio-accessibility-check --language=ru
 run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-en.log" --settings-check
 run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-ru.log" --settings-check --language=ru
 run_godot matchday_pointer_route 'GODOT FANZINE PASS' "$log_dir/fanzine-en.log" --fanzine-check

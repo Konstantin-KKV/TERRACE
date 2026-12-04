@@ -11,12 +11,20 @@ public partial class MainScene
     private HBoxContainer _exchangeHeading = null!;
     private Label _exchangeCash = null!;
     private Button _exchangeRegisterLink = null!;
+    private VBoxContainer _exchangeLead = null!;
     private HBoxContainer _exchangeComparison = null!;
-    private HBoxContainer _nationalBrief = null!;
+    private VBoxContainer _nationalBrief = null!;
+    private Control _exchangeReceiptSheet = null!;
     private ItemList _programRecord = null!;
     private Label _programDetails = null!;
+    private Label _programResponse = null!;
+    private Button _programPartner = null!;
     private Button _programFixture = null!;
     private FixtureId? _exchangeFixture;
+    private OrganizationId? _exchangeCounterpart;
+
+    /// <summary>One priced proposal on the desk, with the native button that commits it.</summary>
+    private sealed record ExchangeOffer(string Title, InternationalProgramOption Preview, decimal Attendance, Button Action, string Reason);
 
     private void BuildInternationalSection(VBoxContainer section)
     {
@@ -28,25 +36,59 @@ public partial class MainScene
         _exchangeCash = OverviewLabel(_exchangeHeading, string.Empty, 20, Ink);
         _exchangeCash.AutowrapMode = TextServer.AutowrapMode.Off;
         _exchangeCash.VerticalAlignment = VerticalAlignment.Center;
-        _exchangeRegisterLink = RoomLink(_exchangeHeading, ExchangeUi("open-register"),
-            () => _campaignScroll.EnsureControlVisible(_programDetails));
+        _exchangeRegisterLink = RoomLink(_exchangeHeading, ExchangeUi("open-register"), ShowExchangeReceipts);
         _exchangeRegisterLink.Name = "exchange-open-register";
+
+        // The lead sheet states the one decision the desk is waiting for, with its date and both prices.
+        var leadSheet = new PanelContainer { Name = "exchange-next-decision", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var leadStyle = PaperStyle(Sheet, Ink, 24, 18);
+        leadStyle.BorderWidthLeft = 6;
+        TerracePresentation.UseStyle(leadSheet, "panel", leadStyle);
+        section.AddChild(leadSheet);
+        _exchangeLead = new VBoxContainer();
+        _exchangeLead.AddThemeConstantOverride("separation", 8);
+        leadSheet.AddChild(_exchangeLead);
+
+        EditorialLabel(section, ExchangeUi("proposals"), 27, Ink);
         _exchangeComparison = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _exchangeComparison.AddThemeConstantOverride("separation", 20);
         section.AddChild(_exchangeComparison);
 
-        _nationalBrief = new HBoxContainer();
-        _nationalBrief.AddThemeConstantOverride("separation", 22);
-        section.AddChild(_nationalBrief);
+        var nationalSheet = new PanelContainer { Name = "exchange-national", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        TerracePresentation.UseStyle(nationalSheet, "panel", PaperStyle(new Color("e4e2d6"), RuleInk, 24, 16));
+        section.AddChild(nationalSheet);
+        _nationalBrief = new VBoxContainer();
+        _nationalBrief.AddThemeConstantOverride("separation", 8);
+        nationalSheet.AddChild(_nationalBrief);
+
         Rule(section, RuleInk, 1);
         EditorialLabel(section, ExchangeUi("register"), 27, Ink);
-        _programRecord = NewList(105);
+        var records = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        records.AddThemeConstantOverride("separation", 20);
+        section.AddChild(records);
+        _programRecord = NewList(180);
         _programRecord.Name = "exchange-register";
+        _programRecord.SizeFlagsStretchRatio = 0.9f;
         _programRecord.ItemSelected += index => ShowExchangeRecord((int)index);
-        section.AddChild(_programRecord);
-        _programDetails = OverviewLabel(section, string.Empty, 20, MutedInk);
+        records.AddChild(_programRecord);
+
+        var receipt = Panel(records, PaperStyle(Sheet, Ink, 22, 18), 1.1f);
+        _exchangeReceiptSheet = (Control)receipt.GetParent();
+        _exchangeReceiptSheet.Name = "exchange-receipt-sheet";
+        EditorialLabel(receipt, ExchangeUi("receipt-heading"), 23, Ink);
+        _programDetails = OverviewLabel(receipt, string.Empty, 19, Ink);
         _programDetails.Name = "exchange-receipt";
-        _programFixture = RoomLink(section, ExchangeUi("open-matchday"), () => OpenMatchday(_exchangeFixture));
+        Rule(receipt, RuleInk, 1);
+        EditorialLabel(receipt, ExchangeUi("response-heading"), 23, Ink);
+        _programResponse = OverviewLabel(receipt, string.Empty, 19, Ink);
+        _programResponse.Name = "exchange-response";
+        _programPartner = RoomLink(receipt, string.Empty, () =>
+        {
+            if (_exchangeCounterpart is { } counterpart) OpenRelationshipsFor(counterpart);
+        });
+        _programPartner.Name = "exchange-open-partner";
+        _programPartner.Visible = false;
+        _programFixture = RoomLink(receipt, ExchangeUi("open-matchday"), () => OpenMatchday(_exchangeFixture));
         _programFixture.Name = "exchange-open-matchday";
     }
 
@@ -60,40 +102,53 @@ public partial class MainScene
             _campaignScroll.ScrollVertical += (int)Math.Ceiling(_exchangeHeading.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
     }
 
+    private void ShowExchangeReceipts()
+    {
+        _campaignScroll.EnsureControlVisible(_exchangeReceiptSheet);
+        if (_programRecord.ItemCount > 0) _programRecord.GrabFocus();
+    }
+
     private void RefreshInternationalSection()
     {
         if (_exchangeSection is null || !_exchangeSection.IsVisibleInTree()) return;
         var owner = GetSelectedOrganization();
         _exchangeCash.Text = ExchangeUi("cash", owner.Cash);
+        var programs = _simulator.InternationalProgramsOf(owner.Id)
+            .Select(program => (Program: program, Fixture: _world.Fixtures.FirstOrDefault(fixture => fixture.Id == program.FixtureId)))
+            .Where(entry => entry.Fixture is not null)
+            .OrderByDescending(entry => entry.Fixture.Date)
+            .ToList();
+
         ClearChildren(_exchangeComparison);
+        var offers = new List<ExchangeOffer>();
         foreach (var partner in _simulator.InternationalExchangePartners(owner.Id))
         {
             var sheet = Panel(_exchangeComparison, PaperStyle(new Color("e4e2d6"), RuleInk, 24, 21), 1f);
             EditorialLabel(sheet, partner.Name, 28, Ink);
             OverviewLabel(sheet, $"{partner.City} · {partner.Country}", 20, Burgundy);
             Rule(sheet, Ink, 1);
-            BuildExchangeAction(sheet, owner, InternationalProgramKind.VisitAbroad, partner);
+            offers.Add(BuildExchangeAction(sheet, owner, InternationalProgramKind.VisitAbroad, partner));
             Rule(sheet, RuleInk, 1);
-            BuildExchangeAction(sheet, owner, InternationalProgramKind.HostExchange, partner);
+            offers.Add(BuildExchangeAction(sheet, owner, InternationalProgramKind.HostExchange, partner));
         }
-        ClearChildren(_nationalBrief);
-        var national = _simulator.PreviewInternationalProgram(owner.Id, InternationalProgramKind.NationalMatch);
-        OverviewLabel(_nationalBrief, ExchangeUi("national-terms", national.Destination, MatchDate(national.Date), national.Cost), 20, Ink)
-            .SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var nationalAction = AddButton(_nationalBrief, ExchangeUi("national-action"), () => ArrangeExchange(owner.Id, national.Kind, null));
-        SetAvailability(nationalAction, ExchangeReason(national.UnavailableReason));
-        if (national.UnavailableReason is { } reason)
-            OverviewLabel(_nationalBrief, ExchangeReason(reason), 18, Burgundy).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (_exchangeComparison.GetChildCount() == 0)
+            OverviewLabel(_exchangeComparison, ExchangeUi("no-partners"), 19, MutedInk).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        offers.Add(BuildNationalBrief(owner));
+        BuildExchangeLead(owner, programs, offers);
 
         _programRecord.Clear();
         var selected = 0;
-        foreach (var program in _simulator.InternationalProgramsOf(owner.Id)
-            .OrderByDescending(item => _world.Fixtures.Single(fixture => fixture.Id == item.FixtureId).Date))
+        foreach (var (program, fixture) in programs)
         {
-            var fixture = _world.Fixtures.Single(item => item.Id == program.FixtureId);
-            var status = program.Outcome is null ? ExchangeUi("scheduled") : ExchangeUi("attended", program.Outcome.Participants.Count);
-            var index = _programRecord.AddItem($"{MatchDate(fixture.Date)} · {FixtureLabel(fixture)} · {status}");
+            var organizedHere = program.OrganizerId == owner.Id;
+            var status = program.Outcome is { } result
+                ? organizedHere ? ExchangeUi("attended", result.Participants.Count)
+                    : ExchangeUi("attended-by", OrganizationName(program.OrganizerId), result.Participants.Count)
+                : organizedHere ? ExchangeUi("scheduled") : ExchangeUi("register-invited", OrganizationName(program.OrganizerId));
+            var text = $"{MatchDate(fixture.Date)} · {FixtureLabel(fixture)} · {status}";
+            var index = _programRecord.AddItem(text);
             _programRecord.SetItemMetadata(index, fixture.Id.Value.ToString());
+            _programRecord.SetItemTooltip(index, text);
             if (_exchangeFixture == fixture.Id) selected = index;
         }
         _exchangeRegisterLink.Visible = _programRecord.ItemCount > 0;
@@ -101,19 +156,19 @@ public partial class MainScene
         ShowExchangeRecord(selected);
     }
 
-    private void BuildExchangeAction(VBoxContainer sheet, Organization owner, InternationalProgramKind kind, InternationalExchangePartner partner)
+    private ExchangeOffer BuildExchangeAction(VBoxContainer sheet, Organization owner, InternationalProgramKind kind, InternationalExchangePartner partner)
     {
         var visit = kind == InternationalProgramKind.VisitAbroad;
         var preview = _simulator.PreviewInternationalProgram(owner.Id, kind, partner.Id);
+        var attendance = _simulator.LowestExchangeAttendanceQuote(owner.Id, kind);
         EditorialLabel(sheet, ExchangeUi(visit ? "visit" : "host"), 23, Ink);
+        BoldLabel(sheet, KickoffText(preview.Date), 19, Ink);
         OverviewLabel(sheet, preview.Destination, 19, Ink);
-        OverviewLabel(sheet, ExchangeUi("terms", preview.Cost, MatchDate(preview.Date), preview.BookingLeadDays), 19, Ink);
-        var total = preview.Cost + _simulator.LowestExchangeAttendanceQuote(owner.Id, kind);
-        var balance = owner.Cash - total;
-        var after = ExchangeUi(balance >= 0 ? "remaining" : "short", Math.Abs(balance));
-        OverviewLabel(sheet, ExchangeUi("attendance-total", total, after), 19, balance >= 0 ? Ink : Burgundy);
+        BuildPriceLedger(sheet, owner, preview.Cost, attendance, visit ? "travel-line" : "home-line");
         if (visit)
-            OverviewLabel(sheet, ExchangeUi(PilotPyramid.IsEnrolled(_world) ? "book-by" : "travel-notice", preview.TravelDays), 18, MutedInk);
+            OverviewLabel(sheet, PilotPyramid.IsEnrolled(_world)
+                ? ExchangeUi("book-by", preview.TravelDays, MatchDate(preview.Date.AddDays(-preview.TravelDays)))
+                : ExchangeUi("travel-notice", preview.TravelDays), 18, MutedInk);
         OverviewLabel(sheet, ExchangeUi("attendance-trust", preview.ExpectedTrustGain, preview.ExpectedPartnerTrustGain), 19, MutedInk);
         var action = AddButton(sheet, ExchangeUi(visit ? "visit-action" : "host-action", partner.City), () => ArrangeExchange(owner.Id, kind, partner.Id));
         action.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -121,7 +176,165 @@ public partial class MainScene
         action.SetMeta("program_kind", kind.ToString());
         var reason = ExchangeReason(preview.UnavailableReason, preview.Date.Year);
         SetAvailability(action, reason);
-        if (reason is not null) OverviewLabel(sheet, reason, 18, Burgundy);
+        if (reason is not null) UnavailableLabel(sheet, reason);
+        return new ExchangeOffer(ExchangeUi(visit ? "ledger-visit" : "ledger-host", partner.Name), preview, attendance, action, reason);
+    }
+
+    private ExchangeOffer BuildNationalBrief(Organization owner)
+    {
+        ClearChildren(_nationalBrief);
+        var national = _simulator.PreviewInternationalProgram(owner.Id, InternationalProgramKind.NationalMatch);
+        var attendance = _simulator.LowestExchangeAttendanceQuote(owner.Id, InternationalProgramKind.NationalMatch);
+        EditorialLabel(_nationalBrief, ExchangeUi("national-heading"), 23, Ink);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 22);
+        _nationalBrief.AddChild(row);
+        var terms = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        terms.AddThemeConstantOverride("separation", 8);
+        row.AddChild(terms);
+        BoldLabel(terms, ExchangeUi("national-what") + " · " + KickoffText(national.Date), 19, Ink);
+        OverviewLabel(terms, national.Destination, 19, Ink);
+        BuildPriceLedger(terms, owner, national.Cost, attendance, "national-line");
+        var action = AddButton(row, ExchangeUi("national-action"), () => ArrangeExchange(owner.Id, national.Kind, null));
+        action.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        action.SetMeta("program_kind", national.Kind.ToString());
+        var reason = ExchangeReason(national.UnavailableReason);
+        SetAvailability(action, reason);
+        if (reason is not null) UnavailableLabel(_nationalBrief, reason);
+
+        // A national friendly already on the world calendar stays reachable for the group's own matchday plan.
+        if (_world.InternationalPrograms.FirstOrDefault(program => program.Kind == InternationalProgramKind.NationalMatch && program.Outcome is null)
+                is { } scheduled
+            && _world.Fixtures.FirstOrDefault(fixture => fixture.Id == scheduled.FixtureId) is { } nationalFixture
+            && nationalFixture.Date >= _world.CurrentDate
+            && _simulator.MatchdayVenueFor(owner.Id, nationalFixture.Id) is not null)
+        {
+            var fixtureId = nationalFixture.Id;
+            RoomLink(_nationalBrief, ExchangeUi("national-plan", MatchDate(nationalFixture.Date)), () => OpenMatchday(fixtureId))
+                .Name = "exchange-national-matchday";
+        }
+        return new ExchangeOffer(ExchangeUi("national-what"), national, attendance, action, reason);
+    }
+
+    /// <summary>Arrangement fee and the group's own booking are separate payments; the ledger keeps them on separate lines.</summary>
+    private void BuildPriceLedger(VBoxContainer parent, Organization owner, decimal arrangement, decimal attendance, string attendanceKey)
+    {
+        var ledger = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        ledger.AddThemeConstantOverride("h_separation", 16);
+        ledger.AddThemeConstantOverride("v_separation", 4);
+        parent.AddChild(ledger);
+        PriceRow(ledger, ExchangeUi("fee-line"), Money(arrangement), false);
+        PriceRow(ledger, ExchangeUi(attendanceKey), ExchangeUi("from", Money(attendance)), false);
+        var total = arrangement + attendance;
+        PriceRow(ledger, ExchangeUi("total-line"), Money(total), true);
+        var balance = owner.Cash - total;
+        OverviewLabel(parent, ExchangeUi(balance >= 0 ? "remaining" : "short", Math.Abs(balance)), 18, balance >= 0 ? MutedInk : Burgundy);
+    }
+
+    private void PriceRow(GridContainer ledger, string caption, string amount, bool total)
+    {
+        var label = total ? BoldLabel(ledger, caption, 19, Ink) : OverviewLabel(ledger, caption, 19, Ink);
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var value = total ? BoldLabel(ledger, amount, 19, Ink) : OverviewLabel(ledger, amount, 19, Ink);
+        value.AutowrapMode = TextServer.AutowrapMode.Off;
+        value.HorizontalAlignment = HorizontalAlignment.Right;
+    }
+
+    private void UnavailableLabel(Container parent, string reason) =>
+        OverviewLabel(parent, ExchangeUi("unavailable", reason), 18, Burgundy);
+
+    private string KickoffText(DateOnly date)
+    {
+        var days = date.DayNumber - _world.CurrentDate.DayNumber;
+        return days > 0 ? ExchangeUi("kickoff", MatchDate(date), days) : ExchangeUi("kickoff-today", MatchDate(date));
+    }
+
+    private void BuildExchangeLead(Organization owner, IReadOnlyList<(InternationalProgram Program, Fixture Fixture)> programs,
+        IReadOnlyList<ExchangeOffer> offers)
+    {
+        ClearChildren(_exchangeLead);
+        OverviewLabel(_exchangeLead, ExchangeUi("lead-kicker"), 17, Burgundy);
+
+        // The national friendly is on everyone's calendar, so another organizer's fixture can also await this group's booking.
+        var calendar = programs.ToList();
+        if (_world.InternationalPrograms.FirstOrDefault(program => program.Kind == InternationalProgramKind.NationalMatch
+                && program.OrganizerId != owner.Id) is { } national
+            && _world.Fixtures.FirstOrDefault(fixture => fixture.Id == national.FixtureId) is { } nationalFixture)
+            calendar.Add((national, nationalFixture));
+
+        string closedNote = null;
+        foreach (var (program, fixture) in calendar.Where(entry => entry.Program.Outcome is null && entry.Fixture.Date >= _world.CurrentDate)
+                     .OrderBy(entry => entry.Fixture.Date))
+        {
+            if (_simulator.CancelledMatchdayPlanFor(owner.Id, fixture.Id)?.Cancellation is { } withdrawn)
+            {
+                closedNote ??= CancelledTravelText(withdrawn);
+                continue;
+            }
+            if (_simulator.MatchdayPlanFor(owner.Id, fixture.Id) is not null) continue;
+            var options = _simulator.PreviewMatchdayOptions(owner.Id, fixture.Id);
+            if (options.Count == 0) continue;
+            var open = options.Where(option => option.UnavailableReason is null).ToList();
+            if (open.Count == 0)
+            {
+                closedNote ??= ExchangeUi("lead-closed", FixtureLabel(fixture), MatchDate(fixture.Date),
+                    MatchdayBookingReason(options[0].UnavailableReason, fixture, options[0]));
+                continue;
+            }
+            LeadBooking(owner, program, fixture, open.MinBy(option => option.Option.Cost));
+            return;
+        }
+
+        var available = offers.Where(offer => offer.Reason is null)
+            .OrderBy(offer => offer.Preview.Date).ThenBy(offer => offer.Preview.Kind).ToList();
+        if (available.Count > 0)
+        {
+            var first = available[0];
+            EditorialLabel(_exchangeLead, available.Count > 1 ? ExchangeUi("lead-choose", available.Count) : ExchangeUi("lead-one"), 28, Ink);
+            BoldLabel(_exchangeLead, KickoffText(first.Preview.Date), 20, Ink);
+            OverviewLabel(_exchangeLead, ExchangeUi("lead-earliest", first.Title, first.Preview.Destination), 19, Ink);
+            OverviewLabel(_exchangeLead, ExchangeUi("lead-price", Money(first.Preview.Cost), Money(first.Attendance),
+                Money(first.Preview.Cost + first.Attendance)), 19, Ink);
+            var target = first.Action;
+            RoomLink(_exchangeLead, ExchangeUi("lead-review"), () =>
+            {
+                if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree()) return;
+                _campaignScroll.EnsureControlVisible(target);
+                target.GrabFocus();
+            }).Name = "exchange-lead-proposal";
+        }
+        else
+        {
+            EditorialLabel(_exchangeLead, ExchangeUi("lead-none"), 28, Ink);
+            foreach (var reason in offers.Select(offer => offer.Reason).Where(reason => reason is not null).Distinct())
+                OverviewLabel(_exchangeLead, ExchangeUi("unavailable", reason), 19, Burgundy);
+            if (calendar.Where(entry => entry.Program.Outcome is null && entry.Fixture.Date >= _world.CurrentDate)
+                    .OrderBy(entry => entry.Fixture.Date).Select(entry => entry.Fixture).FirstOrDefault() is { } next)
+            {
+                BoldLabel(_exchangeLead, ExchangeUi("lead-next-fixture", MatchDate(next.Date), FixtureLabel(next)), 19, Ink);
+                if (_simulator.MatchdayVenueFor(owner.Id, next.Id) is not null)
+                {
+                    var nextId = next.Id;
+                    RoomLink(_exchangeLead, ExchangeUi("open-matchday"), () => OpenMatchday(nextId)).Name = "exchange-lead-matchday";
+                }
+            }
+        }
+        if (closedNote is not null) OverviewLabel(_exchangeLead, closedNote, 18, MutedInk);
+    }
+
+    private void LeadBooking(Organization owner, InternationalProgram program, Fixture fixture, MatchdayPlanPreview cheapest)
+    {
+        EditorialLabel(_exchangeLead, ExchangeUi("lead-book-title", FixtureLabel(fixture)), 28, Ink);
+        var (ground, city) = _world.VenueOf(fixture);
+        BoldLabel(_exchangeLead, $"{KickoffText(fixture.Date)} · {ground} · {city}", 20, Ink);
+        OverviewLabel(_exchangeLead, program.OrganizerId == owner.Id
+            ? ExchangeUi("lead-fee-paid", Money(program.Cost), MatchDate(program.AgreedOn))
+            : ExchangeUi("arranged-by", OrganizationName(program.OrganizerId)), 19, Ink);
+        var deadline = fixture.Date.AddDays(-Math.Max(1, cheapest.BookingDays));
+        OverviewLabel(_exchangeLead, ExchangeUi("lead-book-cheapest", OptionLabel(cheapest.Option.Id), Money(cheapest.Option.Cost),
+            MatchDate(deadline)), 19, Ink);
+        var fixtureId = fixture.Id;
+        RoomLink(_exchangeLead, ExchangeUi("lead-open-booking"), () => OpenMatchday(fixtureId)).Name = "exchange-lead-matchday";
     }
 
     private void ArrangeExchange(OrganizationId owner, InternationalProgramKind kind, OrganizationId? partner)
@@ -137,8 +350,11 @@ public partial class MainScene
     private void ShowExchangeRecord(int index)
     {
         _exchangeFixture = null;
+        _exchangeCounterpart = null;
         _programFixture.Hide();
+        _programPartner.Hide();
         _programDetails.Text = ExchangeUi("empty");
+        _programResponse.Text = ExchangeUi("response-empty");
         if (index >= _programRecord.ItemCount || !Guid.TryParse(_programRecord.GetItemMetadata(index).AsString(), out var id)) return;
         _exchangeFixture = new FixtureId(id);
         var group = GetSelectedOrganization().Id;
@@ -147,20 +363,94 @@ public partial class MainScene
         if (program is null || fixture is null) return;
         var (ground, city) = _world.VenueOf(fixture);
         var organizedHere = program.OrganizerId == group;
-        var payment = organizedHere ? _world.Transactions.FirstOrDefault(item => item.Id == program.TransactionId) : null;
         var venue = _world.CountryOf(fixture) is { } country ? $"{ground} · {city} · {country.Name}" : $"{ground} · {city}";
-        var outcome = program.Outcome is { } result
-            ? organizedHere ? ExchangeUi("attended", result.Participants.Count)
-                : ExchangeUi("attended-by", OrganizationName(program.OrganizerId), result.Participants.Count)
-            : ExchangeUi("needs-attendance");
-        _programDetails.Text = payment is null ? $"{venue}\n{outcome}"
-            : ExchangeUi("receipt", venue, Math.Abs(payment.Amount), MatchDate(payment.Date), outcome);
-        if (!organizedHere) _programDetails.Text += "\n" + ExchangeUi("arranged-by", OrganizationName(program.OrganizerId));
-        if (_simulator.MatchdayPlanFor(group, fixture.Id) is { } booking)
-            _programDetails.Text += "\n" + ExchangeUi("paid-booking", OptionLabel(booking.OptionId), booking.Cost,
-                (payment is null ? 0m : Math.Abs(payment.Amount)) + booking.Cost);
+        var lines = new List<string> { venue, ExchangeUi("receipt-kickoff", MatchDate(fixture.Date)) };
+
+        // Only the organizer paid the arrangement fee; the invited group's receipt names the organizer instead.
+        var paid = 0m;
+        if (organizedHere)
+        {
+            var payment = _world.Transactions.FirstOrDefault(item => item.Id == program.TransactionId);
+            var fee = payment is null ? program.Cost : Math.Abs(payment.Amount);
+            lines.Add(ExchangeUi("receipt-fee", Money(fee), MatchDate(payment?.Date ?? program.AgreedOn)));
+            paid += fee;
+        }
+        else lines.Add(ExchangeUi("arranged-by", OrganizationName(program.OrganizerId)));
+
+        var withdrawn = _simulator.CancelledMatchdayPlanFor(group, fixture.Id);
+        var booking = withdrawn ?? _simulator.MatchdayPlanFor(group, fixture.Id);
+        if (booking is not null)
+        {
+            lines.Add(ExchangeUi("receipt-travel", OptionLabel(booking.OptionId), Money(booking.Cost), MatchDate(booking.ConfirmedOn)));
+            paid += booking.Cost;
+        }
+        else lines.Add(ExchangeUi(program.Outcome is null ? "receipt-travel-open" : "receipt-travel-none"));
+        if (withdrawn?.Cancellation is { } cancelled)
+        {
+            paid -= cancelled.Refund;
+            lines.Add(CancelledTravelText(cancelled));
+        }
+        if (paid > 0) lines.Add(ExchangeUi(withdrawn is null ? "receipt-total" : "receipt-net", Money(paid)));
+
+        if (organizedHere && program.Outcome is { } result) lines.Add(ExchangeUi("attended", result.Participants.Count));
+        else if (!organizedHere && booking?.Outcome is { } own) lines.Add(ExchangeUi("attended", own.Attendance));
+        else if (!organizedHere && program.Outcome is not null) lines.Add(ExchangeUi("attended", 0));
+        else if (withdrawn is null) lines.Add(ExchangeUi(booking is null ? "needs-attendance" : "awaiting-result"));
+        _programDetails.Text = string.Join("\n", lines);
+
+        _programResponse.Text = ExchangeResponse(program, fixture, group, organizedHere);
+        _exchangeCounterpart = organizedHere ? program.PartnerId : program.OrganizerId;
+        if (_exchangeCounterpart is { } counterpart)
+        {
+            _programPartner.Text = Ui("matchday-partner-link", OrganizationName(counterpart)) + "  →";
+            _programPartner.Show();
+        }
         _programFixture.Visible = _simulator.MatchdayVenueFor(group, fixture.Id) is not null;
     }
+
+    /// <summary>
+    /// What the other group has on record for this fixture, limited to records this group is allowed to see: the public agreement
+    /// and result of the exchange, or the partner's own matchday result when its history entry is visible to this group.
+    /// </summary>
+    private string ExchangeResponse(InternationalProgram program, Fixture fixture, OrganizationId group, bool organizedHere)
+    {
+        if (organizedHere && program.PartnerId is null) return ExchangeUi("response-national");
+        var other = organizedHere ? program.PartnerId.Value : program.OrganizerId;
+        var name = OrganizationName(other);
+        var lines = new List<string>
+        {
+            organizedHere ? ExchangeUi("response-agreed", name, MatchDate(program.AgreedOn))
+                : ExchangeUi("response-arranged", name, MatchDate(program.AgreedOn))
+        };
+
+        int? attended = null;
+        var recordedOn = fixture.Date;
+        if (!organizedHere)
+        {
+            if (program.Outcome is { } result && ExchangeRecordVisible(result.HistoryId, group))
+            {
+                (attended, recordedOn) = (result.Participants.Count, result.On);
+                // The public result establishes the withdrawal for both participants. Its private ledger details stay with the payer.
+                if (attended == 0 && _simulator.CancelledMatchdayPlanFor(other, fixture.Id)?.Cancellation is { } cancellation
+                    && _world.History.Any(item => item.Id == result.HistoryId && item.RelatedEntityIds.Contains(cancellation.HistoryId.Value)))
+                    lines.Add(ExchangeUi("response-withdrew", name, MatchDate(cancellation.CancelledOn)));
+            }
+        }
+        else if (_simulator.MatchdayPlanFor(other, fixture.Id)?.Outcome is { } theirs && ExchangeRecordVisible(theirs.HistoryId, group))
+            (attended, recordedOn) = (theirs.Attendance, theirs.ResolvedOn);
+
+        if (attended is { } count)
+            lines.Add(count > 0 ? ExchangeUi("response-attended", name, count, MatchDate(recordedOn))
+                : ExchangeUi("response-absent", name, MatchDate(recordedOn)));
+        else
+            lines.Add(program.Outcome is null && fixture.Date >= _world.CurrentDate
+                ? ExchangeUi("response-pending", name, MatchDate(fixture.Date))
+                : ExchangeUi("response-none", name));
+        return string.Join("\n", lines);
+    }
+
+    private bool ExchangeRecordVisible(EventId historyId, OrganizationId observer) =>
+        _world.History.FirstOrDefault(item => item.Id == historyId) is { } history && _simulator.IsHistoryVisibleTo(history, observer);
 
     private string ExchangeReason(string message, int year = 0) => message switch
     {
@@ -184,36 +474,85 @@ public partial class MainScene
         {
             ["heading"] = ("Supporter exchanges", "Обмены болельщиков"),
             ["open-dossier"] = ("Open supporter exchanges", "Открыть обмены болельщиков"),
-            ["register"] = ("Arranged fixtures", "Согласованные матчи"),
             ["open-register"] = ("View receipts", "К квитанциям"),
+            ["cash"] = ("Ordinary cash · {0:0.##}", "В кассе группы · {0:0.##}"),
+
+            ["lead-kicker"] = ("NEXT DECISION", "СЛЕДУЮЩЕЕ РЕШЕНИЕ"),
+            ["lead-book-title"] = ("Book your group for {0}", "Оформить участие группы: {0}"),
+            ["lead-fee-paid"] = ("Arrangement fee already paid · {0} units on {1}", "Организация уже оплачена · {0} ед., {1}"),
+            ["lead-book-cheapest"] = ("Group booking not made yet · cheapest open option {0}, {1} units · book by {2}",
+                "Бронь группы ещё не оформлена · самый доступный вариант «{0}», {1} ед. · бронь до {2} включительно"),
+            ["lead-open-booking"] = ("Choose the group booking in Matchday", "Выбрать бронь группы на экране дня матча"),
+            ["lead-choose"] = ("Choose one of {0} exchange proposals", "Выберите одно из предложений обмена: {0}"),
+            ["lead-one"] = ("One exchange proposal is open", "Открыто одно предложение обмена"),
+            ["lead-earliest"] = ("Earliest proposal · {0} · {1}", "Ближайшее предложение · {0} · {1}"),
+            ["lead-price"] = ("Arrangement {0} units now · group booking from {1} later in Matchday · {2} in all",
+                "Организация {0} ед. сейчас · бронь группы от {1} ед. позже, на экране дня матча · всего {2}"),
+            ["lead-review"] = ("Review this proposal", "К этому предложению"),
+            ["lead-none"] = ("No exchange can be arranged now", "Сейчас обмен организовать нельзя"),
+            ["lead-next-fixture"] = ("Next arranged kickoff · {0} · {1}", "Ближайший согласованный матч · {0} · {1}"),
+            ["lead-closed"] = ("Group booking for {0} on {1} is closed · {2}", "Бронь группы на матч {0} ({1}) закрыта · {2}"),
+
+            ["proposals"] = ("Exchange proposals", "Предложения обмена"),
+            ["no-partners"] = ("No exchange partners are available to this group.", "Для этой группы нет доступных партнёров по обмену."),
             ["visit"] = ("Visit abroad", "Выезд к партнёрам"),
             ["host"] = ("Host the delegation", "Приём делегации"),
-            ["terms"] = ("{0:0.##} units to arrange · {1} · {2} days to prepare", "{0:0.##} ед. за организацию · {1} · дн. на подготовку: {2}"),
-            ["book-by"] = ("Book group travel at least {0} days before kickoff.", "Групповая бронь закрывается за {0} дн. до матча."),
+            ["kickoff"] = ("Kickoff {0} · in {1} days", "Матч {0} · через {1} дн."),
+            ["kickoff-today"] = ("Kickoff {0} · today", "Матч {0} · сегодня"),
+            ["fee-line"] = ("Arrangement fee · paid now", "Организация матча · оплата сейчас"),
+            ["travel-line"] = ("Group travel · booked later in Matchday", "Поездка группы · бронь позже, на экране дня матча"),
+            ["home-line"] = ("Home preparation · booked later in Matchday", "Подготовка дома · бронь позже, на экране дня матча"),
+            ["national-line"] = ("Group attendance · booked later in Matchday", "Участие группы · бронь позже, на экране дня матча"),
+            ["total-line"] = ("Together, if the group attends", "Вместе, при участии группы"),
+            ["from"] = ("from {0}", "от {0}"),
+            ["remaining"] = ("After both payments · {0:0.##} left", "После обеих оплат останется {0:0.##}"),
+            ["short"] = ("After both payments · {0:0.##} short", "После обеих оплат не хватит {0:0.##}"),
+            ["book-by"] = ("Group travel booking closes {1} · {0} days before kickoff.", "Групповая бронь закрывается {1} — за {0} дн. до матча."),
             ["travel-notice"] = ("Travel notice · {0} days", "На подготовку поездки · {0} дн."),
-            ["cash"] = ("Ordinary cash · {0:0.##}", "В кассе группы · {0:0.##}"),
-            ["attendance-total"] = ("With group attendance · from {0:0.##} units · {1}", "С участием группы · от {0:0.##} ед. · {1}"),
-            ["remaining"] = ("{0:0.##} left", "останется {0:0.##}"),
-            ["short"] = ("{0:0.##} short", "не хватает {0:0.##}"),
             ["ticket-deadline"] = ("Book by {0}.", "Бронь до {0} включительно."),
             ["attendance-trust"] = ("If your group attends · our trust +{0} · their trust +{1}.",
                 "При участии группы · наше доверие +{0} · их доверие +{1}."),
             ["visit-action"] = ("Arrange a visit to {0}", "Организовать выезд в {0}"),
             ["host-action"] = ("Invite supporters from {0}", "Пригласить болельщиков из {0}"),
+            ["unavailable"] = ("Not available · {0}", "Недоступно · {0}"),
+
+            ["national-heading"] = ("National fixtures", "Матчи сборных"),
+            ["national-what"] = ("National friendly", "Матч сборных"),
             ["national-action"] = ("Arrange national friendly", "Организовать матч сборных"),
-            ["national-terms"] = ("National friendly · {0} · {1} · {2:0.##} units", "Матч сборных · {0} · {1} · {2:0.##} ед."),
+            ["national-plan"] = ("Plan for the national friendly on {0}", "План на матч сборных {0}"),
+
+            ["register"] = ("Receipts and responses", "Квитанции и ответы"),
+            ["register-invited"] = ("Invited by {0}", "Приглашение группы «{0}»"),
             ["scheduled"] = ("Scheduled", "Согласован"),
             ["attended"] = ("Supporters attended · {0}", "Присутствовало болельщиков · {0}"),
             ["attended-by"] = ("Attendance from {0} · {1}", "Участников от группы «{0}» · {1}"),
             ["added"] = ("Fixture added. Arrange group attendance in Matchday.", "Матч добавлен. Бронь группы доступна на экране дня матча."),
             ["empty"] = ("Arranged exchanges will appear here.", "Здесь будут согласованные выезды и приёмы."),
+            ["receipt-heading"] = ("Our receipt", "Наша квитанция"),
+            ["receipt-kickoff"] = ("Kickoff {0}", "Матч {0}"),
+            ["receipt-fee"] = ("Arrangement fee · {0} units · paid {1}", "Организация матча · {0} ед. · оплачено {1}"),
+            ["receipt-travel"] = ("Group booking · {0} · {1} units · paid {2}", "Бронь группы · {0} · {1} ед. · оплачено {2}"),
+            ["receipt-travel-open"] = ("Group booking · not made yet", "Бронь группы · ещё не оформлена"),
+            ["receipt-travel-none"] = ("Group booking · none made", "Бронь группы · не оформлялась"),
+            ["receipt-total"] = ("Total paid · {0} units", "Всего оплачено · {0} ед."),
             ["needs-attendance"] = ("Group attendance is booked separately in Matchday.", "Участие группы оформляется отдельно на экране дня матча."),
-            ["receipt"] = ("{0}\nArranged for {1:0.##} units on {2}. {3}", "{0}\nОрганизация оплачена {2} · {1:0.##} ед. {3}"),
-            ["paid-booking"] = ("{0} · {1:0.##} units · total paid {2:0.##}", "{0} · {1:0.##} ед. · всего оплачено {2:0.##}"),
+            ["awaiting-result"] = ("Attendance is recorded after kickoff.", "Явка будет записана после матча."),
             ["arranged-by"] = ("Arranged by {0}.", "Матч организовала группа «{0}»."),
+            ["response-heading"] = ("Their recorded response", "Записанный ответ партнёров"),
+            ["response-empty"] = ("The partner group's response will appear here.", "Здесь появится ответ группы-партнёра."),
+            ["response-national"] = ("A national friendly has no partner group.", "У матча сборных нет группы-партнёра."),
+            ["response-agreed"] = ("Fixture agreed with {0} on {1}.", "Матч согласован с группой «{0}» {1}."),
+            ["response-arranged"] = ("{0} arranged the fixture on {1}.", "Группа «{0}» организовала матч {1}."),
+            ["response-attended"] = ("{0} recorded {1} supporters at the match · {2}.", "Явка группы «{0}» · {1} чел. · {2}."),
+            ["receipt-net"] = ("Paid after refund · {0}", "Оплачено с учётом возврата · {0}"),
+            ["response-withdrew"] = ("{0} withdrew its group travel on {1}.", "Группа «{0}» отменила выезд {1}."),
+            ["response-absent"] = ("{0} sent no supporters · {1}.", "Группа «{0}» не прислала болельщиков · {1}."),
+            ["response-pending"] = ("{0}'s attendance will be recorded after kickoff on {1}.", "Явка группы «{0}» будет записана после матча {1}."),
+            ["response-none"] = ("No attendance by {0} is on your record.", "Явка группы «{0}» в ваших записях не отмечена."),
             ["ledger-visit"] = ("Visit to {0}", "Выезд к группе «{0}»"),
             ["ledger-host"] = ("Hosting {0}", "Приём группы «{0}»"),
             ["open-matchday"] = ("Open matchday planning", "Открыть план матча"),
+
             ["need-roster"] = ("The exchange needs at least two active supporters.", "Для обмена нужно минимум двое активных болельщиков."),
             ["domestic-only"] = ("The national friendly is organized by domestic associations.", "Матч сборных организуют группы внутренней лиги."),
             ["already-arranged"] = ("This organization already arranged this program.", "Группа уже согласовала эту программу."),

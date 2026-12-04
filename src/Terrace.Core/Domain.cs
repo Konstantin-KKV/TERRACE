@@ -167,7 +167,9 @@ public sealed record MatchdayPlanOption(string Id, string Label, MatchdayVenue V
 /// <summary>
 /// A confirmed, paid plan for one organization at one fixture. Cost and capacity are copied from the option at confirmation so
 /// later balance changes to the option catalog do not rewrite past commitments. <see cref="Outcome"/> is set once, when the fixture
-/// is resolved.
+/// is resolved. <see cref="Cancellation"/> is set once, before the fixture, when the group withdraws from away travel; the booking,
+/// its payment and its confirmation record are kept as they were. A plan never has both: a cancelled plan is never resolved, so it
+/// records no attendees and stamps no passports.
 /// </summary>
 public sealed record MatchdayPlan(
     MatchdayPlanId Id,
@@ -182,6 +184,30 @@ public sealed record MatchdayPlan(
     EventId ConfirmationHistoryId)
 {
     public MatchdayOutcome? Outcome { get; init; }
+    public MatchdayPlanCancellation? Cancellation { get; init; }
+}
+
+/// <summary>
+/// The group's withdrawal from confirmed away travel. <see cref="Refund"/> is what the carrier returned (zero when notice was too
+/// short) and <see cref="RefundTransactionId"/> is its ledger entry, present exactly when something was returned. The original
+/// payment is not reversed or edited: the refund is a separate, later entry. <see cref="HistoryId"/> is the dated record that
+/// states the notice given and the amount returned.
+/// </summary>
+public sealed record MatchdayPlanCancellation(DateOnly CancelledOn, decimal Refund, Guid? RefundTransactionId, EventId HistoryId)
+{
+    /// <summary>Calendar days before the fixture date at which a cancellation still returns half of the booking.</summary>
+    public const int RefundNoticeDays = 2;
+    public const string HistoryType = "AwayTravelCancelled";
+    public const string RefundLedgerCategory = "Away travel refund";
+
+    /// <summary>
+    /// Fictional pilot terms: exactly half of the price paid, rounded to two decimal places (midpoints away from zero), when the
+    /// cancellation is made at least <see cref="RefundNoticeDays"/> calendar days before the fixture date; otherwise nothing.
+    /// </summary>
+    public static decimal RefundFor(decimal cost, DateOnly cancelledOn, DateOnly fixtureDate) =>
+        fixtureDate.DayNumber - cancelledOn.DayNumber >= RefundNoticeDays
+            ? decimal.Round(cost / 2m, 2, MidpointRounding.AwayFromZero)
+            : 0m;
 }
 
 /// <summary>

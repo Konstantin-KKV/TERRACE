@@ -205,7 +205,11 @@ public partial class MainScene
         AddButton(header, Ui("save"), SaveCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
         AddButton(header, Ui("load"), LoadCampaign).TooltipText = Ui("campaign-current-slot", _saveSlot);
         AddLanguageSelector(header);
-        AddButton(header, Ui("display-settings"), () => PresentationSettingsDialog.Open(this, _russian)).Name = "presentation-open";
+        AddButton(header, Ui("display-settings"), () => PresentationSettingsDialog.Open(this, _russian, () =>
+        {
+            UpdateChantVolume();
+            ShowChantAudioButton();
+        })).Name = "presentation-open";
     }
 
     private void BuildWorkspaceNavigation(HBoxContainer body)

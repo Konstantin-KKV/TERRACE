@@ -168,6 +168,7 @@ public partial class MainScene : Control
         BuildWorkspaceNavigation(body);
         _campaignScroll = new ScrollContainer
         {
+            Name = "campaign-scroll",
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
@@ -858,6 +859,11 @@ public partial class MainScene : Control
         ClearChildren(_matchdayButtons);
         var organization = GetSelectedOrganization();
         var lines = new List<string>();
+        if (_simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id)?.Cancellation is { } cancellation)
+        {
+            _matchdayDetails.Text = CancelledTravelText(cancellation);
+            return;
+        }
         if (fixture.Result is not null)
         {
             _matchdayDetails.Text = Ui("matchday-played-lock", MatchDate(fixture.Date));
@@ -924,8 +930,8 @@ public partial class MainScene : Control
         foreach (var (plan, fixture) in plans)
         {
             var score = fixture.Result is { } result ? $" {result.HomeGoals}-{result.AwayGoals}" : string.Empty;
-            var detail = plan.Outcome is not { } outcome
-                ? Ui("matchday-record-awaiting")
+            var detail = plan.Cancellation is { } cancellation ? CancelledTravelText(cancellation)
+                : plan.Outcome is not { } outcome ? Ui("matchday-record-awaiting")
                 : Ui("matchday-record-attendance", outcome.Attendance, outcome.EligibleRoster)
                   + (outcome.LeftBehind.Count > 0
                       ? Ui("matchday-left", Names(outcome.LeftBehind))
@@ -1327,7 +1333,7 @@ public partial class MainScene : Control
         ResetPlanSelection();
         ResetCultureDraft();
         ResetFanzineDraft();
-        _chantAudio.Stop();
+        StopChantPlayback();
         _rankingTarget = string.Empty;
         RefreshAll();
         _statusLabel.Text = Ui("group-selected", GetSelectedOrganization().Name, _simulator.PendingPlayerEvents().Count);
@@ -1613,7 +1619,7 @@ public partial class MainScene : Control
         ResetPlanSelection();
         ResetCultureDraft();
         ResetFanzineDraft();
-        _chantAudio.Stop();
+        StopChantPlayback();
         _rankingTarget = string.Empty;
         ResetMuseumExhibitionDraft();
         RefreshAll();

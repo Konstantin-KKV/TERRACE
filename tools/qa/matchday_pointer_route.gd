@@ -26,7 +26,29 @@ func click(label: String, by_name := false, prefix := false) -> bool:
     var button := find_button(label, by_name, prefix)
     if not check(button != null and not button.disabled, "Missing enabled control: " + label):
         return false
+    if OS.get_cmdline_user_args().has("--keyboard"):
+        return await keyboard_button(button)
     return await click_button(button)
+
+func keyboard_button(button: Button) -> bool:
+    await process_frame
+    var title := button.text
+    button.grab_focus()
+    if not check(root.gui_get_focus_owner() == button, "Keyboard focus unavailable: " + title):
+        return false
+    var fired := [false]
+    var observe := func() -> void: fired[0] = true
+    button.pressed.connect(observe, CONNECT_ONE_SHOT)
+    for pressed in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = KEY_SPACE
+        event.pressed = pressed
+        root.push_input(event)
+        await process_frame
+    if is_instance_valid(button) and button.pressed.is_connected(observe):
+        button.pressed.disconnect(observe)
+    await process_frame
+    return check(fired[0], "Keyboard activation failed: " + title)
 
 func click_button(button: Button) -> bool:
     await process_frame
@@ -137,6 +159,9 @@ func run() -> void:
         print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
     if OS.get_cmdline_user_args().has("--settings-check"):
         await settings_route()
+        return
+    if OS.get_cmdline_user_args().has("--audio-accessibility-check"):
+        await audio_accessibility_route()
         return
     if OS.get_cmdline_user_args().has("--headquarters-fit-out-check"):
         await headquarters_fit_out_route()
@@ -720,6 +745,55 @@ func archive_route() -> void:
     if not await capture("archive-search-history.png"):
         return
     print("GODOT ARCHIVE PAGE PASS: lazy opening, 80-row view, page navigation and search beyond the visible page.")
+    quit()
+
+
+func audio_accessibility_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Matchday", "День матча")):
+        return
+    if not await click("matchday-book-on-ticket-home-banner", true) or not await click(choose("Terrace Workshop", "Мастерская")):
+        return
+    var tabs := current_scene.find_child("workshop-tabs", true, false) as TabContainer
+    var prepare := current_scene.find_child("chant-prepare", true, false) as Button
+    var section := prepare.get_parent() as Control
+    tabs.current_tab = tabs.get_tab_idx_from_control(section)
+    if not await click("chant-prepare", true):
+        return
+    var mute := current_scene.find_child("chant-mute", true, false) as CheckButton
+    if not await click_button(mute) or not await click(choose("To next fixture", "К матчу")):
+        return
+    var feedback := current_scene.find_child("chant-feedback", true, false) as Label
+    var player := current_scene.find_child("ChantAtmospherePlayback", true, false) as AudioStreamPlayer
+    var replay := find_button("chant-replay", true)
+    if not check(feedback.text.contains(choose("Coordinated", "Слаженно")) and replay.disabled and not player.playing,
+        "Muting must leave a readable record and neither play nor enable audio."):
+        return
+    if not await capture("chant-muted-record.png"):
+        return
+    var language := current_scene.find_child("interface-language", true, false) as OptionButton
+    var different := 0 if russian else 1
+    language.select(different)
+    language.item_selected.emit(different)
+    await process_frame
+    await process_frame
+    mute = current_scene.find_child("chant-mute", true, false) as CheckButton
+    feedback = current_scene.find_child("chant-feedback", true, false) as Label
+    replay = find_button("chant-replay", true)
+    if not check(mute.button_pressed and replay != null and replay.disabled
+        and feedback.text.contains("Coordinated" if russian else "Слаженно"), "Changing language lost the mute or the written outcome."):
+        return
+    if not await click_button(mute) or not await click("chant-replay", true):
+        return
+    player = current_scene.find_child("ChantAtmospherePlayback", true, false) as AudioStreamPlayer
+    if not check(player.playing, "Replay did not start after unmuting."):
+        return
+    if not await click_button(mute) or not check(not player.playing, "Muting did not stop the replay."):
+        return
+    var settings := ConfigFile.new()
+    if not check(settings.load("user://interface.cfg") == OK and settings.get_value("atmosphere", "muted", false),
+        "The mute preference was not saved."):
+        return
+    print("GODOT AUDIO ACCESS PASS: real match performance, readable muted record, language rebuild and replay stop.")
     quit()
 
 

@@ -54,6 +54,42 @@ public sealed record MatchdayPlanPreview(
     public int BookingDays { get; init; }
 }
 
+/// <summary>Why confirmed away travel cannot be cancelled now. Stable values for the presentation layer to word and localize.</summary>
+public enum AwayTravelCancellationBlock
+{
+    /// <summary>The organization is not the one the player controls.</summary>
+    NotSelectedOrganization,
+    /// <summary>The organization has no plan on record for the fixture.</summary>
+    NoBooking,
+    /// <summary>The plan on record is home preparation, not travel.</summary>
+    NotAwayTravel,
+    /// <summary>The travel was already cancelled; it cannot be cancelled again or rebooked.</summary>
+    AlreadyCancelled,
+    /// <summary>Matchday has arrived or the fixture is already played.</summary>
+    FixtureStarted,
+    /// <summary>A paid chant rehearsal for the same fixture is still to be settled from this booking's attendance.</summary>
+    RehearsalBooked
+}
+
+/// <summary>
+/// What cancelling the organization's away travel for one fixture would do if confirmed now. <see cref="Booking"/> is the plan on
+/// record (active or already cancelled), or null when there is none. <see cref="Refund"/> and <see cref="BalanceAfter"/> describe
+/// a cancellation made today and are meaningful only when <see cref="Block"/> is null; a blocked preview reports no refund and the
+/// unchanged balance. <see cref="UnavailableReason"/> is the English wording of <see cref="Block"/>.
+/// </summary>
+public sealed record AwayTravelCancellationPreview(
+    MatchdayPlan? Booking,
+    int DaysBeforeFixture,
+    decimal Refund,
+    decimal BalanceAfter,
+    AwayTravelCancellationBlock? Block,
+    string? UnavailableReason)
+{
+    /// <summary>The last date on which cancelling still returns half of the booking; null when there is no away booking.</summary>
+    public DateOnly? HalfRefundUntil { get; init; }
+    public bool CanCancel => Block is null;
+}
+
 public sealed partial class CampaignSimulator
 {
     /// <summary>Unplayed fixtures after today that involve the organization's club, in date order.</summary>
@@ -71,7 +107,20 @@ public sealed partial class CampaignSimulator
     public MatchdayVenue? MatchdayVenueFor(OrganizationId organizationId, FixtureId fixtureId) =>
         VenueOf(GetOrganization(organizationId), GetFixture(fixtureId));
 
+    /// <summary>
+    /// The organization's standing plan for the fixture: confirmed and not cancelled. Cancelled travel is deliberately not returned,
+    /// so everything that asks whether the group has a way to attend (banners, chants, exchange attendance, headquarters status)
+    /// treats a cancelled booking as no attendance. The cancelled record is read through <see cref="CancelledMatchdayPlanFor"/>.
+    /// </summary>
     public MatchdayPlan? MatchdayPlanFor(OrganizationId organizationId, FixtureId fixtureId) =>
+        MatchdayPlanRecord(organizationId, fixtureId) is { Cancellation: null } plan ? plan : null;
+
+    /// <summary>The organization's cancelled away travel for the fixture, with its original booking terms, or null.</summary>
+    public MatchdayPlan? CancelledMatchdayPlanFor(OrganizationId organizationId, FixtureId fixtureId) =>
+        MatchdayPlanRecord(organizationId, fixtureId) is { Cancellation: not null } plan ? plan : null;
+
+    /// <summary>The one commitment on record for the organization and fixture, standing or cancelled.</summary>
+    private MatchdayPlan? MatchdayPlanRecord(OrganizationId organizationId, FixtureId fixtureId) =>
         _world.MatchdayPlans.SingleOrDefault(plan => plan.OrganizationId == organizationId && plan.FixtureId == fixtureId);
 
     /// <summary>Current eligible members in the same order used for a matchday projection.</summary>
@@ -127,7 +176,8 @@ public sealed partial class CampaignSimulator
 
     /// <summary>
     /// Confirmation policy: a plan is a binding commitment. It is validated in full, then paid immediately and exactly once through
-    /// the ledger. There is at most one plan per organization and fixture, and it cannot be changed or refunded in this slice.
+    /// the ledger. There is at most one plan per organization and fixture and it cannot be changed. Away travel can be cancelled
+    /// once before matchday (see <see cref="CancelAwayTravel"/>); a cancelled commitment stays on record and cannot be rebooked.
     /// The outcome is simulated when the fixture is resolved.
     /// </summary>
     public MatchdayPlan ConfirmMatchdayPlan(OrganizationId organizationId, FixtureId fixtureId, string optionId)
@@ -159,6 +209,103 @@ public sealed partial class CampaignSimulator
 
     public static string LedgerCategory(MatchdayVenue venue) => venue == MatchdayVenue.Home ? "Matchday preparation" : "Away travel";
 
+    /// <summary>
+    /// What <see cref="CancelAwayTravel"/> would do now. Reads state only: it draws no identifiers and records nothing. Missing
+    /// organizations or fixtures throw <see cref="KeyNotFoundException"/>.
+    /// </summary>
+    public AwayTravelCancellationPreview PreviewAwayTravelCancellation(OrganizationId organizationId, FixtureId fixtureId)
+    {
+        var organization = GetOrganization(organizationId);
+        var fixture = GetFixture(fixtureId);
+        var booking = MatchdayPlanRecord(organizationId, fixtureId);
+        var blocked = AwayTravelCancellationBlockFor(organization, fixture, booking);
+        var refund = blocked is null && booking is not null
+            ? MatchdayPlanCancellation.RefundFor(booking.Cost, _world.CurrentDate, fixture.Date)
+            : 0m;
+        return new AwayTravelCancellationPreview(booking, fixture.Date.DayNumber - _world.CurrentDate.DayNumber, refund,
+            organization.Cash + refund, blocked?.Block, blocked?.Reason)
+        {
+            HalfRefundUntil = booking is { Venue: MatchdayVenue.Away } && fixture.Date.DayNumber >= MatchdayPlanCancellation.RefundNoticeDays
+                ? fixture.Date.AddDays(-MatchdayPlanCancellation.RefundNoticeDays)
+                : null
+        };
+    }
+
+    /// <summary>
+    /// Cancellation policy (fictional pilot terms): only the selected organization can withdraw, only from away travel, only once
+    /// and only before matchday. The booking, its payment and its confirmation record are kept unchanged; the plan gains a
+    /// <see cref="MatchdayPlanCancellation"/>. Cancelling at least <see cref="MatchdayPlanCancellation.RefundNoticeDays"/> calendar
+    /// days before the fixture returns half of the price paid as a separate ledger entry; later than that returns nothing. Either
+    /// way a dated record states the notice given and the amount returned. A cancelled plan is never resolved and cannot be
+    /// rebooked, and any exchange arranged around the fixture stays arranged and paid.
+    /// </summary>
+    public MatchdayPlan CancelAwayTravel(OrganizationId organizationId, FixtureId fixtureId)
+    {
+        var preview = PreviewAwayTravelCancellation(organizationId, fixtureId);
+        if (preview.UnavailableReason is { } reason)
+            throw new InvalidOperationException(reason);
+
+        var organization = GetOrganization(organizationId);
+        var fixture = GetFixture(fixtureId);
+        var index = _world.MatchdayPlans.FindIndex(plan => plan.OrganizationId == organizationId && plan.FixtureId == fixtureId);
+        var booking = _world.MatchdayPlans[index];
+        var label = MatchdayPlanCatalog.Find(booking.OptionId)?.Label ?? booking.OptionId;
+        var refund = preview.Refund;
+        var related = new List<Guid>
+        {
+            booking.Id.Value, organization.Id.Value, fixture.Id.Value, booking.TransactionId, booking.ConfirmationHistoryId.Value
+        };
+
+        Guid? refundId = null;
+        if (refund > 0)
+        {
+            refundId = _world.NextDeterministicGuid();
+            related.Add(refundId.Value);
+            _world.Organizations[organization.Id] = organization with { Cash = organization.Cash + refund };
+            _world.Transactions.Add(new FinancialTransaction(refundId.Value, _world.CurrentDate, refund, label,
+                organization.Id.Value.ToString(), MatchdayPlanCancellation.RefundLedgerCategory));
+        }
+
+        var notice = preview.DaysBeforeFixture == 1 ? "1 day" : FormattableString.Invariant($"{preview.DaysBeforeFixture} days");
+        var terms = refund > 0
+            ? FormattableString.Invariant(
+                $"Half of the {booking.Cost:0.00}-unit booking was refunded ({refund:0.00} units); the original payment stays on record.")
+            : FormattableString.Invariant(
+                $"With less than {MatchdayPlanCancellation.RefundNoticeDays} days' notice nothing was refunded; the {booking.Cost:0.00}-unit booking stays paid.");
+        var history = RecordOrganizationEvent(organization, MatchdayPlanCancellation.HistoryType,
+            FormattableString.Invariant(
+                $"{organization.Name} cancelled {label} for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}, {notice} before the match. {terms}"),
+            related);
+
+        var cancelled = booking with
+        {
+            Cancellation = new MatchdayPlanCancellation(_world.CurrentDate, refund, refundId, history.Id)
+        };
+        _world.MatchdayPlans[index] = cancelled;
+        return cancelled;
+    }
+
+    private (AwayTravelCancellationBlock Block, string Reason)? AwayTravelCancellationBlockFor(
+        Organization organization, Fixture fixture, MatchdayPlan? booking)
+    {
+        if (!IsPlayerControlled(organization.Id))
+            return (AwayTravelCancellationBlock.NotSelectedOrganization, "Only the selected organization can cancel its away travel.");
+        if (booking is null)
+            return (AwayTravelCancellationBlock.NoBooking, $"{organization.Name} has no confirmed away travel for {FixtureLabel(fixture)}.");
+        if (booking.Venue != MatchdayVenue.Away)
+            return (AwayTravelCancellationBlock.NotAwayTravel, "Only away travel can be cancelled. Home preparation stays as confirmed.");
+        if (booking.Cancellation is { } earlier)
+            return (AwayTravelCancellationBlock.AlreadyCancelled, FormattableString.Invariant(
+                $"{organization.Name} already cancelled this travel on {earlier.CancelledOn:yyyy-MM-dd}."));
+        if (booking.Outcome is not null || fixture.Result is not null || fixture.Date <= _world.CurrentDate)
+            return (AwayTravelCancellationBlock.FixtureStarted, "Away travel can only be cancelled before matchday.");
+        // A rehearsal is settled from this booking's attendance record, which a cancelled booking never gets.
+        if (_world.ChantPlans.Any(chant => chant.OrganizationId == organization.Id && chant.FixtureId == fixture.Id && chant.Outcome is null))
+            return (AwayTravelCancellationBlock.RehearsalBooked,
+                "A chant rehearsal is confirmed for this trip and is settled from who travels. The travel cannot be cancelled.");
+        return null;
+    }
+
     private string? MatchdayPlanUnavailableReason(Organization organization, Fixture fixture, MatchdayPlanOption option)
     {
         if (!IsPlayerControlled(organization.Id))
@@ -177,8 +324,12 @@ public sealed partial class CampaignSimulator
                 : "Away travel is only available for away fixtures.";
         if (fixture.Result is not null || fixture.Date <= _world.CurrentDate)
             return "Plans must be confirmed before matchday.";
-        if (MatchdayPlanFor(organization.Id, fixture.Id) is not null)
-            return $"{organization.Name} has already confirmed a plan for this fixture.";
+        // One commitment per organization and fixture, standing or cancelled: cancelled travel cannot be rebooked.
+        if (MatchdayPlanRecord(organization.Id, fixture.Id) is { } existing)
+            return existing.Cancellation is { } withdrawal
+                ? FormattableString.Invariant(
+                    $"{organization.Name} cancelled its travel to this fixture on {withdrawal.CancelledOn:yyyy-MM-dd}. A cancelled booking cannot be replaced.")
+                : $"{organization.Name} has already confirmed a plan for this fixture.";
         if (AvailableMatchdayOptions(organization, fixture, venue.Value).All(available => available.Id != option.Id))
             return "This itinerary does not serve the selected match.";
         var lead = MatchdayBookingDays(organization.Id, fixture.Id, option);
@@ -208,13 +359,14 @@ public sealed partial class CampaignSimulator
 
     /// <summary>
     /// Settles every pending plan for a just-resolved fixture. Plans are applied in ID order; fixtures without plans consume no
-    /// identifiers, so plans-free progression is unchanged.
+    /// identifiers, so plans-free progression is unchanged. Cancelled travel is skipped: it gets no outcome, so it has no
+    /// attendees, leaves no attendance memories and stamps no passports, and it consumes no identifiers here.
     /// </summary>
     private void ResolveMatchdayPlans(Fixture fixture, HistoricalEvent fixtureHistory)
     {
         var pending = _world.MatchdayPlans
             .Select((plan, index) => (Plan: plan, Index: index))
-            .Where(entry => entry.Plan.FixtureId == fixture.Id && entry.Plan.Outcome is null)
+            .Where(entry => entry.Plan.FixtureId == fixture.Id && entry.Plan.Outcome is null && entry.Plan.Cancellation is null)
             .OrderBy(entry => entry.Plan.Id.Value)
             .ToList();
         foreach (var (plan, index) in pending)

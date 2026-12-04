@@ -211,6 +211,55 @@ public sealed class PersonalProgressionPersistenceTests
             item => Assert.False(simulator.IsHistoryVisibleTo(item, Railway)));
     }
 
+    [Fact]
+    public void Succession_and_the_loss_of_the_room_leave_the_project_and_fanzine_with_the_group()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var organizer = world.Organizations[North].LeaderId!.Value;
+        var game = CampaignSimulator.ForLivePilot(world);
+        var lease = game.RentHeadquartersRoom(North);
+        var fanzine = game.PublishFanzine(North, "From the old room", "The terrace meets here every week.", 20);
+        var openingDay = world.CurrentDate;
+        var eventDay = openingDay.AddDays(3);
+        var project = game.ScheduleCommunityEvent(North, CommunityEventKind.Culture, CommunityEventScale.Local, eventDay, null);
+        game.Spend(North, world.Organizations[North].Cash, "Committed print and premises expenses");
+        game.BeginPersonalCareer(organizer);
+        game.DoCareerChoice(CareerCommitmentKind.Retire, North);
+        game.SetPersonalMode(false);
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var resumedWorld = store.Load(path);
+            var resumed = CampaignSimulator.ForLivePilot(resumedWorld);
+            Assert.Null(resumedWorld.Organizations[North].LeaderId);
+            resumed.AdvanceTo(openingDay.AddDays(1));
+            var vacancy = Assert.Single(resumed.PendingPlayerEvents(), item => item.DefinitionId.Value == "leadership-crisis");
+            resumed.ResolveEvent(vacancy.Id, "elect-successor");
+            Assert.Contains(resumedWorld.History, item => item.Type == "LeadershipVacated" && item.RelatedEntityIds.Contains(organizer.Value));
+            resumed.AdvanceTo(eventDay);
+            Assert.NotNull(resumedWorld.Organizations[North].LeaderId);
+            Assert.NotEqual(organizer, resumedWorld.Organizations[North].LeaderId);
+            Assert.Equal(lease.Decision.Id, resumedWorld.HeadquartersTenancyOn(North, eventDay)!.Id);
+            Assert.NotNull(Assert.Single(resumedWorld.CommunityEvents, item => item.Id == project.Id).Outcome);
+
+            var dueDate = openingDay.AddDays(7);
+            resumed.AdvanceTo(dueDate);
+            Assert.Equal(HeadquartersDecisionKind.RoomLostForArrears, resumedWorld.HeadquartersDecisions[^1].Kind);
+            resumed.SetPersonalMode(true);
+            resumed.DoCareerChoice(CareerCommitmentKind.ReturnToActivity, North);
+            store.Save(resumedWorld, path);
+            var continued = store.Load(path);
+            Assert.Equal(HeadquartersPremisesKind.Informal, continued.HeadquartersPremisesOn(North, dueDate));
+            Assert.Equal(MembershipStatus.Veteran, continued.Organizations[North].Members[organizer]);
+            Assert.NotEqual(organizer, continued.Organizations[North].LeaderId);
+            Assert.False(continued.Career!.IsRetired);
+            Assert.Contains(continued.FanzineIssues, item => item.Id == fanzine.Id && item.OrganizationId == North);
+            Assert.NotNull(Assert.Single(continued.CommunityEvents, item => item.Id == project.Id).Outcome);
+        });
+    }
+
     private static void WithSave(Action<string> run)
     {
         var directory = Directory.CreateTempSubdirectory("terrace-progression-");

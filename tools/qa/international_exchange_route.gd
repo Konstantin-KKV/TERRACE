@@ -127,6 +127,9 @@ func run() -> void:
     var program: Dictionary = state["InternationalPrograms"][0]
     if not check(program["PartnerId"] == BREAKWATER and program["Cost"] == 95, "The saved program lost its partner or price."):
         return
+    if OS.get_cmdline_user_args().has("--cancel-trip"):
+        await cancel_visit(program)
+        return
     if not press("Load", "Загрузить"):
         return
     for round_number in range(2):
@@ -163,4 +166,84 @@ func run() -> void:
     if not await capture("exchange-outcome.png"):
         return
     print("GODOT EXCHANGE PASS: priced comparison, competing choice lock, booking, reload, attendance and trust.")
+    quit()
+
+
+func cancel_visit(program: Dictionary) -> void:
+    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange") \
+        or not press_named("exchange-open-matchday") or not press_named("matchday-cancel-travel"):
+        return
+    var dialog := current_scene.find_child("cancel-away-travel-dialog", true, false) as ConfirmationDialog
+    if not check(dialog != null and dialog.visible and dialog.dialog_text.contains("100"),
+        "Cancellation did not preview the half refund."):
+        return
+    dialog.get_cancel_button().pressed.emit()
+    await process_frame
+    var opted_out := save_state()
+    if not check(not opted_out["MatchdayPlans"][0].has("Cancellation"), "Keeping the booking changed its state."):
+        return
+    if not press_named("matchday-cancel-travel"):
+        return
+    dialog = current_scene.find_child("cancel-away-travel-dialog", true, false) as ConfirmationDialog
+    dialog.get_ok_button().pressed.emit()
+    await process_frame
+    if not check(label_contains("Away travel cancelled" if not russian else "Выезд отменён"),
+        "The original ticket did not show withdrawal."):
+        return
+    if not await capture("exchange-withdrawal-ticket.png"):
+        return
+    var saved := save_state()
+    var plan: Dictionary = saved["MatchdayPlans"][0]
+    var cancellation: Dictionary = plan.get("Cancellation", {})
+    if not check(saved.get("FormatVersion") == 23 and cancellation.get("Refund") == 100
+        and cancellation.has("RefundTransactionId") and plan.get("Cost") == 200 and saved["InternationalPrograms"][0].get("Cost") == 95,
+        "Cancellation did not save the withdrawal, separate refund and both original payments."):
+        return
+    if not press("Load", "Загрузить") or not press("World & calendar", "Мир и календарь") \
+        or not press_named("world-open-exchange") or not press_named("exchange-open-matchday") \
+        or not press_named("matchday-cancellation-record"):
+        return
+    var proof := current_scene.find_child("archive-selected-detail", true, false) as Label
+    if not check(proof != null and proof.is_visible_in_tree() and proof.text.contains("100"),
+        "The reopened ticket did not lead to its dated cancellation record."):
+        return
+    if not await capture("exchange-withdrawal-receipt.png"):
+        return
+    for round_number in range(2):
+        if not press("To next fixture", "К матчу"):
+            return
+    var resolved := save_state()
+    var outcome: Dictionary = resolved["InternationalPrograms"][0]["Outcome"]
+    if not check(outcome.get("Participants", []).is_empty() and resolved["MatchdayPlans"][0].get("Outcome") == null,
+        "The cancelled booking produced participants or a matchday outcome."):
+        return
+    var refunds: Array = resolved.get("Transactions", []).filter(func(item): return item.get("Id") == cancellation.get("RefundTransactionId"))
+    if not check(refunds.size() == 1 and refunds[0].get("Amount") == 100
+        and refunds[0].get("Destination") == program["OrganizerId"], "The refund changed after play or reached another group."):
+        return
+    for relation in resolved.get("OrganizationRelationships", []):
+        if (relation["From"] == program["OrganizerId"] and relation["To"] == BREAKWATER) \
+            or (relation["From"] == BREAKWATER and relation["To"] == program["OrganizerId"]):
+            if not check(relation["Trust"] == 0, "Withdrawal created attendance-based trust."):
+                return
+    var group_picker := current_scene.find_child("campaign-group", true, false) as OptionButton
+    var partner_index := -1
+    for index in group_picker.item_count:
+        if group_picker.get_item_metadata(index) == BREAKWATER:
+            partner_index = index
+            break
+    if not check(partner_index >= 0, "The invited group is not selectable."):
+        return
+    group_picker.select(partner_index)
+    group_picker.item_selected.emit(partner_index)
+    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange") \
+        or not press_named("exchange-open-register"):
+        return
+    var response := current_scene.find_child("exchange-response", true, false) as Label
+    if not check(response != null and response.text.contains("отменила выезд" if russian else "withdrew its group travel")
+        and not response.text.contains("100"), "The invited group did not see the withdrawal without the payer's refund."):
+        return
+    if not await capture("exchange-withdrawal-partner.png"):
+        return
+    print("GODOT EXCHANGE CANCELLATION PASS: confirm, half refund, original payments, reload, readable receipt and zero participants.")
     quit()

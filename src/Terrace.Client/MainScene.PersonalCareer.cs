@@ -144,7 +144,8 @@ public partial class MainScene
         _careerRejection = null;
         if (_world.Career is { } career) _simulator.SetPersonalMode(!career.IsPersonalMode);
         else _choosingCareer = !_choosingCareer;
-        RefreshAll();
+        if (_world.Career?.IsPersonalMode ?? _choosingCareer) RefreshPersonalCareer();
+        else RefreshAll();
         _campaignScroll.ScrollVertical = 0;
         if (!_careerPanel.Visible) return;
         if (_world.Career is null) FocusFirstIn(_careerMode);

@@ -9,6 +9,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
+    /// Versions 17-23 are written only by campaigns that hold the records they add; see the constants below.
     /// Version 16 adds time-stamped career progression, membership requests, and personal Fan ID.
     /// Version 15 adds the supporter career, personal trips and independent passport stamps.
     /// Version 14 adds a regional economy and a dated depot crisis with selectable responses.
@@ -42,7 +43,16 @@ public sealed partial class JsonCampaignStore
     /// campaign has recorded one; every other campaign keeps the version it had, and versions 1-21 load with no improvement.
     /// </summary>
     internal const int HeadquartersImprovementFormatVersion = 22;
-    public const int CurrentFormatVersion = HeadquartersImprovementFormatVersion;
+    /// <summary>
+    /// Version 23 adds cancelled away travel: a matchday plan's cancellation date, refund, refund payment and record. It is
+    /// written only when a campaign holds a cancelled plan; every other campaign keeps the version it had, and versions 1-22
+    /// load with no cancellation and reject one.
+    /// </summary>
+    internal const int AwayTravelCancellationFormatVersion = 23;
+    public const int CurrentFormatVersion = AwayTravelCancellationFormatVersion;
+
+    private const string AwayTravelLedgerCategory = "Away travel";
+    private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -54,7 +64,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.HeadquartersImprovements.Count > 0 ? HeadquartersImprovementFormatVersion
+            FormatVersion = world.MatchdayPlans.Any(plan => plan.Cancellation is not null) ? AwayTravelCancellationFormatVersion
+                : world.HeadquartersImprovements.Count > 0 ? HeadquartersImprovementFormatVersion
                 : world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.ReturnToActivity) == true
                 ? CareerContinuationFormatVersion
                 : world.Banners.Any(banner => banner.Restorations.Count > 0) ? BannerRestorationFormatVersion
@@ -336,7 +347,8 @@ public sealed partial class JsonCampaignStore
             });
         }
         foreach (var plan in snapshot.MatchdayPlans ?? new())
-            world.MatchdayPlans.Add(FromPlanSnapshot(plan, world));
+            world.MatchdayPlans.Add(FromPlanSnapshot(plan, world, snapshot.FormatVersion));
+        ValidateAwayTravelCancellations(world);
         LoadPersonalCareer(snapshot, world);
         LoadTerraceCulture(snapshot, world);
         ValidatePersonalAttendance(world);
@@ -949,9 +961,74 @@ public sealed partial class JsonCampaignStore
                 ? null
                 : new MatchdayOutcomeSnapshot(outcome.ResolvedOn, outcome.EligibleRoster,
                     outcome.Attendees.Select(id => id.Value).ToList(), outcome.LeftBehind.Select(id => id.Value).ToList(),
-                    outcome.HistoryId.Value));
+                    outcome.HistoryId.Value),
+            plan.Cancellation is not { } cancellation
+                ? null
+                : new MatchdayCancellationSnapshot(cancellation.CancelledOn, cancellation.Refund, cancellation.RefundTransactionId,
+                    cancellation.HistoryId.Value));
 
-    private static MatchdayPlan FromPlanSnapshot(MatchdayPlanSnapshot plan, WorldState world)
+    /// <summary>
+    /// A cancellation is accepted only with everything it claims. The booking it withdraws from must be away travel that was
+    /// never resolved, still carrying its own payment and confirmation record exactly as booked. The cancellation must fall
+    /// between the booking and the day before the fixture, its refund must be what the terms give for that date, a refund must
+    /// have exactly one matching ledger entry (and no entry when nothing was due), and the dated record must name the plan, its
+    /// organization, its fixture, the original payment, the confirmation and the refund.
+    /// </summary>
+    private static MatchdayPlanCancellation? FromCancellationSnapshot(MatchdayPlanSnapshot plan, Fixture fixture, WorldState world, int version)
+    {
+        if (plan.Cancellation is not { } saved) return null;
+        if (version < AwayTravelCancellationFormatVersion)
+            throw new InvalidDataException($"Format version {version} cannot contain cancelled away travel.");
+        if (plan.Venue != MatchdayVenue.Away || plan.Outcome is not null || saved.CancelledOn < plan.ConfirmedOn
+            || saved.CancelledOn >= fixture.Date || saved.CancelledOn > world.CurrentDate)
+            throw new InvalidDataException($"Matchday plan {plan.Id} has a cancellation that its booking, fixture date, or outcome does not allow.");
+
+        var owner = plan.OrganizationId.ToString();
+        var bookingPayments = world.Transactions.Where(item => item.Id == plan.TransactionId).ToList();
+        var confirmations = world.History.Where(item => item.Id.Value == plan.ConfirmationHistoryId).ToList();
+        if (bookingPayments.Count != 1 || bookingPayments[0].Date != plan.ConfirmedOn || bookingPayments[0].Amount != -plan.Cost
+            || bookingPayments[0].Source != owner || bookingPayments[0].Category != AwayTravelLedgerCategory
+            || confirmations.Count != 1 || confirmations[0].Type != MatchdayPlanConfirmedHistoryType || confirmations[0].Date != plan.ConfirmedOn
+            || confirmations[0].RelatedEntityIds is not { } confirmed || !confirmed.Contains(plan.Id) || !confirmed.Contains(plan.TransactionId))
+            throw new InvalidDataException($"Cancelled matchday plan {plan.Id} lacks its original booking payment or confirmation record.");
+
+        var expected = MatchdayPlanCancellation.RefundFor(plan.Cost, saved.CancelledOn, fixture.Date);
+        if (saved.Refund != expected || (expected > 0) != (saved.RefundTransactionId is not null))
+            throw new InvalidDataException($"Cancelled matchday plan {plan.Id} has a refund that does not follow its cancellation terms.");
+        if (saved.RefundTransactionId is { } refundId)
+        {
+            var refunds = world.Transactions.Where(item => item.Id == refundId).ToList();
+            if (refundId == plan.TransactionId || refunds.Count != 1 || refunds[0].Date != saved.CancelledOn || refunds[0].Amount != expected
+                || refunds[0].Destination != owner || refunds[0].Category != MatchdayPlanCancellation.RefundLedgerCategory)
+                throw new InvalidDataException($"Cancelled matchday plan {plan.Id} has no single matching refund payment.");
+        }
+
+        var records = world.History.Where(item => item.Id.Value == saved.HistoryId).ToList();
+        if (records.Count != 1 || records[0].Type != MatchdayPlanCancellation.HistoryType || records[0].Date != saved.CancelledOn
+            || records[0].RelatedEntityIds is not { } named
+            || new[] { plan.Id, plan.OrganizationId, plan.FixtureId, plan.TransactionId, plan.ConfirmationHistoryId }.Any(id => !named.Contains(id))
+            || (saved.RefundTransactionId is { } paid && !named.Contains(paid)))
+            throw new InvalidDataException($"Cancelled matchday plan {plan.Id} has no matching cancellation record.");
+
+        return new MatchdayPlanCancellation(saved.CancelledOn, saved.Refund, saved.RefundTransactionId, new EventId(saved.HistoryId));
+    }
+
+    /// <summary>
+    /// Every cancellation record and every refund payment in the campaign belongs to exactly one cancelled plan, so a booking
+    /// cannot be cancelled or refunded twice and no refund exists without a cancellation.
+    /// </summary>
+    private static void ValidateAwayTravelCancellations(WorldState world)
+    {
+        var cancellations = world.MatchdayPlans.Select(plan => plan.Cancellation).OfType<MatchdayPlanCancellation>().ToList();
+        var refunds = cancellations.Where(item => item.RefundTransactionId is not null).Select(item => item.RefundTransactionId!.Value).ToList();
+        if (world.History.Count(item => item.Type == MatchdayPlanCancellation.HistoryType) != cancellations.Count
+            || cancellations.Select(item => item.HistoryId).Distinct().Count() != cancellations.Count
+            || world.Transactions.Count(item => item.Category == MatchdayPlanCancellation.RefundLedgerCategory) != refunds.Count
+            || refunds.Distinct().Count() != refunds.Count)
+            throw new InvalidDataException("A cancelled away booking does not have a unique matching refund and record.");
+    }
+
+    private static MatchdayPlan FromPlanSnapshot(MatchdayPlanSnapshot plan, WorldState world, int version)
     {
         var organizationId = new OrganizationId(plan.OrganizationId);
         var fixtureId = new FixtureId(plan.FixtureId);
@@ -969,7 +1046,8 @@ public sealed partial class JsonCampaignStore
                 ? null
                 : new MatchdayOutcome(outcome.ResolvedOn, outcome.EligibleRoster,
                     outcome.AttendeeIds.Select(id => new CharacterId(id)).ToList(),
-                    outcome.LeftBehindIds.Select(id => new CharacterId(id)).ToList(), new EventId(outcome.HistoryId))
+                    outcome.LeftBehindIds.Select(id => new CharacterId(id)).ToList(), new EventId(outcome.HistoryId)),
+            Cancellation = FromCancellationSnapshot(plan, fixture, world, version)
         };
     }
 
@@ -1148,7 +1226,9 @@ public sealed partial class JsonCampaignStore
         Guid TriggeringHistoryId, List<Guid> EligibleCharacterIds, string? SelectedChoiceId, DateOnly? ResolvedOn,
         Guid? CounterpartOrganizationId = null);
     private sealed record MatchdayPlanSnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string OptionId, MatchdayVenue Venue,
-        decimal Cost, int? Capacity, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId, MatchdayOutcomeSnapshot? Outcome);
+        decimal Cost, int? Capacity, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId, MatchdayOutcomeSnapshot? Outcome,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MatchdayCancellationSnapshot? Cancellation = null);
+    private sealed record MatchdayCancellationSnapshot(DateOnly CancelledOn, decimal Refund, Guid? RefundTransactionId, Guid HistoryId);
     private sealed record SeasonSnapshot(Guid Id, Guid CompetitionId, string CompetitionName, string Name, List<Guid> ParticipantClubIds,
         List<Guid> FixtureIds, DataProvenance? Provenance, DateOnly? CompletedOn, Guid? CompletionHistoryId);
     private sealed record MatchdayOutcomeSnapshot(DateOnly ResolvedOn, int EligibleRoster, List<Guid> AttendeeIds, List<Guid> LeftBehindIds,

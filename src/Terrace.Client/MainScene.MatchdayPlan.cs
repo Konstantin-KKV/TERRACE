@@ -124,6 +124,14 @@ public partial class MainScene
             return;
         }
 
+        if (_simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id)?.Cancellation is { } withdrawal)
+        {
+            plan.Visible = false;
+            caption.Text = CancelledTravelText(withdrawal);
+            people.Text = Ui("matchday-no-attendance");
+            return;
+        }
+
         if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } booking && !displayFixture)
         {
             if (booking.Outcome is { } went)
@@ -164,6 +172,42 @@ public partial class MainScene
         people.Text = available is { } count ? Ui(count == 1 ? "matchday-projected-one" : "matchday-projected-many", count) : string.Empty;
     }
 
+    private string CancelledTravelText(MatchdayPlanCancellation cancellation) =>
+        BiographyText($"Away travel cancelled on {MatchDate(cancellation.CancelledOn)}. Refund {Money(cancellation.Refund)}.",
+            $"Выезд отменён {MatchDate(cancellation.CancelledOn)}. Возврат {Money(cancellation.Refund)}.");
+
+    private string AwayTravelCancellationReason(AwayTravelCancellationPreview preview) => preview.Block switch
+    {
+        AwayTravelCancellationBlock.RehearsalBooked => BiographyText(preview.UnavailableReason,
+            "К этому матчу уже оплачена репетиция заряда."),
+        AwayTravelCancellationBlock.FixtureStarted => BiographyText(preview.UnavailableReason, "Отмена возможна до дня матча."),
+        _ => preview.UnavailableReason
+    };
+
+    private void ConfirmAwayTravelCancellation(OrganizationId organization, FixtureId fixture)
+    {
+        var preview = _simulator.PreviewAwayTravelCancellation(organization, fixture);
+        if (!preview.CanCancel || HasNode("cancel-away-travel-dialog")) return;
+        var dialog = new ConfirmationDialog
+        {
+            Name = "cancel-away-travel-dialog",
+            Title = BiographyText("Cancel away travel", "Отменить выезд"),
+            DialogText = BiographyText(
+                $"Refund {Money(preview.Refund)}. The group will have {Money(preview.BalanceAfter)} in its cash box. An exchange arrangement, if paid, stays paid.",
+                $"Возврат {Money(preview.Refund)}. В кассе группы будет {Money(preview.BalanceAfter)}. Оплата организации обмена сохраняется."),
+            OkButtonText = BiographyText("Cancel booking", "Отменить бронь"),
+            CancelButtonText = BiographyText("Keep booking", "Сохранить бронь")
+        };
+        dialog.Confirmed += () => RunCultureAction(() =>
+        {
+            var booking = _simulator.CancelAwayTravel(organization, fixture);
+            return CancelledTravelText(booking.Cancellation!);
+        });
+        dialog.VisibilityChanged += () => { if (!dialog.Visible) dialog.QueueFree(); };
+        AddChild(dialog);
+        dialog.PopupCentered();
+    }
+
     private void BuildTicket(VBoxContainer ticket, Organization organization, Fixture fixture)
     {
         var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
@@ -199,7 +243,8 @@ public partial class MainScene
 
         // Money: what was paid for this day, each payment stamped with the date it was actually made.
         var display = displayFixture ? _simulator.ChoreographyFor(organization.Id, fixture.Id) : null;
-        var booking = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
+        var withdrawn = _simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id);
+        var booking = withdrawn ?? _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
         var exchange = _simulator.InternationalProgramsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         var payments = new List<(string Label, decimal Cost, DateOnly On)>();
         if (exchange?.OrganizerId == organization.Id)
@@ -225,6 +270,8 @@ public partial class MainScene
             OverviewLabel(line, label, 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddStamp(line, Ui("matchday-stamp", Money(cost), MatchDate(on)));
         }
+        if (withdrawn?.Cancellation is { } refunded)
+            FieldLine(ticket, BiographyText("Travel refund", "Возврат за выезд"), $"{Money(refunded.Refund)} · {MatchDate(refunded.CancelledOn)}");
         Rule(ticket, RuleInk, 1);
 
         // Commitments of the day, numbered as on a ticket.
@@ -242,7 +289,9 @@ public partial class MainScene
         var closedAway = venue == MatchdayVenue.Away && quote.Count > 0
             && fixture.Date.AddDays(-quote.Min(item => item.BookingDays)) < _world.CurrentDate;
         string bookingStatus;
-        if (booking?.Outcome is { } went)
+        if (withdrawn?.Cancellation is { } cancellation)
+            bookingStatus = CancelledTravelText(cancellation);
+        else if (booking?.Outcome is { } went)
             bookingStatus = Ui("matchday-booking-actual", OptionLabel(booking.OptionId), went.Attendance, went.EligibleRoster);
         else if (booking is not null)
             bookingStatus = Ui("matchday-booking-confirmed", OptionLabel(booking.OptionId), MatchDate(booking.ConfirmedOn));
@@ -258,6 +307,19 @@ public partial class MainScene
         (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away && !closedAway
             ? (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)) : default;
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
+        if (booking is { Venue: MatchdayVenue.Away, Cancellation: null } && !played)
+        {
+            var cancellationQuote = _simulator.PreviewAwayTravelCancellation(organization.Id, fixture.Id);
+            var cancel = RoomLink(ticket, BiographyText("Cancel away travel", "Отменить выезд"),
+                () => ConfirmAwayTravelCancellation(organization.Id, fixture.Id));
+            cancel.Name = "matchday-cancel-travel";
+            SetAvailability(cancel, AwayTravelCancellationReason(cancellationQuote));
+            if (!cancellationQuote.CanCancel)
+                OverviewLabel(ticket, AwayTravelCancellationReason(cancellationQuote), 18, Burgundy);
+        }
+        if (withdrawn?.Cancellation is { } receipt)
+            RoomLink(ticket, BiographyText("Open cancellation record", "Открыть запись об отмене"),
+                () => OpenArchiveRecord(receipt.HistoryId)).Name = "matchday-cancellation-record";
         if (venue == MatchdayVenue.Home && quote.Count > 0)
         {
             var actions = new HFlowContainer();
@@ -272,6 +334,10 @@ public partial class MainScene
         }
         if (!played && displayFixture && PilotPyramid.IsEnrolled(_world) && _simulator.PendingCandidates(organization.Id).Count > 0)
             OverviewLabel(ticket, Ui("matchday-trial-spot"), 19, MutedInk);
+
+        var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
+        if (chant?.Outcome is { } performance)
+            FieldLine(ticket, ChantUi("heading"), DescribeChant(chant, performance));
 
         if (display?.Outcome?.RelationshipHistoryId is { } relation)
             OverviewLabel(ticket, HistoryText(relation), 21, Ink);

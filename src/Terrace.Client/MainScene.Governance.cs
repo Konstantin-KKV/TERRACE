@@ -90,7 +90,7 @@ public partial class MainScene
         for (var index = 0; index < listed.Count; index++)
         {
             var (character, candidate) = listed[index];
-            _candidateList.AddItem(candidate ? $"[Candidate] {character.Name}" : character.Name);
+            _candidateList.AddItem(candidate ? $"[{Ui("member-candidate")}] {character.Name}" : character.Name);
             _candidateList.SetItemMetadata(index, character.Id.Value.ToString());
             if (character.Id == _selectedSupporterId)
                 selectedIndex = index;
@@ -115,15 +115,15 @@ public partial class MainScene
         var character = _world.Characters[characterId];
         var lines = new List<string>
         {
-            $"{view.Name}  |  age {character.Age(_world.CurrentDate)}  |  {view.Stage}",
-            $"Rule: {view.Rule}",
-            "What we have grounds to know:"
+            $"{view.Name}  ·  {BiographyText("age", "возраст")} {character.Age(_world.CurrentDate)}  ·  {view.Stage}",
+            BiographyText($"Rule: {view.Rule}", $"Правило приёма: {view.Rule}"),
+            BiographyText("What the group knows", "Что известно группе")
         };
         lines.AddRange(view.Grounds.Select(line => $"- {line}"));
         if (view.Routes.Count > 0)
         {
-            lines.Add("How the bid stands:");
-            lines.AddRange(view.Routes.Select(route => $"- {(route.Satisfied ? "[met]" : "[not met]")} {route.Label}: {route.Status}"));
+            lines.Add(BiographyText("Application status", "Состояние заявки"));
+            lines.AddRange(view.Routes.Select(route => $"- {(route.Satisfied ? BiographyText("[met]", "[выполнено]") : BiographyText("[not met]", "[не выполнено]"))} {route.Label}: {route.Status}"));
         }
         _candidateProfile.Text = string.Join("\n", lines);
 
@@ -209,9 +209,10 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewGovernance(organization.Id);
         _authorityLabel.Text = view.Authority.Count == 0
-            ? "No voting members."
+            ? BiographyText("No voting members.", "У группы нет голосующих участников.")
             : string.Join("\n", view.Authority.Select(item =>
-                $"{item.Name} ({item.Status}{(item.HoldsOffice ? ", holds office" : string.Empty)}): authority {item.Total}"
+                $"{item.Name} ({MembershipStatusLabel(item.Status)}{(item.HoldsOffice ? BiographyText(", holds office", ", занимает должность") : string.Empty)}) · "
+                + BiographyText($"authority {item.Total}", $"авторитет {item.Total}")
                 + (item.Components.Count > 0
                     ? $"  [{string.Join("; ", item.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"))}]"
                     : string.Empty)));
@@ -242,13 +243,13 @@ public partial class MainScene
         if (view.Dispute is not null && view.Factions.Count == 0) lines.Add(view.FactionSummary);
         if (view.WorkingGroups.Count > 0)
         {
-            _authorityLabel.Text += "\n\nWorking groups\n" + string.Join("\n",
+            _authorityLabel.Text += "\n\n" + BiographyText("Working groups", "Рабочие группы") + "\n" + string.Join("\n",
                 view.WorkingGroups.Select(group => $"{group.Label}: {string.Join(", ", group.Members.Select(CharacterName))}. {group.PoliticalNote}"));
         }
         var settled = _world.PolicyDisputes.Where(item => item.OrganizationId == organization.Id
                 && item.Status == PolicyDisputeStatus.Settled && item.SettledPosition is not null && item.SettledOn is not null)
             .OrderByDescending(item => item.SettledOn).ToList();
-        foreach (var policy in settled)
+        foreach (var policy in settled.Take(4))
         {
             OverviewLabel(_assemblyQuestion, PolicySettlementText(policy), 20, Ink);
             if (policy.SettledHistoryId is { } history && _simulator.HistoryTextFor(history, organization.Id) is not null)
@@ -265,6 +266,12 @@ public partial class MainScene
                     RoomLink(links, Ui("matchday-plan-link"), () => OpenMatchday(home.Id)).Name = "assembly-next-home-plan";
             }
         }
+        if (settled.Count > 4)
+            RoomLink(_assemblyQuestion, BiographyText("Earlier decisions in the archive", "Предыдущие решения в архиве"),
+                () =>
+                {
+                    if (settled[4].SettledHistoryId is { } id) OpenArchiveRecord(id);
+                }).Name = "assembly-earlier-decisions";
         if (view.Dispute is null && settled.Count == 0) lines.Add(Ui("assembly-no-dispute"));
         _factionLabel.Text = string.Join("\n", lines);
         _factionLabel.Visible = lines.Count > 0;
@@ -277,7 +284,8 @@ public partial class MainScene
             var button = AddButton(_policyButtons, Ui("assembly-raise", title), () => RunGovernance(() =>
             {
                 _simulator.Execute(new RaisePolicyQuestionCommand(organization.Id, policyId));
-                return "The question is now in front of the organization. Members with open views are on record; the rest have not said.";
+                return BiographyText("The assembly has the question. Members' declared positions are on record.",
+                    "Вопрос вынесен на собрание. Заявленные позиции участников записаны.");
             }));
             SetAvailability(button, policy.UnavailableReason);
             if (policy.UnavailableReason is null) button.TooltipText = policy.Summary;
@@ -286,8 +294,9 @@ public partial class MainScene
         {
             var spoke = _simulator.ConsultMembers(organization.Id);
             return spoke.Count == 0
-                ? "Members were consulted. Nobody added anything."
-                : $"Members were consulted. On record now: {string.Join(", ", spoke.Select(CharacterName))}. Declared positions can shift the blocs.";
+                ? BiographyText("Members were consulted. Nobody added anything.", "Участников выслушали. Новых заявлений нет.")
+                : BiographyText($"New positions recorded: {string.Join(", ", spoke.Select(CharacterName))}.",
+                    $"Записаны новые позиции участников: {string.Join(", ", spoke.Select(CharacterName))}.");
         })), view.ConsultUnavailableReason);
         _consultReason.Text = view.Dispute is null ? string.Empty : view.ConsultUnavailableReason ?? string.Empty;
         _consultReason.Visible = _consultReason.Text.Length > 0;

@@ -42,7 +42,7 @@ internal static class PresentationSettingsDialog
     }
 
     /// <summary>Opens the dialog over <paramref name="parent"/>. Live settings change only on a saved Apply.</summary>
-    internal static void Open(Control parent, bool russian)
+    internal static void Open(Control parent, bool russian, Action applied = null)
     {
         if (!GodotObject.IsInstanceValid(parent) || !parent.IsInsideTree()) return;
         if (parent.GetNodeOrNull<Window>(DialogName) is { } open)
@@ -187,6 +187,7 @@ internal static class PresentationSettingsDialog
             }
 
             Apply(root, chosen);
+            applied?.Invoke();
             dialog.Hide();
         };
 

@@ -22,6 +22,8 @@ public partial class MainScene
     private Label _atlasFixtureTitle = null!;
     private Label _atlasFixtureDetail = null!;
     private Button _atlasFixtureButton = null!;
+    private Button _atlasAwayButton = null!;
+    private FixtureId? _atlasAwayFixture;
     private Label _atlasUnplotted = null!;
     private OptionButton _atlasDirectory = null!;
     private VBoxContainer _atlasLeagueSheet = null!;
@@ -86,6 +88,14 @@ public partial class MainScene
         _atlasFixtureDetail = OverviewLabel(sheet, string.Empty, 19, Ink);
         _atlasFixtureButton = RoomLink(sheet, AtlasUi("open-calendar"), OpenAtlasFixture);
         _atlasFixtureButton.Name = "world-atlas-fixture";
+        _atlasAwayButton = RoomLink(sheet, string.Empty, () =>
+        {
+            if (_atlasAwayFixture is { } fixture) OpenAtlasFixture(fixture);
+        });
+        _atlasAwayButton.Name = "world-atlas-own-trip";
+        _atlasAwayButton.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _atlasAwayButton.Hide();
+
 
         _atlasUnplotted = OverviewLabel(_atlasRoot, string.Empty, 18, MutedInk);
         _atlasUnplotted.Name = "world-atlas-unplotted";
@@ -96,6 +106,8 @@ public partial class MainScene
     private void RefreshWorldAtlas()
     {
         _atlasFixtureId = null;
+        _atlasAwayFixture = null;
+        _atlasAwayButton.Hide();
         _atlasCities = _atlasView.HasMap ? PlottedAtlasCities(PilotAtlasData.Cities) : [];
         var norhaven = NorhavenLeague.IsEnrolled(_world);
         _atlasDirectoryCities = VeylandLeague.IsEnrolled(_world) ? _world.Cities.Values
@@ -188,6 +200,8 @@ public partial class MainScene
             _atlasFixtureButton.Text = AtlasUi("no-fixture-button");
             _atlasFixtureButton.Disabled = true;
             _atlasFixtureButton.TooltipText = string.Empty;
+            _atlasAwayFixture = null;
+            _atlasAwayButton.Hide();
             return;
         }
 
@@ -211,7 +225,10 @@ public partial class MainScene
             MatchdayVenue.Away => AtlasUi("for-away", organization.Name),
             _ => AtlasUi("for-none", organization.Name)
         };
-        if (venue is not null && _simulator.MatchdayPlanFor(organization.Id, next.Id) is not null) implication += AtlasUi("planned");
+        if (_simulator.CancelledMatchdayPlanFor(organization.Id, next.Id)?.Cancellation is { } cancelled)
+            implication = CancelledTravelText(cancelled);
+        else if (venue is not null && _simulator.MatchdayPlanFor(organization.Id, next.Id) is not null)
+            implication += AtlasUi("planned");
         lines.Add(implication);
         if (fixtures.Count > 1) lines.Add(AtlasUi("later", fixtures.Count - 1));
         _atlasFixtureDetail.Text = string.Join("\n", lines);
@@ -219,6 +236,17 @@ public partial class MainScene
         _atlasFixtureButton.Disabled = false;
         _atlasFixtureButton.Text = AtlasUi(venue is null ? "open-calendar" : "open-matchday") + "  →";
         _atlasFixtureButton.TooltipText = FixtureLabel(next);
+
+        var ownAway = fixtures.FirstOrDefault(item =>
+            _simulator.MatchdayVenueFor(organization.Id, item.Id) == MatchdayVenue.Away);
+        _atlasAwayFixture = ownAway is not null && ownAway.Id != next.Id ? ownAway.Id : null;
+        _atlasAwayButton.Visible = _atlasAwayFixture is not null;
+        if (_atlasAwayButton.Visible)
+        {
+            _atlasAwayButton.Text = AtlasUi("own-trip", MatchDate(ownAway.Date), FixtureLabel(ownAway)) + "  →";
+            _atlasAwayButton.TooltipText = _world.VenueOf(ownAway).Ground;
+        }
+
     }
 
     private void BuildAtlasLeagueSheet(CountryId country)
@@ -378,6 +406,7 @@ public partial class MainScene
             ["for-none"] = ("{0} has no side in this fixture.", "Группа {0} в этом матче не участвует."),
             ["planned"] = (" A matchday plan is recorded.", " План на матч уже записан."),
             ["later"] = ("Unplayed fixtures here after this one: {0}.", "Ещё матчей здесь после этого: {0}."),
+            ["own-trip"] = ("Your away fixture · {0} · {1}", "Ваш выезд · {0} · {1}"),
             ["open-matchday"] = ("Open in Matchday", "Открыть день матча"),
             ["open-calendar"] = ("Show in the calendar", "Показать в календаре"),
             ["no-fixture-button"] = ("No fixture to open", "Матча нет"),
