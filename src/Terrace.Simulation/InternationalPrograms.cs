@@ -260,6 +260,20 @@ public sealed partial class CampaignSimulator
         return program;
     }
 
+    public const string ExchangeTravelWithdrawalHistoryType = "ExchangeTravelWithdrawal";
+
+    private void RecordExchangeTravelWithdrawal(Organization organization, Fixture fixture)
+    {
+        var agreement = _world.InternationalPrograms.FirstOrDefault(program => program.FixtureId == fixture.Id);
+        if (agreement?.PartnerId is not { } partner || (organization.Id != agreement.OrganizerId && organization.Id != partner))
+            return;
+
+        AddRestrictedHistory(ExchangeTravelWithdrawalHistoryType,
+            FormattableString.Invariant($"{organization.Name} withdrew its group travel for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}."),
+            new[] { agreement.OrganizerId, partner },
+            organization.Id.Value, agreement.Id.Value, fixture.Id.Value);
+    }
+
     private void ResolveInternationalProgram(Fixture fixture, HistoricalEvent fixtureHistory)
     {
         var index = _world.InternationalPrograms.FindIndex(program => program.FixtureId == fixture.Id && program.Outcome is null);

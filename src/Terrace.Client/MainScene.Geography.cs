@@ -423,21 +423,28 @@ public partial class MainScene
                 : ExchangeUi("response-arranged", name, MatchDate(program.AgreedOn))
         };
 
+        var notice = _world.History.FirstOrDefault(item => item.Type == CampaignSimulator.ExchangeTravelWithdrawalHistoryType
+            && item.RelatedEntityIds.Contains(program.Id.Value) && item.RelatedEntityIds.Contains(other.Value)
+            && _simulator.IsHistoryVisibleTo(item, group));
+        if (notice is not null)
+        {
+            lines.Add(ExchangeUi("response-withdrew", name, MatchDate(notice.Date)));
+            if (program.Outcome is null) return string.Join("\n", lines);
+        }
+
         int? attended = null;
         var recordedOn = fixture.Date;
-        if (!organizedHere)
+        if (!organizedHere && program.Outcome is { } result && ExchangeRecordVisible(result.HistoryId, group))
         {
-            // The invited group can see a withdrawal from its own agreement. Only the payer sees the ledger.
-            if (_simulator.CancelledMatchdayPlanFor(other, fixture.Id)?.Cancellation is { } withdrawal)
-            {
-                lines.Add(ExchangeUi("response-withdrew", name, MatchDate(withdrawal.CancelledOn)));
-                if (program.Outcome is null) return string.Join("\n", lines);
-            }
-            if (program.Outcome is { } result && ExchangeRecordVisible(result.HistoryId, group))
-                (attended, recordedOn) = (result.Participants.Count, result.On);
+            (attended, recordedOn) = (result.Participants.Count, result.On);
+            if (notice is null && attended == 0 && _simulator.CancelledMatchdayPlanFor(other, fixture.Id)?.Cancellation is { } earlier
+                && _world.History.Any(item => item.Id == result.HistoryId && item.RelatedEntityIds.Contains(earlier.HistoryId.Value)))
+                lines.Add(ExchangeUi("response-withdrew", name, MatchDate(earlier.CancelledOn)));
         }
-        else if (_simulator.MatchdayPlanFor(other, fixture.Id)?.Outcome is { } theirs && ExchangeRecordVisible(theirs.HistoryId, group))
+        else if (organizedHere && _simulator.MatchdayPlanFor(other, fixture.Id)?.Outcome is { } theirs && ExchangeRecordVisible(theirs.HistoryId, group))
             (attended, recordedOn) = (theirs.Attendance, theirs.ResolvedOn);
+        else if (notice is not null && fixture.Result is not null)
+            attended = 0;
 
         if (attended is { } count)
             lines.Add(count > 0 ? ExchangeUi("response-attended", name, count, MatchDate(recordedOn))
@@ -473,6 +480,7 @@ public partial class MainScene
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
             ["heading"] = ("Supporter exchanges", "Обмены болельщиков"),
+            ["withdrawal-record"] = ("Exchange travel withdrawn", "Отмена выезда на обмен"),
             ["open-dossier"] = ("Open supporter exchanges", "Открыть обмены болельщиков"),
             ["open-register"] = ("View receipts", "К квитанциям"),
             ["cash"] = ("Ordinary cash · {0:0.##}", "В кассе группы · {0:0.##}"),

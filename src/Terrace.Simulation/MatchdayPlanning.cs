@@ -282,6 +282,7 @@ public sealed partial class CampaignSimulator
             Cancellation = new MatchdayPlanCancellation(_world.CurrentDate, refund, refundId, history.Id)
         };
         _world.MatchdayPlans[index] = cancelled;
+        RecordExchangeTravelWithdrawal(organization, fixture);
         return cancelled;
     }
 

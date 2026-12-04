@@ -43,6 +43,9 @@ public sealed partial class JsonCampaignStore
             || !world.History.Any(item => item.Id.Value == plan.ConfirmationHistoryId && item.Type == "ChantRehearsalConfirmed"))
             throw new InvalidDataException($"Chant {plan.Id} has duplicate or invalid terms, payment, or confirmation.");
 
+        if (attendance.Cancellation is not null)
+            throw new InvalidDataException($"Chant {plan.Id} cannot refer to cancelled away travel.");
+
         ChantOutcome? outcome = null;
         if ((attendance.Outcome is null) != (plan.Outcome is null))
             throw new InvalidDataException($"Chant {plan.Id} must resolve with its matching matchday plan.");

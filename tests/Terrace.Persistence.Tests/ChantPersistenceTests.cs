@@ -81,6 +81,26 @@ public sealed class ChantPersistenceTests
         });
     }
 
+    [Fact]
+    public void A_save_linking_a_rehearsal_to_cancelled_away_travel_is_rejected()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.ConfirmMatchdayPlan(NorthStand, Away, MatchdayPlanCatalog.AwayRail);
+        var chant = simulator.PrepareChant(NorthStand, Away, ChantCatalog.NorthBankPulse);
+        world.ChantPlans.Remove(chant);
+        simulator.CancelAwayTravel(NorthStand, Away);
+        world.ChantPlans.Add(chant);
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var error = Assert.Throws<InvalidDataException>(() => store.Load(path));
+            Assert.Contains("cannot refer to cancelled away travel", error.Message, StringComparison.Ordinal);
+        });
+    }
+
     private static void WithSave(Action<string> action)
     {
         var directory = Directory.CreateTempSubdirectory("terrace-chants-");

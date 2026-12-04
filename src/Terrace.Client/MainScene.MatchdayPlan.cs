@@ -127,8 +127,8 @@ public partial class MainScene
         if (_simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id)?.Cancellation is { } withdrawal)
         {
             plan.Visible = false;
-            caption.Text = CancelledTravelText(withdrawal);
-            people.Text = Ui("matchday-no-attendance");
+            caption.Text = Ui("matchday-withdrawal-date", MatchDate(withdrawal.CancelledOn));
+            people.Text = Ui(played ? "matchday-withdrawal-played" : "matchday-withdrawal-upcoming");
             return;
         }
 
@@ -258,9 +258,13 @@ public partial class MainScene
         ticket.AddChild(money);
         var paidText = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         money.AddChild(paidText);
-        OverviewLabel(paidText, payments.Count == 0 ? Ui("matchday-unpaid") : Ui("matchday-paid"), 19, Ink);
+        var refund = withdrawn?.Cancellation;
+        OverviewLabel(paidText, refund is { Refund: > 0 } ? Ui("matchday-net-paid")
+            : payments.Count == 0 ? Ui("matchday-unpaid") : Ui("matchday-paid"), 19, Ink);
         OverviewLabel(paidText, Ui("matchday-bal", Money(organization.Cash)), 19, MutedInk);
-        var total = EditorialLabel(money, Money(payments.Sum(item => item.Cost)), 50, payments.Count == 0 ? MutedInk : Ink);
+        var netPaid = payments.Sum(item => item.Cost) - (refund?.Refund ?? 0m);
+        var total = EditorialLabel(money, Money(netPaid), 50, payments.Count == 0 ? MutedInk : Ink);
+        total.Name = "matchday-net-paid";
         total.AutowrapMode = TextServer.AutowrapMode.Off;
         foreach (var (label, cost, on) in payments)
         {
@@ -270,8 +274,8 @@ public partial class MainScene
             OverviewLabel(line, label, 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddStamp(line, Ui("matchday-stamp", Money(cost), MatchDate(on)));
         }
-        if (withdrawn?.Cancellation is { } refunded)
-            FieldLine(ticket, BiographyText("Travel refund", "Возврат за выезд"), $"{Money(refunded.Refund)} · {MatchDate(refunded.CancelledOn)}");
+        if (refund is not null)
+            FieldLine(ticket, BiographyText("Travel refund", "Возврат за выезд"), $"{Money(refund.Refund)} · {MatchDate(refund.CancelledOn)}");
         Rule(ticket, RuleInk, 1);
 
         // Commitments of the day, numbered as on a ticket.

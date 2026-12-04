@@ -195,14 +195,24 @@ func cancel_visit(program: Dictionary) -> void:
     dialog = current_scene.find_child("cancel-away-travel-dialog", true, false) as ConfirmationDialog
     dialog.get_ok_button().pressed.emit()
     await process_frame
-    if not check(label_contains("Away travel cancelled" if not russian else "Выезд отменён"),
-        "The original ticket did not show withdrawal."):
+    var net_paid := current_scene.find_child("matchday-net-paid", true, false) as Label
+    if not check(label_contains("Away travel cancelled" if not russian else "Выезд отменён")
+        and label_contains("no seats booked" if not russian else "сняла бронь мест")
+        and net_paid != null and net_paid.text == "195",
+        "The original ticket did not distinguish the cancelled booking, the future fixture and the net cost."):
         return
     if not await capture("exchange-withdrawal-ticket.png"):
         return
     var saved := save_state()
     var plan: Dictionary = saved["MatchdayPlans"][0]
     var cancellation: Dictionary = plan.get("Cancellation", {})
+    var notices: Array = saved.get("History", []).filter(func(item): return item.get("Type") == "ExchangeTravelWithdrawal")
+    if not check(notices.size() == 1 and notices[0].get("RestrictedTo", []).size() == 2
+        and notices[0]["RestrictedTo"].has(program["OrganizerId"]) and notices[0]["RestrictedTo"].has(BREAKWATER)
+        and not notices[0].get("RelatedEntityIds", []).has(cancellation.get("HistoryId"))
+        and not notices[0].get("RelatedEntityIds", []).has(cancellation.get("RefundTransactionId")),
+        "The bilateral notice did not have its own audience or linked the payer's private records."):
+        return
     if not check(saved.get("FormatVersion") == 23 and cancellation.get("Refund") == 100
         and cancellation.has("RefundTransactionId") and plan.get("Cost") == 200 and saved["InternationalPrograms"][0].get("Cost") == 95,
         "Cancellation did not save the withdrawal, separate refund and both original payments."):
@@ -264,5 +274,9 @@ func open_exchange_register(group_id: String) -> bool:
 func exchange_response_shows_withdrawal() -> bool:
     var response := current_scene.find_child("exchange-response", true, false) as Label
     var receipt := current_scene.find_child("exchange-receipt", true, false) as Label
-    return response != null and response.text.contains("отменила выезд" if russian else "withdrew its group travel") \
-        and not response.text.contains("100") and receipt != null and not receipt.text.contains("100")
+    if response == null or receipt == null or not response.text.contains("отменила выезд" if russian else "withdrew its group travel"):
+        return false
+    for amount in ["95", "100", "200", "195", "295"]:
+        if response.text.contains(amount) or receipt.text.contains(amount):
+            return false
+    return true

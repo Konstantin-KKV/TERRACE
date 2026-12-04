@@ -351,6 +351,7 @@ public partial class MainScene
         "CampaignStarted" => Ui("archive-start-kind"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
+        CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
         HeadquartersCatalog.FitOutStartedHistoryType => PremisesCopy("Room fit-out", "Обустройство комнаты"),
@@ -365,6 +366,10 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == CampaignSimulator.ExchangeTravelWithdrawalHistoryType
+            && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } notice
+            && _world.Organizations.TryGetValue(new OrganizationId(notice.RelatedEntityIds.FirstOrDefault()), out var withdrawing))
+            return ExchangeUi("response-withdrew", withdrawing.Name, MatchDate(entry.Date));
         if (entry.Type == MatchdayPlanCancellation.HistoryType
             && _world.MatchdayPlans.FirstOrDefault(item => item.Cancellation?.HistoryId == entry.Id
                 && item.OrganizationId == GetSelectedOrganization().Id)?.Cancellation is { } cancellation)
