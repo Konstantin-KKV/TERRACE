@@ -198,7 +198,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 192 | Fanzine editor | Verified pilot. Bilingual proof, price, publication and archive navigation | H |
 | 193 | National-team supporter activity | Open verification | W |
 | 194 | Settings | Partial. Sound, display mode and stored UI scale | P |
-| 195 | Save management | Verified pilot. Isolated save slots and continue | P |
+| 195 | Save management | Verified pilot. Isolated slots, continue, legacy and compact saves, and recovery after a failed load | P |
 | 196 | Audio integration | Open verification | H |
 | 197 | Audio architecture | Open verification | H |
 | 198 | Dynamic atmosphere | Open verification | H |
@@ -212,11 +212,11 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 206 | Accessibility | Partial. Focus and contrast foundation; full audit pending | P |
 | 207 | Resolution targets | Partial. All sizes in both locales for the tested vertical route | P |
 | 208 | Save compatibility | Verified pilot. Current v16/v17 and historical loader tests | P |
-| 209 | Save integrity | Open verification | P |
+| 209 | Save integrity | Partial. Atomic snapshot replacement and verified rejection of malformed organization records before changing campaigns | P |
 | 210 | Save round-trip tests | Verified pilot. Save and continue regressions | P |
 | 211 | Save size optimization | Verified pilot. Matched 50-year gzip reduction about 88 percent | P |
 | 212 | Simulation performance | Open verification | P |
-| 213 | UI performance | Open verification | P |
+| 213 | UI performance | Partial. Large slots prepare a validated campaign off the Godot thread. Timing of main-thread workspace refresh remains open | P |
 | 214 | Long-term simulation | Verified pilot. Two repeatable 50-year Northern Circuit runs | P |
 | 215 | World balance | Partial. Two-seed comparison across three active strategies and baseline | P |
 | 216 | Determinism | Verified pilot. Repeatable seeded harness results | P |
@@ -228,7 +228,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 222 | Screenshot review | Partial. Selected screens reviewed independently | P |
 | 223 | Visual comparison | Open verification | P |
 | 224 | Manual gameplay | External dependency. Human playtest still required | P |
-| 225 | Failure scenarios | Open verification | P |
+| 225 | Failure scenarios | Partial. Corruption leaves unsaved campaign progress intact. Broader failure and recovery coverage remains open | P |
 | 226 | Cross-platform verification | Partial. macOS native and Windows/Linux CI checkpoints. Latest Linux stability tracked separately | P |
 | 227 | Regression matrix | Open verification | P |
 | 228 | Defect severity | Open verification | P |

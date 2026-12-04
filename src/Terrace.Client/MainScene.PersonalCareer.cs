@@ -849,7 +849,8 @@ public partial class MainScene
     /// <summary>The supporter's own record of a commitment, without the leading name the history line carries.</summary>
     private string OwnRecordText(EventId recordId, CharacterId owner)
     {
-        var text = _world.History.FirstOrDefault(item => item.Id == recordId)?.Description ?? "Record not found";
+        var text = _simulator.PersonalCommitmentText(recordId, owner)
+            ?? BiographyText("Entry unavailable", "Запись недоступна");
         var prefix = $"{CharacterName(owner)}: ";
         return text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
     }

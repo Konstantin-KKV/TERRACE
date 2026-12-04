@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -43,25 +42,21 @@ public partial class MainScene
         Rule(body, RuleInk, 1);
         BoldLabel(body, BiographyText("On the record", "В записях"), 19, Ink);
 
-        var memberOf = groups.Select(item => item.Id).ToHashSet();
         toggle.Toggled += opened =>
         {
             body.Visible = opened;
             if (!opened || body.HasNode("biography-history")) return;
             var events = new VBoxContainer { Name = "biography-history" };
             body.AddChild(events);
-            var ids = BiographyRecordIds(career).ToHashSet();
-            var own = _world.History.Where(record => ids.Contains(record.Id)
-                && record.RelatedEntityIds.Contains(id.Value)).ToList();
-            // The simulator uses an empty organization audience for the supporter's private personal records.
-            var visible = own.Where(record => record.RestrictedTo is not { Count: > 0 } audience || audience.Any(memberOf.Contains))
-                .OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList();
+            var count = 1 + career.Activities.Count + career.Commitments.Count
+                + career.Trips.Count + career.Trips.Count(trip => trip.OutcomeId.HasValue);
+            var visible = _simulator.PersonalHistory(id);
 
             foreach (var record in visible.Take(CareerBiographyRecordLimit))
                 FieldLine(events, LongDate(record.Date),
                     $"{BiographyRecordText(record, career)} ({BiographyProvenance(record.Provenance)})");
 
-            if (ids.Count > own.Count || own.Count > visible.Count)
+            if (count > visible.Count)
                 OverviewLabel(events, BiographyText("Some entries are unavailable in this profile.",
                     "Часть записей недоступна в этой биографии."), 17, MutedInk);
             if (visible.Count > CareerBiographyRecordLimit)
@@ -79,19 +74,6 @@ public partial class MainScene
         if (career.Trips.FirstOrDefault(item => item.BookedId == record.Id) is { } trip)
             return CareerUi("offer-booked", CareerUi($"travel-{trip.Travel}"));
         return record.Description;
-    }
-
-    /// <summary>Only the career's own record ids: its start, activities, commitments and trip bookings and outcomes.</summary>
-    private static IEnumerable<EventId> BiographyRecordIds(PersonalCareer career)
-    {
-        yield return career.StartedId;
-        foreach (var activity in career.Activities) yield return activity.RecordId;
-        foreach (var commitment in career.Commitments) yield return commitment.RecordId;
-        foreach (var trip in career.Trips)
-        {
-            yield return trip.BookedId;
-            if (trip.OutcomeId is { } outcome) yield return outcome;
-        }
     }
 
     private string BiographyProvenance(DataProvenance provenance) => _russian

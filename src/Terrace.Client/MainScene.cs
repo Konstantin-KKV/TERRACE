@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Godot;
 using Terrace.Application;
 using Terrace.Core;
@@ -15,6 +16,11 @@ public partial class MainScene : Control
 {
     internal const string SavePath = "user://campaign-save.json";
     internal const int SaveSlotCount = 3;
+    private const int BackgroundLoadThresholdBytes = 1024 * 1024;
+    private Task<PreparedCampaign> _pendingCampaign;
+    private ColorRect _loadOverlay;
+    private sealed record PreparedCampaign(WorldState World, CampaignSimulator Simulator, string ExchangeWarning);
+
     private static readonly GovernanceKind[] GovernanceChoices =
     {
         GovernanceKind.SingleLeader,
@@ -1492,34 +1498,100 @@ public partial class MainScene : Control
 
     private void LoadCampaign()
     {
+        if (_pendingCampaign is not null) return;
         var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
-        if (!File.Exists(path))
-        {
-            _statusLabel.Text = Ui("load-missing");
-            return;
-        }
-
-        WorldState restoredWorld;
-        CampaignSimulator restoredSimulator;
-        string exchangeWarning;
+        PreparedCampaign prepared;
         try
         {
-            restoredWorld = _campaignStore.Load(path);
-            if (restoredWorld.Organizations.Count == 0)
-                throw new InvalidDataException("The save contains no selectable organization.");
-            if (restoredWorld.SelectedOrganizationId is null)
-                restoredWorld.SelectOrganization(restoredWorld.Organizations.Values.OrderBy(item => item.Name).First().Id);
-            exchangeWarning = CampaignFactory.RestoreExchangeReferenceData(restoredWorld);
-            restoredSimulator = CampaignSimulator.ForLivePilot(restoredWorld);
+            var file = new FileInfo(path);
+            if (!file.Exists)
+            {
+                _statusLabel.Text = Ui("load-missing");
+                return;
+            }
+
+            // Large compact campaigns also take time to decompress and validate.
+            if (file.Length >= BackgroundLoadThresholdBytes)
+            {
+                ShowLoadingOverlay();
+                _pendingCampaign = Task.Run(() => PrepareCampaign(path));
+                return;
+            }
+
+            prepared = PrepareCampaign(path);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or JsonException or InvalidDataException or KeyNotFoundException)
+        catch (Exception exception) when (IsCampaignLoadFailure(exception))
         {
-            _statusLabel.Text = Ui("load-failed");
-            GD.PushWarning(exception.Message);
+            ReportCampaignLoadFailure(exception);
             return;
         }
+        UsePreparedCampaign(prepared);
+    }
 
+    private PreparedCampaign PrepareCampaign(string path)
+    {
+        var world = _campaignStore.Load(path);
+        if (world.Organizations.Count == 0)
+            throw new InvalidDataException("The save contains no selectable organization.");
+        if (world.SelectedOrganizationId is null)
+            world.SelectOrganization(world.Organizations.Values.OrderBy(item => item.Name).First().Id);
+        var warning = CampaignFactory.RestoreExchangeReferenceData(world);
+        return new PreparedCampaign(world, CampaignSimulator.ForLivePilot(world), warning);
+    }
+
+    private void ShowLoadingOverlay()
+    {
+        _loadOverlay = new ColorRect
+        {
+            Name = "campaign-loading", Color = new Color(0.10f, 0.08f, 0.06f, 0.82f),
+            MouseFilter = MouseFilterEnum.Stop, MouseForcePassScrollEvents = false
+        };
+        _loadOverlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_loadOverlay);
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _loadOverlay.AddChild(center);
+        var label = new Label { Text = Ui("loading-campaign"), MouseFilter = MouseFilterEnum.Ignore };
+        label.AddThemeColorOverride("font_color", CanvasPaper);
+        center.AddChild(label);
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_pendingCampaign is not { IsCompleted: true } pending) return;
+        _pendingCampaign = null;
+        _loadOverlay.QueueFree();
+        _loadOverlay = null;
+
+        PreparedCampaign prepared;
+        try
+        {
+            prepared = pending.GetAwaiter().GetResult();
+        }
+        catch (Exception exception) when (IsCampaignLoadFailure(exception))
+        {
+            ReportCampaignLoadFailure(exception);
+            return;
+        }
+        UsePreparedCampaign(prepared);
+    }
+
+    private static bool IsCampaignLoadFailure(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or KeyNotFoundException;
+
+    private void ReportCampaignLoadFailure(Exception exception)
+    {
+        _statusLabel.Text = Ui("load-failed");
+        GD.PushWarning(exception.Message);
+    }
+
+    private void UsePreparedCampaign(PreparedCampaign campaign)
+    {
         _choosingCareer = false;
         _personalFixture = null;
         _careerGroup = null;
@@ -1528,11 +1600,11 @@ public partial class MainScene : Control
         _careerRejection = null;
         _careerAllPeople = false;
         _careerAllRecords = false;
-        _world = restoredWorld;
+        _world = campaign.World;
         _workshopFixture = null;
         ResetDossierFilters();
         ResetMemberFilters();
-        _simulator = restoredSimulator;
+        _simulator = campaign.Simulator;
         _lastAdvanceFrom = null;
         _calendarFixtureId = null;
         _ledgerEntryId = null;
@@ -1544,8 +1616,8 @@ public partial class MainScene : Control
         _rankingTarget = string.Empty;
         ResetMuseumExhibitionDraft();
         RefreshAll();
-        _statusLabel.Text = Ui(exchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
-        if (exchangeWarning is not null) GD.PushWarning(exchangeWarning);
+        _statusLabel.Text = Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
+        if (campaign.ExchangeWarning is not null) GD.PushWarning(campaign.ExchangeWarning);
         _confirmBeforeReplacingSave = false;
     }
 

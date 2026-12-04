@@ -15,6 +15,37 @@ public sealed class PersonalProgressionPersistenceTests
     private static readonly CharacterId Pavel = new(Guid.Parse("30000000-0000-0000-0000-000000000003"));
 
     [Fact]
+    public void Personal_views_use_the_same_owner_and_audience_checks_after_reload()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.BeginPersonalCareer(Nikita);
+        simulator.DoCareerChoice(CareerCommitmentKind.MeetSupporter, North, Aida);
+        var commitment = Assert.Single(world.Career!.Commitments);
+        Assert.NotNull(simulator.PersonalCommitmentText(commitment.RecordId, Nikita));
+        Assert.Null(simulator.PersonalCommitmentText(commitment.RecordId, Aida));
+        Assert.Empty(simulator.PersonalHistory(Aida));
+
+        var index = world.History.FindIndex(record => record.Id == commitment.RecordId);
+        world.History[index] = world.History[index] with { RestrictedTo = new[] { Railway } };
+        world.Organizations[Railway].Members[Nikita] = MembershipStatus.FormerMember;
+
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded);
+
+            Assert.Null(resumed.PersonalCommitmentText(commitment.RecordId, Nikita));
+            Assert.Equal(loaded.Career!.StartedId, Assert.Single(resumed.PersonalHistory(Nikita)).Id);
+            loaded.Organizations[Railway].Members[Nikita] = MembershipStatus.RegularMember;
+            Assert.NotNull(resumed.PersonalCommitmentText(commitment.RecordId, Nikita));
+            Assert.Contains(resumed.PersonalHistory(Nikita), record => record.Id == commitment.RecordId);
+        });
+    }
+
+    [Fact]
     public void A_career_earns_membership_and_authority_and_participates_in_the_existing_election()
     {
         var world = CampaignFactory.CreateNewCampaign();

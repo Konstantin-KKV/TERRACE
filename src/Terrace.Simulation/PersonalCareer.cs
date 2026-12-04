@@ -27,6 +27,40 @@ public sealed partial class CampaignSimulator
         career.IsPersonalMode = active;
     }
 
+    public IReadOnlyList<HistoricalEvent> PersonalHistory(CharacterId reader)
+    {
+        if (_world.Career is not { } career || career.CharacterId != reader) return [];
+        var ids = PersonalRecordIds(career).ToHashSet();
+        return _world.History.Where(record => ids.Contains(record.Id) && CanReadPersonalRecord(record, reader))
+            .OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList();
+    }
+
+    public string? PersonalCommitmentText(EventId id, CharacterId reader)
+    {
+        if (_world.Career is not { } career || career.CharacterId != reader
+            || !career.Commitments.Any(commitment => commitment.RecordId == id))
+            return null;
+        return _world.History.FirstOrDefault(record => record.Id == id && CanReadPersonalRecord(record, reader))?.Description;
+    }
+
+    private bool CanReadPersonalRecord(HistoricalEvent record, CharacterId reader) =>
+        record.RelatedEntityIds.Contains(reader.Value)
+        && (record.RestrictedTo is not { Count: > 0 } audience || audience.Any(id =>
+            _world.Organizations.TryGetValue(id, out var group)
+            && WorldState.IsCurrentMember(group.Members.GetValueOrDefault(reader, MembershipStatus.FormerMember))));
+
+    private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
+    {
+        yield return career.StartedId;
+        foreach (var activity in career.Activities) yield return activity.RecordId;
+        foreach (var commitment in career.Commitments) yield return commitment.RecordId;
+        foreach (var trip in career.Trips)
+        {
+            yield return trip.BookedId;
+            if (trip.OutcomeId is { } outcome) yield return outcome;
+        }
+    }
+
     private PersonalCareer ActiveCareer() => _world.Career is { IsPersonalMode: true } career
         ? career : throw new InvalidOperationException("Enter Personal career to do this.");
 

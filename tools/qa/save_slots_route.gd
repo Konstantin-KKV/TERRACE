@@ -179,6 +179,25 @@ func run() -> void:
     if not press("Save", "Сохранить") or not check(snapshot_matches(slot_two, -41, "2026-07-04"),
         "A damaged slot replaced the active campaign or lost unsaved progress."):
         return
+    var large_save := FileAccess.get_file_as_string(slot_two)
+    file = FileAccess.open(slot_two, FileAccess.WRITE)
+    if not check(file != null, "Could not create the large slot fixture."):
+        return
+    file.store_string(large_save + " ".repeat(1024 * 1024))
+    file.close()
+    if not press("+1 day", "+1 день") or not press("Load", "Загрузить"):
+        return
+    if not check(current_scene.has_node("campaign-loading"), "Large slot loading did not start in the background."):
+        return
+    var deadline := Time.get_ticks_msec() + 5000
+    while current_scene.has_node("campaign-loading") and Time.get_ticks_msec() < deadline:
+        await process_frame
+    if not check(not current_scene.has_node("campaign-loading") and status.text == ("Кампания загружена." if russian else "Campaign loaded."),
+        "The background campaign did not become active."):
+        return
+    if not press("Save", "Сохранить") or not check(snapshot_matches(slot_two, -41, "2026-07-04"),
+        "Background loading did not replace the active campaign with the saved date."):
+        return
     leave = request_menu()
     if leave == null:
         return
@@ -201,5 +220,5 @@ func run() -> void:
     current_scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT SLOTS PASS: separate campaign files, compact continue with stale summary, failed-load recovery, return confirmation and targeted replacement.")
+    print("GODOT SLOTS PASS: separate campaign files, compact continue with stale summary, failed-load recovery, background loading, return confirmation and targeted replacement.")
     quit()
