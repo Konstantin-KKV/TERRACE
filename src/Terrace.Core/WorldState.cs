@@ -290,11 +290,41 @@ public sealed partial class WorldState
     public void AddPassportStamp(PassportStamp stamp)
     {
         var fixture = Fixtures.SingleOrDefault(item => item.Id == stamp.FixtureId);
+        var plan = stamp.PlanId is { } planId ? MatchdayPlans.SingleOrDefault(item => item.Id == planId) : null;
+        var trip = stamp.PersonalTripId is { } tripId ? Career?.Trips.SingleOrDefault(item => item.Id == tripId) : null;
+        ValidateStampAttendance(stamp, fixture, plan, trip);
+        if (!_stamped.Add((stamp.CharacterId, stamp.FixtureId)))
+            throw new InvalidOperationException($"Supporter {stamp.CharacterId.Value} already holds a stamp for fixture {stamp.FixtureId.Value}.");
+        _passportStamps.Add(stamp);
+    }
+
+    /// <summary>Restore a batch against the same attendance rules, indexing fixtures and plans once for the whole passport collection.</summary>
+    public void RestorePassportStamps(IReadOnlyList<PassportStamp> stamps)
+    {
+        if (stamps.Count == 0) return;
+        var fixtures = Fixtures.ToLookup(item => item.Id);
+        var plans = MatchdayPlans.ToLookup(item => item.Id);
+        var trips = Career?.Trips.ToLookup(item => item.Id);
+        var keys = new HashSet<(CharacterId, FixtureId)>();
+        foreach (var stamp in stamps)
+        {
+            var key = (stamp.CharacterId, stamp.FixtureId);
+            if (_stamped.Contains(key) || !keys.Add(key))
+                throw new InvalidOperationException($"Supporter {stamp.CharacterId.Value} already holds a stamp for fixture {stamp.FixtureId.Value}.");
+            ValidateStampAttendance(stamp, fixtures[stamp.FixtureId].SingleOrDefault(),
+                stamp.PlanId is { } plan ? plans[plan].SingleOrDefault() : null,
+                stamp.PersonalTripId is { } trip ? trips?[trip].SingleOrDefault() : null);
+        }
+        _passportStamps.AddRange(stamps);
+        _stamped.UnionWith(keys);
+    }
+
+    private void ValidateStampAttendance(PassportStamp stamp, Fixture? fixture, MatchdayPlan? plan, PersonalTrip? trip)
+    {
         if (fixture is null || fixture.HomeClubId != stamp.HostClubId || string.IsNullOrWhiteSpace(stamp.Ground) || string.IsNullOrWhiteSpace(stamp.City))
             throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} has no matching site or match.");
-        if (stamp.PersonalTripId is { } tripId)
+        if (stamp.PersonalTripId.HasValue)
         {
-            var trip = Career?.Trips.SingleOrDefault(item => item.Id == tripId);
             if (stamp.OrganizationId is not null || stamp.PlanId is not null || Career?.CharacterId != stamp.CharacterId
                 || trip?.Result != PersonalTripResult.Attended || trip.FixtureId != stamp.FixtureId || trip.Venue != stamp.Venue
                 || stamp.Date != fixture.Date || trip.OutcomeId != stamp.HistoryId)
@@ -302,15 +332,11 @@ public sealed partial class WorldState
         }
         else
         {
-            var plan = MatchdayPlans.SingleOrDefault(item => item.Id == stamp.PlanId);
             if (plan is null || plan.OrganizationId != stamp.OrganizationId || plan.FixtureId != stamp.FixtureId
                 || plan.Venue != stamp.Venue || plan.Outcome is not { } outcome || !outcome.Attendees.Contains(stamp.CharacterId)
                 || stamp.Date != outcome.ResolvedOn || stamp.HistoryId != outcome.HistoryId)
                 throw new InvalidOperationException($"A passport stamp for fixture {stamp.FixtureId.Value} has no matching group attendance.");
         }
-        if (!_stamped.Add((stamp.CharacterId, stamp.FixtureId)))
-            throw new InvalidOperationException($"Supporter {stamp.CharacterId.Value} already holds a stamp for fixture {stamp.FixtureId.Value}.");
-        _passportStamps.Add(stamp);
     }
 
     public IReadOnlyList<OrganizationFaction> DeriveFactions(OrganizationId organizationId)

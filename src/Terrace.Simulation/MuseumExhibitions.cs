@@ -13,6 +13,7 @@ public sealed record MuseumExhibition(EventId Id, DateOnly OpenedOn, DateOnly? C
 /// Museum exhibitions. The historical-event stream is the only store: an opening record names
 /// [owner, artifact 1, ..., artifact n] and a closing record names [owner, opening record]. Both are internal to the owner.
 /// An exhibition costs nothing and simulates no visitors or reactions; it is a dated arrangement of objects the group already owns.
+/// Closing an exhibition may lead to correspondence with a recorded exchange partner.
 /// </summary>
 public sealed partial class CampaignSimulator
 {
@@ -44,7 +45,11 @@ public sealed partial class CampaignSimulator
             null, new[] { owner.Value }.Concat(artifactIds).ToArray());
     }
 
-    /// <summary>Closes the owner's open exhibition on the current date. The opening record is left as it was.</summary>
+    /// <summary>
+    /// Closes the owner's open exhibition on the current date. The opening record is left as it was. An exhibition that qualifies
+    /// is also written about to an exchange partner (see <see cref="RecordExhibitionContact"/>); one that does not closes exactly
+    /// as before.
+    /// </summary>
     public void CloseMuseumExhibition(OrganizationId owner, EventId id)
     {
         var organization = GetOrganization(owner);
@@ -55,6 +60,7 @@ public sealed partial class CampaignSimulator
         RecordInternal(organization, MuseumExhibitionClosedHistoryType,
             $"{organization.Name} closed the museum exhibition that opened on {exhibition!.OpenedOn:yyyy-MM-dd}.",
             null, owner.Value, id.Value);
+        RecordExhibitionContact(organization, exhibition);
     }
 
     private string? OpenMuseumExhibitionUnavailableReason(Organization organization, IReadOnlyList<Guid> artifactIds)

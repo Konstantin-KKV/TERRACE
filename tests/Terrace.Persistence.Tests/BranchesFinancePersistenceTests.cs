@@ -90,6 +90,36 @@ public class BranchesFinancePersistenceTests
         });
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_unresolved_branch_dispute_can_reach_a_vote_without_taking_over_the_players_branch(bool unrelatedObserver)
+    {
+        var (world, simulator, branchId) = MidProcess();
+        simulator.AdvanceTo(world.CurrentDate.AddDays(BranchPolicy.RequestCooldownDays));
+        var fund = Assert.Single(world.RestrictedFunds);
+        Assert.False(simulator.RequestFundRedesignation(branchId, fund.Id, BranchPolicy.LocalBanner));
+        world.SelectOrganization(unrelatedObserver
+            ? world.Organizations.Keys.First(id => id != North && id != branchId) : North);
+        var live = CampaignSimulator.ForLivePilot(world);
+        live.AdvanceTo(new DateOnly(2026, 8, 1));
+        var link = Assert.Single(world.RegionalBranches);
+        if (!unrelatedObserver)
+        {
+            Assert.Null(link.Split);
+            Assert.Empty(link.FailedIndependence);
+            return;
+        }
+        Assert.Equal(AllocationSettlement.ReturnUnspent, link.Split!.Settlement);
+        var ballot = Assert.Single(world.History, item => item.Type == "BranchDisagreementBallot");
+        Assert.Contains(link.Requests.Last().HistoryId.Value, ballot.RelatedEntityIds);
+        Assert.Contains(link.Split.HistoryId.Value, ballot.RelatedEntityIds);
+        Assert.DoesNotContain(world.SelectedOrganizationId!.Value, ballot.RestrictedTo!);
+        Assert.Equal(0m, Assert.Single(world.RestrictedFunds).Balance);
+        live.AdvanceTo(new DateOnly(2026, 9, 1));
+        Assert.Single(world.History, item => item.Type == "BranchDisagreementBallot");
+    }
+
     [Fact]
     public void A_split_reloads_with_both_organizations_their_records_and_the_open_obligation()
     {

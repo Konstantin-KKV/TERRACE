@@ -16,7 +16,10 @@ public sealed partial class JsonCampaignStore
         foreach (var country in snapshot.Countries ?? [])
         {
             var id = new CountryId(country.Id);
-            if (string.IsNullOrWhiteSpace(country.Name) || !world.Countries.TryAdd(id, new WorldCountry(id, country.Name, country.Provenance)))
+            if (country.SimulatedEconomy is { } rates && (snapshot.FormatVersion < RegionalEconomyFormatVersion || !rates.IsValidBaseline()))
+                throw new InvalidDataException($"Country {country.Id} has unsupported simulated economic rates.");
+            var restored = new WorldCountry(id, country.Name, country.Provenance) { SimulatedEconomy = country.SimulatedEconomy };
+            if (string.IsNullOrWhiteSpace(country.Name) || !world.Countries.TryAdd(id, restored))
                 throw new InvalidDataException($"Country {country.Id} is incomplete or duplicated.");
         }
         foreach (var city in snapshot.Cities ?? [])
@@ -91,7 +94,8 @@ public sealed partial class JsonCampaignStore
         }
     }
 
-    private sealed record CountrySnapshot(Guid Id, string Name, DataProvenance Provenance);
+    private sealed record CountrySnapshot(Guid Id, string Name, DataProvenance Provenance,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] EconomyRates? SimulatedEconomy = null);
     private sealed record CitySnapshot(Guid Id, Guid CountryId, string Name, DataProvenance Provenance);
     private sealed record VenueSnapshot(Guid Id, Guid CityId, string Name, DataProvenance Provenance);
     private sealed record InternationalProgramSnapshot(Guid Id, Guid OrganizerId, Guid? PartnerId, Guid FixtureId, InternationalProgramKind Kind,

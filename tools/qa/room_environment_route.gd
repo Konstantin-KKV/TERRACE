@@ -1,0 +1,207 @@
+extends SceneTree
+
+var game: Control
+var russian := false
+var failure := false
+var source := ""
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func expect(value: bool, message: String) -> bool:
+    if not value:
+        failure = true
+        push_error(message)
+    return value
+
+func capture(state: String) -> void:
+    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        await RenderingServer.frame_post_draw
+        var file := "room-%s-%s-%s.png" % [state, source, "ru" if russian else "en"]
+        expect(root.get_texture().get_image().save_png(destination.path_join(file)) == OK, "Could not capture room")
+
+func inspect_room(rented: bool) -> void:
+    await process_frame
+    await process_frame
+    var stage := game.find_child("hq-room-environment", true, false) as Control
+    if not expect(stage != null and stage.is_visible_in_tree(), "Environment missing"):
+        return
+    var photo := stage.find_child("hq-room-photograph", true, false) as TextureRect
+    expect(photo != null and photo.texture != null and photo.texture.get_width() >= 640, "Low-resolution or absent photograph")
+    expect(stage.size.y >= 299, "Room image too small")
+    source = str(stage.get_meta("source"))
+    if OS.get_cmdline_user_args().has("--hq-shipped-art"):
+        expect(source == "shipped", "Export fallback was not selected")
+    if rented and OS.get_cmdline_user_args().has("--require-kit"):
+        expect(source == "local-library", "Staged artwork unavailable")
+    var points := ["hq-agenda"]
+    if rented:
+        points.append_array(["hq-archive-cabinet", "hq-banner-shelf", "hq-travel-map", "hq-meeting-table"])
+    var boxes: Array[Rect2] = []
+    for key in points:
+        var target := stage.find_child(key, true, false) as Button
+        if not expect(target != null and not target.disabled, "Object unavailable: " + key):
+            return
+        var box := target.get_global_rect()
+        expect(stage.get_global_rect().encloses(box), "Object label overflows: " + key)
+        for previous in boxes:
+            expect(not previous.intersects(box), "Overlapping room labels: " + key)
+        boxes.append(box)
+    await capture("rented" if rented else "informal")
+
+func named(key: String) -> Control:
+    return game.find_child(key, true, false) as Control
+
+func button_named_text(label: String) -> Button:
+    for candidate in game.find_children("*", "Button", true, false):
+        if candidate.text == label and candidate.is_visible_in_tree():
+            return candidate
+    return null
+
+func press(target: Button) -> bool:
+    if not expect(target != null and target.is_visible_in_tree() and not target.disabled, "Cannot use " + str(target)):
+        return false
+    target.pressed.emit()
+    await process_frame
+    await process_frame
+    return true
+
+func record_centre() -> void:
+    if not await press(named("hq-fit-out-room")):
+        return
+    await capture("fit-out")
+    for round_index in 2:
+        if not await press(named("nav-culture")):
+            return
+        if not await press(button_named_text("Запланировать событие" if russian else "Schedule community event")):
+            return
+        for day in 4:
+            if not await press(button_named_text("+1 день" if russian else "+1 day")):
+                return
+        if round_index == 0:
+            if not await press(named("nav-museum")):
+                return
+            var inventory := named("museum-list") as ItemList
+            if not expect(inventory != null and inventory.item_count > 0, "Missing first evening's programme"):
+                return
+            inventory.select(0)
+            inventory.item_selected.emit(0)
+            if not await press(button_named_text("Добавить выбранный предмет" if russian else "Add selected object")):
+                return
+            if not await press(button_named_text("Открыть выставку" if russian else "Open exhibition")):
+                return
+    if not await press(named("nav-overview")):
+        return
+    if not expect(named("hq-cultural-centre") != null and named("hq-open-cultural-evening") != null, "Room programme did not earn a cultural centre"):
+        return
+    await capture("cultural-centre")
+    if not await press(named("hq-open-cultural-evening")):
+        return
+    expect(named("hq-open-cultural-evening") == null, "Booked evening can be charged twice")
+
+func record_matchday_room() -> void:
+    if not await press(button_named_text("+7 дней" if russian else "+7 days")):
+        return
+    var choice := button_named_text("Флаги по секторам" if russian else "Coordinated flags")
+    if not expect(choice != null and not choice.disabled, "Flags option unavailable"):
+        return
+    choice.button_pressed = true
+    if not await press(button_named_text("Внести 60 и утвердить «Флаги по секторам»" if russian else "Pay 60 and confirm Coordinated flags")):
+        return
+    var activity := named("hq-activity") as Label
+    if not expect(activity != null and activity.text.contains("подготовка" if russian else "Preparing"), "No dated match preparation"):
+        return
+    await capture("preparing")
+    for day in 2:
+        if not await press(button_named_text("+1 день" if russian else "+1 day")):
+            return
+    activity = named("hq-activity") as Label
+    if not expect(activity != null and activity.text.contains("перформанс" if russian else "stand display"), "No completed stand display to celebrate"):
+        return
+    await capture("celebrating")
+
+func record_temporary_room() -> void:
+    if not await press(named("nav-culture")) or not await press(button_named_text("Запланировать событие" if russian else "Schedule community event")):
+        return
+    for day in 4:
+        if not await press(button_named_text("+1 день" if russian else "+1 day")):
+            return
+    if not await press(named("nav-overview")):
+        return
+    if not expect(named("hq-temporary-venue") != null, "Booked evening has no temporary meeting location"):
+        return
+    source = "shipped"
+    await capture("one-day-meeting")
+    if not await press(button_named_text("+1 день" if russian else "+1 day")):
+        return
+    expect(named("hq-temporary-venue") == null, "The single-day venue was treated as a permanent room")
+
+func record_loss() -> void:
+    (named("nav-records") as Button).pressed.emit()
+    await process_frame
+    var spend := button_named_text("Оплатить" if russian else "Spend")
+    if not expect(spend != null, "Could not open group spending"):
+        return
+    var amount := spend.get_parent().get_child(0) as SpinBox
+    var purpose := spend.get_parent().get_child(1) as LineEdit
+    amount.value = amount.max_value
+    purpose.text = "Print run" if not russian else "Печать тиража"
+    spend.pressed.emit()
+    (named("nav-overview") as Button).pressed.emit()
+    await process_frame
+    await process_frame
+    var at_risk := named("hq-activity") as Label
+    if not expect(at_risk != null and at_risk.text.contains("аренд" if russian else "rent"), "No recorded rent risk"):
+        return
+    await capture("risk")
+    var advance := button_named_text("+7 дней" if russian else "+7 days")
+    if not expect(advance != null, "Could not advance to rent collection"):
+        return
+    advance.pressed.emit()
+    await process_frame
+    await process_frame
+    var lost := named("hq-activity") as Label
+    var stage := named("hq-room-environment")
+    if not expect(lost != null and lost.text.contains("потеряла" if russian else "lost") and stage.find_child("hq-archive-cabinet", true, false) == null,
+        "Expected dated loss of the premises and removal of the cabinet"):
+        return
+    source = str(stage.get_meta("source"))
+    await capture("lost")
+
+func run() -> void:
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    var isolated := "terrace-physical-room-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
+    if not expect(ProjectSettings.globalize_path("user://campaign-save.json").get_base_dir().get_file() == isolated, "Unsafe test folder"):
+        quit(1)
+        return
+    change_scene_to_file("res://MainScene.tscn")
+    await scene_changed
+    game = current_scene
+    await inspect_room(false)
+    if OS.get_cmdline_user_args().has("--temporary"):
+        await record_temporary_room()
+    var rent := game.find_child("hq-rent-room", true, false) as Button
+    if expect(rent != null and not rent.disabled, "Cannot rent test room"):
+        rent.pressed.emit()
+        await inspect_room(true)
+        if OS.get_cmdline_user_args().has("--matchday-states"):
+            await record_matchday_room()
+        if OS.get_cmdline_user_args().has("--centre"):
+            await record_centre()
+        if OS.get_cmdline_user_args().has("--loss"):
+            await record_loss()
+    if OS.get_cmdline_user_args().has("--council"):
+        (named("nav-group") as Button).pressed.emit()
+        await process_frame
+        await process_frame
+        var members := game.find_children("council-member-*", "Button", true, false)
+        expect(members.size() >= 2, "Two pilot council members expected")
+        for member in members:
+            expect(root.get_visible_rect().has_point(member.get_global_rect().get_center()), "Initial council profile below fold")
+        await capture("council")
+    if not failure:
+        print("GODOT ROOM ENVIRONMENT PASS: real tenancy, object bounds, source ", source, ", ", "RU" if russian else "EN")
+    quit(1 if failure else 0)

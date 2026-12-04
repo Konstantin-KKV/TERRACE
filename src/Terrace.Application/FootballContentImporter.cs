@@ -115,7 +115,10 @@ public static class FootballContentImporter
                 || idText.StartsWith("30000000-0000-0002-", StringComparison.Ordinal)
                 || idText.StartsWith("20000000-0000-0003-", StringComparison.Ordinal)
                 || idText.StartsWith("30000000-0000-0003-", StringComparison.Ordinal)
-                || id == VeylandLeague.Competition.Value)
+                || idText.StartsWith("20000000-0000-0005-", StringComparison.Ordinal)
+                || idText.StartsWith("30000000-0000-0005-", StringComparison.Ordinal)
+                || id == VeylandLeague.Competition.Value || id == NorhavenLeague.Competition.Value
+                || RegionalLeagueCatalog.Installed.Any(league => league.Competition.Value == id))
                 throw new InvalidDataException($"{where} id {id} is in a reserved generated identifier range.");
             packIds[id] = $"{table}[{index}]";
             return id;
@@ -160,7 +163,13 @@ public static class FootballContentImporter
             var name = Name("countries", index, id.Value, entry.Name);
             if (!countryNames.Add(name))
                 throw new InvalidDataException($"{packLabel} countries[{index}] ({id.Value}) name '{name}' is already used by another country.");
-            var country = new WorldCountry(id, name, Provenance("countries", index, id.Value, entry.Provenance));
+            var baseline = entry.SimulatedEconomy?.Rates();
+            if (baseline is { } rates && !rates.IsValidBaseline())
+                throw new InvalidDataException($"{packLabel} countries[{index}] requires four simulated economy multipliers between 0.10 and 5.");
+            var country = new WorldCountry(id, name, Provenance("countries", index, id.Value, entry.Provenance))
+            {
+                SimulatedEconomy = baseline
+            };
             countries.Add(country);
             newCountries[id] = country;
         }
@@ -288,8 +297,18 @@ public static class FootballContentImporter
         [JsonPropertyName("clubs")] public List<ClubEntry?>? Clubs { get; set; }
     }
 
+    private sealed record EconomyEntry(
+        [property: JsonPropertyName("transport")] decimal Transport,
+        [property: JsonPropertyName("materials")] decimal Materials,
+        [property: JsonPropertyName("householdIncome")] decimal HouseholdIncome,
+        [property: JsonPropertyName("duesRate")] decimal DuesRate)
+    {
+        public EconomyRates Rates() => new(Transport, Materials, HouseholdIncome, DuesRate);
+    }
+
     private sealed class CountryEntry
     {
+        [JsonPropertyName("simulatedEconomy")] public EconomyEntry? SimulatedEconomy { get; set; }
         [JsonPropertyName("id")] public string? Id { get; set; }
         [JsonPropertyName("name")] public string? Name { get; set; }
         [JsonPropertyName("provenance")] public string? Provenance { get; set; }

@@ -103,7 +103,10 @@ public sealed partial class CampaignSimulator
     }
 
     public InternationalProgramOption PreviewInternationalProgram(OrganizationId organizationId, InternationalProgramKind kind,
-        OrganizationId? partner = null)
+        OrganizationId? partner = null) => PreviewInternationalProgram(organizationId, kind, partner, autonomous: false);
+
+    private InternationalProgramOption PreviewInternationalProgram(OrganizationId organizationId, InternationalProgramKind kind,
+        OrganizationId? partner, bool autonomous)
     {
         var organization = GetOrganization(organizationId);
         if (kind is not (InternationalProgramKind.VisitAbroad or InternationalProgramKind.HostExchange or InternationalProgramKind.NationalMatch))
@@ -144,6 +147,8 @@ public sealed partial class CampaignSimulator
             };
             travel = kind == InternationalProgramKind.VisitAbroad ? NorthportVisitBookingDays : 0;
         }
+        if (_world.CountryOf(organization.ClubId)?.SimulatedEconomy is { } regionalPrices)
+            cost = regionalPrices.Quote(cost, transport: kind == InternationalProgramKind.VisitAbroad);
         // The national friendly keeps the classic calendar, which also steps around Northport fixtures.
         var partnerClub = domestic is not null ? _world.Organizations[domestic.Id].ClubId
             : breakwater && partnerReason is null ? InternationalExchangeCatalogue.BreakwaterClub : PilotWorldGeography.NorthportClub;
@@ -164,7 +169,7 @@ public sealed partial class CampaignSimulator
         var noun = kind == InternationalProgramKind.VisitAbroad ? "visit abroad" : "hosted exchange";
 
         string? reason = null;
-        if (!IsPlayerControlled(organizationId)) reason = OnlySelected;
+        if (autonomous ? !CanSimulateMembershipFor(organization) : !IsPlayerControlled(organizationId)) reason = OnlySelected;
         else if (!reverse && !IsDomesticExchangeOrganizer(organization)) reason = "The pilot exchange invitation is for domestic associations.";
         else if (partnerReason is not null) reason = partnerReason;
         else if (!national && _world.ClubCompetitionSuspended(organization.ClubId, date))
@@ -199,6 +204,12 @@ public sealed partial class CampaignSimulator
     {
         var option = PreviewInternationalProgram(organizationId, kind, partner);
         if (option.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
+        return RecordInternationalProgram(organizationId, kind, partner, option);
+    }
+
+    private InternationalProgram RecordInternationalProgram(OrganizationId organizationId, InternationalProgramKind kind,
+        OrganizationId? partner, InternationalProgramOption option)
+    {
         var organization = GetOrganization(organizationId);
         // Resolved exactly as the preview resolved it, before any reference data is filled in.
         OrganizationId? reversePartner = kind != InternationalProgramKind.NationalMatch && IsForeignLeagueExchangeOrganizer(organization)

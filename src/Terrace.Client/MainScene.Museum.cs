@@ -58,11 +58,11 @@ public partial class MainScene
         _museumNotice.Name = "museum-notice";
 
         // The object on the table beside its record card: accession date, origin, custody, each under its own caption.
-        var record = new HBoxContainer { Name = "museum-record", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var record = new VBoxContainer { Name = "museum-record", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         record.AddThemeConstantOverride("separation", 20);
         display.AddChild(record);
         _museumRecord = record;
-        _museumPlate = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        _museumPlate = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         record.AddChild(_museumPlate);
         var card = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         card.AddThemeConstantOverride("separation", 8);
@@ -284,17 +284,22 @@ public partial class MainScene
         // The object itself on the table: the saved cloth colour, lettering colour and slogan, in the saved proportions.
         var fabric = CultureCellColour(StandDesignGeometry.Code(banner.Colour));
         var lettering = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));
-        var cloth = new PanelContainer
+        var cloth = new MuseumCloth
         {
-            Name = "museum-banner-cloth",
-            CustomMinimumSize = new Vector2(200, Math.Clamp(200f * banner.HeightMetres / Math.Max(1, banner.WidthMetres), 64f, 170f)),
-            SizeFlagsHorizontal = SizeFlags.ShrinkBegin
+            Name = "museum-banner-cloth", CustomMinimumSize = new Vector2(0, 205),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, ClipContents = true
         };
-        TerracePresentation.UseStyle(cloth, "panel", PaperStyle(fabric, Ink, 16, 10));
         _museumPlate.AddChild(cloth);
-        var inscription = EditorialLabel(cloth, banner.Slogan ?? string.Empty, 26, lettering);
+        var inscription = new Label { Text = banner.Slogan ?? string.Empty, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        cloth.AddChild(inscription);
+        inscription.AddThemeColorOverride("font_color", lettering);
+        if (_displayFont is not null) inscription.AddThemeFontOverride("font", _displayFont);
         inscription.HorizontalAlignment = HorizontalAlignment.Center;
         inscription.VerticalAlignment = VerticalAlignment.Center;
+        inscription.ClipText = true;
+        cloth.Mount(banner, fabric, inscription);
+        RoomLink(_museumBody, FanzineCopy("Open the maker's record", "Открыть запись о создании"), () => OpenArchiveRecord(banner.CreationHistoryId))
+            .Name = "museum-creation-record";
 
         MuseumHeading(MuseumUi("catalogue"));
         OverviewLabel(_museumBody, MuseumUi("make", banner.WidthMetres, banner.HeightMetres, MuseumMaterial(banner.Material),
@@ -342,6 +347,7 @@ public partial class MainScene
             var line = MuseumUi("appearance", MatchDate(appearance.Date), match, appearance.Ground, appearance.City,
                 MuseumUi(appearance.Venue == MatchdayVenue.Home ? "home" : "away"), appearance.Carriers, appearance.Wear, appearance.ConditionAfter);
             OverviewLabel(_museumBody, line, 19, Ink);
+            RoomLink(_museumBody, FanzineCopy("Open the matchday record", "Открыть запись дня матча"), () => OpenArchiveRecord(appearance.HistoryId));
             // The simulation writes what made an appearance notable; it has no translation, so it keeps its own wording.
             if (appearance.NotableFor is { } notable)
                 OverviewLabel(_museumBody, MuseumUi("notable", notable), 18, Burgundy);
@@ -362,10 +368,15 @@ public partial class MainScene
         _museumPlate.AddChild(slip);
         var copy = new VBoxContainer { CustomMinimumSize = new Vector2(154, 0) };
         slip.AddChild(copy);
-        BoldLabel(copy, MuseumUi("field-accessioned"), 15, Burgundy);
+        BoldLabel(copy, MuseumUi("kind-souvenir"), 15, Burgundy);
+        EditorialLabel(copy, item.Name, 31, Ink);
         EditorialLabel(copy, _museumAccessioned.Text, 23, Ink);
         Rule(copy, Ink, 2);
-        if (source is not null) OverviewLabel(copy, source.Locality, 17, Ink);
+        if (source is not null)
+        {
+            BoldLabel(copy, source.Name, 20, Ink);
+            OverviewLabel(copy, $"{source.Venue} · {source.Locality}", 17, Ink);
+        }
         MuseumHeading(MuseumUi("description"));
         if (string.IsNullOrWhiteSpace(item.Description))
             OverviewLabel(_museumBody, MuseumUi("no-description"), 19, MutedInk);

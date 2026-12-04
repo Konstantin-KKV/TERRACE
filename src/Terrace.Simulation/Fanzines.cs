@@ -50,11 +50,14 @@ public sealed partial class CampaignSimulator
     /// Prints the issue: validated in full before anything changes, then paid for exactly once from the organization's ordinary
     /// cash and entered in its internal record, which only the organization can see and its current members remember.
     /// </summary>
-    public FanzineIssue PublishFanzine(OrganizationId organizationId, string title, string text, int copies)
+    public FanzineIssue PublishFanzine(OrganizationId organizationId, string title, string text, int copies, CharacterId? editorId = null)
     {
         var quote = QuoteFanzine(organizationId, title, text, copies);
         if (quote.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
+        if (editorId is { } editor && (!_world.Characters.ContainsKey(editor) ||
+            !organization.Members.TryGetValue(editor, out var membership) || !WorldState.IsCurrentMember(membership)))
+            throw new InvalidOperationException("The named editor must be a current member of the publishing group.");
         var cleanTitle = title.Trim();
         var cleanText = text.Trim();
         var id = new FanzineIssueId(_world.NextDeterministicGuid());
@@ -64,8 +67,10 @@ public sealed partial class CampaignSimulator
             cleanTitle, FanzineCatalog.LedgerCategory));
         var history = RecordInternal(organization, FanzineCatalog.HistoryType,
             FormattableString.Invariant($"{organization.Name} printed {copies} copies of the fanzine \"{cleanTitle}\" ({quote.Cost:0.00} units)."),
-            null, id.Value, organization.Id.Value, transactionId);
-        var issue = new FanzineIssue(id, organization.Id, _world.CurrentDate, cleanTitle, cleanText, copies, quote.Cost, transactionId, history.Id);
+            null, editorId is { } credited
+                ? new[] { id.Value, organization.Id.Value, transactionId, credited.Value }
+                : new[] { id.Value, organization.Id.Value, transactionId });
+        var issue = new FanzineIssue(id, organization.Id, _world.CurrentDate, cleanTitle, cleanText, copies, quote.Cost, transactionId, history.Id) { EditorId = editorId };
         _world.FanzineIssues.Add(issue);
         return issue;
     }

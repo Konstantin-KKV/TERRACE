@@ -20,7 +20,13 @@ public sealed class FanzinePersistenceTests
         Assert.Null(quote.UnavailableReason);
         Assert.Equal(30m, quote.Cost);
         Assert.Empty(world.FanzineIssues);
-        var issue = game.PublishFanzine(group, "  The Rail  ", "  A night on the terrace.  ", 20);
+        var editor = world.Organizations[group].Members.First(member => WorldState.IsCurrentMember(member.Value)).Key;
+        var outsider = world.Characters.Keys.First(id => !world.Organizations[group].Members.ContainsKey(id));
+        Assert.Throws<InvalidOperationException>(() => game.PublishFanzine(group, "The Rail", "A note.", 20, outsider));
+        Assert.Equal(initialCash, world.Organizations[group].Cash);
+        Assert.Empty(world.FanzineIssues);
+        var issue = game.PublishFanzine(group, "  The Rail  ", "  A night on the terrace.  ", 20, editor);
+        Assert.Equal(editor, issue.EditorId);
         Assert.Equal("The Rail", issue.Title);
         Assert.Equal("A night on the terrace.", issue.Text);
         Assert.Equal(initialCash - 30m, world.Organizations[group].Cash);
@@ -37,7 +43,7 @@ public sealed class FanzinePersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var snapshot = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(18, snapshot["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(26, snapshot["FormatVersion"]!.GetValue<int>());
             var reloaded = CampaignSimulator.ForLivePilot(store.Load(path));
             Assert.Equal(issue, Assert.Single(reloaded.FanzineIssuesOf(group)));
             Assert.Empty(reloaded.FanzineIssuesOf(observer));

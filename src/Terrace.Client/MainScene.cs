@@ -19,7 +19,7 @@ public partial class MainScene : Control
     private const int BackgroundLoadThresholdBytes = 1024 * 1024;
     private Task<PreparedCampaign> _pendingCampaign;
     private ColorRect _loadOverlay;
-    private sealed record PreparedCampaign(WorldState World, CampaignSimulator Simulator, string ExchangeWarning);
+    private sealed record PreparedCampaign(WorldState World, CampaignSimulator Simulator, string ExchangeWarning, double PrepareMs);
 
     private static readonly GovernanceKind[] GovernanceChoices =
     {
@@ -125,6 +125,7 @@ public partial class MainScene : Control
         {
             CampaignFormat.Veyland => VeylandCampaign.Create(seed),
             CampaignFormat.NorthernCircuit => NorthernCircuitCampaign.Create(seed),
+            CampaignFormat.RegionalCircuit => RegionalCircuitCampaign.Create(seed),
             CampaignFormat.TwoDivisions => CampaignFactory.CreateTwoDivisionCampaign(seed),
             _ => CampaignFactory.CreateNewCampaign(seed)
         };
@@ -140,6 +141,7 @@ public partial class MainScene : Control
 
     private void BuildInterface()
     {
+        _pendingWorkspaceRedraw.Clear();
         if (Theme is null)
         {
             using var theme = BuildCampaignTheme();
@@ -195,6 +197,7 @@ public partial class MainScene : Control
         campaignBody.AddChild(_careerMode);
 
         EditorialLabel(group, Ui("assembly-title"), 37, Ink);
+        BuildOrganizationRegister(group);
         var assemblySpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         assemblySpread.AddThemeConstantOverride("separation", 20);
         group.AddChild(assemblySpread);
@@ -257,6 +260,8 @@ public partial class MainScene : Control
         decisionsSection.AddChild(_decisionError);
 
         BuildWorldAtlas(world);
+        BuildVerifiedGroundDirectory(world);
+        BuildDatedCalendar(world);
         RoomLink(world, ExchangeUi("open-dossier"), OpenExchangeDossier).Name = "world-open-exchange";
         var calendarSection = BuildWorldFixtureSheet(world);
         _calendarList = NewList(168);
@@ -386,12 +391,12 @@ public partial class MainScene : Control
         RefreshRecruitment();
         ShowError(_governanceError, string.Empty);
         RefreshGovernance();
+        RefreshOrganizationRegister();
         ShowError(_leadershipError, string.Empty);
         RefreshLeadership();
         ShowError(_branchError, string.Empty);
         RefreshBranches();
         RefreshCalendar();
-        RefreshWorldAtlas();
         RefreshSeason();
         RefreshFinance();
         ShowError(_budgetError, string.Empty);
@@ -403,7 +408,6 @@ public partial class MainScene : Control
         ShowMatchdayError(string.Empty);
         ShowChoreographyError(string.Empty);
         RefreshMatchdays();
-        RefreshMatchdayGround();
         RefreshTerraceCulture();
         RefreshFanzines();
         RefreshWorkshopReturn();
@@ -414,9 +418,29 @@ public partial class MainScene : Control
         RefreshInstitutions();
         RefreshRegionalEconomy();
         RefreshPersonalCareer();
-        RefreshCampaignOverview();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
+        _pendingWorkspaceRedraw.UnionWith(new[] { Workspace.Overview, Workspace.Matchday, Workspace.World });
+        if (_organizationMode.Visible)
+            foreach (var (workspace, panel) in _workspaces)
+                if (panel.Visible) RefreshVisibleWorkspace(workspace);
+    }
+
+    private readonly HashSet<Workspace> _pendingWorkspaceRedraw = new();
+
+    // Map, stand and room rebuild their object trees. Coalesce changes made while their page is closed.
+    private void RefreshVisibleWorkspace(Workspace workspace)
+    {
+        if (!_pendingWorkspaceRedraw.Remove(workspace)) return;
+        switch (workspace)
+        {
+            case Workspace.Overview: RefreshCampaignOverview(); break;
+            case Workspace.Matchday: RefreshMatchdayGround(); break;
+            case Workspace.World:
+                RefreshWorldAtlas();
+                RefreshDatedCalendar();
+                break;
+        }
     }
 
     /// <param name="fixture">The fixture selected in the matchday list, or null when there is none.</param>
@@ -1540,12 +1564,14 @@ public partial class MainScene : Control
     private PreparedCampaign PrepareCampaign(string path)
     {
         var world = _campaignStore.Load(path);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         if (world.Organizations.Count == 0)
             throw new InvalidDataException("The save contains no selectable organization.");
         if (world.SelectedOrganizationId is null)
             world.SelectOrganization(world.Organizations.Values.OrderBy(item => item.Name).First().Id);
         var warning = CampaignFactory.RestoreExchangeReferenceData(world);
-        return new PreparedCampaign(world, CampaignSimulator.ForLivePilot(world), warning);
+        var simulator = CampaignSimulator.ForLivePilot(world);
+        return new PreparedCampaign(world, simulator, warning, timer.Elapsed.TotalMilliseconds);
     }
 
     private void ShowLoadingOverlay()
@@ -1562,7 +1588,11 @@ public partial class MainScene : Control
         _loadOverlay.AddChild(center);
         var label = new Label { Text = Ui("loading-campaign"), MouseFilter = MouseFilterEnum.Ignore };
         label.AddThemeColorOverride("font_color", CanvasPaper);
-        center.AddChild(label);
+        var loading = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        center.AddChild(loading);
+        loading.AddChild(label);
+        if (!PresentationSettingsDialog.ReducedMotion)
+            loading.AddChild(new ProgressBar { Indeterminate = true, ShowPercentage = false, CustomMinimumSize = new Vector2(160, 8) });
     }
 
     public override void _Input(InputEvent input)
@@ -1601,6 +1631,7 @@ public partial class MainScene : Control
 
     private void UsePreparedCampaign(PreparedCampaign campaign)
     {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         _choosingCareer = false;
         _personalFixture = null;
         _careerGroup = null;
@@ -1610,6 +1641,8 @@ public partial class MainScene : Control
         _careerAllPeople = false;
         _careerRecordPage = 0;
         _world = campaign.World;
+        _pinnedWeek = null;
+        _newsPinned = null;
         _workshopFixture = null;
         ResetDossierFilters();
         ResetMemberFilters();
@@ -1624,7 +1657,11 @@ public partial class MainScene : Control
         StopChantPlayback();
         _rankingTarget = string.Empty;
         ResetMuseumExhibitionDraft();
+        var activationMs = timer.Elapsed.TotalMilliseconds;
+        timer.Restart();
         RefreshAll();
+        if (System.Environment.GetEnvironmentVariable("TERRACE_LOAD_TIMINGS") == "1")
+            GD.Print(FormattableString.Invariant($"CAMPAIGN ACTIVATION prepare_ms={campaign.PrepareMs:F2} bind_ms={activationMs:F2} initial_refresh_ms={timer.Elapsed.TotalMilliseconds:F2}"));
         _statusLabel.Text = Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
         if (campaign.ExchangeWarning is not null) GD.PushWarning(campaign.ExchangeWarning);
         _confirmBeforeReplacingSave = false;

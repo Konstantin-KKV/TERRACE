@@ -39,7 +39,7 @@ public sealed partial class CampaignSimulator
         var eligible = FixtureRoster(group, fixture).Count;
         if (eligible == 0) return;
 
-        var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate);
+        var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
         var option = AvailableMatchdayOptions(group, fixture, venue)
             .Select(candidate => QuoteMatchdayOption(group, candidate))
             .Where(candidate => candidate.Cost <= available && MatchdayPlanBlockedReason(group, fixture, candidate) is null)

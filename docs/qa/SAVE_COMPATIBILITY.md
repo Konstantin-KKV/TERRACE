@@ -21,3 +21,9 @@ Large slots can store that same JSON snapshot in a gzip stream. Current builds d
 A combined regression opens a compact Norhaven slot with a rented room, printed issue and restored banner. Both the original and reopened worlds advance for four years and serialize to identical snapshots.
 
 Snapshots with broken organization structures (including empty references in rosters, duplicate organization IDs and null lists) are rejected before the active world changes. Files of at least 1 MiB are decoded and validated in a background task while Godot renders a loading screen. The active campaign is kept when preparation fails. A successful load applies the prepared world on the Godot thread.
+
+## Directive 4 replay
+
+Use `dotnet run --project tools/Terrace.SimulationHarness -- --replay-save <path>` with a dedicated fixture. The command opens the input, writes a temporary compact snapshot, reopens it, advances both copies by one day through the live simulator and compares the SHA-256 digests of the resulting full snapshots. The original slot stays untouched. `TERRACE_LOAD_TIMINGS=1` reports stored/decoded bytes, file reading, gzip inflation, deserialization and validation/materialization. `TERRACE_VALIDATION_TIMINGS=1` further breaks down record validation.
+
+All three dated baseline fixtures passed the next-day equivalence check. The compact 2076 Northern Circuit fixture had 57,582 history records, 56,966 passport stamps, 2,448 fixtures and 3,600 matchday plans. Both resulting snapshots had digest `ED9F9AF797317BB388D5274FDA85A07079C636D633B4211BE61706DE3BE39FDD`. Passport restoration validates the same site, attendance, owner, receipt and uniqueness rules against pre-indexed records. A rejected batch cannot partially populate the passport collection.

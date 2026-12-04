@@ -17,6 +17,12 @@ public partial class MainScene
         _workshopReturn.Hide();
     }
 
+    private Fixture WorkshopEstimateFixture(Organization organization)
+    {
+        var home = _simulator.UpcomingMatchdays(organization.Id).Where(f => f.HomeClubId == organization.ClubId);
+        return (_workshopFixture is { } id ? home.FirstOrDefault(f => f.Id == id) : null) ?? home.FirstOrDefault();
+    }
+
     private void RefreshWorkshopReturn()
     {
         var organization = GetSelectedOrganization();

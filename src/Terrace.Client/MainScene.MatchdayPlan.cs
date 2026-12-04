@@ -6,8 +6,9 @@ using Terrace.Core;
 using Terrace.Simulation;
 
 /// <summary>
-/// Matchday: the plan of one day at the ground. The left spread shows the group's places with what is committed and, after the
-/// match, what actually happened; the ticket on the right lists payments with their actual dates and the recorded outcome.
+/// Matchday: the plan of one day at the ground, stadium first. The left spread is a drawn ground with the group's end marked and
+/// pressable, its state drawn as open, planned, actual, withdrawn or not arranged, and a PLANNED / ACTUAL strip under it; the
+/// ticket on the right lists payments with their actual dates and the recorded outcome.
 /// Options are not compared here: an open item links back to the Group Room. The older booking, partner and design controls
 /// stay below this plan, unchanged, for cross-border, national and joint terms.
 /// </summary>
@@ -56,6 +57,7 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var fixtures = MatchdayFixtures(organization);
         var fixture = PlanFixture(organization, fixtures);
+        SelectMatchdayAmbience(fixture);
         if (fixture is null)
         {
             OverviewLabel(_matchdayGround, Ui("matchday-no-calendar"), 22, MutedInk);
@@ -72,23 +74,140 @@ public partial class MainScene
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 24);
         _matchdayGround.AddChild(spread);
-        // The stadium comes first: where the group stands, then its sectors, then the places it has filled. The ticket beside it
-        // keeps the title, date and status in the first screen at 1280×720.
-        var ground = Panel(spread, PlanSpreadStyle(), 1f);
+        // The stadium comes first and takes the larger share: where the group stands, what was planned and what actually
+        // happened, then the design sectors. The ticket beside it keeps the title, date and status in the first screen at 1280×720.
+        var ground = Panel(spread, PlanSpreadStyle(), 1.2f);
         ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var ticket = Panel(spread, TicketStyle(), 1.32f);
-        BuildGroundLocator(ground, organization, fixture);
+        var ticket = Panel(spread, TicketStyle(), 1f);
+        var reading = ReadGround(organization, fixture);
+        BuildGroundLocator(ground, organization, fixture, reading);
+        BuildPlannedAndActual(ground, reading, fixture.Result is not null);
         BuildMatchdaySectors(ground, organization, fixture);
-        BuildGroundPlan(ground, organization, fixture);
+        BuildGroundPlan(ground, reading);
         BuildTicket(ticket, organization, fixture);
     }
 
     /// <summary>
-    /// The venue plan at the head of the stadium panel. The diagram is a fictional plan used only as a locator: it marks which
-    /// end is the group's (home or visiting allocation). No block, row, seat or capacity of the ground is known, and the caption
-    /// says so. Which of the two plan shapes a ground gets is fixed by its name, so the same ground always looks the same.
+    /// What the campaign holds about the group's day, read once for the stadium, the plan/actual strip and the sketch.
+    /// <c>People</c> and <c>Expected</c> count people (projected, expected, present), never seats.
     /// </summary>
-    private void BuildGroundLocator(VBoxContainer ground, Organization organization, Fixture fixture)
+    private sealed record GroundReading(
+        GroundLocator.Phase Phase,
+        int People,
+        int Expected,
+        string PeopleCount,
+        string Planned,
+        string Actual,
+        string PeopleText,
+        TerracePlanView.Sketch Sketch,
+        string CommittedSector);
+
+    private GroundReading ReadGround(Organization organization, Fixture fixture)
+    {
+        var played = fixture.Result is not null;
+        var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
+        var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
+        var pending = BiographyText($"Recorded after the match on {MatchDate(fixture.Date)}.",
+            $"Будет записано после матча {MatchDate(fixture.Date)}.");
+
+        if (displayFixture && _simulator.ChoreographyFor(organization.Id, fixture.Id) is { } display)
+        {
+            var layout = LayoutName(display.LayoutId, display.LayoutLabel);
+            var needed = display.MinimumParticipants;
+            var sector = display.Design?.SectorId;
+            if (display.Outcome is { } outcome)
+                return new GroundReading(GroundLocator.Phase.Actual, outcome.Participants, needed,
+                    BiographyText($"{outcome.Participants} of {needed} held it", $"Держали {outcome.Participants} из {needed}"),
+                    BiographyText($"{layout}: {needed} people needed. Paid {MatchDate(display.ConfirmedOn)}.",
+                        $"{layout}: нужно участников — {needed}. Оплачено {MatchDate(display.ConfirmedOn)}."),
+                    Ui("matchday-participated", outcome.Participants, needed) + $" · {ResultLabel(outcome.Result)}",
+                    ParticipantLine(display, outcome) + (outcome.Result == ChoreographyResult.Complete ? string.Empty : Ui("matchday-outline")),
+                    new TerracePlanView.Sketch(display.Pattern, needed, outcome.Participants, TerracePlanView.Mark.Actual,
+                        outcome.Result == ChoreographyResult.Complete),
+                    sector);
+            var projected = ProjectedHolders(organization, fixture, display);
+            return new GroundReading(GroundLocator.Phase.Planned, projected ?? 0, needed,
+                projected is { } expected
+                    ? BiographyText($"{expected} of {needed} expected", $"Ожидаются {expected} из {needed}")
+                    : BiographyText($"{needed} needed", $"Нужно {needed}"),
+                Ui("matchday-display-paid", layout, needed),
+                pending,
+                projected is { } holders ? Ui("matchday-holders", holders, needed) : Ui("matchday-holders-unknown"),
+                new TerracePlanView.Sketch(display.Pattern, needed, projected ?? 0, TerracePlanView.Mark.Committed, projected >= needed),
+                sector);
+        }
+
+        if (_simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id)?.Cancellation is { } withdrawal)
+            return new GroundReading(GroundLocator.Phase.Withdrawn, 0, 0,
+                BiographyText("Travel withdrawn", "Выезд отменён"),
+                CancelledTravelText(withdrawal),
+                Ui(played ? "matchday-withdrawal-played" : "matchday-withdrawal-upcoming"),
+                string.Empty, null, null);
+
+        if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } booking && !displayFixture)
+        {
+            var option = OptionLabel(booking.OptionId);
+            if (booking.Outcome is { } went)
+                return new GroundReading(GroundLocator.Phase.Actual, went.Attendance, went.EligibleRoster,
+                    BiographyText($"{went.Attendance} of {went.EligibleRoster} went", $"Были {went.Attendance} из {went.EligibleRoster}"),
+                    BiographyText($"{option}, paid {MatchDate(booking.ConfirmedOn)}.", $"{option}, оплачено {MatchDate(booking.ConfirmedOn)}."),
+                    Ui("matchday-went", option, went.Attendance, went.EligibleRoster),
+                    Ui("matchday-names-went", Names(went.Attendees))
+                        + (went.LeftBehind.Count > 0 ? Ui("matchday-left", Names(went.LeftBehind)) : string.Empty),
+                    // Places drawn are the members who could go, not the option's seats.
+                    new TerracePlanView.Sketch(Array.Empty<string>(), went.EligibleRoster, went.Attendance, TerracePlanView.Mark.Actual, true),
+                    null);
+            var preview = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault(item => item.Option.Id == booking.OptionId);
+            return new GroundReading(GroundLocator.Phase.Planned, preview?.ProjectedAttendance ?? 0, preview?.EligibleRoster ?? 0,
+                preview is null ? BiographyText("Paid", "Оплачено")
+                    : BiographyText($"{preview.ProjectedAttendance} of {preview.EligibleRoster} expected",
+                        $"Ожидаются {preview.ProjectedAttendance} из {preview.EligibleRoster}"),
+                Ui("matchday-travel-paid", option, booking.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit")),
+                pending,
+                preview is null ? Ui("matchday-travel-unknown") : Ui("matchday-travel-projected", preview.ProjectedAttendance, preview.EligibleRoster),
+                new TerracePlanView.Sketch(Array.Empty<string>(), preview?.EligibleRoster ?? 0, preview?.ProjectedAttendance ?? 0,
+                    TerracePlanView.Mark.Committed, true),
+                null);
+        }
+
+        if (played)
+            return new GroundReading(GroundLocator.Phase.Unarranged, 0, 0,
+                BiographyText("No attendance recorded", "Явка не учитывалась"),
+                displayFixture ? Ui("matchday-no-display") : Ui("matchday-no-booking"),
+                Ui("matchday-no-attendance"),
+                string.Empty, null, null);
+
+        // Open: nothing committed yet. Only today's projected head count is drawn; the choice is made in the Group Room.
+        var available = displayFixture
+            ? _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id).FirstOrDefault(item => item.PartnerId is null)?.OrganizerParticipants
+            : _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault()?.EligibleRoster;
+        return new GroundReading(GroundLocator.Phase.Open, available ?? 0, 0,
+            available is { } count
+                ? BiographyText(count == 1 ? "1 member available today" : $"{count} members available today",
+                    $"Сегодня свободны: {count}")
+                : BiographyText("No projection yet", "Прогноза пока нет"),
+            Ui(displayFixture ? "matchday-display-open" : "matchday-travel-open", OverviewDate(fixture.Date)),
+            pending,
+            available is { } many ? Ui(many == 1 ? "matchday-projected-one" : "matchday-projected-many", many) : string.Empty,
+            new TerracePlanView.Sketch(Array.Empty<string>(), 0, available ?? 0, TerracePlanView.Mark.Projected, true),
+            null);
+    }
+
+    private string PhaseStamp(GroundLocator.Phase phase) => phase switch
+    {
+        GroundLocator.Phase.Planned => BiographyText("PLANNED", "ПЛАН"),
+        GroundLocator.Phase.Actual => BiographyText("ACTUAL", "ФАКТ"),
+        GroundLocator.Phase.Withdrawn => BiographyText("WITHDRAWN", "ОТМЕНЕНО"),
+        GroundLocator.Phase.Unarranged => BiographyText("NOT ARRANGED", "НЕ ГОТОВИЛИ"),
+        _ => BiographyText("OPEN", "НЕ РЕШЕНО")
+    };
+
+    /// <summary>
+    /// The venue plan at the head of the stadium panel. The drawing is a fictional plan used only as a locator: it marks which
+    /// end is the group's (home or visiting allocation) and draws the day's state there. No block, row, seat or capacity of the
+    /// ground is known, and the caption says so. Which of the two plan shapes a ground gets is fixed by its name.
+    /// </summary>
+    private void BuildGroundLocator(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading)
     {
         var (groundName, city) = _world.VenueOf(fixture);
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
@@ -116,20 +235,77 @@ public partial class MainScene
         allocation.Name = "matchday-ground-allocation";
         allocation.AutowrapMode = TextServer.AutowrapMode.Off;
 
-        var locator = GroundDiagram(away, OvalGroundPlan(groundName));
-        locator.Name = "matchday-ground-locator";
-        locator.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        if (locator.CustomMinimumSize.Y < 150) locator.CustomMinimumSize = new Vector2(locator.CustomMinimumSize.X, 168);
-        if (string.IsNullOrEmpty(locator.TooltipText))
-            locator.TooltipText = BiographyText(
+        var locator = new GroundLocator
+        {
+            Name = "matchday-ground-locator",
+            Away = away,
+            Oval = OvalGroundPlan(groundName),
+            State = reading.Phase,
+            People = reading.People,
+            Expected = reading.Expected,
+            CommittedRegion = reading.CommittedSector,
+            HomeText = BiographyText("HOME END", "ДОМАШНЯЯ СТОРОНА"),
+            AwayText = BiographyText("VISITING END", "ГОСТЕВАЯ СТОРОНА"),
+            GroupText = BiographyText("our group", "наша группа"),
+            StampText = PhaseStamp(reading.Phase),
+            PeopleText = reading.PeopleCount,
+            TooltipText = BiographyText(
                 away ? "Fictional plan: the group stands at the visiting end." : "Fictional plan: the group stands at the home end.",
-                away ? "Вымышленная схема: группа стоит на гостевой стороне." : "Вымышленная схема: группа стоит на домашней стороне.");
+                away ? "Вымышленная схема: группа стоит на гостевой стороне." : "Вымышленная схема: группа стоит на домашней стороне.")
+        };
+        locator.SetMeta("phase", reading.Phase.ToString());
         ground.AddChild(locator);
+        _groundLocator = locator;
+
+        // Outside a home display the group's end itself is the pressable part: it leads to the travel or allocation comparison
+        // while the choice is open, otherwise to the booking details below. Home displays get their design sectors instead.
+        var displayFixture = !away && fixture.Kind != FootballFixtureKind.NationalFriendly;
+        if (!displayFixture)
+        {
+            var open = reading.Phase == GroundLocator.Phase.Open && fixture.Result is null;
+            var label = away ? BiographyText("Visiting end", "Гостевая сторона") : BiographyText("Home end", "Домашняя сторона");
+            var tip = open
+                ? BiographyText("Compare travel and allocation terms in the Group Room.", "Сравнить условия выезда и мест в Штабе.")
+                : BiographyText("Open the booking details for this fixture.", "Открыть подробности брони этого матча.");
+            locator.SetRegions(new[] { new GroundLocator.Region(GroundLocator.GroupEnd, "matchday-ground-end", label, tip) }, null, _ =>
+            {
+                if (open) OpenRoomFor(fixture.Id);
+                else FocusLegacyMatchday();
+            });
+        }
 
         var note = SpreadLabel(ground, BiographyText(
-            "Fictional plan. It shows only which end is the group's; block, row and capacity are not known.",
-            "Вымышленная схема. Показана только сторона группы; блок, ряд и вместимость неизвестны."), 18, TerracePlanView.Pencil);
+            "Fictional plan. It shows only which end is the group's; block, row, seats and capacity of the ground are not known. Dots are people, not seats.",
+            "Вымышленная схема. Показана только сторона группы; блок, ряд, места и вместимость стадиона неизвестны. Точки — люди, а не места."),
+            17, TerracePlanView.Pencil);
         note.Name = "matchday-ground-note";
+    }
+
+    private GroundLocator _groundLocator;
+
+    /// <summary>Plan and outcome side by side, so a planned day never reads as a played one. The current column is named for QA.</summary>
+    private void BuildPlannedAndActual(VBoxContainer ground, GroundReading reading, bool played)
+    {
+        var strip = new HBoxContainer { Name = "matchday-ground-states", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        strip.AddThemeConstantOverride("separation", 18);
+        ground.AddChild(strip);
+        var actualNow = reading.Phase is GroundLocator.Phase.Actual or GroundLocator.Phase.Unarranged || played;
+        void Column(string name, string heading, string body, bool current, Color accent)
+        {
+            var column = new VBoxContainer { Name = name, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            column.AddThemeConstantOverride("separation", 2);
+            strip.AddChild(column);
+            var head = SpreadLabel(column, heading, 16, current ? accent : TerracePlanView.Dim, bold: true);
+            head.AutowrapMode = TextServer.AutowrapMode.Off;
+            Rule(column, current ? accent : TerracePlanView.Dim, current ? 3 : 1);
+            var text = SpreadLabel(column, body, current ? 21 : 18, current ? TerracePlanView.Stock : TerracePlanView.Pencil, serif: current);
+            if (current) text.Name = "matchday-ground-status";
+        }
+        var gold = new Color("dfbd79");
+        Column("matchday-ground-planned", BiographyText("PLANNED", "ПЛАН"), reading.Planned, !actualNow,
+            reading.Phase == GroundLocator.Phase.Withdrawn ? new Color("d0675a") : reading.Phase == GroundLocator.Phase.Open ? TerracePlanView.Pencil : gold);
+        Column("matchday-ground-actual", BiographyText("ACTUAL", "ФАКТ"), reading.Actual, actualNow,
+            reading.Phase == GroundLocator.Phase.Withdrawn ? new Color("d0675a") : gold);
     }
 
     /// <summary>One of two fictional plan shapes, chosen from the ground's name alone so that it never changes between visits.</summary>
@@ -150,88 +326,26 @@ public partial class MainScene
         if (!_legacyMatchday.Visible) FocusPressedIn(_matchdayGround);
     }
 
-    private void BuildGroundPlan(VBoxContainer ground, Organization organization, Fixture fixture)
+    /// <summary>
+    /// The group's own line below the stadium: the display pattern (planned in ink, actual as recorded) and the people counted
+    /// for it, with their names once the day is recorded. Places are numbered in order, never as seats.
+    /// </summary>
+    private void BuildGroundPlan(VBoxContainer ground, GroundReading reading)
     {
+        if (reading.Sketch is null && reading.PeopleText.Length == 0) return;
         Rule(ground, TerracePlanView.Dim, 1);
-        var caption = SpreadLabel(ground, string.Empty, 25, TerracePlanView.Stock, serif: true);
-        caption.Name = "matchday-ground-status";
-        var plan = new TerracePlanView { UnfilledLabel = Ui("ground-empty"), CustomMinimumSize = new Vector2(0, 196) };
-        ground.AddChild(plan);
-        var people = SpreadLabel(ground, string.Empty, 21, TerracePlanView.Stock);
-
-        var played = fixture.Result is not null;
-        var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
-        var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
-
-        if (displayFixture && _simulator.ChoreographyFor(organization.Id, fixture.Id) is { } display)
+        if (reading.Sketch is { } sketch)
         {
-            if (display.Outcome is { } outcome)
+            var plan = new TerracePlanView
             {
-                plan.Show(new TerracePlanView.Sketch(display.Pattern, display.MinimumParticipants, outcome.Participants,
-                    TerracePlanView.Mark.Actual, outcome.Result == ChoreographyResult.Complete));
-                caption.Text = Ui("matchday-participated", outcome.Participants, display.MinimumParticipants);
-                people.Text = ParticipantLine(display, outcome)
-                    + (outcome.Result == ChoreographyResult.Complete ? string.Empty : Ui("matchday-outline"));
-            }
-            else
-            {
-                var projected = ProjectedHolders(organization, fixture, display);
-                plan.Show(new TerracePlanView.Sketch(display.Pattern, display.MinimumParticipants, projected ?? 0,
-                    TerracePlanView.Mark.Committed, projected >= display.MinimumParticipants));
-                caption.Text = Ui("matchday-display-paid", LayoutName(display.LayoutId, display.LayoutLabel), display.MinimumParticipants);
-                people.Text = projected is { } holders
-                    ? Ui("matchday-holders", holders, display.MinimumParticipants)
-                    : Ui("matchday-holders-unknown");
-            }
-            return;
+                Name = "matchday-ground-sketch", UnfilledLabel = Ui("ground-empty"),
+                CustomMinimumSize = new Vector2(0, sketch.Pattern.Count > 0 ? 176 : 96), CompactPattern = sketch.Pattern.Count == 0
+            };
+            ground.AddChild(plan);
+            plan.Show(sketch);
         }
-
-        if (_simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id)?.Cancellation is { } withdrawal)
-        {
-            plan.Visible = false;
-            caption.Text = Ui("matchday-withdrawal-date", MatchDate(withdrawal.CancelledOn));
-            people.Text = Ui(played ? "matchday-withdrawal-played" : "matchday-withdrawal-upcoming");
-            return;
-        }
-
-        if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } booking && !displayFixture)
-        {
-            if (booking.Outcome is { } went)
-            {
-                plan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), booking.Capacity ?? went.EligibleRoster, went.Attendance,
-                    TerracePlanView.Mark.Actual, true));
-                caption.Text = Ui("matchday-went", OptionLabel(booking.OptionId), went.Attendance, went.EligibleRoster);
-                people.Text = Ui("matchday-names-went", Names(went.Attendees))
-                    + (went.LeftBehind.Count > 0 ? Ui("matchday-left", Names(went.LeftBehind)) : string.Empty);
-            }
-            else
-            {
-                var preview = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault(item => item.Option.Id == booking.OptionId);
-                var seats = booking.Capacity ?? preview?.EligibleRoster ?? 0;
-                plan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), seats, preview?.ProjectedAttendance ?? 0,
-                    TerracePlanView.Mark.Committed, true));
-                caption.Text = Ui("matchday-travel-paid", OptionLabel(booking.OptionId), booking.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit"));
-                people.Text = preview is null ? Ui("matchday-travel-unknown")
-                    : Ui("matchday-travel-projected", preview.ProjectedAttendance, preview.EligibleRoster);
-            }
-            return;
-        }
-
-        if (played)
-        {
-            plan.Visible = false;
-            caption.Text = displayFixture ? Ui("matchday-no-display") : Ui("matchday-no-booking");
-            people.Text = Ui("matchday-no-attendance");
-            return;
-        }
-
-        // Open: nothing committed yet. Only today's projected head count is drawn; the choice is made in the Group Room.
-        var available = displayFixture
-            ? _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id).FirstOrDefault(item => item.PartnerId is null)?.OrganizerParticipants
-            : _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault()?.EligibleRoster;
-        plan.Show(new TerracePlanView.Sketch(Array.Empty<string>(), 0, available ?? 0, TerracePlanView.Mark.Projected, true));
-        caption.Text = Ui(displayFixture ? "matchday-display-open" : "matchday-travel-open", OverviewDate(fixture.Date));
-        people.Text = available is { } count ? Ui(count == 1 ? "matchday-projected-one" : "matchday-projected-many", count) : string.Empty;
+        if (reading.PeopleText.Length > 0)
+            SpreadLabel(ground, reading.PeopleText, 19, TerracePlanView.Stock).Name = "matchday-ground-people";
     }
 
     private string CancelledTravelText(MatchdayPlanCancellation cancellation) =>

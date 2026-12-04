@@ -14,6 +14,32 @@ public sealed class TerraceCulturePersistenceTests
     private static readonly FixtureId Away = new(Guid.Parse("40000000-0000-0000-0000-000000000002"));
 
     [Fact]
+    public void Rotated_letters_and_transparent_upper_material_survive_save_and_reload()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var backing = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 2, DesignColour.White, DesignMaterial.Card);
+        var letters = new DesignElement(DesignElementKind.Text, 0, 0, 2, 2, DesignColour.Red, DesignMaterial.Cloth)
+            { Text = "АБВГ", QuarterTurns = 1, TransparencyPercent = 50 };
+        Assert.Equal('А', StandDesignGeometry.Letter(letters, 0, 1));
+        Assert.Null(StandDesignGeometry.Letter(letters, 0, 0));
+        Assert.Equal(new[] { "WR", "RW" }, StandDesignGeometry.Pattern(2, 2, new[] { backing, letters }));
+        simulator.SaveStandDesign(NorthStand, null, "Поворот", StandDesignCatalog.LowerBlock, new[] { backing, letters });
+        WithSaves((path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var saved = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(24, saved["FormatVersion"]!.GetValue<int>());
+            var revision = Assert.Single(store.Load(path).StandDesigns).Latest;
+            Assert.Equal(letters, revision.Layers[1]);
+            saved["FormatVersion"] = 23;
+            File.WriteAllText(path, saved.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
     public void Committed_revision_banner_bookings_and_stamps_round_trip_and_continue_identically()
     {
         var world = CampaignFactory.CreateNewCampaign();

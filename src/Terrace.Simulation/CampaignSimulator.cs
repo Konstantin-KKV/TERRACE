@@ -277,6 +277,7 @@ public sealed partial class CampaignSimulator
                     PlanNextPilotSeason();
                     PlanNextVeylandSeason();
                     PlanNextNorhavenSeason();
+                    PlanNpcRegionalExchanges(date);
                     PlanNpcCommunityEvents(date);
                 }
             }
@@ -289,9 +290,10 @@ public sealed partial class CampaignSimulator
                     if (income == 0) continue;
 
                     _world.Organizations[organization.Id] = organization with { Cash = organization.Cash + income };
-                    _world.Transactions.Add(new FinancialTransaction(_world.NextDeterministicGuid(), date, income, "Members", organization.Id.Value.ToString(), "Membership dues"));
+                    var transactionId = _world.NextDeterministicGuid();
+                    _world.Transactions.Add(new FinancialTransaction(transactionId, date, income, "Members", organization.Id.Value.ToString(), "Membership dues"));
                     var history = AddHistory(date, "MembershipIncome",
-                        $"{organization.Name} received {income:0.00} in membership dues.", organization.Id.Value);
+                        $"{organization.Name} received {income:0.00} in membership dues.", organization.Id.Value, transactionId);
                     if (!_participantDiaries)
                         RememberForOrganization(organization, history, "Membership dues were collected.");
                     PayMonthlyOperatingCosts(organization.Id, date);
@@ -301,17 +303,20 @@ public sealed partial class CampaignSimulator
 
                 // Draws identifiers only when an affiliated branch exists and remits.
                 RemitBranchDues();
+                ConsiderNpcBranchSplits(date);
             }
 
             // Consumes identifiers only when an inter-organization obligation falls due.
             SettleDueObligations(date);
             SettleDueHeadquarters(date);
             ResolveCommunityEvents(date);
+            AdvanceMuseumCorrespondence(date);
             CheckLeadershipCrises(date);
             // Both steps consume identifiers only when a policy dispute or a leadership decision is open.
             CheckLeadershipChallenges();
             ResolvePendingEventsForNpcs();
             ResolveLeadershipDecisionsForNpcs();
+            AdvanceOrganizationContinuity(date);
             PlanNpcMatchdays(date);
         }
 
@@ -330,7 +335,7 @@ public sealed partial class CampaignSimulator
 
     public void RecruitMember(OrganizationId organizationId, CharacterId characterId)
     {
-        var organization = GetOrganization(organizationId);
+        var organization = OperatingOrganization(organizationId);
         var character = GetCharacter(characterId);
         ValidateRecruitment(organization, character);
         organization.Members[characterId] = MembershipStatus.RegularMember;
@@ -343,7 +348,7 @@ public sealed partial class CampaignSimulator
 
     private void NominateCandidate(OrganizationId organizationId, CharacterId characterId, bool nominatedByNpc)
     {
-        var organization = GetOrganization(organizationId);
+        var organization = OperatingOrganization(organizationId);
         var character = GetCharacter(characterId);
         ValidateRecruitment(organization, character);
         organization.Members[characterId] = MembershipStatus.Candidate;
@@ -356,7 +361,7 @@ public sealed partial class CampaignSimulator
     public void ChangeMembershipStatus(OrganizationId organizationId, CharacterId characterId, MembershipStatus status)
     {
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
-        var organization = GetOrganization(organizationId);
+        var organization = OperatingOrganization(organizationId);
         var character = GetCharacter(characterId);
         if (!organization.Members.TryGetValue(characterId, out var current))
             throw new InvalidOperationException($"{character.Name} is not recorded as a member of {organization.Name}.");
@@ -401,7 +406,7 @@ public sealed partial class CampaignSimulator
     public void DecideGovernance(OrganizationId organizationId, GovernanceKind governance)
     {
         if (!Enum.IsDefined(governance)) throw new ArgumentOutOfRangeException(nameof(governance));
-        var organization = GetOrganization(organizationId);
+        var organization = OperatingOrganization(organizationId);
         if (organization.Governance == governance)
             throw new InvalidOperationException($"{organization.Name} already uses {governance} governance.");
 
@@ -414,21 +419,22 @@ public sealed partial class CampaignSimulator
     {
         if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount), "Spending amount must be positive.");
         if (string.IsNullOrWhiteSpace(purpose)) throw new ArgumentException("A spending purpose is required.", nameof(purpose));
-        var organization = GetOrganization(organizationId);
+        var organization = OperatingOrganization(organizationId);
         if (amount > organization.Cash)
             throw new InvalidOperationException($"{organization.Name} does not have enough funds.");
 
         _world.Organizations[organizationId] = organization with { Cash = organization.Cash - amount };
-        _world.Transactions.Add(new FinancialTransaction(_world.NextDeterministicGuid(), _world.CurrentDate, -amount,
+        var transactionId = _world.NextDeterministicGuid();
+        _world.Transactions.Add(new FinancialTransaction(transactionId, _world.CurrentDate, -amount,
             organizationId.Value.ToString(), purpose.Trim(), "Organizational expense"));
         RecordOrganizationEvent(organization, "OrganizationalExpense",
-            $"{organization.Name} spent {amount:0.00} on {purpose.Trim()}.", new[] { organizationId.Value });
+            $"{organization.Name} spent {amount:0.00} on {purpose.Trim()}.", new[] { organizationId.Value, transactionId });
     }
 
     public void SetLeadershipConfidence(OrganizationId organizationId, int confidence)
     {
         if (confidence is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(confidence), "Leadership confidence must be between 0 and 100.");
-        var organization = GetOrganization(organizationId);
+        var organization = OperatingOrganization(organizationId);
         if (organization.LeadershipConfidence == confidence) return;
         _world.Organizations[organizationId] = organization with { LeadershipConfidence = confidence };
         RecordOrganizationEvent(organization, "LeadershipConfidenceChanged",
@@ -438,7 +444,7 @@ public sealed partial class CampaignSimulator
 
     public void SetLeader(OrganizationId organizationId, CharacterId characterId)
     {
-        var organization = GetOrganization(organizationId);
+        var organization = OperatingOrganization(organizationId);
         if (OpenLeadershipDecision(organizationId) is not null)
             throw new InvalidOperationException($"{organization.Name} has an open leadership decision; the office is filled by concluding it.");
         AppointLeader(organization, characterId);
@@ -471,6 +477,7 @@ public sealed partial class CampaignSimulator
     {
         // Effects are checked in application order against a projected cash balance and leader, so a composite
         // choice is accepted only if every effect will succeed when applied in sequence.
+        if (MuseumCollaborationChoiceReason(triggered, choice) is { } blocked) return blocked;
         var organization = GetOrganization(triggered.OrganizationId);
         if (!IsChoiceOffered(triggered, choice))
             return $"{organization.Name} has no corroborated grounds for this option.";
@@ -602,6 +609,7 @@ public sealed partial class CampaignSimulator
         if (ChoiceUnavailableReason(triggered, choice) is { } reason)
             throw new InvalidOperationException(reason);
 
+        ApplyMuseumCollaborationChoice(triggered, choice);
         _world.TriggeredEvents[index] = triggered with { SelectedChoiceId = choice.Id, ResolvedOn = _world.CurrentDate };
         foreach (var effect in choice.Effects)
             ApplyEffect(triggered, effect);
@@ -691,6 +699,7 @@ public sealed partial class CampaignSimulator
         foreach (var listed in _world.Organizations.Values.OrderBy(o => o.Id.Value).ToList())
         {
             var organization = listed;
+            if (_world.IsDissolved(organization.Id)) continue;
             // States that predate the vacancy rule (or were edited outside commands) may hold an ineligible leader.
             if (organization.LeaderId is { } heldBy && !IsEligibleLeader(organization, heldBy))
             {
@@ -751,6 +760,7 @@ public sealed partial class CampaignSimulator
         bool repeatAfterResolution = false)
     {
         foreach (var organization in _world.Organizations.Values
+                     .Where(o => !_world.IsDissolved(o.Id))
                      .Where(o => onlyOrganization is null || o.Id == onlyOrganization)
                      .Where(o => onlyClubs is null || onlyClubs.Contains(o.ClubId))
                      .OrderBy(o => o.Id.Value))
@@ -813,7 +823,7 @@ public sealed partial class CampaignSimulator
     /// The selected organization is player-controlled; every other organization is resolved by deterministic NPC choices.
     /// </summary>
     public bool IsPlayerControlled(OrganizationId organizationId) => _world.SelectedOrganizationId == organizationId
-        && _world.Career?.IsPersonalMode != true;
+        && _world.Career?.IsPersonalMode != true && !_world.IsDissolved(organizationId);
 
     /// <summary>
     /// Unresolved events awaiting the player's decision for the selected organization, oldest first.

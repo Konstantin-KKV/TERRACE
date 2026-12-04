@@ -52,6 +52,52 @@ func run() -> void:
         return
     await process_frame
     await process_frame
+    if not await capture("atlas-first-view"):
+        return
+    var directory := scene.find_child("world-ground-directory", true, false) as FoldableContainer
+    var scope := scene.find_child("ground-directory-region", true, false) as OptionButton
+    var registered := scene.find_child("ground-directory-list", true, false) as ItemList
+    var official := scene.find_child("ground-directory-source", true, false) as LinkButton
+    if directory == null or scope == null or registered == null or official == null or scope.item_count < 3:
+        fail("The geographic directory did not expose its regions and primary sources.")
+        return
+    directory.folded = false
+    scope.select(2)
+    scope.item_selected.emit(2)
+    await process_frame
+    if registered.item_count < 1 or not official.uri.begins_with("https://"):
+        fail("The ground directory lost its source or regional entries.")
+        return
+    registered.select(registered.item_count - 1)
+    registered.item_selected.emit(registered.item_count - 1)
+    var named_ground := scene.find_child("ground-directory-name", true, false) as Label
+    if named_ground == null or not registered.get_item_text(registered.item_count - 1).contains(named_ground.text):
+        fail("Selecting a directory row did not update the ground dossier.")
+        return
+    if not capture_dir.is_empty() and DisplayServer.get_name() != "headless":
+        var parent := registered.get_parent()
+        while parent != null and not parent is ScrollContainer:
+            parent = parent.get_parent()
+        var scroller := parent as ScrollContainer
+        if scroller:
+            var origin := directory.global_position.y - scroller.global_position.y + scroller.scroll_vertical
+            scroller.scroll_vertical = int(origin)
+            await process_frame
+            if not await capture("verified-ground-directory"):
+                return
+            scroller.scroll_vertical = 0
+    directory.folded = true
+    var layer := scene.find_child("world-atlas-layer", true, false) as OptionButton
+    var layer_record := scene.find_child("atlas-layer-records", true, false) as Control
+    if layer == null or layer.item_count != 9 or layer_record == null:
+        fail("The atlas did not expose its city, known-tie, competition and travel layers.")
+        return
+    for layer_index in [1, 4, 5, 6, 8, 0]:
+        layer.select(layer_index)
+        layer.item_selected.emit(layer_index)
+        if layer_record.visible != (layer_index != 0):
+            fail("The selected atlas layer did not update its city records.")
+            return
     var cities := ["Moscow", "Saint Petersburg", "Kazan", "Yekaterinburg"]
     for city in cities:
         var marker := scene.find_child("world-atlas-city-" + city, true, false) as Button
@@ -84,6 +130,11 @@ func run() -> void:
     if fixture == null or fixture.disabled or not shows("White Borough"):
         fail("Saint Petersburg did not expose its next actual fixture.")
         return
+    var container := destination.get_parent()
+    while container != null and not container is ScrollContainer:
+        container = container.get_parent()
+    if container is ScrollContainer:
+        (container as ScrollContainer).scroll_vertical = 0
     if not await capture("01-world-atlas"):
         return
     fixture.pressed.emit()

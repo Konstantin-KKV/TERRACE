@@ -56,6 +56,7 @@ public partial class MainScene
         _icebergSubjectSelector.ItemSelected += OnIcebergSubjectSelected;
         top.AddChild(_icebergSubjectSelector);
         BuildRelationshipNetwork(workspace);
+        workspace.MoveChild(_networkPanel, 0);
 
         var brief = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         brief.AddThemeConstantOverride("separation", 30);

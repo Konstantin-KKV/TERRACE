@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "id": "world-ground-directory",
+  "source": "Official club ground directories and Natural Earth v5.1.2. Per-club sources and city coordinates in verified-ground-sources.json.",
+  "countries": [
+    {
+      "id": "46756064-8a32-5ac2-b899-ea619d5b3cae",
+      "name": "Germany",
+      "provenance": "verified"
+    },
+    {
+      "id": "5c8f44c0-e664-5540-bb4c-1b8b7ce4308d",
+      "name": "Croatia",
+      "provenance": "verified"
+    },
+    {
+      "id": "ff6344d2-9b64-522c-84bf-ac84eb85ebdf",
+      "name": "Poland",
+      "provenance": "verified"
+    },
+    {
+      "id": "5bf1f227-59b5-5ce7-b1ae-1a1b06f37810",
+      "name": "Czechia",
+      "provenance": "verified"
+    },
+    {
+      "id": "3493295d-d827-5ddc-9b22-5967834f0287",
+      "name": "United Kingdom",
+      "provenance": "verified"
+    },
+    {
+      "id": "d0330f43-21b6-50d3-99c3-c735733578d2",
+      "name": "Spain",
+      "provenance": "verified"
+    },
+    {
+      "id": "6763c6c5-fd1c-5989-a8b8-8e07d9762e05",
+      "name": "Argentina",
+      "provenance": "verified"
+    },
+    {
+      "id": "62b75b4f-9764-5fd1-854e-ec9cd9f547c6",
+      "name": "Brazil",
+      "provenance": "verified"
+    },
+    {
+      "id": "fc96bab0-dc4d-5665-99a6-697635cb19fc",
+      "name": "Uruguay",
+      "provenance": "verified"
+    }
+  ],
+  "cities": [
+    {
+      "id": "8e97231e-b750-5249-9dc2-b56785c10fe1",
+      "countryId": "46756064-8a32-5ac2-b899-ea619d5b3cae",
+      "name": "Dortmund",
+      "provenance": "verified"
+    },
+    {
+      "id": "2601b442-702b-5320-88f9-81cab4d20845",
+      "countryId": "5c8f44c0-e664-5540-bb4c-1b8b7ce4308d",
+      "name": "Zagreb",
+      "provenance": "verified"
+    },
+    {
+      "id": "d4a0a604-66eb-512d-ae1a-13fed7d5403f",
+      "countryId": "ff6344d2-9b64-522c-84bf-ac84eb85ebdf",
+      "name": "Warsaw",
+      "provenance": "verified"
+    },
+    {
+      "id": "37764250-736e-5115-8465-dd826177d803",
+      "countryId": "5bf1f227-59b5-5ce7-b1ae-1a1b06f37810",
+      "name": "Prague",
+      "provenance": "verified"
+    },
+    {
+      "id": "ed10e2a3-1e85-592f-92cb-889a41772d2f",
+      "countryId": "3493295d-d827-5ddc-9b22-5967834f0287",
+      "name": "Liverpool",
+      "provenance": "verified"
+    },
+    {
+      "id": "66649e22-604d-52f2-9b4b-cd044698e554",
+      "countryId": "d0330f43-21b6-50d3-99c3-c735733578d2",
+      "name": "Madrid",
+      "provenance": "verified"
+    },
+    {
+      "id": "f28752fe-8c07-5df3-bc62-022bcce60815",
+      "countryId": "6763c6c5-fd1c-5989-a8b8-8e07d9762e05",
+      "name": "Buenos Aires",
+      "provenance": "verified"
+    },
+    {
+      "id": "f4360d54-fc2c-5faf-9b17-39dc944f50ab",
+      "countryId": "62b75b4f-9764-5fd1-854e-ec9cd9f547c6",
+      "name": "São Paulo",
+      "provenance": "verified"
+    },
+    {
+      "id": "d960ac3d-fc04-5cd7-820b-e4fb97ccb393",
+      "countryId": "fc96bab0-dc4d-5665-99a6-697635cb19fc",
+      "name": "Montevideo",
+      "provenance": "verified"
+    }
+  ],
+  "venues": [
+    {
+      "id": "adda9c35-b1d4-5e3c-ad1f-7e1a8c7ed4b4",
+      "cityId": "8e97231e-b750-5249-9dc2-b56785c10fe1",
+      "name": "Signal Iduna Park",
+      "provenance": "verified"
+    },
+    {
+      "id": "adfb3118-f1e4-56b2-89b7-944f84dd9590",
+      "cityId": "2601b442-702b-5320-88f9-81cab4d20845",
+      "name": "Stadion Maksimir",
+      "provenance": "verified"
+    },
+    {
+      "id": "9060986c-b36a-559e-8f4b-fbdc1613b2b3",
+      "cityId": "d4a0a604-66eb-512d-ae1a-13fed7d5403f",
+      "name": "Stadion Legii Warszawa",
+      "provenance": "verified"
+    },
+    {
+      "id": "0dc2ff2e-6de9-5cea-b30b-8e794599b27f",
+      "cityId": "37764250-736e-5115-8465-dd826177d803",
+      "name": "Fortuna Arena",
+      "provenance": "verified"
+    },
+    {
+      "id": "8069c51d-ba60-5d25-bd2c-1c716d0ce453",
+      "cityId": "ed10e2a3-1e85-592f-92cb-889a41772d2f",
+      "name": "Anfield",
+      "provenance": "verified"
+    },
+    {
+      "id": "37557ad9-4b5e-565b-905b-11673e8c47c3",
+      "cityId": "66649e22-604d-52f2-9b4b-cd044698e554",
+      "name": "Metropolitano",
+      "provenance": "verified"
+    },
+    {
+      "id": "a5bb09f7-476b-5e42-bfd7-cc1a188ef4bc",
+      "cityId": "f28752fe-8c07-5df3-bc62-022bcce60815",
+      "name": "Estadio Alberto J. Armando",
+      "provenance": "verified"
+    },
+    {
+      "id": "aa9d61f1-dc8d-5e74-92fb-c6004ca8f544",
+      "cityId": "f4360d54-fc2c-5faf-9b17-39dc944f50ab",
+      "name": "Allianz Parque",
+      "provenance": "verified"
+    },
+    {
+      "id": "7054f640-a28d-59e7-8e5b-a2cfadef59ab",
+      "cityId": "d960ac3d-fc04-5cd7-820b-e4fb97ccb393",
+      "name": "Gran Parque Central",
+      "provenance": "verified"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "b40868b6-edc3-508d-b44f-6dc64599ce31",
+      "venueId": "adda9c35-b1d4-5e3c-ad1f-7e1a8c7ed4b4",
+      "name": "Borussia Dortmund",
+      "provenance": "verified"
+    },
+    {
+      "id": "bde7b093-0178-547f-afd0-e39c7017deed",
+      "venueId": "adfb3118-f1e4-56b2-89b7-944f84dd9590",
+      "name": "GNK Dinamo Zagreb",
+      "provenance": "verified"
+    },
+    {
+      "id": "ea4a46c8-578b-5c0c-a3f3-0a2d79e663d5",
+      "venueId": "9060986c-b36a-559e-8f4b-fbdc1613b2b3",
+      "name": "Legia Warszawa",
+      "provenance": "verified"
+    },
+    {
+      "id": "1ca886b5-e804-50b1-81ea-2fc82bd38cec",
+      "venueId": "0dc2ff2e-6de9-5cea-b30b-8e794599b27f",
+      "name": "SK Slavia Praha",
+      "provenance": "verified"
+    },
+    {
+      "id": "22e30ad7-5c7b-5917-8391-879fe2a01210",
+      "venueId": "8069c51d-ba60-5d25-bd2c-1c716d0ce453",
+      "name": "Liverpool FC",
+      "provenance": "verified"
+    },
+    {
+      "id": "51388d6d-0e58-56d7-88e3-4da3acdf6dcf",
+      "venueId": "37557ad9-4b5e-565b-905b-11673e8c47c3",
+      "name": "Atlético de Madrid",
+      "provenance": "verified"
+    },
+    {
+      "id": "90d38880-ed11-5cff-bf05-6d71de676126",
+      "venueId": "a5bb09f7-476b-5e42-bfd7-cc1a188ef4bc",
+      "name": "Boca Juniors",
+      "provenance": "verified"
+    },
+    {
+      "id": "62231232-d29b-5c22-aa01-6b529e4ea1d8",
+      "venueId": "aa9d61f1-dc8d-5e74-92fb-c6004ca8f544",
+      "name": "Palmeiras",
+      "provenance": "verified"
+    },
+    {
+      "id": "4c7933b3-37be-5483-8d3a-188eaaf0a6fb",
+      "venueId": "7054f640-a28d-59e7-8e5b-a2cfadef59ab",
+      "name": "Club Nacional de Football",
+      "provenance": "verified"
+    }
+  ]
+}

@@ -30,6 +30,31 @@ public sealed partial class CampaignSimulator
         PersonalPayment(id, PersonalCareer.OpeningSavings, "Starting savings");
     }
 
+    public void SetSupporterIdentity(SupporterIdentity? identity)
+    {
+        var career = ActiveCareer();
+        if (identity is not null && !identity.IsValid())
+            throw new InvalidOperationException("The personal profile contains empty, repeated or overlong entries.");
+        career.Identity = identity is null ? null : new SupporterIdentity(identity.Citizenships.ToArray(),
+            identity.Ancestries.ToArray(), identity.Languages.ToArray(), identity.Appearance);
+    }
+
+    public void FilePassportKeepsake(FixtureId fixture, PassportKeepsakeKind kind, string caption)
+    {
+        var career = ActiveCareer();
+        var stamp = _world.PassportStamps.SingleOrDefault(item => item.CharacterId == career.CharacterId && item.FixtureId == fixture);
+        var clean = caption.Trim();
+        if (stamp is null || !Enum.IsDefined(kind) || clean.Length is 0 or > PassportKeepsake.MaximumCaptionLength || clean.Any(char.IsControl))
+            throw new InvalidOperationException("Choose an attended match and enter a short caption.");
+        if (career.Keepsakes?.Any(item => item.FixtureId == fixture && item.Kind == kind) == true)
+            throw new InvalidOperationException("This passport already holds that type of entry for the fixture.");
+        if (PersonalFreeHours(_world.CurrentDate) < 1)
+            throw new InvalidOperationException("Filing a passport entry takes one free hour.");
+        var history = AddPersonalHistory("PassportKeepsakeFiled", $"{Name(career.CharacterId)} filed a passport entry for {stamp.Ground}.",
+            career.CharacterId.Value, fixture.Value, stamp.HistoryId.Value);
+        (career.Keepsakes ??= []).Add(new(fixture, kind, clean, _world.CurrentDate, history.Id));
+    }
+
     public void SetPersonalMode(bool active)
     {
         if (_world.Career is not { } career) throw new InvalidOperationException("A personal career has not begun.");
@@ -40,7 +65,12 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not { } career || career.CharacterId != reader) return [];
         var ids = PersonalRecordIds(career).ToHashSet();
-        return _world.History.Where(record => ids.Contains(record.Id) && CanReadPersonalRecord(record, reader))
+        ids.UnionWith(_world.Banners.Where(item => item.CreatorId == reader).Select(item => item.CreationHistoryId));
+        ids.UnionWith(_world.FanzineIssues.Where(item => item.EditorId == reader).Select(item => item.HistoryId));
+        var publicAppearances = _world.CommunityEvents.Where(item => item.Outcome?.Participants.Contains(reader) == true)
+            .Select(item => item.Outcome!.HistoryId).ToHashSet();
+        return _world.History.Where(record => (ids.Contains(record.Id) && CanReadPersonalRecord(record, reader))
+                || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)))
             .OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList();
     }
 
@@ -61,6 +91,7 @@ public sealed partial class CampaignSimulator
     private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var keepsake in career.Keepsakes ?? []) yield return keepsake.HistoryId;
         foreach (var activity in career.Activities) yield return activity.RecordId;
         foreach (var commitment in career.Commitments) yield return commitment.RecordId;
         foreach (var trip in career.Trips)
@@ -130,6 +161,7 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not { } career) return 0;
         return PersonalDayHours(career, day)
+            - (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
             - career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
             - career.Commitments.Where(item => item.On == day).Sum(item => item.Hours)
             - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
@@ -314,7 +346,11 @@ public sealed partial class CampaignSimulator
         if (date.DayOfWeek != DayOfWeek.Monday) return;
         var earnings = career.Employment switch { PersonalEmployment.FullTime => 52m, PersonalEmployment.PartTime => 30m, _ => 0m };
         var character = GetCharacter(career.CharacterId);
-        if (earnings > 0) PersonalPayment(character.Id, _world.EconomyAt(character.ClubAffinity, date).HouseholdIncome * earnings, "Weekly pay");
+        if (earnings > 0)
+        {
+            var weeklyPay = decimal.Round(_world.EconomyAt(character.ClubAffinity, date).HouseholdIncome * earnings, 2);
+            PersonalPayment(character.Id, weeklyPay, "Weekly pay");
+        }
         career.Health = Math.Clamp(career.Health + (career.Employment == PersonalEmployment.FullTime ? -8 : 3), 0, 100);
         if (!career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
             career.FamilySupport = Math.Max(0, career.FamilySupport - 8);

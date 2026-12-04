@@ -6,8 +6,9 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     /// <summary>
-    /// The design sectors of the home stand, kept directly under the venue plan in the stadium panel. They are the workshop's
-    /// own fictional grid for a display, not blocks of the ground: the plan above only marks the home end.
+    /// The design sectors of the home end. They are pressed on the stadium drawing itself (buttons named
+    /// <c>stadium-sector-{id}</c> placed over the geometry); the sheet below the drawing describes the selected one and opens it
+    /// in the dated workshop. They are the workshop's own fictional grid for a display, not blocks or seats of the ground.
     /// </summary>
     private void BuildMatchdaySectors(VBoxContainer ground, Organization organization, Fixture fixture)
     {
@@ -17,24 +18,21 @@ public partial class MainScene
         var russian = _russian;
         var panel = new FoldableContainer
         {
-            Name = "stadium-sector-sheet", Folded = true,
-            Title = russian ? "Секторы домашней трибуны" : "Home stand sectors"
+            Name = "stadium-sector-sheet", Folded = false,
+            Title = russian ? "Секторы эскиза на домашней стороне" : "Design sectors of the home end"
         };
         ground.AddChild(panel);
         var board = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         panel.AddChild(board);
 
-        var committed = _simulator.ChoreographyFor(organization.Id, fixture.Id)?.Design;
+        var display = _simulator.ChoreographyFor(organization.Id, fixture.Id);
+        var committed = display?.Design;
         var selected = StandDesignCatalog.FindSector(committed?.SectorId ?? StandDesignCatalog.LowerBlock)!;
-        var sectors = new HFlowContainer { Theme = _campaignFrame };
-        board.AddChild(sectors);
-        using var buttons = new ButtonGroup();
         var summary = RelationshipBody(board);
         summary.Name = "stadium-sector-detail";
         var access = _world.StadiumIdentificationOn(fixture) is not null;
-        var planned = committed is not null;
         var roster = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault()?.EligibleRoster;
-        var canDesign = fixture.Result is null && _simulator.ChoreographyFor(organization.Id, fixture.Id) is null;
+        var canDesign = fixture.Result is null && display is null;
         var open = AddButton(board, russian ? "Открыть эскиз сектора" : "Open sector in workshop", () =>
             OpenStandWorkshopForFixture(fixture.Id, selected.Id));
         open.Name = "stadium-open-sector-workshop";
@@ -42,31 +40,64 @@ public partial class MainScene
 
         void ShowSector()
         {
+            var state = committed is null
+                ? display is null ? string.Empty : russian ? "Оформление оплачено без эскиза сектора.\n" : "The display is paid without a sector design.\n"
+                : committed.SectorId == selected.Id
+                    ? fixture.Result is null
+                        ? russian ? "План: эскиз подтверждён для этого сектора.\n" : "Planned: a design is confirmed for this sector.\n"
+                        : russian ? "Факт: оформление показано в этом секторе.\n" : "Actual: the display was held in this sector.\n"
+                    : russian ? "Эскиз подтверждён для другого сектора.\n" : "A design is confirmed for the other sector.\n";
             summary.Text = russian
-                ? $"{WorkshopSector(selected)} · вместимость по макету {selected.Capacity}\n"
-                    + $"Сетка эскиза {selected.Rows} × {selected.Columns} · вымышленная схема\n"
-                    + (roster is { } count ? $"Участвовать могут {count}\n" : string.Empty)
-                    + (committed?.SectorId == selected.Id ? "Подтверждён эскиз для этого сектора.\n" : planned ? "Эскиз подтверждён для другого сектора.\n" : string.Empty)
+                ? $"{WorkshopSector(selected)}\n"
+                    + $"Лист эскиза мастерской: сетка {selected.Rows} × {selected.Columns}, рассчитан на {selected.Capacity} держателей. "
+                    + "Это значения мастерской, а не места или вместимость стадиона.\n"
+                    + (roster is { } count ? $"Сегодня могут участвовать: {count}\n" : string.Empty)
+                    + state
                     + (access ? "Для входа нужен Fan ID." : string.Empty)
-                : $"{WorkshopSector(selected)} · planned sector capacity {selected.Capacity}\n"
-                    + $"{selected.Rows} × {selected.Columns} design grid · fictional layout\n"
-                    + (roster is { } countEn ? $"{countEn} eligible participants\n" : string.Empty)
-                    + (committed?.SectorId == selected.Id ? "A design is confirmed for this sector.\n" : planned ? "A design is confirmed for another sector.\n" : string.Empty)
+                : $"{WorkshopSector(selected)}\n"
+                    + $"Workshop design sheet: {selected.Rows} × {selected.Columns} grid, drawn for {selected.Capacity} holders. "
+                    + "These are workshop values, not seats or capacity of the ground.\n"
+                    + (roster is { } countEn ? $"{countEn} members could take part today\n" : string.Empty)
+                    + state
                     + (access ? "Entry requires Fan ID." : string.Empty);
+            summary.Text = summary.Text.TrimEnd('\n');
         }
 
-        foreach (var sector in StandDesignCatalog.PilotSectors)
-        {
-            var choice = AddButton(sectors, WorkshopSector(sector), () =>
+        var regions = StandDesignCatalog.PilotSectors.Select(sector => new GroundLocator.Region(sector.Id, $"stadium-sector-{sector.Id}",
+            SectorShortName(sector), WorkshopSector(sector))).ToList();
+        if (_groundLocator is { } locator && IsInstanceValid(locator))
+            locator.SetRegions(regions, selected.Id, id =>
             {
-                selected = sector;
+                selected = StandDesignCatalog.FindSector(id) ?? selected;
                 ShowSector();
             });
-            choice.Name = $"stadium-sector-{sector.Id}";
-            choice.ButtonGroup = buttons;
-            choice.ToggleMode = true;
-            choice.SetPressedNoSignal(sector.Id == selected.Id);
+        else
+        {
+            // Without the drawing the same named choices stay reachable on the sheet.
+            var sectors = new HFlowContainer { Theme = _campaignFrame };
+            board.AddChild(sectors);
+            board.MoveChild(sectors, 0);
+            var buttons = new ButtonGroup();
+            foreach (var sector in StandDesignCatalog.PilotSectors)
+            {
+                var choice = AddButton(sectors, WorkshopSector(sector), () =>
+                {
+                    selected = sector;
+                    ShowSector();
+                });
+                choice.Name = $"stadium-sector-{sector.Id}";
+                choice.ButtonGroup = buttons;
+                choice.ToggleMode = true;
+                choice.SetPressedNoSignal(sector.Id == selected.Id);
+            }
         }
         ShowSector();
     }
+
+    private string SectorShortName(StandSector sector) => sector.Id switch
+    {
+        StandDesignCatalog.LowerBlock => _russian ? "Нижний ярус" : "Lower block",
+        StandDesignCatalog.CentreSection => _russian ? "Центр" : "Centre section",
+        _ => WorkshopSector(sector)
+    };
 }

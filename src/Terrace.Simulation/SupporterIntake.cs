@@ -111,7 +111,7 @@ public static class SupporterIntake
 
     internal static string NorhavenNameFor(uint draw, ISet<string> taken) => PooledNameFor(draw, taken, NorhavenGivenNames, NorhavenSurnames);
 
-    private static string PooledNameFor(uint draw, ISet<string> taken, string[] givenNames, string[] surnames)
+    internal static string PooledNameFor(uint draw, ISet<string> taken, string[] givenNames, string[] surnames)
     {
         var combinations = givenNames.Length * surnames.Length;
         var start = (int)(draw % (uint)combinations);
@@ -179,7 +179,8 @@ public sealed partial class CampaignSimulator
     private bool IsLiveCompetition(CompetitionId id) => id == PilotLeagueCalendar.CompetitionId
         || id == PilotPyramid.SecondCompetitionId && PilotPyramid.IsEnrolled(_world)
         || id == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world)
-        || id == NorhavenLeague.Competition && NorhavenLeague.IsEnrolled(_world);
+        || id == NorhavenLeague.Competition && NorhavenLeague.IsEnrolled(_world)
+        || !FourClubLeague.IsBuiltIn(id) && RegionalLeagueCatalog.Find(id)?.League.IsEnrolled(_world) == true;
 
     /// <summary>Generated pilot seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
     private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons()
@@ -190,16 +191,18 @@ public sealed partial class CampaignSimulator
             fixtureDates.TryAdd(fixture.Id, fixture.Date);
         foreach (var season in _world.Seasons)
         {
+            var regional = FourClubLeague.IsBuiltIn(season.CompetitionId) ? null : RegionalLeagueCatalog.Find(season.CompetitionId);
             var veyland = season.CompetitionId == VeylandLeague.Competition;
             var norhaven = season.CompetitionId == NorhavenLeague.Competition;
             if (!IsLiveCompetition(season.CompetitionId) || season.Id == PilotLeagueCalendar.FoundingSeasonId
                 || season.Id == PilotPyramid.SecondFoundingSeasonId || season.Id == VeylandLeague.FoundingSeason
-                || season.Id == NorhavenLeague.FoundingSeason) continue;
+                || season.Id == NorhavenLeague.FoundingSeason || season.Id == regional?.FoundingSeason) continue;
             var dates = season.FixtureIds.Select(id => fixtureDates.TryGetValue(id, out var day) ? day : (DateOnly?)null).ToList();
             if (dates.Count == 0 || dates.Any(item => item is null)) continue;
             var opening = dates.Min()!.Value;
             if (opening.Year < SupporterIntake.FirstIntakeYear) continue;
-            var generatedId = veyland ? VeylandLeague.SeasonIdFor(opening.Year)
+            var generatedId = regional is not null ? regional.League.SeasonIdFor(opening.Year)
+                : veyland ? VeylandLeague.SeasonIdFor(opening.Year)
                 : norhaven ? NorhavenLeague.SeasonIdFor(opening.Year)
                 : season.CompetitionId == PilotLeagueCalendar.CompetitionId
                     ? PilotLeagueCalendar.SeasonIdFor(opening.Year) : PilotPyramid.SecondSeasonIdFor(opening.Year);
@@ -215,7 +218,9 @@ public sealed partial class CampaignSimulator
         var year = opening.Year;
         var veyland = season.CompetitionId == VeylandLeague.Competition;
         var norhaven = season.CompetitionId == NorhavenLeague.Competition;
-        var offset = norhaven ? 3 * PilotLeagueCalendar.ParticipantCount
+        var regional = FourClubLeague.IsBuiltIn(season.CompetitionId) ? null : RegionalLeagueCatalog.Find(season.CompetitionId);
+        var offset = regional is not null ? regional.League.IdNamespace * PilotLeagueCalendar.ParticipantCount
+            : norhaven ? 3 * PilotLeagueCalendar.ParticipantCount
             : veyland ? 2 * PilotLeagueCalendar.ParticipantCount
             : season.CompetitionId == PilotPyramid.SecondCompetitionId ? PilotLeagueCalendar.ParticipantCount : 0;
         var slots = season.Participants
@@ -254,11 +259,19 @@ public sealed partial class CampaignSimulator
         }
 
         var taken = new HashSet<string>(_world.Characters.Values.Select(character => character.Name), StringComparer.OrdinalIgnoreCase);
+        // Re-use the fictional founding cohort's name pool for the regional league. Imported real people never supply names.
+        var regionalNames = regional is null ? [] : _world.Characters.Values
+            .Where(item => item.Provenance == DataProvenance.Fictional && regional.Clubs.Contains(item.ClubAffinity))
+            .Select(item => item.Name.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries))
+            .Where(parts => parts.Length == 2).ToArray();
+        var givenNames = regionalNames.Select(parts => parts[0]).Distinct().Order(StringComparer.Ordinal).ToArray();
+        var surnames = regionalNames.Select(parts => parts[1]).Distinct().Order(StringComparer.Ordinal).ToArray();
         var newcomers = new List<(Character Character, HistoricalEvent History)>();
         foreach (var slot in slots)
         {
             var (nameDraw, birthDraw) = SupporterIntake.Draws(_world.RandomSeed, year, slot.Slot);
-            var name = norhaven ? SupporterIntake.NorhavenNameFor(nameDraw, taken)
+            var name = givenNames.Length > 0 ? SupporterIntake.PooledNameFor(nameDraw, taken, givenNames, surnames)
+                : norhaven ? SupporterIntake.NorhavenNameFor(nameDraw, taken)
                 : veyland ? SupporterIntake.VeylandNameFor(nameDraw, taken) : SupporterIntake.NameFor(nameDraw, taken);
             taken.Add(name);
             var character = new Character(slot.CharacterId, name, SupporterIntake.BirthDateFor(opening, birthDraw), slot.Club)

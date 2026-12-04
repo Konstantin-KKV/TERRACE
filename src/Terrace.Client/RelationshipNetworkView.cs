@@ -12,7 +12,11 @@ public partial class RelationshipNetworkView : Control
 {
     public enum Depth { Public, Confirmed, Unverified }
 
-    public sealed record Node(string Id, string Title, string TierLabel, Depth Layer);
+    public sealed record Node(string Id, string Title, string TierLabel, Depth Layer)
+    {
+        public IReadOnlyList<Depth> KnownDepths { get; init; } = [Layer];
+    }
+    public string UnchartedCaption { get; set; } = string.Empty;
 
     private sealed record Placed(Node Source, Rect2 Box, TextLine Title, TextLine Tier);
 
@@ -46,7 +50,7 @@ public partial class RelationshipNetworkView : Control
         MouseFilter = MouseFilterEnum.Stop;
         MouseForcePassScrollEvents = true;
         ClipContents = true;
-        CustomMinimumSize = new Vector2(560, 440);
+        CustomMinimumSize = new Vector2(330, 405);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         SizeFlagsVertical = SizeFlags.ExpandFill;
         Resized += Layout;
@@ -122,15 +126,35 @@ public partial class RelationshipNetworkView : Control
         DrawRect(new Rect2(Vector2.Zero, Size), Graphite);
         for (var y = TopBar + 9f; y < Size.Y; y += 18f) DrawLine(new Vector2(0, y), new Vector2(Size.X, y), Paper with { A = 0.03f }, 1f);
 
+        var water = ScreenY(_bandTop[1]);
+        var tip = new Vector2(Size.X * .47f + _pan.X, ScreenY(15));
+        var keel = new Vector2(Size.X * .55f + _pan.X, ScreenY(_bandTop[3] + 42));
+        var left = new Vector2(Size.X * .09f + _pan.X, water);
+        var ridge = new Vector2(Size.X * .31f + _pan.X, water - 48 * _zoom);
+        var right = new Vector2(Size.X * .91f + _pan.X, water);
+        var elbow = new Vector2(Size.X * .72f + _pan.X, water + 96 * _zoom);
+        DrawColoredPolygon([left, ridge, tip, right], new Color("686d66"));
+        DrawColoredPolygon([left, right, elbow, keel, new Vector2(left.X + 38 * _zoom, water + 74 * _zoom)], new Color("414b49"));
+        DrawColoredPolygon([tip, right, new Vector2(Size.X * .57f + _pan.X, water)], new Color("535a53"));
+        DrawLine(left, keel, new Color("626c67"), 1, true);
+        DrawLine(right, keel, new Color("59635d"), 1, true);
+        DrawLine(new Vector2(0, water), new Vector2(Size.X, water), new Color("abb5a9"), 2);
         var font = GetThemeDefaultFont();
         for (var band = 0; band < 3; band++)
         {
             float top = ScreenY(_bandTop[band]), bottom = ScreenY(_bandTop[band + 1]);
-            DrawRect(new Rect2(0, top, Size.X, bottom - top), BandTones[band] with { A = 0.85f });
+            DrawRect(new Rect2(0, top, Size.X, bottom - top), BandTones[band] with { A = 0.19f });
             Rule(new Vector2(0, top), new Vector2(Size.X, top), (Depth)band, Paper with { A = 0.32f });
             var label = band < _layerLabels.Length ? _layerLabels[band] ?? string.Empty : string.Empty;
             if (font is not null && label.Length > 0)
                 DrawString(font, new Vector2(Margin, top + 23f), label, HorizontalAlignment.Left, Math.Max(1f, Size.X - 2 * Margin), 13, Dim);
+        }
+
+        var unknownY = ScreenY(_bandTop[3]);
+        if (font is not null && unknownY < Size.Y)
+        {
+            DrawLine(new Vector2(0, unknownY), new Vector2(Size.X, unknownY), Dim with { A = .3f });
+            DrawString(font, new Vector2(Margin, unknownY + 18), UnchartedCaption, HorizontalAlignment.Left, Size.X - Margin * 2, 13, Dim);
         }
 
         DrawSetTransform(Origin, 0f, Vector2.One * _zoom);
@@ -267,7 +291,19 @@ public partial class RelationshipNetworkView : Control
         var world = (screen - Origin) / _zoom;
         for (var index = _placed.Count - 1; index >= 0; index--)
             if (_placed[index].Box.HasPoint(world)) return _placed[index].Source.Id;
-        return null;
+        var observer = new Vector2(0, ObserverY);
+        if (world.DistanceTo(observer) < 18) return null;
+        var nearest = 5f / _zoom;
+        string edge = null;
+        foreach (var point in _placed)
+        {
+            var end = new Vector2(point.Box.GetCenter().X, point.Box.Position.Y);
+            var distance = Geometry2D.GetClosestPointToSegment(world, observer, end).DistanceTo(world);
+            if (distance >= nearest) continue;
+            nearest = distance;
+            edge = point.Source.Id;
+        }
+        return edge;
     }
 
     private void Hover(Vector2 screen)

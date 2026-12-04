@@ -12,6 +12,7 @@ using Terrace.Simulation;
 /// </summary>
 public partial class MainScene
 {
+    private Label _recruitIntro = null!;
     private ItemList _candidateList = null!;
     private Label _candidateProfile = null!;
     private HFlowContainer _recruitButtons = null!;
@@ -54,11 +55,8 @@ public partial class MainScene
 
     private void BuildRecruitmentSection(VBoxContainer section)
     {
-        section.AddChild(new Label
-        {
-            Text = Ui("assembly-bid-help"),
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        });
+        _recruitIntro = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        section.AddChild(_recruitIntro);
         _candidateList = NewList(120);
         _candidateList.ItemSelected += OnSupporterSelected;
         section.AddChild(_candidateList);
@@ -76,11 +74,11 @@ public partial class MainScene
         var listed = _simulator.PendingCandidates(organization.Id).Select(character => (Character: character, Candidate: true))
             .Concat(_simulator.RecruitmentProspects(organization.Id).Select(character => (Character: character, Candidate: false)))
             .ToList();
+        _candidateList.Visible = _candidateProfile.Visible = listed.Count > 0;
+        _recruitIntro.Text = Ui(listed.Count == 0 ? "assembly-no-bids" : "assembly-bid-help");
         if (listed.Count == 0)
         {
             _selectedSupporterId = null;
-            var empty = _candidateList.AddItem(Ui("assembly-no-bids"));
-            _candidateList.SetItemSelectable(empty, false);
             _candidateProfile.Text = string.Empty;
             ClearChildren(_recruitButtons);
             return;
@@ -188,7 +186,7 @@ public partial class MainScene
 
     private void BuildGovernanceSection(VBoxContainer section)
     {
-        // The open question is kept as a protocol: a ruled paper sheet with a margin line.
+        // The council is kept as a protocol: a ruled paper sheet with a margin line, holding the agenda and the people at the table.
         TerracePresentation.UseStyle((Control)section.GetParent(), "panel", ProtocolStyle());
         _assemblyQuestion = new VBoxContainer();
         _assemblyQuestion.AddThemeConstantOverride("separation", 8);
@@ -216,21 +214,198 @@ public partial class MainScene
         return paper;
     }
 
-    private void BuildDeclaredPositions(VBoxContainer sheet, GovernanceView view, PolicyDispute policy, PolicyDisputeView dispute)
+    /// <summary>
+    /// The council table: the agenda item with its dates and who decides, then every person with a voice, grouped by the position
+    /// they have declared. Only the selected group's own records are read: declared stances, authority from its own records and
+    /// membership status. Beliefs, motives and unknown ties are never consulted, so silence is shown as silence.
+    /// </summary>
+    private void BuildCouncilTable(VBoxContainer sheet, Organization organization, GovernanceView view, PolicyDispute policy,
+        PolicyDisputeView dispute)
     {
-        EditorialLabel(sheet, PolicyTitle(policy?.PolicyId, dispute.Title), 29, Ink);
-        OverviewLabel(sheet, Ui("assembly-raised", OverviewDate(dispute.RaisedOn)), 17, MutedInk);
-        foreach (var bloc in view.Factions)
+        var agenda = new VBoxContainer { Name = "council-agenda" };
+        agenda.AddThemeConstantOverride("separation", 4);
+        sheet.AddChild(agenda);
+        BoldLabel(agenda, BiographyText("ON THE TABLE", "НА ОБСУЖДЕНИИ"), 15, Burgundy).AutowrapMode = TextServer.AutowrapMode.Off;
+        var voting = view.Authority.Select(item => item.CharacterId).ToHashSet();
+        var stances = policy?.DeclaredStances.Where(item => voting.Contains(item.CharacterId))
+            .ToDictionary(item => item.CharacterId) ?? new Dictionary<CharacterId, DeclaredStance>();
+        if (dispute is not null)
         {
-            Rule(sheet, RuleInk, 1);
-            BoldLabel(sheet, PolicyPositionTitle(policy?.PolicyId, bloc.Position, bloc.Label), 21, Ink);
-            var people = new HFlowContainer();
-            sheet.AddChild(people);
-            foreach (var member in bloc.Members)
-                PersonButton(people, member, CharacterName(member), dark: false);
-            OverviewLabel(sheet, BiographyText($"Authority weight {bloc.AuthorityWeight}", $"Вес голосов: {bloc.AuthorityWeight}"), 17, MutedInk);
+            EditorialLabel(agenda, PolicyTitle(policy?.PolicyId, dispute.Title), 29, Ink).Name = "council-question";
+            FieldLine(agenda, BiographyText("Raised", "Внесено"), OverviewDate(dispute.RaisedOn));
+            FieldLine(agenda, BiographyText("Closing date", "Срок"), BiographyText(
+                "None is set. The question stays open until a leadership settlement commits the group to one side.",
+                "Не установлен. Вопрос открыт, пока соглашение о руководстве не закрепит одну из позиций."));
+            if (policy?.PolicyId == GovernancePolicy.ClubFundedMaterials)
+            {
+                var fixture = _simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(match =>
+                    match.HomeClubId == organization.ClubId && match.Kind != FootballFixtureKind.NationalFriendly);
+                if (fixture is not null && _simulator.MatchdayPlanFor(organization.Id, fixture.Id) is null)
+                {
+                    var quote = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault();
+                    if (quote is not null)
+                    {
+                        var lastDay = fixture.Date.AddDays(-Math.Max(1, quote.BookingDays));
+                        FieldLine(agenda, BiographyText("Next home booking", "Ближайшая домашняя бронь"),
+                            BiographyText($"{OptionLabel(quote.Option.Id)} · {Money(quote.Option.Cost)} · book by {OverviewDate(lastDay)}",
+                                $"{OptionLabel(quote.Option.Id)} · {Money(quote.Option.Cost)} · до {OverviewDate(lastDay)}"));
+                    }
+                }
+            }
+            FieldLine(agenda, BiographyText("Next asking", "Опрос"), ConsultationLine(view, policy, stances.Count));
+            FieldLine(agenda, BiographyText("On record", "Заявили"), BiographyText(
+                $"{stances.Count} of {voting.Count} voting members have declared a position.",
+                $"Позицию заявили {stances.Count} из {voting.Count} голосующих."));
+        }
+        else
+            EditorialLabel(agenda, Ui("assembly-no-dispute"), 24, MutedInk).Name = "council-question";
+        FieldLine(agenda, BiographyText("Who decides", "Кто решает"), DecidersText(organization, view.Deciders));
+
+        Rule(sheet, Ink, 2);
+        BoldLabel(sheet, BiographyText($"THE TABLE · {voting.Count} WITH A VOTE", $"ЗА СТОЛОМ · С ПРАВОМ ГОЛОСА: {voting.Count}"), 15, Burgundy)
+            .AutowrapMode = TextServer.AutowrapMode.Off;
+        var table = new HFlowContainer { Name = "council-table", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        table.AddThemeConstantOverride("h_separation", 14);
+        table.AddThemeConstantOverride("v_separation", 14);
+        sheet.AddChild(table);
+
+        // One column per declared position while a question is open; otherwise the whole table in authority order.
+        var groups = new List<(string Name, string Title, string Weight, Color Edge, List<AuthorityAssessment> People)>();
+        if (dispute is not null)
+        {
+            string WeightOf(PolicyPosition position) => view.Factions.FirstOrDefault(item => item.Position == position) is { } bloc
+                ? BiographyText($"Authority weight {bloc.AuthorityWeight}", $"Вес голосов: {bloc.AuthorityWeight}") : string.Empty;
+            List<AuthorityAssessment> Holding(PolicyPosition? position) => view.Authority
+                .Where(item => position is { } said
+                    ? stances.TryGetValue(item.CharacterId, out var stance) && stance.Position == said
+                    : !stances.ContainsKey(item.CharacterId))
+                .ToList();
+            groups.Add(("for", PolicyPositionTitle(policy?.PolicyId, PolicyPosition.For, dispute.ForLabel), WeightOf(PolicyPosition.For), Ink,
+                Holding(PolicyPosition.For)));
+            groups.Add(("against", PolicyPositionTitle(policy?.PolicyId, PolicyPosition.Against, dispute.AgainstLabel), WeightOf(PolicyPosition.Against),
+                Burgundy, Holding(PolicyPosition.Against)));
+            groups.Add(("uncommitted", BiographyText("Declared undecided", "Заявили, что не определились"), string.Empty, MutedInk,
+                Holding(PolicyPosition.Uncommitted)));
+            groups.Add(("silent", BiographyText("Have not said", "Ещё не высказались"), string.Empty, RuleInk, Holding(null)));
+        }
+        else
+            groups.Add(("members", BiographyText("Members with a vote", "Участники с правом голоса"), string.Empty, Ink, view.Authority.ToList()));
+
+        foreach (var (name, title, weight, edge, people) in groups)
+        {
+            if (people.Count == 0 && name is "uncommitted") continue;
+            var column = new VBoxContainer
+            {
+                Name = $"council-position-{name}", CustomMinimumSize = new Vector2(dispute is null ? 0 : 230, 0),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill
+            };
+            column.AddThemeConstantOverride("separation", 6);
+            table.AddChild(column);
+            if (dispute is not null)
+            {
+                BoldLabel(column, title, 19, edge == RuleInk ? MutedInk : edge);
+                Rule(column, edge, 3);
+            }
+            if (weight.Length > 0) OverviewLabel(column, weight, 16, MutedInk);
+            if (people.Count == 0)
+                OverviewLabel(column, BiographyText("Nobody", "Никого"), 17, MutedInk);
+            var seats = dispute is null ? (Container)new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill } : new VBoxContainer();
+            column.AddChild(seats);
+            foreach (var seat in people)
+                CouncilSeat(seats, seat, stances.TryGetValue(seat.CharacterId, out var said) ? said : null, policy, edge);
+        }
+
+        if (dispute is null) sheet.MoveChild(agenda, -1);
+
+        // Current members without a vote are named too, so eligibility is never implied by absence.
+        var unvoiced = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value) && !voting.Contains(entry.Key))
+            .OrderBy(entry => CharacterName(entry.Key), StringComparer.CurrentCulture).ToList();
+        if (unvoiced.Count > 0)
+        {
+            var row = new HFlowContainer { Name = "council-without-vote" };
+            row.AddThemeConstantOverride("h_separation", 10);
+            sheet.AddChild(row);
+            var label = OverviewLabel(row, BiographyText("Without a vote:", "Без права голоса:"), 17, MutedInk);
+            label.AutowrapMode = TextServer.AutowrapMode.Off;
+            foreach (var (id, status) in unvoiced)
+            {
+                PersonButton(row, id, CharacterName(id), dark: false).TooltipText =
+                    BiographyText($"{MembershipStatusLabel(status)}: no vote in the group's decisions yet.",
+                        $"{MembershipStatusLabel(status)}: пока без права голоса в решениях группы.");
+            }
         }
     }
+
+    /// <summary>One person at the table: portrait and name (opens the profile), standing, authority, declared position, vote.</summary>
+    private void CouncilSeat(Container parent, AuthorityAssessment seat, DeclaredStance stance, PolicyDispute policy, Color edge)
+    {
+        var card = new PanelContainer
+        {
+            Name = $"council-seat-{seat.CharacterId.Value}", CustomMinimumSize = new Vector2(policy is null ? 340 : 225, 0),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        var style = PaperStyle(new Color("e9e1d1"), RuleInk, 12, 12);
+        style.SetBorderWidthAll(0);
+        style.BorderWidthBottom = 2;
+        style.BorderColor = edge;
+        TerracePresentation.UseStyle(card, "panel", style);
+        parent.AddChild(card);
+        var spread = new HBoxContainer();
+        spread.AddThemeConstantOverride("separation", 12);
+        card.AddChild(spread);
+        AddCareerPortrait(spread, _world.Characters[seat.CharacterId], policy is null ? 98 : 65);
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 2);
+        spread.AddChild(body);
+        var name = AddButton(body, seat.Name, () => OpenMemberProfile(seat.CharacterId));
+        name.Name = $"council-member-{seat.CharacterId.Value}";
+        name.Flat = true;
+        name.Alignment = HorizontalAlignment.Left;
+        name.AddThemeFontOverride("font", _editorialFont);
+        name.AddThemeFontSizeOverride("font_size", policy is null ? 25 : 21);
+        name.AccessibilityDescription = BiographyText("Open supporter profile", "Открыть личное дело");
+        OverviewLabel(body, MembershipStatusLabel(seat.Status)
+            + (seat.HoldsOffice ? BiographyText(" · leader in office", " · действующий руководитель") : string.Empty), 16, MutedInk);
+        var authority = OverviewLabel(body, BiographyText($"Authority {seat.Total}", $"Авторитет {seat.Total}"), 16, Ink);
+        authority.Name = "council-authority";
+        authority.MouseFilter = MouseFilterEnum.Pass;
+        authority.TooltipText = string.Join("\n", seat.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"));
+        if (policy is not null)
+        {
+            var said = stance is null
+                ? BiographyText("Has not said where they stand.", "Позицию пока не заявлял(а).")
+                : stance.Position == PolicyPosition.Uncommitted
+                    ? BiographyText($"Declared undecided · {MatchDate(stance.DeclaredOn)}", $"Заявил(а), что не определился(ась) · {MatchDate(stance.DeclaredOn)}")
+                    : BiographyText($"Declared: {PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position))} · {MatchDate(stance.DeclaredOn)}",
+                        $"Заявил(а): {PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position))} · {MatchDate(stance.DeclaredOn)}");
+            OverviewLabel(body, said, 17, stance is null ? MutedInk : Ink).Name = "council-declared";
+        }
+        var vote = BoldLabel(body, BiographyText("VOTING MEMBER", "ГОЛОСУЮЩИЙ УЧАСТНИК"), 14, Ink);
+        vote.Name = "council-vote";
+        vote.AutowrapMode = TextServer.AutowrapMode.Off;
+    }
+
+    private string ConsultationLine(GovernanceView view, PolicyDispute policy, int declared)
+    {
+        if (view.ConsultUnavailableReason is null)
+            return BiographyText("Members who have not said can be asked now.", "Тех, кто не высказался, можно спросить сейчас.");
+        if (policy?.LastConsultedOn is { } last && last.AddDays(GovernancePolicy.ConsultationCooldownDays) > _world.CurrentDate)
+            return BiographyText($"Asked on {MatchDate(last)}; they can be asked again from {MatchDate(last.AddDays(GovernancePolicy.ConsultationCooldownDays))}.",
+                $"Спрашивали {MatchDate(last)}; снова можно спросить с {MatchDate(last.AddDays(GovernancePolicy.ConsultationCooldownDays))}.");
+        if (declared >= view.Authority.Count)
+            return BiographyText("Every voting member has said where they stand.", "Все голосующие уже заявили позицию.");
+        return view.ConsultUnavailableReason;
+    }
+
+    /// <summary>The governance rule as the simulation states it; in Russian, the matching localized sentence.</summary>
+    private string DecidersText(Organization organization, string deciders) => _russian
+        ? Ui(organization.Governance switch
+        {
+            GovernanceKind.SingleLeader => organization.LeaderId is null ? "assembly-decider-vacant" : "assembly-decider-leader",
+            GovernanceKind.CollectiveCouncil => "assembly-decider-council",
+            _ => "assembly-decider-democratic"
+        })
+        : deciders;
 
     private void RefreshGovernance()
     {
@@ -249,12 +424,9 @@ public partial class MainScene
         _assemblyStatements.Visible = view.Dispute is not null;
         if (view.Dispute is null) _assemblyStatements.Folded = true;
         var lines = new List<string>();
+        BuildCouncilTable(_assemblyQuestion, organization, view, view.Dispute is null ? null : _simulator.OpenDispute(organization.Id), view.Dispute);
         if (view.Dispute is { } dispute)
-        {
-            var policy = _simulator.OpenDispute(organization.Id);
-            BuildDeclaredPositions(_assemblyQuestion, view, policy, dispute);
             _assemblyStanceText.Text = string.Join("\n", dispute.Stances);
-        }
         if (view.Dispute is not null && view.Factions.Count == 0) lines.Add(view.FactionSummary);
         if (view.WorkingGroups.Count > 0)
         {
@@ -264,6 +436,11 @@ public partial class MainScene
         var settled = _world.PolicyDisputes.Where(item => item.OrganizationId == organization.Id
                 && item.Status == PolicyDisputeStatus.Settled && item.SettledPosition is not null && item.SettledOn is not null)
             .OrderByDescending(item => item.SettledOn).ToList();
+        if (settled.Count > 0)
+        {
+            Rule(_assemblyQuestion, Ink, 2);
+            BoldLabel(_assemblyQuestion, BiographyText("DECIDED", "РЕШЕНО"), 15, Burgundy).AutowrapMode = TextServer.AutowrapMode.Off;
+        }
         foreach (var policy in settled.Take(4))
         {
             OverviewLabel(_assemblyQuestion, PolicySettlementText(policy), 20, Ink);
@@ -287,7 +464,6 @@ public partial class MainScene
                 {
                     if (settled[4].SettledHistoryId is { } id) OpenArchiveRecord(id);
                 }).Name = "assembly-earlier-decisions";
-        if (view.Dispute is null && settled.Count == 0) lines.Add(Ui("assembly-no-dispute"));
         _factionLabel.Text = string.Join("\n", lines);
         _factionLabel.Visible = lines.Count > 0;
 
@@ -447,14 +623,9 @@ public partial class MainScene
         var lines = new List<string> { organization.LeaderId is { } leaderId
             ? Ui("assembly-office", CharacterName(leaderId), organization.LeadershipConfidence) : Ui("assembly-vacant") };
         if (view.Open?.Summary.Contains(view.Deciders, StringComparison.Ordinal) != true)
-            lines.Add(Ui("assembly-who-decides", _russian ? Ui(organization.Governance switch
-            {
-                GovernanceKind.SingleLeader => organization.LeaderId is null ? "assembly-decider-vacant" : "assembly-decider-leader",
-                GovernanceKind.CollectiveCouncil => "assembly-decider-council",
-                _ => "assembly-decider-democratic"
-            }) : view.Deciders));
+            lines.Add(Ui("assembly-who-decides", DecidersText(organization, view.Deciders)));
         SetAvailability(_reviewButton, view.CallUnavailableReason);
-        _reviewButton.Visible = view.Open is null;
+        _reviewButton.Visible = view.Open is null && !_reviewButton.Disabled;
         _leadershipControls.Visible = view.Open is not null;
         var minutes = _leadershipSheet.GetParent();
         var place = view.Open is null ? 2 : 1;
@@ -521,11 +692,7 @@ public partial class MainScene
             }
             RefreshLeadershipPreviews();
         }
-        else
-        {
-            _shownDecisionId = null;
-            lines.Add(Ui("assembly-no-leadership-decision"));
-        }
+        else _shownDecisionId = null;
 
         if (view.Record.Count > 0)
         {

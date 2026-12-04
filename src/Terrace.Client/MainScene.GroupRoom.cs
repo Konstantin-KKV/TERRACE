@@ -29,6 +29,7 @@ public partial class MainScene
     private TerracePlanView _roomPlan;
     private Label _roomPlanCaption;
     private VBoxContainer _roomDecision;
+    private int _roomTitleSize = 38;
     private Font _boldFont;
 
     private Font BoldFont => _boldFont ??= new FontVariation
@@ -44,6 +45,8 @@ public partial class MainScene
         _roomPlan = null;
         _roomPlanCaption = null;
         _roomDecision = null;
+        _roomFocusRoot = null;
+        _roomTitleSize = 38;
         var organization = GetSelectedOrganization();
         var upcoming = _simulator.UpcomingMatchdays(organization.Id);
         var item = OpenAgendaItem(organization, upcoming);
@@ -62,8 +65,11 @@ public partial class MainScene
             case HqComposition.Space:
                 BuildSpatialRoom(organization, item, options, upcoming, rented);
                 break;
-            default:
+            case HqComposition.Editorial:
                 BuildEditorialRoom(organization, item, options, upcoming, rented);
+                break;
+            default:
+                BuildEnvironmentRoom(organization, item, options, upcoming, rented);
                 break;
         }
         UpdateRoomSelection();
@@ -336,6 +342,30 @@ public partial class MainScene
     private void BuildMinutesBody(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
     {
+        if (_world.LatestLifecycleRecord(organization.Id) is { } stage)
+        {
+            var closed = _world.IsDissolved(organization.Id);
+            var label = stage.Type switch
+            {
+                OrganizationLifecycle.DissolvedHistoryType => _russian ? "Группа распущена" : "Association dissolved",
+                OrganizationLifecycle.RevivedHistoryType => _russian ? "Группа возобновила работу" : "Association reconvened",
+                OrganizationLifecycle.DeclineRecordedHistoryType => _russian ? "Созыв без действующих членов" : "No active members at assembly",
+                _ => _russian ? "Собрания возобновились" : "Meetings resumed"
+            };
+            OverviewLabel(minutes, $"{MatchDate(stage.Date)} · {label}", 20, Ink);
+            if (closed)
+            {
+                OverviewLabel(minutes, _russian ? "Счёт и архив группы сохранены. Для нового созыва нужны трое сторонников, доверяющих друг другу, и новый местный набор."
+                    : "The treasury and archive are held here. Reconvening takes three willing supporters with recorded ties and a new local intake.", 18, MutedInk);
+                if (_simulator.CanReviveSelectedOrganization(organization.Id))
+                    RoomLink(minutes, _russian ? "Созвать группу" : "Reconvene the association", () => RunCultureAction(() =>
+                    {
+                        _simulator.ReviveSelectedOrganization(organization.Id);
+                        return _russian ? "Собрание состоялось." : "The association reconvened.";
+                    }));
+                return;
+            }
+        }
         if (item is { } open)
             BuildRoomItem(minutes, organization, open.Fixture, open.Display, options);
         else
@@ -367,7 +397,7 @@ public partial class MainScene
         titles.AddThemeConstantOverride("separation", 4);
         minutes.AddChild(titles);
         var opponent = _world.Clubs[fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId].Name;
-        EditorialLabel(titles, display ? RoomText("item.display_title") : RoomText("item.travel_title", opponent), 38, Ink);
+        EditorialLabel(titles, display ? RoomText("item.display_title") : RoomText("item.travel_title", opponent), _roomTitleSize, Ink);
         // Displays and domestic bookings close the day before the match. Cross-border trips need more notice, stated per option.
         var deadline = options.Any(option => IsCrossBorder(option.Key))
             ? RoomText("item.deadline_cross", MatchDate(fixture.Date), opponent)
@@ -557,7 +587,7 @@ public partial class MainScene
             _roomJointOptions = !_roomJointOptions;
             _roomChoice = null;
             BuildGroupRoom();
-            FocusFirstIn(_overview);
+            FocusRoomStart();
         });
     }
 
@@ -686,7 +716,7 @@ public partial class MainScene
             _roomFixtureId = null;
             RefreshAll();
             _statusLabel.Text = message;
-            FocusFirstIn(_overview);
+            FocusRoomStart();
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException or InvalidDataException)
         {
@@ -751,20 +781,7 @@ public partial class MainScene
         return style;
     }
 
-    private static void PrimaryStyle(Button button)
-    {
-        TerracePresentation.UseStyle(button, "normal", PaperStyle(Ink, Ink, 18, 10));
-        TerracePresentation.UseStyle(button, "hover", PaperStyle(new Color("3a3a33"), Ink, 18, 10));
-        TerracePresentation.UseStyle(button, "pressed", PaperStyle(Burgundy, Burgundy, 18, 10));
-        button.AddThemeColorOverride("font_color", Sheet);
-        button.AddThemeColorOverride("font_hover_color", Sheet);
-        button.AddThemeColorOverride("font_focus_color", Sheet);
-        button.AddThemeColorOverride("font_pressed_color", Sheet);
-        using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = Burgundy };
-        focus.SetBorderWidthAll(3);
-        focus.SetExpandMarginAll(4);
-        button.AddThemeStyleboxOverride("focus", focus);
-    }
+    private static void PrimaryStyle(Button button) => button.ThemeTypeVariation = "TerracePrimary";
 
     /// <summary>A secondary action that reads as a link on paper.</summary>
     private Button RoomLink(Container parent, string text, Action action)
@@ -929,11 +946,12 @@ public partial class MainScene
     // ---- art-direction compositions: --hq-room= ----
 
     /// <summary>
-    /// <c>06</c> (editorial stand plan and minutes, the default), <c>people</c> (human organization: the crew beside the options
-    /// as cards) or <c>space</c> (the meeting room and its equipment). All three read the same campaign through the same simulator
-    /// calls and confirm through the same commands; only placement and emphasis differ.
+    /// <c>environment</c> (concept 09, the default: the room photograph with its object points beside the open decision),
+    /// <c>editorial</c> or <c>06</c> (editorial stand plan and minutes), <c>people</c> (human organization: the crew beside the
+    /// options as cards) or <c>space</c> (the meeting room and its equipment). All four read the same campaign through the same
+    /// simulator calls and confirm through the same commands; only placement and emphasis differ.
     /// </summary>
-    private enum HqComposition { Editorial, People, Space }
+    private enum HqComposition { Environment, Editorial, People, Space }
 
     private enum RoomOptionShape { Row, Card, Entry }
 
@@ -942,7 +960,7 @@ public partial class MainScene
 
     private HqComposition RoomComposition => _hqRoom ??= ReadComposition("--hq-room");
 
-    /// <summary>Developer launch argument, as <c>--hq-room=people</c> or <c>--hq-room people</c>. Anything unknown is concept 06.</summary>
+    /// <summary>Developer launch argument, as <c>--hq-room=people</c> or <c>--hq-room people</c>. Anything unknown is concept 09.</summary>
     private static HqComposition ReadComposition(string flag)
     {
         var arguments = OS.GetCmdlineUserArgs();
@@ -956,10 +974,11 @@ public partial class MainScene
             {
                 "people" => HqComposition.People,
                 "space" => HqComposition.Space,
-                _ => HqComposition.Editorial
+                "editorial" or "06" => HqComposition.Editorial,
+                _ => HqComposition.Environment
             };
         }
-        return HqComposition.Editorial;
+        return HqComposition.Environment;
     }
 
     /// <summary>Wording added by the headquarters compositions (Group Room and Assembly), in both languages.</summary>

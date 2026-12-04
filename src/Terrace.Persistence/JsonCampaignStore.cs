@@ -49,7 +49,10 @@ public sealed partial class JsonCampaignStore
     /// load with no cancellation and reject one.
     /// </summary>
     internal const int AwayTravelCancellationFormatVersion = 23;
-    public const int CurrentFormatVersion = AwayTravelCancellationFormatVersion;
+    internal const int StandTransformFormatVersion = 24;
+    internal const int RegionalEconomyFormatVersion = 25;
+    internal const int SupporterIdentityFormatVersion = 26;
+    public const int CurrentFormatVersion = SupporterIdentityFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -64,7 +67,13 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.MatchdayPlans.Any(plan => plan.Cancellation is not null) ? AwayTravelCancellationFormatVersion
+            FormatVersion = world.Career?.Identity is not null || world.Career?.Keepsakes is { Count: > 0 }
+                || world.FanzineIssues.Any(issue => issue.EditorId.HasValue) ? SupporterIdentityFormatVersion
+                : world.Countries.Values.Any(country => country.SimulatedEconomy.HasValue)
+                    || world.History.Any(record => RequiresRegionalRules(record.Type)) ? RegionalEconomyFormatVersion
+                : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
+                    .Any(layer => layer.QuarterTurns != 0 || layer.TransparencyPercent != 0) ? StandTransformFormatVersion
+                : world.MatchdayPlans.Any(plan => plan.Cancellation is not null) ? AwayTravelCancellationFormatVersion
                 : world.HeadquartersImprovements.Count > 0 ? HeadquartersImprovementFormatVersion
                 : world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.ReturnToActivity) == true
                 ? CareerContinuationFormatVersion
@@ -82,7 +91,7 @@ public sealed partial class JsonCampaignStore
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
             SelectedOrganizationId = world.SelectedOrganizationId?.Value,
-            Countries = world.Countries.Values.Select(item => new CountrySnapshot(item.Id.Value, item.Name, item.Provenance)).ToList(),
+            Countries = world.Countries.Values.Select(item => new CountrySnapshot(item.Id.Value, item.Name, item.Provenance, item.SimulatedEconomy)).ToList(),
             Cities = world.Cities.Values.Select(item => new CitySnapshot(item.Id.Value, item.CountryId.Value, item.Name, item.Provenance)).ToList(),
             Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
@@ -231,10 +240,14 @@ public sealed partial class JsonCampaignStore
         }
     }
 
-    public WorldState Load(string path)
+    public WorldState Load(string path) => Load(path, out _);
+
+    /// <summary>
+    /// The validation and materialization phase of a load: every record is checked and the world is built, or the whole load is
+    /// rejected. Reading, decompression and phase timing are in JsonCampaignStore.LoadPerformance.cs.
+    /// </summary>
+    private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        var snapshot = ReadSnapshot(path)
-            ?? throw new InvalidDataException("Campaign save could not be read.");
         if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
@@ -248,9 +261,20 @@ public sealed partial class JsonCampaignStore
         ValidateRequiredRecords(snapshot.Transactions, nameof(snapshot.Transactions));
         ValidateRequiredRecords(snapshot.EventDefinitions, nameof(snapshot.EventDefinitions));
         ValidateRequiredRecords(snapshot.TriggeredEvents, nameof(snapshot.TriggeredEvents));
+        ValidateEntityIds(snapshot.Clubs, item => item.Id, "club");
+        ValidateEntityIds(snapshot.Characters, item => item.Id, "character");
+        ValidateEntityIds(snapshot.Fixtures, item => item.Id, "fixture");
         if (snapshot.IdentifierSequence is < 0)
             throw new InvalidDataException("The campaign identifier sequence is negative.");
 
+        var diagnostics = System.Environment.GetEnvironmentVariable("TERRACE_VALIDATION_TIMINGS") == "1"
+            ? System.Diagnostics.Stopwatch.StartNew() : null;
+        void RecordPhase(string phase)
+        {
+            if (diagnostics is null) return;
+            Console.Error.WriteLine(FormattableString.Invariant($"VALIDATE {phase} {diagnostics.Elapsed.TotalMilliseconds:F2} ms"));
+            diagnostics.Restart();
+        }
         var world = new WorldState(snapshot.CurrentDate, snapshot.RandomSeed);
         world.RestoreIdentifierSequence(snapshot.IdentifierSequence ?? 0);
         LoadGeography(snapshot, world);
@@ -346,15 +370,20 @@ public sealed partial class JsonCampaignStore
                 CounterpartOrganizationId = counterpart
             });
         }
+        RecordPhase("foundation");
         foreach (var plan in snapshot.MatchdayPlans ?? new())
             world.MatchdayPlans.Add(FromPlanSnapshot(plan, world, snapshot.FormatVersion));
         ValidateAwayTravelCancellations(world);
+        RecordPhase("matchday");
         LoadPersonalCareer(snapshot, world);
+        RecordPhase("personal");
         LoadTerraceCulture(snapshot, world);
         ValidatePersonalAttendance(world);
+        RecordPhase("culture");
         LoadChantPlans(snapshot, world);
         if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain league seasons.");
+        RecordPhase("chants");
         foreach (var season in snapshot.Seasons ?? new())
         {
             try
@@ -377,6 +406,7 @@ public sealed partial class JsonCampaignStore
                 || snapshot.OrganizationRelationships is { Count: > 0 }))
             throw new InvalidDataException(
                 $"Format version {snapshot.FormatVersion} cannot contain choreographies, proposals, or organization relationships.");
+        RecordPhase("seasons");
         foreach (var proposal in snapshot.ChoreographyProposals ?? new())
             world.ChoreographyProposals.Add(FromProposalSnapshot(proposal, world));
         foreach (var choreography in snapshot.Choreographies ?? new())
@@ -389,6 +419,7 @@ public sealed partial class JsonCampaignStore
                 || snapshot.InformationLeads is { Count: > 0 } || snapshot.KnowledgeClaims is { Count: > 0 }))
             throw new InvalidDataException(
                 $"Format version {snapshot.FormatVersion} cannot contain relationship facts, hidden motives, information leads, or knowledge claims.");
+        RecordPhase("displays");
         foreach (var fact in snapshot.RelationshipFacts ?? new())
             world.RelationshipFacts.Add(FromFactSnapshot(fact, world));
         foreach (var motive in snapshot.HiddenMotives ?? new())
@@ -420,6 +451,7 @@ public sealed partial class JsonCampaignStore
                 || snapshot.RestrictedFunds is { Count: > 0 } || snapshot.ExpensePayments is { Count: > 0 } || snapshot.FinancialReviews is { Count: > 0 }))
             throw new InvalidDataException(
                 $"Format version {snapshot.FormatVersion} cannot contain regional branches, restricted funds, expense payments, or financial reviews.");
+        RecordPhase("social");
         foreach (var branch in snapshot.RegionalBranches ?? new())
             world.RegionalBranches.Add(FromBranchSnapshot(branch, world));
         foreach (var attempt in snapshot.BranchFoundingAttempts ?? new())
@@ -436,16 +468,31 @@ public sealed partial class JsonCampaignStore
             world.ExpensePayments.Add(FromPaymentSnapshot(payment, world));
         foreach (var review in snapshot.FinancialReviews ?? new())
             world.FinancialReviews.Add(FromReviewSnapshot(review, world));
+        RecordPhase("branches");
         LoadCommunityState(snapshot, world);
+        RecordPhase("community");
         LoadFanzines(snapshot, world);
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);
+        RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
+        RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
+        ValidateRegionalContinuity(world, snapshot.FormatVersion);
         return world;
+    }
+
+    private static void ValidateEntityIds<T>(IEnumerable<T> rows, Func<T, Guid> identity, string kind)
+    {
+        var seen = new HashSet<Guid>();
+        foreach (var row in rows)
+        {
+            var id = identity(row);
+            if (id == Guid.Empty || !seen.Add(id)) throw new InvalidDataException($"Missing or duplicate {kind} ID {id}.");
+        }
     }
 
     private static void ValidateRequiredRecords<T>(List<T>? records, string section) where T : class
@@ -454,29 +501,6 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Campaign section {section} is null.");
         if (records.Exists(static record => record is null))
             throw new InvalidDataException($"Campaign section {section} contains a null record.");
-    }
-
-    private static CampaignSnapshot? ReadSnapshot(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        Span<byte> signature = stackalloc byte[4];
-        var length = stream.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false);
-        var prefix = signature[..length];
-        stream.Position = 0;
-        if (prefix.StartsWith(stackalloc byte[] { 0x1f, 0x8b }))
-        {
-            using var compressed = new GZipStream(stream, CompressionMode.Decompress);
-            return JsonSerializer.Deserialize<CampaignSnapshot>(compressed, Options);
-        }
-        // Older files can have a BOM. Keep accepting Unicode encodings the previous text reader recognized.
-        if (prefix.StartsWith(Encoding.Unicode.Preamble) || prefix.StartsWith(Encoding.BigEndianUnicode.Preamble)
-            || prefix.StartsWith(stackalloc byte[] { 0x00, 0x00, 0xfe, 0xff }))
-        {
-            using var reader = new StreamReader(stream, detectEncodingFromByteOrderMarks: true);
-            return JsonSerializer.Deserialize<CampaignSnapshot>(reader.ReadToEnd(), Options);
-        }
-        if (prefix.StartsWith(Encoding.UTF8.Preamble)) stream.Position = Encoding.UTF8.Preamble.Length;
-        return JsonSerializer.Deserialize<CampaignSnapshot>(stream, Options);
     }
 
     /// <summary>
@@ -561,7 +585,7 @@ public sealed partial class JsonCampaignStore
             if (movement.Kind == FundMovementKind.Credit && string.IsNullOrWhiteSpace(movement.FundingPurposeId))
                 throw new InvalidDataException($"Restricted fund {fund.Id} has a credit without its original purpose.");
             var incoming = movement.Kind is FundMovementKind.Credit or FundMovementKind.Released;
-            if (!world.Transactions.Any(transaction => transaction.Id == movement.TransactionId && transaction.Date == movement.On
+            if (!IndexFor(world).Transactions[movement.TransactionId].Any(transaction => transaction.Date == movement.On
                     && (incoming ? transaction.Destination == account && transaction.Amount == movement.Amount
                         : transaction.Source == account && transaction.Amount == -movement.Amount)))
                 throw new InvalidDataException($"Restricted fund {fund.Id} has a movement without its matching ledger entry.");
@@ -644,7 +668,7 @@ public sealed partial class JsonCampaignStore
         var id = new CandidacyId(candidacy.Id);
         var organizationId = new OrganizationId(candidacy.OrganizationId);
         var characterId = new CharacterId(candidacy.CharacterId);
-        if (world.MembershipCandidacies.Any(existing => existing.Id == id) || !Enum.IsDefined(candidacy.Status)
+        if (IndexFor(world).Candidacies[id].Count > 0 || !Enum.IsDefined(candidacy.Status)
             || (candidacy.AdmittedBy is { } route && !Enum.IsDefined(route)))
             throw new InvalidDataException($"Membership candidacy {candidacy.Id} is duplicated or has an unknown status or route.");
         if (!world.Organizations.TryGetValue(organizationId, out var organization) || !world.Characters.ContainsKey(characterId))
@@ -657,7 +681,7 @@ public sealed partial class JsonCampaignStore
         var consistent = candidacy.Status switch
         {
             CandidacyStatus.Open => held == MembershipStatus.Candidate && candidacy.ResolvedOn is null && candidacy.AdmittedBy is null
-                && !world.MembershipCandidacies.Any(existing => existing.IsOpen && existing.OrganizationId == organizationId && existing.CharacterId == characterId),
+                && !IndexFor(world).CandidaciesByMember[(organizationId, characterId)].Any(existing => existing.IsOpen),
             CandidacyStatus.Admitted => held is not null and not MembershipStatus.Candidate && candidacy.ResolvedOn is not null && candidacy.AdmittedBy is not null,
             _ => held is not MembershipStatus.Candidate && candidacy.ResolvedOn is not null && candidacy.AdmittedBy is null
         };
@@ -984,8 +1008,9 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Matchday plan {plan.Id} has a cancellation that its booking, fixture date, or outcome does not allow.");
 
         var owner = plan.OrganizationId.ToString();
-        var bookingPayments = world.Transactions.Where(item => item.Id == plan.TransactionId).ToList();
-        var confirmations = world.History.Where(item => item.Id.Value == plan.ConfirmationHistoryId).ToList();
+        var index = IndexFor(world);
+        var bookingPayments = index.Transactions[plan.TransactionId];
+        var confirmations = index.History[new EventId(plan.ConfirmationHistoryId)];
         if (bookingPayments.Count != 1 || bookingPayments[0].Date != plan.ConfirmedOn || bookingPayments[0].Amount != -plan.Cost
             || bookingPayments[0].Source != owner || bookingPayments[0].Category != AwayTravelLedgerCategory
             || confirmations.Count != 1 || confirmations[0].Type != MatchdayPlanConfirmedHistoryType || confirmations[0].Date != plan.ConfirmedOn
@@ -997,13 +1022,13 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Cancelled matchday plan {plan.Id} has a refund that does not follow its cancellation terms.");
         if (saved.RefundTransactionId is { } refundId)
         {
-            var refunds = world.Transactions.Where(item => item.Id == refundId).ToList();
+            var refunds = index.Transactions[refundId];
             if (refundId == plan.TransactionId || refunds.Count != 1 || refunds[0].Date != saved.CancelledOn || refunds[0].Amount != expected
                 || refunds[0].Destination != owner || refunds[0].Category != MatchdayPlanCancellation.RefundLedgerCategory)
                 throw new InvalidDataException($"Cancelled matchday plan {plan.Id} has no single matching refund payment.");
         }
 
-        var records = world.History.Where(item => item.Id.Value == saved.HistoryId).ToList();
+        var records = index.History[new EventId(saved.HistoryId)];
         if (records.Count != 1 || records[0].Type != MatchdayPlanCancellation.HistoryType || records[0].Date != saved.CancelledOn
             || records[0].RelatedEntityIds is not { } named
             || new[] { plan.Id, plan.OrganizationId, plan.FixtureId, plan.TransactionId, plan.ConfirmationHistoryId }.Any(id => !named.Contains(id))
@@ -1032,12 +1057,13 @@ public sealed partial class JsonCampaignStore
     {
         var organizationId = new OrganizationId(plan.OrganizationId);
         var fixtureId = new FixtureId(plan.FixtureId);
-        var fixture = world.Fixtures.SingleOrDefault(item => item.Id == fixtureId);
+        var index = IndexFor(world);
+        var fixture = index.Fixtures[fixtureId].SingleOrDefault();
         if (!world.Organizations.TryGetValue(organizationId, out var organization) || fixture is null)
             throw new InvalidDataException($"Matchday plan {plan.Id} refers to a missing organization or fixture.");
         if (world.SupporterVenueOf(organization, fixture) != plan.Venue)
             throw new InvalidDataException($"Matchday plan {plan.Id} uses the wrong side of its fixture.");
-        if (world.MatchdayPlans.Any(existing => existing.OrganizationId == organizationId && existing.FixtureId == fixtureId))
+        if (index.Bookings[(organizationId, fixtureId)].Count > 0)
             throw new InvalidDataException($"Matchday plan {plan.Id} duplicates an existing plan for the same organization and fixture.");
         return new MatchdayPlan(new MatchdayPlanId(plan.Id), organizationId, fixtureId, plan.OptionId, plan.Venue, plan.Cost, plan.Capacity,
             plan.ConfirmedOn, plan.TransactionId, new EventId(plan.ConfirmationHistoryId))

@@ -35,6 +35,7 @@ public partial class MainScene
     // Kept across language rebuilds and campaign loads; resolved again by exact city name on every refresh.
     private string _atlasCity;
     private FixtureId? _atlasFixtureId;
+    private FixtureId? _atlasPreferredFixture;
 
     private void BuildWorldAtlas(VBoxContainer world)
     {
@@ -42,6 +43,7 @@ public partial class MainScene
         world.AddChild(_atlasRoot);
         EditorialLabel(_atlasRoot, AtlasUi("title"), 37, Ink);
 
+        BuildAtlasLayers(_atlasRoot);
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 0);
         _atlasRoot.AddChild(spread);
@@ -50,7 +52,7 @@ public partial class MainScene
         {
             Name = "world-atlas-map",
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = 1.75f,
+            SizeFlagsStretchRatio = 2.8f,
             ScopeCaption = AtlasUi("canvas-scope"),
             ChooseTip = label => AtlasUi("select-tip", label)
         };
@@ -63,7 +65,7 @@ public partial class MainScene
         // The inspector reads as a filed sheet beside the map: burgundy spine, city, then what the campaign records there.
         var inspector = new PanelContainer
         {
-            Name = "world-atlas-inspector", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(360, 0)
+            Name = "world-atlas-inspector", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(310, 0)
         };
         using var spine = PaperStyle(Sheet, Burgundy, 22, 18);
         spine.SetBorderWidthAll(0);
@@ -116,6 +118,8 @@ public partial class MainScene
         BoldLabel(sheet, AtlasUi("recorded-here"), 17, MutedInk);
         _atlasFacts = new VBoxContainer();
         _atlasFacts.AddThemeConstantOverride("separation", 6);
+        _atlasLayerFacts = new VBoxContainer { Name = "atlas-layer-records" };
+        sheet.AddChild(_atlasLayerFacts);
         sheet.AddChild(_atlasFacts);
 
         // The selected group's own matchdays as a route: each row selects its host city on the map.
@@ -137,11 +141,12 @@ public partial class MainScene
         _atlasAwayButton.Hide();
         _atlasCities = _atlasView.HasMap ? PlottedAtlasCities(PilotAtlasData.Cities) : [];
         var norhaven = NorhavenLeague.IsEnrolled(_world);
-        _atlasDirectoryCities = VeylandLeague.IsEnrolled(_world) ? _world.Cities.Values
-            .Where(city => city.CountryId == InternationalExchangeCatalogue.VeylandCountry
-                || (norhaven && city.CountryId == PilotWorldGeography.Norhaven))
+        var directoryCountries = RegionalLeagueCatalog.Enrolled(_world).Select(league => league.Country).ToHashSet();
+        if (VeylandLeague.IsEnrolled(_world)) directoryCountries.Add(InternationalExchangeCatalogue.VeylandCountry);
+        if (norhaven) directoryCountries.Add(PilotWorldGeography.Norhaven);
+        _atlasDirectoryCities = _world.Cities.Values.Where(city => directoryCountries.Contains(city.CountryId))
             .OrderBy(city => city.Name, StringComparer.Ordinal)
-            .Select(city => new AtlasCity(city.Name, new HashSet<CityId> { city.Id }, Vector2.Zero)).ToList() : [];
+            .Select(city => new AtlasCity(city.Name, new HashSet<CityId> { city.Id }, Vector2.Zero)).ToList();
         _atlasRoot.Visible = _atlasCities.Count > 0;
         if (_atlasCities.Count == 0) return;
 
@@ -152,8 +157,7 @@ public partial class MainScene
         _atlasDirectory.Visible = _atlasDirectoryCities.Count > 0;
         if (_atlasCity is null || !_atlasCities.Concat(_atlasDirectoryCities).Any(city => city.Name == _atlasCity))
             _atlasCity = DefaultAtlasCity();
-        _atlasView.SetPlaces(_atlasCities.Select(city => new PilotAtlasView.Place(city.Name, AtlasCityLabel(city.Name), city.Point)).ToList(),
-            _atlasCity);
+        PaintAtlasLayer();
         _atlasDirectory.Select(_atlasDirectoryCities.FindIndex(city => city.Name == _atlasCity) + 1);
 
         var unplotted = UnplottedPlaceNames();
@@ -162,11 +166,14 @@ public partial class MainScene
         ShowAtlasCity();
     }
 
-    private void ChooseAtlasCity(string name)
+    private void ChooseAtlasCity(string name) => ChooseAtlasCity(name, null);
+
+    private void ChooseAtlasCity(string name, FixtureId? preferredFixture)
     {
         var directoryIndex = _atlasDirectoryCities.FindIndex(city => city.Name == name);
         if (directoryIndex < 0 && _atlasCities.All(city => city.Name != name)) return;
         _atlasCity = name;
+        _atlasPreferredFixture = preferredFixture;
         _atlasView.Select(name);
         _atlasDirectory.Select(directoryIndex + 1);
         ShowAtlasCity();
@@ -187,6 +194,7 @@ public partial class MainScene
 
         var organization = GetSelectedOrganization();
         _atlasCityTitle.Text = AtlasCityLabel(city.Name);
+        ShowAtlasLayer(city, organization);
 
         var clubs = _world.Clubs.Values
             .Where(club => club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect && ClubIsIn(club, city))
@@ -218,7 +226,7 @@ public partial class MainScene
             .Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate && FixtureIsIn(fixture, city))
             .OrderBy(fixture => fixture.Date)
             .ToList();
-        var next = fixtures.FirstOrDefault();
+        var next = fixtures.FirstOrDefault(item => item.Id == _atlasPreferredFixture) ?? fixtures.FirstOrDefault();
         _atlasFixtureId = next?.Id;
         if (next is null)
         {
@@ -282,7 +290,10 @@ public partial class MainScene
     private void BuildAtlasLeagueSheet(CountryId country)
     {
         ClearChildren(_atlasLeagueSheet);
-        EditorialLabel(_atlasLeagueSheet, AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league"), 33, Ink);
+        var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
+        var heading = regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
+            : $"{regional.CountryName} · {regional.Name}";
+        EditorialLabel(_atlasLeagueSheet, heading, 33, Ink);
         var upcoming = _world.Fixtures.Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate
                 && _world.CountryOf(fixture)?.Id == country)
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).Take(4).ToList();
@@ -354,7 +365,7 @@ public partial class MainScene
             {
                 if (host is not null && host.Name != _atlasCity)
                 {
-                    ChooseAtlasCity(host.Name);
+                    ChooseAtlasCity(host.Name, id);
                     FocusAtlas(key);
                 }
                 else OpenAtlasFixture(id);
@@ -477,7 +488,7 @@ public partial class MainScene
             ["norhaven-league"] = ("Norhaven League", "Лига Норхейвена"),
             ["veyland-directory"] = ("Domestic map", "Карта страны пилотной лиги"),
             ["veyland-league"] = ("Veyland · upcoming fixtures", "Вейланд · ближайшие матчи"),
-            ["no-country-fixtures"] = ("No upcoming fixtures in Veyland.", "В Вейланде пока нет ближайших матчей."),
+            ["no-country-fixtures"] = ("No upcoming fixtures here.", "Здесь пока нет ближайших матчей."),
             ["unplotted"] = ("Other host cities in the calendar: {0}.", "Другие города матчей в календаре: {0}."),
             ["select-tip"] = ("Show {0} beside the map", "Показать: {0}"),
             ["clubs"] = ("Clubs", "Клубы"),

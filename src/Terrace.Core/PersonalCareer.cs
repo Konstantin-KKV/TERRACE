@@ -3,6 +3,12 @@ namespace Terrace.Core;
 public enum PersonalEmployment { Unemployed, PartTime, FullTime }
 public enum PersonalActionKind { Rest, Family, Study, Volunteer }
 public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity }
+public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
+public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind Kind, string Caption, DateOnly FiledOn, EventId HistoryId)
+{
+    public const int MaximumCaptionLength = 200;
+}
+
 public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress }
 public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict }
 public readonly record struct PersonalTripId(Guid Value);
@@ -13,6 +19,10 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
     public const int EducationTarget = 3;
     public const int RetirementBreakDays = 7;
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SupporterIdentity? Identity { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<PassportKeepsake>? Keepsakes { get; set; }
     public bool IsPersonalMode { get; set; }
     public PersonalEmployment Employment { get; set; } = PersonalEmployment.PartTime;
     public int Health { get; set; } = 80;

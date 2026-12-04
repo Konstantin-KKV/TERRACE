@@ -42,6 +42,9 @@ public sealed partial class JsonCampaignStore
                 if (design.Revisions is null || design.Revisions.Any(revision => revision.Layers is null
                         || !world.History.Any(entry => entry.Id.Value == revision.HistoryId)))
                     throw new InvalidOperationException("The design has missing layers or an unrecorded revision.");
+                if (snapshot.FormatVersion < StandTransformFormatVersion && design.Revisions.SelectMany(revision => revision.Layers)
+                        .Any(layer => layer is null || layer.QuarterTurns != 0 || layer.TransparencyPercent != 0))
+                    throw new InvalidOperationException("Layer transformations require campaign format 24.");
                 world.AddStandDesign(new StandDesign(new StandDesignId(design.Id), new OrganizationId(design.OwnerId),
                     design.Name, design.DesignerId is { } designer ? new CharacterId(designer) : null, design.CreatedOn)
                 {
@@ -57,23 +60,23 @@ public sealed partial class JsonCampaignStore
             }
         }
 
-        foreach (var saved in snapshot.PassportStamps ?? [])
+        try
         {
-            try
+            if (snapshot.PassportStamps?.Any(item => item is null) == true)
+                throw new InvalidDataException("A passport contains an empty stamp.");
+            var stamps = (snapshot.PassportStamps ?? []).Select(saved => new PassportStamp(new CharacterId(saved.CharacterId),
+                saved.OrganizationId is { } group ? new OrganizationId(group) : null, new FixtureId(saved.FixtureId),
+                saved.PlanId is { } plan ? new MatchdayPlanId(plan) : null, saved.Date, saved.Venue, new ClubId(saved.HostClubId),
+                saved.Ground, saved.City, new EventId(saved.HistoryId))
             {
-                world.AddPassportStamp(new PassportStamp(new CharacterId(saved.CharacterId),
-                    saved.OrganizationId is { } group ? new OrganizationId(group) : null, new FixtureId(saved.FixtureId),
-                    saved.PlanId is { } plan ? new MatchdayPlanId(plan) : null, saved.Date, saved.Venue, new ClubId(saved.HostClubId),
-                    saved.Ground, saved.City, new EventId(saved.HistoryId))
-                {
-                    Country = saved.Country,
-                    PersonalTripId = saved.PersonalTripId is { } trip ? new PersonalTripId(trip) : null
-                });
-            }
-            catch (InvalidOperationException exception)
-            {
-                throw new InvalidDataException($"Passport stamp for fixture {saved.FixtureId} is invalid: {exception.Message}", exception);
-            }
+                Country = saved.Country,
+                PersonalTripId = saved.PersonalTripId is { } trip ? new PersonalTripId(trip) : null
+            }).ToArray();
+            world.RestorePassportStamps(stamps);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidDataException($"Invalid passport stamp: {exception.Message}", exception);
         }
 
         foreach (var banner in snapshot.Banners ?? [])

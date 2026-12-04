@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using System.Collections.Generic;
 using Godot;
 
 // Display and sound preferences for the whole client. Stored in user://presentation.cfg only;
@@ -32,12 +33,33 @@ internal static class PresentationSettingsDialog
     // Item id 0 in the size selector means "leave the window size alone"; ids 1..n index this table.
     private static readonly Vector2I[] WindowSizes = { new(1280, 720), new(1920, 1080), new(2560, 1440) };
 
-    private readonly record struct Settings(int Volume, bool Fullscreen, int SizeId, bool Larger);
+    internal static bool ReducedMotion { get; private set; }
+
+    private readonly record struct Levels(int Interface, int Environment, int Stadium, int Travel)
+    {
+        internal int For(PresentationAudio.Channel channel) => channel switch
+        {
+            PresentationAudio.Channel.Interface => Interface,
+            PresentationAudio.Channel.Environment => Environment,
+            PresentationAudio.Channel.Stadium => Stadium,
+            PresentationAudio.Channel.Travel => Travel,
+            _ => throw new ArgumentOutOfRangeException(nameof(channel))
+        };
+
+        internal static Levels Read(Func<PresentationAudio.Channel, int> read) =>
+            new(read(PresentationAudio.Channel.Interface), read(PresentationAudio.Channel.Environment),
+                read(PresentationAudio.Channel.Stadium), read(PresentationAudio.Channel.Travel));
+    }
+
+    private readonly record struct Settings(int Volume, bool Fullscreen, int SizeId, bool Larger, Levels Mix, bool ReducedMotion);
+    private static string ChannelKey(PresentationAudio.Channel channel) => channel.ToString().ToLowerInvariant() + "_volume";
 
     /// <summary>Applies previously saved settings. Does nothing when no valid settings file exists.</summary>
     internal static void ApplySaved(Window window)
     {
         if (!GodotObject.IsInstanceValid(window)) return;
+        PresentationAudio.EnsureBuses();
+        PresentationAudio.Install(window);
         if (TryRead(out var saved)) Apply(window, saved);
     }
 
@@ -106,6 +128,40 @@ internal static class PresentationSettingsDialog
         sound.AddChild(volumeRow);
         body.AddChild(new HSeparator());
         body.AddChild(grid);
+
+        var gains = new Dictionary<PresentationAudio.Channel, HSlider>();
+        foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
+        {
+            var name = channel switch
+            {
+                PresentationAudio.Channel.Interface => T("Buttons and paper", "Кнопки и бумага"),
+                PresentationAudio.Channel.Environment => T("Room", "Помещение"),
+                PresentationAudio.Channel.Stadium => T("Stands", "Трибуны"),
+                _ => T("Travel", "Дорога")
+            };
+            grid.AddChild(new Label { Text = name });
+            var row = new HBoxContainer();
+            grid.AddChild(row);
+            var slider = new HSlider
+            {
+                Name = "presentation-volume-" + channel.ToString().ToLowerInvariant(),
+                MinValue = 0, MaxValue = 100, Step = VolumeStep, Value = initial.Mix.For(channel),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                FocusMode = Control.FocusModeEnum.All, TooltipText = name
+            };
+            row.AddChild(slider);
+            var level = new Label { Text = $"{(int)slider.Value}%", CustomMinimumSize = new Vector2(48, 0) };
+            row.AddChild(level);
+            slider.ValueChanged += amount => level.Text = $"{(int)amount}%";
+            gains.Add(channel, slider);
+        }
+        grid.AddChild(new Label { Text = T("Motion", "Движение") });
+        var reducedMotion = new CheckButton
+        {
+            Name = "presentation-reduced-motion", Text = T("Reduce motion", "Уменьшить движение"),
+            ButtonPressed = initial.ReducedMotion
+        };
+        grid.AddChild(reducedMotion);
 
         // Windowed / fullscreen.
         grid.AddChild(new Label { Text = T("Display mode", "Режим экрана") });
@@ -182,7 +238,7 @@ internal static class PresentationSettingsDialog
                 Math.Clamp((int)Math.Round(volume.Value), 0, 100),
                 mode.Selected == 1,
                 size.GetSelectedId(),
-                scale.Selected == 1);
+                scale.Selected == 1, Levels.Read(channel => (int)gains[channel].Value), reducedMotion.ButtonPressed);
             if (!Write(chosen))
             {
                 status.Text = T(
@@ -219,13 +275,18 @@ internal static class PresentationSettingsDialog
         var linear = Mathf.DbToLinear(AudioServer.GetBusVolumeDb(MasterBus));
         var volume = AudioServer.IsBusMute(MasterBus) ? 0
             : Math.Clamp((int)Math.Round(linear * 100f / VolumeStep) * VolumeStep, 0, 100);
-        return new Settings(volume, IsFullscreen(window), 0, window.ContentScaleFactor >= (NormalScale + LargerScale) / 2f);
+        return new Settings(volume, IsFullscreen(window), 0, window.ContentScaleFactor >= (NormalScale + LargerScale) / 2f,
+            Levels.Read(PresentationAudio.Gain), ReducedMotion);
     }
 
     private static void Apply(Window window, Settings settings)
     {
+        ReducedMotion = settings.ReducedMotion;
+        foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
+            PresentationAudio.SetGain(channel, settings.Mix.For(channel));
         AudioServer.SetBusMute(MasterBus, settings.Volume == 0);
         AudioServer.SetBusVolumeDb(MasterBus, settings.Volume <= 0 ? SilentDb : Mathf.LinearToDb(settings.Volume / 100f));
+        PresentationAudio.Refresh();
         window.ContentScaleFactor = settings.Larger ? LargerScale : NormalScale;
 
         if (settings.Fullscreen)
@@ -290,7 +351,8 @@ internal static class PresentationSettingsDialog
         for (var i = 0; i < WindowSizes.Length; i++)
             if (WindowSizes[i].X == width && WindowSizes[i].Y == height) sizeId = i + 1;
 
-        settings = new Settings(volume, fullscreen, sizeId, larger);
+        var mix = Levels.Read(channel => Math.Clamp(ReadInt(config, ChannelKey(channel), PresentationAudio.DefaultGain(channel)), 0, 100));
+        settings = new Settings(volume, fullscreen, sizeId, larger, mix, ReadInt(config, "reduced_motion", 0) == 1);
         return true;
     }
 
@@ -312,7 +374,10 @@ internal static class PresentationSettingsDialog
     {
         var chosen = settings.SizeId > 0 ? WindowSizes[settings.SizeId - 1] : Vector2I.Zero;
         using var config = new ConfigFile();
-        config.SetValue(Section, "version", 1);
+        config.SetValue(Section, "version", 2);
+        config.SetValue(Section, "reduced_motion", settings.ReducedMotion ? 1 : 0);
+        foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
+            config.SetValue(Section, ChannelKey(channel), settings.Mix.For(channel));
         config.SetValue(Section, "master_volume", settings.Volume);
         config.SetValue(Section, "mode", settings.Fullscreen ? "fullscreen" : "windowed");
         config.SetValue(Section, "window_width", chosen.X);

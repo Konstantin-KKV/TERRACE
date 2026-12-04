@@ -115,7 +115,16 @@ public sealed partial class CampaignSimulator
                 if (_world.Organizations.TryGetValue(id, out var group)
                     && _world.CountryOf(group.ClubId)?.Id == PilotWorldGeography.DomesticCountry && ClubPlace(group.ClubId) is { } place)
                     partners.Add(new InternationalExchangePartner(id, group.Name, place.City, place.Country));
-            return partners;
+            var countries = RegionalLeagueCatalog.Enrolled(_world);
+            var home = countries.FirstOrDefault(entry => entry.Clubs.Contains(organization.ClubId));
+            if (home is not null)
+            {
+                var otherClubs = countries.Where(entry => entry.Country != home.Country).SelectMany(entry => entry.Clubs).ToHashSet();
+                foreach (var group in _world.Organizations.Values.Where(item => otherClubs.Contains(item.ClubId)).OrderBy(item => item.Id.Value))
+                    if (ClubPlace(group.ClubId) is { } location)
+                        partners.Add(new InternationalExchangePartner(group.Id, group.Name, location.City, location.Country));
+            }
+            return partners.Where(item => !_world.IsDissolved(item.Id)).ToList();
         }
         if (organizer != PilotWorldGeography.NorthportAssembly)
             partners.Add(new InternationalExchangePartner(PilotWorldGeography.NorthportAssembly,
@@ -123,7 +132,7 @@ public sealed partial class CampaignSimulator
         if (organizer != InternationalExchangeCatalogue.BreakwaterUnion && IsDomesticExchangeOrganizer(organization)
             && InternationalExchangeCatalogue.BreakwaterPartner(_world) is { } breakwater)
             partners.Add(breakwater);
-        return partners;
+        return partners.Where(item => !_world.IsDissolved(item.Id)).ToList();
     }
 
     /// <summary>
@@ -136,7 +145,9 @@ public sealed partial class CampaignSimulator
             && item.OrganizerId == organizationId && item.Kind == InternationalProgramKind.VisitAbroad);
         if (program?.PartnerId is not { } partner) return 0;
         if (partner == PilotWorldGeography.NorthportAssembly) return NorthportVisitBookingDays;
-        return UsesBreakwaterSchedule(partner) && InternationalExchangeCatalogue.IsExpanded(_world)
+        var regionalPartner = _world.Organizations.TryGetValue(partner, out var group)
+            && RegionalLeagueCatalog.Installed.Any(item => item.Clubs.Contains(group.ClubId) && item.IsEnrolled(_world));
+        return (UsesBreakwaterSchedule(partner) || regionalPartner) && InternationalExchangeCatalogue.IsExpanded(_world)
             ? BreakwaterVisitBookingDays : 0;
     }
 
@@ -157,7 +168,9 @@ public sealed partial class CampaignSimulator
         InternationalExchangeCatalogue.IsExpanded(_world)
         && _world.CountryOf(organization.ClubId)?.Id is { } country
         && ((country == InternationalExchangeCatalogue.VeylandCountry && VeylandLeague.IsEnrolled(_world))
-            || (country == PilotWorldGeography.Norhaven && NorhavenLeague.IsEnrolled(_world)));
+            || (country == PilotWorldGeography.Norhaven && NorhavenLeague.IsEnrolled(_world))
+            || RegionalLeagueCatalog.Installed.Any(item => item.Country == country && item.Clubs.Contains(organization.ClubId)
+                && item.IsEnrolled(_world)));
 
     /// <summary>The partner a visit or hosted exchange is arranged with when none is named: Northport classically, else the first reverse partner.</summary>
     private OrganizationId? ChosenExchangePartner(Organization organization, InternationalProgramKind kind, OrganizationId? partner) =>

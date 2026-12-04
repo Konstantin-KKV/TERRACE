@@ -1,0 +1,282 @@
+[
+  {
+    "slot": 1,
+    "clubId": "10000000-0000-0003-0000-000000000001",
+    "name": "The Customs House Stand",
+    "cash": 430,
+    "governance": "Democratic",
+    "seat": "the back room of the old customs house",
+    "principle": "Keep the away bus affordable",
+    "members": [
+      {
+        "name": "Ileana Ortúzar",
+        "born": "1988-02-04",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Damián Lucero",
+        "born": "1995-03-09",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Inés Calderón",
+        "born": "1977-04-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tomás Cabrera",
+        "born": "2005-05-19",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 2,
+    "clubId": "10000000-0000-0003-0000-000000000002",
+    "name": "Orchard Hill Collective",
+    "cash": 360,
+    "governance": "CollectiveCouncil",
+    "seat": "the orchard cooperative’s packing shed",
+    "principle": "Bring the next generation",
+    "members": [
+      {
+        "name": "Pilar Arrieta",
+        "born": "1988-03-07",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Joaquín Sotelo",
+        "born": "1995-04-12",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Andrea Osorio",
+        "born": "1977-05-17",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "René Medina",
+        "born": "2005-06-22",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 3,
+    "clubId": "10000000-0000-0003-0000-000000000011",
+    "name": "The Lockkeepers",
+    "cash": 510,
+    "governance": "SingleLeader",
+    "seat": "the lock-keeper’s cottage on the towpath",
+    "principle": "Pay fairly for shared travel",
+    "members": [
+      {
+        "name": "Odile Ferrand",
+        "born": "1988-04-10",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Mathis Corlay",
+        "born": "1995-05-15",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Pauline Harel",
+        "born": "1977-06-20",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Loïc Tessier",
+        "born": "2005-07-25",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 4,
+    "clubId": "10000000-0000-0003-0000-000000000012",
+    "name": "Vineyard Road End",
+    "cash": 400,
+    "governance": "Democratic",
+    "seat": "the cellar hall below Vineyard Road",
+    "principle": "Keep standing admission affordable",
+    "members": [
+      {
+        "name": "Élise Varnier",
+        "born": "1988-05-13",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Bastien Rolle",
+        "born": "1995-06-18",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Claire Perret",
+        "born": "1977-07-23",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Simon Fabre",
+        "born": "2005-08-01",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 5,
+    "clubId": "10000000-0000-0003-0000-000000000003",
+    "name": "Workshop Gate Assembly",
+    "cash": 580,
+    "governance": "CollectiveCouncil",
+    "seat": "the reading room beside the railway yard",
+    "principle": "Make room for shift workers",
+    "members": [
+      {
+        "name": "Camilo Valdés",
+        "born": "1988-06-16",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nadia Blanco",
+        "born": "1995-07-21",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Mariela Navas",
+        "born": "1977-08-26",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ciro Barros",
+        "born": "2005-09-04",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 6,
+    "clubId": "10000000-0000-0003-0000-000000000004",
+    "name": "Kiln Road Neighbours",
+    "cash": 475,
+    "governance": "Democratic",
+    "seat": "the tilemakers’ canteen",
+    "principle": "Share print costs openly",
+    "members": [
+      {
+        "name": "Alma Acosta",
+        "born": "1988-07-19",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ramiro Correa",
+        "born": "1995-08-24",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Violeta Tobar",
+        "born": "1977-09-02",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Hugo Leiva",
+        "born": "2005-10-07",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 7,
+    "clubId": "10000000-0000-0003-0000-000000000013",
+    "name": "The Last Tram",
+    "cash": 550,
+    "governance": "CollectiveCouncil",
+    "seat": "the old tram depot staff room",
+    "principle": "Keep the late return service",
+    "members": [
+      {
+        "name": "Noémie Roussel",
+        "born": "1988-08-22",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Yves Mercier",
+        "born": "1995-09-27",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Sabine Leroux",
+        "born": "1977-10-05",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Manon Collet",
+        "born": "2005-11-10",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 8,
+    "clubId": "10000000-0000-0003-0000-000000000014",
+    "name": "Meadow Gate Circle",
+    "cash": 465,
+    "governance": "Democratic",
+    "seat": "the allotment hall by the meadow",
+    "principle": "Leave room for small exhibitions",
+    "members": [
+      {
+        "name": "Marcel Royer",
+        "born": "1988-09-25",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lise Aubert",
+        "born": "1995-10-03",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Florian Desmet",
+        "born": "1977-11-08",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Hélène Perrin",
+        "born": "2005-12-13",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  }
+]

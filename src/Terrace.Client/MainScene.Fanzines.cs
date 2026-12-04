@@ -11,6 +11,8 @@ public partial class MainScene
     private LineEdit _fanzineTitle = null!;
     private TextEdit _fanzineText = null!;
     private OptionButton _fanzineCopies = null!;
+    private CharacterId? _fanzineEditor;
+    private OptionButton _fanzineByline = null!;
     private Label _fanzineQuote = null!;
     private Button _fanzinePrint = null!;
     private ItemList _fanzineArchive = null!;
@@ -19,6 +21,12 @@ public partial class MainScene
     private Label _coverMasthead = null!;
     private Label _coverImprint = null!;
     private Label _fanzineIssue = null!;
+    private Label _fanzineSecondColumn = null!;
+    private Control _fanzineProof = null!;
+    private Control _fanzineShelf = null!;
+    private Button _fanzineWrite = null!;
+    private Button _fanzineRead = null!;
+    private bool _editingFanzine;
     private List<FanzineIssue> _fanzineEntries = new();
     private FanzineIssueId? _fanzineSelected;
 
@@ -28,12 +36,25 @@ public partial class MainScene
     {
         var paper = _fanzinePage = AddDetailTab(tabs, "Fanzines");
         tabs.SetTabTitle(tabs.GetTabIdxFromControl(paper), FanzineCopy("Fanzines", "Фанзины"));
-        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        spread.AddThemeConstantOverride("separation", 24);
-        paper.AddChild(spread);
-
-        var proof = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.25f };
-        spread.AddChild(proof);
+        var modes = new HBoxContainer();
+        paper.AddChild(modes);
+        _fanzineRead = RoomLink(modes, FanzineCopy("Return to printed issues", "Вернуться к отпечатанным номерам"), () =>
+        {
+            _editingFanzine = false;
+            ShowFanzineMode();
+            _fanzineArchive.GrabFocus();
+        });
+        _fanzineRead.Name = "fanzine-read";
+        _fanzineWrite = RoomLink(modes, FanzineCopy("Prepare the next issue", "Готовить следующий номер"), () =>
+        {
+            _editingFanzine = true;
+            ShowFanzineMode();
+            _fanzineTitle.GrabFocus();
+        });
+        _fanzineWrite.Name = "fanzine-write";
+        var proof = new VBoxContainer { Name = "fanzine-proof", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _fanzineProof = proof;
+        paper.AddChild(proof);
         EditorialLabel(proof, FanzineCopy("Print proof", "Макет номера"), 32, Ink);
         _fanzineTitle = new LineEdit
         {
@@ -59,6 +80,13 @@ public partial class MainScene
             _fanzineCopies.AddItem(FanzineCopy($"{run} copies", $"{run} экз."), run);
         _fanzineCopies.Select(0);
         print.AddChild(_fanzineCopies);
+        _fanzineByline = new OptionButton { Name = "fanzine-byline", FitToLongestItem = true };
+        _fanzineByline.ItemSelected += index =>
+        {
+            var value = _fanzineByline.GetItemMetadata((int)index).AsString();
+            _fanzineEditor = Guid.TryParse(value, out var id) ? new CharacterId(id) : null;
+        };
+        print.AddChild(_fanzineByline);
         _fanzinePrint = AddButton(print, string.Empty, PrintFanzine);
         _fanzinePrint.Name = "fanzine-print";
         PrimaryStyle(_fanzinePrint);
@@ -67,21 +95,35 @@ public partial class MainScene
         _fanzineText.TextChanged += ShowFanzineQuote;
         _fanzineCopies.ItemSelected += _ => ShowFanzineQuote();
 
-        var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var spread = new HBoxContainer { Name = "fanzine-reader", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _fanzineShelf = spread;
+        spread.AddThemeConstantOverride("separation", 20);
+        paper.AddChild(spread);
+        var cover = Panel(spread, PaperStyle(new Color("e6decb"), Ink, 24, 18), 2.8f);
+        _printedCover = (Control)cover.GetParent();
+        _coverMasthead = BoldLabel(cover, string.Empty, 17, Burgundy);
+        Rule(cover, Ink, 4);
+        _coverTitle = EditorialLabel(cover, string.Empty, 44, Ink);
+        var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation", 22);
+        cover.AddChild(columns);
+        _fanzineIssue = OverviewLabel(columns, string.Empty, 21, Ink);
+        _fanzineSecondColumn = OverviewLabel(columns, string.Empty, 21, Ink);
+        _fanzineIssue.SizeFlagsHorizontal = _fanzineSecondColumn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        Rule(cover, RuleInk, 1);
+        _coverImprint = OverviewLabel(cover, string.Empty, 17, MutedInk);
+        RoomLink(cover, FanzineCopy("Open the printing receipt", "Открыть запись об оплате тиража"), () =>
+        {
+            var issue = _fanzineEntries.Find(item => item.Id == _fanzineSelected);
+            if (issue is not null) OpenArchiveRecord(issue.HistoryId);
+        }).Name = "fanzine-receipt";
+        var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(190, 0) };
         spread.AddChild(archive);
-        EditorialLabel(archive, FanzineCopy("Printed issues", "Отпечатанные номера"), 30, Ink);
-        _fanzineArchive = NewList(115);
+        EditorialLabel(archive, FanzineCopy("Printed issues", "Подшивка"), 26, Ink);
+        _fanzineArchive = NewList(145);
         _fanzineArchive.Name = "fanzine-issues";
         _fanzineArchive.ItemSelected += row => ShowFanzineIssue((int)row);
         archive.AddChild(_fanzineArchive);
-        var cover = Panel(archive, PaperStyle(new Color("e6decb"), Ink, 22, 16), 1f);
-        _printedCover = (Control)cover.GetParent();
-        _coverMasthead = BoldLabel(cover, string.Empty, 16, Burgundy);
-        Rule(cover, Ink, 4);
-        _coverTitle = EditorialLabel(cover, string.Empty, 43, Ink);
-        _fanzineIssue = OverviewLabel(cover, string.Empty, 22, Ink);
-        Rule(cover, RuleInk, 1);
-        _coverImprint = OverviewLabel(cover, string.Empty, 17, MutedInk);
         _fanzineIssue.Name = "fanzine-issue-detail";
     }
 
@@ -89,12 +131,27 @@ public partial class MainScene
     {
         _fanzineTitle.Text = _fanzineText.Text = string.Empty;
         _fanzineCopies.Select(0);
+        _fanzineEditor = null;
         _fanzineSelected = null;
+        _editingFanzine = false;
     }
 
     private void RefreshFanzines()
     {
-        _fanzineEntries = _simulator.FanzineIssuesOf(GetSelectedOrganization().Id).Reverse().ToList();
+        var group = GetSelectedOrganization();
+        var editors = group.Members.Where(item => WorldState.IsCurrentMember(item.Value))
+            .Select(item => _world.Characters[item.Key]).OrderBy(item => item.Name, StringComparer.Ordinal).ToList();
+        if (_fanzineEditor is { } previous && editors.All(item => item.Id != previous)) _fanzineEditor = null;
+        _fanzineByline.Clear();
+        _fanzineByline.AddItem(FanzineCopy("Editorial collective", "Редколлегия"));
+        _fanzineByline.SetItemMetadata(0, "");
+        foreach (var editor in editors)
+        {
+            _fanzineByline.AddItem(editor.Name);
+            _fanzineByline.SetItemMetadata(_fanzineByline.ItemCount - 1, editor.Id.Value.ToString());
+            if (editor.Id == _fanzineEditor) _fanzineByline.Select(_fanzineByline.ItemCount - 1);
+        }
+        _fanzineEntries = _simulator.FanzineIssuesOf(group.Id).Reverse().ToList();
         _fanzineArchive.Clear();
         foreach (var issue in _fanzineEntries)
             _fanzineArchive.AddItem($"{OverviewDate(issue.PublishedOn)} · {issue.Title}");
@@ -107,7 +164,18 @@ public partial class MainScene
         }
         else
             _fanzineArchive.SetItemSelectable(_fanzineArchive.AddItem(FanzineCopy("No printed issues yet", "Пока нет отпечатанных номеров")), false);
+        ShowFanzineMode();
         ShowFanzineQuote();
+    }
+
+    private void ShowFanzineMode()
+    {
+        var hasIssues = _fanzineEntries.Count > 0;
+        var composing = _editingFanzine || !hasIssues;
+        _fanzineProof.Visible = composing;
+        _fanzineShelf.Visible = !composing;
+        _fanzineWrite.Visible = !composing;
+        _fanzineRead.Visible = composing && hasIssues;
     }
 
     private void ShowFanzineQuote()
@@ -141,8 +209,9 @@ public partial class MainScene
 
     private void PrintFanzine() => RunCultureAction(() =>
     {
-        var issue = _simulator.PublishFanzine(GetSelectedOrganization().Id, _fanzineTitle.Text, _fanzineText.Text, _fanzineCopies.GetSelectedId());
+        var issue = _simulator.PublishFanzine(GetSelectedOrganization().Id, _fanzineTitle.Text, _fanzineText.Text, _fanzineCopies.GetSelectedId(), _fanzineEditor);
         _fanzineTitle.Text = _fanzineText.Text = string.Empty;
+        _editingFanzine = false;
         _fanzineSelected = issue.Id;
         return FanzineCopy($"Printed {issue.Copies} copies of {issue.Title}.", $"Отпечатано {issue.Copies} экз. «{issue.Title}».");
     });
@@ -153,6 +222,8 @@ public partial class MainScene
         if (row < 0) return;
         ShowWorkspace(Workspace.Culture);
         _workshopTabs.CurrentTab = _workshopTabs.GetTabIdxFromControl(_fanzinePage);
+        _editingFanzine = false;
+        ShowFanzineMode();
         _fanzineArchive.Select(row);
         ShowFanzineIssue(row);
         _fanzineArchive.GrabFocus();
@@ -162,10 +233,26 @@ public partial class MainScene
     {
         var issue = _fanzineEntries[row];
         _fanzineSelected = issue.Id;
-        _coverMasthead.Text = GetSelectedOrganization().Name.ToUpper(UiCulture);
+        _coverMasthead.Text = GetSelectedOrganization().Name.ToUpper(UiCulture) + "     № " + (_fanzineEntries.Count - row)
+            + "     " + MatchDate(issue.PublishedOn);
         _coverTitle.Text = issue.Title;
-        _fanzineIssue.Text = issue.Text;
-        _coverImprint.Text = MatchDate(issue.PublishedOn) + " · "
+        var body = issue.Text;
+        // Only break at a real word boundary. Short notes read as one column.
+        var split = -1;
+        if (body.Length >= 220)
+        {
+            var middle = body.Length / 2;
+            split = Enumerable.Range(body.Length / 3, body.Length / 3)
+                .Where(i => char.IsWhiteSpace(body[i]))
+                .OrderBy(i => body[i] == '\n' ? 0 : 1)
+                .ThenBy(i => Math.Abs(i - middle)).DefaultIfEmpty(-1).First();
+        }
+        _fanzineIssue.Text = split < 0 ? body : body[..split];
+        _fanzineSecondColumn.Visible = split >= 0;
+        _fanzineSecondColumn.Text = split < 0 ? string.Empty : body[split..].TrimStart();
+        var editor = issue.EditorId is { } id && _world.Characters.TryGetValue(id, out var contributor)
+            ? contributor.Name : GetSelectedOrganization().Name;
+        _coverImprint.Text = FanzineCopy($"Edited by {editor}", $"Редакция: {editor}") + " · "
             + FanzineCopy($"{issue.Copies} copies · paid {Money(issue.Cost)}", $"{issue.Copies} экз. · оплачено {Money(issue.Cost)}");
     }
 }

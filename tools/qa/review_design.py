@@ -38,9 +38,9 @@ def review(engine, destination):
     for size in ("1280x720", "1920x1080", "2560x1440"):
         for language in ("ru", "en"):
             root = destination / size / language
-            for room in ("editorial", "people", "space"):
+            for room in ("environment", "editorial", "people", "space"):
                 flags = ["--design-review", "--hq-room=" + room]
-                if room != "editorial":
+                if room not in ("environment", "editorial"):
                     flags.append("--room-only")
                 output = run(engine, root / room, size, language, POINTER, flags, "GODOT DESIGN REVIEW PASS")
                 state = json.loads(next(line.removeprefix("DESIGN COMPARISON ") for line in output.splitlines()
@@ -56,6 +56,7 @@ def review(engine, destination):
                 ("career", POINTER, ["--career-check"], "CAREER BIOGRAPHY PASS"),
                 ("archive", POINTER, ["--archive-check"], "ARCHIVE PAGE PASS"),
                 ("premises", POINTER, ["--headquarters-check"], "HEADQUARTERS PASS"),
+                ("week-paper", POINTER, ["--week-paper"], "WEEK AND PAPER PASS"),
                 ("settings", POINTER, ["--settings-check"], "SETTINGS PASS"),
                 ("museum", "workshop_museum_route", [], "WORKSHOP PASS"),
                 ("exchange", "international_exchange_route", ["--cancel-trip"], "CANCELLATION PASS"),

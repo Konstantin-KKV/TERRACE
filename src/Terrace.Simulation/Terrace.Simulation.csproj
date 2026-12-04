@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="Content/regional-leagues.json" LogicalName="Terrace.Simulation.Content.regional-leagues.json" />
     <ProjectReference Include="..\Terrace.Core\Terrace.Core.csproj" />
   </ItemGroup>
 

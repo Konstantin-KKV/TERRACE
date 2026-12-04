@@ -9,6 +9,15 @@ public sealed partial class JsonCampaignStore
         if (snapshot.FormatVersion < 15 && (snapshot.PersonalCareer is not null || snapshot.PassportStamps?.Any(item => item.PersonalTripId is not null) == true))
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain a personal career.");
         if (snapshot.PersonalCareer is not { } career) return;
+        if (career.Identity is { } identity && (snapshot.FormatVersion < SupporterIdentityFormatVersion || !identity.IsValid()))
+            throw new InvalidDataException("A personal identity has incompatible or invalid fields.");
+        if (career.Keepsakes is { } keepsakes && (snapshot.FormatVersion < SupporterIdentityFormatVersion || keepsakes.Any(item =>
+            item is null || !Enum.IsDefined(item.Kind) || string.IsNullOrWhiteSpace(item.Caption)
+            || item.Caption.Length > PassportKeepsake.MaximumCaptionLength || item.Caption.Any(char.IsControl)
+            || item.FiledOn < career.StartedOn || item.FiledOn > world.CurrentDate)
+            || keepsakes.Select(item => (item.FixtureId, item.Kind)).Distinct().Count() != keepsakes.Count
+            || keepsakes.Select(item => item.HistoryId).Distinct().Count() != keepsakes.Count))
+            throw new InvalidDataException("A personal passport contains an invalid entry.");
         var id = career.CharacterId;
         if (!world.Characters.TryGetValue(id, out var character) || !Enum.IsDefined(career.Employment)
             || career.StartedOn > world.CurrentDate || character.Age(career.StartedOn) < 16
@@ -121,6 +130,13 @@ public sealed partial class JsonCampaignStore
     private static void ValidatePersonalAttendance(WorldState world)
     {
         if (world.Career is not { } career) return;
+        foreach (var keepsake in career.Keepsakes ?? [])
+        {
+            var stamp = world.PassportStamps.SingleOrDefault(item => item.CharacterId == career.CharacterId && item.FixtureId == keepsake.FixtureId);
+            if (stamp is null || keepsake.FiledOn < stamp.Date || !InstitutionRecord(world, keepsake.HistoryId, "PassportKeepsakeFiled",
+                keepsake.FiledOn, career.CharacterId.Value, keepsake.FixtureId.Value, stamp.HistoryId.Value))
+                throw new InvalidDataException("A passport entry has no corresponding attendance and filing record.");
+        }
         foreach (var trip in career.Trips)
         {
             var stamp = world.PassportStamps.SingleOrDefault(item => item.CharacterId == career.CharacterId && item.FixtureId == trip.FixtureId);

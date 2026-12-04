@@ -5,12 +5,37 @@ using Godot;
 /// <summary>
 /// A dark geographic canvas for the pilot atlas. It draws only the land outlines and city points it is given, in the projected
 /// display coordinates of <see cref="SetMap"/> (up is small Y). The faint grid is a plain display grid, not a latitude/longitude
-/// graticule. It draws no transport geometry. Each place is a real focusable <see cref="Button"/> so mouse, Tab and Enter all work;
-/// the point marks are drawn on a layer above the buttons so the selected button cannot cover them.
+/// graticule. Each place is a real focusable <see cref="Button"/> so mouse, Tab and Enter all work; the point marks are drawn on
+/// a layer above the buttons so the selected button cannot cover them.
+/// <para>
+/// Layers add marks to places that are already plotted and never a coordinate of their own: a square for the home base, a ring
+/// for a place the group has been to, a short tag under the label, and <see cref="Link"/>s. A link is the straight segment between
+/// two plotted points. It says that the two places are connected by a matchday on record; it is not a road, rail line or route,
+/// and the view still draws no transport geometry.
+/// </para>
 /// </summary>
 public partial class PilotAtlasView : Control
 {
-    public sealed record Place(string Key, string Label, Vector2 Point);
+    /// <summary>How a straight link is stroked: paid and still ahead, ahead with nothing booked, or already played.</summary>
+    public enum LinkKind { Booked, Open, Played }
+
+    /// <summary>The marks a legend can show a sample of.</summary>
+    public enum Swatch { Home, Visited, Booked, Open, Played }
+
+    public sealed record Place(string Key, string Label, Vector2 Point)
+    {
+        /// <summary>The selected group's home base: a square in <see cref="Accent"/> instead of the round city point.</summary>
+        public bool Home { get; init; }
+        /// <summary>The group has a played matchday on record here: a ring around the point.</summary>
+        public bool Visited { get; init; }
+        /// <summary>A short, already localized second line under the label. Empty for none.</summary>
+        public string Tag { get; init; } = string.Empty;
+        /// <summary>Tooltip for the place button; <see cref="ChooseTip"/> is used when this is null.</summary>
+        public string Tip { get; init; }
+    }
+
+    /// <summary>A straight segment between two plotted places, by place key. Links to a key that is not plotted are not drawn.</summary>
+    public sealed record Link(string From, string To, LinkKind Kind);
 
     public static readonly Color Sea = new("1b1c1a");
     public static readonly Color LandFill = new("33332e");
@@ -21,14 +46,31 @@ public partial class PilotAtlasView : Control
 
     private const float Padding = 30f;
     private const float MarkerInset = 13f;
+    private const int TagFontSize = 14;
+    private const float TagLine = 17f;
+    /// <summary>Half the side of the square kept clear around every point when labels are placed.</summary>
+    private const float PointClearance = 10f;
+    /// <summary>Distance between a point and a label that has been moved above or below it.</summary>
+    private const float LabelLift = 12f;
+    /// <summary>Links stop short of the points they join, so the marks stay readable.</summary>
+    private const float LinkGap = 15f;
+
+    /// <summary>Label positions in order of preference: east of the point, west of it, then above and below on either side.</summary>
+    private static readonly (bool Flip, int Shift)[] LabelOptions =
+    {
+        (false, 0), (true, 0), (false, -1), (true, -1), (false, 1), (true, 1)
+    };
 
     private readonly Control _buttonLayer;
     private readonly Control _markLayer;
     private readonly Dictionary<string, Button> _buttons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (bool Flip, float NameHeight)> _labels = new(StringComparer.Ordinal);
     private readonly List<Place> _places = [];
+    private readonly List<Link> _links = [];
     private readonly List<(Vector2[] Outline, bool Fillable)> _land = [];
     private Rect2 _bounds;
     private string _selected;
+    private Color _accent = Paper;
 
     /// <summary>Raised with the place key when a city button is pressed (mouse, Enter or Space).</summary>
     public event Action<string> PlaceChosen;
@@ -38,6 +80,17 @@ public partial class PilotAtlasView : Control
 
     public string ScopeCaption { get; set; } = string.Empty;
     public Func<string, string> ChooseTip { get; set; } = label => label;
+
+    /// <summary>Colour of the home-base square, normally the accent of the selected group's club.</summary>
+    public Color Accent
+    {
+        get => _accent;
+        set
+        {
+            _accent = value;
+            _markLayer.QueueRedraw();
+        }
+    }
 
     public bool HasMap => _bounds.Size.X > 0 && _bounds.Size.Y > 0 && _land.Count > 0;
 
@@ -111,10 +164,18 @@ public partial class PilotAtlasView : Control
                 _buttons.Add(key, button);
             }
             button.Text = place.Label;
-            button.TooltipText = ChooseTip(place.Label);
+            button.TooltipText = string.IsNullOrEmpty(place.Tip) ? ChooseTip(place.Label) : place.Tip;
             _buttonLayer.MoveChild(button, index);
         }
         Select(selected);
+    }
+
+    /// <summary>Replaces the straight links drawn under the points. Pass an empty list to draw none.</summary>
+    public void SetLinks(IReadOnlyList<Link> links)
+    {
+        _links.Clear();
+        if (links is not null) _links.AddRange(links);
+        _markLayer.QueueRedraw();
     }
 
     public void Select(string key)
@@ -122,6 +183,38 @@ public partial class PilotAtlasView : Control
         _selected = key;
         LayoutButtons();
         _markLayer.QueueRedraw();
+    }
+
+    /// <summary>A small sample of one map mark, drawn with the same strokes and colours, for a legend beside the canvas.</summary>
+    public Control Sample(Swatch swatch)
+    {
+        var sample = new Control { CustomMinimumSize = new Vector2(36f, 24f), MouseFilter = MouseFilterEnum.Ignore };
+        sample.Draw += () =>
+        {
+            var centre = sample.Size / 2f;
+            var from = new Vector2(1f, centre.Y);
+            var to = new Vector2(sample.Size.X - 1f, centre.Y);
+            switch (swatch)
+            {
+                case Swatch.Home:
+                    DrawHome(sample, centre, false);
+                    break;
+                case Swatch.Visited:
+                    DrawVisited(sample, centre);
+                    DrawPoint(sample, centre, false);
+                    break;
+                case Swatch.Booked:
+                    StrokeLink(sample, from, to, LinkKind.Booked);
+                    break;
+                case Swatch.Open:
+                    StrokeLink(sample, from, to, LinkKind.Open);
+                    break;
+                default:
+                    StrokeLink(sample, from, to, LinkKind.Played);
+                    break;
+            }
+        };
+        return sample;
     }
 
     public override void _Draw()
@@ -168,54 +261,182 @@ public partial class PilotAtlasView : Control
     private void DrawMarks()
     {
         if (!TryFit(out var scale, out var offset)) return;
+        var points = new Dictionary<string, Vector2>(StringComparer.Ordinal);
+        foreach (var place in _places) points[place.Key] = offset + (place.Point - _bounds.Position) * scale;
+
+        // Links first, so every point and ring sits on top of the strokes that reach it.
+        foreach (var link in _links)
+        {
+            if (!points.TryGetValue(link.From, out var from) || !points.TryGetValue(link.To, out var to)) continue;
+            var span = to - from;
+            var length = span.Length();
+            if (length <= 2f * LinkGap + 4f) continue;
+            var direction = span / length;
+            StrokeLink(_markLayer, from + direction * LinkGap, to - direction * LinkGap, link.Kind);
+        }
+
         foreach (var place in _places)
         {
-            var point = offset + (place.Point - _bounds.Position) * scale;
-            if (place.Key == _selected)
-            {
-                _markLayer.DrawCircle(point, 8.5f, Selection);
-                _markLayer.DrawArc(point, 8.5f, 0f, Mathf.Tau, 32, Paper, 2f, true);
-                _markLayer.DrawCircle(point, 3f, Paper);
-            }
-            else
-            {
-                _markLayer.DrawCircle(point, 6.5f, Sea);
-                _markLayer.DrawCircle(point, 4.5f, DimPaper);
-            }
+            var point = points[place.Key];
+            var selected = place.Key == _selected;
+            if (place.Visited) DrawVisited(_markLayer, point);
+            if (place.Home) DrawHome(_markLayer, point, selected);
+            else DrawPoint(_markLayer, point, selected);
+        }
+
+        DrawTags();
+    }
+
+    private static void StrokeLink(CanvasItem canvas, Vector2 from, Vector2 to, LinkKind kind)
+    {
+        switch (kind)
+        {
+            case LinkKind.Booked:
+                canvas.DrawLine(from, to, Paper, 2.5f, true);
+                break;
+            case LinkKind.Open:
+                canvas.DrawDashedLine(from, to, Paper with { A = 0.85f }, 2f, 3f);
+                break;
+            default:
+                canvas.DrawDashedLine(from, to, DimPaper with { A = 0.6f }, 1.5f, 9f);
+                break;
+        }
+    }
+
+    private static void DrawPoint(CanvasItem canvas, Vector2 point, bool selected)
+    {
+        if (selected)
+        {
+            canvas.DrawCircle(point, 8.5f, Selection);
+            canvas.DrawArc(point, 8.5f, 0f, Mathf.Tau, 32, Paper, 2f, true);
+            canvas.DrawCircle(point, 3f, Paper);
+        }
+        else
+        {
+            canvas.DrawCircle(point, 6.5f, Sea);
+            canvas.DrawCircle(point, 4.5f, DimPaper);
+        }
+    }
+
+    /// <summary>The home base is a square, so it differs from a city point by shape as well as by colour.</summary>
+    private void DrawHome(CanvasItem canvas, Vector2 point, bool selected)
+    {
+        var half = selected ? 8.5f : 7.5f;
+        var box = new Rect2(point - new Vector2(half, half), new Vector2(half * 2f, half * 2f));
+        canvas.DrawRect(box.Grow(2f), Sea);
+        canvas.DrawRect(box, _accent);
+        if (selected) canvas.DrawRect(box, Paper, false, 2f);
+        canvas.DrawCircle(point, 2.5f, Sea);
+    }
+
+    private static void DrawVisited(CanvasItem canvas, Vector2 point) =>
+        canvas.DrawArc(point, 13f, 0f, Mathf.Tau, 40, DimPaper, 1.5f, true);
+
+    /// <summary>Tags are drawn in the space each label button reserves under its name, so a tag can never run into its own label.</summary>
+    private void DrawTags()
+    {
+        if (GetThemeDefaultFont() is not { } font) return;
+        var ascent = font.GetAscent(TagFontSize);
+        foreach (var place in _places)
+        {
+            if (place.Tag.Length == 0 || !_buttons.TryGetValue(place.Key, out var button) || !button.Visible) continue;
+            if (!_labels.TryGetValue(place.Key, out var label)) continue;
+            var left = button.Position.X + (label.Flip ? 10f : MarkerInset * 2f);
+            var width = Math.Max(1f, button.Size.X - MarkerInset * 2f - 10f);
+            var baseline = button.Position.Y + label.NameHeight - 4f + ascent;
+            _markLayer.DrawString(font, new Vector2(left, baseline), place.Tag,
+                label.Flip ? HorizontalAlignment.Right : HorizontalAlignment.Left, width, TagFontSize,
+                place.Key == _selected ? Paper : DimPaper);
         }
     }
 
     private void LayoutButtons()
     {
+        _labels.Clear();
         if (!TryFit(out var scale, out var offset))
         {
             foreach (var button in _buttons.Values) button.Visible = false;
             return;
         }
 
+        var font = GetThemeDefaultFont();
+        var clear = new Dictionary<string, Rect2>(StringComparer.Ordinal);
         foreach (var place in _places)
+        {
+            var at = offset + (place.Point - _bounds.Position) * scale;
+            clear[place.Key] = new Rect2(at.X - PointClearance, at.Y - PointClearance, PointClearance * 2f, PointClearance * 2f);
+        }
+
+        // The selected label is placed first, so it keeps the plain position east of its point whenever that is free.
+        var order = new List<Place>(_places.Count);
+        foreach (var place in _places)
+            if (place.Key == _selected) order.Add(place);
+        foreach (var place in _places)
+            if (place.Key != _selected) order.Add(place);
+
+        var taken = new List<Rect2>();
+        foreach (var place in order)
         {
             if (!_buttons.TryGetValue(place.Key, out var button)) continue;
             button.Visible = true;
             var selected = place.Key == _selected;
+            var tagged = place.Tag.Length > 0;
             var point = offset + (place.Point - _bounds.Position) * scale;
-            // Labels sit east of their point unless that would leave the canvas; then they turn west.
-            ApplyStyle(button, selected, flip: false);
+
+            // Both sides use the same total margin, so one measurement serves every position tried below.
+            ApplyStyle(button, selected, flip: false, tagged);
             var size = button.GetCombinedMinimumSize();
-            var flip = point.X - MarkerInset + size.X > Size.X - 6f;
-            if (flip)
+            if (tagged && font is not null)
             {
-                ApplyStyle(button, selected, flip: true);
-                size = button.GetCombinedMinimumSize();
+                var tagWidth = font.GetStringSize(place.Tag, HorizontalAlignment.Left, -1f, TagFontSize).X;
+                size = new Vector2(Math.Max(size.X, tagWidth + MarkerInset * 2f + 10f), size.Y);
             }
+            var nameHeight = size.Y - (tagged ? TagLine : 0f);
+
+            // Labels sit east of their point unless that would leave the canvas; then they turn west. A label that would cover
+            // another label or another place's point moves to the first free position around its own point instead.
+            var flip = point.X - MarkerInset + size.X > Size.X - 6f;
+            var box = LabelBox(point, size, nameHeight, flip, 0);
+            foreach (var (side, shift) in LabelOptions)
+            {
+                var candidate = LabelBox(point, size, nameHeight, side, shift);
+                if (!IsFree(candidate, place.Key, clear, taken)) continue;
+                flip = side;
+                box = candidate;
+                break;
+            }
+
+            if (flip) ApplyStyle(button, selected, flip: true, tagged);
+            button.Alignment = flip ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             button.Size = size;
-            var x = flip ? point.X + MarkerInset - size.X : point.X - MarkerInset;
-            button.Position = new Vector2(Mathf.Clamp(x, 2f, Math.Max(2f, Size.X - size.X - 2f)),
-                Mathf.Clamp(point.Y - size.Y / 2f, 2f, Math.Max(2f, Size.Y - size.Y - 2f)));
+            button.Position = new Vector2(Mathf.Clamp(box.Position.X, 2f, Math.Max(2f, Size.X - size.X - 2f)),
+                Mathf.Clamp(box.Position.Y, 2f, Math.Max(2f, Size.Y - size.Y - 2f)));
+            taken.Add(new Rect2(button.Position, size));
+            _labels[place.Key] = (flip, nameHeight);
         }
     }
 
-    private static void ApplyStyle(Button button, bool selected, bool flip)
+    private static Rect2 LabelBox(Vector2 point, Vector2 size, float nameHeight, bool flip, int shift)
+    {
+        var x = flip ? point.X + MarkerInset - size.X : point.X - MarkerInset;
+        var y = shift < 0 ? point.Y - LabelLift - size.Y
+            : shift > 0 ? point.Y + LabelLift
+            : point.Y - nameHeight / 2f;
+        return new Rect2(x, y, size.X, size.Y);
+    }
+
+    private bool IsFree(Rect2 box, string key, Dictionary<string, Rect2> clear, List<Rect2> taken)
+    {
+        if (box.Position.X < 2f || box.Position.Y < 2f || box.End.X > Size.X - 2f || box.End.Y > Size.Y - 2f) return false;
+        var padded = box.Grow(2f);
+        foreach (var other in taken)
+            if (padded.Intersects(other)) return false;
+        foreach (var (name, area) in clear)
+            if (name != key && padded.Intersects(area)) return false;
+        return true;
+    }
+
+    private static void ApplyStyle(Button button, bool selected, bool flip, bool tagged)
     {
         StyleBoxFlat Box(Color fill, Color border, int width)
         {
@@ -225,7 +446,7 @@ public partial class PilotAtlasView : Control
             box.ContentMarginLeft = flip ? 10 : MarkerInset * 2f;
             box.ContentMarginRight = flip ? MarkerInset * 2f : 10;
             box.ContentMarginTop = 4;
-            box.ContentMarginBottom = 4;
+            box.ContentMarginBottom = tagged ? 4 + TagLine : 4;
             return box;
         }
 

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": "regional-serrandia",
+  "source": "Authored fictional TERRACE content for the Serrandia Coast League: an invented country, towns, grounds and clubs in a South American-inspired setting. No real club, ground, place or supporter group is depicted and no history is inferred. Transport, materials, earnings and dues multipliers are fictional gameplay assumptions, expressed against a baseline of 1.",
+  "countries": [
+    {
+      "id": "71000000-0000-0003-0000-000000000001",
+      "name": "Serrandia",
+      "provenance": "fictional",
+      "simulatedEconomy": {
+        "transport": 1.18,
+        "materials": 0.92,
+        "householdIncome": 0.89,
+        "duesRate": 0.92
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0003-0000-000000000001",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Puerto Calandra",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000002",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Santa Oriela",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000003",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Montejaro",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000004",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Villa Quillara",
+      "provenance": "fictional"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0003-0000-000000000001",
+      "cityId": "72000000-0000-0003-0000-000000000001",
+      "name": "Old Customs Ground",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000002",
+      "cityId": "72000000-0000-0003-0000-000000000002",
+      "name": "Orchard Hill Park",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000003",
+      "cityId": "72000000-0000-0003-0000-000000000003",
+      "name": "Railway Workshops Field",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000004",
+      "cityId": "72000000-0000-0003-0000-000000000004",
+      "name": "Brickworks Lane",
+      "provenance": "fictional"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0003-0000-000000000001",
+      "venueId": "73000000-0000-0003-0000-000000000001",
+      "name": "Puerto Calandra Athletic",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000002",
+      "venueId": "73000000-0000-0003-0000-000000000002",
+      "name": "Santa Oriela Sporting",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000003",
+      "venueId": "73000000-0000-0003-0000-000000000003",
+      "name": "Montejaro Railway",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000004",
+      "venueId": "73000000-0000-0003-0000-000000000004",
+      "name": "Villa Quillara United",
+      "provenance": "fictional"
+    }
+  ]
+}

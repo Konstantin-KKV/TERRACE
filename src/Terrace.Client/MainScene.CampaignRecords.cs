@@ -43,6 +43,20 @@ public partial class MainScene
     private Label _archiveCount = null!;
     private Label _archiveKind = null!;
     private PanelContainer _archiveFile = null!;
+    private Button _archiveNews = null!;
+    private EventId? _archiveShownId;
+
+    // The selected group's own books, read once per ledger refresh; see ReconcileLedger.
+    private sealed record LedgerFundMove(RestrictedFund Fund, FundMovement Movement, decimal BalanceAfter);
+    private readonly Dictionary<Guid, decimal> _ledgerCashAfter = new();
+    private readonly Dictionary<Guid, LedgerFundMove> _ledgerFundMoves = new();
+    private List<FinancialTransaction> _ledgerBooksFor;
+    private bool _ledgerCashReconciled;
+    private Label _ledgerFunds = null!;
+    private Label _ledgerDirection = null!;
+    private Label _ledgerBalance = null!;
+    private Button _ledgerRecord = null!;
+    private EventId? _ledgerRecordId;
 
     private static VBoxContainer AddDetailTab(TabContainer tabs, string title)
     {
@@ -118,6 +132,8 @@ public partial class MainScene
     {
         _archiveNeedsRefresh = true;
         EditorialLabel(records, Ui("ledger-title"), 37, Ink);
+        // The news desk folds out above the books and reads the same observer records; see MainScene.NewsDesk.cs.
+        BuildNewsDesk(records);
         var binding = new PanelContainer();
         TerracePresentation.UseStyle(binding, "panel", PaperStyle(Sheet, RuleInk, 20, 15));
         records.AddChild(binding);
@@ -135,14 +151,26 @@ public partial class MainScene
         var balanceCaption = OverviewLabel(balance, Ui("ledger-available"), 21, MutedInk);
         balanceCaption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         balanceCaption.VerticalAlignment = VerticalAlignment.Center;
+        _ledgerFunds = OverviewLabel(cashbook, string.Empty, 18, MutedInk);
+        _ledgerFunds.Name = "ledger-restricted-funds";
+        _ledgerFunds.Visible = false;
         _transactionList = NewList(175);
         _transactionList.ItemSelected += index => ShowLedgerEntry((int)index);
         cashbook.AddChild(_transactionList);
         Rule(cashbook, Ink, 1);
+        _ledgerDirection = OverviewLabel(cashbook, string.Empty, 17, MutedInk);
+        _ledgerDirection.Name = "ledger-selected-direction";
         _ledgerAmount = EditorialLabel(cashbook, string.Empty, 30, Ink);
         _ledgerDetail = OverviewLabel(cashbook, string.Empty, 21, Ink);
+        _ledgerBalance = OverviewLabel(cashbook, string.Empty, 19, Ink);
+        _ledgerBalance.Name = "ledger-selected-balance";
         _ledgerMatchday = RoomLink(cashbook, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
         _ledgerMatchday.Name = "ledger-open-paid-fixture";
+        _ledgerRecord = RoomLink(cashbook, LedgerUi("open-record"), () =>
+        {
+            if (_ledgerRecordId is { } id) OpenArchiveRecord(id);
+        });
+        _ledgerRecord.Name = "ledger-open-record";
 
         spread.AddChild(new VSeparator());
         var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.45f };
@@ -210,36 +238,187 @@ public partial class MainScene
             if (_archiveFanzineId is { } id) OpenPrintedFanzine(id);
         });
         _archiveFanzine.Name = "archive-open-fanzine";
+        _archiveNews = RoomLink(record, (_russian ? "Открыть выпуск газеты" : "Read the paper"), () =>
+        {
+            if (_archiveShownId is { } id) ShowInNewsDesk(id);
+        });
+        _archiveNews.Name = "archive-open-news-desk";
 
         return AddSection(records, Ui("ledger-expense"));
     }
 
     private void ShowLedgerEntry(int index, bool remember = true)
     {
+        var organization = GetSelectedOrganization();
+        // RefreshFinance replaces the entry list on every refresh and ends here, so the books are read once per list.
+        if (!ReferenceEquals(_ledgerBooksFor, _ledgerEntries)) ReconcileLedger(organization);
         var entry = index < _ledgerEntries.Count ? _ledgerEntries[index] : null;
         if (remember) _ledgerEntryId = entry?.Id;
         _ledgerFixtureId = null;
+        _ledgerRecordId = null;
         _ledgerAmount.Visible = entry is not null;
+        _ledgerDirection.Visible = entry is not null;
         _ledgerDetail.Text = string.Empty;
+        _ledgerBalance.Text = string.Empty;
         if (entry is not null)
         {
-            var organization = GetSelectedOrganization().Id;
+            var group = organization.Id;
+            var move = _ledgerFundMoves.GetValueOrDefault(entry.Id);
+            _ledgerDirection.Text = LedgerDirection(entry, move).ToUpper(UiCulture);
             _ledgerAmount.Text = (entry.Amount < 0 ? "−" : "+") + Money(Math.Abs(entry.Amount));
             _ledgerAmount.AddThemeColorOverride("font_color", entry.Amount < 0 ? Burgundy : Ink);
-            _ledgerDetail.Text = $"{OverviewDate(entry.Date)} · {LedgerCategoryText(entry.Category)}\n{LedgerCounterparty(entry, organization)}";
-            _ledgerFixtureId = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == organization
+            _ledgerDetail.Text = $"{OverviewDate(entry.Date)} · {LedgerCategoryText(entry.Category)}\n{LedgerCounterparty(entry, group)}";
+            _ledgerBalance.Text = LedgerStanding(entry, move);
+            _ledgerFixtureId = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == group
                     && plan.TransactionId == entry.Id)?.FixtureId
                 ?? _world.Choreographies.FirstOrDefault(display =>
-                    (display.OrganizationId == organization && display.TransactionId == entry.Id)
-                    || (display.Partner is { } partner && partner.OrganizationId == organization && partner.TransactionId == entry.Id))?.FixtureId
-                ?? _world.InternationalPrograms.FirstOrDefault(program => program.OrganizerId == organization
+                    (display.OrganizationId == group && display.TransactionId == entry.Id)
+                    || (display.Partner is { } partner && partner.OrganizationId == group && partner.TransactionId == entry.Id))?.FixtureId
+                ?? _world.InternationalPrograms.FirstOrDefault(program => program.OrganizerId == group
                     && program.TransactionId == entry.Id)?.FixtureId;
+            _ledgerRecordId = LedgerRecordOf(entry, group, move);
         }
+        _ledgerBalance.Visible = _ledgerBalance.Text.Length > 0;
         _ledgerMatchday.Visible = _ledgerFixtureId is not null
-            && _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, _ledgerFixtureId.Value) is not null;
+            && _simulator.MatchdayVenueFor(organization.Id, _ledgerFixtureId.Value) is not null;
         if (_ledgerMatchday.Visible && _world.Fixtures.FirstOrDefault(item => item.Id == _ledgerFixtureId) is { } fixture)
             _ledgerMatchday.Text = Ui("ledger-fixture-date", MatchDate(fixture.Date)) + "  →";
+        _ledgerRecord.Visible = _ledgerRecordId is not null;
     }
+
+    /// <summary>
+    /// Reads the selected group's own books. Restricted money is held outside ordinary cash, so an entry that moved a fund this
+    /// group holds is matched to that movement and to the fund's balance after it; every other entry moved ordinary cash.
+    /// Walking back from today's cash through those entries gives the cashbook balance after each one. Funds held by another
+    /// group are never read, even ones this group granted: its own payment is in its ledger, the branch's balance is not.
+    /// </summary>
+    private void ReconcileLedger(Organization organization)
+    {
+        _ledgerBooksFor = _ledgerEntries;
+        _ledgerCashAfter.Clear();
+        _ledgerFundMoves.Clear();
+        var open = 0;
+        var restricted = 0m;
+        foreach (var fund in _world.RestrictedFunds)
+        {
+            if (fund.HolderId != organization.Id) continue;
+            var balance = 0m;
+            foreach (var movement in fund.Movements)
+            {
+                balance += movement.Kind == FundMovementKind.Credit ? movement.Amount : -movement.Amount;
+                _ledgerFundMoves[movement.TransactionId] = new LedgerFundMove(fund, movement, balance);
+            }
+            if (!fund.IsOpen) continue;
+            open++;
+            restricted += balance;
+        }
+
+        // A balance that dips below zero means some earlier movement of cash was never entered (an older save, for example):
+        // the ledger then states amounts and direction only, and no balance is offered.
+        var cash = organization.Cash;
+        _ledgerCashReconciled = cash >= 0;
+        foreach (var entry in _ledgerEntries)
+        {
+            _ledgerCashAfter[entry.Id] = cash;
+            cash -= LedgerCashEffect(entry);
+            if (cash < 0) _ledgerCashReconciled = false;
+        }
+        _ledgerFunds.Visible = open > 0;
+        _ledgerFunds.Text = open > 0 ? LedgerUi("funds-held", Money(restricted), open) : string.Empty;
+    }
+
+    /// <summary>What an entry did to ordinary cash: nothing when it moved a restricted fund, except a restriction being lifted.</summary>
+    private decimal LedgerCashEffect(FinancialTransaction entry) =>
+        _ledgerFundMoves.TryGetValue(entry.Id, out var move) && move.Movement.Kind != FundMovementKind.Released ? 0m : entry.Amount;
+
+    private string LedgerDirection(FinancialTransaction entry, LedgerFundMove move) => move?.Movement.Kind switch
+    {
+        FundMovementKind.Credit => LedgerUi("into-fund"),
+        FundMovementKind.PurposeSpend => LedgerUi("from-fund"),
+        FundMovementKind.OffPurposeSpend => LedgerUi("from-fund-off-purpose"),
+        FundMovementKind.Returned => LedgerUi("fund-returned"),
+        FundMovementKind.Released => LedgerUi("fund-released"),
+        _ => LedgerUi(entry.Amount < 0 ? "from-cash" : "into-cash")
+    };
+
+    /// <summary>Where the money stands after the entry: the fund it moved, when this group holds one, and ordinary cash.</summary>
+    private string LedgerStanding(FinancialTransaction entry, LedgerFundMove move)
+    {
+        var lines = new List<string>();
+        if (move is not null)
+        {
+            var purpose = LedgerPurpose(move.Fund.PurposeId);
+            lines.Add(move.Fund.Source == FundSource.Allocation && move.Fund.GrantorId is { } grantor
+                ? LedgerUi("fund-allocated", OrganizationName(grantor), purpose)
+                : LedgerUi("fund-donated", purpose));
+            lines.Add(LedgerUi("fund-after", Money(move.BalanceAfter)));
+        }
+        if (move is not null && move.Movement.Kind != FundMovementKind.Released)
+            lines.Add(LedgerUi("cash-unchanged"));
+        else if (_ledgerCashReconciled && _ledgerCashAfter.TryGetValue(entry.Id, out var cash))
+            lines.Add(LedgerUi("cash-after", Money(cash)));
+        return string.Join("\n", lines);
+    }
+
+    private string LedgerPurpose(string purposeId) => purposeId switch
+    {
+        BranchPolicy.AwayTravel => LedgerUi("purpose-travel"),
+        BranchPolicy.LocalBanner => LedgerUi("purpose-banner"),
+        CommunityEventCatalog.FundingPurpose => LedgerUi("purpose-community"),
+        _ => BranchPolicy.PurposeLabel(purposeId)
+    };
+
+    /// <summary>
+    /// The dated record filed with a payment, where the campaign keeps the two together. Only this group's own typed records
+    /// are consulted, and the link is offered only if the group may read the record.
+    /// </summary>
+    private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
+    {
+        var filed = move?.Movement.HistoryId
+            ?? _world.ExpensePayments.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
+            ?? _world.HeadquartersCharges.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
+            ?? _world.MatchdayPlans.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.ConfirmationHistoryId
+            ?? _world.MatchdayPlans.FirstOrDefault(item => item.OrganizationId == group
+                && item.Cancellation?.RefundTransactionId == entry.Id)?.Cancellation?.HistoryId
+            ?? _world.Choreographies.FirstOrDefault(item => (item.OrganizationId == group && item.TransactionId == entry.Id)
+                || (item.Partner is { } partner && partner.OrganizationId == group && partner.TransactionId == entry.Id))?.ConfirmationHistoryId
+            ?? _world.FanzineIssues.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
+            ?? _world.CommunityEvents.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.SchedulingHistoryId
+            ?? _world.InternationalPrograms.FirstOrDefault(item => item.OrganizerId == group && item.TransactionId == entry.Id)?.AgreementHistoryId;
+        return filed is { } id && _simulator.HistoryTextFor(id, group) is not null ? id : (EventId?)null;
+    }
+
+    private string LedgerUi(string key, params object[] args) => LocalText(LedgerText, key, args);
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> LedgerText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["funds-held"] = ("Held apart in restricted funds: {0} · open funds: {1}", "Целевые средства вне кассы: {0} · открытых фондов: {1}"),
+            ["into-cash"] = ("Received into ordinary cash", "Поступило в кассу"),
+            ["from-cash"] = ("Paid out of ordinary cash", "Выплачено из кассы"),
+            ["into-fund"] = ("Received into a restricted fund", "Поступило в целевой фонд"),
+            ["from-fund"] = ("Paid from a restricted fund", "Оплачено из целевого фонда"),
+            ["from-fund-off-purpose"] = ("Paid from a restricted fund, off its purpose", "Оплачено из целевого фонда не по назначению"),
+            ["fund-returned"] = ("Returned from a restricted fund to the grantor", "Возвращено из целевого фонда тем, кто выделил деньги"),
+            ["fund-released"] = ("Released from a restricted fund into ordinary cash", "Переведено из целевого фонда в кассу"),
+            ["fund-allocated"] = ("Restricted fund: allocated by {0} for {1}", "Целевой фонд: выделено группой «{0}» — {1}"),
+            ["fund-donated"] = ("Restricted fund: members' donations for {0}", "Целевой фонд: пожертвования участников — {0}"),
+            ["fund-after"] = ("Fund balance after this entry: {0}", "В фонде после операции: {0}"),
+            ["cash-after"] = ("Ordinary cash after this entry: {0}", "В кассе после операции: {0}"),
+            ["cash-unchanged"] = ("Ordinary cash unchanged.", "Касса не изменилась."),
+            ["purpose-travel"] = ("away travel", "выезды"),
+            ["purpose-banner"] = ("a local banner", "местный баннер"),
+            ["purpose-community"] = ("community events", "общие события"),
+            ["open-record"] = ("Open the filed record", "Открыть запись в архиве"),
+            ["category-dues"] = ("Membership dues", "Членские взносы"),
+            ["category-fundraising"] = ("Restricted fundraising", "Целевой сбор"),
+            ["category-allocation"] = ("Branch allocation (restricted)", "Целевые средства отделению"),
+            ["category-allocation-received"] = ("Restricted allocation received", "Получены целевые средства"),
+            ["category-fund-spending"] = ("Restricted fund spending", "Расход из целевого фонда"),
+            ["category-off-purpose"] = ("Restricted funds spent off purpose", "Целевые средства не по назначению"),
+            ["category-returned"] = ("Allocation returned at split", "Возврат целевых средств при выходе"),
+            ["category-released"] = ("Restriction released at split", "Снятие ограничения при выходе")
+        };
 
     private string LedgerCategoryText(string category) => category switch
     {
@@ -253,6 +432,14 @@ public partial class MainScene
         BannerRestoration.LedgerCategory => FanzineCopy("Banner restoration", "Реставрация баннера"),
         FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
+        "Membership dues" => LedgerUi("category-dues"),
+        "Restricted fundraising" => LedgerUi("category-fundraising"),
+        "Branch allocation (restricted)" => LedgerUi("category-allocation"),
+        "Restricted allocation received" => LedgerUi("category-allocation-received"),
+        "Restricted fund spending" => LedgerUi("category-fund-spending"),
+        "Restricted funds spent off purpose" => LedgerUi("category-off-purpose"),
+        "Allocation returned at split" => LedgerUi("category-returned"),
+        "Restriction released at split" => LedgerUi("category-released"),
         _ => category
     };
 
@@ -283,6 +470,8 @@ public partial class MainScene
             _archiveYear.AddItem(year.ToString(CultureInfo.InvariantCulture), year);
         _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(_archivePreferredYear)));
         _archivePreferredYear = _archiveYear.GetSelectedId();
+        // RefreshHistory calls this once each time it re-reads the observer's records, which is when the news desk goes stale.
+        RefreshNewsDesk();
     }
 
     /// <summary>Searches only records already authorized for the current observer.</summary>
@@ -431,6 +620,7 @@ public partial class MainScene
     {
         var entry = index < _archiveEntries.Count ? _archiveEntries[index] : null;
         if (remember) _archiveEntryId = entry?.Id;
+        _archiveShownId = entry?.Id;
         _archiveFile.Visible = entry is not null;
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
@@ -445,5 +635,6 @@ public partial class MainScene
         _archiveMatchday.Visible = _archiveFixtureId is not null;
         _archiveFanzineId = ArchivedFanzine(entry)?.Id;
         _archiveFanzine.Visible = _archiveFanzineId is not null;
+        _archiveNews.Visible = entry is not null && _simulator.PublishedNewsItem(GetSelectedOrganization().Id, entry.Id) is not null;
     }
 }

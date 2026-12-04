@@ -16,7 +16,12 @@ public sealed record FanzineIssue(
     int Copies,
     decimal Cost,
     Guid TransactionId,
-    EventId HistoryId);
+    EventId HistoryId)
+{
+    /// <summary>The named editor when the group signs an issue. Earlier and collectively signed editions omit this field.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CharacterId? EditorId { get; init; }
+}
 
 public sealed partial class WorldState
 {

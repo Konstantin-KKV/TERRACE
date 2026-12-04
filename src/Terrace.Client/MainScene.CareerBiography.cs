@@ -9,6 +9,10 @@ public partial class MainScene
 {
     private const int CareerBiographyRecordLimit = 12;
     private const int PassportStampLimit = 4;
+    private CharacterId? _careerPassportHolder;
+    private int _passportPage;
+    private FixtureId? _scrapbookFixture;
+    private PassportKeepsakeKind _scrapbookKind;
 
     /// <summary>
     /// The supporter's passport as a document of its own: a heavy spine, the holder and attendance figures on the left page and
@@ -22,14 +26,16 @@ public partial class MainScene
         style.BorderWidthLeft = 8;
         TerracePresentation.UseStyle(cover, "panel", style);
         _careerMode.AddChild(cover);
+        var binding = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        cover.AddChild(binding);
         var pages = new HBoxContainer();
         pages.AddThemeConstantOverride("separation", 26);
-        cover.AddChild(pages);
+        binding.AddChild(pages);
 
         var holder = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         holder.AddThemeConstantOverride("separation", 6);
         pages.AddChild(holder);
-        DesignKitPreview.AddPortrait(holder, character.Id, 80);
+        AddCareerPortrait(holder, character, 80);
         CareerKicker(holder, BiographyText("Supporter passport", "Паспорт болельщика"), Burgundy);
         EditorialLabel(holder, character.Name, 27, Ink);
         var figures = new GridContainer { Name = "career-passport-figures", Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -46,10 +52,12 @@ public partial class MainScene
         if (passport.FirstAwayMatch is { } firstAway)
             firsts.Add(BiographyText($"first away {LongDate(firstAway)}", $"первый выезд: {LongDate(firstAway)}"));
         if (firsts.Count > 0) OverviewLabel(holder, string.Join(" · ", firsts), 18, MutedInk);
+        if (passport.Grounds.Count > 0)
+            FieldLine(holder, BiographyText("Grounds visited", "Посещённые стадионы"), string.Join(", ", passport.Grounds));
         if (passport.Cities.Count > 0)
             FieldLine(holder, BiographyText("Cities", "Города"), string.Join(", ", passport.Cities.Select(AtlasCityLabel)));
-        if (passport.Countries.Count > 1)
-            FieldLine(holder, BiographyText("Countries", "Страны"), string.Join(", ", passport.Countries));
+        if (passport.Countries.Count > 0)
+            FieldLine(holder, BiographyText("Countries", "Страны"), string.Join(", ", passport.Countries.Select(name => _russian && name == "Russia" ? "Россия" : name)));
         var toCome = career.Trips.Count(trip => trip.Result is null);
         if (toCome > 0)
             BoldLabel(holder, BiographyText($"Tickets for matches to come: {toCome}", $"Билеты на предстоящие матчи: {toCome}"), 18, Ink)
@@ -60,7 +68,7 @@ public partial class MainScene
         var stamps = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f };
         stamps.AddThemeConstantOverride("separation", 8);
         pages.AddChild(stamps);
-        CareerKicker(stamps, BiographyText("Latest stamps", "Последние штампы"), MutedInk);
+        CareerKicker(stamps, BiographyText("Match stamps", "Штампы о посещении"), MutedInk);
         if (passport.Entries.Count == 0)
         {
             OverviewLabel(stamps, BiographyText("No stamps yet. A stamp is added when attendance at a match is recorded.",
@@ -72,13 +80,104 @@ public partial class MainScene
         sheet.AddThemeConstantOverride("h_separation", 10);
         sheet.AddThemeConstantOverride("v_separation", 10);
         stamps.AddChild(sheet);
-        var latest = Enumerable.Reverse(passport.Entries).Take(PassportStampLimit).ToList();
-        for (var index = 0; index < latest.Count; index++)
-            PassportStamp(sheet, latest[index], index);
-        var earlier = passport.Entries.Count - latest.Count;
-        if (earlier > 0)
-            OverviewLabel(stamps, BiographyText($"Earlier stamps ({earlier}) are in the personal record below.",
-                $"Более ранние штампы ({earlier}) — в личных записях ниже."), 17, MutedInk);
+        var ordered = Enumerable.Reverse(passport.Entries).ToList();
+        var lastPage = (ordered.Count - 1) / PassportStampLimit;
+        if (_careerPassportHolder != character.Id) _passportPage = 0;
+        _careerPassportHolder = character.Id;
+        _passportPage = Math.Clamp(_passportPage, 0, lastPage);
+
+        var navigation = new HBoxContainer { Visible = lastPage > 0 };
+        stamps.AddChild(navigation);
+        Button newer = null!, older = null!;
+        Label folio = null!;
+        newer = RoomLink(navigation, BiographyText("Newer stamps", "Более новые"), () => Turn(-1));
+        newer.Name = "career-passport-newer";
+        folio = OverviewLabel(navigation, string.Empty, 17, MutedInk);
+        folio.AutowrapMode = TextServer.AutowrapMode.Off;
+        folio.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        older = RoomLink(navigation, BiographyText("Older stamps", "Более ранние"), () => Turn(1));
+        older.Name = "career-passport-older";
+        void Turn(int direction)
+        {
+            _passportPage = Math.Clamp(_passportPage + direction, 0, lastPage);
+            ClearChildren(sheet);
+            var firstIndex = _passportPage * PassportStampLimit;
+            for (var index = firstIndex; index < Math.Min(ordered.Count, firstIndex + PassportStampLimit); index++)
+                PassportStamp(sheet, ordered[index], index);
+            newer.Disabled = _passportPage == 0;
+            older.Disabled = _passportPage == lastPage;
+            folio.Text = $"{_passportPage + 1} / {lastPage + 1}";
+            if (direction > 0 && older.Disabled) newer.GrabFocus();
+            if (direction < 0 && newer.Disabled) older.GrabFocus();
+        }
+        Turn(0);
+        BuildPassportKeepsakes(binding, career, ordered);
+    }
+
+    private string KeepsakeLabel(PassportKeepsakeKind kind) => kind switch
+    {
+        PassportKeepsakeKind.TravelNotes => BiographyText("Route notes", "Заметки о дороге"),
+        PassportKeepsakeKind.TicketCollection => BiographyText("Ticket collection", "Коллекция билетов"),
+        PassportKeepsakeKind.MatchReport => BiographyText("Match report", "Репортаж о матче"),
+        _ => BiographyText("Terrace memory", "Воспоминание с трибуны")
+    };
+
+    private void BuildPassportKeepsakes(VBoxContainer stamps, PersonalCareer career, IReadOnlyList<PassportEntry> entries)
+    {
+        var fold = new FoldableContainer { Name = "passport-keepsakes", Title = BiographyText("Personal scrapbooks", "Личные альбомы"), Folded = true };
+        stamps.AddChild(fold);
+        var contents = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        fold.AddChild(contents);
+        var fixture = new OptionButton { FitToLongestItem = false, Name = "passport-scrapbook-fixture" };
+        foreach (var entry in entries) fixture.AddItem($"{OverviewDate(entry.Date)} · {entry.Ground}");
+        contents.AddChild(fixture);
+        var matchIndex = entries.ToList().FindIndex(entry => entry.FixtureId == _scrapbookFixture);
+        fixture.Select(Math.Max(0, matchIndex));
+        var kind = new OptionButton { Name = "passport-scrapbook-kind", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var kinds = Enum.GetValues<PassportKeepsakeKind>();
+        foreach (var option in kinds) kind.AddItem(KeepsakeLabel(option));
+        contents.AddChild(kind);
+        kind.Select(Array.IndexOf(kinds, _scrapbookKind));
+        var caption = new LineEdit { Name = "passport-scrapbook-caption", MaxLength = PassportKeepsake.MaximumCaptionLength,
+            PlaceholderText = BiographyText("Your note from the match", "Ваша заметка о матче") };
+        contents.AddChild(caption);
+        var action = AddButton(contents, BiographyText("File in the passport · 1 hour", "Вклеить в паспорт · 1 час"), () => RunCareerAction(() =>
+        {
+            _simulator.FilePassportKeepsake(entries[fixture.Selected].FixtureId, kinds[kind.Selected], caption.Text);
+            return BiographyText("Filed in the passport.", "Запись добавлена в паспорт.");
+        }));
+        action.Name = "passport-scrapbook-file";
+        var saved = Panel(contents, PaperStyle(new Color("dbd5c1"), Ink, 16, 10), 1f);
+        var slip = (Control)saved.GetParent();
+        slip.Name = "passport-keepsake-record";
+        contents.MoveChild(slip, 0);
+        void Refresh()
+        {
+            var selected = entries[fixture.Selected];
+            var note = (career.Keepsakes ?? []).FirstOrDefault(item => item.FixtureId == selected.FixtureId && item.Kind == kinds[kind.Selected]);
+            ClearChildren(saved);
+            slip.Visible = note is not null;
+            if (note is not null)
+            {
+                BoldLabel(saved, KeepsakeLabel(note.Kind) + "     " + LongDate(selected.Date), 17, Burgundy);
+                var actual = _world.Fixtures.FirstOrDefault(item => item.Id == selected.FixtureId);
+                var match = actual is null ? selected.Match : FixtureLabel(actual);
+                EditorialLabel(saved, match + (selected.Score is { } score ? "   " + score : ""), 30, Ink);
+                OverviewLabel(saved, $"{selected.Ground} · {AtlasCityLabel(selected.City)}", 17, Ink);
+                Rule(saved, RuleInk, 1);
+                EditorialLabel(saved, note.Caption, 23, Ink);
+                OverviewLabel(saved, BiographyText("Filed ", "Внесено ") + LongDate(note.FiledOn), 16, MutedInk);
+            }
+            caption.Visible = note is null;
+            action.Visible = note is null;
+            var reason = string.IsNullOrWhiteSpace(caption.Text) ? BiographyText("Add a note first.", "Сначала добавьте заметку.")
+                : _simulator.PersonalFreeHours(_world.CurrentDate) < 1 ? BiographyText("One free hour is needed.", "Требуется один свободный час.") : null;
+            SetAvailability(action, reason);
+        }
+        fixture.ItemSelected += index => { _scrapbookFixture = entries[(int)index].FixtureId; Refresh(); };
+        kind.ItemSelected += index => { _scrapbookKind = kinds[(int)index]; Refresh(); };
+        caption.TextChanged += _ => Refresh();
+        Refresh();
     }
 
     /// <summary>One stamp: date and side in stamp violet, the match, the ground and city, and with whom the supporter went.</summary>
@@ -164,20 +263,28 @@ public partial class MainScene
             var events = new VBoxContainer { Name = "biography-history" };
             events.AddThemeConstantOverride("separation", 6);
             body.AddChild(events);
-            var count = 1 + career.Activities.Count + career.Commitments.Count
+            var count = 1 + (career.Keepsakes?.Count ?? 0) + career.Activities.Count + career.Commitments.Count
                 + career.Trips.Count + career.Trips.Count(trip => trip.OutcomeId.HasValue);
             var visible = _simulator.PersonalHistory(id);
 
-            foreach (var record in visible.Take(CareerBiographyRecordLimit))
-                RecordLine(events, LongDate(record.Date),
-                    $"{BiographyRecordText(record, career)} ({BiographyProvenance(record.Provenance)})", Ink, gutter: gutter);
-
+            var completed = 0;
+            Button more = null!;
+            more = RoomLink(body, BiographyText("Read earlier entries", "Читать более ранние записи"), AppendEntries);
+            more.Name = "career-biography-older";
+            void AppendEntries()
+            {
+                foreach (var record in visible.Skip(completed).Take(CareerBiographyRecordLimit))
+                {
+                    RecordLine(events, LongDate(record.Date),
+                        $"{BiographyRecordText(record, career)} ({BiographyProvenance(record.Provenance)})", Ink, gutter: gutter);
+                    completed++;
+                }
+                more.Visible = completed < visible.Count;
+            }
+            AppendEntries();
             if (count > visible.Count)
-                OverviewLabel(events, BiographyText("Some entries are unavailable in this profile.",
+                OverviewLabel(body, BiographyText("Some entries are unavailable in this profile.",
                     "Часть записей недоступна в этой биографии."), 17, MutedInk);
-            if (visible.Count > CareerBiographyRecordLimit)
-                OverviewLabel(events, BiographyText($"Showing the last {CareerBiographyRecordLimit} entries.",
-                    $"Показаны последние {CareerBiographyRecordLimit} записей."), 17, MutedInk);
         };
     }
 
@@ -205,6 +312,15 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type == FanzineCatalog.HistoryType &&
+            _world.FanzineIssues.FirstOrDefault(item => item.HistoryId == record.Id && item.EditorId == career.CharacterId) is { } issue)
+            return BiographyText($"Edited {issue.Title}, {issue.Copies} copies.", $"Подготовлен номер «{issue.Title}», тираж {issue.Copies} экз.");
+        if (record.Type == "BannerCreated" && _world.Banners.FirstOrDefault(item => item.CreationHistoryId == record.Id) is { } banner)
+            return BiographyText($"Made the banner {banner.Name}.", $"Изготовлен баннер «{banner.Name}».");
+        if (record.Type == "CommunityEventResolved" && _world.CommunityEvents.FirstOrDefault(item => item.Outcome?.HistoryId == record.Id) is { } community)
+            return BiographyText($"Took part in {community.Name} at {community.Venue}.", $"Участие в событии «{community.Name}», {community.Venue}.");
+        if (career.Keepsakes?.FirstOrDefault(item => item.HistoryId == record.Id) is { } keepsake)
+            return KeepsakeLabel(keepsake.Kind) + " · " + keepsake.Caption;
         if (record.Id == career.StartedId)
             return BiographyText("Personal career opened.", "Личная карьера началась.");
         if (career.Activities.FirstOrDefault(item => item.RecordId == record.Id) is { } activity)

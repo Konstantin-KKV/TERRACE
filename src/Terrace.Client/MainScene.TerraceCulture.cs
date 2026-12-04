@@ -21,7 +21,6 @@ public partial class MainScene
     private SpinBox _elementColumn = null!;
     private SpinBox _elementWidth = null!;
     private SpinBox _elementHeight = null!;
-    private GridContainer _designCanvas = null!;
     private Label _designBoardName = null!;
     private Label _designBoardSector = null!;
     private Label _designQuote = null!;
@@ -112,8 +111,9 @@ public partial class MainScene
         var board = Panel(bench, PaperStyle(Ink, Ink, 18, 14), 1.65f);
         _designBoardName = EditorialLabel(board, string.Empty, 31, Sheet);
         _designBoardSector = OverviewLabel(board, string.Empty, 20, new Color("dfd8ca"));
-        _designCanvas = new GridContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        board.AddChild(_designCanvas);
+        BuildDesignCanvas(board);
+        BuildStencilRack(board);
+        BuildLayerAlignment(board);
         var job = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         bench.AddChild(job);
         EditorialLabel(job, WorkshopUi("work-order"), 25, Ink);
@@ -127,12 +127,17 @@ public partial class MainScene
         _designLayerList = NewList(72);
         _designLayerList.Name = "design-layers";
         section.AddChild(_designLayerList);
-        _designLayerList.ItemSelected += index => ReadLayer((int)index);
+        _designLayerList.ItemSelected += index => SelectLayer((int)index);
+        _designInspectorTitle = EditorialLabel(section, WorkshopUi("inspector-new"), 23, Ink);
         var element = new HFlowContainer();
         section.AddChild(element);
         _elementKind = CultureEnum<DesignElementKind>(element, WorkshopUi("element"), WorkshopKind);
         _elementKind.Name = "design-element-kind";
-        _elementKind.ItemSelected += _ => SelectMaterials(DraftField(_elementMaterial));
+        _elementKind.ItemSelected += _ =>
+        {
+            SelectMaterials(DraftField(_elementMaterial));
+            ApplyLayerForm("kind");
+        };
         _elementMaterial = CultureSelect(element, WorkshopUi("material"));
         _elementColour = CultureEnum<DesignColour>(element, WorkshopUi("colour"), WorkshopColour);
         _elementAccent = CultureSelect(element, WorkshopUi("second-colour"));
@@ -144,8 +149,14 @@ public partial class MainScene
         _elementWidth = CultureNumber(element, WorkshopUi("width"), 1, 16, 3);
         _elementHeight = CultureNumber(element, WorkshopUi("height"), 1, 6, 1);
 
+        foreach (var field in new[] { _elementMaterial, _elementColour, _elementAccent, _elementShape })
+            field.ItemSelected += _ => ApplyLayerForm(field.Name.ToString());
+        foreach (var field in new[] { _elementRow, _elementColumn, _elementWidth, _elementHeight })
+            field.ValueChanged += _ => ApplyLayerForm(field.Name.ToString());
+        _elementLetters.TextChanged += _ => ApplyLayerForm("text");
         var actions = new HFlowContainer();
         section.AddChild(actions);
+        BuildStandTransforms(actions);
         _addLayer = AddButton(actions, WorkshopUi("add-layer"), () => EditLayer(add: true));
         _addLayer.Name = "design-layer-add";
         _replaceLayer = AddButton(actions, WorkshopUi("replace-layer"), () => EditLayer(add: false));
@@ -153,6 +164,9 @@ public partial class MainScene
         _raiseLayer = AddButton(actions, WorkshopUi("layer-up"), () => MoveLayer(1));
         _removeLayer = AddButton(actions, WorkshopUi("remove-layer"), RemoveLayer);
         _removeLayer.Name = "design-layer-remove";
+        _removeLayer.ThemeTypeVariation = "TerraceDestructive";
+        _duplicateLayer = AddButton(actions, WorkshopUi("duplicate"), DuplicateLayer);
+        _duplicateLayer.Name = "design-layer-duplicate";
         _undoLayer = AddButton(actions, WorkshopUi("undo"), () => StepLayerHistory(_layerUndo, _layerRedo));
         _undoLayer.Name = "design-layer-undo";
         _redoLayer = AddButton(actions, WorkshopUi("redo"), () => StepLayerHistory(_layerRedo, _layerUndo));
@@ -291,14 +305,7 @@ public partial class MainScene
     {
         if (add && _draftLayers.Count >= StandDesignCatalog.MaximumLayers) return;
         if (!add && _selectedLayer < 0) return;
-        var kind = DraftEnum<DesignElementKind>(_elementKind);
-        var element = new DesignElement(kind, (int)_elementRow.Value - 1, (int)_elementColumn.Value - 1,
-            (int)_elementHeight.Value, (int)_elementWidth.Value, DraftEnum<DesignColour>(_elementColour), DraftEnum<DesignMaterial>(_elementMaterial))
-        {
-            SecondaryColour = Enum.TryParse<DesignColour>(DraftField(_elementAccent), out var accent) ? accent : null,
-            Text = kind == DesignElementKind.Text ? _elementLetters.Text : null,
-            Shape = kind == DesignElementKind.Shape ? DraftEnum<DesignShape>(_elementShape) : null
-        };
+        var element = LayerFromForm();
         if (!add && _draftLayers[_selectedLayer] == element) return;
         RecordLayerEdit(add ? "add" : "replace");
         if (add)
@@ -316,6 +323,7 @@ public partial class MainScene
         if (index < 0 || index >= _draftLayers.Count) return;
         _selectedLayer = index;
         var element = _draftLayers[index];
+        _syncingLayerForm = true;
         SetDraftField(_elementKind, element.Kind.ToString());
         SelectMaterials(element.Material.ToString());
         SetDraftField(_elementColour, element.Colour.ToString());
@@ -326,6 +334,7 @@ public partial class MainScene
         _elementColumn.Value = element.Column + 1;
         _elementHeight.Value = element.Height;
         _elementWidth.Value = element.Width;
+        _syncingLayerForm = false;
         UpdateLayerControls();
     }
 
@@ -360,14 +369,13 @@ public partial class MainScene
     /// <summary>Call just before a layer edit: remembers the draft as it was and forgets anything that could be redone.</summary>
     private void RecordLayerEdit(string action)
     {
-        _layerUndo.Add(new LayerDraftStep(_draftLayers.ToArray(), _selectedLayer, action));
-        if (_layerUndo.Count > LayerHistoryLimit) _layerUndo.RemoveAt(0);
-        _layerRedo.Clear();
+        PushLayerStep(new LayerDraftStep(_draftLayers.ToArray(), _selectedLayer, action));
     }
 
     /// <summary>Undo (undo → redo) or redo (redo → undo): restores the latest step and keeps the current draft on the other list.</summary>
     private void StepLayerHistory(List<LayerDraftStep> from, List<LayerDraftStep> to)
     {
+        AbandonLayerGesture();
         if (from.Count == 0) return;
         var step = from[^1];
         from.RemoveAt(from.Count - 1);
@@ -381,6 +389,7 @@ public partial class MainScene
 
     private void ClearLayerHistory()
     {
+        AbandonLayerGesture();
         _layerUndo.Clear();
         _layerRedo.Clear();
     }
@@ -394,39 +403,15 @@ public partial class MainScene
         _designBoardName.Text = string.IsNullOrWhiteSpace(_designName.Text) ? WorkshopUi("new-stand-design") : _designName.Text;
         var sector = StandDesignCatalog.FindSector(sectorId);
         _designBoardSector.Text = sector is null ? string.Empty : WorkshopUi("sector-size", WorkshopSector(sector), sector.Columns, sector.Rows);
-        var lines = new List<string>
-        {
-            WorkshopUi("design-quote", quote.Budget, quote.MinimumParticipants, quote.PreparationDays, quote.EstimatedQuality)
-        };
-        if (_simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(fixture => fixture.HomeClubId == organization.ClubId) is { } next)
-            lines.Add(WorkshopUi("design-next-home", OverviewDate(next.Date), _simulator.ProjectedMatchdayMembers(organization.Id, next.Id).Count));
-        if (_draftLayers.Count > 0)
-        {
-            var materials = _draftLayers.GroupBy(layer => layer.Material).OrderBy(group => group.Key)
-                .Select(group => $"{WorkshopDesignMaterial(group.Key)} × {group.Count()}");
-            lines.Add(BiographyText("Layers by material", "Слои по материалам") + " · " + string.Join(", ", materials));
-        }
+        var lines = WorkOrderLines(organization, sectorId, quote);
         lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
         var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
         if (saveReason is not null && !lines.Contains(saveReason)) lines.Add(saveReason);
         _designQuote.Text = string.Join("\n", lines);
-        _designLayerList.Clear();
-        for (var index = 0; index < _draftLayers.Count; index++)
-        {
-            var element = _draftLayers[index];
-            _designLayerList.AddItem(WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1));
-        }
-        if (_selectedLayer >= 0) _designLayerList.Select(_selectedLayer);
+        SyncLayerList(sector);
         UpdateLayerControls();
-
-        if (sector is not null)
-        {
-            var validLayers = _draftLayers.Where(element => StandDesignGeometry.ElementProblem(element, sector.Rows, sector.Columns) is null).ToList();
-            var top = StandDesignGeometry.Compose(sector.Rows, sector.Columns, validLayers);
-            var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, validLayers);
-            DrawCultureGrid(_designCanvas, pattern, (row, column) => top[row, column] < 0
-                ? null : StandDesignGeometry.Letter(validLayers[top[row, column]], row, column), cellSize: 28);
-        }
+        if (sector is not null) PresentDesignCanvas(sector);
+        ShowCanvasStatus(sector);
         SetAvailability(_saveDesign, saveReason);
         _designRecord.Text = _editedDesign is { } id
             ? WorkshopUi("design-revision", _simulator.GetStandDesign(id).Latest.Number) + "\n" + string.Join("\n",
@@ -446,7 +431,8 @@ public partial class MainScene
 
     private void UpdateLayerControls()
     {
-        _addLayer.Disabled = _draftLayers.Count >= StandDesignCatalog.MaximumLayers;
+        UpdateEditingControls();
+        RefreshStandTransforms();
         _replaceLayer.Disabled = _removeLayer.Disabled = _selectedLayer < 0;
         _lowerLayer.Disabled = _selectedLayer <= 0;
         _raiseLayer.Disabled = _selectedLayer < 0 || _selectedLayer == _draftLayers.Count - 1;
@@ -739,6 +725,61 @@ public partial class MainScene
             ["redo-step"] = ("Redo {0}", "Повторить: {0}"),
             ["undo-empty"] = ("No layer edit to undo in this draft.", "В этом черновике нет правок слоёв для отмены."),
             ["redo-empty"] = ("No undone layer edit to redo.", "Нет отменённых правок слоёв для повтора."),
+            ["duplicate"] = ("Duplicate", "Дублировать"),
+            ["duplicate-tip"] = ("Copy this layer beside the original", "Скопировать выделенный слой"),
+            ["align"] = ("Align to sector", "По краям сектора"),
+            ["align-already"] = ("Already aligned", "Слой уже выровнен"),
+            ["align-no-room"] = ("The layer does not fit here", "Слой здесь не помещается"),
+            ["align-half"] = ("The centre falls between two seats.", "Середина проходит между местами."),
+            ["inspector-new"] = ("New layer", "Новый слой"),
+            ["inspector-selected"] = ("Properties · layer {0}", "Свойства слоя {0}"),
+            ["layer-unsound"] = (" · outside specification", " · требуется исправление"),
+            ["canvas-selected"] = ("Layer {0}/{1} · {2} · {3} × {4} · row {5}, column {6}", "Слой {0}/{1} · {2} · {3} × {4} · ряд {5}, место {6}"),
+            ["canvas-full"] = ("All {0} layers are in use.", "Использованы все слои: {0}."),
+            ["canvas-empty"] = ("Drag across the empty sector to lay out {0}.", "Протяните рамку на секторе. Материал слоя: {0}."),
+            ["canvas-idle"] = ("Select a layer or draw another area for {0}.", "Выберите слой или очертите область для {0}."),
+            ["canvas-keys"] = ("Arrows move · Shift + arrows resize · {0} + D duplicates", "Стрелки — перемещение · Shift + стрелки — размер · {0} + D — копия"),
+            ["problem-material"] = ("{0} cannot use {1}.", "Для слоя «{0}» материал «{1}» недоступен."),
+            ["problem-fit"] = ("Keep the layer inside {0} rows and {1} columns.", "Разместите слой в пределах {0} рядов и {1} мест."),
+            ["problem-no-text"] = ("Enter the lettering.", "Введите надпись."),
+            ["problem-long-text"] = ("{0} letters for {1} places.", "Букв: {0}, мест в рамке: {1}."),
+            ["problem-other"] = ("{0}", "{0}"),
+            ["select-layer-first"] = ("Select a layer", "Выберите слой"),
+            ["layers-full"] = ("The sector already has {0} layers.", "У сектора уже {0} слоёв."),
+            ["order-people"] = ("{0}: {1} available", "На {0} готовы: {1}"),
+            ["order-people-short"] = ("{0}: {1} available, {2} more needed", "На {0} готовы: {1}, не хватает: {2}"),
+            ["order-cash"] = ("Treasury {0} · after payment {1}", "В кассе {0} · после оплаты {1}"),
+            ["order-cash-short"] = ("Treasury {0} · short by {1}", "В кассе {0} · не хватает {1}"),
+            ["order-joint"] = ("Joint display: organiser {0} / partner {1}", "Совместный показ: группа {0} / партнёр {1}"),
+            ["order-places"] = ("Holders {0} / {1} · occupied places {2} / {3}", "Держателей {0} / {1} · занято мест {2} / {3}"),
+            ["order-time"] = ("Days until fixture {0} · preparation {1}", "До матча, дн.: {0} · на подготовку: {1}"),
+            ["order-time-late"] = ("Preparation needs {1} days. Only {0} remain.", "Нужно дней на подготовку: {1}. До матча осталось: {0}."),
+            ["order-layer"] = ("Layer {0}: budget {1} · crew {2} · days {3} · quality {4}", "Вклад слоя {0}: бюджет {1} · люди {2} · дни {3} · качество {4}"),
+            ["order-materials"] = ("Materials · {0}", "Материалы · {0}"),
+            ["align-left"] = ("Left", "Слева"),
+            ["align-tip-left"] = ("Place the layer in the sector: left", "Расположение слоя в секторе: слева"),
+            ["align-centre"] = ("Centre", "По центру"),
+            ["align-tip-centre"] = ("Place the layer in the sector: centre", "Расположение слоя в секторе: по центру"),
+            ["align-right"] = ("Right", "Справа"),
+            ["align-tip-right"] = ("Place the layer in the sector: right", "Расположение слоя в секторе: справа"),
+            ["align-top"] = ("Top", "Сверху"),
+            ["align-tip-top"] = ("Place the layer in the sector: top", "Расположение слоя в секторе: сверху"),
+            ["align-middle"] = ("Middle", "По середине"),
+            ["align-tip-middle"] = ("Place the layer in the sector: middle", "Расположение слоя в секторе: по середине"),
+            ["align-bottom"] = ("Bottom", "Снизу"),
+            ["align-tip-bottom"] = ("Place the layer in the sector: bottom", "Расположение слоя в секторе: снизу"),
+            ["step-edit"] = ("change properties", "изменение свойств"),
+            ["step-duplicate"] = ("duplicate layer", "копирование слоя"),
+            ["step-align"] = ("align layer", "выравнивание"),
+            ["step-move"] = ("move layer", "перемещение"),
+            ["step-resize"] = ("resize layer", "изменение размера"),
+            ["step-draw"] = ("draw layer", "новый слой"),
+            ["step-rotate"] = ("turn layer", "поворот слоя"),
+            ["step-coverage"] = ("change coverage", "изменение заполнения"),
+            ["cut-stripe"] = ("Card stripes", "Полосы из карточек"),
+            ["cut-flags"] = ("Two-colour flags", "Двухцветные флаги"),
+            ["cut-diamond"] = ("Paper diamond", "Бумажный ромб"),
+            ["cut-tip"] = ("Add a new layer: {0}", "Добавить слой: {0}"),
             ["step-add"] = ("add layer", "добавление слоя"),
             ["step-replace"] = ("replace layer", "замена слоя"),
             ["step-order"] = ("layer order", "порядок слоёв"),

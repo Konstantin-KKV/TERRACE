@@ -7,6 +7,29 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    internal (PresentationAudio.Context, float) AmbienceContext()
+    {
+        if (_workspaces.Count == 0 || !_organizationMode.Visible)
+            return (PresentationAudio.Context.Silence, 0);
+        if (_workspaces[Workspace.Overview].Visible) return (PresentationAudio.Context.Headquarters, 0.35f);
+        if (_workspaces[Workspace.Matchday].Visible)
+            return (_matchdayAudioContext, _matchdayAudioIntensity);
+        if (_workspaces[Workspace.World].Visible && _atlasAwayFixture.HasValue)
+            return (PresentationAudio.Context.Travel, 0.35f);
+        return (PresentationAudio.Context.Silence, 0);
+    }
+
+    private PresentationAudio.Context _matchdayAudioContext;
+    private float _matchdayAudioIntensity;
+
+    private void SelectMatchdayAmbience(Fixture fixture)
+    {
+        _matchdayAudioContext = fixture?.Result is null ? PresentationAudio.Context.Silence : PresentationAudio.Context.Stadium;
+        if (_matchdayAudioContext != PresentationAudio.Context.Stadium) return;
+        var chant = _simulator.ChantsOf(GetSelectedOrganization().Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
+        _matchdayAudioIntensity = chant?.Outcome is { } outcome ? Math.Clamp(outcome.CrowdIntensity / 100f, 0f, 1f) : 0.25f;
+    }
+
     private OptionButton _chantFixture = null!;
     private OptionButton _chantMotif = null!;
     private Label _chantPreview = null!;
@@ -58,10 +81,11 @@ public partial class MainScene
         audioControls.AddChild(_chantMute);
         _chantFeedback = CultureLabel(section);
         _chantFeedback.Name = "chant-feedback";
-        _chantAudio = new AudioStreamPlayer { Name = "ChantAtmospherePlayback" };
+        _chantAudio = new AudioStreamPlayer { Name = "ChantAtmospherePlayback", Bus = PresentationAudio.BusName(PresentationAudio.Channel.Stadium) };
         AddChild(_chantAudio);
         _chantAudio.Finished += () =>
         {
+            PresentationAudio.Duck(false);
             _playingChant = null;
             ShowChantAudioButton();
         };
@@ -240,6 +264,7 @@ public partial class MainScene
         StopChantPlayback();
         _chantAudio.Stream = SynthesizeAtmosphere(chant.MotifId, outcome);
         _playingChant = chant.Id;
+        PresentationAudio.Duck(true);
         _chantAudio.Play();
         ShowChantAudioButton();
     }
@@ -247,6 +272,7 @@ public partial class MainScene
     private void StopChantPlayback()
     {
         _chantAudio.Stop();
+        PresentationAudio.Duck(false);
         _playingChant = null;
     }
 

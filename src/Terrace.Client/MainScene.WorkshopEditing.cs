@@ -1,0 +1,503 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+/// <summary>Editing commands and presentation for the workshop's saved, costed layer model.</summary>
+public partial class MainScene
+{
+    private static readonly string[] AlignEdges = { "left", "centre", "right", "top", "middle", "bottom" };
+    private static readonly Color BoardNote = new("dfd8ca");
+
+    private StandDesignCanvas _designCanvas = null!;
+    private Label _designCanvasStatus = null!;
+    private Label _designInspectorTitle = null!;
+    private Button _duplicateLayer = null!;
+    private readonly Dictionary<string, Button> _alignButtons = new();
+
+    // True while a layer is being read into the form, so the number fields do not write it straight back.
+    private bool _syncingLayerForm;
+    // The draft as it was when the pointer gesture in progress first changed it; null when no gesture has changed anything.
+    private LayerDraftStep _gestureBefore;
+    // Names the run of small edits (typing, arrow keys, one number field) that share the newest undo step.
+    private string _coalescedEdit;
+
+    private bool HasSelectedLayer => _selectedLayer >= 0 && _selectedLayer < _draftLayers.Count;
+
+    private StandSector DesignSector() => StandDesignCatalog.FindSector(DraftField(_designSector));
+
+    // ---- building ----
+
+    private void BuildDesignCanvas(VBoxContainer board)
+    {
+        _designCanvas = new StandDesignCanvas
+        {
+            Name = "design-canvas", Palette = CultureCellColour,
+            AccessibilityName = WorkshopUi("sector"),
+            AccessibilityDescription = WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl")
+        };
+        board.AddChild(_designCanvas);
+        _designCanvas.LayerChosen += SelectLayer;
+        _designCanvas.BoxProposed += ProposeLayerBox;
+        _designCanvas.GestureFinished += FinishLayerGesture;
+        _designCanvas.BoxDrawn += DrawLayerBox;
+        _designCanvas.Nudged += NudgeLayer;
+        _designCanvas.CommandRequested += RunCanvasCommand;
+        _designCanvasStatus = OverviewLabel(board, string.Empty, 18, BoardNote);
+        _designCanvasStatus.Name = "design-canvas-status";
+    }
+
+    private void BuildStencilRack(VBoxContainer board)
+    {
+        var row = new HFlowContainer { Name = "design-stencil-rack" };
+        board.AddChild(row);
+        var samples = new[]
+        {
+            (WorkshopUi("cut-stripe"), new DesignElement(DesignElementKind.Cards, 0, 0, 2, 5, DesignColour.White, DesignMaterial.Card)
+                { SecondaryColour = DesignColour.Red }),
+            (WorkshopUi("cut-flags"), new DesignElement(DesignElementKind.Flags, 0, 0, 3, 5, DesignColour.Red, DesignMaterial.Cloth)
+                { SecondaryColour = DesignColour.White }),
+            (WorkshopUi("cut-diamond"), new DesignElement(DesignElementKind.Shape, 0, 0, 3, 5, DesignColour.Yellow, DesignMaterial.Paper)
+                { Shape = DesignShape.Diamond })
+        };
+        foreach (var (title, cut) in samples)
+        {
+            var choose = AddButton(row, title, () =>
+            {
+                if (_draftLayers.Count >= StandDesignCatalog.MaximumLayers || DesignSector() is not { } sector) return;
+                var layer = cut with { Width = Math.Min(cut.Width, sector.Columns), Height = Math.Min(cut.Height, sector.Rows) };
+                RecordLayerEdit("add");
+                _selectedLayer = _draftLayers.Count;
+                _draftLayers.Add(layer);
+                ReadLayer(_selectedLayer);
+                ShowDesign();
+                _designCanvas.GrabFocus();
+            });
+            choose.Name = "design-cut-" + cut.Kind.ToString().ToLowerInvariant();
+            choose.TooltipText = WorkshopUi("cut-tip", title);
+            choose.Icon = StencilSwatch(cut);
+        }
+    }
+
+    private static Texture2D StencilSwatch(DesignElement cut)
+    {
+        using var sample = Image.CreateEmpty(cut.Width * 5, cut.Height * 5, false, Image.Format.Rgba8);
+        for (var row = 0; row < cut.Height; row++)
+        for (var col = 0; col < cut.Width; col++)
+        {
+            if (StandDesignGeometry.CellColour(cut, row, col) is not { } ink) continue;
+            sample.FillRect(new Rect2I(col * 5, row * 5, 4, 4), CultureCellColour(StandDesignGeometry.Code(ink)));
+        }
+        return ImageTexture.CreateFromImage(sample);
+    }
+
+    private void BuildLayerAlignment(VBoxContainer board)
+    {
+        var row = new HFlowContainer();
+        board.AddChild(row);
+        var caption = new Label { Text = WorkshopUi("align") };
+        caption.AddThemeColorOverride("font_color", BoardNote);
+        row.AddChild(caption);
+        foreach (var edge in AlignEdges)
+        {
+            var button = AddButton(row, WorkshopUi($"align-{edge}"), () => AlignLayer(edge));
+            button.Name = $"design-align-{edge}";
+            _alignButtons[edge] = button;
+        }
+    }
+
+    // ---- selection ----
+
+    /// <summary>Selects a layer of the draft, or none with -1, and shows it in the form, the list and on the canvas.</summary>
+    private void SelectLayer(int index)
+    {
+        _coalescedEdit = null;
+        if (index < 0 || index >= _draftLayers.Count) _selectedLayer = -1;
+        else ReadLayer(index);
+        ShowDesign();
+    }
+
+    private void RunCanvasCommand(StandDesignCanvas.Command command)
+    {
+        switch (command)
+        {
+            case StandDesignCanvas.Command.Duplicate: DuplicateLayer(); break;
+            case StandDesignCanvas.Command.Remove: RemoveLayer(); break;
+            case StandDesignCanvas.Command.Undo: StepLayerHistory(_layerUndo, _layerRedo); break;
+            case StandDesignCanvas.Command.Redo: StepLayerHistory(_layerRedo, _layerUndo); break;
+            case StandDesignCanvas.Command.Raise: MoveLayer(1); break;
+            case StandDesignCanvas.Command.Lower: MoveLayer(-1); break;
+            case StandDesignCanvas.Command.SelectAbove:
+                if (_draftLayers.Count > 0) SelectLayer(HasSelectedLayer ? Math.Min(_draftLayers.Count - 1, _selectedLayer + 1) : 0);
+                break;
+            case StandDesignCanvas.Command.SelectBelow:
+                if (_draftLayers.Count > 0) SelectLayer(HasSelectedLayer ? Math.Max(0, _selectedLayer - 1) : _draftLayers.Count - 1);
+                break;
+            case StandDesignCanvas.Command.Deselect: SelectLayer(-1); break;
+            case StandDesignCanvas.Command.EditProperties:
+                if (!HasSelectedLayer) break;
+                Control field = _draftLayers[_selectedLayer].Kind == DesignElementKind.Text ? _elementLetters : _elementKind;
+                field.GrabFocus();
+                if (field == _elementLetters) _elementLetters.CaretColumn = _elementLetters.Text.Length;
+                _campaignScroll.EnsureControlVisible(field);
+                break;
+        }
+    }
+
+    // ---- the form as inspector ----
+
+    /// <summary>
+    /// The layer the form describes. Fields the form does not offer for the kind (a second colour on a shape, lettering stored on a
+    /// fabric banner) are taken from the selected layer of the same kind, so editing one property never drops another.
+    /// </summary>
+    private DesignElement LayerFromForm()
+    {
+        var kind = DraftEnum<DesignElementKind>(_elementKind);
+        var kept = HasSelectedLayer && _draftLayers[_selectedLayer].Kind == kind ? _draftLayers[_selectedLayer] : null;
+        return new DesignElement(kind, (int)_elementRow.Value - 1, (int)_elementColumn.Value - 1,
+            (int)_elementHeight.Value, (int)_elementWidth.Value, DraftEnum<DesignColour>(_elementColour), DraftEnum<DesignMaterial>(_elementMaterial))
+        {
+            QuarterTurns = kept?.QuarterTurns ?? 0,
+            TransparencyPercent = kept?.TransparencyPercent ?? 0,
+            SecondaryColour = !UsesSecondColour(kind) ? kept?.SecondaryColour
+                : Enum.TryParse<DesignColour>(DraftField(_elementAccent), out var accent) ? accent : null,
+            Text = kind == DesignElementKind.Text ? _elementLetters.Text : kept?.Text,
+            Shape = kind == DesignElementKind.Shape ? DraftEnum<DesignShape>(_elementShape) : kept?.Shape
+        };
+    }
+
+    /// <summary>The kinds whose cells <see cref="StandDesignGeometry.CellColour"/> fills from the second colour.</summary>
+    private static bool UsesSecondColour(DesignElementKind kind) => kind is DesignElementKind.Flags or DesignElementKind.Cards;
+
+    /// <summary>A form field changed. With a layer selected the change is that layer's; with none it only sets up the next one.</summary>
+    private void ApplyLayerForm(string field)
+    {
+        if (_syncingLayerForm || _designCanvasStatus is null) return;
+        if (!HasSelectedLayer)
+        {
+            ShowCanvasStatus(DesignSector());
+            return;
+        }
+        var element = LayerFromForm();
+        if (_draftLayers[_selectedLayer] == element) return;
+        RecordCoalescedEdit(field, "edit");
+        _draftLayers[_selectedLayer] = element;
+        DropEmptyStep();
+        ShowDesign();
+    }
+
+    // ---- canvas gestures ----
+
+    /// <summary>The canvas proposes a box for the selected layer while it is dragged or resized. The draft follows it at once.</summary>
+    private void ProposeLayerBox(int index, Rect2I box)
+    {
+        if (index != _selectedLayer || !HasSelectedLayer || DesignSector() is not { } sector) return;
+        var current = _draftLayers[index];
+        var candidate = current with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
+        if (candidate == current || !CanPlace(current, candidate, sector)) return;
+        _gestureBefore ??= new LayerDraftStep(_draftLayers.ToArray(), _selectedLayer, "move");
+        _draftLayers[index] = candidate;
+        ReadLayer(index);
+        ShowDesign();
+    }
+
+    /// <summary>The gesture ended: released (one undo step for the whole drag) or abandoned (the draft goes back as it was).</summary>
+    private void FinishLayerGesture(bool commit)
+    {
+        if (_gestureBefore is not { } before) return;
+        _gestureBefore = null;
+        if (!commit)
+        {
+            _draftLayers.Clear();
+            _draftLayers.AddRange(before.Layers);
+            _selectedLayer = before.Selected < _draftLayers.Count ? before.Selected : -1;
+            if (HasSelectedLayer) ReadLayer(_selectedLayer);
+            ShowDesign();
+            return;
+        }
+        if (!HasSelectedLayer || before.Selected != _selectedLayer || before.Layers.SequenceEqual(_draftLayers)) return;
+        var was = before.Layers[before.Selected];
+        var now = _draftLayers[_selectedLayer];
+        PushLayerStep(before with { Action = was.Width != now.Width || was.Height != now.Height ? "resize" : "move" });
+        UpdateLayerControls();
+    }
+
+    /// <summary>A box was dragged out over the stand: a new layer of the form's kind, colour and material fills it.</summary>
+    private void DrawLayerBox(Rect2I box)
+    {
+        if (_draftLayers.Count >= StandDesignCatalog.MaximumLayers) return;
+        var element = LayerFromForm() with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
+        RecordLayerEdit("draw");
+        _selectedLayer = _draftLayers.Count;
+        _draftLayers.Add(element);
+        ReadLayer(_selectedLayer);
+        ShowDesign();
+        // A text box is empty until it has letters; the field is the next thing to type into.
+        if (element.Kind == DesignElementKind.Text) _elementLetters.GrabFocus();
+    }
+
+    private void NudgeLayer(Vector2I delta, bool resize)
+    {
+        if (!HasSelectedLayer) return;
+        var current = _draftLayers[_selectedLayer];
+        TransformLayer(resize
+            ? current with { Width = current.Width + delta.X, Height = current.Height + delta.Y }
+            : current with { Row = current.Row + delta.Y, Column = current.Column + delta.X }, resize ? "resize" : "move", coalesce: true);
+    }
+
+    // ---- duplicate, alignment ----
+
+    private void DuplicateLayer()
+    {
+        if (!HasSelectedLayer || _draftLayers.Count >= StandDesignCatalog.MaximumLayers || DesignSector() is not { } sector) return;
+        var source = _draftLayers[_selectedLayer];
+        var copy = source;
+        // One cell down and right where that fits the sector, otherwise the nearest neighbouring cell, otherwise exactly on top.
+        foreach (var (rows, columns) in new[] { (1, 1), (0, 1), (1, 0), (-1, -1), (0, -1), (-1, 0) })
+        {
+            var shifted = source with { Row = source.Row + rows, Column = source.Column + columns };
+            if (!CanPlace(source, shifted, sector) || !LayerSound(shifted, sector)) continue;
+            copy = shifted;
+            break;
+        }
+        RecordLayerEdit("duplicate");
+        _selectedLayer++;
+        _draftLayers.Insert(_selectedLayer, copy);
+        ReadLayer(_selectedLayer);
+        ShowDesign();
+    }
+
+    private void AlignLayer(string edge)
+    {
+        if (HasSelectedLayer && DesignSector() is { } sector)
+            TransformLayer(Aligned(_draftLayers[_selectedLayer], sector, edge), "align");
+    }
+
+    private static DesignElement Aligned(DesignElement element, StandSector sector, string edge) => edge switch
+    {
+        "left" => element with { Column = 0 },
+        "centre" => element with { Column = (sector.Columns - element.Width) / 2 },
+        "right" => element with { Column = sector.Columns - element.Width },
+        "top" => element with { Row = 0 },
+        "middle" => element with { Row = (sector.Rows - element.Height) / 2 },
+        "bottom" => element with { Row = sector.Rows - element.Height },
+        _ => element
+    };
+
+    /// <summary>True when the free space on the edge's axis is odd, so the exact centre would fall on half a cell.</summary>
+    private static bool CentreIsUneven(DesignElement element, StandSector sector, string edge) => edge switch
+    {
+        "centre" => (sector.Columns - element.Width) % 2 != 0,
+        "middle" => (sector.Rows - element.Height) % 2 != 0,
+        _ => false
+    };
+
+    // ---- shared rules ----
+
+    /// <summary>The estimator's own test for a layer it will draw and price: well formed, inside the sector, in an allowed material.</summary>
+    private static bool LayerSound(DesignElement element, StandSector sector) =>
+        StandDesignGeometry.ElementProblem(element, sector.Rows, sector.Columns) is null
+        && StandDesignCatalog.MaterialsFor(element.Kind).Contains(element.Material);
+
+    /// <summary>
+    /// A move or resize never turns a sound layer into one the estimator rejects (off the sector, a text box too small for its
+    /// letters). A layer that is already rejected may still be moved and resized freely, which is how it is put right.
+    /// </summary>
+    private static bool CanPlace(DesignElement before, DesignElement after, StandSector sector) =>
+        after.Width >= 1 && after.Height >= 1 && after.Row >= 0 && after.Column >= 0
+        && (LayerSound(after, sector) || !LayerSound(before, sector));
+
+    private bool TransformLayer(DesignElement candidate, string action, bool coalesce = false)
+    {
+        if (!HasSelectedLayer || DesignSector() is not { } sector) return false;
+        var current = _draftLayers[_selectedLayer];
+        if (candidate == current || !CanPlace(current, candidate, sector)) return false;
+        if (coalesce) RecordCoalescedEdit(action, action);
+        else RecordLayerEdit(action);
+        _draftLayers[_selectedLayer] = candidate;
+        if (coalesce) DropEmptyStep();
+        ReadLayer(_selectedLayer);
+        ShowDesign();
+        return true;
+    }
+
+    /// <summary>Like <see cref="RecordLayerEdit"/>, but a run of the same small edit to the same layer shares one undo step.</summary>
+    private void RecordCoalescedEdit(string field, string action)
+    {
+        var key = $"{_selectedLayer}:{field}";
+        if (_coalescedEdit != key || _layerUndo.Count == 0) RecordLayerEdit(action);
+        _coalescedEdit = key;
+    }
+
+    /// <summary>A run of small edits that ended where it began leaves nothing to undo.</summary>
+    private void DropEmptyStep()
+    {
+        if (_layerUndo.Count == 0 || !_layerUndo[^1].Layers.SequenceEqual(_draftLayers)) return;
+        _layerUndo.RemoveAt(_layerUndo.Count - 1);
+        _coalescedEdit = null;
+    }
+
+    private void PushLayerStep(LayerDraftStep step)
+    {
+        _layerUndo.Add(step);
+        if (_layerUndo.Count > LayerHistoryLimit) _layerUndo.RemoveAt(0);
+        _layerRedo.Clear();
+        _coalescedEdit = null;
+    }
+
+    /// <summary>Forgets an unfinished pointer gesture when the draft is replaced under it (load, reset, undo).</summary>
+    private void AbandonLayerGesture()
+    {
+        _gestureBefore = null;
+        _coalescedEdit = null;
+        _designCanvas?.CancelGesture();
+    }
+
+    // ---- presenting ----
+
+    private void PresentDesignCanvas(StandSector sector)
+    {
+        var indices = Enumerable.Range(0, _draftLayers.Count).Where(index => LayerSound(_draftLayers[index], sector)).ToArray();
+        var sound = indices.Select(index => _draftLayers[index]).ToArray();
+        var composed = StandDesignGeometry.Compose(sector.Rows, sector.Columns, sound);
+        var top = new int[sector.Rows, sector.Columns];
+        for (var row = 0; row < sector.Rows; row++)
+            for (var column = 0; column < sector.Columns; column++)
+                top[row, column] = composed[row, column] < 0 ? -1 : indices[composed[row, column]];
+        var boxes = _draftLayers
+            .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector)))
+            .ToArray();
+        _designCanvas.Present(sector.Rows, sector.Columns, StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound),
+            (row, column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column),
+            top, boxes, HasSelectedLayer ? _selectedLayer : -1, _draftLayers.Count < StandDesignCatalog.MaximumLayers);
+    }
+
+    /// <summary>Keeps the layer list in step with the draft without emptying it, so its keyboard position survives every edit.</summary>
+    private void SyncLayerList(StandSector sector)
+    {
+        while (_designLayerList.ItemCount > _draftLayers.Count) _designLayerList.RemoveItem(_designLayerList.ItemCount - 1);
+        for (var index = 0; index < _draftLayers.Count; index++)
+        {
+            var element = _draftLayers[index];
+            var line = WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1)
+                + (sector is not null && !LayerSound(element, sector) ? WorkshopUi("layer-unsound") : string.Empty);
+            if (index >= _designLayerList.ItemCount) _designLayerList.AddItem(line);
+            else if (_designLayerList.GetItemText(index) != line) _designLayerList.SetItemText(index, line);
+        }
+        if (!HasSelectedLayer) _designLayerList.DeselectAll();
+        else if (!_designLayerList.IsSelected(_selectedLayer)) _designLayerList.Select(_selectedLayer);
+    }
+
+    private void ShowCanvasStatus(StandSector sector)
+    {
+        if (sector is null)
+        {
+            _designCanvasStatus.Text = string.Empty;
+            return;
+        }
+        string status;
+        if (HasSelectedLayer)
+        {
+            var element = _draftLayers[_selectedLayer];
+            status = WorkshopUi("canvas-selected", _selectedLayer + 1, _draftLayers.Count, WorkshopKind(element.Kind),
+                element.Width, element.Height, element.Row + 1, element.Column + 1);
+            if (WorkshopLayerProblem(element, sector) is { } problem) status += "\n" + problem;
+        }
+        else if (_draftLayers.Count >= StandDesignCatalog.MaximumLayers)
+            status = WorkshopUi("canvas-full", StandDesignCatalog.MaximumLayers);
+        else
+            status = WorkshopUi(_draftLayers.Count == 0 ? "canvas-empty" : "canvas-idle", WorkshopKind(DraftEnum<DesignElementKind>(_elementKind)));
+        _designCanvasStatus.Text = status + "\n" + WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl");
+    }
+
+    /// <summary>Why the estimator leaves the layer out, in the interface language; an unrecognised reason is shown as the domain words it.</summary>
+    private string WorkshopLayerProblem(DesignElement element, StandSector sector)
+    {
+        var problem = StandDesignGeometry.ElementProblem(element, sector.Rows, sector.Columns);
+        if (problem is null)
+            return StandDesignCatalog.MaterialsFor(element.Kind).Contains(element.Material) ? null
+                : WorkshopUi("problem-material", WorkshopKind(element.Kind), WorkshopDesignMaterial(element.Material));
+        if (problem.StartsWith("it does not fit", StringComparison.Ordinal)) return WorkshopUi("problem-fit", sector.Rows, sector.Columns);
+        if (problem.StartsWith("a text element needs", StringComparison.Ordinal)) return WorkshopUi("problem-no-text");
+        if (problem.StartsWith("its text has", StringComparison.Ordinal))
+            return WorkshopUi("problem-long-text", element.Text?.Length ?? 0, element.Width * element.Height);
+        return WorkshopUi("problem-other", problem);
+    }
+
+    private void UpdateEditingControls()
+    {
+        var sector = DesignSector();
+        var element = HasSelectedLayer ? _draftLayers[_selectedLayer] : null;
+        var none = element is null ? WorkshopUi("select-layer-first") : null;
+        var full = _draftLayers.Count >= StandDesignCatalog.MaximumLayers ? WorkshopUi("layers-full", StandDesignCatalog.MaximumLayers) : null;
+        SetAvailability(_addLayer, full);
+        SetAvailability(_duplicateLayer, none ?? full);
+        if (!_duplicateLayer.Disabled) _duplicateLayer.TooltipText = WorkshopUi("duplicate-tip");
+        foreach (var (edge, button) in _alignButtons)
+        {
+            var reason = none;
+            if (element is not null && sector is not null)
+            {
+                var target = Aligned(element, sector, edge);
+                reason = target == element ? WorkshopUi("align-already")
+                    : CanPlace(element, target, sector) ? null : WorkshopUi("align-no-room");
+            }
+            SetAvailability(button, reason);
+            if (reason is null && element is not null && sector is not null)
+                button.TooltipText = WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);
+        }
+        _designInspectorTitle.Text = element is null ? WorkshopUi("inspector-new") : WorkshopUi("inspector-selected", _selectedLayer + 1);
+    }
+
+    // ---- work order ----
+
+    /// <summary>
+    /// The work order under the canvas. Every figure is the simulator's: the estimate of the draft, the group's cash, the projected
+    /// roster and the date of the fixture the design is being drawn for. The comparisons are the ones confirmation applies (cost
+    /// against cash, preparation days against days left). The selected layer's share is the estimate with it minus the estimate without.
+    /// </summary>
+    private List<string> WorkOrderLines(Organization organization, string sectorId, StandDesignEstimate quote)
+    {
+        var lines = new List<string>
+        {
+            WorkshopUi("design-quote", quote.Budget, quote.MinimumParticipants, quote.PreparationDays, quote.EstimatedQuality)
+        };
+        var fixture = WorkshopEstimateFixture(organization);
+        var projected = fixture is null ? 0 : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id).Count;
+        if (_draftLayers.Count == 0)
+        {
+            if (fixture is not null) lines.Add(WorkshopUi("order-people", OverviewDate(fixture.Date), projected));
+            return lines;
+        }
+
+        var left = organization.Cash - quote.Budget;
+        lines.Add(left >= 0m
+            ? WorkshopUi("order-cash", Money(organization.Cash), Money(left))
+            : WorkshopUi("order-cash-short", Money(organization.Cash), Money(-left)));
+        lines.Add(WorkshopUi("order-joint", Money(quote.JointOrganizerCost), Money(quote.JointPartnerCost)));
+        lines.Add(WorkshopUi("order-places", quote.MinimumParticipants, quote.Capacity, quote.VisibleCells, quote.SectorCells));
+        if (fixture is not null)
+        {
+            lines.Add(projected >= quote.MinimumParticipants
+                ? WorkshopUi("order-people", OverviewDate(fixture.Date), projected)
+                : WorkshopUi("order-people-short", OverviewDate(fixture.Date), projected, quote.MinimumParticipants - projected));
+            var daysLeft = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
+            lines.Add(WorkshopUi(daysLeft >= quote.PreparationDays ? "order-time" : "order-time-late", daysLeft, quote.PreparationDays));
+        }
+        if (HasSelectedLayer && _draftLayers.Count > 1)
+        {
+            var rest = _simulator.EstimateStandDesign(organization.Id, sectorId, _draftLayers.Where((_, index) => index != _selectedLayer).ToList());
+            lines.Add(WorkshopUi("order-layer", _selectedLayer + 1, Signed(quote.Budget - rest.Budget),
+                Signed(quote.MinimumParticipants - rest.MinimumParticipants), Signed(quote.PreparationDays - rest.PreparationDays),
+                Signed(quote.EstimatedQuality - rest.EstimatedQuality)));
+        }
+        var materials = _draftLayers.GroupBy(layer => layer.Material).OrderBy(group => group.Key)
+            .Select(group => $"{WorkshopDesignMaterial(group.Key)} × {group.Count()}");
+        lines.Add(WorkshopUi("order-materials", string.Join(", ", materials)));
+        return lines;
+    }
+
+    private string Signed(decimal value) => value == 0m ? "0" : (value > 0m ? "+" : "−") + Money(Math.Abs(value));
+}

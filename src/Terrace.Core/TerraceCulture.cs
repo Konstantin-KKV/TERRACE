@@ -19,6 +19,13 @@ public enum DesignShape { Rectangle, Diamond, Ellipse, Triangle }
 /// </summary>
 public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, int Height, int Width, DesignColour Colour, DesignMaterial Material)
 {
+    /// <summary>Clockwise 90-degree turns. Width and height describe the placed bounding box.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int QuarterTurns { get; init; }
+    /// <summary>Percentage of cells left open to lower layers. Zero reproduces the original solid stencil.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int TransparencyPercent { get; init; }
+
     /// <summary>Flags: the alternate flag colour (absent leaves gaps). Cards: the colour of every second row (absent is one colour).</summary>
     public DesignColour? SecondaryColour { get; init; }
     /// <summary>Required for <see cref="DesignElementKind.Text"/> (one letter per cell); optional lettering on a fabric banner.</summary>
@@ -89,28 +96,32 @@ public static class StandDesignGeometry
     {
         var (dr, dc) = (row - element.Row, column - element.Column);
         if (dr < 0 || dc < 0 || dr >= element.Height || dc >= element.Width) return null;
+        var (sourceRow, sourceColumn, width, height) = SourceCell(element, dr, dc);
+        // Ordered coverage keeps the saved one-colour-per-supporter pattern reproducible.
+        if (element.TransparencyPercent > 0 && OpacityThreshold[(sourceRow & 3) * 4 + (sourceColumn & 3)] * 100
+                >= (100 - element.TransparencyPercent) * 16) return null;
         switch (element.Kind)
         {
             case DesignElementKind.Flags:
-                return (dr + dc) % 2 == 0 ? element.Colour : element.SecondaryColour;
+                return (sourceRow + sourceColumn) % 2 == 0 ? element.Colour : element.SecondaryColour;
             case DesignElementKind.Cards:
-                return dr % 2 == 0 ? element.Colour : element.SecondaryColour ?? element.Colour;
+                return sourceRow % 2 == 0 ? element.Colour : element.SecondaryColour ?? element.Colour;
             case DesignElementKind.FabricBanner:
                 return element.Colour;
             case DesignElementKind.Text:
-                var index = dr * element.Width + dc;
+                var index = sourceRow * width + sourceColumn;
                 return element.Text is { } text && index < text.Length && !char.IsWhiteSpace(text[index]) ? element.Colour : null;
             case DesignElementKind.Shape:
                 // Distances of the cell centre from the box centre, doubled so they stay whole numbers.
-                var dx = Math.Abs(2 * dc + 1 - element.Width);
-                var dy = Math.Abs(2 * dr + 1 - element.Height);
-                var (w, h) = (element.Width, element.Height);
+                var dx = Math.Abs(2 * sourceColumn + 1 - width);
+                var dy = Math.Abs(2 * sourceRow + 1 - height);
+                var (w, h) = (width, height);
                 var inside = element.Shape switch
                 {
                     DesignShape.Rectangle => true,
                     DesignShape.Diamond => dx * h + dy * w <= w * h,
                     DesignShape.Ellipse => (long)dx * dx * h * h + (long)dy * dy * w * w <= (long)w * w * h * h,
-                    DesignShape.Triangle => dx * h <= (dr + 1) * w,
+                    DesignShape.Triangle => dx * h <= (sourceRow + 1) * w,
                     _ => false
                 };
                 return inside ? element.Colour : null;
@@ -119,11 +130,23 @@ public static class StandDesignGeometry
         }
     }
 
+    private static readonly int[] OpacityThreshold = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
+    private static (int Row, int Column, int Width, int Height) SourceCell(DesignElement layer, int row, int column) =>
+        layer.QuarterTurns switch
+        {
+            1 => (layer.Width - 1 - column, row, layer.Height, layer.Width),
+            2 => (layer.Height - 1 - row, layer.Width - 1 - column, layer.Width, layer.Height),
+            3 => (column, layer.Height - 1 - row, layer.Height, layer.Width),
+            _ => (row, column, layer.Width, layer.Height)
+        };
+
     /// <summary>The letter a text element shows on a cell, or null.</summary>
     public static char? Letter(DesignElement element, int row, int column)
     {
         if (element.Kind != DesignElementKind.Text || CellColour(element, row, column) is null) return null;
-        return element.Text![(row - element.Row) * element.Width + (column - element.Column)];
+        var source = SourceCell(element, row - element.Row, column - element.Column);
+        return element.Text![source.Row * source.Width + source.Column];
     }
 
     /// <summary>For every sector cell, the index of the top-most layer that fills it, or -1 when the cell is empty.</summary>
@@ -167,6 +190,8 @@ public static class StandDesignGeometry
         if (!Enum.IsDefined(element.Kind) || !Enum.IsDefined(element.Colour) || !Enum.IsDefined(element.Material)
             || (element.SecondaryColour is { } secondary && !Enum.IsDefined(secondary)) || (element.Shape is { } shape && !Enum.IsDefined(shape)))
             return "it uses an unknown kind, colour, material, or shape.";
+        if (element.QuarterTurns is < 0 or > 3 || element.TransparencyPercent is < 0 or > 100)
+            return "its layer transformation is outside the supported range.";
         if (element.Height < 1 || element.Width < 1)
             return "it must be at least one cell high and one cell wide.";
         if (element.Row < 0 || element.Column < 0 || element.Row > rows - element.Height || element.Column > columns - element.Width)

@@ -2,7 +2,7 @@ name: Linux game QA
 
 on:
   push:
-    branches: [codex/directive-3]
+    branches: [codex/directive-3, codex/directive-4-campaign]
     paths: ['src/**', 'tools/qa/**', 'tests/**', 'docs/assets/RUNTIME_EXPORT_ALLOWLIST.json', '.github/workflows/linux-qa.yml']
   workflow_dispatch:
 

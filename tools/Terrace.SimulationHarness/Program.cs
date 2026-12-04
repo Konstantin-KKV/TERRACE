@@ -30,6 +30,20 @@ if (args.FirstOrDefault() is StrategySeasonComparison.Flag or StrategySeasonComp
     return 1;
 }
 
+if (args.FirstOrDefault() == "--regional-benchmark")
+{
+    if (args.Length != 3 || !int.TryParse(args[1], out var seasonCount) || seasonCount is < 2 or > 10
+        || !int.TryParse(args[2], out var seed))
+        return Fail("Use --regional-benchmark <seasons 2–10> <integer seed>.");
+    return RegionalBenchmark.Run(seasonCount, seed);
+}
+
+if (args.FirstOrDefault() == "--replay-save")
+{
+    if (args.Length != 2) return Fail("Provide one existing campaign file to replay.");
+    return SaveReplay.Verify(args[1]);
+}
+
 if (args.FirstOrDefault() == "--validate-content")
 {
     if (args.Length != 2) return Fail("Provide one JSON file: --validate-content <path>.");

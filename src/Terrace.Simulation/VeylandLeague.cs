@@ -19,8 +19,17 @@ internal sealed class FourClubLeague
 
     private readonly int _namespace;
 
-    private FourClubLeague(string name, string countryName, CompetitionId competition, CountryId country, int idNamespace)
+    /// <summary>Competitions with dedicated scheduling code; a regional catalog entry may never reuse one of them.</summary>
+    internal static bool IsBuiltIn(CompetitionId competition) =>
+        competition == PilotLeagueCalendar.CompetitionId || competition == PilotPyramid.SecondCompetitionId
+        || competition == Veyland.Competition || competition == Norhaven.Competition;
+
+    /// <summary>Identifier namespaces 0 (pilot), 1 (second division), 2 (Veyland) and 3 (Norhaven) are taken by built-in competitions.</summary>
+    internal const int FirstCatalogNamespace = 4;
+
+    internal FourClubLeague(string name, string countryName, CompetitionId competition, CountryId country, int idNamespace)
     {
+        if (idNamespace is < 0 or > 9999) throw new ArgumentOutOfRangeException(nameof(idNamespace));
         Name = name;
         CountryName = countryName;
         Competition = competition;
@@ -34,6 +43,7 @@ internal sealed class FourClubLeague
     public CompetitionId Competition { get; }
     public CountryId Country { get; }
     public SeasonId FoundingSeason { get; }
+    public int IdNamespace => _namespace;
 
     public SeasonId SeasonIdFor(int year) =>
         new(Guid.Parse(string.Create(CultureInfo.InvariantCulture, $"51000000-0000-{_namespace:D4}-{year:D4}-000000000001")));
@@ -120,9 +130,83 @@ public sealed partial class CampaignSimulator
         if (TryPlanNextFourClubSeason(FourClubLeague.Veyland, out var problem)) VeylandSeasonPlanningProblem = problem;
     }
 
+    /// <remarks>
+    /// Also plans installed regional leagues (see <see cref="PlanNextRegionalSeasons"/>), so the central day loop needs no change:
+    /// this runs on the first day advanced and right after any season completes, exactly when regional leagues need planning.
+    /// </remarks>
     private void PlanNextNorhavenSeason()
     {
         if (TryPlanNextFourClubSeason(FourClubLeague.Norhaven, out var problem)) NorhavenSeasonPlanningProblem = problem;
+        PlanNextRegionalSeasons();
+    }
+
+    private readonly Dictionary<CompetitionId, string?> _regionalSeasonPlanningProblems = new();
+
+    /// <summary>
+    /// The latest planning outcome of each active regional league: null after a season was planned, otherwise why none was added.
+    /// Leagues that have not needed planning since this simulator was created are absent.
+    /// </summary>
+    public IReadOnlyDictionary<CompetitionId, string?> RegionalSeasonPlanningProblems => _regionalSeasonPlanningProblems;
+
+    /// <summary>
+    /// Opens the founding season of an installed regional league (see <see cref="RegionalLeagueCatalog"/>). The clubs must be the
+    /// catalog roster (in any order; the order given fixes the round slots), all with grounds in the league's country, and the
+    /// competition must not already have any season in the world. Round dates avoid every day on which a participant or a national
+    /// friendly already has a fixture. On failure nothing is added.
+    /// </summary>
+    public static void OpenRegionalLeague(WorldState world, CompetitionId competition, IReadOnlyList<ClubId> clubs)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(clubs);
+        var definition = RegionalLeagueCatalog.Find(competition)
+            ?? throw new InvalidOperationException($"Competition {competition.Value} is not an installed regional league.");
+        if (clubs.Count != definition.Clubs.Count || !clubs.ToHashSet().SetEquals(definition.Clubs))
+            throw new InvalidOperationException($"The {definition.Name} must open with exactly its catalog roster of {definition.Clubs.Count} clubs.");
+        if (world.Seasons.Any(season => season.CompetitionId == competition))
+            throw new InvalidOperationException($"The {definition.Name} already has a season in this world.");
+        var id = competition.Value;
+        if (world.Clubs.Keys.Any(item => item.Value == id) || world.Countries.Keys.Any(item => item.Value == id)
+            || world.Cities.Keys.Any(item => item.Value == id) || world.Venues.Keys.Any(item => item.Value == id)
+            || world.Organizations.Keys.Any(item => item.Value == id) || world.Characters.Keys.Any(item => item.Value == id))
+            throw new InvalidOperationException($"The {definition.Name} competition identifier is already used by another record.");
+        OpenFourClubLeague(world, clubs, definition.League);
+    }
+
+    /// <summary>
+    /// Active regional leagues are derived, never stored: a competition is active when the world records its founding season and
+    /// the installed catalog defines it. Worlds without such a season (every campaign and save that predates the catalog) return
+    /// before the catalog is read, so they are scheduled exactly as before. A founding season whose roster no longer matches the
+    /// catalog is reported and left alone. Identifiers come only from each league's namespace; no world identifier is drawn.
+    /// </summary>
+    private void PlanNextRegionalSeasons()
+    {
+        if (!_recurringPilotSeasons) return;
+        var recorded = _world.Seasons.Select(season => season.CompetitionId)
+            .Where(competition => !FourClubLeague.IsBuiltIn(competition)).ToHashSet();
+        if (recorded.Count == 0) return;
+
+        foreach (var definition in RegionalLeagueCatalog.Installed)
+        {
+            if (!recorded.Contains(definition.Competition) || !definition.League.IsEnrolled(_world)) continue;
+            var founding = _world.Seasons.First(season => season.Id == definition.FoundingSeason);
+            if (!founding.Participants.ToHashSet().SetEquals(definition.Clubs))
+            {
+                _regionalSeasonPlanningProblems[definition.Competition] =
+                    $"The {definition.Name} founding season no longer matches the installed catalog roster.";
+                continue;
+            }
+
+            try
+            {
+                if (TryPlanNextFourClubSeason(definition.League, out var problem))
+                    _regionalSeasonPlanningProblems[definition.Competition] = problem;
+            }
+            catch (InvalidOperationException exception)
+            {
+                // TryAddFourClubSeason has already removed the fixtures it added, so no orphan remains.
+                _regionalSeasonPlanningProblems[definition.Competition] = exception.Message;
+            }
+        }
     }
 
     /// <summary>
@@ -183,8 +267,18 @@ public sealed partial class CampaignSimulator
             .Concat(world.Seasons.Select(item => item.Id.Value)).Concat(world.Seasons.Select(item => item.CompetitionId.Value))
             .Concat(world.Clubs.Keys.Select(id => id.Value)).Append(league.Competition.Value).ToHashSet();
         if (fixtures.Select(fixture => fixture.Id.Value).Append(season.Id.Value).Any(id => !occupied.Add(id))) return false;
+        var fixturesBefore = world.Fixtures.Count;
         world.Fixtures.AddRange(fixtures);
-        world.AddSeason(season);
+        try
+        {
+            world.AddSeason(season);
+        }
+        catch (InvalidOperationException)
+        {
+            // A rejected season must not leave its fixtures behind as orphans; the error is still reported to the caller.
+            world.Fixtures.RemoveRange(fixturesBefore, world.Fixtures.Count - fixturesBefore);
+            throw;
+        }
         return true;
     }
 }

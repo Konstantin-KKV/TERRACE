@@ -12,6 +12,44 @@ public sealed class PersonalCareerPersistenceTests
     private static readonly CharacterId Mikhail = new(Guid.Parse("30000000-0000-0000-0000-000000000001"));
 
     [Fact]
+    public void Identity_and_match_keepsakes_survive_reload_without_inferred_fields_or_invented_attendance()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        simulator.BeginPersonalCareer(Nikita);
+        var career = world.Career!;
+        Assert.Null(career.Identity);
+        var character = world.Characters[Nikita];
+        simulator.SetSupporterIdentity(new SupporterIdentity(["Argentina", "Poland"], ["Polish", "Ukrainian"], ["Spanish"], ""));
+        Assert.Equal(character, world.Characters[Nikita]);
+        var fixture = simulator.UpcomingPersonalFixtures().First();
+        Assert.Throws<InvalidOperationException>(() => simulator.FilePassportKeepsake(fixture.Id, PassportKeepsakeKind.MatchReport, "From the stand."));
+        simulator.BookPersonalTrip(fixture.Id, PersonalTravel.HomeTicket);
+        simulator.AdvanceTo(fixture.Date.AddDays(1));
+        var hours = simulator.PersonalFreeHours(world.CurrentDate);
+        simulator.FilePassportKeepsake(fixture.Id, PassportKeepsakeKind.MatchReport, "From the stand.");
+        Assert.Equal(hours - 1, simulator.PersonalFreeHours(world.CurrentDate));
+        Assert.Throws<InvalidOperationException>(() => simulator.FilePassportKeepsake(fixture.Id, PassportKeepsakeKind.MatchReport, "Duplicate."));
+        Assert.Equal(hours - 1, simulator.PersonalFreeHours(world.CurrentDate));
+        Assert.DoesNotContain(simulator.PersonalHistory(Mikhail), record => record.Type == "PassportKeepsakeFiled");
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(26, json["FormatVersion"]!.GetValue<int>());
+            var restored = store.Load(path);
+            Assert.Equal(new[] { "Argentina", "Poland" }, restored.Career!.Identity!.Citizenships);
+            Assert.Equal("From the stand.", Assert.Single(restored.Career.Keepsakes!).Caption);
+            json["FormatVersion"] = 25;
+            File.WriteAllText(path, json.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+        simulator.SetSupporterIdentity(null);
+        Assert.Null(career.Identity);
+    }
+
+    [Fact]
     public void Personal_tickets_share_the_calendar_and_passport_but_use_a_separate_budget()
     {
         var world = CampaignFactory.CreateNewCampaign();

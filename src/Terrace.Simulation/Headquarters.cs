@@ -203,7 +203,7 @@ public sealed partial class CampaignSimulator
         var today = _world.CurrentDate;
         var tenancy = CurrentTenancy(organizationId);
         var project = tenancy is null ? null : _world.HeadquartersImprovementOf(tenancy.Id);
-        var cost = project?.Cost ?? HeadquartersCatalog.FitOutCost;
+        var cost = project?.Cost ?? PremisesQuote(organization, HeadquartersCatalog.FitOutCost);
         var bonus = project?.IndoorCapacityBonus ?? HeadquartersCatalog.FitOutIndoorCapacityBonus;
         var readyOn = project?.ReadyOn ?? FitOutReadyOn(today);
         var workDays = project is null ? HeadquartersCatalog.FitOutWorkDays : project.ReadyOn.DayNumber - project.StartedOn.DayNumber;
@@ -242,7 +242,7 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(organizationId);
         var today = _world.CurrentDate;
         var tenancy = CurrentTenancy(organizationId)!;
-        var cost = HeadquartersCatalog.FitOutCost;
+        var cost = preview.Cost;
         var bonus = HeadquartersCatalog.FitOutIndoorCapacityBonus;
         var readyOn = FitOutReadyOn(today);
 
@@ -295,10 +295,10 @@ public sealed partial class CampaignSimulator
         var today = _world.CurrentDate;
         var tenancy = CurrentTenancy(organizationId);
         var cash = organization.Cash;
-        var deposit = tenancy?.Deposit ?? HeadquartersCatalog.Deposit;
-        var rent = tenancy?.WeeklyRent ?? HeadquartersCatalog.WeeklyRent;
+        var deposit = tenancy?.Deposit ?? PremisesQuote(organization, HeadquartersCatalog.Deposit);
+        var rent = tenancy?.WeeklyRent ?? PremisesQuote(organization, HeadquartersCatalog.WeeklyRent);
         var room = tenancy?.Place ?? HeadquartersCatalog.RentedPlaceIn(LocalityOf(organization));
-        var costToRent = HeadquartersCatalog.Deposit + HeadquartersCatalog.WeeklyRent;
+        var costToRent = deposit + rent;
 
         var outstanding = tenancy is null ? Array.Empty<DateOnly>() : UnsettledRentWeeks(tenancy, today, inclusive: false);
         var plan = tenancy is null ? (Paid: (IReadOnlyList<DateOnly>)Array.Empty<DateOnly>(), DefaultOn: (DateOnly?)null)
@@ -331,7 +331,7 @@ public sealed partial class CampaignSimulator
             NextHeadquartersDecisionFrom(organizationId),
             tenancy is null ? HeadquartersCatalog.InformalIndoorCapacity : tenancy.IndoorCapacity + fitted,
             tenancy is null ? HeadquartersCatalog.RentedIndoorCapacity : tenancy.IndoorCapacity + fitted,
-            RentUnavailableReason(organization, tenancy, costToRent),
+            RentUnavailableReason(organization, tenancy, deposit, rent),
             ReturnUnavailableReason(organization, tenancy));
     }
 
@@ -387,14 +387,18 @@ public sealed partial class CampaignSimulator
         return new(HeadquartersSituation.Normal, latest?.EffectiveOn, latest?.HistoryId);
     }
 
-    private string? RentUnavailableReason(Organization organization, HeadquartersDecision? tenancy, decimal cost)
+    private decimal PremisesQuote(Organization organization, decimal baseCost) =>
+        (_world.CountryOf(organization.ClubId)?.SimulatedEconomy ?? EconomyRates.Normal).Quote(baseCost, transport: false);
+
+    private string? RentUnavailableReason(Organization organization, HeadquartersDecision? tenancy, decimal deposit, decimal rent)
     {
+        var cost = deposit + rent;
         if (!IsPlayerControlled(organization.Id)) return HeadquartersOnlySelected;
         if (tenancy is not null) return $"{organization.Name} already rents {tenancy.Place}.";
         if (CooldownReason(organization) is { } wait) return wait;
         if (cost > organization.Cash)
-            return $"{organization.Name} cannot afford a room: {cost:0.00} units needed ({HeadquartersCatalog.Deposit:0.00} deposit and "
-                + $"{HeadquartersCatalog.WeeklyRent:0.00} for the first week), {organization.Cash:0.00} available.";
+            return $"{organization.Name} cannot afford a room: {cost:0.00} units needed ({deposit:0.00} deposit and "
+                + $"{rent:0.00} for the first week), {organization.Cash:0.00} available.";
         return null;
     }
 
@@ -427,8 +431,8 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(organizationId);
         var today = _world.CurrentDate;
         var room = HeadquartersCatalog.RentedPlaceIn(LocalityOf(organization));
-        var deposit = HeadquartersCatalog.Deposit;
-        var rent = HeadquartersCatalog.WeeklyRent;
+        var deposit = preview.Deposit;
+        var rent = preview.WeeklyRent;
 
         var id = new HeadquartersDecisionId(_world.NextDeterministicGuid());
         var history = RecordInternal(organization, HeadquartersCatalog.RoomRentedHistoryType,

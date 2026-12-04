@@ -180,6 +180,8 @@ public partial class MainScene
 
         var character = _world.Characters[career.CharacterId];
         BuildCareerHead(career, character);
+        BuildSupporterIdentity(_careerMode, career);
+        BuildPersonalCashbook(_careerMode, career);
 
         // One open spread: the working day faces the next match across a gutter rule.
         var spread = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -275,11 +277,17 @@ public partial class MainScene
         };
 
         var club = _world.Clubs[chosen.ClubAffinity];
-        EditorialLabel(sheet, chosen.Name, 33, Ink);
-        FieldLine(sheet, CareerUi("supports"), $"{club.Name}, {club.City}");
-        FieldLine(sheet, CareerUi("age"), chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
-        if (chosen.Locality is { } locality) FieldLine(sheet, CareerUi("lives-in"), locality);
-        var groups = _world.Organizations.Values.Where(item => item.Members.ContainsKey(chosen.Id))
+        var card = new HBoxContainer { Name = "career-candidate-identity" };
+        card.AddThemeConstantOverride("separation", 20);
+        sheet.AddChild(card);
+        AddCareerPortrait(card, chosen, 112);
+        var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        card.AddChild(details);
+        EditorialLabel(details, chosen.Name, 33, Ink);
+        FieldLine(details, CareerUi("supports"), $"{club.Name}, {AtlasCityLabel(club.City)}");
+        FieldLine(details, CareerUi("age"), chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
+        if (chosen.Locality is { } locality) FieldLine(details, CareerUi("lives-in"), AtlasCityLabel(locality));
+        var groups = _world.Organizations.Values.Where(item => item.Members.TryGetValue(chosen.Id, out var status) && WorldState.IsCurrentMember(status))
             .OrderBy(item => item.Name, StringComparer.Ordinal)
             .Select(item => $"{item.Name} ({MembershipStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
         FieldLine(sheet, CareerUi("groups"), groups.Count == 0 ? CareerUi("no-groups") : string.Join(", ", groups));
@@ -301,6 +309,7 @@ public partial class MainScene
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 24);
         _careerMode.AddChild(head);
+        AddCareerPortrait(head, character, 104);
         var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         title.AddThemeConstantOverride("separation", 0);
         head.AddChild(title);
@@ -309,6 +318,14 @@ public partial class MainScene
         var club = _world.Clubs[character.ClubAffinity];
         OverviewLabel(title, CareerUi("diary-owner", club.Name,
             character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 19, MutedInk);
+
+        if (character.Locality is { } locality)
+            OverviewLabel(title, CareerUi("lives-in") + " · " + AtlasCityLabel(locality), 18, MutedInk);
+        var nextBooked = career.Trips.Where(trip => trip.Result is null).Join(_world.Fixtures,
+            trip => trip.FixtureId, fixture => fixture.Id, (_, fixture) => fixture)
+            .Where(fixture => fixture.Date >= _world.CurrentDate).OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).FirstOrDefault();
+        if (nextBooked is not null)
+            BoldLabel(title, BiographyText("Booked", "Билет") + $" · {MatchDate(nextBooked.Date)} · {FixtureLabel(nextBooked)}", 17, Burgundy);
 
         var money = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd };
         money.AddThemeConstantOverride("separation", 0);
@@ -953,6 +970,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        foreach (var keepsake in (career.Keepsakes ?? []).Where(item => item.FiledOn == day))
+            yield return (1, KeepsakeLabel(keepsake.Kind) + " · " + keepsake.Caption);
         foreach (var activity in career.Activities.Where(item => item.On == day))
         {
             var paid = activity.TransactionId is { } payment && _world.Transactions.FirstOrDefault(item => item.Id == payment) is { } line
@@ -1152,6 +1171,11 @@ public partial class MainScene
         {
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            "Home ticket" => CareerUi("travel-HomeTicket"),
+            "Away rail ticket" => CareerUi("travel-AwayRail"),
+            "Away express ticket" => CareerUi("travel-AwayExpress"),
+            "Study logistics" => CareerUi("activity-Study"),
+            "Spend time with family" => CareerUi("activity-Family"),
             _ => label
         };
     }

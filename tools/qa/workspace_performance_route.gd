@@ -101,7 +101,20 @@ func run() -> void:
         fail("Could not leave the diary.")
         return
     organization.pressed.emit()
-    if not await open_view("World & calendar", "world-atlas-map"):
+    if not await open_view("World & calendar", "world-atlas-inspector"):
+        return
+    var map := current_scene.find_child("world-atlas-map", true, false) as Control
+    if map != null and not map.is_visible_in_tree():
+        # A foreign club opens its own league sheet first. Select the domestic map through the actual directory.
+        var directory := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
+        if directory == null or not directory.is_visible_in_tree():
+            fail("The long campaign has no return route from its regional league sheet.")
+            return
+        directory.select(0)
+        directory.item_selected.emit(0)
+        await present()
+    if map == null or not map.is_visible_in_tree():
+        fail("The domestic atlas did not open.")
         return
     var map_scroll := current_scene.find_child("campaign-scroll", true, false) as ScrollContainer
     if not await scroll_sample("map workspace", map_scroll.get_v_scroll_bar()):

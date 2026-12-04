@@ -5,7 +5,11 @@ public readonly record struct CityId(Guid Value);
 public readonly record struct VenueId(Guid Value);
 public readonly record struct InternationalProgramId(Guid Value);
 
-public sealed record WorldCountry(CountryId Id, string Name, DataProvenance Provenance);
+public sealed record WorldCountry(CountryId Id, string Name, DataProvenance Provenance)
+{
+    /// <summary>Game-balance assumptions, independent of the provenance of the place name.</summary>
+    public EconomyRates? SimulatedEconomy { get; init; }
+}
 public sealed record WorldCity(CityId Id, CountryId CountryId, string Name, DataProvenance Provenance);
 public sealed record WorldVenue(VenueId Id, CityId CityId, string Name, DataProvenance Provenance);
 

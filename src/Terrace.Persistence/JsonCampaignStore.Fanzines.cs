@@ -21,6 +21,7 @@ public sealed partial class JsonCampaignStore
         foreach (var issue in issues)
         {
             if (issue is null || issue.Id.Value == Guid.Empty || !world.Organizations.ContainsKey(issue.OrganizationId)
+                || issue.EditorId is { } editor && (snapshot.FormatVersion < SupporterIdentityFormatVersion || !world.Characters.ContainsKey(editor))
                 || issue.PublishedOn == default || issue.PublishedOn > world.CurrentDate
                 || string.IsNullOrWhiteSpace(issue.Title) || issue.Title.Length > 56
                 || string.IsNullOrWhiteSpace(issue.Text) || issue.Text.Length > 1200
@@ -37,6 +38,7 @@ public sealed partial class JsonCampaignStore
                 || records[issue.HistoryId].Count() != 1
                 || !records[issue.HistoryId].Any(item => item.Date == issue.PublishedOn
                     && item.RestrictedTo is { Count: 1 } audience && audience.Contains(issue.OrganizationId)
+                    && (issue.EditorId is not { } credited || item.RelatedEntityIds.Contains(credited.Value))
                     && item.RelatedEntityIds.Contains(issue.Id.Value) && item.RelatedEntityIds.Contains(issue.TransactionId)))
                 throw new InvalidDataException("A printed fanzine is missing its payment or internal history.");
 

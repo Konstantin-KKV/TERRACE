@@ -11,6 +11,7 @@ public partial class MainScene
     private EventId? _shownExhibitionId;
     private Label _exhibitionCaption = null!;
     private Label _exhibitionObjects = null!;
+    private Label _exhibitionContact = null!;
     private Button _exhibitionPick = null!;
     private Button _exhibitionOpen = null!;
     private Button _exhibitionClose = null!;
@@ -23,6 +24,8 @@ public partial class MainScene
         _exhibitionCaption.Name = "museum-exhibition-record";
         _exhibitionObjects = OverviewLabel(caseFile, string.Empty, 18, MutedInk);
         _exhibitionObjects.Name = "museum-exhibition-objects";
+        _exhibitionContact = OverviewLabel(caseFile, string.Empty, 18, MutedInk);
+        _exhibitionContact.Name = "museum-exhibition-contact";
 
         var actions = new HFlowContainer();
         caseFile.AddChild(actions);
@@ -52,6 +55,23 @@ public partial class MainScene
     private void RefreshMuseumExhibition(IReadOnlyList<MuseumEntry> collection)
     {
         var owner = GetSelectedOrganization().Id;
+        var contact = _simulator.MuseumExhibitionContactsOf(owner).LastOrDefault();
+        _exhibitionContact.Visible = contact is not null;
+        if (contact is not null)
+        {
+            var other = _world.Organizations[contact.OwnerId == owner ? contact.PartnerId : contact.OwnerId];
+            var status = contact.Status switch
+            {
+                MuseumContactStatus.AwaitingReply => _russian ? "письмо отправлено" : "letter sent",
+                MuseumContactStatus.NoReply => _russian ? "ответа нет" : "no reply",
+                MuseumContactStatus.Invited => _russian ? "приглашение получено" : "invitation received",
+                MuseumContactStatus.Declined => _russian ? "от приглашения отказались" : "invitation declined",
+                MuseumContactStatus.Agreed => _russian ? "вечер согласован" : "evening agreed",
+                MuseumContactStatus.Held => _russian ? "вечер состоялся" : "evening held",
+                _ => _russian ? "вечер не состоялся" : "evening missed"
+            };
+            _exhibitionContact.Text = $"{MatchDate(contact.On)} · {other.Name} · {status}";
+        }
         var exhibitions = _simulator.MuseumExhibitionsOf(owner);
         var active = exhibitions.FirstOrDefault(entry => entry.ClosedOn is null);
         var shown = exhibitions.FirstOrDefault(entry => entry.Id == _shownExhibitionId);

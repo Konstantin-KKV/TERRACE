@@ -80,6 +80,10 @@ func run() -> void:
         return
     await scene_changed
 
+    if args.has("--regional-circuit"):
+        await regional_circuit()
+        return
+
     if args.has("--northern-circuit"):
         await northern_circuit()
         return
@@ -237,4 +241,36 @@ func northern_circuit() -> void:
     if not await capture("northern-circuit-after-reload.png"):
         return
     print("GODOT NORTHERN CIRCUIT PASS: selectable campaign, foreign city directory, four competitions, Norhaven rollover and reload.")
+    quit()
+
+
+func regional_circuit() -> void:
+    var picker := current_scene.find_child("start-format", true, false) as OptionButton
+    if not check(picker != null and picker.get_item_index(4) >= 0, "Regional circuit is unavailable in the launcher."):
+        return
+    picker.select(picker.get_item_index(4))
+    picker.item_selected.emit(picker.selected)
+    if not await activate_focused_menu_action("New campaign", "Новая кампания"):
+        return
+    await scene_changed
+    var club := current_scene.find_child("campaign-club-identity", true, false) as Label
+    if not check(club != null and club.text == "Puerto Calandra Athletic", "Regional campaign opened the wrong supporter group."):
+        return
+    var snapshot := save()
+    var leagues := snapshot.get("Seasons", []) as Array
+    if not check(leagues.size() == 6 and int(snapshot.get("FormatVersion", 0)) >= 25, "Regional calendar or economic profile did not save."):
+        return
+    if not press("World & calendar", "Мир и календарь"):
+        return
+    await process_frame
+    var directory := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
+    if not check(directory != null, "Regional atlas directory is missing."):
+        return
+    var cities := []
+    for index in directory.item_count:
+        cities.append(directory.get_item_text(index))
+    if not check(cities.any(func(item): return "Coraine" in item) and cities.any(func(item): return "Puerto Calandra" in item),
+        "The two playable regional cohorts did not appear in the atlas."):
+        return
+    print("GODOT REGIONAL CIRCUIT PASS: actual launcher, regional group, six calendars, saved prices and two atlas cohorts.")
     quit()

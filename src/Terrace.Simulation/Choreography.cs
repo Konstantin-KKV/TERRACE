@@ -122,7 +122,7 @@ public sealed partial class CampaignSimulator
         var fixture = GetFixture(fixtureId);
         if (fixture.Kind == FootballFixtureKind.NationalFriendly || VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<Organization>();
         return _world.Organizations.Values
-            .Where(other => other.Id != organization.Id && other.ClubId == fixture.HomeClubId)
+            .Where(other => other.Id != organization.Id && !_world.IsDissolved(other.Id) && other.ClubId == fixture.HomeClubId)
             .OrderBy(other => other.Id.Value)
             .ToList();
     }

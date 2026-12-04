@@ -150,8 +150,9 @@ func run() -> void:
     if network == null or graph == null or list_mode == null or list == null or group_filter == null:
         fail("The relationship graph and its list mode were unavailable.")
         return
-    network.folded = false
-    network.folding_changed.emit(false)
+    if network.folded:
+        fail("The relationship graph was hidden when entering the workspace.")
+        return
     await process_frame
     if not graph.is_visible_in_tree() or not await capture("iceberg-network"):
         return

@@ -16,6 +16,14 @@ public partial class MainScene
         ClearChildren(_regionalEconomy);
         var organization = GetSelectedOrganization();
         var id = organization.Id;
+        if (_world.CountryOf(organization.ClubId) is { SimulatedEconomy: { } local } country)
+        {
+            CultureLabel(_regionalEconomy).Text = _russian
+                ? $"{country.Name} · местные расценки\nПроезд {local.Transport:P0} · материалы и аренда {local.Materials:P0}\n"
+                    + $"Заработок {local.HouseholdIncome:P0} · взносы {local.DuesRate:P0} от базовой ставки"
+                : $"{country.Name} · local rates\nTravel {local.Transport:P0} · materials and room hire {local.Materials:P0}\n"
+                    + $"Pay {local.HouseholdIncome:P0} · dues {local.DuesRate:P0} of the base rate";
+        }
         if (_simulator.RegionalCrisisOf(id) is not { } crisis)
         {
             SetAvailability(AddButton(_regionalEconomy, "Follow the regional depot funding dispute", () => RunCultureAction(() =>

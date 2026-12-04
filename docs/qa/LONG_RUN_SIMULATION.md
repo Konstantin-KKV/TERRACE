@@ -49,3 +49,34 @@ For these starting budgets, the headquarters strategy paid for the extra capacit
 dotnet run --project tools/Terrace.SimulationHarness -- --strategy-years 3 --northern-circuit
 dotnet run --project tools/Terrace.SimulationHarness -- --strategy-years 5 --northern-circuit
 ```
+
+## Regional circuit, 2026–2030
+
+The fifth launcher format adds the Serrandia Coast League and the Lorvenne Valley League to the four existing competitions. Each new league has four fictional clubs, four grounds, four supporter groups and sixteen named founding members. Its clubs play a twelve-match double round robin each season. The starting group is the Customs House Stand in Puerto Calandra. The same save can follow another group.
+
+Run the simulation from the repository root with these commands.
+
+```sh
+dotnet run --project tools/Terrace.SimulationHarness -- --regional-benchmark 2 1403
+dotnet run --project tools/Terrace.SimulationHarness -- --regional-benchmark 5 2026
+```
+
+Each run starts on 1 July 2026, saves a compressed checkpoint on 31 December and reloads it into an independent simulator. Both copies advance to the same final date. The harness compares their entire uncompressed saves byte for byte and checks the seasonal scheduler and supporter intake. A third copy with the same seed advances with recurring seasons enabled and discretionary NPC routines disabled.
+
+| Observed result | 2 seasons, seed 1403 | 5 seasons, seed 2026 |
+|---|---:|---:|
+| Regional clubs / groups / founding supporters | 8 / 8 / 32 | 8 / 8 / 32 |
+| Whole-world matches resolved | 148 | 370 |
+| Whole-world competitions completed | 12 | 30 |
+| Paid matchday plans by regional groups | 49 | 134 |
+| International programs initiated by regional groups | 4 | 10 |
+| Community bookings by regional groups | 12 | 28 |
+| Supporters of regional clubs at the end | 40 | 64 |
+| Checkpoint bytes, gzip | 193,875 | 193,908 |
+| Creation / checkpoint save / load, ms | 223 / 665 / 158 | 262 / 540 / 137 |
+| Calendar advancement by year, ms | 219, 153 | 228, 154, 129, 192, 298 |
+| Final replay comparison | Identical | Identical |
+
+The first calendar segment covers 183 days. Subsequent segments cover complete calendar years. Both comparisons without discretionary planning ended with 32 regional supporters and zero regional matchday plans, exchanges or community bookings. Timings are local observations from individual runs. The counts measure simulation outcomes and the replay check covers state fidelity.
+
+The leagues use independent calendars, stable club rosters and reproducible season and fixture identifiers. Fixtures in these leagues and their cultural or economic settings are authored game content. The separate public ground directory supplies verified geography. Catalog validation, season rollover and save replay have additional regression coverage for seeds 99 and 2026 in `RegionalCircuitTests`.

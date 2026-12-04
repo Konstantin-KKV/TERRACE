@@ -9,6 +9,59 @@ namespace Terrace.Persistence.Tests;
 public sealed class HeadquartersPersistenceTests
 {
     [Fact]
+    public void The_cultural_centre_requires_its_own_fitted_tenancy_exhibition_and_two_successful_evenings()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var group = world.SelectedOrganizationId!.Value;
+        var game = CampaignSimulator.ForLivePilot(world);
+        DateOnly BookEvening()
+        {
+            var day = Enumerable.Range(2, 20).Select(days => world.CurrentDate.AddDays(days)).First(candidate =>
+                game.PreviewCommunityEvent(group, CommunityEventKind.Culture, CommunityEventScale.Local, candidate)
+                    .Funding.Single(fund => fund.FundId is null).UnavailableReason is null);
+            game.ScheduleCommunityEvent(group, CommunityEventKind.Culture, CommunityEventScale.Local, day, null);
+            return day;
+        }
+
+        var temporary = BookEvening();
+        Assert.Null(game.InspectRoomProgramme(group).TemporaryMeeting);
+        game.AdvanceTo(temporary);
+        Assert.Equal(temporary, game.InspectRoomProgramme(group).TemporaryMeeting!.EventDate);
+        game.AdvanceTo(temporary.AddDays(1));
+        Assert.Null(game.InspectRoomProgramme(group).TemporaryMeeting);
+
+        var lease = game.RentHeadquartersRoom(group);
+        var work = game.FitOutHeadquartersRoom(group);
+        var openingObject = game.CollectiblesOf(group).First();
+        game.OpenMuseumExhibition(group, new[] { openingObject.Id.Value });
+        game.AdvanceTo(BookEvening());
+        Assert.False(game.InspectRoomProgramme(group).IsCulturalCentre);
+        game.AdvanceTo(BookEvening());
+        if (world.CurrentDate < work.Project.ReadyOn) game.AdvanceTo(work.Project.ReadyOn);
+        var earned = game.InspectRoomProgramme(group);
+        Assert.Equal((true, 1, 2), (earned.IsCulturalCentre, earned.Exhibitions, earned.CompletedEvenings));
+
+        var directory = Directory.CreateTempSubdirectory("terrace-centre");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "campaign.json");
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            world = store.Load(path);
+            game = CampaignSimulator.ForLivePilot(world);
+            Assert.Equal(earned, game.InspectRoomProgramme(group));
+            game.AdvanceTo(lease.Decision.EffectiveOn.AddDays(28));
+            game.ReturnToInformalPremises(group);
+            Assert.False(game.InspectRoomProgramme(group).IsCulturalCentre);
+            Assert.Equal(0, game.InspectRoomProgramme(group).CompletedEvenings);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void Rental_adds_real_capacity_and_culture_impact_and_recurs_once_after_reload()
     {
         var world = CampaignFactory.CreateTwoDivisionCampaign();

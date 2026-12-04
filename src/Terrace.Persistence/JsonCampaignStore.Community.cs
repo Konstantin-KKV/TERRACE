@@ -24,7 +24,7 @@ public sealed partial class JsonCampaignStore
                 && item.OrganizationId == owner && item.Outcome?.CollectibleId?.Value == saved.Id);
             if (source is null || source.EventDate != saved.AcquiredOn || string.IsNullOrWhiteSpace(saved.Name)
                 || world.Collectibles.Any(item => item.Id.Value == saved.Id)
-                || !world.History.Any(item => item.Id.Value == saved.HistoryId && item.Type == "CommunityCollectibleAcquired"))
+                || !IndexFor(world).History[new EventId(saved.HistoryId)].Any(item => item.Type == "CommunityCollectibleAcquired"))
                 throw new InvalidDataException($"Collectible {saved.Id} lacks its earned event or acquisition record.");
             world.Collectibles.Add(new SupporterCollectible(new CollectibleId(saved.Id), owner, source.Id, saved.AcquiredOn,
                 saved.Name, saved.Description, new EventId(saved.HistoryId)) { Provenance = saved.Provenance });
@@ -51,9 +51,9 @@ public sealed partial class JsonCampaignStore
             || saved.ScheduledOn >= saved.EventDate || saved.RequiredParticipants < 1 || saved.Cost <= 0
             || world.CommunityEvents.Any(item => item.Id.Value == saved.Id || item.TransactionId == saved.TransactionId
                 || (item.OrganizationId == organization && item.EventDate == saved.EventDate))
-            || !world.Transactions.Any(item => item.Id == saved.TransactionId && item.Source == saved.OrganizationId.ToString()
+            || !IndexFor(world).Transactions[saved.TransactionId].Any(item => item.Source == saved.OrganizationId.ToString()
                 && item.Amount == -saved.Cost && item.Date == saved.ScheduledOn)
-            || !world.History.Any(item => item.Id.Value == saved.SchedulingHistoryId && item.Type == "CommunityEventScheduled"))
+            || !IndexFor(world).History[new EventId(saved.SchedulingHistoryId)].Any(item => item.Type == "CommunityEventScheduled"))
             throw new InvalidDataException($"Community event {saved.Id} has inconsistent scheduling or payment data.");
         RestrictedFundId? fundId = saved.FundId is { } fund ? new RestrictedFundId(fund) : null;
         if (fundId is { } paidFrom && !world.RestrictedFunds.Any(item => item.Id == paidFrom && item.HolderId == organization
@@ -72,9 +72,9 @@ public sealed partial class JsonCampaignStore
                 || !Enum.IsDefined(result.Result) || completed != (participants.Count >= saved.RequiredParticipants)
                 || completed != (result.CollectibleId is not null) || result.Date != saved.EventDate || (completed ? result.Impact <= 0 : result.Impact != 0)
                 || (completed && saved.Kind == CommunityEventKind.Tournament) != (result.TournamentPlace is >= 1 and <= 4)
-                || !world.History.Any(item => item.Id.Value == result.HistoryId && item.Type == "CommunityEventResolved")
+                || !IndexFor(world).History[new EventId(result.HistoryId)].Any(item => item.Type == "CommunityEventResolved")
                 || (result.TraditionHistoryId is { } tradition && (!completed || saved.Kind != CommunityEventKind.Culture
-                    || !world.History.Any(item => item.Id.Value == tradition && item.Type == "CommunityTraditionEstablished"))))
+                    || !IndexFor(world).History[new EventId(tradition)].Any(item => item.Type == "CommunityTraditionEstablished"))))
                 throw new InvalidDataException($"Community event {saved.Id} has inconsistent participants or results.");
             outcome = new CommunityEventOutcome(result.Date, result.Result, participants, result.Impact, result.TournamentPlace,
                 new EventId(result.HistoryId), result.CollectibleId is { } collectible ? new CollectibleId(collectible) : null,

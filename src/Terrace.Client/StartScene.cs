@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -51,6 +51,9 @@ public partial class StartScene : Control
             ["format-two-divisions"] = ("Two divisions", "Два дивизиона"),
             ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
             ["format-northern"] = ("Northern Circuit", "Северный круг"),
+            ["format-regional"] = ("Regional circuit", "Региональные лиги"),
+            ["format-regional-detail"] = ("Take charge of a local supporters’ group. Its club plays a full season while the other regional leagues follow their own calendars.",
+                "Возглавьте местное объединение болельщиков. Клуб проведёт полный сезон, пока в соседних лигах по своим календарям идут матчи."),
             ["format-classic-detail"] = ("Start in North Stand Collective. Prepare home displays and away trips while four clubs play a full pilot league.",
                 "Начните в North Stand Collective. Планируйте оформление трибуны и выезды в пилотной лиге из четырёх клубов."),
             ["format-divisions-detail"] = ("Two domestic divisions with promotion and relegation. Play through the calendar with recurring group costs.",
@@ -74,6 +77,7 @@ public partial class StartScene : Control
     private string _errorKey;
     private Font _serif = null!;
     private Font _sans = null!;
+    private Label _registrationTitle;
     private Label _slotLabel = null!;
     private Button _presentationSettings = null!;
     private OptionButton _slotPicker = null!;
@@ -155,13 +159,20 @@ public partial class StartScene : Control
         var ground = new ColorRect { Color = Asphalt, MouseFilter = MouseFilterEnum.Ignore };
         ground.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(ground);
+        var room = MainScene.RoomPhotograph(false, 0);
+        room.Name = "start-reading-room";
+        room.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(room);
+        var wash = new ColorRect { Color = new Color(0.055f, 0.045f, 0.04f, 0.34f), MouseFilter = MouseFilterEnum.Ignore };
+        wash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(wash);
 
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        margin.AddThemeConstantOverride("margin_left", 132);
-        margin.AddThemeConstantOverride("margin_top", 48);
+        margin.AddThemeConstantOverride("margin_left", 72);
+        margin.AddThemeConstantOverride("margin_top", 32);
         margin.AddThemeConstantOverride("margin_right", 64);
-        margin.AddThemeConstantOverride("margin_bottom", 72);
+        margin.AddThemeConstantOverride("margin_bottom", 40);
         AddChild(margin);
 
         var page = new VBoxContainer();
@@ -192,14 +203,15 @@ public partial class StartScene : Control
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 52);
         page.AddChild(row);
-        var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0) };
+        var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
         TerracePresentation.UseStyle(sheet, "panel", Flat(Stock, Stock, 0, 52, 44));
         row.AddChild(sheet);
-        var dossier = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        dossier.AddThemeConstantOverride("separation", 14);
-        row.AddChild(dossier);
-        dossier.AddChild(MainScene.RoomPhotograph(false, 240));
-        dossier.AddChild(RuleLine(TerracePresentation.NeutralAccent, 2));
+        var dossierMount = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        TerracePresentation.UseStyle(dossierMount, "panel", Flat(new Color(0.08f, 0.075f, 0.065f, 0.92f), GroundRule, 0, 24, 18));
+        row.AddChild(dossierMount);
+        var dossier = new VBoxContainer();
+        dossier.AddThemeConstantOverride("separation", 8);
+        dossierMount.AddChild(dossier);
         _formatTitle = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _formatTitle.AddThemeFontOverride("font", _serif);
         _formatTitle.AddThemeFontSizeOverride("font_size", 47);
@@ -210,7 +222,7 @@ public partial class StartScene : Control
         _formatDetail.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         dossier.AddChild(_formatDetail);
 
-        page.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.25f });
+
 
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
@@ -222,7 +234,12 @@ public partial class StartScene : Control
         title.AddThemeColorOverride("font_color", Ink);
         content.AddChild(title);
         content.AddChild(RuleLine(Ink, 3));
-        content.AddChild(Gap(32));
+        _registrationTitle = new Label { Name = "start-registration-title" };
+        _registrationTitle.AddThemeFontOverride("font", _serif);
+        _registrationTitle.AddThemeFontSizeOverride("font_size", 24);
+        _registrationTitle.AddThemeColorOverride("font_color", ClubInk);
+        content.AddChild(_registrationTitle);
+        content.AddChild(Gap(14));
 
         var slotRow = new HBoxContainer();
         slotRow.AddThemeConstantOverride("separation", 16);
@@ -273,6 +290,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, 1);
         _format.AddItem(string.Empty, (int)CampaignFormat.Veyland);
         _format.AddItem(string.Empty, (int)CampaignFormat.NorthernCircuit);
+        _format.AddItem(string.Empty, (int)CampaignFormat.RegionalCircuit);
         _format.Select(0);
         _format.ItemSelected += _ => ShowFormatDescription();
         formatRow.AddChild(_format);
@@ -318,6 +336,7 @@ public partial class StartScene : Control
 
     private void ApplyText()
     {
+        _registrationTitle.Text = _russian ? "Книга сезонов" : "Season register";
         _presentationSettings.Text = T("settings");
         _slotLabel.Text = T("slot");
         for (var index = 0; index < _slotPicker.ItemCount; index++)
@@ -350,6 +369,7 @@ public partial class StartScene : Control
         _format.SetItemText(1, T("format-two-divisions"));
         _format.SetItemText((int)CampaignFormat.Veyland, T("format-veyland"));
         _format.SetItemText((int)CampaignFormat.NorthernCircuit, T("format-northern"));
+        _format.SetItemText((int)CampaignFormat.RegionalCircuit, T("format-regional"));
         ShowFormatDescription();
         _seedLabel.Text = T("seed");
         _seed.PlaceholderText = T("seed-placeholder");
@@ -364,6 +384,7 @@ public partial class StartScene : Control
             CampaignFormat.TwoDivisions => "format-divisions-detail",
             CampaignFormat.Veyland => "format-veyland-detail",
             CampaignFormat.NorthernCircuit => "format-northern-detail",
+            CampaignFormat.RegionalCircuit => "format-regional-detail",
             _ => "format-classic-detail"
         };
         _formatTitle.Text = _format.GetItemText(_format.Selected);

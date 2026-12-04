@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "terrace-regional-leagues",
+  "source": "Authored fictional TERRACE competitions. Every league, country, town, ground, club and supporter group used here is invented for the game; none represents, depicts or makes any claim about a real competition, club, place, person or supporter group.",
+  "leagues": [
+    {
+      "key": "serrandia-coast",
+      "competitionId": "50000000-0000-0000-0000-000000000005",
+      "name": "Serrandia Coast League",
+      "countryName": "Serrandia",
+      "setting": "An invented Pacific-coast country in a South American-inspired setting.",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "idNamespace": 4,
+      "contentPack": "regional-serrandia",
+      "clubIds": [
+        "10000000-0000-0003-0000-000000000001",
+        "10000000-0000-0003-0000-000000000002",
+        "10000000-0000-0003-0000-000000000003",
+        "10000000-0000-0003-0000-000000000004"
+      ],
+      "provenance": "fictional"
+    },
+    {
+      "key": "lorvenne-valley",
+      "competitionId": "50000000-0000-0000-0000-000000000006",
+      "name": "Lorvenne Valley League",
+      "countryName": "Lorvenne",
+      "setting": "An invented river-valley country in a Western European-inspired setting.",
+      "countryId": "71000000-0000-0003-0000-000000000002",
+      "idNamespace": 5,
+      "contentPack": "regional-lorvenne",
+      "clubIds": [
+        "10000000-0000-0003-0000-000000000011",
+        "10000000-0000-0003-0000-000000000012",
+        "10000000-0000-0003-0000-000000000013",
+        "10000000-0000-0003-0000-000000000014"
+      ],
+      "provenance": "fictional"
+    }
+  ]
+}

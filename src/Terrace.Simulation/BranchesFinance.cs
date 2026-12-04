@@ -599,10 +599,10 @@ public sealed partial class CampaignSimulator
     // A branch's requests and its decision to break away
     // ----------------------------------------------------------------------------------------------------------------------
 
-    private string? BranchActionReason(OrganizationId branchId)
+    private string? BranchActionReason(OrganizationId branchId, bool autonomous = false)
     {
         var branch = GetOrganization(branchId);
-        if (!IsPlayerControlled(branchId)) return OnlySelected;
+        if (autonomous ? !CanSimulateMembershipFor(branch) : !IsPlayerControlled(branchId)) return OnlySelected;
         if (BranchLinkOf(branchId) is not { } link) return $"{branch.Name} is not a branch of another organization.";
         if (!link.IsAffiliated) return $"{branch.Name} has been independent since {link.Split!.On:yyyy-MM-dd}.";
         return _world.Organizations.ContainsKey(link.ParentId) ? null : "The founding organization no longer exists.";
@@ -690,6 +690,35 @@ public sealed partial class CampaignSimulator
         return granted;
     }
 
+    // On the monthly accounts date a self-governing branch may put independence to its ordinary vote.
+    // Two refusals, or one refusal and an established accounts finding, must remain unresolved for two weeks.
+    private void ConsiderNpcBranchSplits(DateOnly date)
+    {
+        if (!_autonomousSuccession) return;
+        foreach (var link in _world.RegionalBranches.Where(item => item.IsAffiliated && item.Autonomy == BranchAutonomy.SelfGoverning)
+                     .OrderBy(item => item.Id.Value).ToList())
+        {
+            if (link.Requests.LastOrDefault() is not { Granted: false } refusal
+                || date.DayNumber - refusal.On.DayNumber < 14 || link.FailedIndependence.Any(item => item.On >= refusal.On)
+                || !CanSimulateMembershipFor(GetOrganization(link.ParentId))) continue;
+            var unresolved = link.Requests.Reverse().TakeWhile(request => !request.Granted).Count();
+            var review = _world.FinancialReviews.LastOrDefault(record => record.ReviewerId == link.ParentId
+                && record.Findings.Any(finding => finding.HolderId == link.BranchOrganizationId && finding.Established));
+            if (unresolved < 2 && review is null) continue;
+            var branch = link.BranchOrganizationId;
+            const AllocationSettlement terms = AllocationSettlement.ReturnUnspent;
+            if (IndependenceUnavailableReason(branch, terms, autonomous: true) is not null) continue;
+            VoteOnIndependence(branch, terms);
+            var outcome = BranchLinkOf(branch)!;
+            var ballot = outcome.Split?.HistoryId ?? outcome.FailedIndependence.Last().HistoryId;
+            var evidence = new List<Guid> { branch.Value, link.ParentId.Value, refusal.HistoryId.Value, ballot.Value };
+            if (review is not null) evidence.Add(review.HistoryId.Value);
+            AddRestrictedHistory("BranchDisagreementBallot",
+                $"{GetOrganization(branch).Name} held an independence vote after its spending request remained unresolved.",
+                new[] { branch, link.ParentId }, evidence.ToArray());
+        }
+    }
+
     /// <summary>
     /// Whether a branch member backs breaking away (true view unless <paramref name="knownOnly"/>): an independent-minded member
     /// does; a member who is not against independence does once headquarters has refused the branch a request; in a single-leader
@@ -723,10 +752,13 @@ public sealed partial class CampaignSimulator
         _world.RestrictedFunds.Where(fund => fund.IsOpen && fund.HolderId == link.BranchOrganizationId && fund.GrantorId == link.ParentId && fund.Source == FundSource.Allocation)
             .Sum(fund => fund.Balance);
 
-    public string? IndependenceUnavailableReason(OrganizationId branchId, AllocationSettlement settlement)
+    public string? IndependenceUnavailableReason(OrganizationId branchId, AllocationSettlement settlement) =>
+        IndependenceUnavailableReason(branchId, settlement, autonomous: false);
+
+    private string? IndependenceUnavailableReason(OrganizationId branchId, AllocationSettlement settlement, bool autonomous)
     {
         if (!Enum.IsDefined(settlement)) return "Choose what happens to unspent allocations.";
-        if (BranchActionReason(branchId) is { } reason) return reason;
+        if (BranchActionReason(branchId, autonomous) is { } reason) return reason;
         var branch = GetOrganization(branchId);
         var link = BranchLinkOf(branchId)!;
         if (branch.LeaderId is null) return $"{branch.Name} has no leader in office to put the proposal.";
@@ -788,6 +820,11 @@ public sealed partial class CampaignSimulator
     public bool ProposeBranchIndependence(OrganizationId branchId, AllocationSettlement settlement)
     {
         if (IndependenceUnavailableReason(branchId, settlement) is { } reason) throw new InvalidOperationException(reason);
+        return VoteOnIndependence(branchId, settlement);
+    }
+
+    private bool VoteOnIndependence(OrganizationId branchId, AllocationSettlement settlement)
+    {
         var branch = GetOrganization(branchId);
         var link = BranchLinkOf(branchId)!;
         var parent = GetOrganization(link.ParentId);

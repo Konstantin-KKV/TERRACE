@@ -1,4 +1,4 @@
-# Directive 3 design system
+# TERRACE design system
 
 The installed Godot client uses `TerracePresentation` for the campaign frame. Graphite is the navigation and toolbar surface. The command frame uses warm text and an amber focus border. Light stock is reserved for records, agendas and financial calculations. The active navigation entry has a left rule in addition to its selected styling. Each of the sixteen pilot clubs has an authored accent. Modded or unlisted clubs use neutral ink. The measured contrast of the authored accents against the graphite base is at least 6.17 to 1.
 
@@ -14,7 +14,13 @@ The Directive 3 tokens name IBM Plex Sans for reading and controls and Roboto Co
 
 ## Native headquarters comparison
 
-Launch with Godot user arguments `--hq-room=people` or `--hq-room=space` to compare with the default editorial room. All three group rooms run the same simulation commands. At 1280×720 the editorial room places the deadline, both options, required people, prices and next trip in the first viewport. The people variant gives names and availability priority. The spatial variant gives the photograph, tenancy and room equipment priority and has its own three-column cash statement. Concept 06 remains the default because the shortfall on the stand and the next financial commitment can be read together.
+The default Group Room uses Concept 09. It places the photograph and its object controls beside the group's next decision. An informal meeting has an agenda. Renting the room adds the physical cabinet, banner storage, council table and travel map. Each photograph has its own object coordinates. Pass `--hq-room=editorial` for Concept 06, `--hq-room=people` for the roster composition or `--hq-room=space` for the earlier spatial study. All four bind to the same campaign.
+
+## Directive 4 controls
+
+Six authored field inks give the navigation selection a club-specific binding. The focus outline, warning, error, success and information inks are independent of club identity. Matchday includes a date, an allocation, a labelled state and projected or recorded participation. Workshop coverage means the fraction of physical supporter positions carrying material. It affects both the visible stand plan and its material quote. A 90-degree rotation moves the lettering and the cloth pattern together.
+
+The laboratory includes interactive examples and instructions for checking the original kit in Godot. [Native component library](COMPONENT_LIBRARY.md)
 
 ## Review evidence
 

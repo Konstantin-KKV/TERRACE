@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": "regional-lorvenne",
+  "source": "Authored fictional TERRACE content for the Lorvenne Valley League: an invented country, towns, grounds and clubs in a Western European-inspired setting. No real club, ground, place or supporter group is depicted and no history is inferred. Transport, materials, earnings and dues multipliers are fictional gameplay assumptions, expressed against a baseline of 1.",
+  "countries": [
+    {
+      "id": "71000000-0000-0003-0000-000000000002",
+      "name": "Lorvenne",
+      "provenance": "fictional",
+      "simulatedEconomy": {
+        "transport": 0.96,
+        "materials": 1.14,
+        "householdIncome": 1.12,
+        "duesRate": 1.08
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0003-0000-000000000011",
+      "countryId": "71000000-0000-0003-0000-000000000002",
+      "name": "Coraine",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000012",
+      "countryId": "71000000-0000-0003-0000-000000000002",
+      "name": "Belvarre",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000013",
+      "countryId": "71000000-0000-0003-0000-000000000002",
+      "name": "Ostrelle",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000014",
+      "countryId": "71000000-0000-0003-0000-000000000002",
+      "name": "Maudrion",
+      "provenance": "fictional"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0003-0000-000000000011",
+      "cityId": "72000000-0000-0003-0000-000000000011",
+      "name": "Lockkeepers Field",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000012",
+      "cityId": "72000000-0000-0003-0000-000000000012",
+      "name": "Vineyard Road",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000013",
+      "cityId": "72000000-0000-0003-0000-000000000013",
+      "name": "Tram Depot Ground",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000014",
+      "cityId": "72000000-0000-0003-0000-000000000014",
+      "name": "Chapel Meadow",
+      "provenance": "fictional"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0003-0000-000000000011",
+      "venueId": "73000000-0000-0003-0000-000000000011",
+      "name": "Coraine Athletic",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000012",
+      "venueId": "73000000-0000-0003-0000-000000000012",
+      "name": "Belvarre Wanderers",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000013",
+      "venueId": "73000000-0000-0003-0000-000000000013",
+      "name": "Ostrelle Sporting",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000014",
+      "venueId": "73000000-0000-0003-0000-000000000014",
+      "name": "Maudrion Town",
+      "provenance": "fictional"
+    }
+  ]
+}

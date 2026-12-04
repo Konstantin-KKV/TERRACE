@@ -556,6 +556,10 @@ public sealed partial class CampaignSimulator
                 missed++;
         }
 
+        var correspondence = MuseumCorrespondenceBetween(observerId, subjectId);
+        below.AddRange(correspondence.Entries);
+        evidence += correspondence.Contacts;
+
         // Claims: only Credible/Confirmed ones shift the visible tier; unconfirmed ones define the possible range.
         var claims = ClaimsOf(observerId, subjectId);
         var trust = own?.Trust ?? 0;

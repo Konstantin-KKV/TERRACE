@@ -6,7 +6,9 @@ public partial class MainScene
 {
     private string PremisesCopy(string english, string russian) => _russian ? russian : english;
 
-    private void BuildPremisesDecision(VBoxContainer place, Organization organization, bool leadingRule = true)
+    /// <param name="stagedFurniture">True when the room photograph already carries the meeting table, travel map, archive cabinet
+    /// and banner shelf as object points; the furniture row then keeps only the pieces that are not on the photograph.</param>
+    private void BuildPremisesDecision(VBoxContainer place, Organization organization, bool leadingRule = true, bool stagedFurniture = false)
     {
         var offer = _simulator.PreviewHeadquarters(organization.Id);
         var rented = offer.Premises == HeadquartersPremisesKind.RentedRoom;
@@ -72,13 +74,23 @@ public partial class MainScene
         }));
         leave.Name = "hq-leave-room";
         SetAvailability(leave, LocalizedPremisesBlock(offer.ReturnUnavailableReason, offer.NextDecisionFrom, null));
-        BuildRoomFurniture(place);
+        BuildRoomFurniture(place, stagedFurniture);
     }
 
     private void ShowRoomActivity(VBoxContainer place, OrganizationId organization)
     {
+        if (RoomActivityLine(organization) is not { } state) return;
+        SpreadLabel(place, state.Line, 19, state.Urgent ? Burgundy : TerracePresentation.Text).Name = "hq-activity";
         var activity = _simulator.InspectHeadquartersOperations(organization);
-        if (activity.Situation == HeadquartersSituation.Normal || activity.SituationDate is not { } on) return;
+        if (activity.EvidenceHistoryId is { } id && _simulator.HistoryTextFor(id, organization) is not null)
+            RoomLink(place, PremisesCopy("Open the record", "Открыть запись"), () => OpenArchiveRecord(id)).Name = "hq-activity-record";
+    }
+
+    /// <summary>What the room is doing today, from the simulator's operations report; null in an ordinary week.</summary>
+    private (string Line, bool Urgent)? RoomActivityLine(OrganizationId organization)
+    {
+        var activity = _simulator.InspectHeadquartersOperations(organization);
+        if (activity.Situation == HeadquartersSituation.Normal || activity.SituationDate is not { } on) return null;
         var date = MatchDate(on);
         var line = activity.Situation switch
         {
@@ -88,10 +100,8 @@ public partial class MainScene
             HeadquartersSituation.Celebrating => PremisesCopy($"The group carried out its stand display on {date}.", $"Группа провела перформанс на трибуне {date}."),
             _ => string.Empty
         };
-        var urgent = activity.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive;
-        SpreadLabel(place, line, 19, urgent ? Burgundy : TerracePresentation.Text).Name = "hq-activity";
-        if (activity.EvidenceHistoryId is { } id && _simulator.HistoryTextFor(id, organization) is not null)
-            RoomLink(place, PremisesCopy("Open the record", "Открыть запись"), () => OpenArchiveRecord(id)).Name = "hq-activity-record";
+        if (line.Length == 0) return null;
+        return (line, activity.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive);
     }
 
     /// <summary>
@@ -147,7 +157,11 @@ public partial class MainScene
         return units is >= 2 and <= 4 && tens is not (>= 12 and <= 14) ? $"{count} человека" : $"{count} человек";
     }
 
-    private void BuildRoomFurniture(VBoxContainer place)
+    /// <summary>
+    /// The room's furniture, each piece opening the screen it stands for with keyboard focus on its first control. With
+    /// <paramref name="staged"/> the pieces already placed on the room photograph are left out, so every name stays unique.
+    /// </summary>
+    private void BuildRoomFurniture(VBoxContainer place, bool staged = false)
     {
         Rule(place, TerracePresentation.Rule, 1);
         var room = new HFlowContainer { Theme = _campaignFrame };
@@ -155,47 +169,63 @@ public partial class MainScene
         room.AddThemeConstantOverride("v_separation", 5);
         place.AddChild(room);
 
-        AddButton(room, PremisesCopy("Noticeboard", "Доска объявлений"), () =>
+        AddButton(room, PremisesCopy("Noticeboard", "Доска объявлений"), OpenNoticeboard).Name = "hq-noticeboard";
+        if (!staged)
         {
-            ShowWorkspace(Workspace.World);
-            _calendarList.GrabFocus();
-            _campaignScroll.EnsureControlVisible(_calendarList);
-        }).Name = "hq-noticeboard";
-        AddButton(room, PremisesCopy("Meeting table", "Стол собраний"), () =>
-        {
-            ShowWorkspace(Workspace.Group);
-            Control target = _assemblyAgenda.Visible ? _pendingEventList : _governanceSelector;
-            target.GrabFocus();
-            _campaignScroll.EnsureControlVisible(target);
-        }).Name = "hq-meeting-table";
-        AddButton(room, PremisesCopy("Archive cabinet", "Шкаф с архивом"), () =>
-        {
-            ShowWorkspace(Workspace.Records);
-            _archiveSearch.GrabFocus();
-            _campaignScroll.EnsureControlVisible(_archiveSearch);
-        }).Name = "hq-archive-cabinet";
-        AddButton(room, PremisesCopy("Banner shelf", "Полка с баннерами"), () =>
-        {
-            ShowWorkspace(Workspace.Culture);
-            _workshopTabs.CurrentTab = 1;
-            _bannerPicker.GrabFocus();
-            _campaignScroll.EnsureControlVisible(_bannerPicker);
-        }).Name = "hq-banner-shelf";
-        AddButton(room, PremisesCopy("Work bench", "Верстак"), () =>
-        {
-            ShowWorkspace(Workspace.Culture);
-            _workshopTabs.CurrentTab = 0;
-            _designName.GrabFocus();
-            _campaignScroll.EnsureControlVisible(_designName);
-        }).Name = "hq-work-bench";
-        AddButton(room, PremisesCopy("Travel map", "Карта выездов"), () =>
-        {
-            ShowWorkspace(Workspace.World);
-            Control target = _atlasDirectory.IsVisibleInTree() ? _atlasDirectory
-                : _atlasFixtureButton.IsVisibleInTree() ? _atlasFixtureButton : _calendarList;
-            target.GrabFocus();
-            _campaignScroll.EnsureControlVisible(target);
-        }).Name = "hq-travel-map";
+            AddButton(room, PremisesCopy("Meeting table", "Стол собраний"), OpenMeetingTable).Name = "hq-meeting-table";
+            AddButton(room, PremisesCopy("Archive cabinet", "Шкаф с архивом"), OpenArchiveCabinet).Name = "hq-archive-cabinet";
+            AddButton(room, PremisesCopy("Banner shelf", "Полка с баннерами"), OpenBannerShelf).Name = "hq-banner-shelf";
+        }
+        AddButton(room, PremisesCopy("Work bench", "Верстак"), OpenWorkBench).Name = "hq-work-bench";
+        if (!staged)
+            AddButton(room, PremisesCopy("Travel map", "Карта выездов"), OpenTravelMap).Name = "hq-travel-map";
+    }
+
+    private void OpenNoticeboard()
+    {
+        ShowWorkspace(Workspace.World);
+        _calendarList.GrabFocus();
+        _campaignScroll.EnsureControlVisible(_calendarList);
+    }
+
+    private void OpenMeetingTable()
+    {
+        ShowWorkspace(Workspace.Group);
+        Control target = _assemblyAgenda.Visible ? _pendingEventList : _governanceSelector;
+        target.GrabFocus();
+        _campaignScroll.EnsureControlVisible(target);
+    }
+
+    private void OpenArchiveCabinet()
+    {
+        ShowWorkspace(Workspace.Records);
+        _archiveSearch.GrabFocus();
+        _campaignScroll.EnsureControlVisible(_archiveSearch);
+    }
+
+    private void OpenBannerShelf()
+    {
+        ShowWorkspace(Workspace.Culture);
+        _workshopTabs.CurrentTab = 1;
+        _bannerPicker.GrabFocus();
+        _campaignScroll.EnsureControlVisible(_bannerPicker);
+    }
+
+    private void OpenWorkBench()
+    {
+        ShowWorkspace(Workspace.Culture);
+        _workshopTabs.CurrentTab = 0;
+        _designName.GrabFocus();
+        _campaignScroll.EnsureControlVisible(_designName);
+    }
+
+    private void OpenTravelMap()
+    {
+        ShowWorkspace(Workspace.World);
+        Control target = _atlasDirectory.IsVisibleInTree() ? _atlasDirectory
+            : _atlasFixtureButton.IsVisibleInTree() ? _atlasFixtureButton : _calendarList;
+        target.GrabFocus();
+        _campaignScroll.EnsureControlVisible(target);
     }
 
     private string LocalizedPremisesBlock(string reason, System.DateOnly? nextDecision, string cashReason)

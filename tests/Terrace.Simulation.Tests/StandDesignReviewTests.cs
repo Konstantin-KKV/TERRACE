@@ -10,6 +10,57 @@ public sealed class StandDesignReviewTests
     private static readonly OrganizationId RailwayTerrace = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
     private static readonly FixtureId Home = new(Guid.Parse("40000000-0000-0000-0000-000000000001"));
 
+    [Theory]
+    [InlineData(0, 3, 2, "АБВГДЕ")]
+    [InlineData(1, 2, 3, "ГА ДБ ЕВ")]
+    [InlineData(2, 3, 2, "ЕДГВБА")]
+    [InlineData(3, 2, 3, "ВЕ БД АГ")]
+    public void Rotated_text_uses_the_source_glyph_for_each_occupied_seat(int turns, int width, int height, string occupied)
+    {
+        var label = new DesignElement(DesignElementKind.Text, 1, 2, height, width, DesignColour.White, DesignMaterial.Paper)
+            { Text = "АБВГДЕ", QuarterTurns = turns };
+        var glyphs = new List<char>();
+        for (var row = label.Row; row < label.Row + height; row++)
+        for (var column = label.Column; column < label.Column + width; column++)
+            glyphs.Add(StandDesignGeometry.Letter(label, row, column)!.Value);
+        Assert.Equal(occupied.Replace(" ", string.Empty), new string(glyphs.ToArray()));
+        Assert.Null(StandDesignGeometry.Letter(label, label.Row - 1, label.Column));
+    }
+
+    [Theory]
+    [InlineData(0, 16)]
+    [InlineData(25, 12)]
+    [InlineData(50, 8)]
+    [InlineData(75, 4)]
+    [InlineData(100, 0)]
+    public void Changing_coverage_reprices_the_physical_material(int transparency, int occupied)
+    {
+        var simulator = new CampaignSimulator(CampaignFactory.CreateNewCampaign());
+        var layer = new DesignElement(DesignElementKind.Cards, 0, 0, 4, 4, DesignColour.Red, DesignMaterial.Card)
+            { TransparencyPercent = transparency };
+        var estimate = simulator.EstimateStandDesign(NorthStand, StandDesignCatalog.LowerBlock, new[] { layer });
+        Assert.Equal(occupied, estimate.VisibleCells);
+        Assert.Equal(occupied * StandDesignCatalog.Material(DesignMaterial.Card).CostPerCell
+            * StandDesignCatalog.Kind(DesignElementKind.Cards).CostFactor, estimate.Budget);
+        Assert.Equal(occupied == 0, estimate.Problems.Count > 0);
+    }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(4, 0)]
+    [InlineData(0, -1)]
+    [InlineData(0, 101)]
+    public void Invalid_transforms_do_not_create_a_design(int turns, int transparency)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var layer = new DesignElement(DesignElementKind.Cards, 0, 0, 1, 1, DesignColour.Red, DesignMaterial.Card)
+            { QuarterTurns = turns, TransparencyPercent = transparency };
+        Assert.Throws<InvalidOperationException>(() => simulator.SaveStandDesign(NorthStand, null,
+            "Bad transform", StandDesignCatalog.LowerBlock, new[] { layer }));
+        Assert.Empty(world.StandDesigns);
+    }
+
     [Fact]
     public void A_full_joint_design_reserves_a_place_for_its_partner()
     {

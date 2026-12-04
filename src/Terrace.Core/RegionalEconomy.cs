@@ -11,6 +11,14 @@ public readonly record struct EconomyRates(decimal Transport, decimal Materials,
     public static EconomyRates Disrupted { get; } = new(1.50m, 1.25m, 0.75m, 0.60m);
     public static EconomyRates Recovering { get; } = new(1.15m, 1.10m, 0.90m, 0.80m);
 
+    public bool IsValidBaseline() => WithinRange(Transport) && WithinRange(Materials)
+        && WithinRange(HouseholdIncome) && WithinRange(DuesRate);
+
+    private static bool WithinRange(decimal rate) => rate is >= 0.10m and <= 5m;
+
+    public EconomyRates Multiply(EconomyRates adjustments) => new(Transport * adjustments.Transport,
+        Materials * adjustments.Materials, HouseholdIncome * adjustments.HouseholdIncome, DuesRate * adjustments.DuesRate);
+
     public decimal Quote(decimal basePrice, bool transport) => decimal.Round(basePrice * (transport ? Transport : Materials), 2);
 }
 
@@ -48,7 +56,9 @@ public sealed partial class WorldState
 
     public EconomyRates EconomyAt(ClubId clubId, DateOnly date, OrganizationId? group = null)
     {
-        if (CrisisFor(clubId) is not { } crisis) return EconomyRates.Normal;
+        var country = CountryOf(clubId);
+        var baseline = country?.SimulatedEconomy ?? EconomyRates.Normal;
+        if (country is null || CrisisIn(country.Id) is not { } crisis) return baseline;
         var rates = crisis.StageOn(date) switch
         {
             EconomicStage.Disrupted => EconomyRates.Disrupted,
@@ -58,7 +68,7 @@ public sealed partial class WorldState
         if (crisis.Response is { Kind: CrisisResponseKind.MutualAid } response && response.On <= date
             && (group == crisis.OrganizerId || group == response.PartnerId))
             rates = rates with { Transport = EconomyRates.Normal.Transport };
-        return rates;
+        return baseline.Multiply(rates);
     }
 
     public decimal MonthlyDues(Organization organization, DateOnly date) => MonthlyDues(organization, date, int.MaxValue);

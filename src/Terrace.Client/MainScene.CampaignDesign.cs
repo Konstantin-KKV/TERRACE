@@ -50,6 +50,7 @@ public partial class MainScene
         _displayFont = GD.Load<Font>("res://fonts/RobotoCondensed.ttf");
         var uiFont = GD.Load<Font>("res://fonts/IBMPlexSans.ttf");
         var theme = new Theme { DefaultFont = uiFont, DefaultFontSize = 21 };
+        TerracePresentation.RegisterInks(theme);
         theme.SetColor("font_color", "Label", Ink);
 
         foreach (var type in new[] { "Button", "OptionButton", "CheckButton", "CheckBox" })
@@ -65,6 +66,24 @@ public partial class MainScene
             TerracePresentation.UseStyle(theme, "pressed", type, PaperStyle(Burgundy, Burgundy, 12, 8));
             TerracePresentation.UseStyle(theme, "disabled", type, PaperStyle(CanvasPaper, RuleInk, 12, 8));
             TerracePresentation.UseStyle(theme, "focus", type, FocusOutline());
+        }
+
+        foreach (var (variation, normal, hover) in new[]
+        {
+            ("TerracePrimary", Ink, new Color("3a3a33")),
+            ("TerraceDestructive", new Color("743d35"), new Color("864b40"))
+        })
+        {
+            theme.SetTypeVariation(variation, "Button");
+            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+                TerracePresentation.UseStyle(theme, state, variation,
+                    PaperStyle(state == "normal" ? normal : hover, Ink, 14, 8));
+            foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color",
+                                           "font_hover_pressed_color", "font_focus_color" })
+                theme.SetColor(state, variation, Sheet);
+            using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePresentation.Focus };
+            focus.SetBorderWidthAll(3);
+            theme.SetStylebox("focus", variation, focus);
         }
 
         theme.SetColor("font_color", "ItemList", Ink);
@@ -164,6 +183,7 @@ public partial class MainScene
     private void RefreshCampaignFrame(FootballClub club)
     {
         var accent = TerracePresentation.AccentFor(club.Id);
+        var fieldInk = Theme.GetColor(TerracePresentation.FieldInkFor(club.Id), "TerraceClub");
         _campaignWordmark.AddThemeColorOverride("font_color", accent);
         _campaignClub.Text = club.Name;
         var key = club.Id.Value.ToString("D");
@@ -178,7 +198,7 @@ public partial class MainScene
         _campaignClub.AddThemeColorOverride("font_color", accent);
         foreach (var button in _navigationButtons.Values)
         {
-            using var selected = PaperStyle(TerracePresentation.Hover, accent, 12, 8);
+            using var selected = PaperStyle(TerracePresentation.Hover, fieldInk, 12, 8);
             selected.SetBorderWidthAll(0);
             selected.BorderWidthLeft = 4;
             button.AddThemeStyleboxOverride("pressed", selected);
@@ -258,6 +278,7 @@ public partial class MainScene
         })
         {
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
+            button.Name = "nav-" + workspace.ToString().ToLowerInvariant();
             button.Alignment = HorizontalAlignment.Left;
             button.CustomMinimumSize = new Vector2(0, 49);
             using var unselected = PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 12, 8);
@@ -292,6 +313,7 @@ public partial class MainScene
         if (workspace == Workspace.Museum) RefreshMuseum();
         if (workspace == Workspace.Relationships) RefreshRelationshipNetwork();
         if (workspace == Workspace.World) RefreshInternationalSection();
+        RefreshVisibleWorkspace(workspace);
     }
 
     private void ApplyWorkspaceSurface(bool paper)

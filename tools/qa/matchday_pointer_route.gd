@@ -160,6 +160,9 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--design-review"):
         await design_review()
         return
+    if OS.get_cmdline_user_args().has("--week-paper"):
+        await week_paper_route()
+        return
     if OS.get_cmdline_user_args().has("--settings-check"):
         await settings_route()
         return
@@ -621,6 +624,19 @@ func career_return_route() -> void:
     quit()
 
 
+func capture_folio(filename: String, anchor: Control) -> bool:
+    if anchor == null or not anchor.is_visible_in_tree():
+        return check(false, "Missing open folio: " + filename)
+    var parent := anchor.get_parent()
+    while parent != null and not parent is ScrollContainer:
+        parent = parent.get_parent()
+    if parent is ScrollContainer:
+        var scroller := parent as ScrollContainer
+        scroller.scroll_vertical += roundi(anchor.global_position.y - scroller.global_position.y)
+    await process_frame
+    return await capture(filename)
+
+
 func career_route() -> void:
     if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Personal career", "Личная карьера")):
         return
@@ -634,6 +650,8 @@ func career_route() -> void:
         return
     candidates.select(aida)
     candidates.item_selected.emit(aida)
+    if not await capture_folio("career-character-selection.png", current_scene.find_child("career-candidate-identity", true, false)):
+        return
     if not await click(choose("Begin as Aida Karimova", "Начать за: Aida Karimova")):
         return
     if not check(text_visible(choose("Part-time shifts", "Неполная занятость"))
@@ -643,6 +661,15 @@ func career_route() -> void:
         return
     if not check(text_visible(choose("You have already done this today.", "Сегодня это занятие уже было.")),
         "The diary did not localize a disabled activity reason."):
+        return
+    var cashbook := current_scene.find_child("career-cashbook", true, false) as FoldableContainer
+    cashbook.folded = false
+    await process_frame
+    await process_frame
+    var cash_lines := current_scene.find_child("career-cashbook-lines", true, false)
+    if not check(cash_lines != null and cash_lines.get_child_count() >= 3, "The personal cashbook did not show the actual expenses."):
+        return
+    if not await capture_folio("personal-finances.png", cashbook):
         return
     var saved := await read_pointer_save()
     var career: Dictionary = saved.get("PersonalCareer", {})
@@ -718,6 +745,36 @@ func career_route() -> void:
     diary_scroll.ensure_control_visible(passport)
     await process_frame
     if not await capture("career-passport.png"):
+        return
+    var particulars := current_scene.find_child("career-identity", true, false) as FoldableContainer
+    particulars.folded = false
+    await process_frame
+    await process_frame
+    var citizenship := current_scene.find_child("career-citizenships", true, false) as LineEdit
+    citizenship.text = "Argentina; Poland"
+    if not await capture_folio("personal-particulars.png", particulars):
+        return
+    if not await click("career-identity-save", true):
+        return
+    var album := current_scene.find_child("passport-keepsakes", true, false) as FoldableContainer
+    album.folded = false
+    await process_frame
+    await process_frame
+    var caption := current_scene.find_child("passport-scrapbook-caption", true, false) as LineEdit
+    caption.text = choose("With the afternoon train.", "На дневной электричке.")
+    caption.text_changed.emit(caption.text)
+    if not await click("passport-scrapbook-file", true):
+        return
+    album = current_scene.find_child("passport-keepsakes", true, false) as FoldableContainer
+    album.folded = false
+    await process_frame
+    await process_frame
+    if not await capture_folio("personal-collection.png", album):
+        return
+    var scrapbook_save := await read_pointer_save()
+    var personal: Dictionary = scrapbook_save.get("PersonalCareer", {})
+    if not check(scrapbook_save.get("FormatVersion") == 26 and personal.get("Identity", {}).get("Citizenships", []).size() == 2 \
+        and personal.get("Keepsakes", []).size() == 1, "The personal particulars or recorded match scrapbook did not survive saving."):
         return
     print("GODOT CAREER BIOGRAPHY PASS: localized planner, own biography after reload and paginated personal history.")
     quit()
@@ -925,6 +982,12 @@ func fanzine_route() -> void:
     var issue_text := choose("A night on the terrace.", "Вечер на трибуне.")
     if not check(print_button.disabled, "A blank proof could be printed."):
         return
+    var byline := current_scene.find_child("fanzine-byline", true, false) as OptionButton
+    if not check(byline != null and byline.item_count > 1, "The editor list omitted the publishing group's members."):
+        return
+    byline.select(1)
+    byline.item_selected.emit(1)
+    var editor_name := byline.get_item_text(1)
     title.text = issue_title
     title.text_changed.emit(title.text)
     body.insert_text_at_caret(issue_text)
@@ -945,11 +1008,14 @@ func fanzine_route() -> void:
             return
     if not await click("fanzine-print", true) or not text_visible(issue_text):
         return
+    var proof := current_scene.find_child("fanzine-proof", true, false) as Control
+    if not check(not proof.is_visible_in_tree() and text_visible(editor_name), "The signed edition did not replace the input form."):
+        return
     if not await capture("02-fanzine-issue.png"):
         return
     var save := await read_pointer_save()
     var issues: Array = save.get("FanzineIssues", [])
-    if not check(issues.size() == 1 and issues[0].get("Cost") == 30 and save.get("FormatVersion") == 18, "The paid issue was absent from save v18."):
+    if not check(issues.size() == 1 and issues[0].get("Cost") == 30 and issues[0].get("EditorId") != null and save.get("FormatVersion") == 26, "The signed issue was absent from save v26."):
         return
     if not await click(choose("Load", "Загрузить")) or not await click(choose("Ledger & archive", "Касса и архив")):
         return
@@ -982,19 +1048,35 @@ func settings_route() -> void:
         return
     var volume := dialog.find_child("presentation-volume", true, false) as HSlider
     var scale := dialog.find_child("presentation-scale", true, false) as OptionButton
+    var room := dialog.find_child("presentation-volume-environment", true, false) as HSlider
+    var travel := dialog.find_child("presentation-volume-travel", true, false) as HSlider
+    var reduced := dialog.find_child("presentation-reduced-motion", true, false) as CheckButton
+    if not check(room != null and travel != null and reduced != null, "Missing independent gains or reduced-motion control."):
+        return
+    var before_room := AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Environment"))
+    room.value = 45
+    travel.value = 0
+    reduced.button_pressed = true
     volume.value = 25
     scale.select(1)
     dialog.get_cancel_button().pressed.emit()
     await process_frame
     await process_frame
     if not check(not FileAccess.file_exists(settings) and root.content_scale_factor == initial_scale
-        and AudioServer.get_bus_volume_db(0) == initial_volume, "Cancel altered the active display or sound settings."):
+        and AudioServer.get_bus_volume_db(0) == initial_volume
+        and AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Environment")) == before_room, "Cancel altered the active display or sound settings."):
         return
     if not await click("presentation-open", true):
         return
     dialog = current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
     volume = dialog.find_child("presentation-volume", true, false) as HSlider
     scale = dialog.find_child("presentation-scale", true, false) as OptionButton
+    room = dialog.find_child("presentation-volume-environment", true, false) as HSlider
+    travel = dialog.find_child("presentation-volume-travel", true, false) as HSlider
+    reduced = dialog.find_child("presentation-reduced-motion", true, false) as CheckButton
+    room.value = 45
+    travel.value = 0
+    reduced.button_pressed = true
     volume.value = 25
     scale.select(1)
     if not await capture("presentation-settings.png"):
@@ -1004,6 +1086,10 @@ func settings_route() -> void:
     await process_frame
     var configuration := ConfigFile.new()
     if not check(configuration.load(settings) == OK and configuration.get_value("presentation", "master_volume") == 25
+        and configuration.get_value("presentation", "environment_volume") == 45
+        and configuration.get_value("presentation", "reduced_motion") == 1
+        and AudioServer.is_bus_mute(AudioServer.get_bus_index("Travel"))
+        and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Stadium"))
         and root.content_scale_factor > initial_scale and AudioServer.get_bus_volume_db(0) < initial_volume,
         "Apply did not update and persist the display scale and audio gain."):
         return
@@ -1051,3 +1137,44 @@ func design_review() -> void:
                 return
     print("GODOT DESIGN REVIEW PASS")
     quit(0)
+
+func week_paper_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")):
+        return
+    if not await click(choose("World & calendar", "Мир и календарь")):
+        return
+    var book := current_scene.find_child("dated-calendar", true, false) as FoldableContainer
+    if not check(book != null and book.is_visible_in_tree(), "Missing group week book."):
+        return
+    book.folded = false
+    book.folding_changed.emit(false)
+    await process_frame
+    var rows := book.find_child("week-book-records", true, false) as VBoxContainer
+    if not check(rows != null and rows.get_child_count() > 0, "Empty calendar rendering."):
+        return
+    var next_week := find_button(choose("Next week", "Следующая неделя"))
+    if not await click_button(next_week) or not await click(choose("Previous week", "Предыдущая неделя")):
+        return
+    if not await capture("weekly-agenda.png"):
+        return
+    if not await click(choose("Ledger & archive", "Касса и архив")):
+        return
+    var journal := current_scene.find_child("news-desk", true, false) as FoldableContainer
+    if not check(journal != null and journal.is_visible_in_tree(), "No newspaper in records."):
+        return
+    journal.folded = false
+    journal.folding_changed.emit(false)
+    await process_frame
+    await process_frame
+    var headline := find_button("news-record-", true, true)
+    if not check(headline != null and not headline.text.is_empty(), "No dated public headline."):
+        return
+    headline.grab_focus()
+    await process_frame
+    if not await capture("supporter-newspaper.png") or not await click_button(headline):
+        return
+    var chosen := current_scene.find_child("archive-selected-detail", true, false) as Label
+    if not check(chosen != null and chosen.is_visible_in_tree() and not chosen.text.is_empty(), "The newspaper failed to open its source."):
+        return
+    print("GODOT WEEK AND PAPER PASS")
+    quit()

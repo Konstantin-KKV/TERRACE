@@ -70,8 +70,13 @@ def main() -> int:
             session = event.get("session_id", session)
             if event.get("type") == "result":
                 outcome = event.get("subtype")
-                if event.get("is_error") and status == 0:
-                    status = 1
+                if event.get("is_error"):
+                    outcome = "error"
+                    result = event.get("result") or ""
+                    if isinstance(result, str) and result.lower().startswith("you've hit your ") and "limit" in result.lower():
+                        outcome = "usage_limit"
+                    if status == 0:
+                        status = 1
     if status == 0 and outcome != "success":
         status = 1
     summary = {"task": args.task, "session_id": session, "outcome": outcome, "exit_status": status}

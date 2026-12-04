@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -79,15 +80,40 @@ internal static class DesignKitPreview
     {
         if (Pictures.TryGetValue(name, out var texture)) return texture;
 #if DEBUG
-        var path = LocalFile(name);
-        if (File.Exists(path))
-        {
-            using var image = Image.LoadFromFile(path);
-            if (image is not null && !image.IsEmpty())
-                texture = ImageTexture.CreateFromImage(image);
-        }
+        // The large reference library stays outside the import tree. Only three named pictures can enter this cache.
+        if (name is not ("hq_native.png" or "fictional_badges_01.png" or "fictional_badges_16.png")) return null;
+        texture = LoadReferencePng(LocalFile(name));
 #endif
         Pictures[name] = texture;
         return texture;
     }
+#if DEBUG
+    private static Texture2D LoadReferencePng(string path)
+    {
+        const int maxFileBytes = 12 * 1024 * 1024;
+        const int maxPixels = 3 * 1024 * 1024;
+        if (!File.Exists(path)) return null;
+        try
+        {
+            using var stream = File.OpenRead(path);
+            if (stream.Length is < 24 or > maxFileBytes) return null;
+            Span<byte> header = stackalloc byte[24];
+            stream.ReadExactly(header);
+            if (BinaryPrimitives.ReadUInt64BigEndian(header) != 0x89504E470D0A1A0Aul
+                || !header.Slice(12, 4).SequenceEqual("IHDR"u8)) return null;
+            var width = BinaryPrimitives.ReadUInt32BigEndian(header[16..]);
+            var height = BinaryPrimitives.ReadUInt32BigEndian(header[20..]);
+            if (width == 0 || height == 0 || (ulong)width * height > maxPixels) return null;
+            var data = new byte[(int)stream.Length];
+            header.CopyTo(data);
+            stream.ReadExactly(data.AsSpan(header.Length));
+            using var image = new Image();
+            return image.LoadPngFromBuffer(data) == Error.Ok ? ImageTexture.CreateFromImage(image) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+#endif
 }

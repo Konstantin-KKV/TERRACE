@@ -1,0 +1,65 @@
+[
+  {
+    "ClubId": "b40868b6-edc3-508d-b44f-6dc64599ce31",
+    "Region": "Europe",
+    "Latitude": 51.529967,
+    "Longitude": 7.450026,
+    "Source": "https://www.bvb.de/de/de/signal-iduna-park/stadionbesuch/anreise.html"
+  },
+  {
+    "ClubId": "bde7b093-0178-547f-afd0-e39c7017deed",
+    "Region": "Europe",
+    "Latitude": 45.800007,
+    "Longitude": 15.999995,
+    "Source": "https://www.gnkdinamo.hr/en/club/stadium"
+  },
+  {
+    "ClubId": "ea4a46c8-578b-5c0c-a3f3-0a2d79e663d5",
+    "Region": "Europe",
+    "Latitude": 52.230872,
+    "Longitude": 21.005347,
+    "Source": "https://legia.com/stadion"
+  },
+  {
+    "ClubId": "1ca886b5-e804-50b1-81ea-2fc82bd38cec",
+    "Region": "Europe",
+    "Latitude": 50.086967,
+    "Longitude": 14.422939,
+    "Source": "https://www.slavia.cz/cze/fortuna-arena"
+  },
+  {
+    "ClubId": "22e30ad7-5c7b-5917-8391-879fe2a01210",
+    "Region": "Europe",
+    "Latitude": 53.405068,
+    "Longitude": -2.961934,
+    "Source": "https://www.liverpoolfc.com/anfield/stadium-access"
+  },
+  {
+    "ClubId": "51388d6d-0e58-56d7-88e3-4da3acdf6dcf",
+    "Region": "Europe",
+    "Latitude": 40.401972,
+    "Longitude": -3.685297,
+    "Source": "https://www.atleticodemadrid.com/atm/como-llegar"
+  },
+  {
+    "ClubId": "90d38880-ed11-5cff-bf05-6d71de676126",
+    "Region": "SouthAmerica",
+    "Latitude": -34.610715,
+    "Longitude": -58.432513,
+    "Source": "https://www.bocajuniors.com.ar/la-bombonera"
+  },
+  {
+    "ClubId": "62231232-d29b-5c22-aa01-6b529e4ea1d8",
+    "Region": "SouthAmerica",
+    "Latitude": -23.556734,
+    "Longitude": -46.626966,
+    "Source": "https://www.palmeiras.com.br/wp-content/uploads/2026/06/Relatorio-Palmeiras-2025-v8.pdf#page=74"
+  },
+  {
+    "ClubId": "4c7933b3-37be-5483-8d3a-188eaaf0a6fb",
+    "Region": "SouthAmerica",
+    "Latitude": -34.905376,
+    "Longitude": -56.186823,
+    "Source": "https://nacional.uy/club/instalaciones/gran-parque-central"
+  }
+]

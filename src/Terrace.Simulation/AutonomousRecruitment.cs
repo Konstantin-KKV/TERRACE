@@ -56,7 +56,7 @@ public sealed partial class CampaignSimulator
 
     private bool CanSimulateMembershipFor(Organization organization)
     {
-        if (organization.Id == _world.SelectedOrganizationId || IsPlayerControlled(organization.Id)) return false;
+        if (organization.Id == _world.SelectedOrganizationId || _world.IsDissolved(organization.Id) || IsPlayerControlled(organization.Id)) return false;
         if (_world.Career is { } career && organization.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status))
             return false;
         return !_world.RegionalBranches.Any(branch => branch.IsAffiliated && branch.BranchOrganizationId == organization.Id

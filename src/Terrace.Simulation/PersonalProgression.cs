@@ -135,6 +135,7 @@ public sealed partial class CampaignSimulator
     private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
         CharacterId? other, PolicyPosition? position)
     {
+        if (_world.IsDissolved(organization.Id)) return "This association has dissolved.";
         if (!SameCareerClub(career, organization)) return "This group backs a different club.";
         if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor)
             || (position is not null) != (kind == CareerCommitmentKind.SpeakAtAssembly))

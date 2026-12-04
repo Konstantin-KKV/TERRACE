@@ -1,0 +1,406 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+/// <summary>
+/// Concept 09, the default Group Room: environment first. The documentary photograph of the place the group actually meets on
+/// today's date is the central object, with labelled object points that are ordinary focusable buttons. The open fixture decision,
+/// its prices, balances and deadline, stays on the right in the first screen at 1280×720. Every figure and every state shown on
+/// the photograph is read from the campaign and the simulator previews; the scene stores nothing.
+/// </summary>
+public partial class MainScene
+{
+    /// <summary>One object in the room. <see cref="At"/> is a position on the photograph, 0–1 in both axes.</summary>
+    private sealed record RoomPoint(string Name, string Label, string Description, Vector2 At, string Reason, Action Open);
+
+    /// <summary>The decision column of the environment room; keyboard focus returns here after a rebuild.</summary>
+    private VBoxContainer _roomFocusRoot;
+
+    private static readonly IReadOnlyDictionary<string, (string English, string Russian)> RoomEnvironmentText =
+        new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
+        {
+            ["stage.name"] = ("Meeting room", "Комната собраний"),
+            ["stage.description"] = ("Photograph of the place where the group meets. Each labelled object is a button; Tab moves between them.",
+                "Фотография места, где собирается группа. Каждый подписанный предмет — кнопка; Tab переходит между ними."),
+            ["stage.rented"] = ("Rented room", "Арендованная комната"),
+            ["stage.informal"] = ("Informal meeting place", "Неформальное место встреч"),
+            ["stage.rented_terms"] = ("Holds {0} · rent {1} a week · next payment {2}", "Вмещает {0} · аренда {1} в неделю · платёж {2}"),
+            ["stage.informal_terms"] = ("No furniture of our own. A room for {0} costs {1} to take on.",
+                "Своей мебели нет. Комната на {0} обойдётся в {1}."),
+            ["stage.fit_out_running"] = ("Fit-out under way · ready {0}", "Идёт обустройство · готово {0}"),
+            ["stage.fitted"] = ("Fitted out · {0} more places", "Обустроено · мест больше на {0}"),
+
+            ["point.agenda"] = ("Agenda", "Повестка"),
+            ["point.agenda_date"] = ("Agenda · {0}", "Повестка · {0}"),
+            ["point.agenda_open"] = ("Open item for {0}, decide by {1}. Moves to the decision on the right.",
+                "Открытый вопрос к матчу {0}, решить до {1}. Переход к решению справа."),
+            ["point.agenda_cross"] = ("Open item for {0}. Booking deadlines differ by option. Moves to the decision on the right.",
+                "Открытый вопрос к матчу {0}. Сроки бронирования у вариантов разные. Переход к решению справа."),
+            ["point.agenda_review"] = ("No fixture decision is open. Moves to the matchday plan link on the right.",
+                "Открытых решений по матчам нет. Переход к ссылке на план дня матча справа."),
+            ["point.agenda_none"] = ("Nothing is on the agenda.", "В повестке ничего нет."),
+            ["point.table"] = ("Council table", "Стол совета"),
+            ["point.table_count"] = ("Council table · {0}", "Стол совета · {0}"),
+            ["point.table_description"] = ("Opens the Assembly: items waiting for the group and its rules.",
+                "Открывает собрание: вопросы, ждущие группу, и её устав."),
+            ["point.map"] = ("Trip map", "Карта выездов"),
+            ["point.map_next"] = ("Trip map · {0}", "Карта выездов · {0}"),
+            ["point.map_description"] = ("Opens the atlas with the fixture routes.", "Открывает атлас с маршрутами матчей."),
+            ["point.cabinet"] = ("Filing cabinet", "Картотека"),
+            ["point.cabinet_description"] = ("Opens the group's archive at the search field.", "Открывает архив группы на поле поиска."),
+            ["point.supplies"] = ("Supplies & banners", "Запасы и баннеры"),
+            ["point.supplies_description"] = ("Opens the banner inventory in the Terrace Workshop.", "Открывает запас баннеров в мастерской."),
+            ["point.needs_room"] = ("Comes with a rented room. The rent decision is further down this page.",
+                "Появится вместе с арендованной комнатой. Решение об аренде — ниже на этой странице.")
+        };
+
+    private string RoomEnvironmentUi(string key, params object[] args) => LocalText(RoomEnvironmentText, key, args);
+
+    /// <summary>
+    /// The room and its objects on the left, the open decision on the right; below them the stand plan or fares beside the paid
+    /// record, and then the premises. The decision column is filled first so the agenda point knows where it leads.
+    /// </summary>
+    private void BuildEnvironmentRoom(Organization organization, (Fixture Fixture, bool Display)? item, List<RoomOption> options,
+        IReadOnlyList<Fixture> upcoming, bool rented)
+    {
+        _roomOptionShape = RoomOptionShape.Row;
+        _roomTitleSize = 32;
+        var spread = RoomBand();
+        var room = Panel(spread, PlanSpreadStyle(), 1.48f);
+        var decision = Panel(spread, EnvironmentMinutesStyle(), 1f);
+        _roomFocusRoot = decision;
+
+        BuildCompactMinutesHead(decision, organization);
+        BuildMinutesBody(decision, organization, item, options, upcoming);
+
+        BuildRoomStage(room, organization, item, upcoming, rented);
+        BuildRoomRail(room, organization, item, upcoming);
+        BuildHeadquartersDesk(room, organization);
+
+        var follow = RoomBand();
+        var place = Panel(follow, PlanSpreadStyle(), 1f);
+        ((Control)place.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        BuildRoomPlace(place, organization, item, options, upcoming, withRail: false);
+        var trail = Panel(follow, EnvironmentMinutesStyle(), 1.12f);
+        ((Control)trail.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        BuildMinutesTrail(trail, organization, item, upcoming);
+        if (trail.GetChildCount() == 0) ((Control)trail.GetParent()).Visible = false;
+
+        var house = RoomBand();
+        var premises = Panel(house, PlanSpreadStyle(), 1f);
+        BuildPremisesDecision(premises, organization, leadingRule: false, stagedFurniture: true);
+    }
+
+    /// <summary>The group and its cash in one line, so the question and its options start high in the column.</summary>
+    private void BuildCompactMinutesHead(VBoxContainer minutes, Organization organization)
+    {
+        var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 12);
+        minutes.AddChild(head);
+        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        title.AddThemeConstantOverride("separation", 0);
+        head.AddChild(title);
+        BoldLabel(title, organization.Name, 20, Ink);
+        OverviewLabel(title, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 16, MutedInk);
+        var money = new VBoxContainer();
+        money.AddThemeConstantOverride("separation", 0);
+        head.AddChild(money);
+        var cash = EditorialLabel(money, Money(organization.Cash), 32, Ink);
+        cash.Name = "hq-cash";
+        cash.AutowrapMode = TextServer.AutowrapMode.Off;
+        cash.HorizontalAlignment = HorizontalAlignment.Right;
+        var unit = OverviewLabel(money, RoomText("minutes.cash_unit"), 15, MutedInk);
+        unit.AutowrapMode = TextServer.AutowrapMode.Off;
+        unit.HorizontalAlignment = HorizontalAlignment.Right;
+        Rule(minutes, Ink, 2);
+    }
+
+    /// <summary>
+    /// The photograph follows the actual tenancy on today's date. A rented room may use the locally staged high-resolution
+    /// photograph from the design library (debug builds only, never exported); otherwise the included photograph is used.
+    /// </summary>
+    private void BuildRoomStage(VBoxContainer parent, Organization organization, (Fixture Fixture, bool Display)? item,
+        IReadOnlyList<Fixture> upcoming, bool rented)
+    {
+        var staged = rented && !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art")
+            ? DesignKitPreview.Picture("hq_native.png") : null;
+        var texture = staged ?? GD.Load<Texture2D>(rented ? "res://art/room-rented.jpg" : "res://art/room-informal.jpg");
+        var stage = new Control
+        {
+            Name = "hq-room-environment", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore,
+            CustomMinimumSize = new Vector2(0, 476), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
+            AccessibilityName = RoomEnvironmentUi("stage.name"), AccessibilityDescription = RoomEnvironmentUi("stage.description")
+        };
+        stage.SetMeta("source", staged is not null ? "local-library" : "shipped");
+        parent.AddChild(stage);
+        if (texture is not null)
+        {
+            var photograph = new TextureRect
+            {
+                Name = "hq-room-photograph", Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore,
+                AccessibilityName = HqUi(rented ? "photo.rented" : "photo.informal")
+            };
+            photograph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            stage.AddChild(photograph);
+        }
+
+        var placed = new List<(Button Button, Panel Dot, Vector2 At)>();
+        foreach (var point in RoomPoints(organization, item, upcoming, rented, staged is not null))
+            placed.Add(AddRoomPoint(stage, point));
+
+        var programme = _simulator.InspectRoomProgramme(organization.Id);
+        var states = new VBoxContainer { Name = "hq-stage-states", MouseFilter = MouseFilterEnum.Ignore };
+        states.AddThemeConstantOverride("separation", 4);
+        stage.AddChild(states);
+        if (programme.IsCulturalCentre)
+            StageState(states, PremisesCopy("Cultural centre", "Культурный центр"), false).Name = "hq-cultural-centre";
+        else if (programme.TemporaryMeeting is { } meeting)
+            StageState(states, PremisesCopy($"Today at {meeting.Venue}", $"Сегодня: {meeting.Venue}"), false).Name = "hq-temporary-venue";
+        if (RoomActivityLine(organization.Id) is { } activity)
+            StageState(states, activity.Line, activity.Urgent).Name = "hq-stage-activity";
+        if (rented && _simulator.PreviewHeadquartersFitOut(organization.Id) is { Project: not null } fitOut)
+            StageState(states, fitOut.Status == HeadquartersImprovementStatus.InProgress
+                ? RoomEnvironmentUi("stage.fit_out_running", OverviewDate(fitOut.ReadyOn))
+                : RoomEnvironmentUi("stage.fitted", fitOut.IndoorCapacityBonus), false).Name = "hq-stage-fit-out";
+
+        var size = texture?.GetSize() ?? Vector2.One;
+        void Arrange()
+        {
+            if (!IsInstanceValid(stage) || stage.IsQueuedForDeletion()) return;
+            var area = stage.Size;
+            if (area.X < 24 || area.Y < 24) return;
+            // Same cover crop as the TextureRect, so a point stays on its object at every window size.
+            var scale = Math.Max(area.X / size.X, area.Y / size.Y);
+            var drawn = size * scale;
+            var origin = (area - drawn) / 2;
+            var occupied = new List<Rect2>();
+            foreach (var (button, dot, at) in placed)
+            {
+                var spot = origin + at * drawn;
+                spot = new Vector2(Math.Clamp(spot.X, 12, area.X - 12), Math.Clamp(spot.Y, 12, area.Y - 12));
+                dot.Position = spot - dot.Size / 2;
+                var chip = button.GetCombinedMinimumSize();
+                button.Size = chip;
+                var x = spot.X + 13;
+                if (x + chip.X > area.X - 6) x = spot.X - 13 - chip.X;
+                var originX = Math.Clamp(x, 6, Math.Max(6, area.X - chip.X - 6));
+                var originY = Math.Clamp(spot.Y - chip.Y / 2, 6, Math.Max(6, area.Y - chip.Y - 6));
+                var bounds = new Rect2(originX, originY, chip.X, chip.Y);
+                foreach (var step in new[] { -1, 1, -2, 2, -3, 3 })
+                {
+                    if (!occupied.Any(prior => prior.Intersects(bounds.Grow(3)))) break;
+                    bounds.Position = new Vector2(originX, Math.Clamp(originY + step * (chip.Y + 6), 6, Math.Max(6, area.Y - chip.Y - 6)));
+                }
+                button.Position = bounds.Position;
+                occupied.Add(bounds);
+            }
+            var stack = states.GetCombinedMinimumSize();
+            states.Size = stack;
+            states.Position = new Vector2(12, Math.Max(12, area.Y - stack.Y - 12));
+        }
+        stage.Resized += Arrange;
+        Callable.From(Arrange).CallDeferred();
+
+        // What the photograph shows, in words: the premises and their terms from today's preview.
+        var offer = _simulator.PreviewHeadquarters(organization.Id);
+        string People(int count) => _russian ? RussianPeople(count) : count.ToString(UiCulture);
+        var title = programme.IsCulturalCentre ? PremisesCopy("Cultural centre", "Культурный центр")
+            : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
+            : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
+            : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
+        SpreadLabel(parent, title, 26, TerracePlanView.Stock, serif: true)
+            .Name = "hq-stage-premises";
+        var terms = rented
+            ? RoomEnvironmentUi("stage.rented_terms", People(offer.IndoorCapacity), Money(offer.WeeklyRent),
+                OverviewDate(offer.NextRentDueOn ?? _world.CurrentDate))
+            : RoomEnvironmentUi("stage.informal_terms", People(offer.IndoorCapacityWithRoom), Money(offer.CostToRent));
+        SpreadLabel(parent, terms, 18, TerracePlanView.Pencil).Name = "hq-stage-terms";
+        if (programme.Fitted) BuildRoomProgramme(parent, organization.Id, programme);
+    }
+
+    private void BuildRoomProgramme(VBoxContainer board, OrganizationId owner, HeadquartersCultureProgramme programme)
+    {
+        var entry = PremisesCopy($"Exhibitions opened here: {programme.Exhibitions} · completed story evenings: {programme.CompletedEvenings}",
+            $"Выставок за время аренды: {programme.Exhibitions} · проведено вечеров историй: {programme.CompletedEvenings}");
+        SpreadLabel(board, entry, 18, TerracePlanView.Stock).Name = "hq-public-programme";
+        if (!programme.IsCulturalCentre)
+        {
+            SpreadLabel(board, PremisesCopy("A fitted room becomes a cultural centre after one exhibition and two successful story evenings on separate dates.",
+                "Обустроенный штаб становится культурным центром после одной выставки и двух успешных вечеров историй в разные дни."),
+                16, TerracePlanView.Pencil);
+            return;
+        }
+        var events = _simulator.CommunityEventsOf(owner);
+        if (events.FirstOrDefault(e => e.Kind == CommunityEventKind.Culture && e.Outcome is null) is { } booked)
+        {
+            SpreadLabel(board, PremisesCopy($"Next story evening · {OverviewDate(booked.EventDate)} · {booked.Venue}",
+                $"Следующий вечер историй · {OverviewDate(booked.EventDate)} · {booked.Venue}"), 17, TerracePlanView.Pencil);
+            return;
+        }
+        const CommunityEventKind kind = CommunityEventKind.Culture;
+        const CommunityEventScale scale = CommunityEventScale.Open;
+        var earliest = _world.CurrentDate.DayNumber + CommunityEventCatalog.Find(kind).LeadDays + 2;
+        if (earliest > DateOnly.MaxValue.DayNumber) return;
+        var lastDay = Math.Min((long)DateOnly.MaxValue.DayNumber,
+            (long)_world.CurrentDate.DayNumber + CommunityEventCatalog.MaximumPlanningDays);
+        var matchDates = _simulator.UpcomingMatchdays(owner).Select(fixture => fixture.Date).ToHashSet();
+        var datesTaken = events.Select(item => item.EventDate).ToHashSet();
+        DateOnly? freeDate = null;
+        for (var candidate = earliest; candidate <= lastDay; candidate++)
+        {
+            var date = DateOnly.FromDayNumber(candidate);
+            if (matchDates.Contains(date) || datesTaken.Contains(date)) continue;
+            freeDate = date;
+            break;
+        }
+        if (freeDate is not { } day) return;
+        var quote = _simulator.PreviewCommunityEvent(owner, kind, scale, day);
+        SpreadLabel(board, PremisesCopy($"Expected attendance {quote.ExpectedParticipants} · crew needed {quote.Required}.",
+            $"Ожидается участников: {quote.ExpectedParticipants} · нужно: {quote.Required}."), 16, TerracePlanView.Pencil);
+        var booking = AddButton(board, PremisesCopy($"Book an open story evening · {OverviewDate(day)} · {Money(quote.Cost)}",
+            $"Назначить открытый вечер · {OverviewDate(day)} · {Money(quote.Cost)}"), () => RunCultureAction(() =>
+        {
+            _simulator.Execute(new ScheduleCommunityEventCommand(owner, kind, scale, day, null));
+            return PremisesCopy($"Open story evening booked for {OverviewDate(day)}.", $"Открытый вечер назначен на {OverviewDate(day)}.");
+        }));
+        booking.Name = "hq-open-cultural-evening";
+        SetAvailability(booking, quote.Funding.First(fund => fund.FundId is null).UnavailableReason);
+    }
+
+    /// <summary>
+    /// The objects of the room. Furniture belongs to the rented room, as it does in the premises section; at the informal place
+    /// only the agenda exists at the improvised table. It leads directly to the live decision.
+    /// </summary>
+    private List<RoomPoint> RoomPoints(Organization organization, (Fixture Fixture, bool Display)? item, IReadOnlyList<Fixture> upcoming, bool rented, bool staged)
+    {
+        var pending = _simulator.PendingPlayerEvents().Count;
+        var nextAway = upcoming.FirstOrDefault(fixture => _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away);
+        var agendaTarget = RoomAgendaTarget();
+        string agendaLabel, agendaDescription;
+        if (item is { } open)
+        {
+            agendaLabel = RoomEnvironmentUi("point.agenda_date", OverviewDate(open.Fixture.Date));
+            // The same deadline rule as the item heading: cross-border bookings close earlier, per option.
+            agendaDescription = _roomRows.Any(entry => IsCrossBorder(entry.Option.Key))
+                ? RoomEnvironmentUi("point.agenda_cross", FixtureLabel(open.Fixture))
+                : RoomEnvironmentUi("point.agenda_open", FixtureLabel(open.Fixture), OverviewDate(open.Fixture.Date.AddDays(-1)));
+        }
+        else
+        {
+            agendaLabel = RoomEnvironmentUi("point.agenda");
+            agendaDescription = RoomEnvironmentUi(agendaTarget is null ? "point.agenda_none" : "point.agenda_review");
+        }
+
+        var agenda = new RoomPoint("hq-agenda", agendaLabel, agendaDescription,
+            staged ? new Vector2(.51f, .73f) : rented ? new Vector2(.55f, .64f) : new Vector2(.44f, .76f),
+            agendaTarget is null ? RoomEnvironmentUi("point.agenda_none") : null, FocusRoomAgenda);
+        if (!rented)
+            return new List<RoomPoint> { agenda };
+
+        // Each photograph has its own crop. The rolled plan is on the right in the included room,
+        // whereas the staged library image has an unfolded plan in the middle of the table.
+        return new List<RoomPoint>
+        {
+            agenda,
+            new("hq-meeting-table", pending > 0 ? RoomEnvironmentUi("point.table_count", pending) : RoomEnvironmentUi("point.table"),
+                RoomEnvironmentUi("point.table_description"), staged ? new(.73f, .70f) : new(.80f, .80f), null, OpenMeetingTable),
+            new("hq-travel-map", nextAway is null ? RoomEnvironmentUi("point.map") : RoomEnvironmentUi("point.map_next", OverviewDate(nextAway.Date)),
+                RoomEnvironmentUi("point.map_description"), staged ? new(.44f, .63f) : new(.87f, .48f), null, OpenTravelMap),
+            new("hq-archive-cabinet", RoomEnvironmentUi("point.cabinet"), RoomEnvironmentUi("point.cabinet_description"),
+                staged ? new(.86f, .34f) : new(.07f, .42f), null, OpenArchiveCabinet),
+            new("hq-banner-shelf", RoomEnvironmentUi("point.supplies"), RoomEnvironmentUi("point.supplies_description"),
+                staged ? new(.34f, .34f) : new(.29f, .72f), null, OpenBannerShelf)
+        };
+    }
+
+    private (Button Button, Panel Dot, Vector2 At) AddRoomPoint(Control stage, RoomPoint point)
+    {
+        var available = point.Reason is null;
+        var dot = new Panel { Size = new Vector2(16, 16), MouseFilter = MouseFilterEnum.Ignore, Name = point.Name + "-marker" };
+        var ring = new StyleBoxFlat { BgColor = available ? TerracePresentation.Focus : TerracePlanView.Dim, BorderColor = TerracePlanView.Spread };
+        ring.SetBorderWidthAll(2);
+        ring.SetCornerRadiusAll(8);
+        TerracePresentation.UseStyle(dot, "panel", ring);
+        stage.AddChild(dot);
+
+        var button = new Button { Text = point.Label };
+        button.Pressed += point.Open;
+        stage.AddChild(button);
+        button.Name = point.Name;
+        button.Disabled = !available;
+        button.FocusMode = FocusModeEnum.All;
+        button.TooltipText = available ? point.Description : point.Reason;
+        button.AccessibilityName = point.Label;
+        button.AccessibilityDescription = available ? point.Description : $"{point.Description} {point.Reason}";
+        button.AddThemeFontSizeOverride("font_size", 17);
+        TerracePresentation.UseStyle(button, "normal", PointStyle(new Color(0.08f, 0.09f, 0.08f, 0.86f), TerracePresentation.Focus));
+        TerracePresentation.UseStyle(button, "hover", PointStyle(new Color(0.2f, 0.22f, 0.23f, 0.95f), TerracePresentation.Focus));
+        TerracePresentation.UseStyle(button, "pressed", PointStyle(new Color(0.2f, 0.22f, 0.23f, 0.95f), TerracePresentation.Focus));
+        TerracePresentation.UseStyle(button, "disabled", PointStyle(new Color(0.08f, 0.09f, 0.08f, 0.72f), TerracePlanView.Dim));
+        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePresentation.Focus };
+        focus.SetBorderWidthAll(3);
+        focus.SetExpandMarginAll(3);
+        focus.SetCornerRadiusAll(3);
+        TerracePresentation.UseStyle(button, "focus", focus);
+        foreach (var colour in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color" })
+            button.AddThemeColorOverride(colour, TerracePlanView.Stock);
+        button.AddThemeColorOverride("font_disabled_color", TerracePresentation.QuietText);
+        return (button, dot, point.At);
+    }
+
+    private static StyleBoxFlat PointStyle(Color fill, Color edge)
+    {
+        var style = PaperStyle(fill, edge, 10, 5);
+        style.SetBorderWidthAll(0);
+        style.BorderWidthLeft = 4;
+        style.SetCornerRadiusAll(3);
+        return style;
+    }
+
+    private Label StageState(VBoxContainer states, string text, bool urgent)
+    {
+        var chip = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var style = PaperStyle(urgent ? Burgundy : new Color(0.08f, 0.09f, 0.08f, 0.88f), urgent ? Burgundy : TerracePlanView.Dim, 10, 4);
+        style.SetCornerRadiusAll(3);
+        TerracePresentation.UseStyle(chip, "panel", style);
+        states.AddChild(chip);
+        var label = OverviewLabel(chip, text, 17, TerracePlanView.Stock);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        return label;
+    }
+
+    /// <summary>The selected option, else the first that can be chosen, else the first control of the decision column.</summary>
+    private Control RoomAgendaTarget()
+    {
+        Control target = _roomRows.FirstOrDefault(entry => entry.Option.Key == _roomChoice && !entry.Choice.Disabled).Choice
+            ?? _roomRows.Select(entry => entry.Choice).FirstOrDefault(choice => !choice.Disabled);
+        if (target is null && _roomFocusRoot is not null && IsInstanceValid(_roomFocusRoot)) target = FirstFocusable(_roomFocusRoot);
+        return target;
+    }
+
+    private void FocusRoomAgenda()
+    {
+        if (RoomAgendaTarget() is not { } target || !IsInstanceValid(target)) return;
+        target.GrabFocus();
+        _campaignScroll.EnsureControlVisible(target);
+    }
+
+    /// <summary>After a rebuild, focus goes to the decision column of the environment room, or to the first control otherwise.</summary>
+    private void FocusRoomStart() => Callable.From(() =>
+    {
+        Control root = _roomFocusRoot is not null && IsInstanceValid(_roomFocusRoot) ? _roomFocusRoot : _overview;
+        if (!IsInstanceValid(root) || !root.IsVisibleInTree()) return;
+        var target = FirstFocusable(root) ?? (root == _overview ? null : FirstFocusable(_overview));
+        if (target is not null && target.IsVisibleInTree()) target.GrabFocus();
+    }).CallDeferred();
+
+    private static StyleBoxFlat EnvironmentMinutesStyle()
+    {
+        var style = PaperStyle(Sheet, Ink, 24, 18);
+        return style;
+    }
+}
