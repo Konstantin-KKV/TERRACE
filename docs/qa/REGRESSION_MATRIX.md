@@ -11,4 +11,5 @@
 | Native pointer input | Dated matchday, constrained budgets, council, biography, settings, archive and cultural workflows. Career return and the rented room are also tested at 720p, 1080p and 1440p in RU and EN. |
 | Package contents | Allowlist checker verifies Godot resource paths and hashes. Windows CI validates package and launches. |
 
+The pointer route uses 1280 × 720 by default when `--expect-window` is set. Use `--window-size=1920x1080` or `--window-size=2560x1440` after Godot's `--` separator to verify and capture a different size. Capture validation checks the PNG dimensions as well as the window size printed by the route.
 Evidence and platform limits are recorded separately. [Baseline](BASELINE_RESULTS.md) · [Platforms](PLATFORM_VERIFICATION.md)

@@ -117,14 +117,22 @@ func run() -> void:
         if not check(DisplayServer.get_name() != "headless", "Expected a native window."):
             return
         var target := Vector2i(1280, 720)
+        for arg in OS.get_cmdline_user_args():
+            if not arg.begins_with("--window-size="):
+                continue
+            var dimensions := arg.trim_prefix("--window-size=").split("x")
+            if not check(dimensions.size() == 2 and dimensions[0].is_valid_int() and dimensions[1].is_valid_int(),
+                "Use --window-size=WIDTHxHEIGHT for native evidence."):
+                return
+            target = Vector2i(int(dimensions[0]), int(dimensions[1]))
         if DisplayServer.window_get_size() != target:
             DisplayServer.window_set_size(target)
             await process_frame
             await process_frame
         var size := DisplayServer.window_get_size()
         var hosted := OS.get_cmdline_user_args().has("--hosted-window")
-        if not check(size == target or (hosted and size.x >= 1024 and size.y == 720),
-            "The native window was too small for the pointer route: " + str(size)):
+        if not check(size == target or (hosted and target == Vector2i(1280, 720) and size.x >= 1024 and size.y == 720),
+            "Native pointer window did not match %s; observed %s." % [target, size]):
             return
         print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
     if OS.get_cmdline_user_args().has("--settings-check"):

@@ -5,7 +5,7 @@ The four-competition model was measured across two deterministic 25-year runs. I
 The history workspace projects history on opening and builds at most 80 rows per page. Searches cover every authorized page. The slot screen can read an optional bounded summary for a current save. Neither change has a matched timing comparison. The 50-year Northern Circuit produced reproducible 169 MB plain saves and resolved 2,400 fixtures per seed. Peak working set and all-screen interaction timings remain to verify.
 
 
-A separate Godot headless run opened the 50-year Northern Circuit campaign for seed 2026 from a 20,515,657-byte compact slot. The load took 15,096 ms. The loading screen processed 845 frames before applying the restored campaign, with a longest observed wait-loop frame of 60 ms while the loading screen was present. This measures continued frame processing during background preparation. The final workspace refresh and rendered performance require separate measurements.
+A separate Godot headless run opened the 50-year Northern Circuit campaign for seed 2026 from a 20,515,657-byte compact slot. The load took 15,096 ms. The loading screen processed 845 frames before applying the restored campaign, with a longest observed wait-loop frame of 60 ms while the loading screen was present. This measures continued frame processing during background preparation. A repeat confirmed the restored date (1 July 2076) in the Godot toolbar and took 15,541 ms, with 869 loading frames and 466,329,600 bytes maximum resident set size for the whole Godot process. Separate measurements are still needed for the final workspace refresh and rendered performance.
 
 
 ## Matched save encoding measurements
