@@ -16,6 +16,8 @@ for existing in "$destination/TERRACE.exe" "$destination/TERRACE.pck" "$managed"
     fi
 done
 
+python3 "$root/tools/qa/check_release_assets.py" "$root/src/Terrace.Client" "$root/docs/assets/RUNTIME_EXPORT_ALLOWLIST.json"
+
 "$godot" --headless --path "$root/src/Terrace.Client" \
     --export-release "Windows QA x64" "$destination/TERRACE.exe"
 

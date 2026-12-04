@@ -2,8 +2,8 @@ name: Windows game QA
 
 on:
   push:
-    branches: [codex/directive-2-baseline]
-    paths: ['src/**', 'tools/qa/**', '.github/workflows/windows-qa.yml']
+    branches: [codex/directive-2-baseline, codex/directive-3]
+    paths: ['src/**', 'tools/qa/**', 'docs/assets/RUNTIME_EXPORT_ALLOWLIST.json', '.github/workflows/windows-qa.yml']
   workflow_dispatch:
 
 permissions:
@@ -74,6 +74,8 @@ jobs:
         shell: pwsh
         run: |
           $project = Join-Path $env:GITHUB_WORKSPACE 'src/Terrace.Client'
+          python tools/qa/check_release_assets.py $project docs/assets/RUNTIME_EXPORT_ALLOWLIST.json --qa-script tools/qa/veyland_campaign_route.gd
+          if ($LASTEXITCODE -ne 0) { throw 'The export contains unreviewed content.' }
           $build = Join-Path $env:RUNNER_TEMP 'terrace-windows'
           New-Item -ItemType Directory -Force $build | Out-Null
           & $env:GODOT_EDITOR --headless --path $project --export-release 'Windows QA x64' (Join-Path $build 'TERRACE.exe')

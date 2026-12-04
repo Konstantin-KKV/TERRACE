@@ -1,0 +1,4 @@
+# The packaging allowlist verifies the bytes of these approved resources.
+src/Terrace.Client/*.tscn text eol=lf
+src/Terrace.Client/fonts/*.txt text eol=lf
+src/Terrace.Client/fonts/*.ttf -text

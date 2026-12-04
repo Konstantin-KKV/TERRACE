@@ -8,8 +8,11 @@ godot="${GODOT_BIN:-godot}"
 log_dir="$(mktemp -d "${TMPDIR:-/tmp}/terrace-live-qa.XXXXXX")"
 printf 'Verification logs at %s\n' "$log_dir"
 
+"$godot" --headless --path src/Terrace.Client --editor --import 2>&1 | tee "$log_dir/import.log"
 dotnet build Terrace.sln
 dotnet test Terrace.sln --no-build
+python3 tools/qa/test_release_assets.py
+python3 tools/qa/check_release_assets.py src/Terrace.Client docs/assets/RUNTIME_EXPORT_ALLOWLIST.json
 
 run_godot() {
     local route="$1" marker="$2" log="$3"

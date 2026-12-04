@@ -1,0 +1,47 @@
+{
+  "default_release_allowed": false,
+  "files": [
+    {
+      "path": "MainScene.tscn",
+      "sha256": "0aa0946020bd786afcd48630730c6ee7c8898813f4cc50171261b9ad9f0af1b3",
+      "review": "approved",
+      "release_allowed": true,
+      "provenance": "Existing project scene"
+    },
+    {
+      "path": "StartScene.tscn",
+      "sha256": "ae9cbe2e4c8f89776364b1eecdf0d00f7289ab33b76d94a72ceaeaae2650c83f",
+      "review": "approved",
+      "release_allowed": true,
+      "provenance": "Existing project scene"
+    },
+    {
+      "path": "fonts/PT-Sans-OFL.txt",
+      "sha256": "a816af9634aae415b38801d3f8ffb815252060c6e3d3f2b95b779436d98aa62c",
+      "review": "approved",
+      "release_allowed": true,
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    },
+    {
+      "path": "fonts/PT-Serif-OFL.txt",
+      "sha256": "1037c6ad244bddf78bb822ec4b74354015ddae6db0a6c4e35d942e6ecfa5f5e3",
+      "review": "approved",
+      "release_allowed": true,
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    },
+    {
+      "path": "fonts/PT_Sans-Web-Regular.ttf",
+      "sha256": "9cc831490532009bae2b3ce0d39c62adfc889060beb421593bfd9d2396d0f10a",
+      "review": "approved",
+      "release_allowed": true,
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    },
+    {
+      "path": "fonts/PT_Serif-Web-Regular.ttf",
+      "sha256": "a4951fade06ff8f09b7673aa81ffb65a8cd409e24d3289a6dc670bc4dda2557a",
+      "review": "approved",
+      "release_allowed": true,
+      "provenance": "PT fonts with bundled SIL Open Font License"
+    }
+  ]
+}
