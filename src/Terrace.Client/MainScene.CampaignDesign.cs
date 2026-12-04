@@ -31,6 +31,17 @@ public partial class MainScene
         _campaignFrame = null;
     }
 
+#if DEBUG
+    // Let scene and theme finalizers run before the headless Mono host tears down its native bindings.
+    // Godot issue 119984 describes the engine-side shutdown race.
+    public void DrainRetiredScenesForQa()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+#endif
+
     private Theme BuildCampaignTheme()
     {
         _editorialFont = GD.Load<Font>("res://fonts/PT_Serif-Web-Regular.ttf");
@@ -250,6 +261,7 @@ public partial class MainScene
         foreach (var entry in _navigationButtons)
             entry.Value.SetPressedNoSignal(entry.Key == workspace);
         _campaignScroll.ScrollVertical = 0;
+        if (workspace == Workspace.Records) RefreshHistory();
         if (workspace == Workspace.Museum) RefreshMuseum();
         if (workspace == Workspace.Relationships) RefreshRelationshipNetwork();
         if (workspace == Workspace.World) RefreshInternationalSection();

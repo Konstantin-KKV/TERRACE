@@ -28,11 +28,21 @@ public partial class MainScene
         else _workshopReturn.Text = Ui("workshop-return-fixture", MatchDate(fixture.Date)) + "  →";
     }
 
-    private void OpenStandWorkshopForFixture(FixtureId fixture)
+    private void OpenStandWorkshopForFixture(FixtureId fixture, string sectorId = null)
     {
         _workshopFixture = fixture;
         RefreshWorkshopReturn();
         _workshopTabs.CurrentTab = 0;
+        if (sectorId is not null && _editedDesign is null && _draftLayers.Count == 0)
+        {
+            for (var index = 0; index < _designSector.ItemCount; index++)
+            {
+                if (_designSector.GetItemMetadata(index).AsString() != sectorId) continue;
+                _designSector.Select(index);
+                ShowDesign();
+                break;
+            }
+        }
         ShowWorkspace(Workspace.Culture);
         _workshopReturn.GrabFocus();
     }

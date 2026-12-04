@@ -87,8 +87,8 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 81 | Matchday as a gameplay loop | Partial. Dated preparation, paid commitments, participation, result and linked history | D |
 | 82 | Matchday preparation | Verified pilot. Dated pilot matchday and spending | D |
 | 83 | Attendance | Verified pilot. Verified independent and group attendance paths | D |
-| 84 | Stadium representation | Open verification | D |
-| 85 | Interactive stadium screen | Open verification | D |
+| 84 | Stadium representation | Partial. Two explicitly fictional home-stand sectors with a capacity and design grid | D |
+| 85 | Interactive stadium screen | Partial. Sector buttons, projected eligibility and dated workshop link | D |
 | 86 | Match atmosphere | Verified pilot. Chant preparation and actual outcome | D |
 | 87 | Matchday consequences | Partial. Match receipts, dated history, stamps and banner wear | D |
 | 88 | Matchday outcome screen | Verified pilot. Verified result ticket and stored outcome | D |
@@ -173,7 +173,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 167 | Matchday preparation | Open verification | D |
 | 168 | Matchday live or resolution view | Open verification | D |
 | 169 | Matchday outcome | Verified pilot. Native matchday result and saved design revision | D |
-| 170 | Stadium layout | Open verification | D |
+| 170 | Stadium layout | Partial. Confirmed design uses the sector selected at the fixture | D |
 | 171 | Tifo Creator | Partial. Usable stand canvas and history; scope remains | D |
 | 172 | Project management | Open verification | D |
 | 173 | Travel planning | Open verification | W |

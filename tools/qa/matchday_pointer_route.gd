@@ -464,7 +464,22 @@ func assembly_route() -> void:
 func council_to_tifo() -> bool:
     if not await click(choose("Assembly", "Собрание")) or not await click("assembly-next-home-plan", true):
         return false
-    if not await click("matchday-open-stand-workshop", true):
+    var sectors := current_scene.find_child("stadium-sector-sheet", true, false) as FoldableContainer
+    if not check(sectors != null and sectors.is_visible_in_tree(), "The home fixture had no sector sheet."):
+        return false
+    sectors.folded = false
+    await process_frame
+    if not await click("stadium-sector-home-centre", true):
+        return false
+    var capacity := current_scene.find_child("stadium-sector-detail", true, false) as Label
+    if not check(capacity != null and capacity.text.contains("20") and capacity.text.contains("6 × 16"),
+        "Selecting the centre did not show its own capacity and grid."):
+        return false
+    if not await capture("05-centre-sector.png") or not await click("stadium-open-sector-workshop", true):
+        return false
+    var selected_sector := current_scene.find_child("design-sector", true, false) as OptionButton
+    if not check(selected_sector != null and selected_sector.get_item_metadata(selected_sector.selected) == "home-centre",
+        "The dated workshop did not open the selected sector."):
         return false
     var design := current_scene.find_child("design-name-input", true, false) as LineEdit
     var layers := current_scene.find_child("design-layers", true, false) as ItemList
@@ -512,8 +527,8 @@ func council_to_tifo() -> bool:
         return false
     var saved := await read_pointer_save()
     var displays: Array = saved.get("Choreographies", [])
-    if not check(displays.size() == 1 and displays[0].get("Outcome") != null and displays[0].get("Design") != null,
-        "The fixture did not record the committed design revision and its outcome."):
+    if not check(displays.size() == 1 and displays[0].get("Outcome") != null and displays[0].get("Design", {}).get("SectorId") == "home-centre",
+        "The fixture did not record the committed sector, design revision and outcome."):
         return false
     return await capture("07-committed-tifo-result.png")
 
@@ -572,10 +587,12 @@ func archive_route() -> void:
     for round_index in range(30):
         next_match.pressed.emit()
         await process_frame
+    var records := current_scene.find_child("archive-records", true, false) as ItemList
+    if not check(records != null and records.item_count == 0, "The closed archive did eager layout work while advancing time."):
+        return
     if not await click(choose("Ledger & archive", "Касса и архив")):
         return
-    var records := current_scene.find_child("archive-records", true, false) as ItemList
-    if not check(records != null and records.item_count == 80, "The desktop archive did not cap visible rows."):
+    if not check(records.item_count == 80, "The desktop archive did not cap visible rows."):
         return
     var first := records.get_item_text(0)
     if not await click("archive-next-page", true) or not check(records.get_item_text(0) != first and records.item_count <= 80,
@@ -595,7 +612,7 @@ func archive_route() -> void:
         return
     if not await capture("archive-search-history.png"):
         return
-    print("GODOT ARCHIVE PAGE PASS: 80-row view, page navigation and search beyond the visible page.")
+    print("GODOT ARCHIVE PAGE PASS: lazy opening, 80-row view, page navigation and search beyond the visible page.")
     quit()
 
 

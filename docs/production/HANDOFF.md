@@ -12,3 +12,8 @@ python3 tools/qa/check_release_assets.py src/Terrace.Client docs/assets/RUNTIME_
 The status matrix and roadmap are the entry points for the next implementation block. Use the actual runtime for review. The local evidence bundle identifies captures by screen, locale and size. Production Kit files, raw asset inventories and assistant session logs stay local.
 
 [Campaign state](CAMPAIGN_STATE.md) · [Requirements](REQUIREMENT_MATRIX.md) · [Roadmap](DEVELOPMENT_ROADMAP.md) · [Screen atlas](../design/SCREEN_ATLAS.md)
+
+
+Current evidence covers both interface languages. Matchday includes a selected fictional home sector, a saved stand design and its live outcome. The rented headquarters opens the calendar, archive and banner inventory directly. Main grounded work still includes broader campaign progression, wider economy and diplomacy, documentary art integration and independent closed-alpha playthroughs.
+
+Use [platform verification](../qa/PLATFORM_VERIFICATION.md) for the latest fully observed platform checks. The Godot Mono shutdown issue was intermittent on Linux after the save-slot scenario had completed. The debug test drains pending managed finalizers before the engine shuts down. [Godot issue 119984](https://github.com/godotengine/godot/issues/119984)

@@ -19,6 +19,8 @@ public partial class MainScene
 
     private List<FinancialTransaction> _ledgerEntries = [];
     private List<VisibleHistoryEntry> _archiveEntries = [];
+    private bool _archiveNeedsRefresh = true;
+    private int _archivePreferredYear;
     private Guid? _ledgerEntryId;
     private EventId? _archiveEntryId;
     private Label _ledgerDetail = null!;
@@ -113,6 +115,7 @@ public partial class MainScene
 
     private VBoxContainer BuildLedgerSheet(VBoxContainer records)
     {
+        _archiveNeedsRefresh = true;
         EditorialLabel(records, Ui("ledger-title"), 37, Ink);
         var binding = new PanelContainer();
         TerracePresentation.UseStyle(binding, "panel", PaperStyle(Sheet, RuleInk, 20, 15));
@@ -146,7 +149,11 @@ public partial class MainScene
         var filters = new HBoxContainer();
         archive.AddChild(filters);
         _archiveYear = new OptionButton { CustomMinimumSize = new Vector2(150, 0), TooltipText = Ui("archive-year-tip") };
-        _archiveYear.ItemSelected += _ => ApplyArchiveFilter();
+        _archiveYear.ItemSelected += _ =>
+        {
+            _archivePreferredYear = _archiveYear.GetSelectedId();
+            ApplyArchiveFilter();
+        };
         filters.AddChild(_archiveYear);
         _archiveSearch = new LineEdit
         {
@@ -249,12 +256,12 @@ public partial class MainScene
 
     private void RefreshArchiveYears()
     {
-        var chosenYear = _archiveYear.Selected > 0 ? _archiveYear.GetItemId(_archiveYear.Selected) : 0;
         _archiveYear.Clear();
         _archiveYear.AddItem(Ui("archive-all-years"), 0);
         foreach (var year in _archiveEntries.Select(entry => entry.Date.Year).Distinct().OrderDescending())
             _archiveYear.AddItem(year.ToString(CultureInfo.InvariantCulture), year);
-        _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(chosenYear)));
+        _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(_archivePreferredYear)));
+        _archivePreferredYear = _archiveYear.GetSelectedId();
     }
 
     /// <summary>Searches only records already authorized for the current observer.</summary>
@@ -366,8 +373,10 @@ public partial class MainScene
 
     private async void OpenArchiveRecord(EventId record)
     {
+        RefreshHistory();
         if (!_archiveEntries.Any(item => item.Id == record)) return;
         _archiveEntryId = record;
+        _archivePreferredYear = 0;
         _archiveYear.Select(0);
         _archiveSearch.Text = string.Empty;
         ApplyArchiveFilter();

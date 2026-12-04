@@ -44,7 +44,6 @@ public partial class MainScene
             if (entry.Value.Visible) workspace = entry.Key;
 
         var search = _archiveSearch.Text;
-        var year = _archiveYear.GetSelectedId();
         var expense = _spendingAmount.Value;
         var purpose = _spendingPurpose.Text;
         var workshopTab = _workshopTabs.CurrentTab;
@@ -61,8 +60,7 @@ public partial class MainScene
         RefreshAll();
         ShowWorkspace(workspace);
         _archiveSearch.Text = search;
-        _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(year)));
-        ApplyArchiveFilter();
+        if (workspace == Workspace.Records) ApplyArchiveFilter();
         _spendingAmount.Value = expense;
         _spendingPurpose.Text = purpose;
         _workshopTabs.CurrentTab = workshopTab;

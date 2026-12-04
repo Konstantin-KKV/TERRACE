@@ -386,7 +386,8 @@ public partial class MainScene : Control
         RefreshFinance();
         ShowError(_budgetError, string.Empty);
         RefreshBudget();
-        RefreshHistory();
+        _archiveNeedsRefresh = true;
+        if (_workspaces[Workspace.Records].Visible) RefreshHistory();
         ClearDecisionError();
         RefreshPendingEvents();
         ShowMatchdayError(string.Empty);
@@ -1291,6 +1292,8 @@ public partial class MainScene : Control
 
     private void RefreshHistory()
     {
+        if (!_archiveNeedsRefresh) return;
+        _archiveNeedsRefresh = false;
         // Only the records the selected organization may see, in their observer-safe wording.
         _archiveEntries = _simulator.VisibleHistory(GetSelectedOrganization().Id).ToList();
         RefreshArchiveYears();

@@ -77,6 +77,7 @@ public partial class MainScene
         ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         BuildTicket(ticket, organization, fixture);
         BuildGroundPlan(ground, organization, fixture);
+        BuildMatchdaySectors(ticket, organization, fixture);
     }
 
     private void ChoosePlanFixture(FixtureId id)

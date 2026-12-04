@@ -100,6 +100,7 @@ public partial class MainScene
         _designPicker = CultureSelect(header, WorkshopUi("saved-design"));
         _designPicker.ItemSelected += _ => LoadDesign(DraftField(_designPicker));
         _designSector = CultureSelect(header, WorkshopUi("sector"));
+        _designSector.Name = "design-sector";
         Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (WorkshopSector(sector), sector.Id)), StandDesignCatalog.LowerBlock);
         _designSector.ItemSelected += _ => ShowDesign();
         _designName = DraftText(section, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
