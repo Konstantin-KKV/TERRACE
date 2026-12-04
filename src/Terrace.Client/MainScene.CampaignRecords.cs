@@ -227,6 +227,11 @@ public partial class MainScene
         record.AddChild(filing);
         _archiveKind = OverviewLabel(filing, string.Empty, 18, MutedInk);
         _archiveDate = EditorialLabel(filing, string.Empty, 24, Burgundy);
+        // The flow can wrap whole labels to a new line. A word-wrapped child otherwise collapses to a one-letter column.
+        _archiveKind.Name = "archive-selected-kind";
+        _archiveDate.Name = "archive-selected-date";
+        _archiveKind.AutowrapMode = TextServer.AutowrapMode.Off;
+        _archiveDate.AutowrapMode = TextServer.AutowrapMode.Off;
         _archiveKind.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _archiveDate.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         Rule(record, RuleInk, 1);

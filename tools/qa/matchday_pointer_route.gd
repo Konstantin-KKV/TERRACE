@@ -1155,6 +1155,9 @@ func week_paper_route() -> void:
     var next_week := find_button(choose("Next week", "Следующая неделя"))
     if not await click_button(next_week) or not await click(choose("Previous week", "Предыдущая неделя")):
         return
+    var scroll := current_scene.find_child("campaign-scroll", true, false) as ScrollContainer
+    scroll.scroll_vertical += roundi(book.global_position.y - scroll.global_position.y)
+    await process_frame
     if not await capture("weekly-agenda.png"):
         return
     if not await click(choose("Ledger & archive", "Касса и архив")):
@@ -1175,6 +1178,10 @@ func week_paper_route() -> void:
         return
     var chosen := current_scene.find_child("archive-selected-detail", true, false) as Label
     if not check(chosen != null and chosen.is_visible_in_tree() and not chosen.text.is_empty(), "The newspaper failed to open its source."):
+        return
+    var date := current_scene.find_child("archive-selected-date", true, false) as Label
+    if not check(date != null and date.get_line_count() == 1 and date.size.x > date.size.y * 2,
+        "An archive date wrapped one character per line."):
         return
     print("GODOT WEEK AND PAPER PASS")
     quit()
