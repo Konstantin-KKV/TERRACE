@@ -159,7 +159,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 153 | Authenticity test | Open verification | D |
 | 154 | Human art direction test | External dependency. Independent human visual review | D |
 | 155 | Design tokens | Verified pilot. Native campaign frame tokens | D |
-| 156 | Club-specific themes | Partial. Four fictional club accents plus fallback | D |
+| 156 | Club-specific themes | Partial. All 16 pilot clubs have authored accents and a neutral fallback | D |
 | 157 | Semantic colors | Open verification | D |
 | 158 | Font system | Partial. Existing Cyrillic fonts; proposed font selection open | D |
 | 159 | Layout system | Partial. Three viewport sizes exercised on the vertical route | D |
@@ -229,7 +229,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 223 | Visual comparison | Open verification | P |
 | 224 | Manual gameplay | External dependency. Human playtest still required | P |
 | 225 | Failure scenarios | Open verification | P |
-| 226 | Cross-platform verification | Partial. Windows export and native window evidence; no Linux verification | P |
+| 226 | Cross-platform verification | Partial. macOS native and Windows/Linux CI checkpoints. Latest Linux stability tracked separately | P |
 | 227 | Regression matrix | Open verification | P |
 | 228 | Defect severity | Open verification | P |
 | 229 | Core gameplay loop | Open verification | — |

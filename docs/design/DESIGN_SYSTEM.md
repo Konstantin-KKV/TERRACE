@@ -1,6 +1,6 @@
 # Directive 3 design system
 
-The installed Godot client uses `TerracePresentation` for the campaign frame. Graphite is the navigation and toolbar surface. The command frame uses warm text and an amber focus border. Light stock is reserved for records, agendas and financial calculations. The active navigation entry has a left rule in addition to its selected styling. Four authored fictional clubs have distinct accents and modded or unlisted clubs use neutral ink.
+The installed Godot client uses `TerracePresentation` for the campaign frame. Graphite is the navigation and toolbar surface. The command frame uses warm text and an amber focus border. Light stock is reserved for records, agendas and financial calculations. The active navigation entry has a left rule in addition to its selected styling. Each of the sixteen pilot clubs has an authored accent. Modded or unlisted clubs use neutral ink. The measured contrast of the authored accents against the graphite base is at least 6.17 to 1.
 
 The existing PT Sans and PT Serif are retained for legibility and Cyrillic. Their licenses ship with the project. Accent, viewport and typography checks were made against actual Godot screenshots. Candidate typography from the kit remains under review.
 

@@ -173,6 +173,27 @@ func northern_circuit() -> void:
     if not await activate_focused_menu_action("New campaign", "Новая кампания"):
         return
     await scene_changed
+    var club := current_scene.find_child("campaign-club-identity", true, false) as Label
+    var groups := current_scene.find_child("campaign-group", true, false) as OptionButton
+    if not check(club != null and groups != null and club.text == "Northport Athletic",
+        "The opening Norhaven group did not set its club identity."):
+        return
+    var original := groups.selected
+    var northport_color := club.get_theme_color("font_color")
+    var other := -1
+    for index in groups.item_count:
+        if groups.get_item_text(index) == "The Quayside Committee":
+            other = index
+            break
+    if not check(other >= 0, "The Stonehaven group was unavailable."):
+        return
+    groups.select(other)
+    groups.item_selected.emit(other)
+    if not check(club.text == "Stonehaven Rovers" and club.get_theme_color("font_color") != northport_color,
+        "Changing group did not refresh its club name and accent."):
+        return
+    groups.select(original)
+    groups.item_selected.emit(original)
     if not press("World & calendar", "Мир и календарь"):
         return
     var cities := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton

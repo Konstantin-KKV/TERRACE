@@ -222,6 +222,7 @@ public partial class MainScene
         navigation.AddThemeConstantOverride("separation", 6);
         rail.AddChild(navigation);
         _campaignClub = OverviewLabel(navigation, string.Empty, 20, TerracePresentation.Text);
+        _campaignClub.Name = "campaign-club-identity";
         Rule(navigation, TerracePresentation.Rule, 1);
 
         foreach (var (workspace, label) in new[]
