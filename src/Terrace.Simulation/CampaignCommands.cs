@@ -68,6 +68,8 @@ public sealed record CreateBannerCommand(OrganizationId OrganizationId, BannerSp
 /// <summary>Promises one of the organization's banners to an upcoming fixture for which it has a confirmed matchday plan.</summary>
 public sealed record BookBannerCommand(OrganizationId OrganizationId, BannerId BannerId, FixtureId FixtureId) : CampaignCommand;
 /// <summary>Takes a banner out of use for good and keeps it, with its record, in the organization's archive.</summary>
+public sealed record RestoreBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;
+
 public sealed record RetireBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;
 public sealed record PrepareChantCommand(OrganizationId OrganizationId, FixtureId FixtureId, string MotifId) : CampaignCommand;
 public sealed record ScheduleCommunityEventCommand(OrganizationId OrganizationId, CommunityEventKind Kind, CommunityEventScale Scale,

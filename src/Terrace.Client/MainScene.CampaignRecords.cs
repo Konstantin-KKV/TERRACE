@@ -230,6 +230,7 @@ public partial class MainScene
         "Organizational expense" => Ui("ledger-group-expense"),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
+        BannerRestoration.LedgerCategory => FanzineCopy("Banner restoration", "Реставрация баннера"),
         FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
         _ => category
@@ -337,6 +338,7 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
+        BannerRestoration.HistoryType => FanzineCopy("Banner restored", "Баннер восстановлен"),
         FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),

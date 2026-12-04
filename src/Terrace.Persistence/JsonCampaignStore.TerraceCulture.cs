@@ -18,7 +18,8 @@ public sealed partial class JsonCampaignStore
         banner.Appearances.Select(appearance => new BannerAppearanceSnapshot(appearance.FixtureId.Value, appearance.Date, appearance.Venue,
             appearance.Ground, appearance.City, appearance.Carriers, appearance.Wear, appearance.ConditionAfter, appearance.NotableFor,
             appearance.HistoryId.Value)).ToList(),
-        banner.Trail.Select(entry => new BannerTrailSnapshot(entry.On, entry.Kind, entry.Note, entry.HistoryId.Value)).ToList());
+        banner.Trail.Select(entry => new BannerTrailSnapshot(entry.On, entry.Kind, entry.Note, entry.HistoryId.Value)).ToList(),
+        banner.Restorations.Count == 0 ? null : banner.Restorations.ToList());
 
     private static PassportStampSnapshot ToPassportSnapshot(PassportStamp stamp) => new(stamp.CharacterId.Value,
         stamp.OrganizationId?.Value, stamp.FixtureId.Value, stamp.PlanId?.Value, stamp.Date, stamp.Venue, stamp.HostClubId.Value,
@@ -76,7 +77,13 @@ public sealed partial class JsonCampaignStore
         }
 
         foreach (var banner in snapshot.Banners ?? [])
-            world.Banners.Add(FromBannerSnapshot(banner, world));
+            world.Banners.Add(FromBannerSnapshot(banner, world, snapshot.FormatVersion));
+        var restored = world.Banners.SelectMany(item => item.Restorations).ToList();
+        if (world.Transactions.Count(item => item.Category == BannerRestoration.LedgerCategory) != restored.Count
+            || world.History.Count(item => item.Type == BannerRestoration.HistoryType) != restored.Count
+            || restored.Select(item => item.TransactionId).Distinct().Count() != restored.Count
+            || restored.Select(item => item.HistoryId).Distinct().Count() != restored.Count)
+            throw new InvalidDataException("A banner restoration does not have a unique matching receipt and history.");
     }
 
     private static ChoreographyDesignTerms? ValidateDesignTerms(ChoreographySnapshot choreography, WorldState world,
@@ -100,7 +107,7 @@ public sealed partial class JsonCampaignStore
         return new ChoreographyDesignTerms(designId, terms.Revision, terms.SectorId, terms.Capacity, terms.PreparationDays, terms.EstimatedQuality);
     }
 
-    private static BannerArtifact FromBannerSnapshot(BannerSnapshot banner, WorldState world)
+    private static BannerArtifact FromBannerSnapshot(BannerSnapshot banner, WorldState world, int version)
     {
         var owner = new OrganizationId(banner.OwnerId);
         var creator = new CharacterId(banner.CreatorId);
@@ -131,6 +138,21 @@ public sealed partial class JsonCampaignStore
             || trail.Any(entry => !Enum.IsDefined(entry.Kind) || !world.History.Any(item => item.Id.Value == entry.HistoryId)))
             throw new InvalidDataException($"Banner {banner.Id} has inconsistent bookings, appearances, or provenance.");
 
+        var restorations = banner.Restorations ?? [];
+        var restorationTrail = trail.Where(entry => entry.Kind == BannerProvenanceKind.Restored).ToList();
+        if (restorations.Count != restorationTrail.Count || (restorations.Count > 0 && version < BannerRestorationFormatVersion)
+            || restorations.Select(item => item?.HistoryId).Distinct().Count() != restorations.Count
+            || restorations.Select(item => item?.TransactionId).Distinct().Count() != restorations.Count
+            || restorations.Any(item => item is null || item.On < banner.CreatedOn || item.On > world.CurrentDate
+                || item.PreviousCondition is < 1 or >= 100 || item.RestoredCondition <= item.PreviousCondition || item.RestoredCondition > 100
+                || item.Cost <= 0 || !restorationTrail.Any(entry => entry.HistoryId == item.HistoryId.Value && entry.On == item.On)
+                || !world.Transactions.Any(payment => payment.Id == item.TransactionId && payment.Category == BannerRestoration.LedgerCategory
+                    && payment.Date == item.On && payment.Amount == -item.Cost && payment.Source == banner.OwnerId.ToString() && payment.Destination == banner.Name)
+                || !world.History.Any(record => record.Id == item.HistoryId && record.Type == BannerRestoration.HistoryType
+                    && record.Date == item.On && record.RelatedEntityIds.Contains(banner.Id) && record.RelatedEntityIds.Contains(item.TransactionId)
+                    && record.RestrictedTo is { Count: 1 } audience && audience.Contains(owner))))
+            throw new InvalidDataException($"Banner {banner.Id} has inconsistent restoration receipts.");
+
         return new BannerArtifact(new BannerId(banner.Id), banner.Name, owner, creator, banner.CreatedOn, banner.Slogan,
             banner.Material, banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Cost,
             banner.TransactionId, new EventId(banner.CreationHistoryId))
@@ -142,6 +164,7 @@ public sealed partial class JsonCampaignStore
             Bookings = bookings.Select(item => new BannerBooking(new FixtureId(item.FixtureId), item.BookedOn, new EventId(item.HistoryId))).ToList(),
             Appearances = appearances.Select(item => new BannerAppearance(new FixtureId(item.FixtureId), item.Date, item.Venue, item.Ground,
                 item.City, item.Carriers, item.Wear, item.ConditionAfter, item.NotableFor, new EventId(item.HistoryId))).ToList(),
+            Restorations = restorations,
             Trail = trail.Select(item => new BannerProvenanceEntry(item.On, item.Kind, item.Note, new EventId(item.HistoryId))).ToList()
         };
     }
@@ -161,7 +184,8 @@ public sealed partial class JsonCampaignStore
     private sealed record BannerSnapshot(Guid Id, string Name, Guid OwnerId, Guid CreatorId, DateOnly CreatedOn, string Slogan,
         BannerMaterial Material, DesignColour Colour, DesignColour TextColour, int WidthMetres, int HeightMetres, decimal Cost,
         Guid TransactionId, Guid CreationHistoryId, int Condition, BannerStatus Status, string StorageLocation, DataProvenance Provenance,
-        List<BannerBookingSnapshot>? Bookings, List<BannerAppearanceSnapshot>? Appearances, List<BannerTrailSnapshot>? Trail);
+        List<BannerBookingSnapshot>? Bookings, List<BannerAppearanceSnapshot>? Appearances, List<BannerTrailSnapshot>? Trail,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<BannerRestoration>? Restorations = null);
 
     private sealed record BannerBookingSnapshot(Guid FixtureId, DateOnly BookedOn, Guid HistoryId);
 

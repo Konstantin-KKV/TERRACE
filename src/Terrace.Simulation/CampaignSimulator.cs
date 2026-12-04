@@ -185,6 +185,9 @@ public sealed partial class CampaignSimulator
             case BookBannerCommand booking:
                 BookBanner(booking.OrganizationId, booking.BannerId, booking.FixtureId);
                 break;
+            case RestoreBannerCommand restore:
+                RestoreBanner(restore.OrganizationId, restore.BannerId);
+                break;
             case RetireBannerCommand retirement:
                 RetireBanner(retirement.OrganizationId, retirement.BannerId);
                 break;

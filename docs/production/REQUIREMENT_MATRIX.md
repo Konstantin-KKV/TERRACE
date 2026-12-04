@@ -108,7 +108,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 102 | Cultural impact | Open verification | D |
 | 103 | Project lifecycle | Partial. Draft and committed revisions plus recorded display outcome | D |
 | 104 | Banner ownership | Verified pilot. Existing banner ownership and archive | D |
-| 105 | Reuse and restoration | Partial. Reuse and wear tested. Restoration open | D |
+| 105 | Reuse and restoration | Verified pilot. Use wears the banner. Paid restoration preserves its original appearances | D |
 | 106 | Cultural traditions | Partial. Repeated chants and story evenings establish traditions | D |
 | 107 | Chants and audio culture | Partial. Original rhythmic fallback, rehearsal and recorded playback | D |
 | 108 | Financial separation | Verified pilot. Separate supporter, group, branch and restricted funds | O |

@@ -68,6 +68,7 @@ public partial class MainScene
     private Label _bannerRecord = null!;
     private Button _bookBanner = null!;
     private Button _retireBanner = null!;
+    private Button _restoreBanner = null!;
     private OptionButton _passportHolder = null!;
     private Label _passportSummary = null!;
     private ItemList _passportEntries = null!;
@@ -215,11 +216,14 @@ public partial class MainScene
         _bannerFixture.ItemSelected += _ => ShowBanner();
         _bookBanner = AddButton(archive, WorkshopUi("book-banner"), BookBanner);
         _retireBanner = AddButton(archive, WorkshopUi("retire-banner"), RetireBanner);
+        _restoreBanner = AddButton(archive, WorkshopUi("restore-banner-label"), RestoreBanner);
+        _restoreBanner.Name = "banner-restore";
         _bannerBookingReason = OverviewLabel(section, string.Empty, 19, MutedInk);
         _bannerMatchdayLink = RoomLink(section, WorkshopUi("open-booking"), () =>
         {
             if (Guid.TryParse(DraftField(_bannerFixture), out var fixtureId)) OpenMatchday(new FixtureId(fixtureId), legacy: true);
         });
+        _bannerMatchdayLink.Name = "banner-open-booking";
         _bannerRecord = CultureLabel(section);
     }
 
@@ -476,6 +480,7 @@ public partial class MainScene
             _bannerRecord.Text = WorkshopUi("no-banners");
             SetAvailability(_bookBanner, WorkshopUi("make-first"));
             SetAvailability(_retireBanner, WorkshopUi("make-first"));
+            _restoreBanner.Hide();
             return;
         }
         var bannerId = new BannerId(id);
@@ -484,7 +489,17 @@ public partial class MainScene
             DrawBannerCloth(banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Slogan,
                 BannerCatalog.CarriersFor(banner.WidthMetres));
         _bannerRecord.Text = WorkshopUi("banner-record", banner.Name, WorkshopBannerStatus(banner.Status), banner.Condition) + "\n"
-            + string.Join("\n", _simulator.BannerRecord(bannerId));
+            + string.Join("\n", banner.Trail.Select(entry =>
+            {
+                var repaired = banner.Restorations.FirstOrDefault(item => item.HistoryId == entry.HistoryId);
+                var note = repaired is null ? entry.Note : WorkshopUi("banner-repair-record", repaired.PreviousCondition,
+                    repaired.RestoredCondition, Money(repaired.Cost));
+                return $"{MatchDate(entry.On)} · {note}";
+            }));
+        var restoration = _simulator.PreviewBannerRestoration(organization.Id, bannerId);
+        _restoreBanner.Visible = restoration.Block != BannerRestorationBlock.Intact && banner.Status == BannerStatus.Active;
+        _restoreBanner.Text = restoration.Cost > 0 ? WorkshopUi("restore-banner", Money(restoration.Cost)) : WorkshopUi("restore-banner-label");
+        SetAvailability(_restoreBanner, restoration.Block is { } block ? WorkshopUi($"banner-restore-block-{block}") : null);
         SetAvailability(_retireBanner, _simulator.BannerRetirementUnavailableReason(organization.Id, bannerId));
         var fixtureId = Guid.TryParse(DraftField(_bannerFixture), out var fixture) ? new FixtureId(fixture) : (FixtureId?)null;
         var reason = fixtureId is { } upcoming
@@ -523,6 +538,12 @@ public partial class MainScene
         _simulator.Execute(new BookBannerCommand(GetSelectedOrganization().Id, new BannerId(Guid.Parse(DraftField(_bannerPicker))),
             new FixtureId(Guid.Parse(DraftField(_bannerFixture)))));
         return WorkshopUi("banner-booked");
+    });
+
+    private void RestoreBanner() => RunCultureAction(() =>
+    {
+        _simulator.Execute(new RestoreBannerCommand(GetSelectedOrganization().Id, new BannerId(Guid.Parse(DraftField(_bannerPicker)))));
+        return WorkshopUi("banner-restored");
     });
 
     private void RetireBanner() => RunCultureAction(() =>
@@ -745,6 +766,15 @@ public partial class MainScene
             ["banner"] = ("Banner", "Баннер"),
             ["fixture"] = ("Fixture", "Матч"),
             ["book-banner"] = ("Book banner for fixture", "Назначить баннер на матч"),
+            ["restore-banner-label"] = ("Restore banner", "Восстановить баннер"),
+            ["restore-banner"] = ("Restore for {0}", "Восстановить за {0}"),
+            ["banner-repair-record"] = ("Restored from {0}/100 to {1}/100. Paid {2}.", "Восстановлен с {0}/100 до {1}/100. Оплачено {2}."),
+            ["banner-restored"] = ("Restoration paid and filed in the banner record.", "Реставрация оплачена и записана в историю баннера."),
+            ["banner-restore-block-ForeignOwner"] = ("Only the owner can restore this banner.", "Баннер может восстановить только владелец."),
+            ["banner-restore-block-Retired"] = ("This banner has been retired.", "Баннер передан в архив."),
+            ["banner-restore-block-Booked"] = ("Wait until its booked fixture has been played.", "Баннер уже забронирован. Дождитесь матча."),
+            ["banner-restore-block-Intact"] = ("The banner is in full condition.", "Баннер в полном порядке."),
+            ["banner-restore-block-Cash"] = ("The group cannot afford restoration.", "В кассе группы не хватает на реставрацию."),
             ["retire-banner"] = ("Retire banner", "Передать баннер в архив"),
             ["open-booking"] = ("Open matchday booking", "Открыть бронь на день матча"),
             ["no-banners"] = ("No banners in the archive.", "В архиве пока нет баннеров."),

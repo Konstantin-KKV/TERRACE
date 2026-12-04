@@ -65,6 +65,47 @@ public sealed class TerraceCulturePersistenceTests
     }
 
     [Fact]
+    public void A_worn_banner_can_be_restored_once_and_keeps_its_original_appearance_and_receipt()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var banner = simulator.CreateBanner(NorthStand, new BannerSpecification("North Bank Banner", "NORTH",
+            BannerMaterial.PaintedCloth, DesignColour.Red, DesignColour.White, 3, 1, Mikhail));
+        Assert.Equal(BannerRestorationBlock.Intact, simulator.PreviewBannerRestoration(NorthStand, banner.Id).Block);
+        simulator.ConfirmMatchdayPlan(NorthStand, Home, MatchdayPlanCatalog.HomeBanner);
+        simulator.BookBanner(NorthStand, banner.Id, Home);
+        Assert.Equal(BannerRestorationBlock.Booked, simulator.PreviewBannerRestoration(NorthStand, banner.Id).Block);
+        simulator.AdvanceTo(new DateOnly(2026, 7, 10));
+        var worn = simulator.GetBanner(banner.Id);
+        var cost = simulator.PreviewBannerRestoration(NorthStand, banner.Id).Cost;
+        Assert.True(cost > 0);
+        var cash = world.Organizations[NorthStand].Cash;
+        simulator.Execute(new RestoreBannerCommand(NorthStand, banner.Id));
+        var repaired = simulator.GetBanner(banner.Id);
+        var receipt = Assert.Single(repaired.Restorations);
+        Assert.Equal(worn.Condition, receipt.PreviousCondition);
+        Assert.Equal(100, repaired.Condition);
+        Assert.Equal(worn.Appearances, repaired.Appearances);
+        Assert.Equal(cash - cost, world.Organizations[NorthStand].Cash);
+        Assert.Throws<InvalidOperationException>(() => simulator.RestoreBanner(NorthStand, banner.Id));
+        Assert.Equal(cash - cost, world.Organizations[NorthStand].Cash);
+        var other = world.Organizations.Keys.First(id => id != NorthStand);
+        Assert.DoesNotContain(simulator.VisibleHistory(other), entry => entry.Id == receipt.HistoryId);
+
+        WithSaves((path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(20, json["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(receipt, Assert.Single(Assert.Single(store.Load(path).Banners).Restorations));
+            json["Banners"]![0]!["Restorations"]![0]!["Cost"] = cost + 1;
+            File.WriteAllText(path, json.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
     public void Version_eight_keeps_old_results_and_only_stamps_future_attendance()
     {
         var world = CampaignFactory.CreateNewCampaign();

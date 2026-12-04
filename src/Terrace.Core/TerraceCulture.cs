@@ -222,10 +222,15 @@ public enum BannerMaterial { PaintedCloth, SewnFabric, Vinyl }
 
 public enum BannerStatus { Active, Retired }
 
-public enum BannerProvenanceKind { Created, Booked, Displayed, NotDisplayed, Retired }
+public enum BannerProvenanceKind { Created, Booked, Displayed, NotDisplayed, Retired, Restored }
 
 /// <summary>One line of a banner's own record: what happened to the object, when, and the historical record that says so.</summary>
 public sealed record BannerProvenanceEntry(DateOnly On, BannerProvenanceKind Kind, string Note, EventId HistoryId);
+public sealed record BannerRestoration(DateOnly On, int PreviousCondition, int RestoredCondition, decimal Cost, Guid TransactionId, EventId HistoryId)
+{
+    public const string LedgerCategory = "Banner restoration";
+    public const string HistoryType = "BannerRestored";
+}
 
 /// <summary>A banner promised to an upcoming fixture. Turned into an appearance, or a recorded non-appearance, on matchday.</summary>
 public sealed record BannerBooking(FixtureId FixtureId, DateOnly BookedOn, EventId HistoryId);
@@ -271,6 +276,7 @@ public sealed record BannerArtifact(
     public string StorageLocation { get; init; } = string.Empty;
     public IReadOnlyList<BannerBooking> Bookings { get; init; } = Array.Empty<BannerBooking>();
     public IReadOnlyList<BannerAppearance> Appearances { get; init; } = Array.Empty<BannerAppearance>();
+    public IReadOnlyList<BannerRestoration> Restorations { get; init; } = Array.Empty<BannerRestoration>();
     public IReadOnlyList<BannerProvenanceEntry> Trail { get; init; } = Array.Empty<BannerProvenanceEntry>();
     public DataProvenance Provenance { get; init; } = DataProvenance.Simulated;
     public int NotableAppearances => Appearances.Count(appearance => appearance.NotableFor is not null);

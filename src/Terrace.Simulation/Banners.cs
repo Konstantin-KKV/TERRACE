@@ -2,6 +2,9 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
+public enum BannerRestorationBlock { ForeignOwner, Retired, Booked, Intact, Cash }
+public sealed record BannerRestorationQuote(decimal Cost, BannerRestorationBlock? Block);
+
 /// <summary>What the player chooses when a banner is made.</summary>
 public sealed record BannerSpecification(
     string Name,
@@ -226,6 +229,47 @@ public sealed partial class CampaignSimulator
             Status = BannerStatus.Retired,
             Trail = banner.Trail.Append(new BannerProvenanceEntry(_world.CurrentDate, BannerProvenanceKind.Retired,
                 $"Retired by decision of {organization.Name} and preserved.", history.Id)).ToArray()
+        });
+    }
+
+    public BannerRestorationQuote PreviewBannerRestoration(OrganizationId organizationId, BannerId bannerId)
+    {
+        var organization = GetOrganization(organizationId);
+        var banner = GetBanner(bannerId);
+        if (!IsPlayerControlled(organization.Id) || banner.OwnerId != organization.Id)
+            return new BannerRestorationQuote(0, BannerRestorationBlock.ForeignOwner);
+        if (banner.Status != BannerStatus.Active)
+            return new BannerRestorationQuote(0, BannerRestorationBlock.Retired);
+        if (banner.Bookings.Count > 0)
+            return new BannerRestorationQuote(0, BannerRestorationBlock.Booked);
+        if (banner.Condition >= 100)
+            return new BannerRestorationQuote(0, BannerRestorationBlock.Intact);
+        var cost = Math.Max(20, (100 - banner.Condition) * 3);
+        return new BannerRestorationQuote(cost, organization.Cash < cost ? BannerRestorationBlock.Cash : null);
+    }
+
+    public BannerArtifact RestoreBanner(OrganizationId organizationId, BannerId bannerId)
+    {
+        var quote = PreviewBannerRestoration(organizationId, bannerId);
+        if (quote.Block is not null)
+            throw new InvalidOperationException($"Banner restoration is unavailable ({quote.Block}).");
+        var banner = GetBanner(bannerId);
+        var group = GetOrganization(organizationId);
+        var date = _world.CurrentDate;
+        var paymentId = _world.NextDeterministicGuid();
+        var note = FormattableString.Invariant($"{group.Name} restored {banner.Name} from {banner.Condition} to 100 for {quote.Cost:0.00} units.");
+        var history = RecordInternal(group, BannerRestoration.HistoryType, note, null,
+            banner.Id.Value, group.Id.Value, paymentId);
+        var payment = new FinancialTransaction(paymentId, date, -quote.Cost, group.Id.Value.ToString(),
+            banner.Name, BannerRestoration.LedgerCategory);
+        _world.Transactions.Add(payment);
+        _world.Organizations[group.Id] = group with { Cash = group.Cash - quote.Cost };
+        var restoration = new BannerRestoration(date, banner.Condition, 100, quote.Cost, payment.Id, history.Id);
+        return ReplaceBanner(banner with
+        {
+            Condition = restoration.RestoredCondition,
+            Trail = banner.Trail.Append(new BannerProvenanceEntry(date, BannerProvenanceKind.Restored, note, history.Id)).ToArray(),
+            Restorations = banner.Restorations.Append(restoration).ToArray()
         });
     }
 

@@ -71,12 +71,37 @@ func run() -> void:
             "The workshop capture could not be saved."):
             return
     make.pressed.emit()
+    var open_booking := scene.find_child("banner-open-booking", true, false) as Button
+    if not require(open_booking != null and open_booking.is_visible_in_tree(), "A new banner could not open its fixture booking."):
+        return
+    open_booking.pressed.emit()
+    await process_frame
+    var pay := scene.find_child("matchday-book-on-ticket-home-banner", true, false) as Button
+    if not require(pay != null and pay.is_visible_in_tree() and not pay.disabled, "The home fixture had no available stand preparation."):
+        return
+    pay.pressed.emit()
+    if not press("Terrace Workshop", "Мастерская") or not press("Book banner for fixture", "Назначить баннер на матч"):
+        return
+    if not press("To next fixture", "К матчу"):
+        return
+    if not press("Terrace Workshop", "Мастерская"):
+        return
+    var repair := scene.find_child("banner-restore", true, false) as Button
+    if not require(repair != null and repair.is_visible_in_tree() and not repair.disabled, "Wear did not offer a paid restoration."):
+        return
+    repair.pressed.emit()
+    if not require(not repair.visible, "The restored banner could be repeatedly charged without wear."):
+        return
     if not press("Save", "Сохранить") or not press("Load", "Загрузить") or not press("Museum", "Музей"):
         return
     var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot))
     if not require(state is Dictionary and state.get("Banners", []).size() == 1, "The workshop did not save exactly one banner."):
         return
     var banner: Dictionary = state["Banners"][0]
+    if not require(banner.get("Condition") == 100 and banner.get("Restorations", []).size() == 1
+        and banner.get("Appearances", []).size() == 1 and state.get("FormatVersion") == 20,
+        "An appearance or the linked restoration was lost after reload."):
+        return
     var list := scene.find_child("museum-list", true, false) as ItemList
     var title := scene.find_child("museum-title", true, false) as Label
     var provenance := scene.find_child("museum-provenance", true, false) as Label
@@ -93,5 +118,5 @@ func run() -> void:
         if not require(root.get_texture().get_image().save_png(destination.path_join("museum-banner.png")) == OK,
             "The banner museum capture could not be saved."):
             return
-    print("GODOT WORKSHOP PASS: localized controls and player-made banner in the museum after reload.")
+    print("GODOT WORKSHOP PASS: localized controls, match appearance, paid restoration and museum record after reload.")
     quit()

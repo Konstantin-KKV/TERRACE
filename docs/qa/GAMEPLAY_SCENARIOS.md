@@ -6,3 +6,6 @@
 - Start the Northern Circuit. Inspect Norhaven competitions and away travel, run an exchange and continue into a new season.
 - Print a fictional small-run issue. Inspect the ledger and file, reopen the save and switch to an unrelated group.
 - Open the relationship dossier as two separate groups. Search known claims by content and confidence and confirm that inaccessible claims never enter the result list.
+
+
+- Make a new banner and pay for a home fixture. Book the banner, advance to the match, inspect wear, then pay to restore it. Reopen the campaign and inspect its original appearance and restoration receipt.
