@@ -21,8 +21,15 @@ public partial class MainScene
                 $"Залог {Money(offer.Deposit)}. Аренда {Money(offer.WeeklyRent)} в неделю. После первого платежа: {Money(offer.CashAfterRenting)}.");
         SpreadLabel(place, terms, 18, TerracePresentation.QuietText);
         var capacity = rented ? offer.IndoorCapacity : offer.IndoorCapacityWithRoom;
-        SpreadLabel(place, PremisesCopy($"The rented room holds {capacity} people and adds three recorded stories to a completed story evening.",
-            $"Арендованная комната вмещает {capacity} человек. Удачный вечер историй добавит ещё три записи."), 18, TerracePresentation.QuietText);
+        var storyBonus = HeadquartersCatalog.CultureStoryBonus
+            + (rented && _simulator.IndoorEventCapacity(organization.Id, _world.CurrentDate).ImprovementBonus > 0
+                ? CampaignSimulator.FitOutStoryBonus : 0);
+        var records = storyBonus == HeadquartersCatalog.CultureStoryBonus ? "записи" : "записей";
+        SpreadLabel(place, PremisesCopy($"The rented room holds {capacity} people. A completed story evening adds {storyBonus} extra records.",
+            $"Арендованная комната вмещает {RussianPeople(capacity)}. Удачный вечер историй добавит ещё {storyBonus} {records}."),
+            18, TerracePresentation.QuietText).Name = "hq-room-capacity";
+        var fitOut = rented ? _simulator.PreviewHeadquartersFitOut(organization.Id) : null;
+        if (fitOut is not null) ShowRoomFitOut(place, organization.Id, fitOut);
         var actions = new HFlowContainer { Theme = _campaignFrame };
         place.AddChild(actions);
         if (!rented)
@@ -37,6 +44,22 @@ public partial class MainScene
             SetAvailability(rent, LocalizedPremisesBlock(offer.RentUnavailableReason, offer.NextDecisionFrom,
                 PremisesCopy("There is insufficient cash for the deposit and first week.", "В кассе не хватает денег на залог и первую неделю.")));
             return;
+        }
+
+        // Offered once per tenancy: after it is paid for, the line above reports the work and then the finished room.
+        if (fitOut.Project is null)
+        {
+            var tenancy = fitOut.TenancyId;
+            var improve = AddButton(actions, PremisesCopy($"Fit out room for {Money(fitOut.Cost)}", $"Обустроить комнату за {Money(fitOut.Cost)}"),
+                () => RunCultureAction(() =>
+                {
+                    var ordered = _simulator.FitOutHeadquartersRoom(organization.Id, tenancy);
+                    var ready = MatchDate(ordered.Project.ReadyOn);
+                    return PremisesCopy($"Fit-out paid. The room stays open and is ready on {ready}.",
+                        $"Обустройство оплачено. Комната остаётся открытой, работы закончатся {ready}.");
+                }));
+            improve.Name = "hq-fit-out-room";
+            SetAvailability(improve, LocalizedFitOutBlock(fitOut));
         }
 
         var leave = AddButton(actions, PremisesCopy($"Give up room and recover {Money(offer.DepositRefund)}",
@@ -69,6 +92,59 @@ public partial class MainScene
         SpreadLabel(place, line, 19, urgent ? Burgundy : TerracePresentation.Text).Name = "hq-activity";
         if (activity.EvidenceHistoryId is { } id && _simulator.HistoryTextFor(id, organization) is not null)
             RoomLink(place, PremisesCopy("Open the record", "Открыть запись"), () => OpenArchiveRecord(id)).Name = "hq-activity-record";
+    }
+
+    /// <summary>
+    /// One line on the room's fit-out, from the simulator's preview only: the offer, the work under way, or the finished room and
+    /// what it adds. Once a fit-out is paid for, its receipt in the group's own records is linked.
+    /// </summary>
+    private void ShowRoomFitOut(VBoxContainer place, OrganizationId organization, HeadquartersFitOutPreview fitOut)
+    {
+        var ready = MatchDate(fitOut.ReadyOn);
+        string line;
+        if (fitOut.Project is not { } project)
+            line = PremisesCopy(
+                $"Fit-out: {Money(fitOut.Cost)}, {fitOut.WorkDays} days of work. The room stays open; from {ready} it will hold "
+                + $"{fitOut.IndoorCapacityWhenReady} people until this tenancy ends.",
+                $"Обустройство: {Money(fitOut.Cost)}, срок работ {fitOut.WorkDays} дн. Комната остаётся открытой; с {ready} она вместит "
+                + $"{RussianPeople(fitOut.IndoorCapacityWhenReady)} до конца этой аренды.");
+        else if (fitOut.Status == HeadquartersImprovementStatus.InProgress)
+            line = PremisesCopy(
+                $"Fit-out under way: {Money(project.Cost)} paid on {MatchDate(project.StartedOn)}. The room stays open; from {ready} it will hold "
+                + $"{fitOut.IndoorCapacityWhenReady} people.",
+                $"Идёт обустройство: {Money(project.Cost)} оплачено {MatchDate(project.StartedOn)}. Комната остаётся открытой; с {ready} она вместит "
+                + $"{RussianPeople(fitOut.IndoorCapacityWhenReady)}.");
+        else
+            line = PremisesCopy(
+                $"Fit-out finished on {ready}: room for {fitOut.IndoorCapacityBonus} more people at indoor events until this tenancy ends.",
+                $"Обустройство завершено {ready}. Вместимость комнаты выросла на {fitOut.IndoorCapacityBonus} до конца этой аренды.");
+        SpreadLabel(place, line, 18, fitOut.Project is null ? TerracePresentation.QuietText : TerracePresentation.Text).Name = "hq-fit-out-state";
+        if (fitOut.Project is { } paid && _simulator.HistoryTextFor(paid.HistoryId, organization) is not null)
+            RoomLink(place, PremisesCopy("Open the receipt", "Открыть квитанцию"), () => OpenArchiveRecord(paid.HistoryId)).Name = "hq-fit-out-record";
+    }
+
+    private string LocalizedFitOutBlock(HeadquartersFitOutPreview fitOut)
+    {
+        if (fitOut.Block is not { } block) return null;
+        if (!_russian) return fitOut.UnavailableReason;
+        return block switch
+        {
+            HeadquartersFitOutBlock.CalendarLimit => "Работы закончатся за пределами календаря кампании.",
+            HeadquartersFitOutBlock.InsufficientCash => $"В кассе не хватает денег на обустройство: нужно {Money(fitOut.Cost)}, есть {Money(fitOut.Cash)}.",
+            HeadquartersFitOutBlock.WorkUnderWay => $"Обустройство уже идёт и закончится {MatchDate(fitOut.ReadyOn)}.",
+            HeadquartersFitOutBlock.AlreadyFittedOut => "Эта комната уже обустроена.",
+            HeadquartersFitOutBlock.NoRentedRoom => "Обустроить можно только арендованную комнату.",
+            HeadquartersFitOutBlock.TenancyEnded => "Эта аренда уже закончилась.",
+            _ => "Обустройством распоряжается только выбранная группа."
+        };
+    }
+
+    /// <summary>Russian count of people after a verb taking the accusative: 30 человек, 42 человека.</summary>
+    private static string RussianPeople(int count)
+    {
+        var tens = count % 100;
+        var units = count % 10;
+        return units is >= 2 and <= 4 && tens is not (>= 12 and <= 14) ? $"{count} человека" : $"{count} человек";
     }
 
     private void BuildRoomFurniture(VBoxContainer place)

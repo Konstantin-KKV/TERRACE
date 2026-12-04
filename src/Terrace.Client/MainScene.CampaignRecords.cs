@@ -124,7 +124,7 @@ public partial class MainScene
         spread.AddThemeConstantOverride("separation", 23);
         binding.AddChild(spread);
 
-        var cashbook = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var cashbook = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 0.75f };
         spread.AddChild(cashbook);
         EditorialLabel(cashbook, Ui("ledger-cashbook"), 28, Ink);
         var balance = new HBoxContainer();
@@ -142,7 +142,7 @@ public partial class MainScene
         _ledgerMatchday.Name = "ledger-open-paid-fixture";
 
         spread.AddChild(new VSeparator());
-        var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.15f };
+        var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.45f };
         spread.AddChild(archive);
         EditorialLabel(archive, Ui("archive-title"), 28, Ink);
         // Navigation over the observer's own visible records only: a year index and a plain-text search.
@@ -173,19 +173,32 @@ public partial class MainScene
         _historyList = NewList(175);
         _historyList.Name = "archive-records";
         _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
+        _historyList.ItemActivated += index =>
+        {
+            ShowArchiveEntry(ArchiveIndexAt((int)index));
+            if (!_archiveFile.Visible) return;
+            _archiveFile.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_archiveFile);
+        };
         archive.AddChild(_historyList);
-        // The selected record reads as a filed sheet: burgundy spine, record kind, date, then the full wording.
+        // The reader spans the spread so long records can be read independently of either index.
         _archiveFile = new PanelContainer { FocusMode = FocusModeEnum.All };
         using var spine = PaperStyle(Sheet, Burgundy, 18, 12);
         spine.SetBorderWidthAll(0);
         spine.BorderWidthLeft = 4;
         _archiveFile.AddThemeStyleboxOverride("panel", spine);
-        archive.AddChild(_archiveFile);
+        records.AddChild(_archiveFile);
         var record = new VBoxContainer();
         record.AddThemeConstantOverride("separation", 6);
         _archiveFile.AddChild(record);
-        _archiveKind = OverviewLabel(record, string.Empty, 18, MutedInk);
-        _archiveDate = EditorialLabel(record, string.Empty, 24, Burgundy);
+        var filing = new HFlowContainer();
+        filing.AddThemeConstantOverride("h_separation", 16);
+        record.AddChild(filing);
+        _archiveKind = OverviewLabel(filing, string.Empty, 18, MutedInk);
+        _archiveDate = EditorialLabel(filing, string.Empty, 24, Burgundy);
+        _archiveKind.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _archiveDate.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        Rule(record, RuleInk, 1);
         _archiveDetail = OverviewLabel(record, string.Empty, 21, Ink);
         _archiveDetail.Name = "archive-selected-detail";
         _archiveMatchday = RoomLink(record, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
@@ -338,6 +351,7 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
+        HeadquartersCatalog.FitOutStartedHistoryType => PremisesCopy("Room fit-out", "Обустройство комнаты"),
         BannerRestoration.HistoryType => FanzineCopy("Banner restored", "Баннер восстановлен"),
         FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
@@ -358,6 +372,11 @@ public partial class MainScene
             && _world.Fixtures.FirstOrDefault(item => item.Id == plan.FixtureId) is { } booked)
             return Ui("archive-booking-record", OrganizationName(plan.OrganizationId), OptionLabel(plan.OptionId),
                 FixtureLabel(booked), MatchDate(booked.Date), Money(plan.Cost));
+        if (_russian && entry.Type == HeadquartersCatalog.FitOutStartedHistoryType
+            && _world.HeadquartersImprovements.FirstOrDefault(item =>
+                item.HistoryId == entry.Id && item.OrganizationId == GetSelectedOrganization().Id) is { } improvement)
+            return $"Из кассы оплачено {Money(improvement.Cost)} за обустройство комнаты. Работы закончатся "
+                + $"{MatchDate(improvement.ReadyOn)}. Вместимость вырастет на {improvement.IndoorCapacityBonus} до конца аренды.";
         if (_russian && ArchivedFanzine(entry) is { } issue)
             return $"Отпечатано {issue.Copies} экз. «{issue.Title}» за {Money(issue.Cost)}.";
         if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;

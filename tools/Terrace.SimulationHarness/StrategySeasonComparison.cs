@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Terrace.Application;
 using Terrace.Core;
+using Terrace.Persistence;
 using Terrace.Simulation;
 
 namespace Terrace.SimulationHarness;
@@ -18,6 +19,7 @@ namespace Terrace.SimulationHarness;
 public static class StrategySeasonComparison
 {
     public const string Flag = "--strategy-season";
+    public const string MultiSeasonFlag = "--strategy-years";
 
     public static IReadOnlyList<int> Seeds { get; } = new[] { 2026, 99 };
 
@@ -29,7 +31,7 @@ public static class StrategySeasonComparison
         public bool Passed => RejectedCommands == 0 && ConsistencyProblems.Count == 0;
     }
 
-    private enum Strategy { Baseline, HomeHospitality, AwayInternational, CommunityCulture }
+    private enum Strategy { Baseline, HomeHospitality, AwayInternational, CommunityCulture, Headquarters }
 
     private sealed record StrategyPlan(Strategy Kind, string Id, string Description);
 
@@ -49,7 +51,10 @@ public static class StrategySeasonComparison
             + "The choreography is joint when a stand partner accepts. No matchday plans.")
     };
 
-    public static Outcome Run(string campaign)
+    private static readonly StrategyPlan PremisesPlan = new(Strategy.Headquarters, "headquarters",
+        "balances the rented room, its fit-out, cultural evenings and one fanzine per season against cash reserved for rent.");
+
+    public static Outcome Run(string campaign, int years = 1)
     {
         var culture = CultureInfo.CurrentCulture;
         var uiCulture = CultureInfo.CurrentUICulture;
@@ -60,9 +65,9 @@ public static class StrategySeasonComparison
         {
             return campaign switch
             {
-                "--northern-circuit" => RunInvariant("the Northern Circuit", NorthernCircuitCampaign.Create),
-                "--veyland" => RunInvariant("the two domestic divisions and Veyland", VeylandCampaign.Create),
-                _ => RunInvariant("the two domestic divisions", CampaignFactory.CreateTwoDivisionCampaign)
+                "--northern-circuit" => RunInvariant("the Northern Circuit", NorthernCircuitCampaign.Create, years),
+                "--veyland" => RunInvariant("the two domestic divisions and Veyland", VeylandCampaign.Create, years),
+                _ => RunInvariant("the two domestic divisions", CampaignFactory.CreateTwoDivisionCampaign, years)
             };
         }
         finally
@@ -72,20 +77,21 @@ public static class StrategySeasonComparison
         }
     }
 
-    private static Outcome RunInvariant(string format, Func<int, WorldState> createCampaign)
+    private static Outcome RunInvariant(string format, Func<int, WorldState> createCampaign, int years)
     {
         var report = new Report();
         var problems = new List<string>();
         var summaries = new List<Summary>();
         var rejected = 0;
+        var plans = years == 1 ? Plans : Plans.Append(PremisesPlan).ToList();
 
         report.Line($"TERRACE strategy season comparison ({Flag}): {format}; seeds {string.Join(" and ", Seeds)}");
-        report.Line($"Scope: each run builds a fresh campaign and applies the live pilot rules (CampaignSimulator.ForLivePilot). It advances one day at a time from the campaign start to the final round of the founding season. One group is selected per run and every other group remains autonomous.");
+        report.Line($"Scope: each run applies the live pilot rules (CampaignSimulator.ForLivePilot) and advances daily. Seasons compared: {years}. One group is selected and the other groups remain autonomous.");
         report.Line($"Commands: only CampaignSimulator.Execute, after the simulator's own preview and unavailable-reason queries. Rejected commands are listed and fail the diagnostic.");
         report.Line($"Shared rules: discretionary spending keeps one month of the group's current dues in reserve, as autonomous matchday planning does. Each pending agenda prompt takes the first available choice in definition order, as autonomous groups do. Matchday options carry the most eligible members, then cost least.");
         report.Line($"Catalog prices, capacities and trust values are unmodified.");
         report.Line($"Strategies:");
-        foreach (var plan in Plans)
+        foreach (var plan in plans)
             report.Line($"  {plan.Id}: {plan.Description}");
 
         foreach (var seed in Seeds)
@@ -108,7 +114,7 @@ public static class StrategySeasonComparison
             var seedRuns = new List<Playtest>();
             foreach (var group in new[] { primary, lower })
             {
-                var runs = Plans.Select(plan => Play(seed, group, plan.Kind, createCampaign)).ToList();
+                var runs = plans.Select(plan => Play(seed, group, plan.Kind, createCampaign, years)).ToList();
                 seedRuns.AddRange(runs);
                 foreach (var run in runs.Where(item => item.InitialFingerprint != initial))
                     problems.Add(Inv($"seed {seed} {Id(run.Strategy)} {run.Organization.Name}: initial world differs ({run.InitialFingerprint})"));
@@ -135,13 +141,14 @@ public static class StrategySeasonComparison
     // One run
     // ------------------------------------------------------------------------------------------------------------------------
 
-    private static Playtest Play(int seed, OrganizationId group, Strategy strategy, Func<int, WorldState> createCampaign)
+    private static Playtest Play(int seed, OrganizationId group, Strategy strategy, Func<int, WorldState> createCampaign, int years)
     {
         var world = createCampaign(seed);
         var fingerprint = Fingerprint(world);
         world.SelectOrganization(group);
         var simulator = CampaignSimulator.ForLivePilot(world);
-        var end = world.Seasons.Max(season => simulator.SeasonStatus(season.Id).FinalRoundDate);
+        var end = years == 1 ? world.Seasons.Max(season => simulator.SeasonStatus(season.Id).FinalRoundDate)
+            : world.CurrentDate.AddYears(years).AddDays(-1);
         var run = new Playtest(strategy, world, simulator, group, end, fingerprint);
         while (world.CurrentDate < end)
         {
@@ -150,6 +157,12 @@ public static class StrategySeasonComparison
             run.TrackCash();
             simulator.AdvanceTo(world.CurrentDate.AddDays(1));
             run.TrackCash();
+            if (years > 1 && world.CurrentDate == run.Start.AddYears(1))
+            {
+                run.Reopen();
+                world = run.World;
+                simulator = run.Simulator;
+            }
         }
 
         AnswerAgenda(run);
@@ -161,12 +174,13 @@ public static class StrategySeasonComparison
     {
         var today = run.World.CurrentDate;
         var tomorrow = today.AddDays(1);
+        var openingDay = today.Month == run.Start.Month && today.Day == run.Start.Day;
         switch (run.Strategy)
         {
             case Strategy.Baseline:
                 return;
             case Strategy.HomeHospitality:
-                if (today == run.Start) ArrangeExchange(run, InternationalProgramKind.HostExchange);
+                if (openingDay) ArrangeExchange(run, InternationalProgramKind.HostExchange);
                 foreach (var fixture in FixturesOn(run, tomorrow))
                 {
                     if (run.Simulator.MatchdayVenueFor(run.Group, fixture.Id) == MatchdayVenue.Home)
@@ -179,7 +193,7 @@ public static class StrategySeasonComparison
                 }
                 return;
             case Strategy.AwayInternational:
-                if (today == run.Start) ArrangeExchange(run, InternationalProgramKind.VisitAbroad);
+                if (openingDay) ArrangeExchange(run, InternationalProgramKind.VisitAbroad);
                 foreach (var fixture in FixturesOn(run, tomorrow))
                 {
                     if (run.Simulator.MatchdayVenueFor(run.Group, fixture.Id) == MatchdayVenue.Away) BookMatchday(run, fixture);
@@ -187,7 +201,7 @@ public static class StrategySeasonComparison
                 }
                 return;
             case Strategy.CommunityCulture:
-                if (today == run.Start) NominateProspects(run);
+                if (openingDay) NominateProspects(run);
                 AdvanceCandidacies(run);
                 if (IsPlanningDay(run))
                 {
@@ -204,8 +218,51 @@ public static class StrategySeasonComparison
                     if (run.Simulator.MatchdayVenueFor(run.Group, fixture.Id) == MatchdayVenue.Home) NoteChant(run, fixture);
                 }
                 return;
+            case Strategy.Headquarters:
+                if (openingDay)
+                    PlanHeadquartersSeason(run);
+                var premises = run.Simulator.PreviewHeadquarters(run.Group);
+                if (premises.RentedSince is not null && premises.CanReturn && premises.Cash < 2 * premises.WeeklyRent)
+                {
+                    run.Simulator.ReturnToInformalPremises(run.Group);
+                    run.Actions.Add(run.Dated("returned the room and recovered the deposit before arrears"));
+                }
+                else if (IsPlanningDay(run) && premises.RentedSince is not null)
+                    ScheduleCommunityEvent(run, CommunityEventKind.Culture);
+                return;
             default:
                 throw new ArgumentOutOfRangeException(nameof(run), run.Strategy, "Unknown strategy.");
+        }
+    }
+
+    private static void PlanHeadquartersSeason(Playtest run)
+    {
+        var offer = run.Simulator.PreviewHeadquarters(run.Group);
+        if (offer.CanRent && run.Spendable >= offer.CostToRent + 4 * offer.WeeklyRent)
+        {
+            var rented = run.Simulator.RentHeadquartersRoom(run.Group);
+            run.Actions.Add(run.Dated($"rented {rented.Decision.Place}"));
+        }
+        else if (offer.RentedSince is null)
+        {
+            run.HeldBack.Add(run.Dated("kept the informal meeting place to protect ordinary cash"));
+        }
+
+        if (run.World.HeadquartersTenancyOn(run.Group, run.World.CurrentDate) is null) return;
+        var work = run.Simulator.PreviewHeadquartersFitOut(run.Group);
+        if (work.CanFitOut && run.Spendable >= work.Cost + 4 * offer.WeeklyRent)
+        {
+            run.Simulator.FitOutHeadquartersRoom(run.Group);
+            run.Actions.Add(run.Dated("paid for the room fit-out"));
+        }
+        const string title = "Season notebook";
+        const string text = "The group recorded its meeting place and plans for the next season.";
+        var copies = FanzineCatalog.CopyChoices.Min();
+        var quote = run.Simulator.QuoteFanzine(run.Group, title, text, copies);
+        if (quote.UnavailableReason is null && run.Spendable >= quote.Cost)
+        {
+            run.Simulator.PublishFanzine(run.Group, title, text, copies);
+            run.Actions.Add(run.Dated("published a season notebook"));
         }
     }
 
@@ -622,6 +679,12 @@ public static class StrategySeasonComparison
         report.Line($"     Cash: {Money(run.StartCash)} -> {Money(organization.Cash)} (lowest {Money(run.MinCash)} on {Day(run.MinCashOn)}); ordinary spending {Money(spent)}; restricted fund raised {Money(raised)}, spent {Money(restrictedSpent)}; ledger {(reconciled ? "reconciles" : "DOES NOT reconcile")}");
         var categories = ordinary.GroupBy(transaction => transaction.Category).OrderBy(item => item.Key, StringComparer.Ordinal)
             .Select(item => Inv($"{item.Key} {Signed(item.Sum(transaction => transaction.Amount))}")).ToList();
+        if (run.Strategy == Strategy.Headquarters)
+        {
+            var decisions = run.Simulator.HeadquartersDecisionsOf(group);
+            var paid = run.Simulator.HeadquartersChargesOf(group).Where(item => item.Kind == HeadquartersChargeKind.WeeklyRent).Sum(item => item.Amount);
+            report.Line($"     Headquarters: {decisions.Count(item => item.Kind == HeadquartersDecisionKind.RentRoom)} leases; {decisions.Count(item => item.Kind == HeadquartersDecisionKind.RoomLostForArrears)} losses; rent paid {Money(paid)}; fit-outs {world.HeadquartersImprovements.Count(item => item.OrganizationId == group)}; fanzines {world.FanzineIssues.Count(item => item.OrganizationId == group)}");
+        }
         report.Line($"     Ledger by category: {(categories.Count == 0 ? "none" : string.Join("; ", categories))}");
 
         var plans = world.MatchdayPlans.Where(plan => plan.OrganizationId == group)
@@ -849,7 +912,8 @@ public static class StrategySeasonComparison
     private static string OrganizationName(WorldState world, OrganizationId id) =>
         world.Organizations.TryGetValue(id, out var organization) ? organization.Name : id.Value.ToString();
 
-    private static string Id(Strategy strategy) => Plans.Single(plan => plan.Kind == strategy).Id;
+    private static string Id(Strategy strategy) =>
+        strategy == Strategy.Headquarters ? PremisesPlan.Id : Plans.Single(plan => plan.Kind == strategy).Id;
 
     private static string Money(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 
@@ -893,8 +957,8 @@ public static class StrategySeasonComparison
         }
 
         public Strategy Strategy { get; }
-        public WorldState World { get; }
-        public CampaignSimulator Simulator { get; }
+        public WorldState World { get; private set; }
+        public CampaignSimulator Simulator { get; private set; }
         public OrganizationId Group { get; }
         public DateOnly Start { get; }
         public DateOnly End { get; }
@@ -918,9 +982,28 @@ public static class StrategySeasonComparison
         public Organization Organization => World.Organizations[Group];
         public string Club => World.Clubs[Organization.ClubId].Name;
         // The autonomous matchday rule's reserve: one month of the group's current dues.
-        public decimal Spendable => Organization.Cash - World.MonthlyDues(Organization, World.CurrentDate);
+        public decimal Spendable => Organization.Cash - World.MonthlyDues(Organization, World.CurrentDate)
+            - (Strategy == Strategy.Headquarters ? 4 * (World.HeadquartersTenancyOn(Group, World.CurrentDate)?.WeeklyRent ?? 0m) : 0m);
 
         public string Dated(string text) => Inv($"{Day(World.CurrentDate)} {text}");
+
+        public void Reopen()
+        {
+            var directory = Directory.CreateTempSubdirectory("terrace-strategy-");
+            try
+            {
+                var store = new JsonCampaignStore();
+                var path = Path.Combine(directory.FullName, "campaign.json");
+                store.Save(World, path, compress: true);
+                World = store.Load(path);
+                Simulator = CampaignSimulator.ForLivePilot(World);
+                Actions.Add(Dated("reopened the first year's campaign from a compact slot"));
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        }
 
         public void TrackCash()
         {

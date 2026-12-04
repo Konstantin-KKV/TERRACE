@@ -37,7 +37,12 @@ public sealed partial class JsonCampaignStore
     internal const int HeadquartersFormatVersion = 19;
     internal const int BannerRestorationFormatVersion = 20;
     internal const int CareerContinuationFormatVersion = 21;
-    public const int CurrentFormatVersion = CareerContinuationFormatVersion;
+    /// <summary>
+    /// Version 22 adds headquarters room improvements: dated fit-out projects and their payments. It is written only when a
+    /// campaign has recorded one; every other campaign keeps the version it had, and versions 1-21 load with no improvement.
+    /// </summary>
+    internal const int HeadquartersImprovementFormatVersion = 22;
+    public const int CurrentFormatVersion = HeadquartersImprovementFormatVersion;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -49,7 +54,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.ReturnToActivity) == true
+            FormatVersion = world.HeadquartersImprovements.Count > 0 ? HeadquartersImprovementFormatVersion
+                : world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.ReturnToActivity) == true
                 ? CareerContinuationFormatVersion
                 : world.Banners.Any(banner => banner.Restorations.Count > 0) ? BannerRestorationFormatVersion
                 : world.HeadquartersDecisions.Count > 0 ? HeadquartersFormatVersion
@@ -60,6 +66,7 @@ public sealed partial class JsonCampaignStore
             CurrentDate = world.CurrentDate,
             HeadquartersDecisions = world.HeadquartersDecisions.Count == 0 ? null : world.HeadquartersDecisions.ToList(),
             HeadquartersCharges = world.HeadquartersCharges.Count == 0 ? null : world.HeadquartersCharges.ToList(),
+            HeadquartersImprovements = world.HeadquartersImprovements.Count == 0 ? null : world.HeadquartersImprovements.ToList(),
             FanzineIssues = world.FanzineIssues.Count == 0 ? null : world.FanzineIssues.ToList(),
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
@@ -999,6 +1006,8 @@ public sealed partial class JsonCampaignStore
         public List<HeadquartersDecision>? HeadquartersDecisions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<HeadquartersCharge>? HeadquartersCharges { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<HeadquartersImprovement>? HeadquartersImprovements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ClubTransition>? ClubTransitions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

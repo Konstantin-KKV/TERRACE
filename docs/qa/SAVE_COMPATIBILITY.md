@@ -11,6 +11,8 @@ Campaigns with a restored banner use v20. The restored condition, appearance his
 
 Campaigns with a supporter returning from voluntary retirement use v21. The loader requires an earlier retirement, a seven-day break and a matching dated commitment. A campaign that has only recorded a retirement retains its earlier snapshot version.
 
+Campaigns with a room fit-out use v22. The loader verifies the tenancy, dated private receipt and matching one-time charge. Campaigns without an improvement keep the earlier format allowed by their state. The room's extra capacity and cultural benefit are derived from the project and apply only while its original lease is active.
+
 Large slots can store that same JSON snapshot in a gzip stream. Current builds detect the encoding from the file header. Smaller slots and existing files continue to use JSON. Builds predating gzip support can open plain saves from a supported snapshot version. They cannot open a gzip slot, even if its snapshot uses an older version.
 
 

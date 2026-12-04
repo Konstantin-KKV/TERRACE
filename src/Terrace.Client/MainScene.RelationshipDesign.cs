@@ -27,13 +27,6 @@ public partial class MainScene
     //   relationship-actions, relationship-request, relationship-inquiry, relationship-meeting.
     private void BuildRelationshipEdition(VBoxContainer workspace)
     {
-        _internalPolicyPanel = new FoldableContainer { Title = Ui("relationship-internal-policy"), Folded = true };
-        workspace.AddChild(_internalPolicyPanel);
-        _internalPolicyRecords = new VBoxContainer { Name = "relationship-internal-policy" };
-        _internalPolicyPanel.AddChild(_internalPolicyRecords);
-
-        BuildRelationshipNetwork(workspace);
-
         // One top line: whose standing we are reading. Wraps under the lead when Russian copy runs long.
         var top = new HFlowContainer { Name = "relationship-top", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         top.AddThemeConstantOverride("h_separation", 14);
@@ -56,14 +49,23 @@ public partial class MainScene
         };
         _icebergSubjectSelector.ItemSelected += OnIcebergSubjectSelected;
         top.AddChild(_icebergSubjectSelector);
+        BuildRelationshipNetwork(workspace);
 
         var brief = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         brief.AddThemeConstantOverride("separation", 30);
         workspace.AddChild(brief);
 
-        var standing = new VBoxContainer { Name = "relationship-standing", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1 };
+        var dossierCover = new PanelContainer
+        {
+            Name = "relationship-standing",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ShrinkBegin
+        };
+        TerracePresentation.UseStyle(dossierCover, "panel", PaperStyle(Sheet, RuleInk, 16, 13));
+        brief.AddChild(dossierCover);
+        var standing = new VBoxContainer();
         standing.AddThemeConstantOverride("separation", 10);
-        brief.AddChild(standing);
+        dossierCover.AddChild(standing);
         var evidence = new VBoxContainer { Name = "relationship-evidence", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
         evidence.AddThemeConstantOverride("separation", 12);
         brief.AddChild(evidence);
@@ -112,9 +114,15 @@ public partial class MainScene
         _icebergError.Visible = false;
         _icebergError.AddThemeColorOverride("font_color", new Color("773630"));
 
-        // Above the waterline: facts every organization can see.
-        RelationshipHeading(evidence, RelationshipUi("public.title"), 26);
-        _icebergAbove = RelationshipBody(evidence);
+        // A public record sits on paper above the observer's private evidence.
+        var publicSheet = new PanelContainer();
+        TerracePresentation.UseStyle(publicSheet, "panel", PaperStyle(Sheet, RuleInk, 14, 11));
+        evidence.AddChild(publicSheet);
+        var publicEvidence = new VBoxContainer();
+        publicEvidence.AddThemeConstantOverride("separation", 5);
+        publicSheet.AddChild(publicEvidence);
+        RelationshipHeading(publicEvidence, RelationshipUi("public.title"), 26);
+        _icebergAbove = RelationshipBody(publicEvidence);
         _icebergAbove.Name = "relationship-public-record";
 
         // One waterline: the observer's private records and its claims stay together beneath it.
@@ -171,6 +179,11 @@ public partial class MainScene
         _icebergClaimButtons = new HFlowContainer { Name = "relationship-claim-checks" };
         privateEvidence.AddChild(_icebergClaimButtons);
         BuildRelationshipTimeline(privateEvidence);
+
+        _internalPolicyPanel = new FoldableContainer { Title = Ui("relationship-internal-policy"), Folded = true };
+        workspace.AddChild(_internalPolicyPanel);
+        _internalPolicyRecords = new VBoxContainer { Name = "relationship-internal-policy" };
+        _internalPolicyPanel.AddChild(_internalPolicyRecords);
     }
 
     private void ResetDossierFilters()

@@ -6,9 +6,23 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadHeadquarters(CampaignSnapshot snapshot, WorldState world)
     {
-        if (snapshot.HeadquartersDecisions is not { Count: > 0 } && snapshot.HeadquartersCharges is not { Count: > 0 }) return;
+        var improved = snapshot.HeadquartersImprovements is { Count: > 0 };
+        if (snapshot.HeadquartersDecisions is not { Count: > 0 } && snapshot.HeadquartersCharges is not { Count: > 0 } && !improved) return;
         if (snapshot.FormatVersion < HeadquartersFormatVersion)
             throw new InvalidDataException("This save format does not support headquarters leases.");
+        // Older saves get no improvement: no fit-out, payment or extra capacity is invented or accepted for them.
+        if (snapshot.FormatVersion < HeadquartersImprovementFormatVersion
+            && (improved || snapshot.HeadquartersCharges?.Any(item => item?.Kind == HeadquartersChargeKind.FitOut) == true))
+            throw new InvalidDataException("This save format does not support headquarters improvements.");
+
+        // Indexed by payment first, so each fit-out charge can be checked against the project it paid for.
+        var fitOuts = new Dictionary<HeadquartersChargeId, HeadquartersImprovement>();
+        foreach (var improvement in snapshot.HeadquartersImprovements ?? new())
+        {
+            if (improvement is null || !fitOuts.TryAdd(improvement.ChargeId, improvement))
+                throw new InvalidDataException("Invalid headquarters improvement.");
+        }
+        var fitOutPayments = new Dictionary<HeadquartersChargeId, HeadquartersCharge>();
 
         var decisions = new Dictionary<HeadquartersDecisionId, HeadquartersDecision>();
         var endings = new Dictionary<HeadquartersDecisionId, HeadquartersDecision>();
@@ -66,6 +80,9 @@ public sealed partial class JsonCampaignStore
                     && (ended is null || charge.DueOn <= ended.EffectiveOn) => -lease.WeeklyRent,
                 HeadquartersChargeKind.DepositRefund when ended?.Kind == HeadquartersDecisionKind.ReturnToInformal
                     && charge.DueOn == ended.EffectiveOn => lease.Deposit,
+                HeadquartersChargeKind.FitOut when fitOuts.TryGetValue(charge.Id, out var paidFor)
+                    && paidFor.TenancyId == charge.TenancyId && paidFor.StartedOn == charge.DueOn && charge.PaidOn == charge.DueOn
+                    && paidFor.HistoryId == charge.HistoryId && fitOutPayments.TryAdd(charge.Id, charge) => -paidFor.Cost,
                 _ => 0
             };
             var owner = charge.OrganizationId.Value.ToString();
@@ -86,6 +103,29 @@ public sealed partial class JsonCampaignStore
             if (endings.TryGetValue(lease.Id, out var end) && end.Kind == HeadquartersDecisionKind.ReturnToInformal
                 && !chargeDates.Contains((lease.Id, HeadquartersChargeKind.DepositRefund, end.EffectiveOn)))
                 throw new InvalidDataException("A headquarters lease is missing its deposit refund.");
+        }
+
+        // An improvement belongs to one lease of its own organization, was paid for in full on the day it started while that
+        // lease was still held, and carries the organization's own receipt. One per lease: nothing follows a group to a new room.
+        var improvements = new HashSet<HeadquartersImprovementId>();
+        var improvedLeases = new HashSet<HeadquartersDecisionId>();
+        foreach (var improvement in snapshot.HeadquartersImprovements ?? new())
+        {
+            if (improvement.Id.Value == Guid.Empty || !improvements.Add(improvement.Id) || !Enum.IsDefined(improvement.Kind)
+                || !decisions.TryGetValue(improvement.TenancyId, out var lease) || lease.Kind != HeadquartersDecisionKind.RentRoom
+                || improvement.OrganizationId != lease.OrganizationId || !improvedLeases.Add(lease.Id)
+                || improvement.StartedOn < lease.EffectiveOn || improvement.StartedOn > world.CurrentDate
+                || (endings.TryGetValue(lease.Id, out var ended) && improvement.StartedOn > ended.EffectiveOn)
+                || improvement.ReadyOn <= improvement.StartedOn || improvement.Cost <= 0 || improvement.IndoorCapacityBonus <= 0
+                || improvement.IndoorCapacityBonus > int.MaxValue - lease.IndoorCapacity
+                || !fitOutPayments.TryGetValue(improvement.ChargeId, out var payment) || payment.Amount != improvement.Cost
+                || !OwnHeadquartersRecord(history, improvement.HistoryId, improvement.OrganizationId, improvement.StartedOn)
+                || !history[improvement.HistoryId].Any(item => item.Type == HeadquartersCatalog.FitOutStartedHistoryType
+                    && item.RelatedEntityIds is { } references && references.Contains(improvement.Id.Value)
+                    && references.Contains(improvement.TenancyId.Value) && references.Contains(improvement.OrganizationId.Value)))
+                throw new InvalidDataException("Invalid headquarters improvement.");
+
+            world.HeadquartersImprovements.Add(improvement);
         }
     }
 

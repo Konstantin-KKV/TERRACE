@@ -29,3 +29,23 @@ Both seeds resolved 2,400 fixtures and completed 200 seasons, including 50 Norha
 | 99 | 46,936 ms | 2,133,745,176 | 185,562,792 | 169,689,593 |
 
 The simulator and other local checks were running on the same development machine. Treat elapsed time as an observed workload, with save bytes as the reproducible baseline for the same seed and horizon.
+
+## Active strategy comparison
+
+The three-season comparison ran four active strategies and a no-discretionary-spending control. Each used seeds 2026 and 99 and the same two starting groups, Northport Stand Assembly with 520 units and Brow End with 370. Each run reopened a compact slot after season one. Reports matched their repeats byte for byte. The three- and five-season comparisons both ended with zero rejected commands and zero consistency problems.
+
+| Three-season decision | Northport | Brow End |
+|---|---:|---:|
+| Travel attendance under away priority | 18 | 21 |
+| Stories and other community impact under culture priority | 127 | 170 |
+| Headquarters rent paid | 540 | 330 |
+| Headquarters fit-outs | 1 | 3 |
+| Fanzines under headquarters priority | 3 | 3 |
+| Ordinary cash remaining under headquarters priority | 325 | 345 |
+
+For these starting budgets, the headquarters strategy paid for the extra capacity and documents its decisions through fanzines. The culture strategy produced more community impact. The headquarters strategy returned rooms voluntarily before default in these runs. The fit-out grants two additional recorded stories at a completed cultural evening, including for groups too small to use the extra capacity. These scripted policies give measured tradeoffs for the tested groups and seeds. Human preference and play patterns remain outside the experiment.
+
+```sh
+dotnet run --project tools/Terrace.SimulationHarness -- --strategy-years 3 --northern-circuit
+dotnet run --project tools/Terrace.SimulationHarness -- --strategy-years 5 --northern-circuit
+```

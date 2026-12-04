@@ -62,7 +62,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 56 | Character creation | Open verification | E |
 | 57 | Identity independence | Open verification | E |
 | 58 | Portrait system | External dependency. Per-asset portrait review and reviewed fallback needed | E |
-| 59 | Personal career paths | Partial. Existing local progression routes; narrative expansion open | E |
+| 59 | Personal career paths | Verified pilot. Independent, away, workshop and leadership scenarios survive three seasons and compact reloads | E |
 | 60 | Personal economy | Open verification | E |
 | 61 | Time management | Open verification | E |
 | 62 | Health and fatigue | Open verification | E |
@@ -120,8 +120,8 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 114 | Financial reporting | Partial. Cash, allocations, receipts, expense categories and reports | O |
 | 115 | Financial failure | Partial. Rent arrears lose the room, low-budget plans are gated | O |
 | 116 | Headquarters as a living environment | Partial. HQ room lease and consequences work. Evolving scenery remains open | O |
-| 117 | Headquarters progression | Partial. Informal place and rented room alter cost and culture | O |
-| 118 | Headquarters states | Partial. Rent risk, room loss, near-match preparation and recent successful displays come from the campaign. Renovations remain open | O |
+| 117 | Headquarters progression | Verified pilot. Informal, rented and fitted room change cost, capacity and cultural outcomes. Historical cultural centers remain open | O |
+| 118 | Headquarters states | Verified pilot. Fit-out in progress and ready, rent risk, room loss, preparation and celebrations use real campaign state | O |
 | 119 | Interactive objects | Verified pilot. Meeting table, noticeboard, cabinet, banner shelf, work bench and travel map connect to playable screens | O |
 | 120 | Infrastructure costs | Verified pilot. Deposit, weekly charge, refund and arrears affect play | O |
 | 121 | Heritage asset integration | Open verification | H |
@@ -131,7 +131,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 125 | Personal collections | Open verification | H |
 | 126 | Museum | Open verification | H |
 | 127 | Historical player tier lists | Verified pilot. Existing group and season lists | H |
-| 128 | Historical archive | Open verification | H |
+| 128 | Historical archive | Verified pilot. Observer-scoped search and pagination, selected full-width record and linked receipts | H |
 | 129 | History presentation | Open verification | H |
 | 130 | Media simulation | Open verification | H |
 | 131 | Fanzines | Verified pilot. Real print cost, cadence, receipt and protected history | H |
@@ -186,7 +186,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 180 | Voting | Verified pilot. Existing decision and ballot cases | D |
 | 181 | Membership | Verified pilot. Search, role filters and live member profile | O |
 | 182 | Character profile | Partial. Visible roles, skills and known public record | O |
-| 183 | Personal career | Open verification | E |
+| 183 | Personal career | Verified pilot. Daily diary, dated register, passport, biography and separate work and trip choices | E |
 | 184 | Personal finances | Open verification | E |
 | 185 | Organization finances | Open verification | O |
 | 186 | Inventory | Open verification | O |
@@ -218,7 +218,7 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 212 | Simulation performance | Open verification | P |
 | 213 | UI performance | Partial. Large slots prepare a validated campaign off the Godot thread. Timing of main-thread workspace refresh remains open | P |
 | 214 | Long-term simulation | Verified pilot. Two repeatable 50-year Northern Circuit runs | P |
-| 215 | World balance | Partial. Two-seed comparison across three active strategies and baseline | P |
+| 215 | World balance | Verified pilot. Three-season comparison with two budgets, four active strategies, baseline and mid-run reload | P |
 | 216 | Determinism | Verified pilot. Repeatable seeded harness results | P |
 | 217 | Baseline verification | Verified pilot. Clean starting suite logged | P |
 | 218 | Automated testing | Verified pilot. Passing automated baseline | P |
@@ -237,9 +237,9 @@ This matrix indexes every numbered section in the third directive. A verified pi
 | 231 | Avoid spreadsheet gameplay | Open verification | — |
 | 232 | Avoid click-to-win progression | Open verification | — |
 | 233 | Avoid artificial complexity | Open verification | — |
-| 234 | Early-game experience | Open verification | — |
-| 235 | Mid-game experience | Open verification | — |
-| 236 | Late-game experience | Open verification | — |
+| 234 | Early-game experience | Partial. Room rental and personal time/funds choices exercised from a new campaign | E |
+| 235 | Mid-game experience | Partial. Fit-out and role practice exercised across three seasons | E |
+| 236 | Late-game experience | Partial. Fifty-year world progression is reproducible. Sustained human career sessions remain open | P |
 | 237 | Replayability | Open verification | — |
 | 238 | Player freedom | Open verification | — |
 | 239 | Immediate priority | Verified pilot. Baseline and kit ran first | — |

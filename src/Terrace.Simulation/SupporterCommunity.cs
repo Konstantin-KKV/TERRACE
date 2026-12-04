@@ -79,10 +79,17 @@ public sealed partial class CampaignSimulator
         var (roster, room) = CommunityVenueRoster(organization, template.Kind, date);
         var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         var impact = ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact;
-        if (roster.Count >= required && room?.Premises == HeadquartersPremisesKind.RentedRoom)
-            impact += HeadquartersCatalog.CultureStoryBonus;
+        if (roster.Count >= required)
+            impact += CommunityRoomStoryBonus(room);
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding);
     }
+
+    public const int FitOutStoryBonus = 2;
+
+    private static int CommunityRoomStoryBonus(HeadquartersCapacity? room) =>
+        room?.Premises == HeadquartersPremisesKind.RentedRoom
+            ? HeadquartersCatalog.CultureStoryBonus + (room.ImprovementBonus > 0 ? FitOutStoryBonus : 0)
+            : 0;
 
     private (IReadOnlyList<CharacterId> Roster, HeadquartersCapacity? Room) CommunityVenueRoster(
         Organization organization, CommunityEventKind kind, DateOnly date)
@@ -207,8 +214,8 @@ public sealed partial class CampaignSimulator
             var template = CommunityEventCatalog.Find(item.Kind);
             var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;
             var (impact, place) = ImpactOf(template, item.Scale, roster, item.RequiredParticipants, HasCommunityTradition(organization.Id, item.Kind));
-            if (result == CommunityEventResult.Completed && room?.Premises == HeadquartersPremisesKind.RentedRoom)
-                impact += HeadquartersCatalog.CultureStoryBonus;
+            if (result == CommunityEventResult.Completed)
+                impact += CommunityRoomStoryBonus(room);
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
                 : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."

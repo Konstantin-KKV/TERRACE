@@ -1600,7 +1600,7 @@ public partial class MainScene : Control
         _careerCandidateClub = null;
         _careerRejection = null;
         _careerAllPeople = false;
-        _careerAllRecords = false;
+        _careerRecordPage = 0;
         _world = campaign.World;
         _workshopFixture = null;
         ResetDossierFilters();

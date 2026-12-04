@@ -138,6 +138,9 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--settings-check"):
         await settings_route()
         return
+    if OS.get_cmdline_user_args().has("--headquarters-fit-out-check"):
+        await headquarters_fit_out_route()
+        return
     if OS.get_cmdline_user_args().has("--headquarters-check"):
         await headquarters_route()
         return
@@ -620,6 +623,16 @@ func career_route() -> void:
     var biography := current_scene.find_child("career-biography", true, false) as Button
     if not check(biography != null and biography.is_visible_in_tree() and not biography.button_pressed, "No career biography after reload."):
         return
+    var ancestor := biography.get_parent()
+    while ancestor != null and not ancestor is ScrollContainer:
+        ancestor = ancestor.get_parent()
+    var diary_scroll := ancestor as ScrollContainer
+    if not check(diary_scroll != null, "The diary is missing its scroll container."):
+        return
+    diary_scroll.scroll_vertical = 0
+    await process_frame
+    if not await capture("career-diary.png"):
+        return
     biography.grab_focus()
     await process_frame
     for pressed in [true, false]:
@@ -631,9 +644,43 @@ func career_route() -> void:
     if not check(biography.button_pressed and text_visible(choose("Personal career opened", "Личная карьера началась"))
         and text_visible(choose("Booked Home ticket", "Бронь внесена в календарь: Домашний билет")), "The biography did not open by keyboard with the reloaded career records."):
         return
+    var history := current_scene.find_child("biography-history", true, false) as Control
+    if not check(history != null and history.get_child_count() > 0, "Opening the biography did not build its own records."):
+        return
+    await process_frame
+    diary_scroll.ensure_control_visible(history.get_child(0) as Control)
     if not await capture("career-book-and-biography.png"):
         return
-    print("GODOT CAREER BIOGRAPHY PASS: localized planner, study, ticket, funds and own biography after reload.")
+    var advance := find_button(choose("+7 days", "+7 дней"))
+    if not check(advance != null, "The weekly advance control is missing."):
+        return
+    for week in range(12):
+        advance.pressed.emit()
+        await process_frame
+    var opening := choose("Starting savings", "Начальные сбережения")
+    if not check(not text_visible(opening), "The recent career register exposed the oldest payment."):
+        return
+    var older := find_button("career-records-toggle", true)
+    if not check(older != null and not older.disabled, "A long career did not expose its older pages."):
+        return
+    for page in range(8):
+        if older.disabled:
+            break
+        if not await click("career-records-toggle", true):
+            return
+        older = find_button("career-records-toggle", true)
+    if not check(older.disabled and text_visible(opening), "The oldest page lost the career's opening balance."):
+        return
+    var newer := find_button("career-records-newer", true)
+    for page in range(8):
+        if newer.disabled:
+            break
+        if not await click("career-records-newer", true):
+            return
+        newer = find_button("career-records-newer", true)
+    if not check(newer.disabled and not text_visible(opening), "Returning to the latest page failed."):
+        return
+    print("GODOT CAREER BIOGRAPHY PASS: localized planner, own biography after reload and paginated personal history.")
     quit()
 
 
@@ -670,6 +717,38 @@ func archive_route() -> void:
     if not await capture("archive-search-history.png"):
         return
     print("GODOT ARCHIVE PAGE PASS: lazy opening, 80-row view, page navigation and search beyond the visible page.")
+    quit()
+
+
+func headquarters_fit_out_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")) or not await click("hq-rent-room", true):
+        return
+    if not await click("hq-fit-out-room", true):
+        return
+    if not check(text_visible(choose("Fit-out under way", "Идёт обустройство"))
+        and text_visible(choose("holds 30 people", "вмещает 30 человек")), "The room must stay open at its original capacity during work."):
+        return
+    if not await capture("hq-fit-out-under-way.png") or not await click(choose("+7 days", "+7 дней")):
+        return
+    if not check(text_visible(choose("Fit-out finished", "Обустройство завершено"))
+        and text_visible(choose("holds 42 people", "вмещает 42 человека")), "Fit-out did not complete at the higher capacity."):
+        return
+    var snapshot := await read_pointer_save()
+    var projects: Array = snapshot.get("HeadquartersImprovements", [])
+    var charges: Array = snapshot.get("HeadquartersCharges", [])
+    if not check(snapshot.get("FormatVersion") == 22 and projects.size() == 1 and charges.size() == 4
+        and projects[0].get("Cost") == 90 and projects[0].get("IndoorCapacityBonus") == 12,
+        "Expected one dated improvement at the saved cost and capacity."):
+        return
+    if not await click(choose("Load", "Загрузить")) or not await capture("hq-fit-out-complete.png"):
+        return
+    if not await click("hq-fit-out-record", true):
+        return
+    var file := current_scene.find_child("archive-selected-detail", true, false) as Label
+    if not check(file != null and file.is_visible_in_tree() and file.text.contains("90"),
+        "The fit-out did not open its expense record."):
+        return
+    print("GODOT HEADQUARTERS FIT-OUT PASS: dated work, capacity, payment, reload and archive receipt.")
     quit()
 
 

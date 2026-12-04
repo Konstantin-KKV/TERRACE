@@ -8,9 +8,11 @@ using Terrace.Core;
 using Terrace.Simulation;
 
 /// <summary>
-/// Personal Career: the supporter's own shift and travel book. The day (date, free hours, work, what was done) faces the next
-/// match (date, hours that day, tickets and their prices). The group, then the records, follow. Every figure, price, reason and
-/// record comes from the campaign or <see cref="CampaignSimulator"/>; the client only arranges and formats them.
+/// Personal Career: the supporter's diary. A masthead names whose diary it is and the money in hand. One open spread faces the
+/// working day (date, free hours, work, what can still be done) with the next match, where the ticket decision shows what it
+/// costs in units and in matchday hours. The group follows on the open desk, then a single dated record that runs days, tickets,
+/// passport stamps and money together, with the biography folded beneath it. Every figure, price, reason and record comes
+/// from the campaign or <see cref="CampaignSimulator"/>; the client only arranges, subtracts and formats them.
 /// </summary>
 public partial class MainScene
 {
@@ -26,7 +28,9 @@ public partial class MainScene
     private ClubId? _careerCandidateClub;
     private (DateOnly On, string Message)? _careerRejection;
     private bool _careerAllPeople;
-    private bool _careerAllRecords;
+    private int _careerRecordPage;
+
+    private const int CareerRecordPageSize = 10;
 
     private string CareerUi(string key, params object[] args) => LocalText(CareerText, key, args);
 
@@ -46,15 +50,17 @@ public partial class MainScene
             ["no-groups"] = ("Not on any group's register", "Не числится ни в одной группе"),
             ["begin-as"] = ("Begin as {0}", "Начать за: {0}"),
             ["career-started"] = ("Personal career started in the current campaign.", "Личная карьера начата в текущей кампании."),
-            ["book-title"] = ("Shift and travel book", "Книга смен и выездов"),
-            ["book-owner"] = ("{0} · {1} supporter · age {2} · kept since {3}",
-                "{0} · болельщик {1} · возраст {2} · ведётся с {3}"),
+            ["diary-kicker"] = ("Supporter's diary", "Дневник болельщика"),
+            ["diary-owner"] = ("{0} supporter · age {1} · kept since {2}", "болельщик {0} · возраст {1} · ведётся с {2}"),
             ["funds-unit"] = ("units in personal funds", "ед. личных средств"),
             ["not-done"] = ("Not done: {0} Nothing was paid or recorded.", "Не выполнено: {0} Ничего не оплачено и не записано."),
+            ["day-kicker"] = ("Working day", "Рабочий день"),
             // "ч" (hours) reads correctly after any number, so Russian needs no plural forms here.
             ["free-hour"] = ("free hour left today", "ч свободно сегодня"),
             ["free-hours"] = ("free hours left today", "ч свободно сегодня"),
             ["empty-day"] = ("Nothing is on today's page yet.", "На сегодняшней странице пока пусто."),
+            ["entry-paid"] = (", paid {0}", ", оплачено {0}"),
+            ["entry-match"] = ("Match: {0}", "Матч: {0}"),
             ["hours-short"] = ("{0} h", "{0} ч"),
             ["work"] = ("Work", "Работа"),
             ["no-pay"] = ("No pay received yet in this career.", "В этой карьере зарплата ещё не получена."),
@@ -70,6 +76,7 @@ public partial class MainScene
             ["activity-Study"] = ("Study logistics", "Учиться логистике"),
             ["activity-Volunteer"] = ("Volunteer at the terrace workshop", "Помочь в мастерской"),
             ["activity-recorded"] = ("Added to the personal schedule: {0}.", "В личном расписании: {0}."),
+            ["condition"] = ("Condition", "Состояние"),
             ["condition-health"] = ("Health of 100", "Здоровье из 100"),
             ["condition-family"] = ("Family support of 100", "Поддержка семьи из 100"),
             ["condition-reputation"] = ("Reputation of 100", "Репутация из 100"),
@@ -86,6 +93,8 @@ public partial class MainScene
             ["club-exchange"] = ("Club exchange", "Обмен болельщиков"),
             ["home"] = ("Home", "Дома"),
             ["away"] = ("Away", "В гостях"),
+            ["decision-title"] = ("Your decision for this match", "Ваше решение по этому матчу"),
+            ["decision-booked"] = ("Decided for this match", "Решение по матчу принято"),
             ["short-hours"] = ("Your schedule is {0} h short for this day.", "На поездку в этот день не хватает {0} ч."),
             ["that-day"] = ("That day", "В день матча"),
             ["free-with-work"] = ("{0} h free on your current work schedule", "При текущих сменах свободно {0} ч"),
@@ -100,27 +109,34 @@ public partial class MainScene
             ["rail-earlier"] = ("{0} earlier", "ранее: {0}"),
             ["rail-later"] = ("{0} later", "позже: {0}"),
             ["rail-paid"] = ("paid", "оплачено"),
-            ["offer-hours"] = ("{0} h on matchday", "В день матча: {0} ч"),
-            ["offer-balance"] = ("{0} would remain", "Останется {0}"),
+            ["trade-funds"] = ("Funds {0} → {1} units", "Средства: {0} → {1} ед."),
+            ["trade-funds-short"] = ("Funds {0}: {1} units short", "Средства: {0}, не хватает {1} ед."),
+            ["trade-hours"] = ("Matchday free time {0} h → {1} h", "Свободно в день матча: {0} ч → {1} ч"),
+            ["trade-hours-short"] = ("Matchday free time {0} h: {1} h short", "Свободно в день матча: {0} ч, не хватает {1} ч"),
             ["offer-book"] = ("Pay {0} and book", "Оплатить {0} и забронировать"),
             ["offer-booked"] = ("Booked {0} on the shared football calendar.", "Бронь внесена в календарь: {0}."),
-            ["record-diary"] = ("Recent days", "Последние дни"),
+            ["group-field"] = ("Group", "Группа"),
+            ["group-booked"] = ("{0} booked {1} on {2}.", "«{0}»: бронь «{1}» от {2}."),
+            ["fan-id"] = ("Register personal Fan ID ({0} units)", "Оформить личный Fan ID ({0} ед.)"),
+            ["record-title"] = ("Personal record", "Личные записи"),
+            ["record-col-date"] = ("Date", "Дата"),
+            ["record-col-entry"] = ("Entry", "Запись"),
+            ["record-col-hours"] = ("Hours", "Часы"),
+            ["record-col-units"] = ("Units", "Ед."),
             ["record-no-diary"] = ("No activity or commitment recorded yet.", "Дел и обязательств пока нет."),
-            ["record-passport"] = ("Tickets and passport", "Билеты и паспорт"),
-            ["record-passport-stamps"] = ("Passport stamps", "Штампы в паспорте"),
-            ["record-no-ticket"] = ("No ticket booked and no match attended yet.", "Билетов и посещённых матчей пока нет."),
-            ["record-ledger"] = ("Personal ledger", "Личная касса"),
-            ["record-passport-totals"] = ("Matches {0} · Home {1} · Away {2}", "Матчи {0} · Дома {1} · В гостях {2}"),
-            ["record-grounds"] = (" · Grounds {0}", " · Стадионы {0}"),
+            ["record-ticket"] = ("Ticket: {0}, {1}", "Билет: {0}, {1}"),
+            ["record-match-to-come"] = ("match on {0} to come", "матч {0} впереди"),
+            ["record-stamp"] = ("Passport stamp: {0}", "Штамп в паспорте: {0}"),
+            ["figure-matches"] = ("Matches", "Матчи"),
+            ["figure-grounds"] = ("Grounds", "Стадионы"),
             ["record-attended"] = ("Attended independently", "Посетил самостоятельно"),
             ["record-attended-with-group"] = ("Attended with the group", "Посетил с группой"),
             ["record-denied"] = ("Denied entry", "Отказано во входе"),
             ["record-time-conflict"] = ("Missed due to a schedule conflict", "Пропустил из-за расписания"),
             ["record-health-conflict"] = ("Missed for health reasons", "Пропустил по состоянию здоровья"),
-            ["record-booked"] = ("Booked {0}. Match to come", "Бронь от {0}. Матч впереди"),
-            ["record-ticket-line"] = ("{0}. Paid {1}. {2}.", "{0}. Оплачено {1}. {2}."),
-            ["record-show-recent"] = ("Show recent records", "Показать последние записи"),
-            ["record-show-all"] = ("Show all records", "Показать все записи")
+            ["record-newer"] = ("Newer", "Новее"),
+            ["record-older"] = ("Older", "Старее"),
+            ["record-page"] = ("Records {0}–{1} of {2}", "Записи {0}–{1} из {2}")
         };
 
     private void ToggleCareerMode()
@@ -130,7 +146,14 @@ public partial class MainScene
         else _choosingCareer = !_choosingCareer;
         RefreshAll();
         _campaignScroll.ScrollVertical = 0;
-        if (_careerPanel.Visible) FocusFirstIn(_careerMode);
+        if (!_careerPanel.Visible) return;
+        if (_world.Career is null) FocusFirstIn(_careerMode);
+        // The diary opens with focus on the match whose ticket is being decided, never on an action that spends or changes work.
+        else Callable.From(() =>
+        {
+            if (_careerMode.IsVisibleInTree() && (FirstPressed(_careerMode) ?? FirstFocusable(_careerMode)) is { } target)
+                target.GrabFocus();
+        }).CallDeferred();
     }
 
     private void RefreshPersonalCareer()
@@ -146,7 +169,7 @@ public partial class MainScene
         if (!active) return;
 
         ClearChildren(_careerMode);
-        _careerMode.AddThemeConstantOverride("separation", 20);
+        _careerMode.AddThemeConstantOverride("separation", 18);
         if (career is null)
         {
             BuildCareerChooser();
@@ -155,14 +178,35 @@ public partial class MainScene
 
         var character = _world.Characters[career.CharacterId];
         BuildCareerHead(career, character);
-        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        spread.AddThemeConstantOverride("separation", 24);
+
+        // One open spread: the working day faces the next match across a gutter rule.
+        var spread = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        TerracePresentation.UseStyle(spread, "panel", MinutesStyle());
         _careerMode.AddChild(spread);
-        BuildPersonalSchedule(Panel(spread, MinutesStyle(), 1f), career);
-        BuildPersonalFixtures(Panel(spread, TicketStyle(), 1.05f), career);
-        BuildCareerBiography(_careerMode, career, character);
-        BuildCareerProgression(CareerSheet(_careerMode), career);
-        BuildPersonalRecords(_careerMode, career);
+        var pages = new HBoxContainer();
+        pages.AddThemeConstantOverride("separation", 28);
+        spread.AddChild(pages);
+        var day = SpreadPage(pages, 1f);
+        pages.AddChild(new ColorRect { Color = RuleInk, CustomMinimumSize = new Vector2(1, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
+        var match = SpreadPage(pages, 1.1f);
+        BuildPersonalSchedule(day, career);
+        BuildPersonalFixtures(match, career);
+
+        // The group is worked on the open desk, without a sheet of its own.
+        var group = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        group.AddThemeConstantOverride("separation", 10);
+        _careerMode.AddChild(group);
+        BuildCareerProgression(group, career);
+
+        // The record is a register: one dated table under a heavy head rule, with the biography folded beneath it.
+        var record = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        TerracePresentation.UseStyle(record, "panel", RecordStyle());
+        _careerMode.AddChild(record);
+        var register = new VBoxContainer();
+        register.AddThemeConstantOverride("separation", 6);
+        record.AddChild(register);
+        BuildPersonalRecords(register, career);
+        BuildCareerBiography(register, career, character);
     }
 
     /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
@@ -245,26 +289,28 @@ public partial class MainScene
         PrimaryStyle(start);
     }
 
-    /// <summary>The book's title, whose book it is, and personal funds as the largest figure.</summary>
+    /// <summary>The masthead: whose diary this is, and personal funds as the largest figure on the screen.</summary>
     private void BuildCareerHead(PersonalCareer career, Character character)
     {
         var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 24);
         _careerMode.AddChild(head);
         var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        title.AddThemeConstantOverride("separation", 2);
+        title.AddThemeConstantOverride("separation", 0);
         head.AddChild(title);
-        EditorialLabel(title, CareerUi("book-title"), 37, Ink);
+        CareerKicker(title, CareerUi("diary-kicker"), Burgundy);
+        EditorialLabel(title, character.Name, 37, Ink);
         var club = _world.Clubs[character.ClubAffinity];
-        OverviewLabel(title, CareerUi("book-owner", character.Name, club.Name,
-            character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 20, MutedInk);
+        OverviewLabel(title, CareerUi("diary-owner", club.Name,
+            character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 19, MutedInk);
 
-        var money = new VBoxContainer();
+        var money = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd };
         money.AddThemeConstantOverride("separation", 0);
         head.AddChild(money);
         var funds = EditorialLabel(money, Money(_world.PersonalBalance(character.Id)), 46, Ink);
         funds.AutowrapMode = TextServer.AutowrapMode.Off;
         funds.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, CareerUi("funds-unit"), 19, MutedInk);
+        var unit = OverviewLabel(money, CareerUi("funds-unit"), 18, MutedInk);
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
         Rule(_careerMode, Ink, 2);
@@ -274,11 +320,12 @@ public partial class MainScene
             BoldLabel(_careerMode, CareerUi("not-done", rejected.Message), 21, Burgundy);
     }
 
-    /// <summary>The day page: date, free hours, what today already holds, work, and what can still be done today.</summary>
+    /// <summary>The left page: date, free hours, what today already holds, work, what can still be done, and condition.</summary>
     private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career)
     {
         var today = _world.CurrentDate;
-        EditorialLabel(page, today.ToString("dddd, d MMMM yyyy", UiCulture), 33, Ink);
+        CareerKicker(page, CareerUi("day-kicker"), MutedInk);
+        EditorialLabel(page, today.ToString("dddd, d MMMM yyyy", UiCulture), 30, Ink);
 
         var entries = DayEntries(career, today).ToList();
         var free = _simulator.PersonalFreeHours(today);
@@ -295,16 +342,18 @@ public partial class MainScene
 
         if (entries.Count == 0) OverviewLabel(page, CareerUi("empty-day"), 19, MutedInk);
         foreach (var entry in entries)
-            FieldLine(page, CareerUi("hours-short", entry.Hours.ToString(CultureInfo.InvariantCulture)), entry.Text);
+            RecordLine(page, CareerUi("hours-short", entry.Hours.ToString(CultureInfo.InvariantCulture)), entry.Text, Ink, gutter: 56);
 
         Rule(page, RuleInk, 1);
-        BoldLabel(page, CareerUi("work"), 21, Ink);
+        BoldLabel(page, CareerUi("work"), 20, Ink);
         var account = career.CharacterId.Value.ToString();
         var pay = _world.Transactions.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
         OverviewLabel(page, $"{CareerUi($"job-{career.Employment}")}. "
             + (pay is null ? CareerUi("no-pay") : CareerUi("last-pay", Money(pay.Amount), OverviewDate(pay.Date))), 19, Ink);
-        var work = new HBoxContainer();
-        work.AddThemeConstantOverride("separation", 8);
+        // A flow, so the three schedules wrap rather than widen the page in Russian or on a narrow window.
+        var work = new HFlowContainer();
+        work.AddThemeConstantOverride("h_separation", 8);
+        work.AddThemeConstantOverride("v_separation", 8);
         page.AddChild(work);
         string blockedChange = null;
         foreach (var employment in Enum.GetValues<PersonalEmployment>())
@@ -318,8 +367,13 @@ public partial class MainScene
             }, key));
             shift.Name = key;
             var current = employment == career.Employment;
-            if (current) TerracePresentation.UseStyle(shift, "disabled", PaperStyle(new Color("ece4d2"), Ink, 12, 8));
-            if (current) shift.AddThemeColorOverride("font_disabled_color", Ink);
+            if (current)
+            {
+                var held = PaperStyle(new Color("ece4d2"), Ink, 12, 8);
+                held.BorderWidthBottom = 3;
+                TerracePresentation.UseStyle(shift, "disabled", held);
+                shift.AddThemeColorOverride("font_disabled_color", Ink);
+            }
             var reason = _simulator.PersonalEmploymentUnavailableReason(employment);
             SetAvailability(shift, reason);
             if (!current && reason is not null) blockedChange = reason;
@@ -327,7 +381,7 @@ public partial class MainScene
         if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
 
         Rule(page, RuleInk, 1);
-        BoldLabel(page, CareerUi("time-today"), 21, Ink);
+        BoldLabel(page, CareerUi("time-today"), 20, Ink);
         var activities = ActionGrid(page);
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {
@@ -339,7 +393,15 @@ public partial class MainScene
             });
         }
 
+        var practice = _simulator.CareerPractice();
+        OverviewLabel(page, practice.HasWorkshopRoutine
+            ? BiographyText("Workshop routine. Shifts cost half as much health.", "Освоились в мастерской. Смены вдвое меньше сказываются на здоровье.")
+            : BiographyText($"Workshop practice {practice.WorkshopWeeks}/{PersonalPractice.WorkshopWeekTarget} weeks. Regular shifts reduce fatigue.",
+                $"Практика в мастерской {practice.WorkshopWeeks}/{PersonalPractice.WorkshopWeekTarget} недель. Регулярные смены снижают усталость."),
+            18, MutedInk).Name = "career-workshop-practice";
+
         Rule(page, RuleInk, 1);
+        CareerKicker(page, CareerUi("condition"), MutedInk);
         var condition = new GridContainer { Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         condition.AddThemeConstantOverride("h_separation", 18);
         page.AddChild(condition);
@@ -352,15 +414,18 @@ public partial class MainScene
             OverviewLabel(page, CareerUi("skills-list", string.Join(", ", skills.OrderBy(item => item).Select(LocalizedSkill))), 18, MutedInk);
     }
 
-    /// <summary>The ticket page: the match picked on the rail, its date and hours, and either the paid ticket or the offers.</summary>
+    /// <summary>
+    /// The right page: which match, then the decision. The ticket block puts each offer's price beside what it leaves in funds and
+    /// in free matchday hours, with the simulation's reason when it cannot be bought; once paid, it carries the stamp instead.
+    /// </summary>
     private void BuildPersonalFixtures(VBoxContainer page, PersonalCareer career)
     {
         var character = _world.Characters[career.CharacterId];
         var matches = _simulator.UpcomingPersonalFixtures();
         if (matches.Count == 0)
         {
-            BoldLabel(page, CareerUi("next-match"), 19, MutedInk);
-            EditorialLabel(page, CareerUi("no-match-title"), 33, Ink);
+            CareerKicker(page, CareerUi("next-match"), MutedInk);
+            EditorialLabel(page, CareerUi("no-match-title"), 30, Ink);
             OverviewLabel(page, CareerUi("no-matches", _world.Clubs[character.ClubAffinity].Name), 20, Ink);
             AddCredentialLine(page);
             return;
@@ -368,56 +433,75 @@ public partial class MainScene
 
         if (_personalFixture is not { } wanted || matches.All(item => item.Id != wanted)) _personalFixture = matches[0].Id;
         var match = matches.First(item => item.Id == _personalFixture);
-        BoldLabel(page, CareerUi(match.Id == matches[0].Id ? "next-match" : "later-match"), 19, MutedInk);
+        var days = match.Date.DayNumber - _world.CurrentDate.DayNumber;
+        var when = days switch { 0 => CareerUi("today"), 1 => CareerUi("tomorrow"), _ => CareerUi("in-days", days) };
+        CareerKicker(page, $"{CareerUi(match.Id == matches[0].Id ? "next-match" : "later-match")} · {when}", MutedInk);
         BuildPersonalRail(page, career, matches, match.Id);
 
         var venue = _world.SupporterVenueOf(character.ClubAffinity, match);
         var (ground, city) = _world.VenueOf(match);
-        EditorialLabel(page, FixtureLabel(match), 36, Ink);
-        var days = match.Date.DayNumber - _world.CurrentDate.DayNumber;
-        var when = days switch { 0 => CareerUi("today"), 1 => CareerUi("tomorrow"), _ => CareerUi("in-days", days) };
+        EditorialLabel(page, FixtureLabel(match), 32, Ink);
         var kind = match.Kind switch
         {
             FootballFixtureKind.NationalFriendly => " · " + CareerUi("national-friendly"),
             FootballFixtureKind.InternationalClubFriendly => " · " + CareerUi("club-exchange"),
             _ => string.Empty
         };
-        BoldLabel(page, $"{match.Date.ToString("dddd d MMMM", UiCulture)} · {when}", 22, Ink);
-        OverviewLabel(page, $"{CareerUi(venue == MatchdayVenue.Away ? "away" : "home")} · {ground}, {city}{kind}", 20, Ink);
+        BoldLabel(page, $"{match.Date.ToString("dddd d MMMM", UiCulture)} · {CareerUi(venue == MatchdayVenue.Away ? "away" : "home")}", 20, Ink);
+        OverviewLabel(page, $"{ground}, {city}{kind}", 19, MutedInk);
+
+        var ticket = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var ticketStyle = TicketStyle();
+        ticketStyle.ContentMarginLeft = ticketStyle.ContentMarginRight = 22;
+        ticketStyle.ContentMarginTop = ticketStyle.ContentMarginBottom = 18;
+        TerracePresentation.UseStyle(ticket, "panel", ticketStyle);
+        page.AddChild(ticket);
+        var decision = new VBoxContainer();
+        decision.AddThemeConstantOverride("separation", 8);
+        ticket.AddChild(decision);
 
         var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
         var balance = _simulator.PersonalHoursBalance(match.Date);
-        if (balance < 0)
-            BoldLabel(page, CareerUi("short-hours", -balance), 22, Burgundy);
-        else
-            FieldLine(page, CareerUi("that-day"), trip is null
-                ? CareerUi("free-with-work", balance)
-                : CareerUi("free-with-trip", balance, trip.Hours));
-
-        var offers = _simulator.PersonalTripOffers(match.Id);
-        Rule(page, Ink, 1);
         if (trip is not null)
         {
+            CareerKicker(decision, CareerUi("decision-booked"), MutedInk);
+            FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-trip", balance, trip.Hours));
             var label = CareerUi($"travel-{trip.Travel}");
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 16);
-            page.AddChild(row);
-            OverviewLabel(row, CareerUi("trip-confirmed", label, trip.Hours), 20, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            decision.AddChild(row);
+            OverviewLabel(row, CareerUi("trip-confirmed", label, trip.Hours), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddStamp(row, CareerUi("trip-paid", Money(trip.Cost)) + "\n" + OverviewDate(trip.BookedOn));
         }
         else
         {
+            CareerKicker(decision, CareerUi("decision-title"), Burgundy);
+            if (balance < 0) BoldLabel(decision, CareerUi("short-hours", -balance), 20, Burgundy);
+            else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-work", balance));
+            if (venue == MatchdayVenue.Away)
+            {
+                var practice = _simulator.CareerPractice();
+                OverviewLabel(decision, practice.KnowsAwayRoutine
+                    ? BiographyText("Away routine saves one hour on rail bookings.", "Опыт выездов экономит час при поездке на обычном поезде.")
+                    : BiographyText($"Away trips {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Experience saves an hour on rail travel.",
+                        $"Посещённые выезды {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Опыт сэкономит час в поездках на поезде."),
+                    18, MutedInk).Name = "career-away-practice";
+            }
+            var offers = _simulator.PersonalTripOffers(match.Id);
             var funds = _world.PersonalBalance(career.CharacterId);
             foreach (var offer in offers)
-                AddTripOffer(page, match, offer, funds);
-            if (offers.Count == 0) OverviewLabel(page, CareerUi("ticket-none"), 20, Ink);
+            {
+                Rule(decision, RuleInk, 1);
+                AddTripOffer(decision, match, offer, funds, Math.Max(0, balance));
+            }
+            if (offers.Count == 0) OverviewLabel(decision, CareerUi("ticket-none"), 19, Ink);
         }
 
-        // The supporter's own groups and what they have booked for the same match.
+        // The supporter's own groups and what they have booked for the same match: part of the same decision.
         foreach (var group in _simulator.CareerOrganizations()
                      .Where(item => item.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status)))
             if (_simulator.MatchdayPlanFor(group.Id, match.Id) is { } plan)
-                FieldLine(page, "Group", $"{group.Name} booked {OptionLabel(plan.OptionId)} on {OverviewDate(plan.ConfirmedOn)}.");
+                FieldLine(decision, CareerUi("group-field"), CareerUi("group-booked", group.Name, OptionLabel(plan.OptionId), OverviewDate(plan.ConfirmedOn)));
         AddCredentialLine(page);
     }
 
@@ -445,11 +529,11 @@ public partial class MainScene
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                CustomMinimumSize = new Vector2(0, 50),
+                CustomMinimumSize = new Vector2(0, 46),
                 TooltipText = $"{FixtureLabel(fixture)}, {LongDate(fixture.Date)}"
             };
             post.SetPressedNoSignal(fixture.Id == current);
-            post.AddThemeFontSizeOverride("font_size", 19);
+            post.AddThemeFontSizeOverride("font_size", 18);
             var idle = PaperStyle(Sheet, RuleInk, 8, 5);
             idle.SetBorderWidthAll(0);
             idle.BorderWidthTop = 3;
@@ -474,19 +558,28 @@ public partial class MainScene
         if (later > 0) RailNote(rail, CareerUi("rail-later", later));
     }
 
-    private void AddTripOffer(VBoxContainer page, Fixture match, PersonalTripOffer offer, decimal funds)
+    /// <summary>One ticket offer: what it takes in units and in matchday hours, what each would leave, and the paying action.</summary>
+    private void AddTripOffer(VBoxContainer decision, Fixture match, PersonalTripOffer offer, decimal funds, int freeOnMatchday)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 16);
-        page.AddChild(row);
+        decision.AddChild(row);
         var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        text.AddThemeConstantOverride("separation", 4);
+        text.AddThemeConstantOverride("separation", 3);
         row.AddChild(text);
         var transport = CareerUi($"travel-{offer.Travel}");
-        BoldLabel(text, transport, 23, Ink);
-        OverviewLabel(text, CareerUi("offer-hours", offer.Hours), 19, Ink);
-        if (offer.UnavailableReason is { } reason) BoldLabel(text, reason, 19, Burgundy);
-        else OverviewLabel(text, CareerUi("offer-balance", Money(funds - offer.Cost)), 19, MutedInk);
+        BoldLabel(text, $"{transport} · {CareerUi("hours-short", offer.Hours)}", 21, Ink);
+
+        var leftFunds = funds - offer.Cost;
+        OverviewLabel(text, leftFunds < 0
+            ? CareerUi("trade-funds-short", Money(funds), Money(-leftFunds))
+            : CareerUi("trade-funds", Money(funds), Money(leftFunds)), 19, leftFunds < 0 ? Burgundy : Ink);
+        var leftHours = freeOnMatchday - offer.Hours;
+        OverviewLabel(text, leftHours < 0
+            ? CareerUi("trade-hours-short", freeOnMatchday, -leftHours)
+            : CareerUi("trade-hours", freeOnMatchday, leftHours), 19, leftHours < 0 ? Burgundy : Ink);
+        if (offer.UnavailableReason is { } reason) BoldLabel(text, reason, 18, Burgundy);
+
         var key = $"trip-{offer.Travel}";
         var book = AddButton(text, CareerUi("offer-book", Money(offer.Cost)), () => RunCareerAction(() =>
         {
@@ -496,34 +589,35 @@ public partial class MainScene
         }, key));
         book.Name = key;
         book.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        PrimaryStyle(book);
         SetAvailability(book, offer.UnavailableReason);
 
         var price = EditorialLabel(row, Money(offer.Cost), 38, offer.UnavailableReason is null ? Ink : MutedInk);
         price.AutowrapMode = TextServer.AutowrapMode.Off;
         price.HorizontalAlignment = HorizontalAlignment.Right;
         price.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        Rule(page, RuleInk, 1);
     }
 
-    /// <summary>Fan ID is an access condition for matches, so it sits on the ticket page. Shown only once registration exists.</summary>
+    /// <summary>Fan ID is an access condition for matches, so it sits on the match page. Shown only once registration exists.</summary>
     private void AddCredentialLine(VBoxContainer page)
     {
         if (_world.ClubTransitions.Count == 0) return;
         var reason = _simulator.PersonalRegistrationBlockedReason();
         var grid = ActionGrid(page);
-        CareerActionRow(grid, "fan-id", $"Register personal Fan ID ({Money(ClubTransition.CredentialPrice)} units)", reason,
+        CareerActionRow(grid, "fan-id", CareerUi("fan-id", Money(ClubTransition.CredentialPrice)), reason,
             _simulator.RegisterPersonalCredential);
     }
 
     /// <summary>The supporter's standing in one group of their club, what they can commit to there, and the dated record.</summary>
-    private void BuildCareerProgression(VBoxContainer sheet, PersonalCareer career)
+    private void BuildCareerProgression(VBoxContainer desk, PersonalCareer career)
     {
         var groups = _simulator.CareerOrganizations();
         var club = _world.Clubs[_world.Characters[career.CharacterId].ClubAffinity].Name;
+        CareerKicker(desk, BiographyText("Supporter group", "Группа болельщиков"), MutedInk);
         if (groups.Count == 0)
         {
-            EditorialLabel(sheet, "Supporter group", 30, Ink);
-            OverviewLabel(sheet, $"No supporter group backs {club} in this campaign.", 20, Ink);
+            OverviewLabel(desk, BiographyText($"No supporter group backs {club} in this campaign.",
+                $"В этой кампании нет группы болельщиков клуба «{club}»."), 20, Ink);
             return;
         }
 
@@ -535,7 +629,7 @@ public partial class MainScene
 
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 16);
-        sheet.AddChild(head);
+        desk.AddChild(head);
         EditorialLabel(head, organization.Name, 30, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
         if (groups.Count > 1)
         {
@@ -572,37 +666,44 @@ public partial class MainScene
         var retirement = career.CurrentRetirement()?.On;
         if ((retirement ?? (status == MembershipStatus.Veteran ? _world.Characters[id].SteppedBackOn : null)) is { } steppedBack)
             standing.Add(BiographyText($"stepped back {OverviewDate(steppedBack)}", $"отошёл от дел {OverviewDate(steppedBack)}"));
-        BoldLabel(sheet, string.Join(" · ", standing), 21, Ink);
-        Rule(sheet, Ink, 1);
+        BoldLabel(desk, string.Join(" · ", standing), 20, Ink);
+        Rule(desk, Ink, 1);
 
         var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 32);
-        sheet.AddChild(columns);
+        desk.AddChild(columns);
         var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.3f };
         var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columns.AddChild(left);
         columns.AddChild(right);
 
         if (_simulator.OpenCandidacy(organization.Id, id) is { } bid)
-            FieldLine(left, "Application", $"Open since {OverviewDate(bid.NominatedOn)}. "
+            FieldLine(left, BiographyText("Application", "Заявка"),
+                BiographyText($"Open since {OverviewDate(bid.NominatedOn)}. ", $"Открыта с {OverviewDate(bid.NominatedOn)}. ")
                 + (bid.Recommendation is { } recommendation
-                    ? $"{CharacterName(recommendation.RecommenderId)} vouched on {OverviewDate(recommendation.RecordedOn)}."
-                    : "No member has vouched yet.")
-                + (bid.Refusals.Count > 0 ? $" Declined to vouch: {string.Join(", ", bid.Refusals.Select(item => CharacterName(item.MemberId)))}." : string.Empty));
+                    ? BiographyText($"{CharacterName(recommendation.RecommenderId)} vouched on {OverviewDate(recommendation.RecordedOn)}.",
+                        $"{CharacterName(recommendation.RecommenderId)} поручился {OverviewDate(recommendation.RecordedOn)}.")
+                    : BiographyText("No member has vouched yet.", "Пока никто не поручился."))
+                + (bid.Refusals.Count > 0
+                    ? BiographyText(" Declined to vouch: ", " Отказались поручиться: ")
+                        + string.Join(", ", bid.Refusals.Select(item => CharacterName(item.MemberId))) + "."
+                    : string.Empty));
 
         var submitted = career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.StandForOffice
             && item.OrganizationId == organization.Id);
         if (submitted is not null && _world.LeadershipDecisions.FirstOrDefault(item => item.Id.Value == submitted.Subject) is { } decision)
-            FieldLine(left, "Leadership", decision.Outcome is { } outcome
-                ? $"Decided {OverviewDate(outcome.ConcludedOn)}: {CharacterName(outcome.LeaderId)} holds office."
-                : $"Requested {OverviewDate(submitted.On)}; the decision is pending.");
+            FieldLine(left, BiographyText("Leadership", "Руководство"), decision.Outcome is { } outcome
+                ? BiographyText($"Decided {OverviewDate(outcome.ConcludedOn)}: {CharacterName(outcome.LeaderId)} holds office.",
+                    $"Решено {OverviewDate(outcome.ConcludedOn)}: должность занимает {CharacterName(outcome.LeaderId)}.")
+                : BiographyText($"Requested {OverviewDate(submitted.On)}; the decision is pending.",
+                    $"Запрос от {OverviewDate(submitted.On)}; решения пока нет."));
 
         var choices = _simulator.PersonalProgressionChoices(organization.Id);
         var roles = choices.Where(item => item.Counterpart is null)
             .OrderBy(item => item.Kind is CareerCommitmentKind.Resign or CareerCommitmentKind.Retire).ToList();
         if (roles.Count > 0)
         {
-            BoldLabel(left, BiographyText("In the group today", "Дела группы сегодня"), 21, Ink);
+            BoldLabel(left, BiographyText("In the group today", "Дела группы сегодня"), 20, Ink);
             var grid = ActionGrid(left);
             for (var index = 0; index < roles.Count; index++)
             {
@@ -631,11 +732,11 @@ public partial class MainScene
         }
         BuildCareerPeople(left, career, organization, choices.Where(item => item.Counterpart is not null).ToList());
 
-        BoldLabel(right, BiographyText("On record with the group", "В записях группы"), 21, Ink);
+        BoldLabel(right, BiographyText("On record with the group", "В записях группы"), 20, Ink);
         var record = career.Commitments.Where(item => item.OrganizationId == organization.Id).Reverse().Take(8).ToList();
         if (record.Count == 0) OverviewLabel(right, BiographyText("Nothing yet.", "Записей пока нет."), 19, MutedInk);
         foreach (var commitment in record)
-            FieldLine(right, OverviewDate(commitment.On), OwnRecordText(commitment, career.CharacterId));
+            RecordLine(right, OverviewDate(commitment.On), OwnRecordText(commitment, career.CharacterId), Ink);
     }
 
     /// <summary>
@@ -652,10 +753,10 @@ public partial class MainScene
             .ThenBy(person => CharacterName(person), StringComparer.Ordinal).ToList();
         if (people.Count == 0) return;
 
-        BoldLabel(column, BiographyText("People", "Люди"), 21, Ink);
+        BoldLabel(column, BiographyText("People", "Люди"), 20, Ink);
         var reasons = choices.Select(item => item.UnavailableReason).Distinct().ToList();
         var shared = reasons.Count == 1 ? reasons[0] : null;
-        if (shared is not null) OverviewLabel(column, $"Not available now: {shared}", 18, Burgundy);
+        if (shared is not null) OverviewLabel(column, BiographyText("Not available now: ", "Сейчас недоступно: ") + shared, 18, Burgundy);
 
         var grid = new GridContainer { Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 14);
@@ -695,7 +796,9 @@ public partial class MainScene
                     OverviewLabel(controls, reason, 17, Burgundy);
         }
         if (people.Count > 6)
-            RoomLink(column, _careerAllPeople ? "Show fewer people" : $"Show all {people.Count} people", () =>
+            RoomLink(column, _careerAllPeople
+                ? BiographyText("Show fewer people", "Показать меньше людей")
+                : BiographyText($"Show all {people.Count} people", $"Показать всех: {people.Count}"), () =>
             {
                 _careerAllPeople = !_careerAllPeople;
                 RefreshPersonalCareer();
@@ -703,97 +806,154 @@ public partial class MainScene
             }).Name = "career-people-toggle";
     }
 
-    /// <summary>Records: recent days of the diary, tickets and passport stamps, and the personal ledger. Newest first.</summary>
-    private void BuildPersonalRecords(VBoxContainer container, PersonalCareer career)
+    /// <summary>
+    /// The dated record: one register, newest first, with a date gutter, a year mark where the year turns, and hours and units in
+    /// their own columns. A paid activity or ticket carries its own payment; other payments stand as their own lines, so every
+    /// movement of the personal account still appears exactly once. Passport stamps join the matchday line of the same match.
+    /// </summary>
+    private void BuildPersonalRecords(VBoxContainer register, PersonalCareer career)
     {
-        var limit = _careerAllRecords ? int.MaxValue : 6;
-        var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation", 24);
-        container.AddChild(columns);
-        var days = Panel(columns, MinutesStyle(), 1f);
-        var travel = Panel(columns, MinutesStyle(), 1.2f);
-        var ledger = Panel(columns, MinutesStyle(), 0.9f);
-        var longest = 0;
-
-        EditorialLabel(days, CareerUi("record-diary"), 26, Ink);
-        var diary = career.Activities.Select(item => (item.On, Hours: item.Hours, Text: CareerUi($"activity-{item.Kind}")))
-            .Concat(career.Commitments.Select(item => (item.On, item.Hours, Text: OwnRecordText(item, career.CharacterId))))
-            .OrderByDescending(item => item.On).ToList();
-        longest = Math.Max(longest, diary.Count);
-        if (diary.Count == 0) OverviewLabel(days, CareerUi("record-no-diary"), 19, MutedInk);
-        foreach (var entry in diary.Take(limit))
-            FieldLine(days, OverviewDate(entry.On), $"{entry.Text} ({CareerUi("hours-short", entry.Hours)})");
-
         var passport = _simulator.IndividualPassport(career.CharacterId);
-        EditorialLabel(travel, CareerUi("record-passport"), 26, Ink);
-        var totals = CareerUi("record-passport-totals", passport.Matches, passport.HomeMatches, passport.AwayMatches);
-        if (passport.Grounds.Count > 0) totals += CareerUi("record-grounds", passport.Grounds.Count);
-        OverviewLabel(travel, totals, 19, MutedInk);
-        var trips = career.Trips.Select(item => (Trip: item, Match: _world.Fixtures.SingleOrDefault(fixture => fixture.Id == item.FixtureId)))
-            .Where(item => item.Match is not null).OrderByDescending(item => item.Match!.Date).ToList();
-        longest = Math.Max(longest, trips.Count);
-        foreach (var (trip, match) in trips.Take(limit))
+        var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 24);
+        register.AddChild(head);
+        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        title.AddThemeConstantOverride("separation", 2);
+        head.AddChild(title);
+        EditorialLabel(title, CareerUi("record-title"), 30, Ink);
+        var figures = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        figures.AddThemeConstantOverride("separation", 22);
+        head.AddChild(figures);
+        ConditionFigure(figures, $"{passport.Matches}", CareerUi("figure-matches"), wrap: false);
+        ConditionFigure(figures, $"{passport.HomeMatches}", CareerUi("home"), wrap: false);
+        ConditionFigure(figures, $"{passport.AwayMatches}", CareerUi("away"), wrap: false);
+        ConditionFigure(figures, $"{passport.Grounds.Count}", CareerUi("figure-grounds"), wrap: false);
+        Rule(register, Ink, 2);
+
+        var lines = PersonalRecordLines(career, passport);
+        if (lines.Count == 0) OverviewLabel(register, CareerUi("record-no-diary"), 19, MutedInk);
+        else
+            RecordLine(register, CareerUi("record-col-date"), CareerUi("record-col-entry"), MutedInk,
+                CareerUi("record-col-hours"), CareerUi("record-col-units"), header: true);
+        int? year = null;
+        DateOnly? day = null;
+        var lastPage = Math.Max(0, (lines.Count - 1) / CareerRecordPageSize);
+        _careerRecordPage = Math.Clamp(_careerRecordPage, 0, lastPage);
+        var first = _careerRecordPage * CareerRecordPageSize;
+        foreach (var line in lines.Skip(first).Take(CareerRecordPageSize))
         {
-            var (outcome, setback) = trip.Result switch
+            if (line.On.Year != year)
+            {
+                year = line.On.Year;
+                EditorialLabel(register, year.Value.ToString(CultureInfo.InvariantCulture), 22, Ink);
+            }
+            else if (line.On != day) Rule(register, RuleInk, 1);
+            RecordLine(register, line.On == day ? string.Empty : OverviewDate(line.On), line.Text, line.Setback ? Burgundy : Ink,
+                line.Hours > 0 ? CareerUi("hours-short", line.Hours) : string.Empty,
+                line.Amount is { } amount ? amount.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture) : string.Empty);
+            day = line.On;
+        }
+
+        if (lastPage > 0)
+        {
+            var navigation = new HFlowContainer();
+            register.AddChild(navigation);
+            var range = OverviewLabel(navigation,
+                CareerUi("record-page", first + 1, Math.Min(first + CareerRecordPageSize, lines.Count), lines.Count), 18, MutedInk);
+            range.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            range.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            var newer = AddButton(navigation, CareerUi("record-newer"), () => StepCareerRegister(-1, lastPage));
+            newer.Name = "career-records-newer";
+            newer.Disabled = _careerRecordPage == 0;
+            var older = AddButton(navigation, CareerUi("record-older"), () => StepCareerRegister(1, lastPage));
+            older.Name = "career-records-toggle";
+            older.Disabled = _careerRecordPage == lastPage;
+        }
+    }
+
+    private void StepCareerRegister(int direction, int lastPage)
+    {
+        _careerRecordPage += direction;
+        RefreshPersonalCareer();
+        var focusOlder = _careerRecordPage == 0 || direction > 0 && _careerRecordPage < lastPage;
+        FocusCareer(focusOlder ? "career-records-toggle" : "career-records-newer");
+    }
+
+    private List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)> PersonalRecordLines(PersonalCareer career, PassportView passport)
+    {
+        var account = career.CharacterId.Value.ToString();
+        var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToList();
+        var paid = payments.GroupBy(item => item.Id).ToDictionary(item => item.Key, item => item.First());
+        var linked = new HashSet<Guid>();
+        var lines = new List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)>();
+
+        foreach (var activity in career.Activities)
+        {
+            decimal? amount = null;
+            if (activity.TransactionId is { } payment && paid.TryGetValue(payment, out var line))
+            {
+                amount = line.Amount;
+                linked.Add(payment);
+            }
+            lines.Add((activity.On, CareerUi($"activity-{activity.Kind}"), activity.Hours, amount, false));
+        }
+        if (career.Commitments.Count > 0)
+        {
+            var authorized = _simulator.PersonalHistory(career.CharacterId).ToLookup(record => record.Id);
+            foreach (var commitment in career.Commitments)
+                lines.Add((commitment.On, CareerRecordText(commitment, career.CharacterId, authorized[commitment.RecordId].FirstOrDefault()?.Description),
+                    commitment.Hours, null, false));
+        }
+
+        var fixtures = _world.Fixtures.ToLookup(item => item.Id);
+        var stampOf = passport.Entries.Select((entry, index) => (entry.FixtureId, index))
+            .GroupBy(item => item.FixtureId).ToDictionary(item => item.Key, item => item.First().index);
+        var usedStamps = new HashSet<int>();
+        foreach (var trip in career.Trips)
+        {
+            if (fixtures[trip.FixtureId].FirstOrDefault() is not { } match) continue;
+            var amount = -trip.Cost;
+            if (paid.TryGetValue(trip.TransactionId, out var payment))
+            {
+                amount = payment.Amount;
+                linked.Add(trip.TransactionId);
+            }
+            var booking = CareerUi("record-ticket", CareerUi($"travel-{trip.Travel}"), FixtureLabel(match));
+            if (trip.Result is null) booking += " · " + CareerUi("record-match-to-come", OverviewDate(match.Date));
+            lines.Add((trip.BookedOn, booking, 0, amount, false));
+            if (trip.Result is not { } result) continue;
+
+            var (outcome, setback) = result switch
             {
                 PersonalTripResult.Attended => (CareerUi("record-attended"), false),
                 PersonalTripResult.AttendedWithGroup => (CareerUi("record-attended-with-group"), false),
                 PersonalTripResult.AccessDenied => (CareerUi("record-denied"), true),
                 PersonalTripResult.TimeConflict => (CareerUi("record-time-conflict"), true),
-                PersonalTripResult.HealthConflict => (CareerUi("record-health-conflict"), true),
-                _ => (CareerUi("record-booked", OverviewDate(trip.BookedOn)), false)
+                _ => (CareerUi("record-health-conflict"), true)
             };
-            var line = new HBoxContainer();
-            line.AddThemeConstantOverride("separation", 14);
-            travel.AddChild(line);
-            var date = OverviewLabel(line, OverviewDate(match!.Date), 19, MutedInk);
-            date.AutowrapMode = TextServer.AutowrapMode.Off;
-            date.CustomMinimumSize = new Vector2(80, 0);
-            var score = match.Result is { } result ? $" {result.HomeGoals}–{result.AwayGoals}" : string.Empty;
-            OverviewLabel(line, CareerUi("record-ticket-line", FixtureLabel(match) + score, Money(trip.Cost), outcome),
-                19, setback ? Burgundy : Ink)
-                .SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        }
-        if (passport.Entries.Count > 0)
-        {
-            Rule(travel, RuleInk, 1);
-            BoldLabel(travel, CareerUi("record-passport-stamps"), 19, Ink);
-            longest = Math.Max(longest, passport.Entries.Count);
-            foreach (var entry in passport.Entries.Reverse().Take(limit))
-                FieldLine(travel, OverviewDate(entry.Date), $"{entry.Match}{(entry.Score is { } score ? $" {score}" : string.Empty)} · "
-                    + $"{entry.Ground}, {entry.City} · {entry.With}");
-        }
-        else if (trips.Count == 0) OverviewLabel(travel, CareerUi("record-no-ticket"), 19, MutedInk);
-
-        EditorialLabel(ledger, CareerUi("record-ledger"), 26, Ink);
-        var account = career.CharacterId.Value.ToString();
-        var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).Reverse().ToList();
-        longest = Math.Max(longest, payments.Count);
-        foreach (var payment in payments.Take(limit))
-        {
-            var line = new HBoxContainer();
-            line.AddThemeConstantOverride("separation", 12);
-            ledger.AddChild(line);
-            var date = OverviewLabel(line, OverviewDate(payment.Date), 19, MutedInk);
-            date.AutowrapMode = TextServer.AutowrapMode.Off;
-            date.CustomMinimumSize = new Vector2(80, 0);
-            OverviewLabel(line, PersonalPaymentLabel(payment.Category), 19, Ink)
-                .SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            var amount = OverviewLabel(line, payment.Amount.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture), 19, Ink);
-            amount.AutowrapMode = TextServer.AutowrapMode.Off;
-            amount.HorizontalAlignment = HorizontalAlignment.Right;
-        }
-
-        if (longest > 6)
-            RoomLink(container, CareerUi(_careerAllRecords ? "record-show-recent" : "record-show-all"), () =>
+            var score = match.Result is { } final ? $" {final.HomeGoals}–{final.AwayGoals}" : string.Empty;
+            var text = $"{FixtureLabel(match)}{score}: {outcome}";
+            if (stampOf.TryGetValue(match.Id, out var index) && usedStamps.Add(index))
             {
-                _careerAllRecords = !_careerAllRecords;
-                RefreshPersonalCareer();
-                FocusCareer("career-records-toggle");
-            }).Name = "career-records-toggle";
+                var stamp = passport.Entries[index];
+                text += $" · {stamp.Ground}, {stamp.City} · {stamp.With}";
+            }
+            lines.Add((match.Date, text, setback ? 0 : trip.Hours, null, setback));
+        }
+        for (var index = 0; index < passport.Entries.Count; index++)
+        {
+            if (usedStamps.Contains(index)) continue;
+            var entry = passport.Entries[index];
+            var match = entry.Score is { } score ? $"{entry.Match} {score}" : entry.Match;
+            lines.Add((entry.Date, CareerUi("record-stamp", match) + $" · {entry.Ground}, {entry.City} · {entry.With}", 0, null, false));
+        }
+        foreach (var payment in payments.Where(item => !linked.Contains(item.Id)))
+            lines.Add((payment.Date, PersonalPaymentLabel(payment.Category), 0, payment.Amount, false));
+
+        return lines.OrderByDescending(item => item.On).ToList();
     }
 
-    // ---- small parts of the book ----
+    // ---- small parts of the diary ----
 
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
@@ -801,14 +961,14 @@ public partial class MainScene
         foreach (var activity in career.Activities.Where(item => item.On == day))
         {
             var paid = activity.TransactionId is { } payment && _world.Transactions.FirstOrDefault(item => item.Id == payment) is { } line
-                ? $", paid {Money(-line.Amount)}" : string.Empty;
+                ? CareerUi("entry-paid", Money(-line.Amount)) : string.Empty;
             yield return (activity.Hours, CareerUi($"activity-{activity.Kind}") + paid);
         }
         foreach (var commitment in career.Commitments.Where(item => item.On == day))
             yield return (commitment.Hours, OwnRecordText(commitment, career.CharacterId));
         foreach (var trip in career.Trips.Where(item => item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup))
             if (_world.Fixtures.SingleOrDefault(item => item.Id == trip.FixtureId) is { } fixture && fixture.Date == day)
-                yield return (trip.Hours, $"Match: {FixtureLabel(fixture)}");
+                yield return (trip.Hours, CareerUi("entry-match", FixtureLabel(fixture)));
     }
 
     /// <summary>One cell per hour: filled for hours already written into today, open for free hours.</summary>
@@ -830,13 +990,59 @@ public partial class MainScene
         note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
 
-    private void ConditionFigure(GridContainer grid, string value, string caption)
+    private void ConditionFigure(Container parent, string value, string caption, bool wrap = true)
     {
         var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         cell.AddThemeConstantOverride("separation", 0);
-        grid.AddChild(cell);
+        parent.AddChild(cell);
         EditorialLabel(cell, value, 28, Ink).AutowrapMode = TextServer.AutowrapMode.Off;
-        OverviewLabel(cell, caption, 17, MutedInk);
+        var label = OverviewLabel(cell, caption, 17, MutedInk);
+        if (!wrap) label.AutowrapMode = TextServer.AutowrapMode.Off;
+    }
+
+    /// <summary>A short heading above a page or block. Mixed case, so Cyrillic stays readable.</summary>
+    private Label CareerKicker(Container parent, string text, Color colour) => BoldLabel(parent, text, 18, colour);
+
+    /// <summary>
+    /// A line of a dated list: a fixed gutter (a date, or hours), the entry, and, in the record table, hours and units columns
+    /// with right-aligned figures. An empty gutter continues the day above.
+    /// </summary>
+    private void RecordLine(VBoxContainer parent, string gutterText, string text, Color colour, string hours = null, string units = null,
+        bool header = false, int gutter = 112)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 14);
+        parent.AddChild(row);
+        var date = header ? BoldLabel(row, gutterText, 17, MutedInk) : OverviewLabel(row, gutterText, 18, MutedInk);
+        date.AutowrapMode = TextServer.AutowrapMode.Off;
+        date.CustomMinimumSize = new Vector2(gutter, 0);
+        var entry = header ? BoldLabel(row, text, 17, MutedInk) : OverviewLabel(row, text, 19, colour);
+        entry.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (hours is null && units is null) return;
+        foreach (var (figure, width) in new[] { (hours ?? string.Empty, 64), (units ?? string.Empty, 84) })
+        {
+            var cell = header ? BoldLabel(row, figure, 17, MutedInk) : OverviewLabel(row, figure, 19, colour);
+            cell.AutowrapMode = TextServer.AutowrapMode.Off;
+            cell.HorizontalAlignment = HorizontalAlignment.Right;
+            cell.CustomMinimumSize = new Vector2(width, 0);
+        }
+    }
+
+    private static VBoxContainer SpreadPage(HBoxContainer pages, float ratio)
+    {
+        var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
+        page.AddThemeConstantOverride("separation", 10);
+        pages.AddChild(page);
+        return page;
+    }
+
+    /// <summary>The register: the same paper, closed by a heavy head rule instead of a box.</summary>
+    private static StyleBoxFlat RecordStyle()
+    {
+        var style = PaperStyle(Sheet, Ink, 30, 22);
+        style.SetBorderWidthAll(0);
+        style.BorderWidthTop = 4;
+        return style;
     }
 
     private static GridContainer ActionGrid(VBoxContainer parent)
@@ -887,10 +1093,12 @@ public partial class MainScene
     }
 
     /// <summary>The supporter's own record of a commitment, without the leading name the history line carries.</summary>
-    private string OwnRecordText(CareerCommitment commitment, CharacterId owner)
+    private string OwnRecordText(CareerCommitment commitment, CharacterId owner) =>
+        CareerRecordText(commitment, owner, _simulator.PersonalCommitmentText(commitment.RecordId, owner));
+
+    private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
-        if (_simulator.PersonalCommitmentText(commitment.RecordId, owner) is not { } text)
-            return BiographyText("Entry unavailable", "Запись недоступна");
+        if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
         var prefix = $"{CharacterName(owner)}: ";
         var caption = text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
         return CareerCommitmentCopy(commitment.Kind, caption);

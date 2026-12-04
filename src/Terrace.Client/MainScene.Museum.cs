@@ -30,23 +30,67 @@ public partial class MainScene
     private Label _museumCount = null!;
     private Label _museumKicker = null!;
     private Label _museumTitle = null!;
+    private Label _museumNotice = null!;
+    private Control _museumRecord = null!;
+    private VBoxContainer _museumPlate = null!;
+    private Label _museumAccessioned = null!;
     private Label _museumProvenance = null!;
     private Label _museumCustody = null!;
+    private Control _museumBodyRule = null!;
     private VBoxContainer _museumBody = null!;
 
     private void BuildMuseum(VBoxContainer parent)
     {
         EditorialLabel(parent, MuseumUi("heading"), 37, Ink);
-        BuildMuseumExhibition(parent);
 
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 22);
         parent.AddChild(spread);
 
-        // Left: the accession register, a ruled book read top to bottom in the order things arrived.
+        // Left and first: the inspection table. The open object, where it came from and who holds it, then the exhibition action
+        // that acts on it, and only after that the full catalogue entry.
+        var display = Panel(spread, PaperStyle(new Color("e4e2d6"), Ink, 26, 22), 1.6f);
+        ((Control)display.GetParent()).Name = "museum-inspection";
+        _museumKicker = OverviewLabel(display, string.Empty, 18, Burgundy);
+        _museumTitle = EditorialLabel(display, string.Empty, 37, Ink);
+        _museumTitle.Name = "museum-title";
+        _museumNotice = OverviewLabel(display, string.Empty, 20, Ink);
+        _museumNotice.Name = "museum-notice";
+
+        // The object on the table beside its record card: accession date, origin, custody, each under its own caption.
+        var record = new HBoxContainer { Name = "museum-record", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        record.AddThemeConstantOverride("separation", 20);
+        display.AddChild(record);
+        _museumRecord = record;
+        _museumPlate = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        record.AddChild(_museumPlate);
+        var card = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        card.AddThemeConstantOverride("separation", 8);
+        record.AddChild(card);
+        _museumAccessioned = MuseumField(card, MuseumUi("field-accessioned"), 21);
+        _museumAccessioned.Name = "museum-accessioned";
+        Rule(card, RuleInk, 1);
+        _museumProvenance = MuseumField(card, MuseumUi("field-origin"), 21);
+        _museumProvenance.Name = "museum-provenance";
+        Rule(card, RuleInk, 1);
+        _museumCustody = MuseumField(card, MuseumUi("field-custody"), 19);
+        _museumCustody.Name = "museum-custody";
+
+        BuildMuseumExhibition(display);
+        StyleMuseumExhibitionStrip();
+
+        Rule(display, Ink, 1);
+        _museumBodyRule = display.GetChild<Control>(display.GetChildCount() - 1);
+        _museumBody = new VBoxContainer { Name = "museum-catalogue", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _museumBody.AddThemeConstantOverride("separation", 8);
+        display.AddChild(_museumBody);
+
+        // Right: the accession register, a ruled book read top to bottom in the order things arrived.
         var register = Panel(spread, PaperStyle(Sheet, RuleInk, 20, 18), 1f);
         _museumRegister = (Control)register.GetParent();
-        register.CustomMinimumSize = new Vector2(320, 0);
+        _museumRegister.Name = "museum-register";
+        _museumRegister.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        register.CustomMinimumSize = new Vector2(300, 0);
         EditorialLabel(register, MuseumUi("register"), 26, Ink);
         _museumCount = OverviewLabel(register, string.Empty, 18, MutedInk);
         var filterRow = new HBoxContainer();
@@ -67,26 +111,38 @@ public partial class MainScene
             RefreshMuseum();
         };
         Rule(register, Ink, 2);
-        _museumList = NewList(380);
+        _museumList = NewList(340);
         _museumList.Name = "museum-list";
-        _museumList.SizeFlagsVertical = SizeFlags.ExpandFill;
         _museumList.FocusMode = FocusModeEnum.All;
         _museumList.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _museumList.ItemSelected += index => SelectMuseumRow((int)index);
         register.AddChild(_museumList);
+    }
 
-        // Right: the open object, set like a catalogue entry: what it is, its name, where it came from, then its own record.
-        var display = Panel(spread, PaperStyle(new Color("e4e2d6"), Ink, 30, 25), 1.45f);
-        _museumKicker = OverviewLabel(display, string.Empty, 18, Burgundy);
-        _museumTitle = EditorialLabel(display, string.Empty, 39, Ink);
-        _museumTitle.Name = "museum-title";
-        _museumProvenance = OverviewLabel(display, string.Empty, 20, Ink);
-        _museumProvenance.Name = "museum-provenance";
-        _museumCustody = OverviewLabel(display, string.Empty, 18, MutedInk);
-        Rule(display, Ink, 1);
-        _museumBody = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _museumBody.AddThemeConstantOverride("separation", 8);
-        display.AddChild(_museumBody);
+    /// <summary>One captioned line of the record card: a small bold caption over the value it names.</summary>
+    private Label MuseumField(VBoxContainer card, string caption, int size)
+    {
+        var field = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        field.AddThemeConstantOverride("separation", 2);
+        card.AddChild(field);
+        BoldLabel(field, caption, 17, MutedInk);
+        return OverviewLabel(field, string.Empty, size, Ink);
+    }
+
+    /// <summary>
+    /// The exhibition case file is built by its own partial; on the inspection table it reads as the action strip for the open
+    /// object, so it is set tighter than a standalone section and marked with a margin bar rather than a full frame.
+    /// </summary>
+    private void StyleMuseumExhibitionStrip()
+    {
+        if (_exhibitionCaption.GetParent() is not VBoxContainer content || content.GetParent() is not PanelContainer strip) return;
+        strip.Name = "museum-exhibition";
+        var style = PaperStyle(Sheet, Burgundy, 18, 12);
+        style.SetBorderWidthAll(0);
+        style.BorderWidthLeft = 4;
+        TerracePresentation.UseStyle(strip, "panel", style);
+        content.AddThemeConstantOverride("separation", 8);
+        if (content.GetChildCount() > 0 && content.GetChild(0) is Label heading) heading.AddThemeFontSizeOverride("font_size", 22);
     }
 
     private void RefreshMuseum()
@@ -189,17 +245,27 @@ public partial class MainScene
     private void ShowMuseumObject(MuseumEntry entry, bool collectionEmpty)
     {
         ClearChildren(_museumBody);
-        _museumCustody.Visible = entry is not null;
-        if (entry is null)
+        ClearChildren(_museumPlate);
+        var open = entry is not null;
+        _museumKicker.Visible = open;
+        _museumRecord.Visible = open;
+        _museumBodyRule.Visible = open;
+        _museumNotice.Visible = !open;
+        if (!open)
         {
             // An empty drawer says so, and says how things get into it, without staging anything.
             _museumKicker.Text = string.Empty;
             _museumTitle.Text = MuseumUi(collectionEmpty ? "empty-title" : "none-selected-title");
-            _museumProvenance.Text = MuseumUi(collectionEmpty ? "empty-provenance" : "none-selected");
+            _museumNotice.Text = MuseumUi(collectionEmpty ? "empty-provenance" : "none-selected");
+            _museumAccessioned.Text = string.Empty;
+            _museumProvenance.Text = string.Empty;
             _museumCustody.Text = string.Empty;
             return;
         }
 
+        _museumNotice.Text = string.Empty;
+        _museumAccessioned.Text = MatchDate(entry.AccessionedOn);
+        _museumPlate.Visible = entry.IsBanner;
         if (entry.Banner is { } banner) ShowMuseumBanner(banner);
         else ShowMuseumSouvenir(entry.Souvenir);
     }
@@ -212,21 +278,25 @@ public partial class MainScene
             : MuseumUi("status-active");
         _museumKicker.Text = $"{MuseumUi("kind-banner")} · {status}";
         _museumTitle.Text = banner.Name;
-        _museumProvenance.Text = MuseumUi("banner-provenance", MatchDate(banner.CreatedOn), CharacterName(banner.CreatorId));
+        _museumProvenance.Text = MuseumUi("origin-banner", CharacterName(banner.CreatorId));
         _museumCustody.Text = MuseumCustody(banner.OwnerId, banner.StorageLocation, banner.Provenance);
 
+        // The object itself on the table: the saved cloth colour, lettering colour and slogan, in the saved proportions.
         var fabric = CultureCellColour(StandDesignGeometry.Code(banner.Colour));
         var lettering = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));
         var cloth = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(220, Math.Clamp(240f * banner.HeightMetres / Math.Max(1, banner.WidthMetres), 72f, 160f)),
+            Name = "museum-banner-cloth",
+            CustomMinimumSize = new Vector2(200, Math.Clamp(200f * banner.HeightMetres / Math.Max(1, banner.WidthMetres), 64f, 170f)),
             SizeFlagsHorizontal = SizeFlags.ShrinkBegin
         };
-        TerracePresentation.UseStyle(cloth, "panel", PaperStyle(fabric, Ink, 22, 12));
-        _museumBody.AddChild(cloth);
-        var inscription = EditorialLabel(cloth, banner.Slogan ?? string.Empty, 28, lettering);
+        TerracePresentation.UseStyle(cloth, "panel", PaperStyle(fabric, Ink, 16, 10));
+        _museumPlate.AddChild(cloth);
+        var inscription = EditorialLabel(cloth, banner.Slogan ?? string.Empty, 26, lettering);
         inscription.HorizontalAlignment = HorizontalAlignment.Center;
         inscription.VerticalAlignment = VerticalAlignment.Center;
+
+        MuseumHeading(MuseumUi("catalogue"));
         OverviewLabel(_museumBody, MuseumUi("make", banner.WidthMetres, banner.HeightMetres, MuseumMaterial(banner.Material),
             MuseumColour(banner.Colour), MuseumColour(banner.TextColour), BannerCatalog.CarriersFor(banner.WidthMetres)), 19, Ink);
         OverviewLabel(_museumBody, MuseumUi("cost", banner.Cost), 19, Ink);
@@ -238,6 +308,24 @@ public partial class MainScene
                 + WorkshopUi("banner-repair-record", latestRepair.PreviousCondition, latestRepair.RestoredCondition, Money(latestRepair.Cost)), 19, Ink);
             conservation.Name = "museum-latest-restoration";
             RoomLink(_museumBody, MuseumUi("restoration-file"), () => OpenArchiveRecord(latestRepair.HistoryId));
+        }
+
+        // The chain of custody is the banner's own saved trail, oldest first. Its notes are simulation English, so each step is
+        // named by its kind; the full wording of displays and repairs is already set out above and below.
+        if (banner.Trail.Count > 0)
+        {
+            MuseumHeading(MuseumUi("custody-record"));
+            var ledger = new GridContainer { Name = "museum-custody-record", Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            ledger.AddThemeConstantOverride("h_separation", 18);
+            ledger.AddThemeConstantOverride("v_separation", 6);
+            _museumBody.AddChild(ledger);
+            foreach (var step in banner.Trail.OrderBy(item => item.On))
+            {
+                var when = OverviewLabel(ledger, MatchDate(step.On), 18, MutedInk);
+                when.AutowrapMode = TextServer.AutowrapMode.Off;
+                var what = OverviewLabel(ledger, MuseumTrailStep(step.Kind), 19, Ink);
+                what.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            }
         }
 
         MuseumHeading(MuseumUi("appearances"));
@@ -266,9 +354,7 @@ public partial class MainScene
         var source = _simulator.CommunityEventsOf(item.OwnerId).SingleOrDefault(record => record.Id == item.SourceEventId);
         _museumKicker.Text = MuseumUi("kind-souvenir");
         _museumTitle.Text = item.Name;
-        _museumProvenance.Text = source is null
-            ? MuseumUi("souvenir-provenance-unknown", MatchDate(item.AcquiredOn))
-            : MuseumUi("souvenir-provenance", MatchDate(item.AcquiredOn), source.Name);
+        _museumProvenance.Text = source is null ? MuseumUi("origin-souvenir-unknown") : MuseumUi("origin-souvenir", source.Name);
         _museumCustody.Text = MuseumCustody(item.OwnerId, null, item.Provenance);
 
         MuseumHeading(MuseumUi("description"));
@@ -304,10 +390,14 @@ public partial class MainScene
         // Storage is simulation text (a seat or "with the members of …"); it keeps its wording.
         if (!string.IsNullOrWhiteSpace(storage)) parts.Add(MuseumUi("kept-at", storage));
         parts.Add(MuseumUi("record-" + provenance));
-        return string.Join(" · ", parts);
+        // One custody fact per line: the card column is narrow at 720p and each line is read on its own.
+        return string.Join("\n", parts);
     }
 
     private void MuseumHeading(string text) => EditorialLabel(_museumBody, text, 22, Ink);
+
+    private string MuseumTrailStep(BannerProvenanceKind kind) =>
+        MuseumText.ContainsKey("trail-" + kind) ? MuseumUi("trail-" + kind) : kind.ToString();
 
     private string MuseumMaterial(BannerMaterial material) =>
         MuseumText.ContainsKey("material-" + material) ? MuseumUi("material-" + material) : BannerCatalog.MaterialLabel(material);
@@ -348,9 +438,20 @@ public partial class MainScene
             ["status-active"] = ("in use", "в ходу"),
             ["status-retired"] = ("retired {0}", "выведен из обращения {0}"),
             ["status-retired-undated"] = ("retired", "выведен из обращения"),
-            ["banner-provenance"] = ("Accessioned {0} · Made by {1}", "Дата поступления: {0} · Изготовитель: {1}"),
+            ["field-accessioned"] = ("Accessioned", "Дата поступления"),
+            ["field-origin"] = ("Origin", "Происхождение"),
+            ["field-custody"] = ("Custody", "Хранение"),
+            ["origin-banner"] = ("Made by {0}", "Изготовитель: {0}"),
             ["held-by"] = ("Held by {0}", "Владелец: {0}"),
-            ["kept-at"] = ("kept at {0}", "место хранения: {0}"),
+            ["kept-at"] = ("Kept at {0}", "Место хранения: {0}"),
+            ["catalogue"] = ("Catalogue entry", "Карточка предмета"),
+            ["custody-record"] = ("Chain of custody", "История хранения"),
+            ["trail-Created"] = ("Made and entered in the register", "Изготовлен и внесён в книгу поступлений"),
+            ["trail-Booked"] = ("Booked for a match", "Назначен на матч"),
+            ["trail-Displayed"] = ("Raised at a match", "Поднят на матче"),
+            ["trail-NotDisplayed"] = ("Booked but not raised", "Был назначен, но не поднят"),
+            ["trail-Restored"] = ("Restored", "Отреставрирован"),
+            ["trail-Retired"] = ("Retired and preserved", "Выведен из обращения и сохранён"),
             ["make"] = ("{0} × {1} m, {2} · fabric {3}, letters {4} · {5} carrier(s) needed to raise it",
                 "{0} × {1} м, {2} · цвет ткани: {3}, цвет букв: {4} · чтобы поднять, нужно человек: {5}"),
             ["cost"] = ("Paid {0:0.00} units when it was made", "Оплачен при изготовлении: {0:0.00} ед."),
@@ -364,8 +465,8 @@ public partial class MainScene
             ["home"] = ("home", "дома"),
             ["away"] = ("away", "в гостях"),
 
-            ["souvenir-provenance"] = ("Accessioned {0} · Source: {1}", "Дата поступления: {0} · Источник: {1}"),
-            ["souvenir-provenance-unknown"] = ("Accessioned {0} · Source event not found in the record", "Дата поступления: {0} · Событие-источник в записях не найдено"),
+            ["origin-souvenir"] = ("Source: {0}", "Источник: {0}"),
+            ["origin-souvenir-unknown"] = ("Source event not found in the record", "Событие-источник в записях не найдено"),
             ["description"] = ("Saved description", "Описание из записи"),
             ["no-description"] = ("No description was saved with this object.", "Описание к этому предмету не сохранено."),
             ["source-event"] = ("Source event", "Событие-источник"),
@@ -377,10 +478,10 @@ public partial class MainScene
             ["place"] = ("Tournament place {0} of 4", "Место в турнире: {0} из 4"),
             ["tradition"] = ("The event became a tradition.", "Событие стало традицией."),
 
-            ["record-Simulated"] = ("simulated record", "смоделированная запись"),
-            ["record-Fictional"] = ("fictional record", "вымышленная запись"),
-            ["record-Unverified"] = ("unverified record", "непроверенная запись"),
-            ["record-Verified"] = ("verified record", "подтверждённая запись"),
+            ["record-Simulated"] = ("Simulated record", "Смоделированная запись"),
+            ["record-Fictional"] = ("Fictional record", "Вымышленная запись"),
+            ["record-Unverified"] = ("Unverified record", "Непроверенная запись"),
+            ["record-Verified"] = ("Verified record", "Подтверждённая запись"),
 
             ["material-PaintedCloth"] = ("painted cloth", "расписанная ткань"),
             ["material-SewnFabric"] = ("sewn fabric", "сшитая ткань"),

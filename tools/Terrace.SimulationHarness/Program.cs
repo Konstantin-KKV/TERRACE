@@ -12,14 +12,20 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
-if (args.FirstOrDefault() == StrategySeasonComparison.Flag)
+if (args.FirstOrDefault() is StrategySeasonComparison.Flag or StrategySeasonComparison.MultiSeasonFlag)
 {
-    if (args.Length > 2 || (args.Length == 2 && args[1] is not ("--veyland" or "--northern-circuit")))
-        return Fail($"Use {StrategySeasonComparison.Flag} [--veyland | --northern-circuit]. It always runs seeds {string.Join(" and ", StrategySeasonComparison.Seeds)}.");
-    var comparison = StrategySeasonComparison.Run(args.ElementAtOrDefault(1) ?? string.Empty);
+    var multiSeason = args[0] == StrategySeasonComparison.MultiSeasonFlag;
+    var years = 1;
+    if (multiSeason && (args.Length < 2 || !int.TryParse(args[1], out years) || years is < 2 or > 5))
+        return Fail("Use --strategy-years <2-5> [--veyland | --northern-circuit].");
+    var formatIndex = multiSeason ? 2 : 1;
+    var format = args.ElementAtOrDefault(formatIndex);
+    if (args.Length > formatIndex + 1 || format is not (null or "--veyland" or "--northern-circuit"))
+        return Fail($"Expected an optional --veyland or --northern-circuit after {args[0]}.");
+    var comparison = StrategySeasonComparison.Run(format ?? string.Empty, years);
     Console.Write(comparison.Report);
     if (comparison.Passed) return 0;
-    Console.Error.WriteLine($"{StrategySeasonComparison.Flag}: {comparison.RejectedCommands} rejected command(s) and "
+    Console.Error.WriteLine($"{args[0]}: {comparison.RejectedCommands} rejected command(s) and "
         + $"{comparison.ConsistencyProblems.Count} consistency problem(s); see the end of the report.");
     return 1;
 }

@@ -68,6 +68,8 @@ run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-en.log
 run_godot matchday_pointer_route 'GODOT SETTINGS PASS' "$log_dir/settings-ru.log" --settings-check --language=ru
 run_godot matchday_pointer_route 'GODOT FANZINE PASS' "$log_dir/fanzine-en.log" --fanzine-check
 run_godot matchday_pointer_route 'GODOT FANZINE PASS' "$log_dir/fanzine-ru.log" --fanzine-check --language=ru
+run_godot matchday_pointer_route 'GODOT HEADQUARTERS FIT-OUT PASS' "$log_dir/headquarters-fit-out-en.log" --headquarters-fit-out-check
+run_godot matchday_pointer_route 'GODOT HEADQUARTERS FIT-OUT PASS' "$log_dir/headquarters-fit-out-ru.log" --headquarters-fit-out-check --language=ru
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-en.log" --headquarters-check
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-ru.log" --headquarters-check --language=ru
 
@@ -75,6 +77,7 @@ harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarne
 dotnet "$harness" --strategy-season > "$log_dir/strategies-domestic.txt"
 dotnet "$harness" --strategy-season --veyland > "$log_dir/strategies-veyland.txt"
 dotnet "$harness" --strategy-season --northern-circuit > "$log_dir/strategies-northern-circuit.txt"
+dotnet "$harness" --strategy-years 3 --northern-circuit > "$log_dir/strategies-three-seasons.txt"
 for seed in 2026 99; do
     dotnet "$harness" --years 50 --seed "$seed" --recurring --metrics > "$log_dir/recurring-$seed.txt" 2> "$log_dir/recurring-$seed.metrics"
     dotnet "$harness" --years 50 --seed "$seed" --recurring > "$log_dir/recurring-$seed.repeat"

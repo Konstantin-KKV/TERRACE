@@ -4,7 +4,8 @@ namespace Terrace.Simulation;
 
 /// <summary>
 /// Both headquarters choices previewed against current state for one organization. Side-effect free and draws no identifiers.
-/// Deposit and rent are the tenancy's copied terms while a room is rented, otherwise the current catalog offer.
+/// Deposit and rent are the tenancy's copied terms while a room is rented, otherwise the current catalog offer. While a room is
+/// rented, both capacities are what it holds today, including that tenancy's finished fit-out.
 /// <see cref="OutstandingRentWeeks"/> counts weeks already due (before today) that no settlement has charged yet; giving the room
 /// up settles them first, and if they cannot be paid in full <see cref="ReturnForfeitsDeposit"/> is true.
 /// </summary>
@@ -44,13 +45,67 @@ public sealed record HeadquartersSettlement(IReadOnlyList<HeadquartersCharge> Ch
     public bool ChangedAnything => Charges.Count > 0 || RoomLost is not null;
 }
 
-/// <summary>How many people the organization's meeting place holds for an indoor event on a given date, and why.</summary>
+/// <summary>
+/// How many people the organization's meeting place holds for an indoor event on a given date, and why.
+/// <see cref="Capacity"/> already includes <see cref="ImprovementBonus"/>, the part added by the tenancy's finished fit-out
+/// (<see cref="ImprovementId"/>); both are zero and null when no finished improvement is in force that day.
+/// </summary>
 public sealed record HeadquartersCapacity(
     DateOnly On,
     HeadquartersPremisesKind Premises,
     string Place,
     int Capacity,
-    HeadquartersDecisionId? TenancyId);
+    HeadquartersDecisionId? TenancyId)
+{
+    public int ImprovementBonus { get; init; }
+    public HeadquartersImprovementId? ImprovementId { get; init; }
+}
+
+/// <summary>Why the selected organization cannot order a fit-out now. Typed so the interface can explain it in its own language.</summary>
+public enum HeadquartersFitOutBlock
+{
+    /// <summary>The organization is not the one the player runs.</summary>
+    NotSelected,
+    /// <summary>The organization meets informally: there is no rented room to fit out.</summary>
+    NoRentedRoom,
+    /// <summary>The tenancy named in the command is not the one in force (it ended, or was never this organization's).</summary>
+    TenancyEnded,
+    /// <summary>This tenancy's fit-out is paid for and still being carried out.</summary>
+    WorkUnderWay,
+    /// <summary>This tenancy's fit-out is finished; a room is fitted out once per tenancy.</summary>
+    AlreadyFittedOut,
+    /// <summary>Ordinary cash does not cover the whole cost.</summary>
+    InsufficientCash,
+    CalendarLimit
+}
+
+/// <summary>
+/// The fit-out of the organization's rented room previewed against current state. Side-effect free and draws no identifiers.
+/// <see cref="Project"/> is the current tenancy's project when one was already paid for, with <see cref="Status"/> as of today;
+/// cost, work period, ready date and capacity bonus are then that project's recorded terms, otherwise today's catalog offer.
+/// <see cref="IndoorCapacity"/> is what the meeting place holds today and <see cref="IndoorCapacityWhenReady"/> what the rented
+/// room holds once the work counts (equal to today's figure when there is no room to fit out).
+/// </summary>
+public sealed record HeadquartersFitOutPreview(
+    HeadquartersDecisionId? TenancyId,
+    HeadquartersImprovement? Project,
+    HeadquartersImprovementStatus? Status,
+    decimal Cost,
+    decimal Cash,
+    decimal CashAfter,
+    int WorkDays,
+    DateOnly ReadyOn,
+    int IndoorCapacityBonus,
+    int IndoorCapacity,
+    int IndoorCapacityWhenReady,
+    HeadquartersFitOutBlock? Block,
+    string? UnavailableReason)
+{
+    public bool CanFitOut => Block is null;
+}
+
+/// <summary>What ordering a fit-out did: the dated project and the one payment made for it.</summary>
+public sealed record HeadquartersFitOutResult(HeadquartersImprovement Project, HeadquartersCharge Payment);
 
 /// <summary>
 /// What the organization's headquarters is mostly occupied with today, derived only from records. Exactly one applies; when
@@ -96,18 +151,27 @@ public sealed partial class CampaignSimulator
         return _world.HeadquartersDecisions.Where(item => item.OrganizationId == organizationId).ToList();
     }
 
-    /// <summary>The organization's deposits, rent payments and refunds, in the order paid.</summary>
+    /// <summary>The organization's deposits, rent payments, refunds and fit-out payments, in the order paid.</summary>
     public IReadOnlyList<HeadquartersCharge> HeadquartersChargesOf(OrganizationId organizationId)
     {
         GetOrganization(organizationId);
         return _world.HeadquartersCharges.Where(item => item.OrganizationId == organizationId).ToList();
     }
 
+    /// <summary>The organization's room improvement projects across all its tenancies, oldest first.</summary>
+    public IReadOnlyList<HeadquartersImprovement> HeadquartersImprovementsOf(OrganizationId organizationId)
+    {
+        GetOrganization(organizationId);
+        return _world.HeadquartersImprovements.Where(item => item.OrganizationId == organizationId).ToList();
+    }
+
     /// <summary>
     /// How many people the organization's meeting place holds for an indoor event on <paramref name="on"/>: the rented capacity
-    /// when a room was rented and in force that day as currently recorded, otherwise the informal capacity. Read-only; draws no
-    /// identifiers. A week whose rent falls due but has not been settled yet still counts as rented until settlement ends the
-    /// tenancy. Use <see cref="HeadquartersCatalog.IsIndoor"/> to decide which events the limit applies to.
+    /// when a room was rented and in force that day as currently recorded, otherwise the informal capacity. A rented room also
+    /// holds its fit-out's extra people from the day that tenancy's work is finished, and only for that tenancy: the figure drops
+    /// back on the day the tenancy ends and a room rented later starts without it. Read-only; draws no identifiers. A week whose
+    /// rent falls due but has not been settled yet still counts as rented until settlement ends the tenancy. Use
+    /// <see cref="HeadquartersCatalog.IsIndoor"/> to decide which events the limit applies to.
     /// </summary>
     public HeadquartersCapacity IndoorEventCapacity(OrganizationId organizationId, DateOnly on)
     {
@@ -116,11 +180,112 @@ public sealed partial class CampaignSimulator
         var latest = decisions.LastOrDefault(item => item.EffectiveOn <= on);
         var seat = latest is not null ? latest.Place : decisions.Count > 0 ? decisions[0].PreviousPlace : organization.Seat;
         var tenancy = latest?.Kind == HeadquartersDecisionKind.RentRoom ? latest : null;
-        return tenancy is null
-            ? new HeadquartersCapacity(on, HeadquartersPremisesKind.Informal, MeetingPlaceOf(organization, seat),
-                HeadquartersCatalog.InformalIndoorCapacity, null)
-            : new HeadquartersCapacity(on, HeadquartersPremisesKind.RentedRoom, MeetingPlaceOf(organization, seat),
-                tenancy.IndoorCapacity, tenancy.Id);
+        if (tenancy is null)
+            return new HeadquartersCapacity(on, HeadquartersPremisesKind.Informal, MeetingPlaceOf(organization, seat),
+                HeadquartersCatalog.InformalIndoorCapacity, null);
+        var finished = _world.HeadquartersImprovementOf(tenancy.Id) is { } work && work.ReadyOn <= on ? work : null;
+        return new HeadquartersCapacity(on, HeadquartersPremisesKind.RentedRoom, MeetingPlaceOf(organization, seat),
+            tenancy.IndoorCapacity + (finished?.IndoorCapacityBonus ?? 0), tenancy.Id)
+        {
+            ImprovementBonus = finished?.IndoorCapacityBonus ?? 0,
+            ImprovementId = finished?.Id
+        };
+    }
+
+    /// <summary>
+    /// Previews fitting out the organization's rented room, as of today. Changes nothing and draws no identifiers. When
+    /// <paramref name="tenancyId"/> is given it must be the tenancy in force; a tenancy that has ended (or is not this
+    /// organization's) is reported as <see cref="HeadquartersFitOutBlock.TenancyEnded"/> instead of being applied to another room.
+    /// </summary>
+    public HeadquartersFitOutPreview PreviewHeadquartersFitOut(OrganizationId organizationId, HeadquartersDecisionId? tenancyId = null)
+    {
+        var organization = GetOrganization(organizationId);
+        var today = _world.CurrentDate;
+        var tenancy = CurrentTenancy(organizationId);
+        var project = tenancy is null ? null : _world.HeadquartersImprovementOf(tenancy.Id);
+        var cost = project?.Cost ?? HeadquartersCatalog.FitOutCost;
+        var bonus = project?.IndoorCapacityBonus ?? HeadquartersCatalog.FitOutIndoorCapacityBonus;
+        var readyOn = project?.ReadyOn ?? FitOutReadyOn(today);
+        var workDays = project is null ? HeadquartersCatalog.FitOutWorkDays : project.ReadyOn.DayNumber - project.StartedOn.DayNumber;
+        var capacity = IndoorEventCapacity(organizationId, today).Capacity;
+        var block = FitOutBlock(organization, tenancy, tenancyId, project, cost);
+
+        return new HeadquartersFitOutPreview(
+            tenancy?.Id,
+            project,
+            project is null ? (HeadquartersImprovementStatus?)null : _world.HeadquartersImprovementStatusOn(project, today),
+            cost,
+            organization.Cash,
+            project is null && tenancy is not null ? organization.Cash - cost : organization.Cash,
+            workDays,
+            readyOn,
+            bonus,
+            capacity,
+            tenancy is null ? capacity : tenancy.IndoorCapacity + bonus,
+            block?.Kind,
+            block?.Reason);
+    }
+
+    /// <summary>
+    /// The selected organization orders the fit-out of the room it rents today: validated in full before anything changes, then
+    /// the whole cost is paid exactly once from ordinary cash and kept as a typed <see cref="HeadquartersCharge"/> with its ledger
+    /// transaction, the dated project is recorded against this tenancy, and a receipt is entered in the organization's internal
+    /// record. The room stays in use; the extra capacity counts from the project's ready date and only while this tenancy lasts.
+    /// Nothing is scheduled: readiness is read from the project's date. Refused, with nothing changed and no identifier drawn,
+    /// when the organization is not selected, rents no room, names a tenancy that is not in force, already ordered a fit-out
+    /// during this tenancy, or cannot pay the whole cost.
+    /// </summary>
+    public HeadquartersFitOutResult FitOutHeadquartersRoom(OrganizationId organizationId, HeadquartersDecisionId? tenancyId = null)
+    {
+        var preview = PreviewHeadquartersFitOut(organizationId, tenancyId);
+        if (preview.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
+        var organization = GetOrganization(organizationId);
+        var today = _world.CurrentDate;
+        var tenancy = CurrentTenancy(organizationId)!;
+        var cost = HeadquartersCatalog.FitOutCost;
+        var bonus = HeadquartersCatalog.FitOutIndoorCapacityBonus;
+        var readyOn = FitOutReadyOn(today);
+
+        var id = new HeadquartersImprovementId(_world.NextDeterministicGuid());
+        var history = RecordInternal(organization, HeadquartersCatalog.FitOutStartedHistoryType,
+            $"{organization.Name} paid {cost:0.00} units from its ordinary cash on {today:yyyy-MM-dd} to fit out {tenancy.Place}. "
+            + $"The room stays in use during the work. From {readyOn:yyyy-MM-dd} it holds {tenancy.IndoorCapacity + bonus} people for "
+            + $"indoor events instead of {tenancy.IndoorCapacity}, for as long as this tenancy lasts; the fit-out stays with the room.",
+            null, id.Value, tenancy.Id.Value, organization.Id.Value);
+        var payment = AddHeadquartersCharge(organization.Id, tenancy.Id, HeadquartersChargeKind.FitOut, today, today, cost, history.Id,
+            $"Fit-out of {tenancy.Place}");
+        var project = new HeadquartersImprovement(id, organization.Id, tenancy.Id, HeadquartersImprovementKind.RoomFitOut, today,
+            readyOn, cost, bonus, payment.Id, history.Id);
+        _world.HeadquartersImprovements.Add(project);
+        _world.Organizations[organization.Id] = organization with { Cash = organization.Cash - cost };
+        return new HeadquartersFitOutResult(project, payment);
+    }
+
+    private static DateOnly FitOutReadyOn(DateOnly startedOn) =>
+        DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, startedOn.DayNumber + HeadquartersCatalog.FitOutWorkDays));
+
+    private (HeadquartersFitOutBlock Kind, string Reason)? FitOutBlock(Organization organization, HeadquartersDecision? tenancy,
+        HeadquartersDecisionId? requested, HeadquartersImprovement? project, decimal cost)
+    {
+        if (!IsPlayerControlled(organization.Id))
+            return (HeadquartersFitOutBlock.NotSelected, "Only the selected organization can fit out its room.");
+        if (requested is { } asked && (tenancy is null || tenancy.Id != asked))
+            return (HeadquartersFitOutBlock.TenancyEnded,
+                $"That tenancy is not the room {organization.Name} rents now; a fit-out can only be ordered for the tenancy in force.");
+        if (tenancy is null)
+            return (HeadquartersFitOutBlock.NoRentedRoom, $"{organization.Name} meets informally; only a rented room can be fitted out.");
+        if (project is not null)
+            return _world.CurrentDate < project.ReadyOn
+                ? (HeadquartersFitOutBlock.WorkUnderWay,
+                    $"{tenancy.Place} is already being fitted out; the work is finished on {project.ReadyOn:yyyy-MM-dd}.")
+                : (HeadquartersFitOutBlock.AlreadyFittedOut,
+                    $"{tenancy.Place} was already fitted out during this tenancy; a room is fitted out once per tenancy.");
+        if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - HeadquartersCatalog.FitOutWorkDays)
+            return (HeadquartersFitOutBlock.CalendarLimit, "The fit-out would finish after the campaign calendar ends.");
+        if (cost > organization.Cash)
+            return (HeadquartersFitOutBlock.InsufficientCash,
+                $"{organization.Name} cannot afford the fit-out: {cost:0.00} units needed, {organization.Cash:0.00} available.");
+        return null;
     }
 
     /// <summary>Previews renting a room and returning to an informal place, as of today. Changes nothing and draws no identifiers.</summary>
@@ -142,6 +307,10 @@ public sealed partial class CampaignSimulator
         var refund = tenancy is null || forfeits ? 0m : deposit;
         // The earliest unpaid week, which may already be overdue; the search stops at the first one.
         var nextDue = tenancy is null ? null : NextUnsettledRent(tenancy);
+        // A rented room's figure includes its finished fit-out, which belongs to this tenancy only.
+        var fitted = tenancy is not null && _world.HeadquartersImprovementOf(tenancy.Id) is { } work && work.ReadyOn <= today
+            ? work.IndoorCapacityBonus
+            : 0;
 
         return new HeadquartersPreview(
             tenancy is null ? HeadquartersPremisesKind.Informal : HeadquartersPremisesKind.RentedRoom,
@@ -160,8 +329,8 @@ public sealed partial class CampaignSimulator
             tenancy is null ? cash : cash - plan.Paid.Count * rent + refund,
             nextDue,
             NextHeadquartersDecisionFrom(organizationId),
-            tenancy?.IndoorCapacity ?? HeadquartersCatalog.InformalIndoorCapacity,
-            tenancy?.IndoorCapacity ?? HeadquartersCatalog.RentedIndoorCapacity,
+            tenancy is null ? HeadquartersCatalog.InformalIndoorCapacity : tenancy.IndoorCapacity + fitted,
+            tenancy is null ? HeadquartersCatalog.RentedIndoorCapacity : tenancy.IndoorCapacity + fitted,
             RentUnavailableReason(organization, tenancy, costToRent),
             ReturnUnavailableReason(organization, tenancy));
     }
