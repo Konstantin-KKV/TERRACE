@@ -717,10 +717,17 @@ public sealed partial class CampaignSimulator
     public string? RaisePolicyUnavailableReason(OrganizationId organizationId, string policyId)
     {
         var organization = GetOrganization(organizationId);
-        if (GovernancePolicy.Find(policyId) is not { } policy) return $"Policy question '{policyId}' does not exist.";
         if (!IsPlayerControlled(organizationId)) return OnlySelected;
+        return PolicyQuestionBlocked(organization, policyId);
+    }
+
+    private string? PolicyQuestionBlocked(Organization organization, string policyId, bool annualReview = false)
+    {
+        var organizationId = organization.Id;
+        if (GovernancePolicy.Find(policyId) is not { } policy) return $"Policy question '{policyId}' does not exist.";
         if (OpenDispute(organizationId) is { } open) return $"{organization.Name} is already arguing about \"{open.Title}\"";
-        if (_world.PolicyDisputes.Any(item => item.OrganizationId == organizationId && item.PolicyId == policy.Id))
+        var previous = _world.PolicyDisputes.LastOrDefault(item => item.OrganizationId == organizationId && item.PolicyId == policy.Id);
+        if (previous is not null && (!annualReview || previous.SettledOn is not { } last || _world.CurrentDate.DayNumber - last.DayNumber < 365))
             return $"{organization.Name} has already settled this question.";
         if (VotingMembers(organization).Count < 2) return $"{organization.Name} needs at least two voting members to argue a policy.";
         return null;
@@ -733,7 +740,12 @@ public sealed partial class CampaignSimulator
     public PolicyDispute RaisePolicyQuestion(OrganizationId organizationId, string policyId)
     {
         if (RaisePolicyUnavailableReason(organizationId, policyId) is { } reason) throw new InvalidOperationException(reason);
-        var organization = GetOrganization(organizationId);
+        return RecordPolicyQuestion(GetOrganization(organizationId), policyId);
+    }
+
+    private PolicyDispute RecordPolicyQuestion(Organization organization, string policyId)
+    {
+        var organizationId = organization.Id;
         var policy = GovernancePolicy.Find(policyId)!;
         var id = new PolicyDisputeId(_world.NextDeterministicGuid());
         var history = RecordInternal(organization, "PolicyQuestionRaised",

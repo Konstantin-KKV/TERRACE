@@ -12,6 +12,13 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args.FirstOrDefault() == "--career-comparison")
+{
+    if (args.Length != 3 || !int.TryParse(args[1], out var seasons) || seasons is < 2 or > 5 || !int.TryParse(args[2], out var careerSeed))
+        return Fail("Use --career-comparison <2–5 seasons> <integer seed>.");
+    return CareerComparison.Run(seasons, careerSeed);
+}
+
 if (args.FirstOrDefault() is StrategySeasonComparison.Flag or StrategySeasonComparison.MultiSeasonFlag)
 {
     var multiSeason = args[0] == StrategySeasonComparison.MultiSeasonFlag;
@@ -30,12 +37,12 @@ if (args.FirstOrDefault() is StrategySeasonComparison.Flag or StrategySeasonComp
     return 1;
 }
 
-if (args.FirstOrDefault() == "--regional-benchmark")
+if (args.FirstOrDefault() is "--regional-benchmark" or "--regional-pyramid-benchmark")
 {
     if (args.Length != 3 || !int.TryParse(args[1], out var seasonCount) || seasonCount is < 2 or > 10
         || !int.TryParse(args[2], out var seed))
-        return Fail("Use --regional-benchmark <seasons 2–10> <integer seed>.");
-    return RegionalBenchmark.Run(seasonCount, seed);
+        return Fail($"Use {args[0]} <seasons 2–10> <integer seed>.");
+    return RegionalBenchmark.Run(seasonCount, seed, args[0] == "--regional-pyramid-benchmark");
 }
 
 if (args.FirstOrDefault() == "--replay-save")

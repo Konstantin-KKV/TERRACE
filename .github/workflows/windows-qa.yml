@@ -87,7 +87,7 @@ jobs:
           $game = Join-Path $env:TERRACE_WINDOWS_BUILD 'TERRACE.exe'
           foreach ($language in @('en', 'ru')) {
             $env:TERRACE_QA_RUN_ID = "$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT-$language"
-            foreach ($stage in @('prepare', 'continue')) {
+            foreach ($stage in @('prepare', 'continue', 'serrandia-pyramid')) {
               $log = Join-Path $env:RUNNER_TEMP "terrace-$language-$stage.log"
               $arguments = '--headless --log-file "{0}" --quit-after 950 -- --{1} --language={2}' -f $log, $stage, $language
               $process = Start-Process -FilePath $game -WorkingDirectory $env:TERRACE_WINDOWS_BUILD -ArgumentList $arguments -PassThru
@@ -98,7 +98,11 @@ jobs:
               if (-not (Test-Path $log)) { throw "The exported game wrote no log: $language/$stage." }
               $output = Get-Content $log -Raw
               Write-Output $output
-              $marker = if ($stage -eq 'prepare') { 'GODOT VEYLAND PREPARED' } else { 'GODOT VEYLAND PASS' }
+              $marker = switch ($stage) {
+                'prepare' { 'GODOT VEYLAND PREPARED' }
+                'continue' { 'GODOT VEYLAND PASS' }
+                'serrandia-pyramid' { 'SERRANDIA_PYRAMID_ROUTE_PASS' }
+              }
               if ($process.ExitCode -ne 0 -or -not $output.Contains($marker) -or $output -match '(?m)^\s*(SCRIPT )?ERROR:') {
                 throw "The exported game did not pass: $language/$stage (exit $($process.ExitCode))."
               }

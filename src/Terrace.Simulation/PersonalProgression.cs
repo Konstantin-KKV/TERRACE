@@ -183,7 +183,9 @@ public sealed partial class CampaignSimulator
     {
         if (HasSteppedBack(career) || status is not (MembershipStatus.RegularMember or MembershipStatus.ActiveMember))
             return "A regular or active member can seek a role.";
-        var duties = career.Commitments.Count(item => item.Kind == CareerCommitmentKind.HelpGroup && item.OrganizationId == organization.Id);
+        var duties = career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup && item.OrganizationId == organization.Id)
+            .Select(item => item.On).Concat((career.Duties ?? []).Where(item => item.Group == organization.Id &&
+                item.Kind is CareerDutyKind.ArrangeTravel or CareerDutyKind.EditIssue or CareerDutyKind.TableQuestion).Select(item => item.Day)).Distinct().Count();
         var attendance = _world.PassportStamps.Count(stamp => stamp.CharacterId == career.CharacterId && stamp.Date >= career.StartedOn);
         return status == MembershipStatus.RegularMember
             ? duties >= 1 && attendance >= 1 ? null : "Take one group shift and attend a match during this career first."

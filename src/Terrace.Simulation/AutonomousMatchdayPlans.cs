@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public sealed partial class CampaignSimulator
 {
     /// <summary>
-    /// NPC groups consider a fixture the day before it plays. They cover the
+    /// NPC groups consider a fixture at the route’s booking deadline. They cover the
     /// eligible roster with the cheapest domestic option while retaining one
     /// ordinary month's dues as a reserve; otherwise they can travel with fewer seats
     /// or let the fixture go. The same confirmation and outcome records are used as
@@ -15,9 +15,10 @@ public sealed partial class CampaignSimulator
     {
         if (!_autonomousMatchdayPlanning || date == DateOnly.MaxValue) return;
 
-        var tomorrow = date.AddDays(1);
+        var lookAhead = SerrandiaPyramid.IsEnrolled(_world) ? 3 : 1;
         var fixtures = _world.Fixtures
-            .Where(item => item.Date == tomorrow && item.Result is null && item.Kind == FootballFixtureKind.Club)
+            .Where(item => item.Date > date && item.Date.DayNumber - date.DayNumber <= lookAhead
+                && item.Result is null && item.Kind == FootballFixtureKind.Club)
             .OrderBy(item => item.Id.Value)
             .ToList();
 
@@ -29,7 +30,11 @@ public sealed partial class CampaignSimulator
                 .Select(group => group.Id)
                 .ToList();
             foreach (var groupId in groups)
-                ConsiderNpcMatchday(GetOrganization(groupId), fixture);
+            {
+                var bookingDays = RegionalJourneyFor(groupId, fixture.Id)?.BookingDays ?? 1;
+                if (fixture.Date.DayNumber - date.DayNumber == bookingDays)
+                    ConsiderNpcMatchday(GetOrganization(groupId), fixture);
+            }
         }
     }
 
@@ -41,7 +46,7 @@ public sealed partial class CampaignSimulator
 
         var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
         var option = AvailableMatchdayOptions(group, fixture, venue)
-            .Select(candidate => QuoteMatchdayOption(group, candidate))
+            .Select(candidate => QuoteMatchdayOption(group, candidate, fixture))
             .Where(candidate => candidate.Cost <= available && MatchdayPlanBlockedReason(group, fixture, candidate) is null)
             .OrderByDescending(candidate => SeatsFor(candidate.Capacity, eligible))
             .ThenBy(candidate => candidate.Cost)

@@ -9,14 +9,14 @@ namespace Terrace.SimulationHarness;
 
 internal static class RegionalBenchmark
 {
-    internal static int Run(int seasons, int seed)
+    internal static int Run(int seasons, int seed, bool pyramid)
     {
         var clock = Stopwatch.StartNew();
-        var world = RegionalCircuitCampaign.Create(seed);
+        var world = RegionalCircuitCampaign.Create(seed, pyramid);
         var creation = clock.ElapsedMilliseconds;
         var regions = RegionalLeagueCatalog.Enrolled(world);
         var clubs = regions.SelectMany(item => item.Clubs).ToHashSet();
-        Console.WriteLine($"Regional circuit · seed {seed} · {seasons} seasons");
+        Console.WriteLine($"{(pyramid ? "Serrandia pyramid" : "Regional circuit")} · seed {seed} · {seasons} seasons");
         Console.WriteLine($"Creation {creation} ms · {regions.Count} regional leagues · {clubs.Count} clubs · " +
             $"{world.Organizations.Values.Count(group => clubs.Contains(group.ClubId))} groups · " +
             $"{world.Characters.Values.Count(member => clubs.Contains(member.ClubAffinity))} founding supporters");
@@ -38,6 +38,12 @@ internal static class RegionalBenchmark
                 replay?.AdvanceTo(end);
                 Console.WriteLine($"{end.Year} · {result.DaysAdvanced} days · {result.FixturesResolved} matches · " +
                     $"{result.SeasonsCompleted} competitions completed · {elapsed} ms");
+                if (pyramid)
+                {
+                    var decision = world.History.LastOrDefault(record => record.Type == SerrandiaPyramid.DecisionHistoryType && record.Date.Year == end.Year);
+                    if (decision is null) return 1;
+                    Console.WriteLine($"  {decision.Description}");
+                }
                 if (index != 0) continue;
                 clock.Restart();
                 store.Save(world, path, compress: true);
@@ -55,7 +61,7 @@ internal static class RegionalBenchmark
             }
             var replayMatches = restored is not null && Digest(world).SequenceEqual(Digest(restored));
             Console.WriteLine($"Full save after independent checkpoint replay · {(replayMatches ? "identical" : "different")}");
-            var comparison = RegionalCircuitCampaign.Create(seed);
+            var comparison = RegionalCircuitCampaign.Create(seed, pyramid);
             new CampaignSimulator(comparison, recurringPilotSeasons: true).AdvanceTo(world.CurrentDate);
             foreach (var campaign in new[] { world, comparison })
             {

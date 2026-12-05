@@ -1,6 +1,8 @@
 # TERRACE campaign state
 
-The internal Directive 4 game checkpoint is `0b4647c` on `codex/directive-4-campaign`. The [milestone report](DIRECTIVE_4_PROGRESS.md) records A–K, the build location, evidence and remaining limits.
+The subsequent internal build adds three personal career paths, the first museum intake and dated cashbook, and a new two-tier Serrandia campaign. [Player entry points and acceptance](../qa/THREE_PLAYABLE_PATHS.md)
+
+The preceding internal Directive 4 game checkpoint is `0b4647c` on `codex/directive-4-campaign`. The [milestone report](DIRECTIVE_4_PROGRESS.md) records A–K, the build location, evidence and remaining limits.
 
 ## Earlier campaign record
 

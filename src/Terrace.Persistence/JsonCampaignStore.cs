@@ -52,7 +52,9 @@ public sealed partial class JsonCampaignStore
     internal const int StandTransformFormatVersion = 24;
     internal const int RegionalEconomyFormatVersion = 25;
     internal const int SupporterIdentityFormatVersion = 26;
-    public const int CurrentFormatVersion = SupporterIdentityFormatVersion;
+    internal const int SerrandiaPyramidFormatVersion = 27;
+    internal const int CareerDutyFormatVersion = 28;
+    public const int CurrentFormatVersion = CareerDutyFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -67,7 +69,9 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Career?.Identity is not null || world.Career?.Keepsakes is { Count: > 0 }
+            FormatVersion = world.Career?.Duties is { Count: > 0 } ? CareerDutyFormatVersion
+                : SerrandiaPyramid.IsEnrolled(world) ? SerrandiaPyramidFormatVersion
+                : world.Career?.Identity is not null || world.Career?.Keepsakes is { Count: > 0 }
                 || world.FanzineIssues.Any(issue => issue.EditorId.HasValue) ? SupporterIdentityFormatVersion
                 : world.Countries.Values.Any(country => country.SimulatedEconomy.HasValue)
                     || world.History.Any(record => RequiresRegionalRules(record.Type)) ? RegionalEconomyFormatVersion
@@ -442,7 +446,7 @@ public sealed partial class JsonCampaignStore
         foreach (var candidacy in snapshot.MembershipCandidacies ?? new())
             world.MembershipCandidacies.Add(FromCandidacySnapshot(candidacy, world));
         foreach (var dispute in snapshot.PolicyDisputes ?? new())
-            world.PolicyDisputes.Add(FromDisputeSnapshot(dispute, world));
+            world.PolicyDisputes.Add(FromDisputeSnapshot(dispute, world, snapshot.FormatVersion));
         foreach (var decision in snapshot.LeadershipDecisions ?? new())
             world.LeadershipDecisions.Add(FromDecisionSnapshot(decision, world));
 
@@ -477,10 +481,14 @@ public sealed partial class JsonCampaignStore
         LoadClubInstitutions(snapshot, world);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
+        ValidateCareerDuties(snapshot, world);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
+        if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))
+            && (snapshot.FormatVersion < SerrandiaPyramidFormatVersion || !SerrandiaPyramid.HasConsistentDivisions(world)))
+            throw new InvalidDataException("A two-tier Serrandia calendar requires two distinct four-club divisions for every year and save format 27 or later.");
         ValidateRegionalContinuity(world, snapshot.FormatVersion);
         return world;
     }
@@ -701,7 +709,7 @@ public sealed partial class JsonCampaignStore
         };
     }
 
-    private static PolicyDispute FromDisputeSnapshot(PolicyDisputeSnapshot dispute, WorldState world)
+    private static PolicyDispute FromDisputeSnapshot(PolicyDisputeSnapshot dispute, WorldState world, int format)
     {
         var id = new PolicyDisputeId(dispute.Id);
         var organizationId = new OrganizationId(dispute.OrganizationId);
@@ -715,7 +723,8 @@ public sealed partial class JsonCampaignStore
         var settled = dispute.Status == PolicyDisputeStatus.Settled;
         if (settled != dispute.SettledPosition is PolicyPosition.For or PolicyPosition.Against || settled != dispute.SettledOn is not null
             || (!settled && world.PolicyDisputes.Any(existing => existing.IsOpen && existing.OrganizationId == organizationId))
-            || world.PolicyDisputes.Any(existing => existing.OrganizationId == organizationId && existing.PolicyId == dispute.PolicyId))
+            || world.PolicyDisputes.Any(existing => existing.OrganizationId == organizationId && existing.PolicyId == dispute.PolicyId &&
+                (format < CareerDutyFormatVersion || existing.SettledOn is not { } last || dispute.RaisedOn.DayNumber - last.DayNumber < 365)))
             throw new InvalidDataException($"Policy dispute {dispute.Id} has an inconsistent settlement, or its organization already has this question or another open one.");
         return new PolicyDispute(id, organizationId, dispute.PolicyId, dispute.Title, dispute.Dimension, dispute.ForWhenPositive, dispute.ForLabel,
             dispute.AgainstLabel, dispute.ForPrinciple, dispute.AgainstPrinciple, dispute.RaisedOn, new EventId(dispute.RaisedHistoryId))

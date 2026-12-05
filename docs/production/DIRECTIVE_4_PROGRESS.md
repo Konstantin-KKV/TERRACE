@@ -16,7 +16,9 @@ The source baseline was `0e21d74`. The branch is `codex/directive-4-campaign` an
 | J · Engineering | Scoped expensive UI refreshes to visible pages and indexed passport restore. A 50-year slot opened in 4.584 s, previously 16.651 s on the same host. Three dated historical saves survived next-day replay. | [Measurements](../qa/PERFORMANCE_REPORT.md), [compatibility](../qa/SAVE_COMPATIBILITY.md) |
 | K · Internal build | The ordinary Mac bundle opens the launcher. A separately instrumented bundle exercises regional startup and a paid campaign across two OS processes. The CI jobs provide independent Linux and Windows results. | [Platform checks](../qa/PLATFORM_VERIFICATION.md), [handoff](HANDOFF.md) |
 
-## Readiness by area
+This table records the original Directive 4 delivery. The subsequent [career, archive and pyramid work](../qa/THREE_PLAYABLE_PATHS.md) updates the career balance, administrative workspaces and two-tier world observations below.
+
+## Readiness by area at the executable checkpoint
 
 | Area | Judgment for internal play |
 |---|---|

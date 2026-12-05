@@ -1,0 +1,187 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private bool _careerDutiesOpen;
+    private CareerDutyKind _careerDuty = CareerDutyKind.ArrangeTravel;
+    private FixtureId? _dutyFixture;
+
+    private string DutyLabel(CareerDutyKind duty) => duty switch
+    {
+        CareerDutyKind.ArrangeTravel => BiographyText("Organize an away trip", "Организовать выезд"),
+        CareerDutyKind.EditIssue => BiographyText("Edit a fanzine", "Подготовить фанзин"),
+        CareerDutyKind.TableQuestion => BiographyText("Table a council question", "Внести вопрос в совет"),
+        CareerDutyKind.CouncilBallot => BiographyText("Vote at the council", "Голосовать на совете"),
+        _ => BiographyText("Review a group payment", "Сверить платёж группы")
+    };
+
+    private string DutyReason(string reason)
+    {
+        if (!_russian) return reason;
+        return reason switch
+        {
+            "An active voting member of this group must take the duty." => "Поручение доступно действующему участнику с правом голоса.",
+            "The group has no members' council or assembly." => "В этой группе нет совета или собрания участников.",
+            "Learn logistics or complete two away trips first." => "Изучите логистику или посетите два выезда.",
+            "Gain cultural work experience or volunteer in three different weeks first." => "Нужен навык культурной работы или три недели волонтёрства в мастерской.",
+            "At least two voting members must attend." => "Для голосования нужны хотя бы два участника.",
+            "A seat on the council is required for a ballot." => "Голосовать могут участники совета.",
+            "This question is before an open leadership decision." => "Этот вопрос уже рассматривается при принятии решения о руководстве.",
+            "There is no open council question." => "Нет открытых вопросов.",
+            "The members need seven days to discuss the question before a ballot." => "До голосования участникам нужна неделя на обсуждение.",
+            "There are not enough free hours today." => "Сегодня не хватает свободного времени.",
+            _ => reason
+        };
+    }
+
+    private void BuildPersonalDuties(VBoxContainer journal, PersonalCareer career)
+    {
+        var groups = _simulator.CareerOrganizations().Where(group => group.Members.TryGetValue(career.CharacterId, out var status)
+            && WorldState.IsCurrentMember(status)).ToList();
+        if (groups.Count == 0) return;
+        var fold = new FoldableContainer { Name = "career-duties", Title = BiographyText("Group duties", "Поручения группы"), Folded = !_careerDutiesOpen };
+        journal.AddChild(fold);
+        var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        fold.AddChild(page);
+        var groupPicker = new OptionButton { Name = "career-duty-group", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        page.AddChild(groupPicker);
+        foreach (var group in groups) groupPicker.AddItem(group.Name);
+        var kinds = Enum.GetValues<CareerDutyKind>();
+        var selector = new OptionButton { Name = "career-duty-kind", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        page.AddChild(selector);
+        foreach (var kind in kinds) selector.AddItem(DutyLabel(kind));
+        selector.Select((int)_careerDuty);
+        var details = new VBoxContainer();
+        page.AddChild(details);
+        void DrawDuty()
+        {
+            ClearChildren(details);
+            var group = groups[groupPicker.Selected];
+            var kind = _careerDuty;
+            if (_simulator.PersonalDutyBlock(group.Id, kind) is { } block)
+            {
+                OverviewLabel(details, DutyReason(block), 19, Burgundy);
+                return;
+            }
+            if (kind == CareerDutyKind.ArrangeTravel)
+            {
+                var fixtures = _simulator.UpcomingMatchdays(group.Id).Where(f => _simulator.MatchdayVenueFor(group.Id, f.Id) == MatchdayVenue.Away
+                    && _simulator.MatchdayPlanFor(group.Id, f.Id) is null).ToList();
+                if (fixtures.Count == 0) { OverviewLabel(details, BiographyText("No unbooked away fixtures.", "Свободных выездов в расписании нет."), 19, MutedInk); return; }
+                var fixturePicker = new OptionButton { Name = "career-duty-fixture", FitToLongestItem = false };
+                details.AddChild(fixturePicker);
+                foreach (var match in fixtures) fixturePicker.AddItem($"{OverviewDate(match.Date)} · {FixtureLabel(match)}");
+                var index = Math.Max(0, fixtures.FindIndex(f => f.Id == _dutyFixture));
+                fixturePicker.Select(index);
+                var fixture = fixtures[index];
+                fixturePicker.ItemSelected += row => { _dutyFixture = fixtures[(int)row].Id; DrawDuty(); };
+                foreach (var offer in _simulator.PersonalGroupTravelOffers(group.Id, fixture.Id))
+                {
+                    var action = RoomLink(details, OptionLabel(offer.Option.Id) + $" · {Money(offer.Option.Cost)} · " + BiographyText("2 hours", "2 часа"), () => RunCareerAction(() =>
+                    {
+                        _simulator.ArrangePersonalGroupTravel(group.Id, fixture.Id, offer.Option.Id);
+                        return BiographyText("Group travel booked.", "Выезд группы оплачен.");
+                    }));
+                    action.Name = "career-duty-" + offer.Option.Id;
+                    SetAvailability(action, offer.UnavailableReason);
+                    OverviewLabel(details, BiographyText($"Seats taken {offer.ProjectedAttendance}/{offer.EligibleRoster} · group cash after booking {Money(offer.BalanceAfter)}",
+                        $"Поедут {offer.ProjectedAttendance} из {offer.EligibleRoster} · в кассе после брони {Money(offer.BalanceAfter)}"), 17, MutedInk);
+                }
+            }
+            else if (kind == CareerDutyKind.EditIssue)
+            {
+                var title = new LineEdit { Name = "career-duty-title", MaxLength = FanzineCatalog.MaximumTitleLength, PlaceholderText = BiographyText("Issue title", "Заголовок номера") };
+                var body = new TextEdit { Name = "career-duty-copy", CustomMinimumSize = new Vector2(0, 100), WrapMode = TextEdit.LineWrappingMode.Boundary,
+                    PlaceholderText = BiographyText("Your article", "Ваша статья") };
+                details.AddChild(title);
+                details.AddChild(body);
+                var run = new OptionButton { Name = "career-duty-copies" };
+                details.AddChild(run);
+                foreach (var copies in FanzineCatalog.CopyChoices) run.AddItem(copies + BiographyText(" copies", " экз."), copies);
+                var print = RoomLink(details, "", () => RunCareerAction(() =>
+                {
+                    _simulator.EditPersonalIssue(group.Id, title.Text, body.Text, run.GetSelectedId());
+                    return BiographyText("Signed issue printed.", "Подписанный номер отпечатан.");
+                }));
+                print.Name = "career-duty-print";
+                var balance = OverviewLabel(details, "", 18, MutedInk);
+                void Quote()
+                {
+                    var quote = _simulator.PersonalPrintQuote(group.Id, title.Text, body.Text, run.GetSelectedId());
+                    print.Text = BiographyText("Print from the group account", "Оплатить из кассы группы") + $" · {Money(quote.Cost)} · " + BiographyText("3 hours", "3 часа");
+                    SetAvailability(print, FanzineReason(group, quote));
+                    balance.Text = FanzineReason(group, quote) ?? BiographyText($"Group cash after printing {Money(group.Cash - quote.Cost)}.",
+                        $"В кассе после печати останется {Money(group.Cash - quote.Cost)}.");
+                }
+                title.TextChanged += _ => Quote();
+                body.TextChanged += Quote;
+                run.ItemSelected += _ => Quote();
+                Quote();
+            }
+            else if (kind == CareerDutyKind.TableQuestion)
+            {
+                foreach (var policy in GovernancePolicy.PilotPolicies)
+                {
+                    var button = RoomLink(details, PolicyTitle(policy.Id, policy.Title) + BiographyText(" · 1 hour", " · 1 час"), () => RunCareerAction(() =>
+                    {
+                        _simulator.TablePersonalQuestion(group.Id, policy.Id);
+                        return BiographyText("Question placed before members.", "Вопрос передан на обсуждение участникам.");
+                    }));
+                    button.Name = "career-duty-" + policy.Id;
+                    SetAvailability(button, _simulator.PersonalAgendaBlock(group.Id, policy.Id));
+                }
+            }
+            else if (kind == CareerDutyKind.CouncilBallot)
+            {
+                var last = career.Duties?.LastOrDefault(duty => duty.Group == group.Id && duty.Ballot is not null);
+                if (last?.Ballot is { } ballot)
+                {
+                    var decision = ballot.Decision is null ? BiographyText("Discussion continues", "Обсуждение продолжается")
+                        : BiographyText("Decision recorded", "Решение принято");
+                    OverviewLabel(details, $"{OverviewDate(last.Day)} · {decision} · " +
+                        BiographyText($"for {ballot.For}, against {ballot.Against}, abstained {ballot.Abstentions}; {ballot.Required} needed.",
+                            $"за {ballot.For}, против {ballot.Against}, воздержались {ballot.Abstentions}. Для решения нужно {ballot.Required}."), 19, Ink).Name = "career-ballot-receipt";
+                }
+                if (_simulator.OpenDispute(group.Id) is not { } question)
+                {
+                    OverviewLabel(details, BiographyText("No open question.", "Нет открытых вопросов."), 19, MutedInk);
+                    return;
+                }
+                EditorialLabel(details, PolicyTitle(question.PolicyId, question.Title), 23, Ink);
+                OverviewLabel(details, group.Governance == GovernanceKind.CollectiveCouncil
+                    ? BiographyText("A decision needs two thirds of the council seats.", "Для решения нужны две трети голосов совета.")
+                    : BiographyText("A decision needs more than half of all members’ votes.", "Для решения нужно больше половины голосов участников."), 18, MutedInk);
+                foreach (var vote in new[] { PolicyPosition.For, PolicyPosition.Against })
+                {
+                    var action = RoomLink(details, PolicyPositionTitle(question.PolicyId, vote, question.Label(vote)), () => RunCareerAction(() =>
+                    {
+                        var result = _simulator.VoteInPersonalCouncil(group.Id, vote);
+                        return BiographyText($"For {result.For}, against {result.Against}, abstentions {result.Abstentions}.",
+                            $"За: {result.For}, против: {result.Against}, воздержались: {result.Abstentions}.");
+                    }));
+                    action.Name = "career-duty-vote-" + vote;
+                    SetAvailability(action, DutyReason(_simulator.PersonalBallotBlock(group.Id)));
+                }
+            }
+            else
+            {
+                var payments = _simulator.PersonalCouncilPayments(group.Id);
+                if (payments.Count == 0) OverviewLabel(details, BiographyText("No group payments awaiting review.", "Нет платежей для сверки."), 18, MutedInk);
+                foreach (var item in payments)
+                    RoomLink(details, $"{OverviewDate(item.Date)} · {item.Destination} · {Money(-item.Amount)}" + BiographyText(" · 1 hour", " · 1 час"), () => RunCareerAction(() =>
+                    {
+                        _simulator.ReviewPersonalCouncilPayment(group.Id, item.Id);
+                        return BiographyText("Payment checked against the group account.", "Платёж сверен с кассой группы.");
+                    }));
+            }
+        }
+        groupPicker.ItemSelected += _ => DrawDuty();
+        selector.ItemSelected += row => { _careerDuty = kinds[(int)row]; DrawDuty(); };
+        fold.FoldingChanged += folded => { _careerDutiesOpen = !folded; if (!folded) DrawDuty(); };
+        if (_careerDutiesOpen) DrawDuty();
+    }
+}

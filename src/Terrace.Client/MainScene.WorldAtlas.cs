@@ -293,7 +293,33 @@ public partial class MainScene
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
         var heading = regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
             : $"{regional.CountryName} · {regional.Name}";
-        EditorialLabel(_atlasLeagueSheet, heading, 33, Ink);
+        if (SerrandiaPyramid.IsEnrolled(_world) && regional?.Competition == SerrandiaPyramid.Upper)
+        {
+            heading = _russian ? "Серрандия · два дивизиона" : "Serrandia · two divisions";
+            EditorialLabel(_atlasLeagueSheet, heading, 33, Ink);
+            var divisions = _world.Seasons.Where(season => season.CompetitionId == SerrandiaPyramid.Upper
+                || season.CompetitionId == SerrandiaPyramid.Lower).GroupBy(season => season.CompetitionId);
+            foreach (var division in divisions)
+            {
+                var current = division.Last();
+                BoldLabel(_atlasLeagueSheet, current.CompetitionName, 19, Ink);
+                OverviewLabel(_atlasLeagueSheet, string.Join(" · ", current.Participants.Select(club => _world.Clubs[club].Name)), 17, MutedInk);
+            }
+            var last = _world.History.LastOrDefault(record => record.Type == SerrandiaPyramid.DecisionHistoryType);
+            var text = _russian ? "Победитель второго дивизиона меняется местами с последним клубом первого. При полностью равных показателях составы сохраняются."
+                : "The inland champion exchanges places with the bottom coast club. If either place is shared after the head-to-head criteria, both clubs stay in their division.";
+            OverviewLabel(_atlasLeagueSheet, text, 17, MutedInk).Name = "serrandia-division-rule";
+            if (last is not null)
+            {
+                var participants = last.RelatedEntityIds.Skip(8).Select(id => new ClubId(id)).Where(_world.Clubs.ContainsKey).ToArray();
+                var result = participants.Length == 2 ? (_russian
+                    ? $"Повышение · {_world.Clubs[participants[0]].Name}   Выбывание · {_world.Clubs[participants[1]].Name}"
+                    : $"Promoted · {_world.Clubs[participants[0]].Name}   Relegated · {_world.Clubs[participants[1]].Name}")
+                    : (_russian ? "Переходов между дивизионами не было." : "Both divisions retain their clubs.");
+                OverviewLabel(_atlasLeagueSheet, $"{MatchDate(last.Date)} · {result}", 17, Ink).Name = "serrandia-division-movement";
+            }
+        }
+        else EditorialLabel(_atlasLeagueSheet, heading, 33, Ink);
         var upcoming = _world.Fixtures.Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate
                 && _world.CountryOf(fixture)?.Id == country)
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).Take(4).ToList();

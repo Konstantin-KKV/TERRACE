@@ -117,6 +117,14 @@ public sealed partial class CampaignSimulator
         };
         var dates = FourClubRoundDates(world, clubs, rounds.Count, world.CurrentDate)
             ?? throw new InvalidOperationException($"No opening dates are available for the {league.Name}.");
+        if (league.Competition == SerrandiaPyramid.Lower)
+        {
+            var occupied = world.Fixtures.Where(fixture => fixture.Kind == FootballFixtureKind.NationalFriendly
+                    || clubs.Contains(fixture.HomeClubId) || clubs.Contains(fixture.AwayClubId)).Select(fixture => fixture.Date).ToHashSet();
+            var span = SerrandiaCalendar.Window(world.CurrentDate, occupied)
+                ?? throw new InvalidOperationException("The inland division has no free opening window.");
+            dates = SerrandiaCalendar.InlandDates(span[0]);
+        }
         var fixtures = PlanFixtures(rounds, clubs, dates, (_, slot) => league.FixtureIdFor(0, slot));
         var season = new LeagueSeason(league.FoundingSeason, league.Competition, league.Name,
             dates[0].Year.ToString(CultureInfo.InvariantCulture), clubs.ToArray(), fixtures.Select(item => item.Id).ToArray())
@@ -164,6 +172,12 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException($"The {definition.Name} must open with exactly its catalog roster of {definition.Clubs.Count} clubs.");
         if (world.Seasons.Any(season => season.CompetitionId == competition))
             throw new InvalidOperationException($"The {definition.Name} already has a season in this world.");
+        if (competition == SerrandiaPyramid.Lower)
+        {
+            var upper = world.Seasons.FirstOrDefault(season => season.Id == SerrandiaPyramid.FoundingUpper);
+            if (upper is null || world.Fixtures.Any(fixture => upper.FixtureIds.Contains(fixture.Id) && fixture.Date <= world.CurrentDate))
+                throw new InvalidOperationException("The Serrandia inland division must open with the founding coast season before its first round.");
+        }
         var id = competition.Value;
         if (world.Clubs.Keys.Any(item => item.Value == id) || world.Countries.Keys.Any(item => item.Value == id)
             || world.Cities.Keys.Any(item => item.Value == id) || world.Venues.Keys.Any(item => item.Value == id)
@@ -188,6 +202,16 @@ public sealed partial class CampaignSimulator
         foreach (var definition in RegionalLeagueCatalog.Installed)
         {
             if (!recorded.Contains(definition.Competition) || !definition.League.IsEnrolled(_world)) continue;
+            if (SerrandiaPyramid.IsEnrolled(_world))
+            {
+                if (definition.Competition == SerrandiaPyramid.Lower) continue;
+                if (definition.Competition == SerrandiaPyramid.Upper)
+                {
+                    var lower = RegionalLeagueCatalog.Find(SerrandiaPyramid.Lower)!;
+                    PlanNextPyramidSeasons((definition, lower));
+                    continue;
+                }
+            }
             var founding = _world.Seasons.First(season => season.Id == definition.FoundingSeason);
             if (!founding.Participants.ToHashSet().SetEquals(definition.Clubs))
             {

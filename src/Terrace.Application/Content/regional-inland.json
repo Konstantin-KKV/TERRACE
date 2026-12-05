@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "id": "regional-inland",
+  "source": "Fictional inland Serrandian towns and clubs, authored for a two-tier campaign. Routes and budgets are simulated.",
+  "cities": [
+    {
+      "id": "72000000-0000-0003-0000-000000000021",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Cerro Aliso",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000022",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Paso Teja",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000023",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Villa Remanso",
+      "provenance": "fictional"
+    },
+    {
+      "id": "72000000-0000-0003-0000-000000000024",
+      "countryId": "71000000-0000-0003-0000-000000000001",
+      "name": "Alto Cobre",
+      "provenance": "fictional"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0003-0000-000000000021",
+      "cityId": "72000000-0000-0003-0000-000000000021",
+      "name": "Cancha del Molino",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000022",
+      "cityId": "72000000-0000-0003-0000-000000000022",
+      "name": "Campo de la Loma",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000023",
+      "cityId": "72000000-0000-0003-0000-000000000023",
+      "name": "Estación Norte",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0003-0000-000000000024",
+      "cityId": "72000000-0000-0003-0000-000000000024",
+      "name": "Campo del Mercado",
+      "provenance": "fictional"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0003-0000-000000000021",
+      "venueId": "73000000-0000-0003-0000-000000000021",
+      "name": "Aliso Molino",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000022",
+      "venueId": "73000000-0000-0003-0000-000000000022",
+      "name": "Paso Teja Unión",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000023",
+      "venueId": "73000000-0000-0003-0000-000000000023",
+      "name": "Remanso Ferroviario",
+      "provenance": "fictional"
+    },
+    {
+      "id": "10000000-0000-0003-0000-000000000024",
+      "venueId": "73000000-0000-0003-0000-000000000024",
+      "name": "Alto Cobre Atlético",
+      "provenance": "fictional"
+    }
+  ]
+}

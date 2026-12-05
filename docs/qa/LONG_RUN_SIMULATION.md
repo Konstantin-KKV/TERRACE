@@ -80,3 +80,19 @@ Each run starts on 1 July 2026, saves a compressed checkpoint on 31 December and
 The first calendar segment covers 183 days. Subsequent segments cover complete calendar years. Both comparisons without discretionary planning ended with 32 regional supporters and zero regional matchday plans, exchanges or community bookings. Timings are local observations from individual runs. The counts measure simulation outcomes and the replay check covers state fidelity.
 
 The leagues use independent calendars, stable club rosters and reproducible season and fixture identifiers. Fixtures in these leagues and their cultural or economic settings are authored game content. The separate public ground directory supplies verified geography. Catalog validation, season rollover and save replay have additional regression coverage for seeds 99 and 2026 in `RegionalCircuitTests`.
+
+## Serrandia two-division campaign, 2026–2030
+
+`dotnet run --project tools/Terrace.SimulationHarness -- --regional-pyramid-benchmark 5 2026` starts the sixth launcher format and independently replays a checkpoint made after the first season. Across the three regional leagues it created 12 clubs, 12 groups and 48 founding supporters. The whole world completed 87 matches and seven competitions in each of the five seasons. Every season produced the following dated decision.
+
+| Season | Promoted to the coast league | Relegated to the inland division |
+|---|---|---|
+| 2026 | Paso Teja Unión | Santa Oriela Sporting |
+| 2027 | Aliso Molino | Villa Quillara United |
+| 2028 | Remanso Ferroviario | Aliso Molino |
+| 2029 | Villa Quillara United | Paso Teja Unión |
+| 2030 | Aliso Molino | Puerto Calandra Athletic |
+
+The live run produced 192 paid regional matchday plans, 15 regional exchanges, 47 community bookings and 96 regional supporters by the end of 2030. With discretionary NPC planning disabled, those counts were 0, 0, 0 and 48. The independently resumed final save matched the uninterrupted save byte for byte. An observed local run took 222 ms to create the campaign, 227/145/189/268/366 ms to advance each calendar segment, and 486/139 ms to save/load the 226,604-byte compressed checkpoint.
+
+The earlier regional circuit still uses fixed rosters and its original country-level travel fares. The six-format launcher opts new worlds into a second Serrandian tier. The switch is persisted by its founding season, with save format 27 or later. Each tier plays 12 matches over six rounds. A new pair of calendars can open only after both previous calendars finish. A shared place after all table criteria keeps the two clubs in place. The tests check column membership, fixture-date conflicts, club IDs through promotion and relegation, saved paid travel, replay and rejection of overlapping saved rosters.

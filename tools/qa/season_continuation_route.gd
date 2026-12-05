@@ -46,7 +46,7 @@ func verify_archive_years() -> bool:
         dropdown.select(2)
         dropdown.item_selected.emit(2)
         for field in scene.find_children("*", "LineEdit", true, false):
-            if field.is_visible_in_tree() and field.placeholder_text == "Search these records":
+            if field.is_visible_in_tree() and field.name == "archive-search":
                 field.text = "Pilot League 2026 completed"
                 field.text_changed.emit(field.text)
                 return visible_label("Showing 1 of ") and visible_label("2026-09-18")

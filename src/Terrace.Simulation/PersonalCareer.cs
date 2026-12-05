@@ -91,6 +91,7 @@ public sealed partial class CampaignSimulator
     private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var duty in career.Duties ?? []) yield return duty.Record;
         foreach (var keepsake in career.Keepsakes ?? []) yield return keepsake.HistoryId;
         foreach (var activity in career.Activities) yield return activity.RecordId;
         foreach (var commitment in career.Commitments) yield return commitment.RecordId;
@@ -161,6 +162,7 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not { } career) return 0;
         return PersonalDayHours(career, day)
+            - (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
             - (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
             - career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
             - career.Commitments.Where(item => item.On == day).Sum(item => item.Hours)

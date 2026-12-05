@@ -155,7 +155,7 @@ public sealed partial class CampaignSimulator
 
         var roster = FixtureRoster(organization, fixture).Count;
         return AvailableMatchdayOptions(organization, fixture, venue.Value)
-            .Select(option => QuoteMatchdayOption(organization, option))
+            .Select(option => QuoteMatchdayOption(organization, option, fixture))
             .Select(option => new MatchdayPlanPreview(option, roster, SeatsFor(option.Capacity, roster),
                 organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option))
             {
@@ -171,7 +171,8 @@ public sealed partial class CampaignSimulator
     public string? MatchdayPlanUnavailableReason(OrganizationId organizationId, FixtureId fixtureId, string optionId)
     {
         var organization = GetOrganization(organizationId);
-        return MatchdayPlanUnavailableReason(organization, GetFixture(fixtureId), QuoteMatchdayOption(organization, GetOption(optionId)));
+        var fixture = GetFixture(fixtureId);
+        return MatchdayPlanUnavailableReason(organization, fixture, QuoteMatchdayOption(organization, GetOption(optionId), fixture));
     }
 
     /// <summary>
@@ -184,7 +185,7 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
-        var option = QuoteMatchdayOption(organization, GetOption(optionId));
+        var option = QuoteMatchdayOption(organization, GetOption(optionId), fixture);
         if (MatchdayPlanUnavailableReason(organization, fixture, option) is { } reason)
             throw new InvalidOperationException(reason);
 
@@ -355,6 +356,8 @@ public sealed partial class CampaignSimulator
             MatchdayPlanCatalog.InternationalRail => 2,
             _ => 1
         };
+        if (option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter && RegionalJourneyFor(owner, fixture) is { } route)
+            return route.BookingDays;
         return option.Venue == MatchdayVenue.Away ? Math.Max(transport, InternationalVisitBookingDays(fixture, owner)) : transport;
     }
 
@@ -446,10 +449,12 @@ public sealed partial class CampaignSimulator
         return MatchdayPlanCatalog.PilotOptions.Where(option => option.Venue == venue);
     }
 
-    private MatchdayPlanOption QuoteMatchdayOption(Organization organization, MatchdayPlanOption option)
+    private MatchdayPlanOption QuoteMatchdayOption(Organization organization, MatchdayPlanOption option, Fixture? fixture = null)
     {
         var rates = _world.EconomyAt(organization.ClubId, _world.CurrentDate, organization.Id);
-        return option with { Cost = rates.Quote(option.Cost, option.Id != MatchdayPlanCatalog.HomeBanner) };
+        var price = fixture is not null && option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
+            && RegionalJourneyFor(organization.Id, fixture.Id) is { } route ? route.Fare(option.Id) : option.Cost;
+        return option with { Cost = rates.Quote(price, option.Id != MatchdayPlanCatalog.HomeBanner) };
     }
 
     private static MatchdayPlanOption GetOption(string optionId)

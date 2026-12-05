@@ -38,6 +38,7 @@ public partial class MainScene
     private Label _museumCustody = null!;
     private Control _museumBodyRule = null!;
     private VBoxContainer _museumBody = null!;
+    private VBoxContainer _museumIntake = null!;
 
     private void BuildMuseum(VBoxContainer parent)
     {
@@ -56,6 +57,8 @@ public partial class MainScene
         _museumTitle.Name = "museum-title";
         _museumNotice = OverviewLabel(display, string.Empty, 20, Ink);
         _museumNotice.Name = "museum-notice";
+        _museumIntake = new VBoxContainer { Name = "museum-intake" };
+        display.AddChild(_museumIntake);
 
         // The object on the table beside its record card: accession date, origin, custody, each under its own caption.
         var record = new VBoxContainer { Name = "museum-record", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -250,12 +253,19 @@ public partial class MainScene
         _museumKicker.Visible = open;
         _museumRecord.Visible = open;
         _museumBodyRule.Visible = open;
-        _museumNotice.Visible = !open;
+        _museumNotice.Visible = !open && !collectionEmpty;
+        _museumIntake.Visible = collectionEmpty;
+        if (collectionEmpty) PresentFirstAccession(GetSelectedOrganization());
+        _exhibitionCaption.GetParent().GetParent<Control>().Visible = !collectionEmpty
+            || _simulator.MuseumExhibitionsOf(GetSelectedOrganization().Id).Count > 0
+            || _simulator.MuseumExhibitionContactsOf(GetSelectedOrganization().Id).Count > 0;
         if (!open)
         {
             // An empty drawer says so, and says how things get into it, without staging anything.
             _museumKicker.Text = string.Empty;
             _museumTitle.Text = MuseumUi(collectionEmpty ? "empty-title" : "none-selected-title");
+            _museumKicker.Visible = collectionEmpty;
+            if (collectionEmpty) _museumKicker.Text = _russian ? "КНИГА ПОСТУПЛЕНИЙ" : "ACCESSION REGISTER";
             _museumNotice.Text = MuseumUi(collectionEmpty ? "empty-provenance" : "none-selected");
             _museumAccessioned.Text = string.Empty;
             _museumProvenance.Text = string.Empty;

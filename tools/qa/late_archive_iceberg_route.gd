@@ -1,0 +1,141 @@
+extends SceneTree
+
+var ru: bool
+var captures: String
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func fail(reason: String) -> void:
+    printerr("Late-career route: " + reason)
+    quit(1)
+
+func key(code: Key) -> void:
+    var event := InputEventKey.new()
+    event.keycode = code
+    event.pressed = true
+    root.push_input(event)
+    await process_frame
+    event.pressed = false
+    root.push_input(event)
+    await process_frame
+
+func type_into(edit: LineEdit, value: String) -> void:
+    edit.grab_focus()
+    edit.select_all()
+    for letter in value:
+        var event := InputEventKey.new()
+        event.pressed = true
+        event.keycode = OS.find_keycode_from_string(letter)
+        event.unicode = letter.unicode_at(0)
+        root.push_input(event)
+        event.pressed = false
+        root.push_input(event)
+    await process_frame
+
+func snap(name: String) -> void:
+    if captures.is_empty():
+        return
+    await process_frame
+    await RenderingServer.frame_post_draw
+    if root.get_texture().get_image().save_png(captures.path_join(name + ".png")) != OK:
+        fail("Could not save " + name)
+
+func navigate(title: String) -> bool:
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and button.text == title:
+            button.grab_focus()
+            await key(KEY_ENTER)
+            return true
+    fail("Missing navigation: " + title)
+    return false
+
+func run() -> void:
+    var args := OS.get_cmdline_user_args()
+    var slot := OS.get_environment("TERRACE_QA_DENSE_SLOT")
+    captures = OS.get_environment("TERRACE_CAPTURE_DIR")
+    ru = args.has("--language=ru")
+    var user_dir := "terrace-late-navigation-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", user_dir)
+    var path := ProjectSettings.globalize_path("user://campaign-save.json")
+    DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+    if not slot.is_absolute_path() or path.get_base_dir().get_file() != user_dir or FileAccess.file_exists(path) or DirAccess.copy_absolute(slot, path) != OK:
+        fail("Supply an isolated prepared slot in TERRACE_QA_DENSE_SLOT")
+        return
+    change_scene_to_file("res://StartScene.tscn")
+    await scene_changed
+    var resume := current_scene.find_child("start-continue", true, false) as Button
+    resume.grab_focus()
+    await key(KEY_ENTER)
+    var deadline := Time.get_ticks_msec() + 45000
+    while Time.get_ticks_msec() < deadline:
+        var status := current_scene.find_child("campaign-status", true, false) as Label if current_scene else null
+        if status and status.text in ["Campaign loaded.", "Кампания загружена."]:
+            break
+        await process_frame
+    if not await navigate("Касса и архив" if ru else "Ledger & archive"):
+        return
+    var edit := current_scene.find_child("archive-search", true, false) as LineEdit
+    var records := current_scene.find_child("archive-records", true, false) as ItemList
+    if records.item_count != 80:
+        fail("Expected a complete first archive page in the long campaign.")
+        return
+    await type_into(edit, "2026-07-01")
+    await key(KEY_ENTER)
+    if not records.has_focus() or records.item_count < 1:
+        fail("Enter from date search must land on the record list.")
+        return
+    for i in records.item_count:
+        if not records.get_item_text(i).begins_with("2026-07-01"):
+            fail("Date search " + edit.text + " included " + records.get_item_text(i))
+            return
+    await key(KEY_ENTER)
+    var selected_date := current_scene.find_child("archive-selected-date", true, false) as Label
+    if selected_date.text.strip_edges() != "2026-07-01" or selected_date.get_line_count() != 1:
+        fail("The selected document has the wrong or wrapped date.")
+        return
+    await snap("01-found-document")
+    await key(KEY_ESCAPE)
+    if not records.has_focus():
+        fail("Escape from the document must return to the archive list.")
+        return
+    await key(KEY_ESCAPE)
+    if not edit.has_focus():
+        fail("Escape from records must return to search.")
+        return
+    if not await navigate("Отношения" if ru else "Relationships"):
+        return
+    var search := current_scene.find_child("relationship-network-search", true, false) as LineEdit
+    var chart := current_scene.find_child("relationship-network-chart", true, false) as Control
+    var list := current_scene.find_child("relationship-network-known-list", true, false) as ItemList
+    await type_into(search, "Archive terrace")
+    await key(KEY_ENTER)
+    if list.item_count != 24 or not chart.has_focus():
+        fail("Expected exactly 24 known search results and keyboard focus on the iceberg. Count " + str(list.item_count))
+        return
+    await key(KEY_END)
+    await key(KEY_ENTER)
+    var inspector := current_scene.find_child("relationship-network-inspector", true, false)
+    var found := false
+    for label in inspector.find_children("*", "Label", true, false):
+        found = found or label.text == "Archive terrace 24"
+    if not found or not chart.has_focus():
+        fail("Last offscreen node did not open its correct dossier with keyboard focus retained.")
+        return
+    await snap("02-iceberg-last-connection")
+    await key(KEY_HOME)
+    await key(KEY_ENTER)
+    found = false
+    for label in inspector.find_children("*", "Label", true, false):
+        found = found or label.text == "Archive terrace 01"
+    if not found:
+        fail("Home must restore the first known connection.")
+        return
+    await snap("03-iceberg-first-connection")
+    await type_into(search, "Archive terrace 25")
+    if list.item_count != 0:
+        fail("Search disclosed a peer with no evidence visible to the observer.")
+        return
+    print("GODOT LATE NAVIGATION PASS: fifty-year archive, date search, document and return, 24 public peer groups, first and last keyboard selection.")
+    quit()

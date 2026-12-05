@@ -132,7 +132,7 @@ public partial class MainScene
     {
         _archiveNeedsRefresh = true;
         EditorialLabel(records, Ui("ledger-title"), 37, Ink);
-        // The news desk folds out above the books and reads the same observer records; see MainScene.NewsDesk.cs.
+        BuildCashbookOpening(records);
         BuildNewsDesk(records);
         var binding = new PanelContainer();
         TerracePresentation.UseStyle(binding, "panel", PaperStyle(Sheet, RuleInk, 20, 15));
@@ -143,17 +143,7 @@ public partial class MainScene
 
         var cashbook = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 0.75f };
         spread.AddChild(cashbook);
-        EditorialLabel(cashbook, Ui("ledger-cashbook"), 28, Ink);
-        var balance = new HBoxContainer();
-        cashbook.AddChild(balance);
-        _balanceLabel = EditorialLabel(balance, string.Empty, 38, Ink);
-        _balanceLabel.AutowrapMode = TextServer.AutowrapMode.Off;
-        var balanceCaption = OverviewLabel(balance, Ui("ledger-available"), 21, MutedInk);
-        balanceCaption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        balanceCaption.VerticalAlignment = VerticalAlignment.Center;
-        _ledgerFunds = OverviewLabel(cashbook, string.Empty, 18, MutedInk);
-        _ledgerFunds.Name = "ledger-restricted-funds";
-        _ledgerFunds.Visible = false;
+        EditorialLabel(cashbook, _russian ? "Проводки" : "Cash movements", 28, Ink);
         _transactionList = NewList(175);
         _transactionList.ItemSelected += index => ShowLedgerEntry((int)index);
         cashbook.AddChild(_transactionList);
@@ -219,6 +209,7 @@ public partial class MainScene
         spine.BorderWidthLeft = 4;
         _archiveFile.AddThemeStyleboxOverride("panel", spine);
         records.AddChild(_archiveFile);
+        ConnectArchiveKeyboard();
         var record = new VBoxContainer();
         record.AddThemeConstantOverride("separation", 6);
         _archiveFile.AddChild(record);
@@ -300,6 +291,7 @@ public partial class MainScene
     private void ReconcileLedger(Organization organization)
     {
         _ledgerBooksFor = _ledgerEntries;
+        RefreshCashbookOpening(organization);
         _ledgerCashAfter.Clear();
         _ledgerFundMoves.Clear();
         var open = 0;
@@ -452,6 +444,16 @@ public partial class MainScene
     {
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
         if (!_russian) return counterparty;
+        if (transaction.Category == HeadquartersCatalog.LedgerCategory && _world.HeadquartersCharges.FirstOrDefault(item =>
+                item.OrganizationId == organization && item.TransactionId == transaction.Id) is { } charge)
+            return charge.Kind switch
+            {
+                HeadquartersChargeKind.Deposit => "Залог за помещение",
+                HeadquartersChargeKind.WeeklyRent => $"Аренда за неделю с {OverviewDate(charge.DueOn)}",
+                HeadquartersChargeKind.DepositRefund => "Возврат залога",
+                HeadquartersChargeKind.FitOut => "Обустройство помещения",
+                _ => counterparty
+            };
         if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
                 item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
             return program.PartnerId is { } partner
@@ -480,17 +482,44 @@ public partial class MainScene
     }
 
     /// <summary>Searches only records already authorized for the current observer.</summary>
+    private void ConnectArchiveKeyboard()
+    {
+        _archiveSearch.TextSubmitted += _ =>
+        {
+            if (_archiveMatches.Count > 0) _historyList.GrabFocus();
+        };
+        _historyList.GuiInput += input =>
+        {
+            if (input is not InputEventKey { Pressed: true } key) return;
+            if (key.Keycode == Key.Escape)
+            {
+                _historyList.AcceptEvent();
+                _archiveSearch.GrabFocus();
+                _archiveSearch.SelectAll();
+            }
+        };
+        _archiveFile.GuiInput += input =>
+        {
+            if (input is not InputEventKey { Pressed: true, Keycode: Key.Escape }) return;
+            _archiveFile.AcceptEvent();
+            _historyList.GrabFocus();
+        };
+    }
+
     private void ApplyArchiveFilter()
     {
         var year = _archiveYear.GetSelectedId();
         var query = _archiveSearch.Text.Trim();
+        var dated = DateOnly.TryParseExact(query, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var queryDate);
         _archiveMatches.Clear();
         var selectedMatch = -1;
         for (var index = 0; index < _archiveEntries.Count; index++)
         {
             var entry = _archiveEntries[index];
             if (year != 0 && entry.Date.Year != year) continue;
-            if (query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+            if (dated && entry.Date != queryDate) continue;
+            if (!dated && query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !ArchiveText(entry).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             if (entry.Id == _archiveEntryId) selectedMatch = _archiveMatches.Count;
@@ -554,6 +583,10 @@ public partial class MainScene
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
+        HeadquartersCatalog.RoomRentedHistoryType => PremisesCopy("Lease signed", "Договор аренды"),
+        HeadquartersCatalog.RentPaidHistoryType => PremisesCopy("Weekly rent", "Аренда за неделю"),
+        HeadquartersCatalog.RoomLostHistoryType => PremisesCopy("Tenancy ended in arrears", "Потеря помещения за неуплату"),
+        HeadquartersCatalog.ReturnedHistoryType => PremisesCopy("Room returned", "Возврат помещения"),
         HeadquartersCatalog.FitOutStartedHistoryType => PremisesCopy("Room fit-out", "Обустройство комнаты"),
         BannerRestoration.HistoryType => FanzineCopy("Banner restored", "Баннер восстановлен"),
         FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
@@ -583,6 +616,10 @@ public partial class MainScene
             && _world.Fixtures.FirstOrDefault(item => item.Id == plan.FixtureId) is { } booked)
             return Ui("archive-booking-record", OrganizationName(plan.OrganizationId), OptionLabel(plan.OptionId),
                 FixtureLabel(booked), MatchDate(booked.Date), Money(plan.Cost));
+        if (_russian && entry.Type == HeadquartersCatalog.RoomRentedHistoryType
+            && _world.HeadquartersDecisions.FirstOrDefault(item => item.HistoryId == entry.Id && item.OrganizationId == GetSelectedOrganization().Id) is { } lease)
+            return $"Группа {OrganizationName(lease.OrganizationId)} арендует помещение с {MatchDate(lease.EffectiveOn)}. "
+                + $"Внесён залог {Money(lease.Deposit)} и плата за первую неделю {Money(lease.WeeklyRent)}. Далее аренда оплачивается каждые {HeadquartersCatalog.RentPeriodDays} дней.";
         if (_russian && entry.Type == HeadquartersCatalog.FitOutStartedHistoryType
             && _world.HeadquartersImprovements.FirstOrDefault(item =>
                 item.HistoryId == entry.Id && item.OrganizationId == GetSelectedOrganization().Id) is { } improvement)
@@ -626,6 +663,7 @@ public partial class MainScene
         var entry = index < _archiveEntries.Count ? _archiveEntries[index] : null;
         if (remember) _archiveEntryId = entry?.Id;
         _archiveShownId = entry?.Id;
+        _archiveFile.SetMeta("history_id", entry?.Id.Value.ToString("N") ?? string.Empty);
         _archiveFile.Visible = entry is not null;
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);

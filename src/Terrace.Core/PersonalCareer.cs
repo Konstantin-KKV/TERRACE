@@ -9,6 +9,21 @@ public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind 
     public const int MaximumCaptionLength = 200;
 }
 
+public enum CareerDutyKind { ArrangeTravel, EditIssue, TableQuestion, ReviewPayment, CouncilBallot }
+public sealed record CareerBallot(PolicyPosition Vote, int For, int Against, int Abstentions, GovernanceKind Governance)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public long Required => Governance == GovernanceKind.CollectiveCouncil
+        ? (2L * ((long)For + Against + Abstentions) + 2) / 3 : ((long)For + Against + Abstentions) / 2 + 1;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public PolicyPosition? Decision => For >= Required ? PolicyPosition.For : Against >= Required ? PolicyPosition.Against : null;
+}
+public sealed record CareerDuty(CareerDutyKind Kind, OrganizationId Group, Guid Subject, EventId Record, DateOnly Day, int Hours)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CareerBallot? Ballot { get; init; }
+}
+
 public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress }
 public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict }
 public readonly record struct PersonalTripId(Guid Value);
@@ -23,6 +38,8 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
     public SupporterIdentity? Identity { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<PassportKeepsake>? Keepsakes { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<CareerDuty>? Duties { get; set; }
     public bool IsPersonalMode { get; set; }
     public PersonalEmployment Employment { get; set; } = PersonalEmployment.PartTime;
     public int Health { get; set; } = 80;

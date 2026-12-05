@@ -2,10 +2,12 @@
 
 ## Current format
 
-`JsonCampaignStore` currently reads versions 1 through 26. The writer picks the lowest applicable format for the data it must preserve. The outer slot may be JSON or gzip, and the loader detects the encoding from the file header.
+`JsonCampaignStore` currently reads versions 1 through 28. The writer picks the lowest applicable format for the data it must preserve. The outer slot may be JSON or gzip, and the loader detects the encoding from the file header.
 
 | Format | Data requiring this version |
 |---:|---|
+| 28 | Personal group duties, including attributed away bookings, signed issues, council business and recorded member ballots |
+| 27 | The two-tier Serrandia campaign, opted into its paired calendars by the founding inland season |
 | 26 | Supporter identity, personal keepsake or a fan publication with a named editor |
 | 25 | Explicit simulated country economy or a history record using the regional rules |
 | 24 | A stand design layer with non-default rotation or transparency |

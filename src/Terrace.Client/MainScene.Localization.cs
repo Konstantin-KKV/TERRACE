@@ -445,7 +445,7 @@ public partial class MainScene
             ["archive-booking-record"] = ("{0} paid {4} for {1}. Match: {2} · {3}.", "Группа «{0}» оплатила «{1}» за {4}. Матч: {2} · {3}."),
             ["archive-title"] = ("Campaign archive", "Архив кампании"),
             ["archive-year-tip"] = ("Show one calendar year", "Записи за один календарный год"),
-            ["archive-search"] = ("Search these records", "Поиск по архиву"),
+            ["archive-search"] = ("Text or YYYY-MM-DD", "Текст или ГГГГ-ММ-ДД"),
             ["archive-fixture"] = ("Open the fixture record", "Открыть запись матча"),
             ["ledger-expense"] = ("Record an expense", "Внести расход"),
             ["archive-all-years"] = ("All years", "Все годы"),

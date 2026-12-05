@@ -12,13 +12,14 @@ namespace Terrace.Simulation;
 public sealed class RegionalLeagueDefinition
 {
     internal RegionalLeagueDefinition(string key, CompetitionId competition, string name, string countryName, string setting,
-        CountryId country, int idNamespace, string contentPack, IReadOnlyList<ClubId> clubs, DataProvenance provenance)
+        CountryId country, int idNamespace, string contentPack, IReadOnlyList<ClubId> clubs, DataProvenance provenance, IReadOnlyDictionary<ClubId, int> stations)
     {
         Key = key;
         Name = name;
         Setting = setting;
         ContentPack = contentPack;
         Clubs = clubs;
+        StationKilometres = stations;
         Provenance = provenance;
         League = new FourClubLeague(name, countryName, competition, country, idNamespace);
     }
@@ -37,6 +38,8 @@ public sealed class RegionalLeagueDefinition
     public string ContentPack { get; }
     /// <summary>The roster in slot order; the founding season's rounds are built from this order.</summary>
     public IReadOnlyList<ClubId> Clubs { get; }
+    /// <summary>One-way kilometre marks along the country’s fictional rail line, keyed by founding club.</summary>
+    public IReadOnlyDictionary<ClubId, int> StationKilometres { get; }
     public DataProvenance Provenance { get; }
     public SeasonId FoundingSeason => League.FoundingSeason;
 
@@ -61,7 +64,8 @@ public sealed class RegionalLeagueDefinition
 /// active from the recorded seasons and this catalog, so loading a save needs no per-region initialization code.
 ///
 /// Version 1 format: <c>{ "version": 1, "id": "...", "source": "...", "leagues": [ { "key", "competitionId", "name", "countryName",
-/// "setting", "countryId", "idNamespace", "contentPack", "clubIds": [4 GUIDs], "provenance" } ] }</c>. Unknown or repeated
+/// "setting", "countryId", "idNamespace", "contentPack", "clubIds": [4 GUIDs], "provenance" } ] }</c>. A league on a rail corridor
+/// adds <c>stationKilometres</c>, a map from every founding club ID to a distinct kilometre mark in the country. Unknown or repeated
 /// properties, comments and trailing commas are rejected. Competitions, namespaces, keys, names and clubs must be unique;
 /// built-in competitions, namespaces 0-3 and the domestic pilot country may not be reused.
 /// </summary>
@@ -145,6 +149,7 @@ public static class RegionalLeagueCatalog
         var competitions = new HashSet<Guid>();
         var namespaces = new HashSet<int>();
         var clubs = new HashSet<Guid>();
+        var stationMarks = new HashSet<(Guid Country, int Kilometre)>();
         var result = new List<RegionalLeagueDefinition>();
         for (var index = 0; index < catalog.Leagues.Count; index++)
         {
@@ -188,6 +193,20 @@ public static class RegionalLeagueCatalog
                 roster.Add(new ClubId(club));
             }
 
+            var stations = new Dictionary<ClubId, int>();
+            if (entry.StationKilometres is not null)
+            {
+                foreach (var (identifier, km) in entry.StationKilometres)
+                {
+                    var club = new ClubId(Identifier(where, "stationKilometres", identifier));
+                    if (!roster.Contains(club) || !stations.TryAdd(club, km) || km is < 0 or > 40000 || !stationMarks.Add((country, km)))
+                        throw new InvalidDataException($"{where} requires a distinct rail station for each rostered club, between 0 and 40000 km.");
+                }
+            }
+            if ((entry.StationKilometres is not null || competition == SerrandiaPyramid.Upper.Value || competition == SerrandiaPyramid.Lower.Value)
+                && stations.Count != roster.Count)
+                throw new InvalidDataException($"{where} requires a kilometre mark for each founding club.");
+
             var provenance = entry.Provenance switch
             {
                 "fictional" => DataProvenance.Fictional,
@@ -197,7 +216,7 @@ public static class RegionalLeagueCatalog
             };
 
             result.Add(new RegionalLeagueDefinition(key!, new CompetitionId(competition), name, countryName, setting,
-                new CountryId(country), idNamespace, contentPack!, roster, provenance));
+                new CountryId(country), idNamespace, contentPack!, roster, provenance, stations));
         }
 
         return result;
@@ -262,6 +281,7 @@ public static class RegionalLeagueCatalog
         [JsonPropertyName("idNamespace")] public int? IdNamespace { get; set; }
         [JsonPropertyName("contentPack")] public string? ContentPack { get; set; }
         [JsonPropertyName("clubIds")] public List<string?>? ClubIds { get; set; }
+        [JsonPropertyName("stationKilometres")] public Dictionary<string, int>? StationKilometres { get; set; }
         [JsonPropertyName("provenance")] public string? Provenance { get; set; }
     }
 }

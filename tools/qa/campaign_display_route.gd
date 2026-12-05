@@ -204,7 +204,7 @@ func verify_language_roundtrip() -> bool:
 
 func filter_archive(flags: bool) -> bool:
     for field in scene.find_children("*", "LineEdit", true, false):
-        if not field.is_visible_in_tree() or field.placeholder_text != caption("Search these records", "Поиск по архиву"):
+        if not field.is_visible_in_tree() or field.name != "archive-search":
             continue
         field.text = "record-does-not-exist"
         field.text_changed.emit(field.text)

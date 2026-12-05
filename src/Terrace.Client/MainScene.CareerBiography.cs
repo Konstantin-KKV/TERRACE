@@ -263,7 +263,7 @@ public partial class MainScene
             var events = new VBoxContainer { Name = "biography-history" };
             events.AddThemeConstantOverride("separation", 6);
             body.AddChild(events);
-            var count = 1 + (career.Keepsakes?.Count ?? 0) + career.Activities.Count + career.Commitments.Count
+            var count = 1 + (career.Duties?.Count ?? 0) + (career.Keepsakes?.Count ?? 0) + career.Activities.Count + career.Commitments.Count
                 + career.Trips.Count + career.Trips.Count(trip => trip.OutcomeId.HasValue);
             var visible = _simulator.PersonalHistory(id);
 
@@ -312,6 +312,8 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (career.Duties?.FirstOrDefault(duty => duty.Record == record.Id) is { } assignment)
+            return DutyLabel(assignment.Kind) + " · " + OrganizationName(assignment.Group);
         if (record.Type == FanzineCatalog.HistoryType &&
             _world.FanzineIssues.FirstOrDefault(item => item.HistoryId == record.Id && item.EditorId == career.CharacterId) is { } issue)
             return BiographyText($"Edited {issue.Title}, {issue.Copies} copies.", $"Подготовлен номер «{issue.Title}», тираж {issue.Copies} экз.");

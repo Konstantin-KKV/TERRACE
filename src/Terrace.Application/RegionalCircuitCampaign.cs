@@ -16,24 +16,32 @@ public static class RegionalCircuitCampaign
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
-    public static WorldState Create(int seed = CampaignFactory.PilotRandomSeed)
+    public static WorldState Create(int seed = CampaignFactory.PilotRandomSeed, bool includeSerrandiaPyramid = false)
     {
         var world = NorthernCircuitCampaign.Create(seed);
         if (RegionalLeagueCatalog.Installed.Count == 0)
             throw new InvalidDataException("The bundled regional league catalog is empty.");
         foreach (var league in RegionalLeagueCatalog.Installed)
         {
+            if (!includeSerrandiaPyramid && league.Competition == SerrandiaPyramid.Lower) continue;
             using var pack = Resource(league.ContentPack);
             var imported = FootballContentImporter.Import(world, pack);
             if (!imported.ToHashSet().SetEquals(league.Clubs))
                 throw new InvalidDataException($"The clubs in '{league.ContentPack}' do not match {league.Name}.");
             CampaignSimulator.OpenRegionalLeague(world, league.Competition, league.Clubs);
         }
-        using var groups = Resource("regional-groups");
-        var roster = JsonSerializer.Deserialize<List<GroupEntry>>(groups, Options) ?? throw new InvalidDataException("Regional supporter groups are missing.");
-        foreach (var entry in roster) AddGroup(world, entry);
-        world.SelectOrganization(CustomsHouseStand);
+        AddCohort("regional-groups");
+        if (includeSerrandiaPyramid) AddCohort("regional-inland-groups");
+        world.SelectOrganization(includeSerrandiaPyramid ? GroupId(9) : CustomsHouseStand);
+
         return world;
+
+        void AddCohort(string pack)
+        {
+            using var groups = Resource(pack);
+            var roster = JsonSerializer.Deserialize<List<GroupEntry>>(groups, Options) ?? throw new InvalidDataException("Regional supporter groups are missing.");
+            foreach (var entry in roster) AddGroup(world, entry);
+        }
     }
 
     private static Stream Resource(string name) =>

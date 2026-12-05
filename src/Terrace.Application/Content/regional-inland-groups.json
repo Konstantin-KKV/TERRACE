@@ -1,0 +1,142 @@
+[
+  {
+    "slot": 9,
+    "clubId": "10000000-0000-0003-0000-000000000021",
+    "name": "Los del Andén",
+    "cash": 410,
+    "governance": "Democratic",
+    "seat": "the station buffet",
+    "principle": "Keep the last train affordable",
+    "members": [
+      {
+        "name": "Amalia Rojas",
+        "born": "1984-03-12",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Daniel Arce",
+        "born": "1996-03-13",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Lucía Pino",
+        "born": "1979-03-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Bruno Mena",
+        "born": "2004-03-15",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 10,
+    "clubId": "10000000-0000-0003-0000-000000000022",
+    "name": "La Loma",
+    "cash": 350,
+    "governance": "CollectiveCouncil",
+    "seat": "the potters’ hall",
+    "principle": "Keep a seat for a first away day",
+    "members": [
+      {
+        "name": "Noelia Sáez",
+        "born": "1984-04-12",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Matías Oliva",
+        "born": "1996-04-13",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Carla Valdés",
+        "born": "1979-04-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Julio Moya",
+        "born": "2004-04-15",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 11,
+    "clubId": "10000000-0000-0003-0000-000000000023",
+    "name": "Taller del Norte",
+    "cash": 510,
+    "governance": "Democratic",
+    "seat": "the railway workshop",
+    "principle": "Share the timetable with shift workers",
+    "members": [
+      {
+        "name": "Luz Molina",
+        "born": "1984-05-12",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Martín Salas",
+        "born": "1996-05-13",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Beatriz Rivas",
+        "born": "1979-05-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Iván Lagos",
+        "born": "2004-05-15",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 12,
+    "clubId": "10000000-0000-0003-0000-000000000024",
+    "name": "El Mercado",
+    "cash": 465,
+    "governance": "SingleLeader",
+    "seat": "the old market office",
+    "principle": "Publish the travel accounts",
+    "members": [
+      {
+        "name": "Sofía Antúnez",
+        "born": "1984-06-12",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Rafael Navas",
+        "born": "1996-06-13",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Alicia Leal",
+        "born": "1979-06-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Diego Zurita",
+        "born": "2004-06-15",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  }
+]

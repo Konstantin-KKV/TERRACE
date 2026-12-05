@@ -5,8 +5,8 @@ using Godot;
 /// <summary>
 /// The documentary relationship canvas. It draws only the projected nodes it is given: an observer mark at the top and three
 /// horizontal bands (public, confirmed, unverified), each with its own line treatment. Node labels are drawn, button-like hit regions;
-/// a left click chooses the node under the pointer, a left drag pans, the wheel zooms. Keyboard access, the accessible list, filters
-/// and the dossier live elsewhere; this control never reads simulation state. The nested <see cref="Node"/> shadows Godot.Node here.
+/// a click chooses a node, a drag pans, and Ctrl+wheel zooms. Arrow keys move the focus, Home/End reach the first/last node,
+/// and Enter selects the connection. The list, filters and dossier use the same observer projection. The nested <see cref="Node"/> shadows Godot.Node here.
 /// </summary>
 public partial class RelationshipNetworkView : Control
 {
@@ -37,7 +37,8 @@ public partial class RelationshipNetworkView : Control
     private string _title = string.Empty;
     private string[] _layerLabels = [];
     private IReadOnlyList<Node> _nodes = [];
-    private string _selectedId, _hoverId, _pressId;
+    private string _selectedId, _hoverId, _pressId, _keyboardId;
+    private Depth _keyboardDepth;
     private Vector2 _pan, _lastDrag, _pressAt;
     private float _zoom = 1f;
     private bool _pressed, _dragging;
@@ -47,6 +48,12 @@ public partial class RelationshipNetworkView : Control
 
     public RelationshipNetworkView()
     {
+        FocusMode = FocusModeEnum.All;
+        FocusEntered += () =>
+        {
+            if (_placed.Count > 0) FocusNode(KeyboardNode() ?? Find(_selectedId) ?? _placed[0]);
+        };
+        FocusExited += QueueRedraw;
         MouseFilter = MouseFilterEnum.Stop;
         MouseForcePassScrollEvents = true;
         ClipContents = true;
@@ -83,12 +90,15 @@ public partial class RelationshipNetworkView : Control
     }
 
     public override string _GetTooltip(Vector2 atPosition) =>
-        !_dragging && Find(HitId(atPosition)) is { } hit ? $"{hit.Source.Title}\n{hit.Source.TierLabel}" : string.Empty;
+        !_dragging && Find(HitId(atPosition)) is { } hit ? $"{hit.Source.Title}\n{hit.Source.TierLabel}" : TooltipText;
 
     public override void _GuiInput(InputEvent @event)
     {
         switch (@event)
         {
+            case InputEventKey { Pressed: true } key:
+                if (!Navigate(key.Keycode)) return;
+                break;
             case InputEventMouseButton { Pressed: true, CtrlPressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
                 ZoomAt(wheel.Position, _zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.1f : 1f / 1.1f));
                 break;
@@ -101,7 +111,16 @@ public partial class RelationshipNetworkView : Control
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when _pressed:
                 var chosen = _dragging ? null : HitId(button.Position);
                 _pressed = _dragging = false;
-                if (chosen is not null && chosen == _pressId) NodeChosen?.Invoke(chosen);
+                if (chosen is not null && chosen == _pressId)
+                {
+                    var hovered = _placed.Find(p => p.Box.HasPoint((button.Position - Origin) / _zoom));
+                    if (hovered is not null)
+                    {
+                        _keyboardId = hovered.Source.Id;
+                        _keyboardDepth = hovered.Source.Layer;
+                    }
+                    NodeChosen?.Invoke(chosen);
+                }
                 Hover(button.Position);
                 break;
             case InputEventMouseMotion motion:
@@ -119,6 +138,66 @@ public partial class RelationshipNetworkView : Control
                 return;
         }
         AcceptEvent();
+    }
+
+    private Placed KeyboardNode() => _placed.Find(node =>
+        node.Source.Id == _keyboardId && node.Source.Layer == _keyboardDepth);
+
+    private bool Navigate(Key key)
+    {
+        if (_placed.Count == 0) return false;
+        var current = KeyboardNode() ?? Find(_selectedId) ?? _placed[0];
+        var index = _placed.IndexOf(current);
+        switch (key)
+        {
+            case Key.Enter:
+            case Key.KpEnter:
+            case Key.Space:
+                NodeChosen?.Invoke(current.Source.Id);
+                return true;
+            case Key.Home: index = 0; break;
+            case Key.End: index = _placed.Count - 1; break;
+            case Key.Left: index--; break;
+            case Key.Right: index++; break;
+            case Key.Up:
+            case Key.Down:
+                var direction = key == Key.Down ? 1 : -1;
+                var position = current.Box.GetCenter();
+                var nearestRow = float.MaxValue;
+                var nearestColumn = float.MaxValue;
+                for (var i = 0; i < _placed.Count; i++)
+                {
+                    var offset = _placed[i].Box.GetCenter() - position;
+                    var row = offset.Y * direction;
+                    var column = Math.Abs(offset.X);
+                    if (row <= 0 || row > nearestRow || (row == nearestRow && column >= nearestColumn)) continue;
+                    nearestRow = row;
+                    nearestColumn = column;
+                    index = i;
+                }
+                break;
+            default: return false;
+        }
+        FocusNode(_placed[Math.Clamp(index, 0, _placed.Count - 1)]);
+        return true;
+    }
+
+    private void FocusNode(Placed node)
+    {
+        _keyboardId = node.Source.Id;
+        _keyboardDepth = node.Source.Layer;
+        var box = new Rect2(Origin + node.Box.Position * _zoom, node.Box.Size * _zoom);
+        _pan.X += VisibleOffset(box.Position.X, box.End.X, Margin, Size.X - Margin);
+        _pan.Y += VisibleOffset(box.Position.Y, box.End.Y, TopBar + 6, Size.Y - 6);
+        ClampPan();
+        QueueRedraw();
+    }
+
+    private static float VisibleOffset(float start, float end, float near, float far)
+    {
+        if (start < near || end - start >= far - near) return near - start;
+        if (end > far) return far - end;
+        return 0f;
     }
 
     public override void _Draw()
@@ -162,6 +241,7 @@ public partial class RelationshipNetworkView : Control
         foreach (var placed in _placed)
         {
             var selected = placed.Source.Id == _selectedId;
+            if (UseFocusedEdges && !VisibleEdge(placed)) continue;
             var target = new Vector2(placed.Box.GetCenter().X, placed.Box.Position.Y);
             Rule(observer, target, placed.Source.Layer, selected ? Selection : Paper with { A = 0.3f }, selected ? 1.5f : 0f);
         }
@@ -175,6 +255,8 @@ public partial class RelationshipNetworkView : Control
 
         foreach (var placed in _placed)
         {
+            var screenBox = new Rect2(Origin + placed.Box.Position * _zoom, placed.Box.Size * _zoom);
+            if (!screenBox.Intersects(new Rect2(Vector2.Zero, Size))) continue;
             var id = placed.Source.Id;
             var selected = id == _selectedId;
             var fill = selected ? Selection : id == _hoverId ? new Color("3b3a35") : Ink;
@@ -186,6 +268,8 @@ public partial class RelationshipNetworkView : Control
                 case Depth.Confirmed: DrawRect(placed.Box.Grow(-1f), edge, false, 2f); break;
                 default: DrawRect(placed.Box, edge, false, 1f); break;
             }
+            if (HasFocus() && id == _keyboardId && placed.Source.Layer == _keyboardDepth)
+                DrawRect(placed.Box.Grow(3f), Paper, false, 2f);
             var text = placed.Box.Position + new Vector2(TextInset, 7f);
             placed.Title.Draw(GetCanvasItem(), text, Paper);
             placed.Tier.Draw(GetCanvasItem(), text + new Vector2(0, 22f), selected ? Paper with { A = 0.85f } : Dim);
@@ -224,6 +308,7 @@ public partial class RelationshipNetworkView : Control
         }
         _bandTop[3] = y;
         if (Find(_hoverId) is null) _hoverId = null;
+        if (HasFocus() && _placed.Count > 0) FocusNode(KeyboardNode() ?? Find(_selectedId) ?? _placed[0]);
         ClampPan();
         QueueRedraw();
     }
@@ -285,6 +370,11 @@ public partial class RelationshipNetworkView : Control
         return null;
     }
 
+    // When the drawing is crowded, retain the rows and all depth labels. Ink only the connections being inspected.
+    private bool UseFocusedEdges => _placed.Count > 12;
+    private bool VisibleEdge(Placed node) => node.Source.Id == _selectedId || node.Source.Id == _hoverId
+        || (HasFocus() && node.Source.Id == _keyboardId && node.Source.Layer == _keyboardDepth);
+
     private string HitId(Vector2 screen)
     {
         if (screen.Y <= TopBar) return null;
@@ -297,6 +387,7 @@ public partial class RelationshipNetworkView : Control
         string edge = null;
         foreach (var point in _placed)
         {
+            if (UseFocusedEdges && !VisibleEdge(point)) continue;
             var end = new Vector2(point.Box.GetCenter().X, point.Box.Position.Y);
             var distance = Geometry2D.GetClosestPointToSegment(world, observer, end).DistanceTo(world);
             if (distance >= nearest) continue;

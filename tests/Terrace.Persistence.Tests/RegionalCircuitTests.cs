@@ -63,7 +63,7 @@ public sealed class RegionalCircuitTests
     {
         Assert.True(RegionalLeagueCatalog.IsBundled);
         var leagues = RegionalLeagueCatalog.Installed;
-        Assert.Equal(new[] { "serrandia-coast", "lorvenne-valley" }, leagues.Select(league => league.Key));
+        Assert.Equal(new[] { "serrandia-coast", "lorvenne-valley", "serrandia-inland" }, leagues.Select(league => league.Key));
         Assert.Equal(leagues.Count, leagues.Select(league => league.IdNamespace).Distinct().Count());
         var builtIn = new[] { PilotLeagueCalendar.CompetitionId, PilotPyramid.SecondCompetitionId, VeylandLeague.Competition, NorhavenLeague.Competition };
         Assert.All(leagues, league =>
@@ -92,7 +92,7 @@ public sealed class RegionalCircuitTests
     public void Regional_leagues_recur_for_two_seasons_with_reproducible_ids_and_survive_reload(int seed)
     {
         var world = RegionalCircuitCampaign.Create(seed);
-        var leagues = RegionalLeagueCatalog.Installed;
+        var leagues = RegionalLeagueCatalog.Enrolled(world);
         Assert.Equal(RegionalCircuitCampaign.CustomsHouseStand, world.SelectedOrganizationId);
         Assert.Equal(4 + leagues.Count, world.Seasons.Select(season => season.CompetitionId).Distinct().Count());
         foreach (var league in leagues)

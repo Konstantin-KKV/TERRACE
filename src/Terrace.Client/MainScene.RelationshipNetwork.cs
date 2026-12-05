@@ -70,6 +70,7 @@ public partial class MainScene
         _networkChart = new RelationshipNetworkView
         {
             Name = "relationship-network-chart",
+            TooltipText = BiographyText("Arrows move between entries. Enter opens the dossier.", "Стрелки — выбор связи. Enter — открыть досье."),
             UnchartedCaption = BiographyText("Undocumented depths", "Неизученная глубина")
         };
         body.AddChild(_networkChart);
@@ -96,9 +97,20 @@ public partial class MainScene
         _networkEmpty.Text = RelationshipUi("network.empty");
         _networkEmpty.Hide();
         _networkPanel.FoldingChanged += folded => { if (!folded) RefreshRelationshipNetwork(); };
-        _networkSearch.TextChanged += _ => ShowRelationshipNetwork();
-        _networkTier.ItemSelected += _ => ShowRelationshipNetwork();
-        _networkDepth.ItemSelected += _ => ShowRelationshipNetwork();
+        _networkSearch.TextChanged += _ => ApplyNetworkFilters();
+        _networkTier.ItemSelected += _ => ApplyNetworkFilters();
+        _networkDepth.ItemSelected += _ => ApplyNetworkFilters();
+        _networkSearch.TextSubmitted += _ =>
+        {
+            if (_networkList.Visible) _networkList.GrabFocus();
+            else _networkChart.GrabFocus();
+        };
+    }
+
+    private void ApplyNetworkFilters()
+    {
+        _networkChart.ResetCamera();
+        ShowRelationshipNetwork();
     }
 
     private void RefreshRelationshipNetwork()

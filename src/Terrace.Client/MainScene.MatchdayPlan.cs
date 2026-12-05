@@ -492,6 +492,14 @@ public partial class MainScene
         (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away && !closedAway
             ? (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)) : default;
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
+        if (_simulator.RegionalJourneyFor(organization.Id, fixture.Id) is { } journey)
+        {
+            var deadline = MatchDate(fixture.Date.AddDays(-journey.BookingDays));
+            var route = _russian
+                ? $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} км · {journey.Minutes} мин в одну сторону · последний день брони — {deadline}"
+                : $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} km · {journey.Minutes} min each way · book by {deadline}";
+            OverviewLabel(ticket, route, 18, MutedInk).Name = "serrandia-journey";
+        }
 
         // Status chips repeat, in two or three words each, what the numbered items below state in full.
         var daysLeft = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;

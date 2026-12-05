@@ -63,9 +63,14 @@ jobs:
           "$GODOT_BIN" --headless --path "$project" --export-release 'Linux QA x64' "$build/TERRACE"
           test -s "$build/TERRACE.pck"
           export TERRACE_QA_RUN_ID="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-linux"
-          for stage in prepare continue; do
+          for stage in prepare continue serrandia-pyramid; do
             log="$RUNNER_TEMP/export-$stage.log"
             "$build/TERRACE" --headless --log-file "$log" --quit-after 950 -- "--$stage" --language=en
-            grep -q "GODOT VEYLAND $(if [ "$stage" = prepare ]; then echo PREPARED; else echo PASS; fi)" "$log"
+            case "$stage" in
+              prepare) marker="GODOT VEYLAND PREPARED" ;;
+              continue) marker="GODOT VEYLAND PASS" ;;
+              serrandia-pyramid) marker="SERRANDIA_PYRAMID_ROUTE_PASS" ;;
+            esac
+            grep -Fq "$marker" "$log"
             if grep -Eq '^\s*(SCRIPT )?ERROR:' "$log"; then exit 1; fi
           done

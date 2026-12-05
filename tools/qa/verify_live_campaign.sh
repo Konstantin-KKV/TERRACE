@@ -86,7 +86,17 @@ run_godot matchday_pointer_route 'GODOT HEADQUARTERS FIT-OUT PASS' "$log_dir/hea
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-en.log" --headquarters-check
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-ru.log" --headquarters-check --language=ru
 
+for language in en ru; do
+    run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-$language.log" "--language=$language"
+    run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-low-$language.log" "--language=$language" --low-cash
+    run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-event-$language.log" "--language=$language" --pending-event
+    run_godot career_duties_route 'GODOT CAREER DUTIES PASS' "$log_dir/duties-$language.log" "--language=$language"
+    run_godot veyland_campaign_route 'SERRANDIA_PYRAMID_ROUTE_PASS' "$log_dir/serrandia-$language.log" "--language=$language" --serrandia-pyramid
+done
+
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
+dotnet "$harness" --career-comparison 3 2026 > "$log_dir/career-comparison.txt"
+grep -Fq 'CAREER COMPARISON PASS' "$log_dir/career-comparison.txt"
 dotnet "$harness" --regional-benchmark 2 1403 > "$log_dir/regional-benchmark.txt"
 grep -Fq 'Full save after independent checkpoint replay · identical' "$log_dir/regional-benchmark.txt"
 

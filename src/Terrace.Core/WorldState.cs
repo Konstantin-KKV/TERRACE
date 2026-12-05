@@ -147,6 +147,30 @@ public sealed partial class WorldState
         _seasons.Add(season);
     }
 
+    /// <summary>Install two independently validated division schedules as one calendar decision.</summary>
+    public void AddDivisionPair(LeagueSeason upper, IReadOnlyList<Fixture> upperFixtures, LeagueSeason lower, IReadOnlyList<Fixture> lowerFixtures)
+    {
+        if (upper.CompetitionId == lower.CompetitionId || upper.Participants.Intersect(lower.Participants).Any()
+            || !upper.FixtureIds.SequenceEqual(upperFixtures.Select(item => item.Id))
+            || !lower.FixtureIds.SequenceEqual(lowerFixtures.Select(item => item.Id)))
+            throw new InvalidOperationException("Each division requires its own participants and fixture list.");
+        var seasonsBefore = _seasons.Count;
+        var fixturesBefore = Fixtures.Count;
+        try
+        {
+            Fixtures.AddRange(upperFixtures);
+            Fixtures.AddRange(lowerFixtures);
+            AddSeason(upper);
+            AddSeason(lower);
+        }
+        catch (InvalidOperationException)
+        {
+            _seasons.RemoveRange(seasonsBefore, _seasons.Count - seasonsBefore);
+            Fixtures.RemoveRange(fixturesBefore, Fixtures.Count - fixturesBefore);
+            throw;
+        }
+    }
+
     public const string SeasonCompletedHistoryType = "SeasonCompleted";
 
     /// <summary>

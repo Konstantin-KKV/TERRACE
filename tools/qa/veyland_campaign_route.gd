@@ -80,6 +80,10 @@ func run() -> void:
         return
     await scene_changed
 
+    if args.has("--serrandia-pyramid"):
+        await serrandia_pyramid()
+        return
+
     if args.has("--regional-circuit"):
         await regional_circuit()
         return
@@ -274,3 +278,118 @@ func regional_circuit() -> void:
         return
     print("GODOT REGIONAL CIRCUIT PASS: actual launcher, regional group, six calendars, saved prices and two atlas cohorts.")
     quit()
+
+func serrandia_pyramid() -> void:
+    var picker := current_scene.find_child("start-format", true, false) as OptionButton
+    if not check(picker != null and picker.get_item_index(5) >= 0, "Serrandia's pyramid is unavailable."):
+        return
+    picker.select(picker.get_item_index(5))
+    picker.item_selected.emit(picker.selected)
+    if not await activate_focused_menu_action("New campaign", "Новая кампания"):
+        return
+    await scene_changed
+    var club := current_scene.find_child("campaign-club-identity", true, false) as Label
+    if not check(club != null and club.text == "Aliso Molino", "The inland group was not selected."):
+        return
+    var initial := save()
+    if not check(int(initial.get("FormatVersion", 0)) >= 27 and initial.get("Seasons", []).size() == 7, "Missing saved divisions."):
+        return
+    if not press("World & calendar", "Мир и календарь"):
+        return
+    var cities := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
+    var rule := current_scene.find_child("serrandia-division-rule", true, false) as Label
+    if not check(cities != null and rule != null and rule.is_visible_in_tree(), "Missing local atlas or promotion rule."):
+        return
+    if not open_paso_trip(cities):
+        return
+    var journey := current_scene.find_child("serrandia-journey", true, false) as Label
+    if not check(journey != null and journey.is_visible_in_tree() and "58" in journey.text and "Paso Teja" in journey.text,
+        "The match ticket did not identify the 58 km journey to Paso Teja."):
+        return
+    if not await capture_regional("away-journey", journey):
+        return
+    if not press("Compare options in the Group Room  →", "Сравнить варианты в штабе  →"):
+        return
+    var rail_name := "Групповые билеты на поезд" if russian else "Group rail tickets"
+    for btn in current_scene.find_children("*", "Button", true, false):
+        if btn.is_visible_in_tree() and btn.toggle_mode and btn.text == rail_name:
+            btn.button_pressed = true
+            break
+    var paid := false
+    for btn in current_scene.find_children("*", "Button", true, false):
+        if btn.is_visible_in_tree() and not btn.disabled and btn.text.begins_with("Оплатить " if russian else "Pay ") and rail_name in btn.text:
+            btn.pressed.emit()
+            paid = true
+            break
+    if not check(paid, "Failed to pay the fixture-specific rail quote."):
+        return
+    var after := save()
+    var bookings: Array = after.get("MatchdayPlans", []).filter(func(item): return item["OrganizationId"] == initial["SelectedOrganizationId"] and item["OptionId"] == "away-rail")
+    if not check(bookings.size() == 1 and is_equal_approx(float(bookings[0]["Cost"]), 81.84), "Paid rail receipt differs from the quoted group fare."):
+        return
+    if not press("World & calendar", "Мир и календарь") or not open_paso_trip(cities):
+        return
+    var amount := current_scene.find_child("matchday-net-paid", true, false) as Label
+    if not check(amount != null and amount.text.replace(",", ".") == "81.84", "The paid ticket shows a different amount."):
+        return
+    if not await capture_regional("paid-ticket", amount):
+        return
+    print("Serrandia rail booking · 58 km · " + amount.text + " · " + str(bookings[0]["FixtureId"]))
+    var movements: Array = []
+    for round_index in range(24):
+        if not press("To next fixture", "К матчу"):
+            return
+        if round_index >= 9 and round_index % 2 == 1:
+            var advanced := save()
+            movements = advanced.get("History", []).filter(func(item): return item["Type"] == "SerrandiaDivisionPlacesDecided")
+            if not movements.is_empty():
+                break
+    if not check(movements.size() == 1, "Advancing the controlled club did not complete both regional divisions."):
+        return
+    if not press("Load", "Загрузить"):
+        return
+    for wait_frame in range(600):
+        await process_frame
+        if current_scene.find_child("campaign-loading", true, false) == null:
+            break
+    var loaded_text := "Кампания загружена." if russian else "Campaign loaded."
+    var loaded := current_scene.find_children("*", "Label", true, false).any(func(item): return item.is_visible_in_tree() and item.text == loaded_text)
+    if not check(loaded, "The asynchronous campaign load did not finish.") or not press("World & calendar", "Мир и календарь"):
+        return
+    var published := current_scene.find_child("serrandia-division-movement", true, false) as Label
+    if not check(published != null and published.is_visible_in_tree() and not published.text.is_empty(), "Missing published division decision after reload."):
+        return
+    if not await capture_regional("division-decision", published):
+        return
+    print("Serrandia rollover · " + published.text)
+    print("SERRANDIA_PYRAMID_ROUTE_PASS: seven calendars, 58 km away ticket, paid rail receipt, regional rollover and saved division decision.")
+    quit()
+
+
+func open_paso_trip(cities: OptionButton) -> bool:
+    var stop := -1
+    for i in cities.item_count:
+        if cities.get_item_text(i) == "Paso Teja":
+            stop = i
+    if not check(stop >= 0, "Paso Teja station missing from the directory."):
+        return false
+    cities.select(stop)
+    cities.item_selected.emit(stop)
+    var trip := current_scene.find_child("world-atlas-own-trip", true, false) as Button
+    if trip == null or not trip.is_visible_in_tree():
+        trip = current_scene.find_child("world-atlas-fixture", true, false) as Button
+    if not check(trip != null and not trip.disabled, "The away calendar could not open."):
+        return false
+    trip.pressed.emit()
+    return true
+
+func capture_regional(label: String, anchor: Control) -> bool:
+    if DisplayServer.get_name() == "headless" or OS.get_environment("TERRACE_CAPTURE_DIR").is_empty():
+        return true
+    await process_frame
+    var ancestor: Node = anchor.get_parent()
+    while ancestor != null:
+        if ancestor is ScrollContainer:
+            (ancestor as ScrollContainer).ensure_control_visible(anchor)
+        ancestor = ancestor.get_parent()
+    return await capture("serrandia-" + label + ("-ru.png" if russian else "-en.png"))

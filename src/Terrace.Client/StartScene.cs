@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -52,6 +52,9 @@ public partial class StartScene : Control
             ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
             ["format-northern"] = ("Northern Circuit", "Северный круг"),
             ["format-regional"] = ("Regional circuit", "Региональные лиги"),
+            ["format-pyramid"] = ("Serrandia · two divisions", "Серрандия · два дивизиона"),
+            ["format-pyramid-detail"] = ("Start at Cerro Aliso in the Inland Division. The champion can move up to the Coast League. Train and coach fares depend on the away ground.",
+                "Начните в Серро-Алисо, во втором дивизионе. Чемпион может выйти в Прибрежную лигу. Стоимость поезда и автобуса зависит от города выезда."),
             ["format-regional-detail"] = ("Take charge of a local supporters’ group. Its club plays a full season while the other regional leagues follow their own calendars.",
                 "Возглавьте местное объединение болельщиков. Клуб проведёт полный сезон, пока в соседних лигах по своим календарям идут матчи."),
             ["format-classic-detail"] = ("Start in North Stand Collective. Prepare home displays and away trips while four clubs play a full pilot league.",
@@ -291,6 +294,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Veyland);
         _format.AddItem(string.Empty, (int)CampaignFormat.NorthernCircuit);
         _format.AddItem(string.Empty, (int)CampaignFormat.RegionalCircuit);
+        _format.AddItem(string.Empty, (int)CampaignFormat.SerrandiaPyramid);
         _format.Select(0);
         _format.ItemSelected += _ => ShowFormatDescription();
         formatRow.AddChild(_format);
@@ -370,6 +374,7 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Veyland, T("format-veyland"));
         _format.SetItemText((int)CampaignFormat.NorthernCircuit, T("format-northern"));
         _format.SetItemText((int)CampaignFormat.RegionalCircuit, T("format-regional"));
+        _format.SetItemText((int)CampaignFormat.SerrandiaPyramid, T("format-pyramid"));
         ShowFormatDescription();
         _seedLabel.Text = T("seed");
         _seed.PlaceholderText = T("seed-placeholder");
@@ -385,6 +390,7 @@ public partial class StartScene : Control
             CampaignFormat.Veyland => "format-veyland-detail",
             CampaignFormat.NorthernCircuit => "format-northern-detail",
             CampaignFormat.RegionalCircuit => "format-regional-detail",
+            CampaignFormat.SerrandiaPyramid => "format-pyramid-detail",
             _ => "format-classic-detail"
         };
         _formatTitle.Text = _format.GetItemText(_format.Selected);

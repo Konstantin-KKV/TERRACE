@@ -54,6 +54,10 @@ internal static class TerracePresentation
         "10000000-0000-0003-0000-000000000012" => "burgundy",
         "10000000-0000-0003-0000-000000000013" => "blue",
         "10000000-0000-0003-0000-000000000014" => "green",
+        "10000000-0000-0003-0000-000000000021" => "green",
+        "10000000-0000-0003-0000-000000000022" => "red",
+        "10000000-0000-0003-0000-000000000023" => "blue",
+        "10000000-0000-0003-0000-000000000024" => "yellow",
         _ => "black_white"
     };
 
@@ -84,6 +88,10 @@ internal static class TerracePresentation
         [new ClubId(Guid.Parse("10000000-0000-0003-0000-000000000012"))] = new("D29EAD"), // Belvarre Wanderers
         [new ClubId(Guid.Parse("10000000-0000-0003-0000-000000000013"))] = new("81AEC3"), // Ostrelle Sporting
         [new ClubId(Guid.Parse("10000000-0000-0003-0000-000000000014"))] = new("C0CA85"), // Maudrion Town
+        [new ClubId(Guid.Parse("10000000-0000-0003-0000-000000000021"))] = new("AEC1AD"), // Aliso Molino
+        [new ClubId(Guid.Parse("10000000-0000-0003-0000-000000000022"))] = new("E17C77"), // Paso Teja Unión
+        [new ClubId(Guid.Parse("10000000-0000-0003-0000-000000000023"))] = new("81AEC3"), // Remanso Ferroviario
+        [new ClubId(Guid.Parse("10000000-0000-0003-0000-000000000024"))] = new("E3B66A"), // Alto Cobre Atlético
     };
 
     // Godot retains its own reference after a theme takes ownership.

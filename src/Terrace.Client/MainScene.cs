@@ -126,6 +126,7 @@ public partial class MainScene : Control
             CampaignFormat.Veyland => VeylandCampaign.Create(seed),
             CampaignFormat.NorthernCircuit => NorthernCircuitCampaign.Create(seed),
             CampaignFormat.RegionalCircuit => RegionalCircuitCampaign.Create(seed),
+            CampaignFormat.SerrandiaPyramid => RegionalCircuitCampaign.Create(seed, includeSerrandiaPyramid: true),
             CampaignFormat.TwoDivisions => CampaignFactory.CreateTwoDivisionCampaign(seed),
             _ => CampaignFactory.CreateNewCampaign(seed)
         };

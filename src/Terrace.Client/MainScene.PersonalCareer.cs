@@ -180,6 +180,7 @@ public partial class MainScene
 
         var character = _world.Characters[career.CharacterId];
         BuildCareerHead(career, character);
+        BuildPersonalDuties(_careerMode, career);
         BuildSupporterIdentity(_careerMode, career);
         BuildPersonalCashbook(_careerMode, career);
 
@@ -970,6 +971,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        foreach (var duty in (career.Duties ?? []).Where(item => item.Day == day))
+            yield return (duty.Hours, DutyLabel(duty.Kind));
         foreach (var keepsake in (career.Keepsakes ?? []).Where(item => item.FiledOn == day))
             yield return (1, KeepsakeLabel(keepsake.Kind) + " · " + keepsake.Caption);
         foreach (var activity in career.Activities.Where(item => item.On == day))
