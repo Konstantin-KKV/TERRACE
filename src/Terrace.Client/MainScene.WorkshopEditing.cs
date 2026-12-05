@@ -12,6 +12,7 @@ public partial class MainScene
     private static readonly Color BoardNote = new("dfd8ca");
 
     private StandDesignCanvas _designCanvas = null!;
+    private StandSectionProof _sectionProof = null!;
     private Label _designCanvasStatus = null!;
     private Label _designInspectorTitle = null!;
     private Button _duplicateLayer = null!;
@@ -45,6 +46,12 @@ public partial class MainScene
         _designCanvas.BoxDrawn += DrawLayerBox;
         _designCanvas.Nudged += NudgeLayer;
         _designCanvas.CommandRequested += RunCanvasCommand;
+        _sectionProof = new StandSectionProof { Name = "design-sector-proof", Palette = CultureCellColour,
+            AccessibilityName = BiographyText("Design preview on the stand", "Примерка эскиза на трибуне"),
+            MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var proofHeader = SpreadLabel(board, BiographyText("Stand mock-up", "Примерка на трибуне"), 17, TerracePlanView.Pencil, bold: true);
+        proofHeader.Name = "design-sector-proof-title";
+        board.AddChild(_sectionProof);
         _designCanvasStatus = OverviewLabel(board, string.Empty, 18, BoardNote);
         _designCanvasStatus.Name = "design-canvas-status";
     }
@@ -367,9 +374,11 @@ public partial class MainScene
             for (var column = 0; column < sector.Columns; column++)
                 top[row, column] = composed[row, column] < 0 ? -1 : indices[composed[row, column]];
         var boxes = _draftLayers
-            .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector)))
+            .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector), layer.Material))
             .ToArray();
-        _designCanvas.Present(sector.Rows, sector.Columns, StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound),
+        var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound);
+        _sectionProof.ShowPattern(pattern);
+        _designCanvas.Present(sector.Rows, sector.Columns, pattern,
             (row, column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column),
             top, boxes, HasSelectedLayer ? _selectedLayer : -1, _draftLayers.Count < StandDesignCatalog.MaximumLayers);
     }

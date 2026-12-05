@@ -362,7 +362,8 @@ public partial class MainScene
     {
         if (TerraceKitArt.Active && !(_careerPanel?.Visible ?? false)
             && (_workspaces.GetValueOrDefault(Workspace.Museum)?.Visible == true
-                || _workspaces.GetValueOrDefault(Workspace.Records)?.Visible == true))
+                || _workspaces.GetValueOrDefault(Workspace.Records)?.Visible == true
+                || _workspaces.GetValueOrDefault(Workspace.Group)?.Visible == true))
             paper = false;
         if (_paperSurface == paper) return;
         _paperSurface = paper;

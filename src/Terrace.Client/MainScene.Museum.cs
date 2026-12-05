@@ -67,6 +67,7 @@ public partial class MainScene
         _museumExhibitionsTab = SectionTab("museum-tab-exhibitions", _russian ? "Выставки" : "Exhibitions", () => FocusIntakeTarget(
             _exhibitionPick.Visible ? _exhibitionPick : _exhibitionCaption));
 
+        _editionTab = SectionTab("museum-tab-editions", EditionUi("tab"), () => FocusIntakeTarget(_editionList));
         var overlook = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         overlook.AddThemeConstantOverride("separation", 8);
         parent.AddChild(overlook);
@@ -153,6 +154,7 @@ public partial class MainScene
         _museumList.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _museumList.ItemSelected += index => SelectMuseumRow((int)index);
         register.AddChild(_museumList);
+        BuildEditionArchive(parent);
     }
 
     /// <summary>One captioned line of the record card: a small bold caption over the value it names.</summary>
@@ -237,6 +239,7 @@ public partial class MainScene
 
         ShowMuseumObject(shown.SingleOrDefault(entry => entry.Id == _museumSelection), all.Count == 0);
         RefreshMuseumExhibition(all);
+        RefreshEditionArchive();
     }
 
     private void OpenMuseumCollectible(CollectibleId id)

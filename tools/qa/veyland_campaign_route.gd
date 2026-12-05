@@ -342,6 +342,8 @@ func serrandia_pyramid() -> void:
     if not await capture_regional("paid-ticket", amount):
         return
     print("Serrandia rail booking · 58 km · " + amount.text + " · " + str(bookings[0]["FixtureId"]))
+    if not await check_paid_document(bookings[0]):
+        return
     var movements: Array = []
     for round_index in range(24):
         if not press("To next fixture", "К матчу"):
@@ -374,6 +376,39 @@ func serrandia_pyramid() -> void:
     print("Serrandia rollover · " + decision_date.text + " · " + published.text)
     print("SERRANDIA_PYRAMID_ROUTE_PASS: seven calendars, 58 km away ticket, paid rail receipt, regional rollover and saved division decision.")
     quit()
+
+
+func check_paid_document(booking: Dictionary) -> bool:
+    if not press("Ledger & archive", "Касса и архив"):
+        return false
+    var receipt := current_scene.find_child("cashbook-receipt", true, false) as Control
+    var ticket := current_scene.find_child("ledger-open-paid-fixture", true, false) as Button
+    var caption := current_scene.find_child("ledger-ticket-caption", true, false) as Label
+    if not check(caption != null and caption.is_visible_in_tree() and "Paso Teja" in caption.text and ticket.is_visible_in_tree(),
+        "The cashbook receipt is not attached to the paid away fixture."):
+        return false
+    if not await capture_regional("ledger", receipt):
+        return false
+    ticket.pressed.emit()
+    await process_frame
+    var link := current_scene.find_child("matchday-booking-record", true, false) as Button
+    var expected := str(booking.get("ConfirmationHistoryId", "")).replace("-", "").to_lower()
+    if not check(link != null and link.is_visible_in_tree() and link.get_meta("history_id", "") == expected,
+        "The ticket must point to the booking's own confirmation."):
+        return false
+    link.grab_focus()
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = KEY_SPACE
+        event.pressed = down
+        root.push_input(event)
+        await process_frame
+    await process_frame
+    var file := current_scene.find_child("archive-open-document", true, false) as Control
+    if not check(file != null and file.is_visible_in_tree() and file.has_focus() and file.get_meta("history_id", "") == expected,
+        "The keyboard action did not open the saved confirmation document."):
+        return false
+    return await capture_regional("archive", file)
 
 
 func open_paso_trip(cities: OptionButton) -> bool:

@@ -86,6 +86,10 @@ run_godot matchday_pointer_route 'GODOT HEADQUARTERS FIT-OUT PASS' "$log_dir/hea
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-en.log" --headquarters-check
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-ru.log" --headquarters-check --language=ru
 
+run_godot assembly_table_route 'GODOT ASSEMBLY TABLE PASS' "$log_dir/assembly-table.log" --without-local-kit --nonvoter
+run_godot terrace_display_chain_route 'TERRACE DISPLAY CHAIN PASS' "$log_dir/stand-to-result.log" --without-local-kit
+run_godot career_duties_route 'GODOT EDITION WALK PASS' "$log_dir/edition-walk.log" --edition-walk
+
 for language in en ru; do
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-$language.log" "--language=$language"
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-low-$language.log" "--language=$language" --low-cash

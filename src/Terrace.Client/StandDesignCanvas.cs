@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrace.Core;
 
 /// <summary>
 /// The stand as the design editor draws on it: the sector's cells in the composed colours, a frame for every layer, and handles on
@@ -19,7 +20,7 @@ public partial class StandDesignCanvas : Control
     public enum Command { Duplicate, Remove, Undo, Redo, Raise, Lower, SelectAbove, SelectBelow, Deselect, EditProperties }
 
     /// <summary>A layer's box in sector cells (position is column, row) and whether the estimator accepts the layer.</summary>
-    public readonly record struct LayerBox(Rect2I Box, bool Sound);
+    public readonly record struct LayerBox(Rect2I Box, bool Sound, DesignMaterial Material);
 
     [Flags]
     private enum Grip
@@ -45,7 +46,7 @@ public partial class StandDesignCanvas : Control
     private int[,] _top = { { -1 } };
     private int _rows = 1, _columns = 1, _selected = -1, _hover = -1;
     private bool _canDraw;
-    private readonly Texture2D _standPhoto = TerraceKitArt.Crop("ref13", new Rect2(478, 181, 870, 349));
+    private readonly Texture2D _bench = TerraceKitArt.Photo("material_graphite");
     private float _cell = MinCell;
 
     private Gesture _gesture;
@@ -159,15 +160,9 @@ public partial class StandDesignCanvas : Control
     {
         var origin = GridOrigin;
         var grid = new Rect2(origin, new Vector2(_columns, _rows) * _cell);
-        if (_standPhoto is not null)
-        {
-            var bounds = GetRect();
-            var size = _standPhoto.GetSize();
-            var scale = Math.Max(bounds.Size.X / size.X, bounds.Size.Y / size.Y);
-            var visible = bounds.Size / scale;
-            DrawTextureRectRegion(_standPhoto, new Rect2(Vector2.Zero, bounds.Size),
-                new Rect2((size - visible) * .5f, visible), new Color(.82f, .8f, .77f));
-        }
+        var surface = new Rect2(Vector2.Zero, Size);
+        DrawRect(surface, Ink);
+        if (_bench is not null) DrawTextureRect(_bench, surface, false, new Color(.86f, .86f, .82f));
         var font = GetThemeDefaultFont();
         if (font is not null)
         {
@@ -185,7 +180,24 @@ public partial class StandDesignCanvas : Control
                 var code = row < _pattern.Count && column < _pattern[row].Length ? _pattern[row][column] : '.';
                 var cell = new Rect2(origin + new Vector2(column, row) * _cell + Vector2.One, Vector2.One * (_cell - 2f));
                 var colour = Palette?.Invoke(code) ?? Ink;
-                DrawRect(cell, code == '.' && _standPhoto is not null ? colour with { A = .57f } : colour);
+                DrawRect(cell, code == '.' ? new Color("4a4b46") : colour);
+                var top = _top[row, column];
+                if (top >= 0 && top < _layers.Count && code != '.')
+                {
+                    var material = _layers[top].Material switch
+                    {
+                        DesignMaterial.Cloth or DesignMaterial.HeavyFabric => "material_cloth",
+                        DesignMaterial.Foil => "material_metal",
+                        _ => "material_paper"
+                    };
+                    if (TerraceKitArt.Photo(material) is { } grain)
+                    {
+                        var textureSize = grain.GetSize();
+                        var sample = new Rect2(column * textureSize.X / _columns, row * textureSize.Y / _rows,
+                            textureSize.X / _columns, textureSize.Y / _rows);
+                        DrawTextureRectRegion(grain, cell, sample, Colors.White with { A = .18f });
+                    }
+                }
                 if (_letters[row, column] is { } glyph && font is not null)
                     DrawString(font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), glyph.ToString(),
                         HorizontalAlignment.Center, cell.Size.X, glyphSize, code is 'W' or 'Y' ? Colors.Black : Colors.White);

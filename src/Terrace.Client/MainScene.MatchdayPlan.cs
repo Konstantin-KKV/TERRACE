@@ -21,6 +21,7 @@ public partial class MainScene
     /// <summary>Forgets which fixture the player picked, so both screens return to the current agenda.</summary>
     private void ResetPlanSelection()
     {
+        _reviewedStandFixture = null;
         _planFixtureId = null;
         _roomFixtureId = null;
         _roomChoice = null;
@@ -83,7 +84,7 @@ public partial class MainScene
         BuildGroundLocator(ground, organization, fixture, reading);
 
         BuildMatchdaySectors(ground, organization, fixture);
-        BuildGroundPlan(ground, reading);
+        if (reading.CommittedSector is null) BuildGroundPlan(ground, reading);
         BuildTicket(ticket, organization, fixture);
     }
 
@@ -267,6 +268,15 @@ public partial class MainScene
                 away ? "Вымышленная схема: группа стоит на гостевой стороне." : "Вымышленная схема: группа стоит на домашней стороне.")
         };
         locator.SetMeta("phase", reading.Phase.ToString());
+        if (reading.CommittedSector is not null)
+        {
+            var print = Panel(ground, (StyleBox)TerraceKitArt.Skin("panel_inset", 10) ?? PlanSpreadStyle(), 1);
+            SpreadLabel(print, reading.Phase == GroundLocator.Phase.Actual
+                ? BiographyText("Stand return", "Отчёт сектора") : BiographyText("Confirmed stand design", "Утверждённый эскиз"),
+                21, TerracePlanView.Stock, bold: true).Name = "matchday-committed-design-head";
+            BuildGroundPlan(print, reading);
+        }
+
         var lowerSpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         lowerSpread.AddThemeConstantOverride("separation", 13);
         ground.AddChild(lowerSpread);
@@ -484,6 +494,8 @@ public partial class MainScene
             OverviewLabel(line, label, 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddStamp(line, Ui("matchday-stamp", Money(cost), MatchDate(on)));
         }
+        // The booking is the last payment listed, so its filed record is offered directly beneath its own line.
+        BuildTicketArchiveLink(voucher, organization, fixture, booking);
         if (refund is not null)
             MatchRecordField(ticket, BiographyText("Travel refund", "Возврат за выезд"), $"{Money(refund.Refund)} · {MatchDate(refund.CancelledOn)}");
         Rule(ticket, TerracePlanView.Dim, 1);
@@ -669,7 +681,7 @@ public partial class MainScene
         if (outcome.PartnerParticipants.Count > 0 && display.Partner is { } partner)
             line += $" From {OrganizationName(partner.OrganizationId)}: {Names(outcome.PartnerParticipants)}.";
         var empty = display.MinimumParticipants - outcome.Participants;
-        if (empty > 0) line += $" {empty} {(empty == 1 ? "place" : "places")} stayed empty.";
+        if (empty > 0) line += _russian ? $" Свободных мест: {empty}." : $" {empty} {(empty == 1 ? "place" : "places")} stayed empty.";
         return line.Trim();
     }
 
@@ -707,7 +719,13 @@ public partial class MainScene
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (!IsInsideTree() || !_legacyMatchday.IsVisibleInTree()) return;
         _campaignScroll.ScrollVertical += (int)Math.Ceiling(_legacyMatchday.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
-        if (_matchdayPicker.Visible) _matchdayPicker.GrabFocus();
+        if (_reviewedStandFixture.HasValue && _reviewedStandFixture == _planFixtureId && _choreoCommit.IsVisibleInTree())
+        {
+            var review = _choreoCommit.Disabled ? (Control)_choreoLayoutSelector : _choreoCommit;
+            review.GrabFocus();
+            _campaignScroll.EnsureControlVisible(review);
+        }
+        else if (_matchdayPicker.Visible) _matchdayPicker.GrabFocus();
     }
 
     private void LeaveLegacyMatchday()

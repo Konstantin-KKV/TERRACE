@@ -95,38 +95,47 @@ public partial class MainScene
 
     private void BuildStandEditor(VBoxContainer section)
     {
+        var bench = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        bench.AddThemeConstantOverride("separation", 14);
+        section.AddChild(bench);
+        var board = Panel(bench, (StyleBox)TerraceKitArt.Skin("panel_dark", 16) ?? PlanSpreadStyle(), 1.8f);
         var header = new HFlowContainer();
-        section.AddChild(header);
-        _designPicker = CultureSelect(header, WorkshopUi("saved-design"));
-        _designPicker.ItemSelected += _ => LoadDesign(DraftField(_designPicker));
+        board.AddChild(header);
         _designSector = CultureSelect(header, WorkshopUi("sector"));
         _designSector.Name = "design-sector";
+        _designSector.AccessibilityName = WorkshopUi("sector");
+        ((HBoxContainer)_designSector.GetParent()).GetChild<Label>(0).AddThemeColorOverride("font_color", TerracePlanView.Stock);
         Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (WorkshopSector(sector), sector.Id)), StandDesignCatalog.LowerBlock);
         _designSector.ItemSelected += _ => ShowDesign();
-        _designName = DraftText(section, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
-        _designName.Name = "design-name-input";
-        var bench = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        bench.AddThemeConstantOverride("separation", 20);
-        section.AddChild(bench);
-        var board = Panel(bench, PaperStyle(Ink, Ink, 18, 14), 1.65f);
-        _designBoardName = EditorialLabel(board, string.Empty, 31, Sheet);
-        _designBoardSector = OverviewLabel(board, string.Empty, 20, new Color("dfd8ca"));
+        _designBoardName = EditorialLabel(board, string.Empty, 29, Sheet);
+        _designBoardSector = OverviewLabel(board, string.Empty, 18, TerracePlanView.Pencil);
         BuildDesignCanvas(board);
         BuildStencilRack(board);
         BuildLayerAlignment(board);
-        var job = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        bench.AddChild(job);
-        EditorialLabel(job, WorkshopUi("work-order"), 25, Ink);
-        _designQuote = CultureLabel(job);
+
+        var job = Panel(bench, (StyleBox)TerraceKitArt.Skin("document", 16) ?? MinutesStyle(), 1);
+        EditorialLabel(job, WorkshopUi("work-order"), 27, Ink);
+        _designName = DraftText(job, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
+        _designName.Name = "design-name-input";
+        _designName.AccessibilityName = WorkshopUi("design-name");
         _saveDesign = AddButton(job, WorkshopUi("save-design"), SaveDesign);
         _saveDesign.Name = "design-save";
-        _saveDesign.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(_saveDesign);
+        _designReview = AddButton(job, string.Empty, ReviewSavedStand);
+        _designReview.Name = "workshop-review-saved-design";
+        _designReview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _designQuote = CultureLabel(job);
         _designRecord = CultureLabel(job);
-        EditorialLabel(section, WorkshopUi("layers"), 23, Ink);
+        Rule(job, RuleInk, 1);
+        _designPicker = CultureSelect(job, WorkshopUi("saved-design"));
+        _designPicker.ClipText = true;
+        _designPicker.FitToLongestItem = false;
+        _designPicker.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _designPicker.ItemSelected += _ => LoadDesign(DraftField(_designPicker));
+        EditorialLabel(job, WorkshopUi("layers"), 20, Ink);
         _designLayerList = NewList(72);
         _designLayerList.Name = "design-layers";
-        section.AddChild(_designLayerList);
+        job.AddChild(_designLayerList);
         _designLayerList.ItemSelected += index => SelectLayer((int)index);
         _designInspectorTitle = EditorialLabel(section, WorkshopUi("inspector-new"), 23, Ink);
         var element = new HFlowContainer();
@@ -406,13 +415,16 @@ public partial class MainScene
         var lines = WorkOrderLines(organization, sectorId, quote);
         lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
         var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
-        if (saveReason is not null && !lines.Contains(saveReason)) lines.Add(saveReason);
+        if (saveReason is not null && !lines.Contains(saveReason)
+            && (_editedDesign is not { } savedDesign || !SavedStandMatchesDraft(_simulator.GetStandDesign(savedDesign))))
+            lines.Add(saveReason);
         _designQuote.Text = string.Join("\n", lines);
         SyncLayerList(sector);
         UpdateLayerControls();
         if (sector is not null) PresentDesignCanvas(sector);
         ShowCanvasStatus(sector);
         SetAvailability(_saveDesign, saveReason);
+        RefreshReviewSavedStand(organization);
         _designRecord.Text = _editedDesign is { } id
             ? WorkshopUi("design-revision", _simulator.GetStandDesign(id).Latest.Number) + "\n" + string.Join("\n",
                 _simulator.StandDesignUses(id).Select(use => WorkshopUi("design-use", FormatDate(use.FixtureDate), WorkshopMatch(use.FixtureId, use.Match), use.Revision)))
@@ -678,6 +690,8 @@ public partial class MainScene
     /// </summary>
     private string WorkshopDesignReason(string message) => message switch
     {
+        { } reason when _russian && reason.StartsWith("Nothing has changed since revision ", StringComparison.Ordinal)
+            && _editedDesign is { } id => $"Сохранена версия {_simulator.GetStandDesign(id).Latest.Number}.",
         "A design needs a name." => WorkshopUi("design-needs-name"),
         "A design needs at least one element." => WorkshopUi("design-needs-element"),
         _ => message

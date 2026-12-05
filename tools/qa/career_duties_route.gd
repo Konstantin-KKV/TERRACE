@@ -41,7 +41,7 @@ func capture(label: String, anchor: Control) -> bool:
         parent = parent.get_parent()
     if parent is ScrollContainer:
         var fold := scene.find_child("career-duties", true, false) as Control
-        if fold != null:
+        if fold != null and fold.is_visible_in_tree() and fold.is_ancestor_of(anchor):
             parent.scroll_vertical += roundi(fold.get_global_rect().position.y - parent.get_global_rect().position.y - 95)
         await process_frame
         parent.ensure_control_visible(anchor)
@@ -76,6 +76,8 @@ func run() -> void:
     if not found: fail("Missing common career supporter."); return
     await process_frame
     if not await press(choose("Begin as Elena Sokolova", "Начать за: Elena Sokolova")): return
+    if OS.get_cmdline_user_args().has("--edition-walk"):
+        if not await capture("career-journal", scene.find_child("career-journal-cover", true, false)): return
     var duties := scene.find_child("career-duties", true, false) as FoldableContainer
     duties.folded = false
     duties.folding_changed.emit(false)
@@ -90,6 +92,9 @@ func run() -> void:
     copy.text_changed.emit()
     if not await capture("signed-edition", scene.find_child("career-duty-print", true, false)): return
     if not await press("career-duty-print", true): return
+    if OS.get_cmdline_user_args().has("--edition-walk"):
+        await edition_walk()
+        return
     select_kind(2)
     if not await press("career-duty-club-funded-materials", true): return
     for day in 3:
@@ -130,4 +135,52 @@ func run() -> void:
     await process_frame
     await process_frame
     print("GODOT CAREER DUTIES PASS: member published, tabled and voted on a motion and arranged travel in personal mode.")
+    quit()
+
+func id_of(value: Variant) -> String:
+    if value is Dictionary:
+        return str(value.get("Value", "")).to_lower()
+    return str(value).to_lower()
+
+func edition_walk() -> void:
+    if not await press(choose("Save", "Сохранить")): return
+    var snapshot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+    var issues: Array = snapshot.get("FanzineIssues", [])
+    var career: Dictionary = snapshot.get("PersonalCareer", {})
+    if issues.size() != 1 or id_of(issues[0].EditorId) != id_of(career.CharacterId):
+        fail("The published edition must be signed by the active supporter."); return
+    var issue: Dictionary = issues[0]
+    if not await press(choose("Organization mode", "Режим группы")): return
+    var groups := scene.find_child("campaign-group", true, false) as OptionButton
+    for i in groups.item_count:
+        if id_of(groups.get_item_metadata(i)) == id_of(issue.OrganizationId):
+            groups.select(i)
+            groups.item_selected.emit(i)
+            break
+    await process_frame
+    if not await press("nav-culture", true): return
+    var tabs := scene.find_child("workshop-tabs", true, false) as TabContainer
+    tabs.current_tab = 3
+    await process_frame
+    var printed := scene.find_child("fanzine-edition-archive", true, false) as Button
+    if not await capture("printed-copy", printed): return
+    if not await press("fanzine-edition-archive", true): return
+    var nameplate := scene.find_child("museum-edition-title", true, false) as Label
+    var signature := scene.find_child("museum-edition-signature", true, false) as Label
+    var list := scene.find_child("museum-edition-list", true, false) as ItemList
+    if nameplate == null or nameplate.text != issue.Title or signature == null or "Elena Sokolova" not in signature.text or list == null or list.get_selected_items().is_empty() or id_of(list.get_item_metadata(list.get_selected_items()[0])) != id_of(issue.Id):
+        fail("The museum failed to retrieve this person's actual edition."); return
+    if not await capture("museum-edition", nameplate): return
+    if not await press("museum-edition-record", true): return
+    var document := scene.find_child("archive-open-document", true, false) as Control
+    if document == null or not document.has_focus() or document.get_meta("history_id", "") != id_of(issue.HistoryId).replace("-", ""):
+        fail("The original publication record was not opened."); return
+    if not await capture("publication-record", document): return
+    if not await press("archive-open-fanzine", true): return
+    if not printed.is_visible_in_tree():
+        fail("The source document did not return to the printed issue."); return
+    print("GODOT EDITION WALK PASS: active author, printed edition, museum signature, exact publication record and return.")
+    scene.queue_free()
+    await process_frame
+    await process_frame
     quit()

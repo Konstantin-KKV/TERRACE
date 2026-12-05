@@ -205,11 +205,12 @@ public partial class MainScene : Control
         _careerPanel = _careerMode;
         campaignBody.AddChild(_careerMode);
 
-        EditorialLabel(group, Ui("assembly-title"), 37, Ink);
+        BuildAssemblyFront(group);
         BuildOrganizationRegister(group);
         var assemblySpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         assemblySpread.AddThemeConstantOverride("separation", 20);
-        group.AddChild(assemblySpread);
+        var assemblyFiles = BuildAssemblyAdministration(group);
+        assemblyFiles.AddChild(assemblySpread);
         var minutes = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
         var roster = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         assemblySpread.AddChild(minutes);
@@ -251,7 +252,7 @@ public partial class MainScene : Control
         BuildRecruitmentSection(AddSection(roster, Ui("assembly-recruitment")));
         BuildGovernanceSection(AddSection(minutes, Ui("assembly-authority")));
         BuildLeadershipSection(AddSection(minutes, Ui("assembly-leadership")));
-        BuildBranchSection(AddSection(group, Ui("assembly-branches")));
+        BuildBranchSection(AddSection(assemblyFiles, Ui("assembly-branches")));
 
         var decisionsSection = AddSection(minutes, Ui("assembly-agenda"));
         _assemblyAgenda = (Control)decisionsSection.GetParent();

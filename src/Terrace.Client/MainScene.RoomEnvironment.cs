@@ -300,14 +300,23 @@ public partial class MainScene
         var agenda = new RoomPoint("hq-agenda", agendaLabel, agendaDescription,
             staged ? new Vector2(.51f, .73f) : rented ? new Vector2(.55f, .64f) : new Vector2(.44f, .76f),
             agendaTarget is null ? RoomEnvironmentUi("point.agenda_none") : null, FocusRoomAgenda);
-        if (!rented)
-            return new List<RoomPoint> { agenda };
+        var points = new List<RoomPoint> { agenda };
+        var home = upcoming.FirstOrDefault(match => match.Kind == FootballFixtureKind.Club && match.HomeClubId == organization.ClubId
+            && _simulator.ChoreographyFor(organization.Id, match.Id) is null);
+        if (home is not null)
+        {
+            points.Add(new RoomPoint("hq-workshop-order",
+                BiographyText($"Stand plan · {OverviewDate(home.Date)}", $"Эскиз трибуны · {OverviewDate(home.Date)}"),
+                BiographyText($"Open the stand workshop for {FixtureLabel(home)}.", $"Открыть мастерскую для матча {FixtureLabel(home)}."),
+                staged ? new(.27f, .82f) : rented ? new(.32f, .89f) : new(.67f, .57f), null,
+                () => OpenStandWorkshopForFixture(home.Id)));
+        }
+        if (!rented) return points;
 
         // Each photograph has its own crop. The rolled plan is on the right in the included room,
         // whereas the staged library image has an unfolded plan in the middle of the table.
-        return new List<RoomPoint>
+        points.AddRange(new RoomPoint[]
         {
-            agenda,
             new("hq-meeting-table", pending > 0 ? RoomEnvironmentUi("point.table_count", pending) : RoomEnvironmentUi("point.table"),
                 RoomEnvironmentUi("point.table_description"), staged ? new(.73f, .70f) : new(.80f, .80f), null, OpenMeetingTable),
             new("hq-travel-map", nextAway is null ? RoomEnvironmentUi("point.map") : RoomEnvironmentUi("point.map_next", OverviewDate(nextAway.Date)),
@@ -316,7 +325,8 @@ public partial class MainScene
                 staged ? new(.86f, .34f) : new(.07f, .42f), null, OpenArchiveCabinet),
             new("hq-banner-shelf", RoomEnvironmentUi("point.supplies"), RoomEnvironmentUi("point.supplies_description"),
                 staged ? new(.34f, .34f) : new(.29f, .72f), null, OpenBannerShelf)
-        };
+        });
+        return points;
     }
 
     private (Button Button, Panel Dot, Vector2 At) AddRoomPoint(Control stage, RoomPoint point)

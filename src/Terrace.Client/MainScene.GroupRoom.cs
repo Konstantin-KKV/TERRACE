@@ -287,6 +287,7 @@ public partial class MainScene
                 _selectedPendingEventId = next.Id;
                 RefreshPendingEvents();
                 ShowWorkspace(Workspace.Group);
+                OpenAssemblyAdministration();
                 _pendingEventList.GrabFocus();
             }).Name = "hq-open-council";
         }
@@ -303,6 +304,7 @@ public partial class MainScene
     private void OpenMemberProfile(CharacterId member)
     {
         ShowWorkspace(Workspace.Group);
+        OpenAssemblyAdministration();
         ResetMemberFilters();
         RefreshMembers();
         for (var index = 0; index < _memberList.ItemCount; index++)

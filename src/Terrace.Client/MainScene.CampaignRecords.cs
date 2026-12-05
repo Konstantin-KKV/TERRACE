@@ -25,6 +25,7 @@ public partial class MainScene
     private EventId? _archiveEntryId;
     private Label _ledgerAmount = null!;
     private Label _ledgerDetail = null!;
+    private Label _ledgerFixtureCaption = null!;
     private Label _archiveDate = null!;
     private Label _archiveDetail = null!;
     private Button _ledgerMatchday = null!;
@@ -146,6 +147,7 @@ public partial class MainScene
         cashbook.AddChild(_transactionList);
         var receipt = DocumentSurface(spread, "receipt", Sheet, 1f, 22, 12);
         _cashbookReceipt = receipt.GetParent<Control>();
+        _cashbookReceipt.Name = "cashbook-receipt";
         EditorialLabel(receipt, _russian ? "Квитанция" : "Receipt", 25, Ink);
         Rule(receipt, Ink, 1);
         _ledgerDirection = OverviewLabel(receipt, string.Empty, 17, MutedInk);
@@ -154,6 +156,8 @@ public partial class MainScene
         _ledgerDetail = OverviewLabel(receipt, string.Empty, 21, Ink);
         _ledgerBalance = OverviewLabel(receipt, string.Empty, 19, Ink);
         _ledgerBalance.Name = "ledger-selected-balance";
+        _ledgerFixtureCaption = BoldLabel(receipt, string.Empty, 21, Ink);
+        _ledgerFixtureCaption.Name = "ledger-ticket-caption";
         _ledgerMatchday = RoomLink(receipt, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
         _ledgerMatchday.Name = "ledger-open-paid-fixture";
         _ledgerRecord = RoomLink(receipt, LedgerUi("open-record"), () =>
@@ -203,7 +207,7 @@ public partial class MainScene
         };
         archive.AddChild(_historyList);
         // The reader spans the spread so long records can be read independently of either index.
-        _archiveFile = new PanelContainer { FocusMode = FocusModeEnum.All };
+        _archiveFile = new PanelContainer { Name = "archive-open-document", FocusMode = FocusModeEnum.All };
         using var spine = PaperStyle(Sheet, Burgundy, 18, 12);
         spine.SetBorderWidthAll(0);
         spine.BorderWidthLeft = 4;
@@ -248,7 +252,7 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         // RefreshFinance replaces the entry list on every refresh and ends here, so the books are read once per list.
         if (!ReferenceEquals(_ledgerBooksFor, _ledgerEntries)) ReconcileLedger(organization);
-        var entry = index < _ledgerEntries.Count ? _ledgerEntries[index] : null;
+        var entry = index >= 0 && index < _ledgerEntries.Count ? _ledgerEntries[index] : null;
         if (remember) _ledgerEntryId = entry?.Id;
         _ledgerFixtureId = null;
         _ledgerRecordId = null;
@@ -279,7 +283,11 @@ public partial class MainScene
         _ledgerMatchday.Visible = _ledgerFixtureId is not null
             && _simulator.MatchdayVenueFor(organization.Id, _ledgerFixtureId.Value) is not null;
         if (_ledgerMatchday.Visible && _world.Fixtures.FirstOrDefault(item => item.Id == _ledgerFixtureId) is { } fixture)
+        {
+            _ledgerFixtureCaption.Text = FixtureLabel(fixture);
             _ledgerMatchday.Text = Ui("ledger-fixture-date", MatchDate(fixture.Date)) + "  →";
+        }
+        _ledgerFixtureCaption.Visible = _ledgerMatchday.Visible;
         _ledgerRecord.Visible = _ledgerRecordId is not null;
     }
 

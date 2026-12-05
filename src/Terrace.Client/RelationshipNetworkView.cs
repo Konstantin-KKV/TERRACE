@@ -24,10 +24,9 @@ public partial class RelationshipNetworkView : Control
     private static readonly Color Ink = new("1c1c1a");
     private static readonly Color Paper = new("e6dfd0");
     private static readonly Color Dim = new("aaa497");
-    private static readonly Color Selection = new("8a3d35");
-    private static readonly Color[] BandTones = [new("2d2d2a"), new("31302c"), new("292826")];
+    private static readonly Color Selection = new("685033");
 
-    private const float TopBar = 40f, ObserverY = 30f, BandsTop = 76f, HeaderH = 36f, RowH = 70f, BandPad = 14f;
+    private const float TopBar = 44f, ObserverY = 57f, BandsTop = 63f, HeaderH = 44f, RowH = 70f, BandPad = 14f;
     private const float BoxW = 236f, BoxH = 56f, SlotW = 252f, TextInset = 10f, Margin = 24f, DragSlop = 6f;
     private const float MinZoom = 0.5f, MaxZoom = 2.25f;
 
@@ -45,6 +44,13 @@ public partial class RelationshipNetworkView : Control
 
     /// <summary>Raised with the node id when a node label is clicked (press and release on the same node, without dragging).</summary>
     public event Action<string> NodeChosen;
+    public event Action ReturnRequested;
+    public Texture2D IceIllustration() => _icePhotograph;
+    public Rect2 ConnectionBounds(string id)
+    {
+        var node = Find(id);
+        return node is null ? default : new Rect2(Origin + node.Box.Position * _zoom, node.Box.Size * _zoom);
+    }
 
     public RelationshipNetworkView()
     {
@@ -57,7 +63,7 @@ public partial class RelationshipNetworkView : Control
         MouseFilter = MouseFilterEnum.Stop;
         MouseForcePassScrollEvents = true;
         ClipContents = true;
-        CustomMinimumSize = new Vector2(330, 405);
+        CustomMinimumSize = new Vector2(330, 770);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         SizeFlagsVertical = SizeFlags.ExpandFill;
         Resized += Layout;
@@ -145,6 +151,7 @@ public partial class RelationshipNetworkView : Control
 
     private bool Navigate(Key key)
     {
+        if (key == Key.Escape && !string.IsNullOrEmpty(_selectedId)) { ReturnRequested?.Invoke(); return true; }
         if (_placed.Count == 0) return false;
         var current = KeyboardNode() ?? Find(_selectedId) ?? _placed[0];
         var index = _placed.IndexOf(current);
@@ -213,7 +220,7 @@ public partial class RelationshipNetworkView : Control
     {
         var source = _icePhotograph.GetSize();
         var upper = source.Y * RelationshipIcePlate.WaterFraction;
-        var width = Math.Min(Size.X * .82f, (water - tip.Y) * 3.55f);
+        var width = Math.Min(Size.X * .79f, (keel.Y - tip.Y) * 1.26f);
         var x = Size.X * .53f + _pan.X - width / 2;
         DrawTextureRectRegion(_icePhotograph, new Rect2(x, tip.Y, width, water - tip.Y), new Rect2(0, 0, source.X, upper));
         DrawTextureRectRegion(_icePhotograph, new Rect2(x, water, width, keel.Y - water), new Rect2(0, upper, source.X, source.Y - upper));
@@ -221,44 +228,50 @@ public partial class RelationshipNetworkView : Control
 
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), Graphite);
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color("112027"));
         if (_graphiteSurface is not null)
-            DrawTextureRect(_graphiteSurface, new Rect2(Vector2.Zero, Size), false, new Color("65747a"));
-        for (var y = TopBar + 9f; y < Size.Y; y += 18f) DrawLine(new Vector2(0, y), new Vector2(Size.X, y), Paper with { A = 0.03f }, 1f);
+            DrawTextureRect(_graphiteSurface, new Rect2(Vector2.Zero, Size), false, new Color(.36f,.51f,.62f,.60f));
+
 
         var water = ScreenY(_bandTop[1]);
-        var tip = new Vector2(Size.X * .47f + _pan.X, ScreenY(15));
-        var keel = new Vector2(Size.X * .55f + _pan.X, ScreenY(_bandTop[3] + 42));
+        var tip = new Vector2(Size.X * .50f + _pan.X, ScreenY(18));
+        var keel = new Vector2(Size.X * .55f + _pan.X, ScreenY(_bandTop[3] - 18));
         var left = new Vector2(Size.X * .09f + _pan.X, water);
         var ridge = new Vector2(Size.X * .31f + _pan.X, water - 48 * _zoom);
         var right = new Vector2(Size.X * .91f + _pan.X, water);
         var elbow = new Vector2(Size.X * .72f + _pan.X, water + 96 * _zoom);
+        float surface = Mathf.Clamp(water, 0, Size.Y);
+        DrawRect(new Rect2(0, surface, Size.X, Size.Y - surface), new Color(.026f, .066f, .096f, .63f));
         if (_icePhotograph is not null) DrawGlacier(tip, water, keel);
         else
         {
-            DrawColoredPolygon([left, ridge, tip, right], new Color("686d66"));
-            DrawColoredPolygon([left, right, elbow, keel, new Vector2(left.X + 38 * _zoom, water + 74 * _zoom)], new Color("414b49"));
-            DrawColoredPolygon([tip, right, new Vector2(Size.X * .57f + _pan.X, water)], new Color("535a53"));
+            DrawColoredPolygon([left, ridge, tip, right], new Color("a6c0c6"));
+            DrawColoredPolygon([left, right, elbow, keel, new Vector2(left.X + 38 * _zoom, water + 74 * _zoom)], new Color("365263"));
+            DrawColoredPolygon([tip, right, new Vector2(Size.X * .57f + _pan.X, water)], new Color("7794a3"));
             DrawLine(left, keel, new Color("626c67"), 1, true);
             DrawLine(right, keel, new Color("59635d"), 1, true);
         }
-        DrawLine(new Vector2(0, water), new Vector2(Size.X, water), new Color("abb5a9"), 2);
+        DrawLine(new Vector2(0, water), new Vector2(Size.X, water), new Color("9bafb4"), 2f);
+        DrawLine(new Vector2(0, water + 3), new Vector2(Size.X, water + 3), new Color(.41f,.59f,.67f,.38f), 1f);
         var font = GetThemeDefaultFont();
         for (var band = 0; band < 3; band++)
         {
-            float top = ScreenY(_bandTop[band]), bottom = ScreenY(_bandTop[band + 1]);
-            DrawRect(new Rect2(0, top, Size.X, bottom - top), BandTones[band] with { A = 0.19f });
-            Rule(new Vector2(0, top), new Vector2(Size.X, top), (Depth)band, Paper with { A = 0.32f });
+            float top = ScreenY(_bandTop[band]);
+            if (band == 2) DrawDashedLine(new Vector2(0,top), new Vector2(Size.X,top), new Color(.42f,.56f,.62f,.24f),1f,10f);
             var label = band < _layerLabels.Length ? _layerLabels[band] ?? string.Empty : string.Empty;
             if (font is not null && label.Length > 0)
-                DrawString(font, new Vector2(Margin, top + 23f), label, HorizontalAlignment.Left, Math.Max(1f, Size.X - 2 * Margin), 13, Dim);
+            {
+                var width = Math.Min(Size.X - 2 * Margin, font.GetStringSize(label, fontSize: 18).X + 16);
+                DrawRect(new Rect2(Margin-4, top+7, width, 27), new Color(.035f,.055f,.065f,.86f));
+                DrawString(font, new Vector2(Margin, top+27f), label, HorizontalAlignment.Left, width, 18, new Color("d6dedb"));
+            }
         }
 
         var unknownY = ScreenY(_bandTop[3]);
         if (font is not null && unknownY < Size.Y)
         {
             DrawLine(new Vector2(0, unknownY), new Vector2(Size.X, unknownY), Dim with { A = .3f });
-            DrawString(font, new Vector2(Margin, unknownY + 18), UnchartedCaption, HorizontalAlignment.Left, Size.X - Margin * 2, 13, Dim);
+            DrawString(font, new Vector2(Margin, unknownY + 18), UnchartedCaption, HorizontalAlignment.Left, Size.X - Margin * 2, 17, Dim);
         }
 
         DrawSetTransform(Origin, 0f, Vector2.One * _zoom);
@@ -312,7 +325,7 @@ public partial class RelationshipNetworkView : Control
         var font = GetThemeDefaultFont();
         _titleLine.Clear();
         _titleLine.Width = Math.Max(1f, Size.X - 2 * Margin);
-        if (font is not null) _titleLine.AddString(_title, font, 17);
+        if (font is not null) _titleLine.AddString(_title, font, 21);
 
         ClearNodeText();
         var columns = Math.Clamp((int)((Size.X - 2 * Margin) / SlotW), 1, 6);
@@ -322,14 +335,19 @@ public partial class RelationshipNetworkView : Control
             _bandTop[band] = y;
             var members = new List<Node>();
             foreach (var node in _nodes) if (node is not null && (int)node.Layer == band) members.Add(node);
+            float minimumSpan = Math.Max(110f, (Size.Y - TopBar - BandsTop - 34) * (band == 0 ? .32f : band == 1 ? .35f : .33f));
+            var span = Math.Max(minimumSpan, HeaderH + (members.Count + columns - 1) / columns * RowH + BandPad);
             for (var index = 0; index < members.Count; index++)
             {
                 int row = index / columns, inRow = Math.Min(columns, members.Count - row * columns);
                 var x = (index % columns - (inRow - 1) / 2f) * SlotW - BoxW / 2f;
-                var box = new Rect2(x, y + HeaderH + row * RowH, BoxW, BoxH);
-                _placed.Add(new Placed(members[index], box, Line(font, members[index].Title, 17), Line(font, members[index].TierLabel, 14)));
+                if (members.Count == 1 && columns > 1)
+                    x += (band % 2 == 0 ? .19f : -.15f) * Size.X;
+                float inset = members.Count <= columns ? Math.Max(HeaderH, (span - BoxH) * .55f) : HeaderH;
+                var box = new Rect2(x, y + inset + row * RowH, BoxW, BoxH);
+                _placed.Add(new Placed(members[index], box, Line(font, members[index].Title, 19), Line(font, members[index].TierLabel, 16)));
             }
-            y += HeaderH + (members.Count + columns - 1) / columns * RowH + BandPad;
+            y += span;
         }
         _bandTop[3] = y;
         if (Find(_hoverId) is null) _hoverId = null;

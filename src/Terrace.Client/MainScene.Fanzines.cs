@@ -130,6 +130,12 @@ public partial class MainScene
             var issue = _fanzineEntries.Find(item => item.Id == _fanzineSelected);
             if (issue is not null) OpenArchiveRecord(issue.HistoryId);
         }).Name = "fanzine-receipt";
+        // Editions are paper, not accessioned objects: this opens the museum's separate edition archive on this very issue,
+        // filtered to whoever signed it.
+        RoomLink(cover, FanzineCopy("Find this edition in the museum's edition archive", "Найти номер в архиве изданий музея"), () =>
+        {
+            if (_fanzineSelected is { } id) OpenEditionArchive(id);
+        }).Name = "fanzine-edition-archive";
         var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(190, 0) };
         spread.AddChild(archive);
         EditorialLabel(archive, FanzineCopy("Printed issues", "Подшивка"), 26, Ink);
@@ -147,6 +153,7 @@ public partial class MainScene
         _fanzineEditor = null;
         _fanzineSelected = null;
         _editingFanzine = false;
+        ResetEditionArchive();
     }
 
     private void RefreshFanzines()
@@ -249,23 +256,30 @@ public partial class MainScene
         _coverMasthead.Text = GetSelectedOrganization().Name.ToUpper(UiCulture) + "     № " + (_fanzineEntries.Count - row)
             + "     " + MatchDate(issue.PublishedOn);
         _coverTitle.Text = issue.Title;
-        var body = issue.Text;
-        // Only break at a real word boundary. Short notes read as one column.
-        var split = -1;
-        if (body.Length >= 220)
-        {
-            var middle = body.Length / 2;
-            split = Enumerable.Range(body.Length / 3, body.Length / 3)
-                .Where(i => char.IsWhiteSpace(body[i]))
-                .OrderBy(i => body[i] == '\n' ? 0 : 1)
-                .ThenBy(i => Math.Abs(i - middle)).DefaultIfEmpty(-1).First();
-        }
-        _fanzineIssue.Text = split < 0 ? body : body[..split];
-        _fanzineSecondColumn.Visible = split >= 0;
-        _fanzineSecondColumn.Text = split < 0 ? string.Empty : body[split..].TrimStart();
+        var (first, second) = FanzineColumns(issue.Text);
+        _fanzineIssue.Text = first;
+        _fanzineSecondColumn.Visible = second is not null;
+        _fanzineSecondColumn.Text = second ?? string.Empty;
         var editor = issue.EditorId is { } id && _world.Characters.TryGetValue(id, out var contributor)
             ? contributor.Name : GetSelectedOrganization().Name;
-        _coverImprint.Text = FanzineCopy($"Edited by {editor}", $"Редакция: {editor}") + " · "
-            + FanzineCopy($"{issue.Copies} copies · paid {Money(issue.Cost)}", $"{issue.Copies} экз. · оплачено {Money(issue.Cost)}");
+        _coverImprint.Text = FanzineCopy($"Edited by {editor}", $"Редакция: {editor}") + " · " + FanzinePrintRun(issue);
+    }
+
+    private string FanzinePrintRun(FanzineIssue issue) =>
+        FanzineCopy($"{issue.Copies} copies · paid {Money(issue.Cost)}", $"{issue.Copies} экз. · оплачено {Money(issue.Cost)}");
+
+    /// <summary>
+    /// The printed text set in one or two columns, exactly as saved. Only breaks at a real word boundary; short notes read as one
+    /// column, in which case <c>Second</c> is null.
+    /// </summary>
+    private static (string First, string Second) FanzineColumns(string body)
+    {
+        if (body.Length < 220) return (body, null);
+        var middle = body.Length / 2;
+        var split = Enumerable.Range(body.Length / 3, body.Length / 3)
+            .Where(i => char.IsWhiteSpace(body[i]))
+            .OrderBy(i => body[i] == '\n' ? 0 : 1)
+            .ThenBy(i => Math.Abs(i - middle)).DefaultIfEmpty(-1).First();
+        return split < 0 ? (body, null) : (body[..split], body[split..].TrimStart());
     }
 }

@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
@@ -13,14 +14,51 @@ public partial class MainScene
         {
             if (_workshopFixture is { } fixture) OpenMatchday(fixture, legacy: true);
         });
+        _choreoCommit.Pressed += ReturnToConfirmedStand;
         _workshopReturn.Name = "workshop-return-fixture";
         _workshopReturn.Hide();
+    }
+
+    private Button _designReview = null!;
+    private FixtureId? _reviewedStandFixture;
+
+    private bool SavedStandMatchesDraft(StandDesign design) => design.Name == _designName.Text.Trim()
+        && design.Latest.SectorId == DraftField(_designSector) && design.Latest.Layers.SequenceEqual(_draftLayers);
+
+    private void RefreshReviewSavedStand(Organization organization)
+    {
+        if (_designReview is null) return;
+        var fixture = WorkshopEstimateFixture(organization);
+        _designReview.Visible = fixture is not null && _editedDesign is not null && _simulator.ChoreographyFor(organization.Id, fixture.Id) is null;
+        if (!_designReview.Visible) return;
+        var design = _simulator.GetStandDesign(_editedDesign.Value);
+        _designReview.Text = BiographyText($"Review revision {design.Latest.Number} for {OverviewDate(fixture.Date)} →",
+            $"К матчу {OverviewDate(fixture.Date)} · версия {design.Latest.Number} →");
+        SetAvailability(_designReview, SavedStandMatchesDraft(design) ? null : BiographyText("Save the current changes first.", "Сначала сохраните изменения."));
+    }
+
+    private void ReviewSavedStand()
+    {
+        if (_designReview.Disabled || _editedDesign is not { } id || WorkshopEstimateFixture(GetSelectedOrganization()) is not { } fixture) return;
+        _choreoLayoutId = StandDesignCatalog.LayoutIdFor(id, _simulator.GetStandDesign(id).Latest.Number);
+        _choreoPartnerId = null;
+        _reviewedStandFixture = fixture.Id;
+        OpenMatchday(fixture.Id, legacy: true);
+    }
+
+    private void ReturnToConfirmedStand()
+    {
+        if (_reviewedStandFixture is not { } fixture || _simulator.ChoreographyFor(GetSelectedOrganization().Id, fixture) is null) return;
+        _reviewedStandFixture = null;
+        OpenMatchday(fixture);
     }
 
     private Fixture WorkshopEstimateFixture(Organization organization)
     {
         var home = _simulator.UpcomingMatchdays(organization.Id).Where(f => f.HomeClubId == organization.ClubId);
-        return (_workshopFixture is { } id ? home.FirstOrDefault(f => f.Id == id) : null) ?? home.FirstOrDefault();
+        return (_workshopFixture is { } id ? home.FirstOrDefault(f => f.Id == id) : null)
+            ?? home.FirstOrDefault(f => f.Kind == FootballFixtureKind.Club && _simulator.ChoreographyFor(organization.Id, f.Id) is null)
+            ?? home.FirstOrDefault();
     }
 
     private void RefreshWorkshopReturn()
@@ -49,7 +87,8 @@ public partial class MainScene
                 break;
             }
         }
+        ShowDesign();
         ShowWorkspace(Workspace.Culture);
-        _workshopReturn.GrabFocus();
+        _designSector.GrabFocus();
     }
 }

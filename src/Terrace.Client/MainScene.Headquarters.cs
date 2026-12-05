@@ -191,6 +191,7 @@ public partial class MainScene
     private void OpenMeetingTable()
     {
         ShowWorkspace(Workspace.Group);
+        OpenAssemblyAdministration();
         Control target = _assemblyAgenda.Visible ? _pendingEventList : _governanceSelector;
         target.GrabFocus();
         _campaignScroll.EnsureControlVisible(target);
