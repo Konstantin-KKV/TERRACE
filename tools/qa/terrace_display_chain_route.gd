@@ -86,6 +86,11 @@ func exercise() -> void:
     name_input.text_changed.emit(name_input.text)
     if not await activate(named("design-cut-cards") as Button): return
     await move_cut(2)
+    var compare := OS.get_cmdline_user_args().has("--compare-revisions")
+    var revision := 2 if compare else 1
+    if compare:
+        if not await activate(named("design-save") as Button): return
+        if not await shot("02a-first-revision"): return
     if not await activate(named("design-cut-shape") as Button): return
     await move_cut(6)
     if not await activate(named("design-cut-flags") as Button): return
@@ -95,12 +100,22 @@ func exercise() -> void:
     var preview := named("design-sector-proof")
     if not need(preview != null and preview.is_visible_in_tree(), "The edited sector has no stand mock-up"): return
     if not await activate(named("design-save") as Button): return
+    if compare:
+        var earlier := named("workshop-revision-proof-earlier") as OptionButton
+        var changed := named("workshop-revision-proof-changed") as Label
+        if not need(earlier != null and earlier.item_count == 1 and changed != null and changed.is_visible_in_tree() and not " 0 " in changed.text, "Different revisions failed their visual comparison"): return
+        var scroller := named("campaign-scroll") as ScrollContainer
+        scroller.ensure_control_visible(named("workshop-revision-proof-earlier-grid"))
+        if not await shot("02b-earlier-grid"): return
+        scroller.ensure_control_visible(changed)
+        if not await shot("02c-latest-grid"): return
+        print("Published comparison · ", changed.text)
     var review := named("workshop-review-saved-design") as Button
     if not need(review != null and review.is_visible_in_tree() and not review.disabled, "Saved revision is unavailable for its fixture"): return
     (named("campaign-scroll") as ScrollContainer).scroll_vertical = 0
     if not await shot("02-sector-workshop") or not await activate(review): return
     var layout := named("matchday-layout-picker") as OptionButton
-    if not need(layout != null and str(layout.get_item_metadata(layout.selected)).contains("@1"), "The match did not select the saved design revision"): return
+    if not need(layout != null and str(layout.get_item_metadata(layout.selected)).contains("@" + str(revision)), "The match did not select the saved design revision"): return
     var payment := named("matchday-choreography-commit") as Button
     await process_frame
     if not need(root.gui_get_focus_owner() == payment, "Fixture handoff did not focus the actual payment choice"): return
@@ -109,8 +124,10 @@ func exercise() -> void:
     var designs: Array = commitment.get("StandDesigns", [])
     var displays: Array = commitment.get("Choreographies", [])
     if not need(designs.size() == 1 and displays.size() == 1, "The paid selection produced an unexpected display or revision count"): return
+    var revs: Array = designs[0]["Revisions"]
+    if not need(revs.size() == revision and revs[-1]["Layers"].size() == 3 and (not compare or revs[0]["Layers"].size() == 1), "Saved layers do not match the two stand compositions"): return
     var terms: Dictionary = displays[0].get("Design", {})
-    if not need(terms.get("DesignId") == designs[0]["Id"] and int(terms.get("Revision")) == 1 and terms.get("SectorId") == selected_sector and float(displays[0]["Cost"]) > 0, "Paid terms differ from the saved sector revision"): return
+    if not need(terms.get("DesignId") == designs[0]["Id"] and int(terms.get("Revision")) == revision and terms.get("SectorId") == selected_sector and float(displays[0]["Cost"]) > 0, "Paid terms differ from the saved sector revision"): return
     var selected_group: String = commitment["SelectedOrganizationId"]
     var pay_id: String = displays[0]["TransactionId"]
     var receipts: Array = commitment["Transactions"].filter(func(t): return t["Id"] == pay_id and t["Source"] == selected_group and is_equal_approx(float(t["Amount"]), -float(displays[0]["Cost"])))
@@ -134,7 +151,7 @@ func exercise() -> void:
     var resumed := await snapshot()
     if not need(resumed.get("Choreographies", []) == played["Choreographies"] and resumed.get("StandDesigns", []) == designs,
         "Reload changed the sector revision or its measured result"): return
-    print("TERRACE DISPLAY CHAIN PASS · ", selected_sector, " · ", designs[0]["Name"], " r1 · ", displays[0]["Cost"], " paid · ", result["OrganizerParticipantIds"].size(), " holders · quality ", result["Quality"], " · ", root.size)
+    print("TERRACE DISPLAY CHAIN PASS · ", selected_sector, " · ", designs[0]["Name"], " r", revision, " · ", displays[0]["Cost"], " paid · ", result["OrganizerParticipantIds"].size(), " holders · quality ", result["Quality"], " · ", root.size)
 
 func run() -> void:
     ru = OS.get_cmdline_user_args().has("--language=ru")

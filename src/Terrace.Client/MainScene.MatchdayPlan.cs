@@ -236,8 +236,9 @@ public partial class MainScene
         allocation.Name = "matchday-ground-allocation";
         allocation.AutowrapMode = TextServer.AutowrapMode.Off;
 
+        if (away) BuildAwayDepartureBoard(ground, organization, fixture, reading);
         // A print of the terrace establishes the atmosphere; only the locator below represents this group's actual allocation.
-        if (TerraceKitArt.Crop("prod_matchday", new Rect2(268, 210, 907, 275)) is { } stand)
+        else if (TerraceKitArt.Crop("prod_matchday", new Rect2(268, 210, 907, 275)) is { } stand)
         {
             var photo = new TextureRect
             {

@@ -28,6 +28,8 @@ public partial class MainScene
     private void RefreshReviewSavedStand(Organization organization)
     {
         if (_designReview is null) return;
+        // Independent of the fixture below: any design with an earlier saved revision can be compared, booked or not.
+        RefreshRevisionProof();
         var fixture = WorkshopEstimateFixture(organization);
         _designReview.Visible = fixture is not null && _editedDesign is not null && _simulator.ChoreographyFor(organization.Id, fixture.Id) is null;
         if (!_designReview.Visible) return;

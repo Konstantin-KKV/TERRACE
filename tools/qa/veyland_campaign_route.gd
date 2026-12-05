@@ -345,15 +345,27 @@ func serrandia_pyramid() -> void:
     if not await check_paid_document(bookings[0]):
         return
     var movements: Array = []
+    var arrived := false
     for round_index in range(24):
         if not press("To next fixture", "К матчу"):
             return
+        if not arrived:
+            var match_state := save()
+            var ticket: Dictionary = match_state["MatchdayPlans"].filter(func(item): return item["Id"] == bookings[0]["Id"])[0]
+            if ticket.get("Outcome") != null:
+                if not press("Matchday", "День матча"): return
+                var dispatch := current_scene.find_child("travel-departure-board", true, false) as Control
+                var line := current_scene.find_child("travel-manifest-state", true, false) as Label
+                if not check(dispatch != null and dispatch.get_meta("phase", "") == "Actual" and line != null and str(ticket["Outcome"]["AttendeeIds"].size()) in line.text, "Arrival board does not reflect the played train booking."): return
+                if not await capture_regional("played-arrivals", line): return
+                print("Verified actual away arrival · ", line.text)
+                arrived = true
         if round_index >= 9 and round_index % 2 == 1:
             var advanced := save()
             movements = advanced.get("History", []).filter(func(item): return item["Type"] == "SerrandiaDivisionPlacesDecided")
             if not movements.is_empty():
                 break
-    if not check(movements.size() == 1, "Advancing the controlled club did not complete both regional divisions."):
+    if not check(arrived and movements.size() == 1, "Advancing the controlled club did not complete both regional divisions."):
         return
     if not press("Load", "Загрузить"):
         return
@@ -374,6 +386,22 @@ func serrandia_pyramid() -> void:
     if not check(decision_date != null and not decision_date.text.is_empty(), "Missing season decision date."):
         return
     print("Serrandia rollover · " + decision_date.text + " · " + published.text)
+    var year := current_scene.find_child("serrandia-season-year", true, false) as OptionButton
+    if not check(year != null and year.item_count >= 2 and year.get_item_metadata(0) == "2027", "Missing historical regional season selector."): return
+    year.select(1)
+    year.item_selected.emit(1)
+    await process_frame
+    var tables := current_scene.find_child("serrandia-division-rosters", true, false)
+    var outgoing := current_scene.find_child("serrandia-review-after-movement", true, false) as Label
+    if not check(tables != null and tables.get_child_count() == 2 and outgoing != null and not outgoing.text.is_empty(), "Missing outgoing 2026 historic table and division decision."): return
+    var inland := tables.get_child(1).find_children("*", "Label", true, false)
+    if not check(inland.any(func(row): return "Paso Teja" in row.text) and inland.any(func(row): return "Aliso Molino" in row.text), "The founding inland roster was overwritten by promotion."): return
+    if not await capture_regional("2026-final-tables", tables): return
+    if not await capture_regional("2026-movement", outgoing): return
+    var back := current_scene.find_child("serrandia-season-current", true, false) as Button
+    if not check(back != null, "Missing return to current season."): return
+    back.pressed.emit()
+    print("2026 archived tables and recorded outgoing decision verified; returned to 2027.")
     print("SERRANDIA_PYRAMID_ROUTE_PASS: seven calendars, 58 km away ticket, paid rail receipt, regional rollover and saved division decision.")
     quit()
 

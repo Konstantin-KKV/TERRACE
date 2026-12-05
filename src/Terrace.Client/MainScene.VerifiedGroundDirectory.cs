@@ -9,10 +9,24 @@ public partial class MainScene
     private string _groundRegion = string.Empty;
     private string _directoryGround;
     private bool _groundDirectoryOpen;
+    private GroundDirectoryMap.MapScale _groundScale;
+    private FoldableContainer _groundBook;
+
+    private async void OpenVerifiedGroundBook()
+    {
+        if (_groundBook is null) return;
+        _groundBook.Folded = false;
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInsideTree() || !_groundBook.IsVisibleInTree()) return;
+        var field = _groundBook.FindChild("ground-directory-scale", true, false) as OptionButton;
+        if (field is null) return;
+        _campaignScroll.ScrollVertical += (int)Math.Ceiling(_groundBook.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
+        field.GrabFocus();
+    }
 
     private void BuildVerifiedGroundDirectory(VBoxContainer world)
     {
-        var fold = new FoldableContainer
+        var fold = _groundBook = new FoldableContainer
         {
             Name = "world-ground-directory",
             Title = FanzineCopy("Football geography · ground directory", "Футбольная география · справочник стадионов"),
@@ -21,8 +35,17 @@ public partial class MainScene
         world.AddChild(fold);
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         fold.AddChild(body);
+        var scales = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        scales.AddThemeConstantOverride("h_separation", 13);
+        body.AddChild(scales);
+        var scale = new OptionButton { Name = "ground-directory-scale", AccessibilityName = FanzineCopy("Map scale", "Масштаб карты") };
+        scale.AddItem(FanzineCopy("World", "Мир"));
+        scale.AddItem(FanzineCopy("Region", "Регион"));
+        scale.AddItem(FanzineCopy("City", "Город"));
+        scale.Select((int)_groundScale);
+        scales.AddChild(scale);
         var region = new OptionButton { Name = "ground-directory-region", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        body.AddChild(region);
+        scales.AddChild(region);
         var all = VerifiedFootballDirectory.Entries;
         var regions = new[] { string.Empty }.Concat(all.Select(item => item.Region).Distinct().OrderBy(name => name, StringComparer.Ordinal)).ToList();
         string RegionLabel(string key) => key switch
@@ -35,20 +58,23 @@ public partial class MainScene
         foreach (var key in regions) region.AddItem(RegionLabel(key));
         region.Select(Math.Max(0, regions.IndexOf(_groundRegion)));
 
+        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        spread.AddThemeConstantOverride("separation", 14);
+        body.AddChild(spread);
+        var mapColumn = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
+        spread.AddChild(mapColumn);
         var atlas = new GroundDirectoryMap
         {
-            Name = "ground-directory-map", CustomMinimumSize = new Vector2(0, 245),
+            Name = "ground-directory-map", CustomMinimumSize = new Vector2(0, 365),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop
         };
-        body.AddChild(atlas);
-        var legend = OverviewLabel(body, FanzineCopy("City centres · Natural Earth land outlines",
+        mapColumn.AddChild(atlas);
+        var legend = OverviewLabel(mapColumn, FanzineCopy("City centres · Natural Earth land outlines",
             "Отметки центров городов · контуры суши Natural Earth"), 16, MutedInk);
-        var register = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        register.AddThemeConstantOverride("separation", 20);
-        body.AddChild(register);
-        var list = NewList(170);
+        var register = DocumentSurface(spread, "document", Sheet, 1, 16, 11);
+        var list = NewList(125);
         list.Name = "ground-directory-list";
-        list.CustomMinimumSize = new Vector2(230, 170);
+        list.CustomMinimumSize = new Vector2(220, 125);
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         register.AddChild(list);
         var detail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f };
@@ -78,7 +104,11 @@ public partial class MainScene
             source.Text = FanzineCopy("Source · ", "Источник · ") + new Uri(ground.Source).Host;
             source.Uri = ground.Source;
             source.TooltipText = ground.Source;
-            atlas.SetPlaces(shown, index, _groundRegion.Length > 0);
+            legend.Text = _groundScale == GroundDirectoryMap.MapScale.City
+                ? $"{ground.City} · " + FanzineCopy("city centre · grounds in the directory", "центр города · стадионы в справочнике")
+                    + $" · {all.Count(item => item.City == ground.City && item.Country == ground.Country)}"
+                : FanzineCopy("City centres · Natural Earth land outlines", "Отметки центров городов · контуры суши Natural Earth");
+            atlas.SetPlaces(shown, index, _groundScale);
         }
 
         void Rebuild()
@@ -96,6 +126,16 @@ public partial class MainScene
         region.ItemSelected += index =>
         {
             _groundRegion = regions[(int)index];
+            _groundScale = _groundRegion.Length == 0 ? GroundDirectoryMap.MapScale.World : GroundDirectoryMap.MapScale.Region;
+            scale.Select((int)_groundScale);
+            Rebuild();
+        };
+        scale.ItemSelected += index =>
+        {
+            _groundScale = (GroundDirectoryMap.MapScale)index;
+            var anchor = shown.FirstOrDefault(item => item.Source + "|" + item.Ground == _directoryGround);
+            _groundRegion = _groundScale == GroundDirectoryMap.MapScale.World ? string.Empty : anchor?.Region ?? string.Empty;
+            region.Select(Math.Max(0, regions.IndexOf(_groundRegion)));
             Rebuild();
         };
         atlas.CityChosen += SelectGround;

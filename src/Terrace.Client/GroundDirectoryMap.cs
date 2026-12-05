@@ -13,13 +13,15 @@ public partial class GroundDirectoryMap : Control
     private Texture2D _land;
     private int _selected;
     private Rect2 _bounds = new(0, 0, 360, 180);
-    private bool _regional;
+    internal enum MapScale { World, Region, City }
+    private MapScale _scale;
+    private Texture2D _cityStamp;
 
     private Rect2 Extent
     {
         get
         {
-            if (!_regional) return _bounds;
+            if (_scale == MapScale.World) return _bounds;
             var aspect = Math.Max(1f, Size.X - 20) / Math.Max(1f, Size.Y - 16);
             var extent = _bounds.Size;
             if (extent.X / extent.Y < aspect) extent.X = Math.Min(360, extent.Y * aspect);
@@ -32,16 +34,20 @@ public partial class GroundDirectoryMap : Control
     public override void _Ready()
     {
         _land = GD.Load<Texture2D>("res://art/world-land.svg");
+        ClipContents = true;
+        _cityStamp = TerraceKitArt.Photo("map_city");
         Resized += QueueRedraw;
     }
 
-    internal void SetPlaces(IReadOnlyList<VerifiedGround> entries, int selected, bool regional)
+    internal void SetPlaces(IReadOnlyList<VerifiedGround> entries, int selected, MapScale scale)
     {
         _entries = entries;
         _selected = selected;
-        _regional = regional;
+        _scale = scale;
         _bounds = new Rect2(0, 0, 360, 180);
-        if (regional && entries.Count > 0)
+        if (scale == MapScale.City && selected >= 0 && selected < entries.Count)
+            _bounds = new Rect2(Project(entries[selected]), Vector2.Zero).Grow(2.5f);
+        else if (scale == MapScale.Region && entries.Count > 0)
         {
             var points = entries.Select(Project).ToArray();
             var bounds = new Rect2(points[0], Vector2.Zero);
@@ -85,10 +91,22 @@ public partial class GroundDirectoryMap : Control
             DrawLine(new Vector2(paper.Position.X, y), new Vector2(paper.End.X, y), new Color(0, 0, 0, .13f));
         }
         foreach (var entry in _entries)
-            DrawCircle(Place(entry, paper), 3.2f, Ink, true, -1, true);
+            if (Extent.HasPoint(Project(entry)))
+                DrawCircle(Place(entry, paper), 3.2f, Ink, true, -1, true);
         if (_selected < 0 || _selected >= _entries.Count) return;
         var selected = Place(_entries[_selected], paper);
         DrawCircle(selected, 8, Red, false, 2, true);
+        if (_cityStamp is not null)
+            DrawTextureRect(_cityStamp, new Rect2(selected - Vector2.One * 16, Vector2.One * 32), false, Red);
+        if (_scale == MapScale.City)
+        {
+            var city = _entries[_selected].City;
+            var font = GetThemeDefaultFont();
+            var width = font.GetStringSize(city, fontSize: 18).X;
+            var label = new Rect2(selected + new Vector2(12, -16), new Vector2(width + 16, 29));
+            DrawRect(label, new Color("e9dfc8"));
+            DrawString(font, label.Position + new Vector2(8, 21), city, fontSize: 18, modulate: Ink);
+        }
         DrawCircle(selected, 3.2f, Red, true, -1, true);
     }
 

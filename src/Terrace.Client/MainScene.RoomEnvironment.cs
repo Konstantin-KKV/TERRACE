@@ -130,6 +130,9 @@ public partial class MainScene
             ? TerraceKitArt.Photo("hq_native") ?? DesignKitPreview.Picture("hq_native.png") : null;
         var informal = !rented && useLibrary ? TerraceKitArt.Crop("ref12", new Rect2(264, 80, 735, 320)) : null;
         var texture = staged ?? (Texture2D)informal ?? GD.Load<Texture2D>(rented ? "res://art/room-rented.jpg" : "res://art/room-informal.jpg");
+        var operations = _simulator.InspectHeadquartersOperations(organization.Id);
+        var rentNotice = operations.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive;
+        if (rentNotice) BuildTenancyNotice(parent, organization, operations);
         var stage = new Control
         {
             Name = "hq-room-environment", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore,
@@ -144,6 +147,7 @@ public partial class MainScene
             {
                 Name = "hq-room-photograph", Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore,
+                SelfModulate = operations.Situation == HeadquartersSituation.Inactive ? new Color(.75f, .76f, .74f) : Colors.White,
                 AccessibilityName = HqUi(rented ? "photo.rented" : "photo.informal")
             };
             photograph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -162,7 +166,7 @@ public partial class MainScene
             StageState(states, PremisesCopy("Cultural centre", "Культурный центр"), false).Name = "hq-cultural-centre";
         else if (programme.TemporaryMeeting is { } meeting)
             StageState(states, PremisesCopy($"Today at {meeting.Venue}", $"Сегодня: {meeting.Venue}"), false).Name = "hq-temporary-venue";
-        if (RoomActivityLine(organization.Id) is { } activity)
+        if (!rentNotice && RoomActivityLine(organization.Id) is { } activity)
             StageState(states, activity.Line, activity.Urgent).Name = "hq-stage-activity";
         if (rented && _simulator.PreviewHeadquartersFitOut(organization.Id) is { Project: not null } fitOut)
             StageState(states, fitOut.Status == HeadquartersImprovementStatus.InProgress
@@ -214,8 +218,12 @@ public partial class MainScene
             : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
             : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
             : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
-        SpreadLabel(parent, title, 26, TerracePlanView.Stock, serif: true)
-            .Name = "hq-stage-premises";
+        var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        parent.AddChild(heading);
+        var placeName = SpreadLabel(heading, title, 26, TerracePlanView.Stock, serif: true);
+        placeName.Name = "hq-stage-premises";
+        placeName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        RoomLink(heading, PremisesCopy("Week book", "Недельник"), OpenHeadquartersWeek).Name = "hq-open-week";
         var terms = rented
             ? RoomEnvironmentUi("stage.rented_terms", People(offer.IndoorCapacity), Money(offer.WeeklyRent),
                 OverviewDate(offer.NextRentDueOn ?? _world.CurrentDate))
@@ -327,6 +335,42 @@ public partial class MainScene
                 staged ? new(.34f, .34f) : new(.29f, .72f), null, OpenBannerShelf)
         });
         return points;
+    }
+
+    private void BuildTenancyNotice(VBoxContainer board, Organization group, HeadquartersOperatingStatus status)
+    {
+        if (status.SituationDate is not { } on) return;
+        var offer = _simulator.PreviewHeadquarters(group.Id);
+        var lost = status.Situation == HeadquartersSituation.Inactive;
+        var note = Panel(board, (StyleBox)TerraceKitArt.Skin("receipt", 14)
+            ?? PaperStyle(new Color("dbccb0"), Burgundy, 14, 8), 1);
+        ((Control)note.GetParent()).Name = "hq-tenancy-notice";
+        BoldLabel(note, (lost ? PremisesCopy("Tenancy ended", "Комната закрыта") : PremisesCopy("Rent due", "К оплате за комнату"))
+            + "  ·  " + MatchDate(on), 23, Burgundy);
+        string body;
+        if (lost)
+        {
+            var decision = _world.HeadquartersDecisions.Last(item => item.OrganizationId == group.Id);
+            body = PremisesCopy($"The group lost the rented room. Deposit forfeited: {Money(decision.Deposit)}.",
+                $"Группа лишилась комнаты. Удержан залог — {Money(decision.Deposit)}.");
+        }
+        else
+        {
+            var shortfall = offer.WeeklyRent - offer.Cash;
+            body = PremisesCopy($"Rent {Money(offer.WeeklyRent)} · ordinary cash {Money(offer.Cash)} · short by {Money(shortfall)}",
+                $"Аренда {Money(offer.WeeklyRent)} · в кассе {Money(offer.Cash)} · не хватает {Money(shortfall)}");
+        }
+        OverviewLabel(note, body, 19, Ink).Name = "hq-tenancy-balance";
+        if (!lost)
+            RoomLink(note, PremisesCopy("Open the cashbook", "Открыть кассовую книгу"), () => ShowWorkspace(Workspace.Records)).Name = "hq-rent-cashbook";
+        else if (status.EvidenceHistoryId is { } receipt)
+            RoomLink(note, PremisesCopy("Read the tenancy record", "Открыть запись об аренде"), () => OpenArchiveRecord(receipt)).Name = "hq-rent-record";
+    }
+
+    private void OpenHeadquartersWeek()
+    {
+        ShowWorkspace(Workspace.World);
+        OpenWeekBook();
     }
 
     private (Button Button, Panel Dot, Vector2 At) AddRoomPoint(Control stage, RoomPoint point)

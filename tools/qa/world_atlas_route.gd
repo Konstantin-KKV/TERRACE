@@ -61,7 +61,20 @@ func run() -> void:
     if directory == null or scope == null or registered == null or official == null or scope.item_count < 3:
         fail("The geographic directory did not expose its regions and primary sources.")
         return
-    directory.folded = false
+    var open_book := scene.find_child("world-open-ground-atlas", true, false) as Button
+    var scale := scene.find_child("ground-directory-scale", true, false) as OptionButton
+    var view := scene.find_child("ground-directory-map", true, false) as Control
+    var campaign_scroll := scene.find_child("campaign-scroll", true, false) as ScrollContainer
+    if open_book == null or scale == null or scale.item_count != 3 or view == null or campaign_scroll == null:
+        fail("The indexed atlas has no accessible world, region and city scale.")
+        return
+    open_book.pressed.emit()
+    for i in 3: await process_frame
+    if directory.folded or scale.selected != 0:
+        fail("Opening the ground atlas did not open the world map.")
+        return
+    campaign_scroll.scroll_vertical += roundi(scale.global_position.y - campaign_scroll.global_position.y) - 5
+    if not await capture("atlas-world-scale"): return
     scope.select(2)
     scope.item_selected.emit(2)
     await process_frame
@@ -86,6 +99,23 @@ func run() -> void:
             if not await capture("verified-ground-directory"):
                 return
             scroller.scroll_vertical = 0
+    if scale.selected != 1:
+        fail("Choosing a region did not move to regional scale.")
+        return
+    var selected_source := official.uri
+    scale.select(2)
+    scale.item_selected.emit(2)
+    for i in 2: await process_frame
+    if official.uri != selected_source or scale.selected != 2:
+        fail("Zooming to the city changed the sourced venue.")
+        return
+    campaign_scroll.scroll_vertical += roundi(scale.global_position.y - campaign_scroll.global_position.y) - 5
+    if not await capture("atlas-city-scale"): return
+    scale.select(0)
+    scale.item_selected.emit(0)
+    if scope.selected != 0 or official.uri != selected_source:
+        fail("Returning to world view lost the selected city or kept the regional filter.")
+        return
     directory.folded = true
     var layer := scene.find_child("world-atlas-layer", true, false) as OptionButton
     var layer_record := scene.find_child("atlas-layer-records", true, false) as Control

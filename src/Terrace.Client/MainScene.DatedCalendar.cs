@@ -4,14 +4,22 @@ using System.Linq;
 using Godot;
 using Terrace.Core;
 
+/// <summary>
+/// The group's week book: seven printed days from the pinned date (today by default). Each dated commitment is filed either as an
+/// upcoming card (the decision or event still ahead) or as a recorded stub (a played fixture, a held event, a settled dispute,
+/// finished works). Every line opens the fixture's matchday or the archive record it was read from; nothing here is invented.
+/// </summary>
 public partial class MainScene
 {
     private FoldableContainer _weekBook;
     private VBoxContainer _weekRows;
     private Label _weekCaption;
+    private Button _weekToday;
+    private Button _weekFirstLink;
     private DateOnly? _pinnedWeek;
 
-    private sealed record CalendarLine(DateOnly On, string Title, FixtureId? Fixture = null, EventId? Record = null);
+    private sealed record CalendarLine(DateOnly On, string Title, FixtureId? Fixture = null, EventId? Record = null,
+        bool Recorded = false, string Detail = null, string Score = null);
 
     private void BuildDatedCalendar(VBoxContainer world)
     {
@@ -19,14 +27,26 @@ public partial class MainScene
             Title = FanzineCopy("The group's week book", "Недельник объединения") };
         world.AddChild(_weekBook);
         var page = new VBoxContainer();
+        page.AddThemeConstantOverride("separation", 8);
         _weekBook.AddChild(page);
         var strip = new HFlowContainer();
         page.AddChild(strip);
-        AddButton(strip, FanzineCopy("Previous week", "Предыдущая неделя"), () => StepCalendarWeek(-7));
-        AddButton(strip, FanzineCopy("Today", "Сегодня"), () => { _pinnedWeek = null; RefreshDatedCalendar(); });
-        AddButton(strip, FanzineCopy("Next week", "Следующая неделя"), () => StepCalendarWeek(7));
+        AddButton(strip, FanzineCopy("Previous week", "Предыдущая неделя"), () => StepCalendarWeek(-7)).Name = "week-book-previous";
+        _weekToday = AddButton(strip, FanzineCopy("Today", "Сегодня"), () => { _pinnedWeek = null; RefreshDatedCalendar(); });
+        _weekToday.Name = "week-book-today";
+        AddButton(strip, FanzineCopy("Next week", "Следующая неделя"), () => StepCalendarWeek(7)).Name = "week-book-next";
         _weekCaption = EditorialLabel(page, string.Empty, 25, Ink);
+        _weekCaption.Name = "week-book-range";
+
+        // The key printed under the range: the same two stocks the days below are filed on.
+        var key = new HFlowContainer { Name = "week-book-key" };
+        key.AddThemeConstantOverride("h_separation", 12);
+        page.AddChild(key);
+        WeekKey(key, recorded: false);
+        WeekKey(key, recorded: true);
+
         _weekRows = new VBoxContainer { Name = "week-book-records" };
+        _weekRows.AddThemeConstantOverride("separation", 6);
         page.AddChild(_weekRows);
         _weekBook.FoldingChanged += folded => { if (!folded) RefreshDatedCalendar(); };
     }
@@ -36,6 +56,20 @@ public partial class MainScene
         var current = _pinnedWeek ?? _world.CurrentDate;
         _pinnedWeek = DateOnly.FromDayNumber(Math.Clamp(current.DayNumber + days, 0, DateOnly.MaxValue.DayNumber));
         RefreshDatedCalendar();
+    }
+
+    /// <summary>From the atlas mast: unfold the book on the current week, bring it into view and focus its first entry.</summary>
+    private async void OpenWeekBook()
+    {
+        if (_weekBook is null) return;
+        _pinnedWeek = null;
+        _weekBook.Folded = false;
+        RefreshDatedCalendar();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInsideTree() || !_weekBook.IsVisibleInTree()) return;
+        _campaignScroll.ScrollVertical += (int)Math.Ceiling(_weekBook.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
+        var target = _weekFirstLink is { } link && IsInstanceValid(link) && link.IsVisibleInTree() ? link : _weekToday;
+        target.GrabFocus();
     }
 
     private void RefreshDatedCalendar()
@@ -55,33 +89,159 @@ public partial class MainScene
             var title = FixtureLabel(fixture);
             foreach (var plan in plans[fixture.Id].Where(plan => plan.Venue == MatchdayVenue.Away))
                 title += " · " + (plan.Cancellation is null ? OptionLabel(plan.OptionId) : FanzineCopy("trip cancelled", "выезд отменён"));
-            entries.Add(new(fixture.Date, title, Fixture: fixture.Id));
+            var (ground, city) = _world.VenueOf(fixture);
+            var side = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away ? AtlasUi("trip-away") : AtlasUi("trip-home");
+            var place = string.Join(", ", new[] { ground, AtlasCityLabel(city) }.Where(text => !string.IsNullOrWhiteSpace(text)));
+            if (fixture.Result is { } score)
+            {
+                entries.Add(new(fixture.Date, title, Fixture: fixture.Id, Recorded: true,
+                    Detail: $"{side} · {place}", Score: $"{score.HomeGoals}–{score.AwayGoals}"));
+                continue;
+            }
+            var state = _simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id)?.Cancellation is not null ? AtlasUi("trip-cancelled")
+                : _simulator.MatchdayPlanFor(organization.Id, fixture.Id) is not null ? AtlasUi("trip-planned")
+                : AtlasUi("trip-open");
+            entries.Add(new(fixture.Date, title, Fixture: fixture.Id, Detail: $"{side} · {place} · {state}"));
         }
+        foreach (var charge in _world.HeadquartersCharges.Where(charge => charge.OrganizationId == organization.Id
+            && charge.Kind == HeadquartersChargeKind.WeeklyRent && InWeek(charge.PaidOn)))
+            entries.Add(new(charge.PaidOn, FanzineCopy("Room rent paid", "Аренда комнаты оплачена"), Record: charge.HistoryId, Recorded: true,
+                Detail: Money(charge.Amount)));
+        if (_world.HeadquartersDecisions.LastOrDefault(item => item.OrganizationId == organization.Id) is { Kind: HeadquartersDecisionKind.RentRoom } lease
+            && _simulator.PreviewHeadquarters(organization.Id).NextRentDueOn is { } due && InWeek(due))
+            entries.Add(new(due, FanzineCopy("Room rent due", "К оплате за комнату"), Record: lease.HistoryId,
+                Detail: $"{lease.Place} · {Money(lease.WeeklyRent)}"));
         foreach (var item in _world.CommunityEvents.Where(item => item.OrganizationId == organization.Id && InWeek(item.EventDate)))
-            entries.Add(new(item.EventDate, item.Name + " · " + item.Venue, Record: item.Outcome?.HistoryId ?? item.SchedulingHistoryId));
+        {
+            var detail = item.Outcome is not { } outcome ? null
+                : (outcome.Result == CommunityEventResult.Completed ? FanzineCopy("Held", "Проведено") : FanzineCopy("Understaffed", "Не хватило людей"))
+                  + (outcome.TournamentPlace is { } placeNumber ? FanzineCopy($" · place {placeNumber}", $" · место {placeNumber}") : string.Empty);
+            entries.Add(new(item.EventDate, item.Name + " · " + item.Venue, Record: item.Outcome?.HistoryId ?? item.SchedulingHistoryId,
+                Recorded: item.Outcome is not null, Detail: detail));
+        }
         foreach (var work in _world.HeadquartersImprovements.Where(item => item.OrganizationId == organization.Id && InWeek(item.ReadyOn)
             && _world.HeadquartersImprovementStatusOn(item, item.ReadyOn) != HeadquartersImprovementStatus.EndedWithTenancy))
-            entries.Add(new(work.ReadyOn, FanzineCopy("Room fit-out due", "Окончание работ в штабе"), Record: work.HistoryId));
+        {
+            var ready = work.ReadyOn <= _world.CurrentDate;
+            entries.Add(new(work.ReadyOn, ready ? FanzineCopy("Room fit-out ready", "Работы в штабе закончены")
+                : FanzineCopy("Room fit-out due", "Окончание работ в штабе"), Record: work.HistoryId, Recorded: ready));
+        }
         foreach (var item in _world.PolicyDisputes.Where(item => item.OrganizationId == organization.Id && InWeek(item.RaisedOn)))
-            entries.Add(new(item.RaisedOn, PolicyTitle(item.PolicyId, item.Title), Record: item.RaisedHistoryId));
+        {
+            var settled = !item.IsOpen;
+            entries.Add(new(item.RaisedOn, PolicyTitle(item.PolicyId, item.Title),
+                Record: settled ? item.SettledHistoryId ?? item.RaisedHistoryId : item.RaisedHistoryId, Recorded: settled,
+                Detail: settled
+                    ? (item.SettledOn is { } settledOn ? FanzineCopy($"Settled {MatchDate(settledOn)}", $"Решено {MatchDate(settledOn)}")
+                        : FanzineCopy("Closed", "Закрыто"))
+                    : FanzineCopy("Open for the assembly", "Вынесено на собрание")));
+        }
 
         ClearChildren(_weekRows);
+        _weekFirstLink = null;
         if (entries.Count == 0)
-            OverviewLabel(_weekRows, FanzineCopy("No dated commitments this week.", "Дел с назначенной датой на эту неделю нет."), 19, MutedInk);
-        foreach (var group in entries.OrderBy(item => item.On).ThenBy(item => item.Title, StringComparer.Ordinal).GroupBy(item => item.On))
         {
+            OverviewLabel(_weekRows, FanzineCopy("No dated commitments this week.", "Дел с назначенной датой на эту неделю нет."), 19, MutedInk);
+            return;
+        }
+
+        // A printed fixture week: every day of the seven has its line, so a quiet day reads as quiet rather than missing.
+        var byDay = entries.ToLookup(item => item.On);
+        for (var number = start.DayNumber; number <= end.DayNumber; number++)
+        {
+            var day = DateOnly.FromDayNumber(number);
             Rule(_weekRows, RuleInk, 1);
-            EditorialLabel(_weekRows, MatchDate(group.Key), 21, Burgundy);
-            foreach (var item in group)
+            var lines = byDay[day].OrderBy(item => item.Recorded ? 1 : 0).ThenBy(item => item.Title, StringComparer.Ordinal).ToList();
+            var row = new HBoxContainer { Name = $"week-book-day-{day:yyyy-MM-dd}", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            row.AddThemeConstantOverride("separation", 16);
+            _weekRows.AddChild(row);
+            var stamp = new VBoxContainer { CustomMinimumSize = new Vector2(92, 0) };
+            stamp.AddThemeConstantOverride("separation", 0);
+            row.AddChild(stamp);
+            var today = day == _world.CurrentDate;
+            var weekday = BoldLabel(stamp, day.ToString("ddd", UiCulture).ToUpperInvariant(), 15, today ? Burgundy : MutedInk);
+            weekday.AutowrapMode = TextServer.AutowrapMode.Off;
+            if (lines.Count == 0)
             {
-                var link = RoomLink(_weekRows, item.Title, () =>
-                {
-                    if (item.Fixture is { } fixture) OpenMatchday(fixture);
-                    else if (item.Record is { } record) OpenArchiveRecord(record);
-                });
-                link.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                OverviewLabel(stamp, day.ToString("d MMM", UiCulture), 17, MutedInk).AutowrapMode = TextServer.AutowrapMode.Off;
+                OverviewLabel(row, "—", 17, MutedInk).SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                continue;
             }
+            var dayNumber = EditorialLabel(stamp, day.Day.ToString(UiCulture), 34, today ? Burgundy : Ink);
+            dayNumber.AutowrapMode = TextServer.AutowrapMode.Off;
+            OverviewLabel(stamp, day.ToString("MMM", UiCulture), 15, MutedInk).AutowrapMode = TextServer.AutowrapMode.Off;
+            if (today) BoldLabel(stamp, FanzineCopy("TODAY", "СЕГОДНЯ"), 13, Burgundy).AutowrapMode = TextServer.AutowrapMode.Off;
+            var cards = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            cards.AddThemeConstantOverride("separation", 6);
+            row.AddChild(cards);
+            foreach (var item in lines) WeekCard(cards, item);
+        }
+    }
+
+    private static StyleBox WeekStock(bool recorded)
+    {
+        if (recorded)
+        {
+            var stub = PaperStyle(new Color("dbccb0"), RuleInk, 16, 10);
+            stub.SetBorderWidthAll(0);
+            stub.BorderWidthLeft = 3;
+            return (StyleBox)TerraceKitArt.Skin("ticket", 14) ?? stub;
+        }
+        var ahead = PaperStyle(new Color("ece4d2"), Burgundy, 16, 10);
+        ahead.SetBorderWidthAll(0);
+        ahead.BorderWidthTop = 3;
+        return (StyleBox)TerraceKitArt.Skin("document", 12) ?? ahead;
+    }
+
+    private string WeekStamp(bool recorded) => recorded ? FanzineCopy("On record", "Записано") : FanzineCopy("Upcoming", "Предстоит");
+
+    private void WeekKey(Container parent, bool recorded)
+    {
+        var chip = new PanelContainer { Name = recorded ? "week-book-key-recorded" : "week-book-key-upcoming", MouseFilter = MouseFilterEnum.Ignore };
+        TerracePresentation.UseStyle(chip, "panel", WeekStock(recorded));
+        parent.AddChild(chip);
+        var text = recorded ? FanzineCopy("results, held events and settled matters", "результаты, прошедшие события и решённые вопросы")
+            : FanzineCopy("fixtures and matters still to decide", "матчи и вопросы, которые ещё предстоит решить");
+        var label = BoldLabel(chip, $"{WeekStamp(recorded).ToUpperInvariant()} · {text}", 14, recorded ? MutedInk : Burgundy);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+    }
+
+    private void WeekCard(Container parent, CalendarLine item)
+    {
+        var card = new PanelContainer
+        {
+            Name = item.Fixture is { } id ? $"week-book-fixture-{id.Value:N}" : item.Record is { } record ? $"week-book-record-{record.Value:N}" : "week-book-entry",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        TerracePresentation.UseStyle(card, "panel", WeekStock(item.Recorded));
+        parent.AddChild(card);
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 14);
+        card.AddChild(line);
+        var stamp = BoldLabel(line, WeekStamp(item.Recorded).ToUpperInvariant(), 14, item.Recorded ? MutedInk : Burgundy);
+        stamp.AutowrapMode = TextServer.AutowrapMode.Off;
+        stamp.CustomMinimumSize = new Vector2(104, 0);
+        stamp.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 2);
+        line.AddChild(body);
+        var link = RoomLink(body, item.Title, () =>
+        {
+            if (item.Fixture is { } fixture) OpenMatchday(fixture);
+            else if (item.Record is { } entry) OpenArchiveRecord(entry);
+        });
+        link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        link.Alignment = HorizontalAlignment.Left;
+        _weekFirstLink ??= link;
+        if (!string.IsNullOrEmpty(item.Detail)) OverviewLabel(body, item.Detail, 17, MutedInk);
+        if (item.Score is { } score)
+        {
+            var result = EditorialLabel(line, score, 32, Ink);
+            result.AutowrapMode = TextServer.AutowrapMode.Off;
+            result.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            result.HorizontalAlignment = HorizontalAlignment.Right;
+            result.CustomMinimumSize = new Vector2(72, 0);
         }
     }
 }

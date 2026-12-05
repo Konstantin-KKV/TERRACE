@@ -88,6 +88,7 @@ public partial class StartScene : Control
     private Label _savedDetail = null!;
     private Control _continueRule = null!;
     private Button _new = null!;
+    private FoldableContainer _setup = null!;
     private Label _formatLabel = null!;
     private Label _formatTitle = null!;
     private Label _formatDetail = null!;
@@ -242,10 +243,20 @@ public partial class StartScene : Control
         _formatTitle.AddThemeFontSizeOverride("font_size", 47);
         _formatTitle.AddThemeColorOverride("font_color", TerracePresentation.Text);
         dossier.AddChild(_formatTitle);
+        _setup = new FoldableContainer { Name = "start-setup", Folded = true, FocusMode = FocusModeEnum.All,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _setup.AddThemeFontOverride("font", _sans);
+        _setup.AddThemeFontSizeOverride("font_size", 22);
+        _setup.AddThemeColorOverride("font_color", TerracePresentation.Text);
+        _setup.AddThemeColorOverride("folded_font_color", TerracePresentation.Text);
+        dossier.AddChild(_setup);
+        var setupFields = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        setupFields.AddThemeConstantOverride("separation", 8);
+        _setup.AddChild(setupFields);
         _formatDetail = new Label { Name = "start-format-description", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _formatDetail.AddThemeFontSizeOverride("font_size", 24);
         _formatDetail.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
-        dossier.AddChild(_formatDetail);
+
 
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
@@ -314,7 +325,7 @@ public partial class StartScene : Control
 
         var formatRow = new HBoxContainer();
         formatRow.AddThemeConstantOverride("separation", 16);
-        content.AddChild(formatRow);
+        setupFields.AddChild(formatRow);
         _formatLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _formatLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
         _formatLabel.AddThemeFontSizeOverride("font_size", 20);
@@ -330,11 +341,11 @@ public partial class StartScene : Control
         _format.Select(0);
         _format.ItemSelected += _ => ShowFormatDescription();
         formatRow.AddChild(_format);
-        content.AddChild(Gap(10));
+        setupFields.AddChild(_formatDetail);
 
         var seedRow = new HBoxContainer();
         seedRow.AddThemeConstantOverride("separation", 16);
-        content.AddChild(seedRow);
+        setupFields.AddChild(seedRow);
         _seedLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
         _seedLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
         _seedLabel.AddThemeFontSizeOverride("font_size", 20);
@@ -356,6 +367,9 @@ public partial class StartScene : Control
         _error.AddThemeColorOverride("font_color", ClubInk);
         _error.AddThemeFontSizeOverride("font_size", 20);
         content.AddChild(_error);
+        _formatLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
+        _seedLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
+        _setup.FoldingChanged += folded => { _formatTitle.Visible = folded; LinkFocus(); };
     }
 
     private void RefreshContinue()
@@ -400,6 +414,8 @@ public partial class StartScene : Control
         }
 
         _new.Text = T("new");
+        _setup.Title = _russian ? "Настроить новую кампанию" : "Set up a new campaign";
+        _setup.AccessibilityName = _setup.Title;
         _formatLabel.Text = T("format");
         _format.SetItemText(0, T("format-classic"));
         _format.SetItemText(1, T("format-two-divisions"));
@@ -433,9 +449,13 @@ public partial class StartScene : Control
     {
         var chain = new List<Control> { _slotPicker };
         if (_continue.Visible) chain.Add(_continue);
-        chain.Add(_format);
-        chain.Add(_seed);
         chain.Add(_new);
+        chain.Add(_setup);
+        if (!_setup.Folded)
+        {
+            chain.Add(_format);
+            chain.Add(_seed);
+        }
         chain.Add(_presentationSettings);
         chain.Add(_language);
 
@@ -473,6 +493,7 @@ public partial class StartScene : Control
         if (!TryParseSeed(_seed.Text, out var seed))
         {
             ShowError("seed-invalid");
+            _setup.Folded = false;
             _seed.GrabFocus();
             _seed.SelectAll();
             return;

@@ -52,6 +52,14 @@ public partial class MainScene
         mast.AddChild(layers);
         BuildAtlasLayers(layers);
         _atlasLayerLegend.AddThemeColorOverride("font_color", TerracePlanView.Pencil);
+        // The week book lives lower on the page; the mast opens it on the current week without scanning the sections between.
+        var weekBook = RoomLink(mast, AtlasUi("week-book"), OpenWeekBook);
+        weekBook.Name = "world-atlas-week-book";
+        weekBook.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        weekBook.TooltipText = AtlasUi("week-book-tip");
+        var groundBook = RoomLink(atlasMast, FanzineCopy("World ground atlas", "Атлас стадионов мира"), OpenVerifiedGroundBook);
+        groundBook.Name = "world-open-ground-atlas";
+        groundBook.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 0);
         _atlasRoot.AddChild(spread);
@@ -301,12 +309,16 @@ public partial class MainScene
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
         var heading = regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
             : $"{regional.CountryName} · {regional.Name}";
+        var reviewing = false;
         if (SerrandiaPyramid.IsEnrolled(_world) && regional?.Competition == SerrandiaPyramid.Upper)
-            BuildSerrandiaRailSheet(country);
+            reviewing = BuildSerrandiaRailSheet(country);
         else EditorialLabel(_atlasLeagueSheet, heading, 33, TerracePlanView.Stock);
         var upcoming = _world.Fixtures.Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate
                 && _world.CountryOf(fixture)?.Id == country)
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).Take(4).ToList();
+        // While a past year is under review, the fixtures below still belong to the live campaign; say so.
+        if (reviewing && upcoming.Count > 0)
+            BoldLabel(_atlasLeagueSheet, AtlasUi("live-fixtures"), 18, TerracePlanView.Stock).Name = "serrandia-live-fixtures";
         if (upcoming.Count == 0)
             OverviewLabel(_atlasLeagueSheet, AtlasUi("no-country-fixtures"), 21, TerracePlanView.Pencil);
         foreach (var fixture in upcoming)
@@ -327,7 +339,8 @@ public partial class MainScene
         }
     }
 
-    private void BuildSerrandiaRailSheet(CountryId country)
+    /// <returns>True when a past season is under review rather than the current one.</returns>
+    private bool BuildSerrandiaRailSheet(CountryId country)
     {
         var photo = TerraceKitArt.Photo("stadium_mountain_ground");
         var landscape = new PanelContainer { Name = "serrandia-corridor-print", CustomMinimumSize = new Vector2(0, photo is null ? 0 : 174) };
@@ -357,34 +370,210 @@ public partial class MainScene
             : BiographyText("Rail distance from Puerto Calandra", "Километраж от Пуэрто-Каландры");
         SpreadLabel(_atlasLeagueSheet, routeText, 18, TerracePlanView.Stock).Name = "serrandia-selected-line";
 
-        var last = _world.History.LastOrDefault(record => record.Type == SerrandiaPyramid.DecisionHistoryType);
-        if (last is not null)
-        {
-            var clubs = last.RelatedEntityIds.Skip(8).Select(id => new ClubId(id)).Where(_world.Clubs.ContainsKey).ToArray();
-            var decision = clubs.Length == 2 ? (_russian
-                ? $"Повышение · {_world.Clubs[clubs[0]].Name}   Выбывание · {_world.Clubs[clubs[1]].Name}"
-                : $"Promoted · {_world.Clubs[clubs[0]].Name}   Relegated · {_world.Clubs[clubs[1]].Name}")
-                : BiographyText("Both divisions retain their clubs.", "Переходов между дивизионами не было.");
-            var notice = Panel(_atlasLeagueSheet, (StyleBox)TerraceKitArt.Skin("museum_label", 14)
-                ?? PaperStyle(new Color("d6c6a9"), Burgundy, 14, 8), 1);
-            BoldLabel(notice, MatchDate(last.Date), 18, Burgundy).Name = "serrandia-division-date";
-            EditorialLabel(notice, decision, 24, Ink).Name = "serrandia-division-movement";
-        }
-        var tables = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        // Season review: one year of the paired divisions at a time, read from the stored seasons, fixtures and history.
+        // Choosing a year only changes what this sheet shows; the campaign, its table picker and its calendar are untouched.
+        var upperSeasons = _world.Seasons.Where(season => season.CompetitionId == SerrandiaPyramid.Upper).ToList();
+        var lowerSeasons = _world.Seasons.Where(season => season.CompetitionId == SerrandiaPyramid.Lower).ToList();
+        var years = upperSeasons.Select(season => season.Name).Where(name => lowerSeasons.Any(season => season.Name == name))
+            .Distinct(StringComparer.Ordinal).ToList();
+        var current = years.LastOrDefault();
+        if (!ReferenceEquals(_serrandiaReviewWorld, _world)) _serrandiaReviewYear = null;
+        _serrandiaReviewWorld = _world;
+        if (_serrandiaReviewYear is not null && !years.Contains(_serrandiaReviewYear)) _serrandiaReviewYear = null;
+        var year = _serrandiaReviewYear ?? current;
+        var reviewing = year is not null && year != current;
+        if (years.Count > 0) BuildSerrandiaYearSelector(country, years, year, current, reviewing);
+
+        var decisions = _world.History.Where(record => record.Type == SerrandiaPyramid.DecisionHistoryType).ToList();
+        var upperYear = year is null ? null : upperSeasons.Last(season => season.Name == year);
+        var lowerYear = year is null ? null : lowerSeasons.Last(season => season.Name == year);
+        var into = upperYear is null ? null : decisions.LastOrDefault(record => RelatedAt(record, 2) == upperYear.Id.Value);
+        if (!reviewing) into ??= decisions.LastOrDefault();
+        if (into is not null)
+            SerrandiaMoveNotice(into, AtlasUi("moves-into", year ?? string.Empty), "serrandia-division", legacyNames: true);
+        else if (reviewing && upperYear?.Id == SerrandiaPyramid.FoundingUpper)
+            OverviewLabel(_atlasLeagueSheet, AtlasUi("founding-rosters", year), 17, TerracePlanView.Pencil).Name = "serrandia-review-founding";
+
+        var tables = new HBoxContainer { Name = "serrandia-division-rosters", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         tables.AddThemeConstantOverride("separation", 20);
         _atlasLeagueSheet.AddChild(tables);
-        foreach (var group in _world.Seasons.Where(season => season.CompetitionId == SerrandiaPyramid.Upper
-            || season.CompetitionId == SerrandiaPyramid.Lower).GroupBy(season => season.CompetitionId))
+        if (reviewing)
+            foreach (var season in new[] { upperYear, lowerYear })
+                SerrandiaReviewTable(tables, season);
+        else
+            foreach (var group in _world.Seasons.Where(season => season.CompetitionId == SerrandiaPyramid.Upper
+                || season.CompetitionId == SerrandiaPyramid.Lower).GroupBy(season => season.CompetitionId))
+            {
+                var season = group.Last();
+                var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                tables.AddChild(list);
+                BoldLabel(list, season.CompetitionName, 19, TerracePlanView.Stock);
+                OverviewLabel(list, string.Join(" · ", season.Participants.Select(club => _world.Clubs[club].Name)), 17, TerracePlanView.Pencil);
+            }
+
+        if (reviewing && upperYear is not null)
         {
-            var season = group.Last();
-            var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            tables.AddChild(list);
-            BoldLabel(list, season.CompetitionName, 19, TerracePlanView.Stock);
-            OverviewLabel(list, string.Join(" · ", season.Participants.Select(club => _world.Clubs[club].Name)), 17, TerracePlanView.Pencil);
+            var after = decisions.LastOrDefault(record => RelatedAt(record, 0) == upperYear.Id.Value);
+            if (after is not null) SerrandiaMoveNotice(after, AtlasUi("moves-after", year), "serrandia-review-after", legacyNames: false);
+            else OverviewLabel(_atlasLeagueSheet, AtlasUi("no-moves-after", year), 17, TerracePlanView.Pencil).Name = "serrandia-review-after-none";
         }
         var rule = BiographyText("The inland champion exchanges places with the bottom coast club. A shared place keeps both in their division.",
             "Победитель второго дивизиона меняется местами с последним клубом первого. При полностью равных показателях составы сохраняются.");
         OverviewLabel(_atlasLeagueSheet, rule, 17, TerracePlanView.Pencil).Name = "serrandia-division-rule";
+        return reviewing;
+    }
+
+    // Null follows the current season; otherwise the stored name of the year under review. Read-only: never written to the world.
+    private string _serrandiaReviewYear;
+    private WorldState _serrandiaReviewWorld;
+
+    private static Guid? RelatedAt(HistoricalEvent record, int index) =>
+        record.RelatedEntityIds.Count > index ? record.RelatedEntityIds.ElementAt(index) : null;
+
+    private void BuildSerrandiaYearSelector(CountryId country, IReadOnlyList<string> years, string year, string current, bool reviewing)
+    {
+        var row = new HFlowContainer { Name = "serrandia-season-review" };
+        row.AddThemeConstantOverride("h_separation", 12);
+        _atlasLeagueSheet.AddChild(row);
+        var caption = BoldLabel(row, AtlasUi("season-year"), 18, TerracePlanView.Stock);
+        caption.AutowrapMode = TextServer.AutowrapMode.Off;
+        caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var picker = new OptionButton { Name = "serrandia-season-year", AccessibilityName = AtlasUi("season-year"),
+            TooltipText = AtlasUi("season-year-tip") };
+        // Newest first, so the current season is the first choice and earlier years follow in order.
+        foreach (var name in years.Reverse())
+        {
+            picker.AddItem(name == current ? AtlasUi("season-current", name) : name);
+            picker.SetItemMetadata(picker.ItemCount - 1, name);
+        }
+        picker.Select(years.Count - 1 - years.ToList().IndexOf(year));
+        picker.ItemSelected += index =>
+        {
+            var chosen = picker.GetItemMetadata((int)index).AsString();
+            _serrandiaReviewYear = chosen == current ? null : chosen;
+            ShowSerrandiaYear(country, "serrandia-season-year");
+        };
+        row.AddChild(picker);
+        if (!reviewing) return;
+        var back = RoomLink(row, AtlasUi("season-back", current), () =>
+        {
+            _serrandiaReviewYear = null;
+            ShowSerrandiaYear(country, "serrandia-season-year");
+        });
+        back.Name = "serrandia-season-current";
+        back.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var note = OverviewLabel(_atlasLeagueSheet, AtlasUi("season-review-note", year, current), 17, TerracePlanView.Pencil);
+        note.Name = "serrandia-season-review-note";
+    }
+
+    private void ShowSerrandiaYear(CountryId country, string focus)
+    {
+        BuildAtlasLeagueSheet(country);
+        FocusAtlas(focus);
+    }
+
+    /// <summary>
+    /// One recorded division decision with what stands behind each change: the decision record itself, each division's final table
+    /// as projected from its played fixtures, the club's last played fixture of that season and the season completion records.
+    /// </summary>
+    private void SerrandiaMoveNotice(HistoricalEvent record, string heading, string key, bool legacyNames)
+    {
+        var ids = record.RelatedEntityIds.ToArray();
+        var clubs = ids.Skip(8).Select(id => new ClubId(id)).Where(_world.Clubs.ContainsKey).ToArray();
+        var decision = clubs.Length == 2 ? (_russian
+            ? $"Повышение · {_world.Clubs[clubs[0]].Name}   Выбывание · {_world.Clubs[clubs[1]].Name}"
+            : $"Promoted · {_world.Clubs[clubs[0]].Name}   Relegated · {_world.Clubs[clubs[1]].Name}")
+            : BiographyText("Both divisions retain their clubs.", "Переходов между дивизионами не было.");
+        var notice = Panel(_atlasLeagueSheet, (StyleBox)TerraceKitArt.Skin("museum_label", 14)
+            ?? PaperStyle(new Color("d6c6a9"), Burgundy, 14, 8), 1);
+        ((Control)notice.GetParent()).Name = key + "-notice";
+        BoldLabel(notice, heading, 15, MutedInk).Name = key + "-heading";
+        BoldLabel(notice, MatchDate(record.Date), 18, Burgundy).Name = legacyNames ? "serrandia-division-date" : key + "-date";
+        EditorialLabel(notice, decision, 24, Ink).Name = legacyNames ? "serrandia-division-movement" : key + "-movement";
+
+        var decidedUpper = ids.Length > 0 ? _world.Seasons.FirstOrDefault(season => season.Id.Value == ids[0]) : null;
+        var decidedLower = ids.Length > 1 ? _world.Seasons.FirstOrDefault(season => season.Id.Value == ids[1]) : null;
+        var evidence = new VBoxContainer { Name = key + "-evidence" };
+        evidence.AddThemeConstantOverride("separation", 2);
+        notice.AddChild(evidence);
+        if (clubs.Length == 2)
+        {
+            if (decidedLower is not null) OverviewLabel(evidence, SerrandiaMoveBasis(AtlasUi("move-promoted"), decidedLower, clubs[0]), 16, Ink);
+            if (decidedUpper is not null) OverviewLabel(evidence, SerrandiaMoveBasis(AtlasUi("move-relegated"), decidedUpper, clubs[1]), 16, Ink);
+        }
+        else
+        {
+            if (decidedUpper is not null && SerrandiaSharedPlace(decidedUpper, top: false) is { } bottom) OverviewLabel(evidence, bottom, 16, Ink);
+            if (decidedLower is not null && SerrandiaSharedPlace(decidedLower, top: true) is { } top) OverviewLabel(evidence, top, 16, Ink);
+        }
+
+        var links = new HFlowContainer();
+        links.AddThemeConstantOverride("h_separation", 10);
+        notice.AddChild(links);
+        SerrandiaRecordLink(links, record.Id, AtlasUi("decision-record"), key + "-record");
+        foreach (var season in new[] { decidedUpper, decidedLower })
+            if (season?.CompletionHistoryId is { } completed)
+                SerrandiaRecordLink(links, completed, AtlasUi("completion-record", season.CompetitionName, season.Name),
+                    $"{key}-completion-{season.Id.Value:N}");
+    }
+
+    private void SerrandiaRecordLink(Container parent, EventId record, string text, string name)
+    {
+        // Only records the selected group may read are offered; the archive would refuse the rest.
+        if (_simulator.HistoryTextFor(record, GetSelectedOrganization().Id) is null) return;
+        var link = RoomLink(parent, text, () => OpenArchiveRecord(record));
+        link.Name = name;
+    }
+
+    private IReadOnlyList<Fixture> SerrandiaSeasonFixtures(LeagueSeason season)
+    {
+        var ids = season.FixtureIds.ToHashSet();
+        return _world.Fixtures.Where(fixture => ids.Contains(fixture.Id)).ToList();
+    }
+
+    private string SerrandiaMoveBasis(string move, LeagueSeason season, ClubId club)
+    {
+        var fixtures = SerrandiaSeasonFixtures(season);
+        var row = LeagueTable.Project(season, fixtures).FirstOrDefault(item => item.ClubId == club);
+        var text = row is null ? $"{move} · {_world.Clubs[club].Name}"
+            : AtlasUi("move-basis", move, _world.Clubs[club].Name, SerrandiaPosition(row), season.Participants.Count, season.DisplayName, row.Points);
+        var last = fixtures.Where(fixture => fixture.Result is not null && (fixture.HomeClubId == club || fixture.AwayClubId == club))
+            .OrderBy(fixture => fixture.Date).LastOrDefault();
+        return last is null ? text : text + "\n" + AtlasUi("move-last-fixture", MatchDate(last.Date), SerrandiaScoreLine(last));
+    }
+
+    private string SerrandiaSharedPlace(LeagueSeason season, bool top)
+    {
+        var rows = LeagueTable.Project(season, SerrandiaSeasonFixtures(season));
+        if (rows.Count == 0) return null;
+        var position = top ? rows[0].Position : rows[^1].Position;
+        var shared = rows.Where(row => row.Position == position).ToList();
+        if (shared.Count < 2) return null;
+        return AtlasUi(top ? "shared-top" : "shared-bottom", season.DisplayName,
+            string.Join(", ", shared.Select(row => _world.Clubs[row.ClubId].Name)), shared[0].Points);
+    }
+
+    private string SerrandiaScoreLine(Fixture fixture) => fixture.Result is { } score
+        ? $"{_world.Clubs[fixture.HomeClubId].Name} {score.HomeGoals}–{score.AwayGoals} {_world.Clubs[fixture.AwayClubId].Name}"
+        : FixtureLabel(fixture);
+
+    private static string SerrandiaPosition(LeagueStandingRow row) => row.SharedPosition ? $"{row.Position}=" : $"{row.Position}";
+
+    /// <summary>A prior year's roster in final (or, if unfinished, latest) table order, with the date the table was closed.</summary>
+    private void SerrandiaReviewTable(HBoxContainer tables, LeagueSeason season)
+    {
+        if (season is null) return;
+        var fixtures = SerrandiaSeasonFixtures(season);
+        var list = new VBoxContainer { Name = $"serrandia-review-table-{season.Id.Value:N}", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        list.AddThemeConstantOverride("separation", 2);
+        tables.AddChild(list);
+        BoldLabel(list, season.DisplayName, 19, TerracePlanView.Stock);
+        foreach (var row in LeagueTable.Project(season, fixtures))
+            OverviewLabel(list, AtlasUi("table-row", SerrandiaPosition(row), _world.Clubs[row.ClubId].Name, row.Played, row.Points), 17,
+                TerracePlanView.Pencil);
+        var played = fixtures.Count(fixture => fixture.Result is not null);
+        OverviewLabel(list, season.CompletedOn is { } closed ? AtlasUi("table-final", MatchDate(closed))
+            : AtlasUi("table-partial", played, fixtures.Count), 15, TerracePlanView.Pencil);
     }
 
     /// <summary>
@@ -591,6 +780,32 @@ public partial class MainScene
             ["trip-planned"] = ("plan recorded", "план записан"),
             ["trip-cancelled"] = ("travel cancelled", "поездка отменена"),
             ["trip-open"] = ("no plan yet", "плана пока нет"),
+            ["week-book"] = ("This week's book", "Недельник на эту неделю"),
+            ["week-book-tip"] = ("Open the group's week book on the current week", "Открыть недельник объединения на текущей неделе"),
+            ["season-year"] = ("Season", "Сезон"),
+            ["season-year-tip"] = ("Review an earlier season's rosters and moves; the campaign is not changed",
+                "Просмотр составов и переходов прошлого сезона; кампания не меняется"),
+            ["season-current"] = ("{0} · current", "{0} · текущий"),
+            ["season-back"] = ("Back to {0}", "Вернуться к {0}"),
+            ["season-review-note"] = ("Reviewing the {0} season from the record. The current campaign ({1}) is unchanged.",
+                "Просмотр сезона {0} по записям. Текущая кампания ({1}) не меняется."),
+            ["moves-into"] = ("Moves into {0}", "Переходы перед сезоном {0}"),
+            ["moves-after"] = ("Moves after {0}", "Переходы по итогам сезона {0}"),
+            ["founding-rosters"] = ("{0} opened with the founding rosters; no earlier division decision exists.",
+                "Сезон {0} открылся стартовыми составами; более раннего решения о дивизионах нет."),
+            ["no-moves-after"] = ("No division decision has been recorded after {0} yet.", "Решения о дивизионах после сезона {0} пока не записано."),
+            ["move-promoted"] = ("Promoted", "Повышение"),
+            ["move-relegated"] = ("Relegated", "Выбывание"),
+            ["move-basis"] = ("{0} · {1}: place {2} of {3} in {4}, {5} pts", "{0} · {1}: место {2} из {3}, {4}, очков: {5}"),
+            ["move-last-fixture"] = ("Last match {0}: {1}", "Последний матч {0}: {1}"),
+            ["shared-top"] = ("{0}: first place shared by {1} on {2} pts", "{0}: первое место делят {1}, очков: {2}"),
+            ["shared-bottom"] = ("{0}: last place shared by {1} on {2} pts", "{0}: последнее место делят {1}, очков: {2}"),
+            ["decision-record"] = ("Division decision record", "Запись о решении по дивизионам"),
+            ["completion-record"] = ("{0} {1} final table record", "Итоговая таблица: {0} {1}"),
+            ["table-row"] = ("{0}. {1} · {2} played · {3} pts", "{0}. {1} · игр: {2} · очков: {3}"),
+            ["table-final"] = ("Final table closed {0}", "Таблица закрыта {0}"),
+            ["table-partial"] = ("Table after {0} of {1} fixtures", "Таблица после {0} из {1} матчей"),
+            ["live-fixtures"] = ("Next fixtures in the current campaign", "Ближайшие матчи текущей кампании"),
             ["city.Moscow"] = ("Moscow", "Москва"),
             ["city.Saint Petersburg"] = ("Saint Petersburg", "Санкт-Петербург"),
             ["city.Kazan"] = ("Kazan", "Казань"),
