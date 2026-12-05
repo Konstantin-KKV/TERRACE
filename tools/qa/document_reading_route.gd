@@ -248,5 +248,9 @@ func run() -> void:
         await working_day()
     if OS.get_cmdline_user_args().has("--large-ui"):
         expect(is_equal_approx(root.content_scale_factor, 1.25), "UI scale changed during the route")
+    if current_scene != null:
+        current_scene.queue_free()
+        await process_frame
+        await process_frame
     if not failed: print("GODOT DOCUMENT READING PASS ", local("EN","RU"), " long=", long)
     quit(1 if failed else 0)
