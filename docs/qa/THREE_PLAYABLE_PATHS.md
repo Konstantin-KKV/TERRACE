@@ -32,3 +32,9 @@ With seed 2026 the full simulated world played 435 fixtures over five seasons. F
 ## What is in the build
 
 Three dated pilot saves from before these changes passed the compact-save and next-day replay check. The new pyramid requires format 27 and a recorded personal group duty requires format 28. Existing fixed-roster campaigns have their existing league rules. Local gallery screenshots come from the running game. The long archive/graph cohort is described above. The standard local Intel Mac app uses a separate QA save directory.
+
+## Executable checkpoint
+
+The game revision is `12e39cd`. The final test suite passed 223 simulation tests and 181 persistence tests. The live runner exercises 72 Godot runs across its routes, languages and state variants. The separate late-career route passed in both languages. The gallery contains 38 native captures. The Mac export passed ad-hoc signature and ZIP integrity checks, and the ordinary app rendered its launcher on Intel. The separately instrumented Mac export ran the paid Serrandia trip and reopened the season in both languages. Packaged Windows and Linux jobs also exercised the pyramid. [Windows job](https://github.com/Konstantin-KKV/TERRACE/actions/runs/47453672265) · [Linux job](https://github.com/Konstantin-KKV/TERRACE/actions/runs/47453672292)
+
+A supplemental five-season run on seed 99 finished with 11 group bookings for the organizer, 24 signed issues for the editor and ten council settlements. The compact-checkpoint and uninterrupted states agreed. A separate seed-2026 sensitivity run preferred the least-met eligible supporter whenever a personal meeting was available. All three paths still reached one distinct regular contact. The local receipts include both runs.
