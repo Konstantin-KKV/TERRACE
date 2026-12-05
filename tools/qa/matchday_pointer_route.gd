@@ -1114,12 +1114,25 @@ func design_review() -> void:
         for character in "ЁёЙйЩщ0123456789−":
             if not check(font != null and font.has_char(character.unicode_at(0)), "Missing character %s in %s" % [character, path]):
                 return
+    var require_art := OS.get_cmdline_user_args().has("--require-kit-visuals")
+    if require_art:
+        var cover := current_scene.find_child("start-kit-terrace", true, false) as TextureRect
+        var mark := current_scene.find_child("start-kit-wordmark", true, false) as TextureRect
+        if not check(cover != null and cover.texture is AtlasTexture and mark != null and mark.texture is ImageTexture,
+            "The reviewed menu photograph and wordmark must be mounted."):
+            return
     var seed := current_scene.find_child("start-seed", true, false) as LineEdit
     seed.text = "2026"
     if not await capture("00-launcher.png") or not await click(choose("New campaign", "Новая кампания")):
         return
     if not await capture("01-headquarters.png"):
         return
+    if require_art:
+        var stage := current_scene.find_child("hq-room-environment", true, false)
+        var room := current_scene.find_child("hq-room-photograph", true, false) as TextureRect
+        if not check(stage != null and stage.get_meta("source") == "local-library" and room != null and room.texture is AtlasTexture,
+            "The informal HQ must show the staged meeting room."):
+            return
     var save := await read_pointer_save()
     if not check(save.get("CurrentDate") == "2026-07-01" and not save.get("Organizations", []).is_empty(), "Missing comparison campaign."):
         return

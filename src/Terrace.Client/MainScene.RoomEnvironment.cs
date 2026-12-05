@@ -120,21 +120,23 @@ public partial class MainScene
 
     /// <summary>
     /// The photograph follows the actual tenancy on today's date. A rented room may use the locally staged high-resolution
-    /// photograph from the design library (debug builds only, never exported); otherwise the included photograph is used.
+    /// photograph from the local review library. Standard builds use the bundled room photograph.
     /// </summary>
     private void BuildRoomStage(VBoxContainer parent, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<Fixture> upcoming, bool rented)
     {
-        var staged = rented && !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art")
-            ? DesignKitPreview.Picture("hq_native.png") : null;
-        var texture = staged ?? GD.Load<Texture2D>(rented ? "res://art/room-rented.jpg" : "res://art/room-informal.jpg");
+        bool useLibrary = !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art");
+        var staged = rented && useLibrary
+            ? TerraceKitArt.Photo("hq_native") ?? DesignKitPreview.Picture("hq_native.png") : null;
+        var informal = !rented && useLibrary ? TerraceKitArt.Crop("ref12", new Rect2(264, 80, 735, 320)) : null;
+        var texture = staged ?? (Texture2D)informal ?? GD.Load<Texture2D>(rented ? "res://art/room-rented.jpg" : "res://art/room-informal.jpg");
         var stage = new Control
         {
             Name = "hq-room-environment", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore,
             CustomMinimumSize = new Vector2(0, 476), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             AccessibilityName = RoomEnvironmentUi("stage.name"), AccessibilityDescription = RoomEnvironmentUi("stage.description")
         };
-        stage.SetMeta("source", staged is not null ? "local-library" : "shipped");
+        stage.SetMeta("source", staged is not null || informal is not null ? "local-library" : "shipped");
         parent.AddChild(stage);
         if (texture is not null)
         {

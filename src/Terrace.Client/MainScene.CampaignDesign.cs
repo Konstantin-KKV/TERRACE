@@ -177,6 +177,11 @@ public partial class MainScene
         frame.SetColor("font_hover_color", "PopupMenu", TerracePresentation.Text);
         TerracePresentation.UseStyle(frame, "panel", "PopupMenu", PaperStyle(TerracePresentation.Graphite, TerracePresentation.QuietText, 8, 6));
         TerracePresentation.UseStyle(frame, "hover", "PopupMenu", PaperStyle(TerracePresentation.Hover, TerracePresentation.Rule, 8, 6));
+        if (TerraceKitArt.Active)
+            foreach (var type in new[] { "Button", "OptionButton" })
+                foreach (var state in new[] { "normal", "hover", "pressed", "disabled" })
+                    if (TerraceKitArt.Skin("tab_" + state, 6) is { } tab)
+                        TerracePresentation.UseStyle(frame, state, type, tab);
         return frame;
     }
 
@@ -198,6 +203,15 @@ public partial class MainScene
         _campaignClub.AddThemeColorOverride("font_color", accent);
         foreach (var button in _navigationButtons.Values)
         {
+            if (TerraceKitArt.Skin("primary_normal", 6) is { } activeTab)
+            {
+                using (activeTab)
+                {
+                    button.AddThemeStyleboxOverride("pressed", activeTab);
+                    button.AddThemeStyleboxOverride("hover_pressed", activeTab);
+                }
+                continue;
+            }
             using var selected = PaperStyle(TerracePresentation.Hover, fieldInk, 12, 8);
             selected.SetBorderWidthAll(0);
             selected.BorderWidthLeft = 4;
@@ -211,6 +225,8 @@ public partial class MainScene
         _campaignFrame ??= BuildCampaignFrame();
         var rail = new PanelContainer { Theme = _campaignFrame };
         TerracePresentation.UseStyle(rail, "panel", PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 16, 10));
+        if (TerraceKitArt.Material("material_graphite", 16, 10) is { } stock)
+            TerracePresentation.UseStyle(rail, "panel", stock);
         page.AddChild(rail);
         var header = new HFlowContainer();
         header.AddThemeConstantOverride("h_separation", 10);
@@ -218,6 +234,17 @@ public partial class MainScene
         rail.AddChild(header);
         _campaignWordmark = EditorialLabel(header, "TERRACE", 37, TerracePresentation.Text);
         _campaignWordmark.CustomMinimumSize = new Vector2(178, 0);
+        if (TerraceKitArt.Wordmark() is { } mark)
+        {
+            _campaignWordmark.Hide();
+            var brand = TerraceKitArt.Plate(mark, "campaign-kit-wordmark");
+            brand.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            brand.CustomMinimumSize = new Vector2(144, 48);
+            brand.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+            brand.AccessibilityName = "TERRACE";
+            header.AddChild(brand);
+        }
+
 
         _dateLabel = new Label();
         _dateLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
@@ -252,6 +279,8 @@ public partial class MainScene
             Theme = _campaignFrame, CustomMinimumSize = new Vector2(205, 0), SizeFlagsVertical = SizeFlags.ShrinkBegin
         };
         TerracePresentation.UseStyle(rail, "panel", PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 10, 10));
+        if (TerraceKitArt.Skin("nav_rail", 8) is { } railFrame)
+            TerracePresentation.UseStyle(rail, "panel", railFrame);
         body.AddChild(rail);
         _workspaceNavigation = rail;
         var navigation = new VBoxContainer();
@@ -285,6 +314,19 @@ public partial class MainScene
             unselected.SetBorderWidthAll(0);
             unselected.BorderWidthBottom = 1;
             button.AddThemeStyleboxOverride("normal", unselected);
+            if (TerraceKitArt.Active)
+            {
+                string icon = workspace switch
+                {
+                    Workspace.Overview => "hq", Workspace.Group => "council", Workspace.Matchday => "stadium",
+                    Workspace.Relationships => "iceberg", Workspace.Culture => "banner", Workspace.Museum => "museum",
+                    Workspace.World => "map", _ => "ledger"
+                };
+                button.Icon = TerraceKitArt.Photo("icon_" + icon);
+                button.AddThemeConstantOverride("icon_max_width", 25);
+                if (TerraceKitArt.Skin("tab_normal", 6) is { } tab)
+                    TerracePresentation.UseStyle(button, "normal", tab);
+            }
             button.ToggleMode = true;
             _navigationButtons.Add(workspace, button);
         }
@@ -318,8 +360,17 @@ public partial class MainScene
 
     private void ApplyWorkspaceSurface(bool paper)
     {
+        if (TerraceKitArt.Active && !(_careerPanel?.Visible ?? false)
+            && (_workspaces.GetValueOrDefault(Workspace.Museum)?.Visible == true
+                || _workspaces.GetValueOrDefault(Workspace.Records)?.Visible == true))
+            paper = false;
         if (_paperSurface == paper) return;
         _paperSurface = paper;
+        if (TerraceKitArt.Material(paper ? "material_paper" : "material_graphite", paper ? 12 : 0, paper ? 8 : 0) is { } surface)
+        {
+            TerracePresentation.UseStyle(_campaignScroll, "panel", surface);
+            return;
+        }
         var colour = paper ? CanvasPaper : TerracePresentation.Graphite;
         TerracePresentation.UseStyle(_campaignScroll, "panel", PaperStyle(colour, colour, paper ? 12 : 0, paper ? 8 : 0));
     }

@@ -44,11 +44,16 @@ public partial class MuseumCloth : Control
 
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color("333531"));
+        var backing = new Rect2(Vector2.Zero, Size);
+        DrawRect(backing, new Color("30312f"));
+        if (TerraceKitArt.Photo("material_graphite") is { } cabinet)
+            DrawTextureRect(cabinet, backing, true, new Color(.78f, .73f, .65f));
         if (_banner is null) return;
         var cloth = ClothBounds();
         DrawRect(new Rect2(cloth.Position + new Vector2(3, 5), cloth.Size), new Color("232520"));
         DrawRect(cloth, _fabric);
+        if (TerraceKitArt.Photo(_banner.Material == BannerMaterial.Vinyl ? "material_metal" : "material_cloth") is { } weave)
+            DrawTextureRect(weave, cloth, true, new Color(1, .95f, .85f, .23f));
         var stitch = _fabric.Lightened(.22f);
         var thread = _banner.Material == BannerMaterial.Vinyl ? 0 : _banner.Material == BannerMaterial.SewnFabric ? 6 : 4;
         if (thread > 0)

@@ -200,9 +200,30 @@ public partial class RelationshipNetworkView : Control
         return 0f;
     }
 
+    private Texture2D _icePhotograph;
+    private Texture2D _graphiteSurface;
+
+    public override void _Ready()
+    {
+        _icePhotograph = RelationshipIcePlate.Create(TerraceKitArt.Photo("ref08"));
+        _graphiteSurface = TerraceKitArt.Photo("material_graphite");
+    }
+
+    private void DrawGlacier(Vector2 tip, float water, Vector2 keel)
+    {
+        var source = _icePhotograph.GetSize();
+        var upper = source.Y * RelationshipIcePlate.WaterFraction;
+        var width = Math.Min(Size.X * .82f, (water - tip.Y) * 3.55f);
+        var x = Size.X * .53f + _pan.X - width / 2;
+        DrawTextureRectRegion(_icePhotograph, new Rect2(x, tip.Y, width, water - tip.Y), new Rect2(0, 0, source.X, upper));
+        DrawTextureRectRegion(_icePhotograph, new Rect2(x, water, width, keel.Y - water), new Rect2(0, upper, source.X, source.Y - upper));
+    }
+
     public override void _Draw()
     {
         DrawRect(new Rect2(Vector2.Zero, Size), Graphite);
+        if (_graphiteSurface is not null)
+            DrawTextureRect(_graphiteSurface, new Rect2(Vector2.Zero, Size), false, new Color("65747a"));
         for (var y = TopBar + 9f; y < Size.Y; y += 18f) DrawLine(new Vector2(0, y), new Vector2(Size.X, y), Paper with { A = 0.03f }, 1f);
 
         var water = ScreenY(_bandTop[1]);
@@ -212,11 +233,15 @@ public partial class RelationshipNetworkView : Control
         var ridge = new Vector2(Size.X * .31f + _pan.X, water - 48 * _zoom);
         var right = new Vector2(Size.X * .91f + _pan.X, water);
         var elbow = new Vector2(Size.X * .72f + _pan.X, water + 96 * _zoom);
-        DrawColoredPolygon([left, ridge, tip, right], new Color("686d66"));
-        DrawColoredPolygon([left, right, elbow, keel, new Vector2(left.X + 38 * _zoom, water + 74 * _zoom)], new Color("414b49"));
-        DrawColoredPolygon([tip, right, new Vector2(Size.X * .57f + _pan.X, water)], new Color("535a53"));
-        DrawLine(left, keel, new Color("626c67"), 1, true);
-        DrawLine(right, keel, new Color("59635d"), 1, true);
+        if (_icePhotograph is not null) DrawGlacier(tip, water, keel);
+        else
+        {
+            DrawColoredPolygon([left, ridge, tip, right], new Color("686d66"));
+            DrawColoredPolygon([left, right, elbow, keel, new Vector2(left.X + 38 * _zoom, water + 74 * _zoom)], new Color("414b49"));
+            DrawColoredPolygon([tip, right, new Vector2(Size.X * .57f + _pan.X, water)], new Color("535a53"));
+            DrawLine(left, keel, new Color("626c67"), 1, true);
+            DrawLine(right, keel, new Color("59635d"), 1, true);
+        }
         DrawLine(new Vector2(0, water), new Vector2(Size.X, water), new Color("abb5a9"), 2);
         var font = GetThemeDefaultFont();
         for (var band = 0; band < 3; band++)
@@ -316,6 +341,7 @@ public partial class RelationshipNetworkView : Control
     public override void _ExitTree()
     {
         ClearNodeText();
+        _icePhotograph?.Dispose();
         _titleLine.Dispose();
     }
 

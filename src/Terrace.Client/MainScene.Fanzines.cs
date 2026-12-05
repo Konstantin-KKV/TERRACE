@@ -55,13 +55,25 @@ public partial class MainScene
         var proof = new VBoxContainer { Name = "fanzine-proof", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _fanzineProof = proof;
         paper.AddChild(proof);
-        EditorialLabel(proof, FanzineCopy("Print proof", "Макет номера"), 32, Ink);
+        var bed = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        bed.AddThemeConstantOverride("separation", 15);
+        proof.AddChild(bed);
+        if (TerraceKitArt.Photo("ref13") is not null)
+        {
+            var block = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = .8f };
+            block.AddThemeStyleboxOverride("panel", TerraceKitArt.Skin("panel_dark", 10));
+            bed.AddChild(block);
+            AddSupporterPhoto(block, "ref13", new Rect2(483, 205, 864, 328), 150, 282, expand: true);
+        }
+        var copyPage = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.3f };
+        bed.AddChild(copyPage);
+        EditorialLabel(copyPage, FanzineCopy("Print proof", "Макет номера"), 34, Ink);
         _fanzineTitle = new LineEdit
         {
             Name = "fanzine-title", PlaceholderText = FanzineCopy("Issue title", "Заголовок номера"),
             MaxLength = FanzineCatalog.MaximumTitleLength
         };
-        proof.AddChild(_fanzineTitle);
+        copyPage.AddChild(_fanzineTitle);
         _fanzineText = new TextEdit
         {
             Name = "fanzine-text", PlaceholderText = FanzineCopy("Write the issue here", "Текст номера"),
@@ -71,10 +83,10 @@ public partial class MainScene
         _fanzineText.AddThemeColorOverride("font_placeholder_color", MutedInk);
         TerracePresentation.UseStyle(_fanzineText, "normal", PaperStyle(Sheet, RuleInk, 12, 8));
         TerracePresentation.UseStyle(_fanzineText, "focus", FocusOutline());
-        proof.AddChild(_fanzineText);
+        copyPage.AddChild(_fanzineText);
 
         var print = new HFlowContainer();
-        proof.AddChild(print);
+        copyPage.AddChild(print);
         _fanzineCopies = new OptionButton { Name = "fanzine-copies" };
         foreach (var run in FanzineCatalog.CopyChoices)
             _fanzineCopies.AddItem(FanzineCopy($"{run} copies", $"{run} экз."), run);
@@ -90,7 +102,7 @@ public partial class MainScene
         _fanzinePrint = AddButton(print, string.Empty, PrintFanzine);
         _fanzinePrint.Name = "fanzine-print";
         PrimaryStyle(_fanzinePrint);
-        _fanzineQuote = OverviewLabel(proof, string.Empty, 21, Ink);
+        _fanzineQuote = OverviewLabel(copyPage, string.Empty, 21, Ink);
         _fanzineTitle.TextChanged += _ => ShowFanzineQuote();
         _fanzineText.TextChanged += ShowFanzineQuote;
         _fanzineCopies.ItemSelected += _ => ShowFanzineQuote();
@@ -104,6 +116,7 @@ public partial class MainScene
         _coverMasthead = BoldLabel(cover, string.Empty, 17, Burgundy);
         Rule(cover, Ink, 4);
         _coverTitle = EditorialLabel(cover, string.Empty, 44, Ink);
+        AddSupporterPhoto(cover, "ref13", new Rect2(482, 205, 864, 328), 0, 270, expand: true);
         var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 22);
         cover.AddChild(columns);

@@ -7,3 +7,5 @@ The private QA export path and the Windows CI job check the Godot project agains
 A hash confirms identity. It supplies neither rights evidence nor a visual review.
 
 Use the [asset register](ASSET_MANIFEST.json) to locate runtime evidence and the local per-item Production Kit inventory. A decision about a kit file stays tied to its source identifier and SHA-256. Record development and release decisions independently. Debug builds can consult a separately installed local selection for example stadium outlines and fictional badges. Export builds use their own ground drawing and club accent. The selected kit files stay outside the Godot project.
+
+The internal interface-art edition also reads a separately installed catalog verified against all three source archives. It is active in the editor and exports explicitly marked `terrace_local_art`. Private source PNGs and captures stay outside the repository and release packages. The [screen-to-source mapping and installation command](../design/ASSET_USAGE_MATRIX.md#playable-local-art-edition) document this local review path.

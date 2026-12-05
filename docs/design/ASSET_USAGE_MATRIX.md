@@ -25,3 +25,26 @@ python3 tools/qa/audit_interface_kits.py "$DESIGN_KIT" "$EXPANSION_KIT"
 | Type and frames | The game bundles IBM Plex Sans, Roboto Condensed and PT Serif with license notices. Native frame margins can accommodate real Russian and English strings. Club trim stays distinct from semantic action and warning colors. |
 
 The local receipts directory contains one member-level Production inventory (2,915 records), and Design and Expansion inventories with member hashes, sizes and PNG dimensions. These reports can be regenerated against the three original ZIPs using the repository QA tools. [Runtime allowlist](../assets/RUNTIME_EXPORT_ALLOWLIST.json) · [Rights status](../assets/LEGAL_REVIEW_STATUS.md)
+
+## Playable local art edition
+
+The three owner-supplied kits are installed outside the project. The Godot editor and an internal export with the custom feature `terrace_local_art` can read that installation. The standard export presets use their bundled artwork. To install on macOS, run the following command using Python 3.11 or later at the repository root.
+
+```sh
+python3 tools/qa/stage_terrace_art.py \
+  --production "$HOME/Downloads/TERRACE_Production_Kit_1.0 (2).zip" \
+  --design "$HOME/Downloads/TERRACE_Design_Kit_2.0.zip" \
+  --expansion "$HOME/Downloads/TERRACE_Expansion_Kit_3.0.zip" \
+  --destination "$HOME/Library/Application Support/TERRACE Design Library/interface-v1"
+```
+
+| Playable screen | Source graphics in the local edition | Controlled by the campaign |
+|---|---|---|
+| Start and navigation | Design plate 02 flare photograph and distressed wordmark, Expansion graphite, Production navigation icons and Design button states | Language, format, seed, save slots, navigation |
+| Headquarters and assembly | Design plate 12 meeting table for the informal group, Expansion room for rented premises, plate 05 meeting photograph | Rent, agenda, accessible hotspots, membership and votes |
+| Workshop and matchday | Plate 13 stand photograph under the editable sector, Production matchday image and the Design ticket stock | Layers, lettering, bookings, actual fares, payments and fixture |
+| Treasury and museum | Desk detail from plate 03, Production museum cabinet, original receipt, frame and label skins | Due dates, balance, source documents, owned items and provenance |
+| Career, fanzine and relationships | Supporter photographs used as prints, issue proof stock, ice sampled from plate 08 | Selected person, published text and signed issue, observer-visible relations |
+| World and Serrandia | Production mountain-ground print and Expansion surface materials | Club locations, eight selectable campaign stations, journey and division result |
+
+With the local library installed, the design review route accepts `--design-review --require-kit-visuals --hq-room=environment`. Separate career, treasury, museum and Serrandia routes exercise the individual documents, their source artwork and the game actions. Pass `--without-local-kit` to exercise the bundled interface-art fallback.

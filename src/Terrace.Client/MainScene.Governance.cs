@@ -224,7 +224,21 @@ public partial class MainScene
     {
         var agenda = new VBoxContainer { Name = "council-agenda" };
         agenda.AddThemeConstantOverride("separation", 4);
-        sheet.AddChild(agenda);
+        Control agendaSection = agenda;
+        if (TerraceKitArt.Crop("ref05", new Rect2(222, 164, 1000, 265)) is { } meeting)
+        {
+            var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            spread.AddThemeConstantOverride("separation", 14);
+            sheet.AddChild(spread);
+            agendaSection = spread;
+            var viewOfRoom = TerraceKitArt.Plate(meeting, "council-meeting-photo", 198);
+            viewOfRoom.SizeFlagsStretchRatio = 1.3f;
+            viewOfRoom.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            spread.AddChild(viewOfRoom);
+            agenda.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            spread.AddChild(agenda);
+        }
+        else sheet.AddChild(agenda);
         BoldLabel(agenda, BiographyText("ON THE TABLE", "НА ОБСУЖДЕНИИ"), 15, Burgundy).AutowrapMode = TextServer.AutowrapMode.Off;
         var voting = view.Authority.Select(item => item.CharacterId).ToHashSet();
         var stances = policy?.DeclaredStances.Where(item => voting.Contains(item.CharacterId))
@@ -315,7 +329,7 @@ public partial class MainScene
                 CouncilSeat(seats, seat, stances.TryGetValue(seat.CharacterId, out var said) ? said : null, policy, edge);
         }
 
-        if (dispute is null) sheet.MoveChild(agenda, -1);
+        if (dispute is null) sheet.MoveChild(agendaSection, -1);
 
         // Current members without a vote are named too, so eligibility is never implied by absence.
         var unvoiced = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value) && !voting.Contains(entry.Key))

@@ -1,0 +1,141 @@
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Godot;
+
+/// <summary>Local art review in the editor and explicitly marked internal builds.
+/// The shipped game has no dependency on the private source library.</summary>
+internal static class TerraceKitArt
+{
+    private const string IndexDigest = "2656d2d6116f8786eacefebd4fcc2e6aa3066248372636269224047aef09270b";
+    private static readonly string Folder = Path.Combine(OS.GetDataDir(), "TERRACE Design Library", "interface-v1");
+    private static readonly Dictionary<string, Texture2D> Pictures = new();
+    private static readonly Lazy<Dictionary<string, string>> Index = new(ReadIndex);
+
+    internal static bool Active => Index.Value.Count > 0;
+
+    private static Dictionary<string, string> ReadIndex()
+    {
+        if ((!OS.HasFeature("editor") && !OS.HasFeature("terrace_local_art")) ||
+            OS.GetCmdlineUserArgs().AsSpan().Contains("--without-local-kit")) return new();
+        try
+        {
+            var path = Path.Combine(Folder, "index.json");
+            if (!File.Exists(path) || new FileInfo(path).Length > 32768) return new();
+            var bytes = File.ReadAllBytes(path);
+            if (!Matches(bytes, IndexDigest)) return new();
+            var index = JsonSerializer.Deserialize<Dictionary<string, string>>(bytes);
+            if (index is null) return new();
+            if (Engine.GetMainLoop() is SceneTree tree)
+                tree.Root.TreeExiting += ReleasePictures;
+            GD.Print($"TERRACE local art catalog ready: {index.Count} members.");
+            return index;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            GD.PushWarning("TERRACE local art catalog could not be opened.");
+            return new();
+        }
+    }
+
+    private static void ReleasePictures()
+    {
+        foreach (var texture in Pictures.Values) texture?.Dispose();
+        Pictures.Clear();
+    }
+
+    private static bool Matches(byte[] bytes, string hex) =>
+        Convert.ToHexString(SHA256.HashData(bytes)).Equals(hex, StringComparison.OrdinalIgnoreCase);
+
+    internal static Texture2D Photo(string key)
+    {
+        if (!Index.Value.TryGetValue(key, out var sha)) return null;
+        if (Pictures.TryGetValue(key, out var cached)) return cached;
+        Texture2D texture = null;
+        try
+        {
+            var file = new FileInfo(Path.Combine(Folder, key + ".png"));
+            if (file.Exists && file.Length is >= 24 and <= 12582912)
+            {
+                var bytes = File.ReadAllBytes(file.FullName);
+                if (bytes.Length >= 24 && BinaryPrimitives.ReadUInt64BigEndian(bytes) == 0x89504E470D0A1A0Aul
+                    && (ulong)BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(16)) * BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(20)) <= 4194304
+                    && Matches(bytes, sha))
+                {
+                    using var image = new Image();
+                    if (image.LoadPngFromBuffer(bytes) == Error.Ok) texture = ImageTexture.CreateFromImage(image);
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        if (texture is null) GD.PushWarning($"TERRACE local art unavailable: {key}");
+        Pictures[key] = texture;
+        return texture;
+    }
+
+    // Lift the distressed white letters and red underline from the supplied menu plate.
+    internal static Texture2D Wordmark()
+    {
+        const string key = "menu-wordmark";
+        if (Pictures.TryGetValue(key, out var saved)) return saved;
+        if (Photo("ref02") is not { } photo) return null;
+        using var source = photo.GetImage();
+        using var mark = source.GetRegion(new Rect2I(63, 26, 494, 202));
+        mark.Convert(Image.Format.Rgba8);
+        var pixels = mark.GetData();
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var r = pixels[i];
+            var g = pixels[i + 1];
+            var b = pixels[i + 2];
+            var light = Math.Min(r, Math.Min(g, b));
+            var red = r - Math.Max(g, b);
+            pixels[i + 3] = (byte)Math.Clamp(Math.Max((light - 108) * 5, (red - 14) * 8), 0, 255);
+        }
+        mark.SetData(mark.GetWidth(), mark.GetHeight(), false, Image.Format.Rgba8, pixels);
+        return Pictures[key] = ImageTexture.CreateFromImage(mark);
+    }
+
+    internal static AtlasTexture Crop(string key, Rect2 region)
+    {
+        var source = Photo(key);
+        if (source is null || !region.HasArea() || !new Rect2(Vector2.Zero, source.GetSize()).Encloses(region)) return null;
+        return new AtlasTexture { Atlas = source, Region = region, FilterClip = true };
+    }
+
+    internal static TextureRect Plate(Texture2D picture, string name, float height = 0)
+    {
+        return new TextureRect
+        {
+            Name = name, Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = Control.MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, height)
+        };
+    }
+
+    internal static StyleBoxTexture Material(string key, int horizontal, int vertical)
+    {
+        var style = Skin(key, 0);
+        if (style is null) return null;
+        style.AxisStretchHorizontal = style.AxisStretchVertical = StyleBoxTexture.AxisStretchMode.Tile;
+        style.ContentMarginLeft = style.ContentMarginRight = horizontal;
+        style.ContentMarginTop = style.ContentMarginBottom = vertical;
+        return style;
+    }
+
+    internal static StyleBoxTexture Skin(string key, int margin = 12)
+    {
+        if (Photo(key) is not { } source) return null;
+        var style = new StyleBoxTexture { Texture = source };
+        int edge = Math.Min(margin, Math.Min(source.GetWidth(), source.GetHeight()) / 2);
+        foreach (var side in new[] { Side.Left, Side.Top, Side.Right, Side.Bottom })
+        {
+            style.SetTextureMargin(side, edge);
+            style.SetContentMargin(side, margin);
+        }
+        return style;
+    }
+}

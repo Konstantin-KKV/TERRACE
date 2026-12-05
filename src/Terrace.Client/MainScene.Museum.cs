@@ -39,37 +39,68 @@ public partial class MainScene
     private Control _museumBodyRule = null!;
     private VBoxContainer _museumBody = null!;
     private VBoxContainer _museumIntake = null!;
+    private Label _museumGalleryOwner = null!;
+    private Label _museumInventoryCounts = null!;
+    private Button _museumExhibitionsTab = null!;
+    private Control _museumCatalogueFile = null!;
 
     private void BuildMuseum(VBoxContainer parent)
     {
-        EditorialLabel(parent, MuseumUi("heading"), 37, Ink);
+        var tabs = new HFlowContainer { Theme = _campaignFrame };
+        tabs.AddThemeConstantOverride("h_separation", 3);
+        parent.AddChild(tabs);
+        var sectionGroup = new ButtonGroup();
+        Button SectionTab(string name, string label, Action show)
+        {
+            var tab = AddButton(tabs, label, show);
+            tab.Name = name;
+            tab.ToggleMode = true;
+            tab.ButtonGroup = sectionGroup;
+            foreach (var state in new[] { "normal", "pressed", "hover", "focus" })
+                if (TerraceKitArt.Skin($"tab_{state}", 8) is { } skin) TerracePresentation.UseStyle(tab, state, skin);
+            return tab;
+        }
+        SectionTab("museum-tab-display", _russian ? "Витрина" : "Display case", () => FocusIntakeTarget(_museumTitle))
+            .SetPressedNoSignal(true);
+        SectionTab("museum-tab-register", _russian ? "Опись" : "Register", () =>
+            FocusIntakeTarget(_museumList.Visible ? _museumList : _museumRegister));
+        _museumExhibitionsTab = SectionTab("museum-tab-exhibitions", _russian ? "Выставки" : "Exhibitions", () => FocusIntakeTarget(
+            _exhibitionPick.Visible ? _exhibitionPick : _exhibitionCaption));
 
-        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        spread.AddThemeConstantOverride("separation", 22);
-        parent.AddChild(spread);
+        var overlook = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        overlook.AddThemeConstantOverride("separation", 8);
+        parent.AddChild(overlook);
+        // Both crops exclude the reference layout, printed fixture slip and accession counts.
+        // The register beside it is independently populated from the group's own accessions.
+        var gallery = PhotographicSpread(overlook, "prod_map_council_museum", new Rect2(984, 580, 473, 103),
+            "museum-gallery", 2.45f, 310, new Rect2(1230, 620, 171, 130));
+        EditorialLabel(gallery, MuseumUi("heading").ToUpper(UiCulture), 46, Sheet);
+        _museumGalleryOwner = OverviewLabel(gallery, string.Empty, 21, Sheet);
+        if (TerraceKitArt.Photo("prod_map_council_museum") is not null)
+        {
+            gallery.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+            var caption = OverviewLabel(gallery, _russian ? "Эскиз оформления зала" : "Gallery design study", 16, Sheet);
+            caption.AddThemeColorOverride("font_shadow_color", Ink);
+        }
 
-        // Left and first: the inspection table. The open object, where it came from and who holds it, then the exhibition action
-        // that acts on it, and only after that the full catalogue entry.
-        var display = Panel(spread, PaperStyle(new Color("e4e2d6"), Ink, 26, 22), 1.6f);
+        var display = DocumentSurface(parent, "panel_raised", new Color("252624"), 1, 16, 13);
         ((Control)display.GetParent()).Name = "museum-inspection";
-        _museumKicker = OverviewLabel(display, string.Empty, 18, Burgundy);
-        _museumTitle = EditorialLabel(display, string.Empty, 37, Ink);
+        _museumKicker = OverviewLabel(display, string.Empty, 16, new Color("d5bd98"));
+        _museumTitle = EditorialLabel(display, string.Empty, 31, Sheet);
+        _museumTitle.FocusMode = FocusModeEnum.All;
         _museumTitle.Name = "museum-title";
-        _museumNotice = OverviewLabel(display, string.Empty, 20, Ink);
+        _museumNotice = OverviewLabel(display, string.Empty, 20, Sheet);
         _museumNotice.Name = "museum-notice";
         _museumIntake = new VBoxContainer { Name = "museum-intake" };
         display.AddChild(_museumIntake);
 
         // The object on the table beside its record card: accession date, origin, custody, each under its own caption.
-        var record = new VBoxContainer { Name = "museum-record", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        record.AddThemeConstantOverride("separation", 20);
+        var record = new HBoxContainer { Name = "museum-record", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        record.AddThemeConstantOverride("separation", 12);
         display.AddChild(record);
         _museumRecord = record;
-        _museumPlate = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkBegin };
-        record.AddChild(_museumPlate);
-        var card = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        card.AddThemeConstantOverride("separation", 8);
-        record.AddChild(card);
+        _museumPlate = DocumentSurface(record, "material_wood", new Color("534638"), 2.35f, 14, 14);
+        var card = DocumentSurface(record, "museum_label", Sheet, 1f, 19, 13);
         _museumAccessioned = MuseumField(card, MuseumUi("field-accessioned"), 21);
         _museumAccessioned.Name = "museum-accessioned";
         Rule(card, RuleInk, 1);
@@ -80,26 +111,27 @@ public partial class MainScene
         _museumCustody.Name = "museum-custody";
 
         BuildMuseumExhibition(display);
+        _exhibitionCaption.FocusMode = FocusModeEnum.All;
         StyleMuseumExhibitionStrip();
 
         Rule(display, Ink, 1);
         _museumBodyRule = display.GetChild<Control>(display.GetChildCount() - 1);
-        _museumBody = new VBoxContainer { Name = "museum-catalogue", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _museumBody.AddThemeConstantOverride("separation", 8);
-        display.AddChild(_museumBody);
+        _museumBody = DocumentSurface(display, "archive_folder", Sheet, 1, 18, 12);
+        _museumBody.Name = "museum-catalogue";
+        _museumCatalogueFile = _museumBody.GetParent<Control>();
 
-        // Right: the accession register, a ruled book read top to bottom in the order things arrived.
-        var register = Panel(spread, PaperStyle(Sheet, RuleInk, 20, 18), 1f);
+        var register = DocumentSurface(overlook, "panel_dark", new Color("20211f"), 1f, 15, 13);
         _museumRegister = (Control)register.GetParent();
         _museumRegister.Name = "museum-register";
-        _museumRegister.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        register.CustomMinimumSize = new Vector2(300, 0);
-        EditorialLabel(register, MuseumUi("register"), 26, Ink);
-        _museumCount = OverviewLabel(register, string.Empty, 18, MutedInk);
+        _museumRegister.FocusMode = FocusModeEnum.All;
+        register.CustomMinimumSize = new Vector2(280, 0);
+        EditorialLabel(register, MuseumUi("register"), 25, Sheet);
+        _museumCount = OverviewLabel(register, string.Empty, 21, Sheet);
+        _museumInventoryCounts = OverviewLabel(register, string.Empty, 18, new Color("d5bd98"));
         var filterRow = new HBoxContainer();
         register.AddChild(filterRow);
         _museumFilterRow = filterRow;
-        OverviewLabel(filterRow, MuseumUi("shelf"), 18, MutedInk);
+        OverviewLabel(filterRow, MuseumUi("shelf"), 18, Sheet);
         _museumFilter = new OptionButton { Name = "museum-filter", FitToLongestItem = true };
         filterRow.AddChild(_museumFilter);
         Fill(_museumFilter, new[]
@@ -114,7 +146,8 @@ public partial class MainScene
             RefreshMuseum();
         };
         Rule(register, Ink, 2);
-        _museumList = NewList(340);
+        _museumList = NewList(93);
+        StyleRegisterIndex(_museumList);
         _museumList.Name = "museum-list";
         _museumList.FocusMode = FocusModeEnum.All;
         _museumList.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -162,11 +195,13 @@ public partial class MainScene
         }
 
         var all = owner is { } id ? MuseumEntries(id) : new List<MuseumEntry>();
-        _museumRegister.Visible = all.Count > 0;
+        _museumGalleryOwner.Text = owner is { } holder ? OrganizationName(holder) : string.Empty;
+        _museumList.Visible = all.Count > 0;
         var banners = all.Count(entry => entry.IsBanner);
         var souvenirs = all.Count - banners;
         _museumCount.Text = MuseumUi("count", all.Count);
-        _museumCount.Visible = all.Count > 0;
+        _museumInventoryCounts.Text = _russian ? $"Баннеры   {banners}     /     Памятные вещи   {souvenirs}"
+            : $"Banners   {banners}     /     Souvenirs   {souvenirs}";
 
         // The shelf filter only earns its place once both kinds of object are in the collection.
         var mixed = banners > 0 && souvenirs > 0;
@@ -253,19 +288,21 @@ public partial class MainScene
         _museumKicker.Visible = open;
         _museumRecord.Visible = open;
         _museumBodyRule.Visible = open;
+        _museumCatalogueFile.Visible = open;
         _museumNotice.Visible = !open && !collectionEmpty;
         _museumIntake.Visible = collectionEmpty;
         if (collectionEmpty) PresentFirstAccession(GetSelectedOrganization());
         _exhibitionCaption.GetParent().GetParent<Control>().Visible = !collectionEmpty
             || _simulator.MuseumExhibitionsOf(GetSelectedOrganization().Id).Count > 0
             || _simulator.MuseumExhibitionContactsOf(GetSelectedOrganization().Id).Count > 0;
+        _museumExhibitionsTab.Visible = _exhibitionCaption.GetParent().GetParent<Control>().Visible;
         if (!open)
         {
             // An empty drawer says so, and says how things get into it, without staging anything.
             _museumKicker.Text = string.Empty;
             _museumTitle.Text = MuseumUi(collectionEmpty ? "empty-title" : "none-selected-title");
             _museumKicker.Visible = collectionEmpty;
-            if (collectionEmpty) _museumKicker.Text = _russian ? "КНИГА ПОСТУПЛЕНИЙ" : "ACCESSION REGISTER";
+            if (collectionEmpty) _museumKicker.Text = _russian ? "ВИТРИНА ГРУППЫ" : "GROUP DISPLAY CASE";
             _museumNotice.Text = MuseumUi(collectionEmpty ? "empty-provenance" : "none-selected");
             _museumAccessioned.Text = string.Empty;
             _museumProvenance.Text = string.Empty;
@@ -296,7 +333,7 @@ public partial class MainScene
         var lettering = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));
         var cloth = new MuseumCloth
         {
-            Name = "museum-banner-cloth", CustomMinimumSize = new Vector2(0, 205),
+            Name = "museum-banner-cloth", CustomMinimumSize = new Vector2(0, 285),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, ClipContents = true
         };
         _museumPlate.AddChild(cloth);
@@ -373,11 +410,7 @@ public partial class MainScene
         _museumProvenance.Text = source is null ? MuseumUi("origin-souvenir-unknown") : MuseumUi("origin-souvenir", source.Name);
         _museumCustody.Text = MuseumCustody(item.OwnerId, null, item.Provenance);
 
-        var slip = new PanelContainer { CustomMinimumSize = new Vector2(188, 0) };
-        TerracePresentation.UseStyle(slip, "panel", PaperStyle(new Color("d8d1bc"), Ink, 12, 12));
-        _museumPlate.AddChild(slip);
-        var copy = new VBoxContainer { CustomMinimumSize = new Vector2(154, 0) };
-        slip.AddChild(copy);
+        var copy = DocumentSurface(_museumPlate, "photo_mount", new Color("d8d1bc"), 1, 22, 18);
         BoldLabel(copy, MuseumUi("kind-souvenir"), 15, Burgundy);
         EditorialLabel(copy, item.Name, 31, Ink);
         EditorialLabel(copy, _museumAccessioned.Text, 23, Ink);
@@ -417,7 +450,14 @@ public partial class MainScene
     {
         var holder = _world.Organizations.TryGetValue(owner, out var organization) ? organization.Name : owner.Value.ToString();
         var parts = new List<string> { MuseumUi("held-by", holder) };
-        if (!string.IsNullOrWhiteSpace(storage)) parts.Add(MuseumUi("kept-at", MeetingPlaceText(storage)));
+        if (!string.IsNullOrWhiteSpace(storage))
+        {
+            var place = MeetingPlaceText(storage);
+            const string hired = "a rented supporters' room in ";
+            if (_russian && storage.StartsWith(hired, StringComparison.OrdinalIgnoreCase))
+                place = $"арендованная комната · {storage[hired.Length..]}";
+            parts.Add(MuseumUi("kept-at", place));
+        }
         parts.Add(MuseumUi("record-" + provenance));
         // One custody fact per line: the card column is narrow at 720p and each line is read on its own.
         return string.Join("\n", parts);

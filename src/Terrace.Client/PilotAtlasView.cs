@@ -37,8 +37,8 @@ public partial class PilotAtlasView : Control
     /// <summary>A straight segment between two plotted places, by place key. Links to a key that is not plotted are not drawn.</summary>
     public sealed record Link(string From, string To, LinkKind Kind);
 
-    public static readonly Color Sea = new("1b1c1a");
-    public static readonly Color LandFill = new("33332e");
+    public static readonly Color Sea = new("192326");
+    public static readonly Color LandFill = new("424942");
     public static readonly Color Coast = new("5b5950");
     public static readonly Color Paper = new("e6dfd0");
     public static readonly Color DimPaper = new("c5bdae");
@@ -220,6 +220,9 @@ public partial class PilotAtlasView : Control
     public override void _Draw()
     {
         DrawRect(new Rect2(Vector2.Zero, Size), Sea);
+        if (TerraceKitArt.Photo("material_graphite") is { } backing)
+            DrawTextureRect(backing, new Rect2(Vector2.Zero, Size), false, new Color(0.82f, 0.91f, 0.96f, 0.36f));
+        var paper = TerraceKitArt.Photo("material_paper");
         if (!TryFit(out var scale, out var offset)) return;
 
         DrawGrid(scale, offset);
@@ -228,7 +231,16 @@ public partial class PilotAtlasView : Control
             var points = new Vector2[outline.Length + 1];
             for (var index = 0; index < outline.Length; index++) points[index] = offset + (outline[index] - _bounds.Position) * scale;
             points[^1] = points[0];
-            if (fillable) DrawColoredPolygon(points[..^1], LandFill);
+            if (fillable)
+            {
+                var polygon = points[..^1];
+                if (paper is null) DrawColoredPolygon(polygon, LandFill);
+                else
+                {
+                    var uv = Array.ConvertAll(polygon, point => point / Size);
+                    DrawPolygon(polygon, new[] { new Color("73776c") }, uv, paper);
+                }
+            }
             DrawPolyline(points, Coast, 1.25f, true);
         }
 
@@ -314,7 +326,9 @@ public partial class PilotAtlasView : Control
         else
         {
             canvas.DrawCircle(point, 6.5f, Sea);
-            canvas.DrawCircle(point, 4.5f, DimPaper);
+            if (TerraceKitArt.Photo("map_city") is { } pin)
+                canvas.DrawTextureRect(pin, new Rect2(point - new Vector2(13, 13), new Vector2(26, 26)), false);
+            else canvas.DrawCircle(point, 4.5f, DimPaper);
         }
     }
 

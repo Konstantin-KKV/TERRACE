@@ -300,6 +300,13 @@ func serrandia_pyramid() -> void:
     var rule := current_scene.find_child("serrandia-division-rule", true, false) as Label
     if not check(cities != null and rule != null and rule.is_visible_in_tree(), "Missing local atlas or promotion rule."):
         return
+    var station := current_scene.find_child("serrandia-station-276", true, false) as Button
+    if not check(station != null and station.is_visible_in_tree(), "Missing keyboard-accessible Paso Teja station."):
+        return
+    station.pressed.emit()
+    var distance := current_scene.find_child("serrandia-selected-line", true, false) as Label
+    if not check(cities.text == "Paso Teja" and distance != null and "58" in distance.text, "The line diagram did not select the 58 km away destination."):
+        return
     if not open_paso_trip(cities):
         return
     var journey := current_scene.find_child("serrandia-journey", true, false) as Label
@@ -361,7 +368,10 @@ func serrandia_pyramid() -> void:
         return
     if not await capture_regional("division-decision", published):
         return
-    print("Serrandia rollover · " + published.text)
+    var decision_date := current_scene.find_child("serrandia-division-date", true, false) as Label
+    if not check(decision_date != null and not decision_date.text.is_empty(), "Missing season decision date."):
+        return
+    print("Serrandia rollover · " + decision_date.text + " · " + published.text)
     print("SERRANDIA_PYRAMID_ROUTE_PASS: seven calendars, 58 km away ticket, paid rail receipt, regional rollover and saved division decision.")
     quit()
 

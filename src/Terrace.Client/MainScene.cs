@@ -151,6 +151,14 @@ public partial class MainScene : Control
         var background = new ColorRect { Color = TerracePresentation.Graphite, MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
+        if (TerraceKitArt.Photo("material_graphite") is { } graphite)
+        {
+            var backing = TerraceKitArt.Plate(graphite, "campaign-graphite");
+            backing.StretchMode = TextureRect.StretchModeEnum.Tile;
+            backing.TextureRepeat = TextureRepeatEnum.Enabled;
+            backing.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(backing);
+        }
 
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

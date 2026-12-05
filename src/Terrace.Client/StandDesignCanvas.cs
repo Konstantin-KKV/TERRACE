@@ -45,6 +45,7 @@ public partial class StandDesignCanvas : Control
     private int[,] _top = { { -1 } };
     private int _rows = 1, _columns = 1, _selected = -1, _hover = -1;
     private bool _canDraw;
+    private readonly Texture2D _standPhoto = TerraceKitArt.Crop("ref13", new Rect2(478, 181, 870, 349));
     private float _cell = MinCell;
 
     private Gesture _gesture;
@@ -158,6 +159,15 @@ public partial class StandDesignCanvas : Control
     {
         var origin = GridOrigin;
         var grid = new Rect2(origin, new Vector2(_columns, _rows) * _cell);
+        if (_standPhoto is not null)
+        {
+            var bounds = GetRect();
+            var size = _standPhoto.GetSize();
+            var scale = Math.Max(bounds.Size.X / size.X, bounds.Size.Y / size.Y);
+            var visible = bounds.Size / scale;
+            DrawTextureRectRegion(_standPhoto, new Rect2(Vector2.Zero, bounds.Size),
+                new Rect2((size - visible) * .5f, visible), new Color(.82f, .8f, .77f));
+        }
         var font = GetThemeDefaultFont();
         if (font is not null)
         {
@@ -174,7 +184,8 @@ public partial class StandDesignCanvas : Control
             {
                 var code = row < _pattern.Count && column < _pattern[row].Length ? _pattern[row][column] : '.';
                 var cell = new Rect2(origin + new Vector2(column, row) * _cell + Vector2.One, Vector2.One * (_cell - 2f));
-                DrawRect(cell, Palette?.Invoke(code) ?? Ink);
+                var colour = Palette?.Invoke(code) ?? Ink;
+                DrawRect(cell, code == '.' && _standPhoto is not null ? colour with { A = .57f } : colour);
                 if (_letters[row, column] is { } glyph && font is not null)
                     DrawString(font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), glyph.ToString(),
                         HorizontalAlignment.Center, cell.Size.X, glyphSize, code is 'W' or 'Y' ? Colors.Black : Colors.White);

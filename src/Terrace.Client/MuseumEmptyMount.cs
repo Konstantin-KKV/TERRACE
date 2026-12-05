@@ -15,6 +15,8 @@ internal partial class MuseumEmptyMount : Control
         DrawRect(new Rect2(Vector2.Zero, Size), backing);
         var board = new Rect2(5, 5, Size.X - 10, Size.Y - 10);
         DrawRect(board, ink);
+        if (TerraceKitArt.Photo("material_graphite") is { } backingGrain)
+            DrawTextureRect(backingGrain, board, true, new Color(.85f, .78f, .68f));
         if (Face is null || board.Size.X < 90 || board.Size.Y < 100) return;
 
         var caption = Programme ? (Russian ? "ОБРАЗЕЦ БЛАНКА" : "BLANK PROGRAMME")
@@ -44,6 +46,8 @@ internal partial class MuseumEmptyMount : Control
         outline.Add(new Vector2(right, bottom));
         outline.Add(new Vector2(left, bottom));
         DrawColoredPolygon(outline.ToArray(), fabric);
+        if (TerraceKitArt.Photo("material_cloth") is { } weave)
+            DrawTextureRect(weave, new Rect2(left + 2, top + 1, width - 7, height - 2), true, new Color(1, 1, 1, .21f));
         for (var y = top + 3; y < bottom - 2; y += 5)
             DrawLine(new Vector2(left + 1, y), new Vector2(right - 6, y), new Color("c3ad89"));
         for (var x = left + 3; x < right - 5; x += 8)

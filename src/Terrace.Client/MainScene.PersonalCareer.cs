@@ -221,10 +221,13 @@ public partial class MainScene
     /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
     private void BuildCareerChooser()
     {
-        EditorialLabel(_careerMode, CareerUi("chooser-title"), 37, Ink);
-        OverviewLabel(_careerMode, CareerUi("chooser-intro", LongDate(_world.CurrentDate), Money(PersonalCareer.OpeningSavings)),
-            20, MutedInk);
-        Rule(_careerMode, Ink, 2);
+        var jacket = SupporterArtMount(_careerMode, "career-chooser-jacket");
+        AddSupporterPhoto(jacket, "ref13", new Rect2(484, 200, 866, 332), 440, 184);
+        var heading = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        jacket.AddChild(heading);
+        EditorialLabel(heading, CareerUi("chooser-title"), 37, Sheet);
+        OverviewLabel(heading, CareerUi("chooser-intro", LongDate(_world.CurrentDate), Money(PersonalCareer.OpeningSavings)),
+            20, new Color("c9c1ad"));
 
         var sheet = CareerSheet(_careerMode);
         var eligible = _simulator.CareerChoices();
@@ -307,37 +310,37 @@ public partial class MainScene
     /// <summary>The masthead: whose diary this is, and personal funds as the largest figure on the screen.</summary>
     private void BuildCareerHead(PersonalCareer career, Character character)
     {
-        var head = new HBoxContainer();
+        var head = SupporterArtMount(_careerMode, "career-journal-cover");
         head.AddThemeConstantOverride("separation", 24);
-        _careerMode.AddChild(head);
-        AddCareerPortrait(head, character, 104);
-        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        title.AddThemeConstantOverride("separation", 0);
+        AddCareerPortrait(head, character, 152);
+        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        title.AddThemeConstantOverride("separation", 3);
         head.AddChild(title);
-        CareerKicker(title, CareerUi("diary-kicker"), Burgundy);
-        EditorialLabel(title, character.Name, 37, Ink);
+        CareerKicker(title, CareerUi("diary-kicker"), new Color("dbad83"));
+        EditorialLabel(title, character.Name, 37, Sheet);
         var club = _world.Clubs[character.ClubAffinity];
         OverviewLabel(title, CareerUi("diary-owner", club.Name,
-            character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 19, MutedInk);
+            character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 19, new Color("d9d3c4"));
 
         if (character.Locality is { } locality)
-            OverviewLabel(title, CareerUi("lives-in") + " · " + AtlasCityLabel(locality), 18, MutedInk);
+            OverviewLabel(title, CareerUi("lives-in") + " · " + AtlasCityLabel(locality), 18, new Color("d9d3c4"));
         var nextBooked = career.Trips.Where(trip => trip.Result is null).Join(_world.Fixtures,
             trip => trip.FixtureId, fixture => fixture.Id, (_, fixture) => fixture)
             .Where(fixture => fixture.Date >= _world.CurrentDate).OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).FirstOrDefault();
         if (nextBooked is not null)
-            BoldLabel(title, BiographyText("Booked", "Билет") + $" · {MatchDate(nextBooked.Date)} · {FixtureLabel(nextBooked)}", 17, Burgundy);
+            BoldLabel(title, BiographyText("Booked", "Билет") + $" · {MatchDate(nextBooked.Date)} · {FixtureLabel(nextBooked)}", 17, new Color("efb49c"));
 
-        var money = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        AddSupporterPhoto(head, "prod_career", new Rect2(875, 143, 252, 205), 335, 192, expand: true);
+        var money = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         money.AddThemeConstantOverride("separation", 0);
         head.AddChild(money);
-        var funds = EditorialLabel(money, Money(_world.PersonalBalance(character.Id)), 46, Ink);
+        var funds = EditorialLabel(money, Money(_world.PersonalBalance(character.Id)), 46, Sheet);
         funds.AutowrapMode = TextServer.AutowrapMode.Off;
         funds.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, CareerUi("funds-unit"), 18, MutedInk);
+        var unit = OverviewLabel(money, CareerUi("funds-unit"), 18, new Color("d9d3c4"));
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
-        Rule(_careerMode, Ink, 2);
+
 
         // A rejected action is reported here, where the player is looking, until the day changes.
         if (_careerRejection is { } rejected && rejected.On == _world.CurrentDate)
@@ -475,7 +478,7 @@ public partial class MainScene
         OverviewLabel(page, $"{ground}, {city}{kind}", 19, MutedInk);
 
         var ticket = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var ticketStyle = TicketStyle();
+        StyleBox ticketStyle = (StyleBox)TerraceKitArt.Skin("ticket", 12) ?? TicketStyle();
         ticketStyle.ContentMarginLeft = ticketStyle.ContentMarginRight = 22;
         ticketStyle.ContentMarginTop = ticketStyle.ContentMarginBottom = 18;
         TerracePresentation.UseStyle(ticket, "panel", ticketStyle);

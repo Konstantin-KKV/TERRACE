@@ -17,18 +17,19 @@ public partial class MainScene
         opening.AddThemeConstantOverride("separation", 0);
         records.AddChild(opening);
 
-        var cover = Panel(opening, PaperStyle(new Color("2c403b"), Ink, 19, 13), 1f);
-        OverviewLabel(cover, _russian ? "Свободные деньги" : "Spendable cash", 21, Sheet);
-        _balanceLabel = EditorialLabel(cover, string.Empty, 45, Sheet);
+        var cover = PhotographicSpread(opening, "ref03", new Rect2(445, 467, 825, 189), "cashbook-desk", 1.9f, 255);
+        var deskHeading = EditorialLabel(cover, Ui("ledger-title").ToUpper(UiCulture), 36, Sheet);
+        deskHeading.AddThemeColorOverride("font_shadow_color", new Color("181712"));
+        OverviewLabel(cover, _russian ? "Свободные деньги" : "Spendable cash", 20, Sheet);
+        _balanceLabel = EditorialLabel(cover, string.Empty, 58, Sheet);
         _balanceLabel.Name = "cashbook-spendable";
-        Rule(cover, new Color("99a297"), 1);
-        _cashbookDate = OverviewLabel(cover, string.Empty, 17, Sheet);
+        _cashbookDate = OverviewLabel(cover, string.Empty, 18, Sheet);
         _ledgerFunds = OverviewLabel(cover, string.Empty, 17, Sheet);
         _ledgerFunds.Name = "ledger-restricted-funds";
         _ledgerFunds.Hide();
 
-        var docket = Panel(opening, PaperStyle(new Color("eee9d9"), RuleInk, 20, 12), 1.65f);
-        BoldLabel(docket, _russian ? "КАЛЕНДАРЬ ПЛАТЕЖЕЙ" : "PAYMENT CALENDAR", 16, Burgundy);
+        var docket = DocumentSurface(opening, "receipt", new Color("d9cdb6"), 1f, 24, 18);
+        BoldLabel(docket, _russian ? "КАЛЕНДАРЬ ПЛАТЕЖЕЙ" : "PAYMENT CALENDAR", 18, Burgundy);
         Rule(docket, Ink, 2);
         _cashbookDue = new VBoxContainer { Name = "cashbook-due" };
         docket.AddChild(_cashbookDue);

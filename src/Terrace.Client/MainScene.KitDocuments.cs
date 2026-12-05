@@ -1,0 +1,88 @@
+using Godot;
+
+public partial class MainScene
+{
+    // These are individual kit materials and art-only crops. Their captions and controls stay native.
+    private static VBoxContainer DocumentSurface(Container parent, string key, Color fallback, float ratio = 1,
+        int marginX = 17, int marginY = 12)
+    {
+        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
+        StyleBox skin = TerraceKitArt.Skin(key);
+        skin ??= PaperStyle(fallback, new Color("57534b"), marginX, marginY);
+        skin.ContentMarginLeft = marginX;
+        skin.ContentMarginRight = marginX;
+        skin.ContentMarginTop = marginY;
+        skin.ContentMarginBottom = marginY;
+        TerracePresentation.UseStyle(panel, "panel", skin);
+        parent.AddChild(panel);
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 6);
+        panel.AddChild(body);
+        return body;
+    }
+
+    private static void StyleRegisterIndex(ItemList list)
+    {
+        StyleBox skin = TerraceKitArt.Skin("panel_inset", 6);
+        TerracePresentation.UseStyle(list, "panel", skin ?? PaperStyle(new Color("222425"), new Color("5e5a51"), 6, 6));
+        list.AddThemeColorOverride("font_color", Sheet);
+        list.AddThemeColorOverride("font_selected_color", Colors.White);
+        list.AddThemeColorOverride("font_unselectable_color", new Color("c9c4b9"));
+        list.AddThemeConstantOverride("v_separation", 6);
+    }
+
+    private static VBoxContainer PhotographicSpread(Container parent, string key, Rect2 crop,
+        string name, float ratio, int height, Rect2? glassCaseDetail = null)
+    {
+        var mount = new PanelContainer
+        {
+            Name = name, CustomMinimumSize = new Vector2(0, height), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = ratio, ClipContents = true
+        };
+        StyleBox frame = TerraceKitArt.Skin("photo_frame", 4);
+        TerracePresentation.UseStyle(mount, "panel", frame ?? PaperStyle(new Color("222522"), Ink, 3, 3));
+        parent.AddChild(mount);
+        if (TerraceKitArt.Crop(key, crop) is { } photograph)
+        {
+            mount.AddChild(new TextureRect
+            {
+                Name = "source-photograph", Texture = photograph, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore
+            });
+            if (glassCaseDetail is { } detail && TerraceKitArt.Crop(key, detail) is { } detailPhoto)
+            {
+                var overlay = new Control { MouseFilter = MouseFilterEnum.Ignore };
+                mount.AddChild(overlay);
+                var detailFrame = new PanelContainer
+                {
+                    AnchorLeft = .57f, AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Ignore
+                };
+                TerracePresentation.UseStyle(detailFrame, "panel", PaperStyle(new Color("22201b"), new Color("494038"), 3, 0));
+                overlay.AddChild(detailFrame);
+                detailFrame.AddChild(new TextureRect
+                {
+                    Name = "cabinet-detail", Texture = detailPhoto, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore
+                });
+            }
+            var gradient = new Gradient { Offsets = new[] { 0f, .35f, .7f, 1f },
+                Colors = new[] { new Color(0.03f,0.03f,0.025f,.90f), new Color(0.03f,0.03f,0.025f,.77f),
+                    new Color(0.02f,0.02f,0.02f,.06f), new Color(0.02f,0.02f,0.02f,.05f) } };
+            mount.AddChild(new TextureRect
+            {
+                Texture = new GradientTexture2D { Gradient = gradient, Width = 256, Height = 4, FillTo = Vector2.Right },
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = MouseFilterEnum.Ignore
+            });
+        }
+        var inset = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+        inset.AddThemeConstantOverride("margin_left", 24);
+        inset.AddThemeConstantOverride("margin_right", 24);
+        inset.AddThemeConstantOverride("margin_top", 17);
+        inset.AddThemeConstantOverride("margin_bottom", 17);
+        mount.AddChild(inset);
+        var content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        content.AddThemeConstantOverride("separation", 5);
+        inset.AddChild(content);
+        return content;
+    }
+}

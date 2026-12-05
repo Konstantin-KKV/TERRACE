@@ -19,8 +19,7 @@ public partial class MainScene
             SizeFlagsStretchRatio = 0.65f, MouseFilter = MouseFilterEnum.Ignore
         };
         desk.AddChild(mount);
-        var slip = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
-        desk.AddChild(slip);
+        var slip = DocumentSurface(desk, "museum_label", new Color("d9cdb6"), 1.65f, 22, 14);
         Rule(slip, Ink, 2);
         var maker = owner.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
             .OrderBy(id => CharacterName(id), StringComparer.Ordinal).Select(id => (CharacterId?)id).FirstOrDefault();

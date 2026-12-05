@@ -162,13 +162,33 @@ public partial class StartScene : Control
         var ground = new ColorRect { Color = Asphalt, MouseFilter = MouseFilterEnum.Ignore };
         ground.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(ground);
-        var room = MainScene.RoomPhotograph(false, 0);
-        room.Name = "start-reading-room";
-        room.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(room);
-        var wash = new ColorRect { Color = new Color(0.055f, 0.045f, 0.04f, 0.34f), MouseFilter = MouseFilterEnum.Ignore };
-        wash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(wash);
+        var menuScene = TerraceKitArt.Crop("ref02", new Rect2(562, 4, 707, 757));
+        if (menuScene is not null)
+        {
+            if (TerraceKitArt.Photo("material_graphite") is { } graphite)
+            {
+                var cover = TerraceKitArt.Plate(graphite, "start-graphite");
+                cover.StretchMode = TextureRect.StretchModeEnum.Tile;
+                cover.TextureRepeat = TextureRepeatEnum.Enabled;
+                cover.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                AddChild(cover);
+            }
+            var terrace = TerraceKitArt.Plate(menuScene, "start-kit-terrace");
+            terrace.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            terrace.AnchorLeft = 0;
+            terrace.OffsetLeft = 712;
+            AddChild(terrace);
+        }
+        else
+        {
+            var room = MainScene.RoomPhotograph(false, 0);
+            room.Name = "start-reading-room";
+            room.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(room);
+            var wash = new ColorRect { Color = new Color(0.055f, 0.045f, 0.04f, 0.34f), MouseFilter = MouseFilterEnum.Ignore };
+            wash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(wash);
+        }
 
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -208,6 +228,8 @@ public partial class StartScene : Control
         page.AddChild(row);
         var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
         TerracePresentation.UseStyle(sheet, "panel", Flat(Stock, Stock, 0, 52, 44));
+        if (menuScene is not null)
+            TerracePresentation.UseStyle(sheet, "panel", Flat(Colors.Transparent, Colors.Transparent, 0, 0, 4));
         row.AddChild(sheet);
         var dossierMount = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
         TerracePresentation.UseStyle(dossierMount, "panel", Flat(new Color(0.08f, 0.075f, 0.065f, 0.92f), GroundRule, 0, 24, 18));
@@ -225,22 +247,32 @@ public partial class StartScene : Control
         _formatDetail.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         dossier.AddChild(_formatDetail);
 
-
-
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
         sheet.AddChild(content);
 
-        var title = new Label { Text = "TERRACE" };
-        title.AddThemeFontOverride("font", GD.Load<Font>("res://fonts/RobotoCondensed.ttf"));
-        title.AddThemeFontSizeOverride("font_size", 92);
-        title.AddThemeColorOverride("font_color", Ink);
-        content.AddChild(title);
+        if (TerraceKitArt.Wordmark() is { } wordmark)
+        {
+            var mark = TerraceKitArt.Plate(wordmark, "start-kit-wordmark");
+            mark.Position = new Vector2(70, 65);
+            mark.Size = new Vector2(520, 213);
+            mark.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            mark.AccessibilityName = "TERRACE";
+            AddChild(mark);
+        }
+        else
+        {
+            var title = new Label { Text = "TERRACE" };
+            title.AddThemeFontOverride("font", GD.Load<Font>("res://fonts/RobotoCondensed.ttf"));
+            title.AddThemeFontSizeOverride("font_size", 92);
+            title.AddThemeColorOverride("font_color", Ink);
+            content.AddChild(title);
+        }
         content.AddChild(RuleLine(Ink, 3));
         _registrationTitle = new Label { Name = "start-registration-title" };
         _registrationTitle.AddThemeFontOverride("font", _serif);
         _registrationTitle.AddThemeFontSizeOverride("font_size", 24);
-        _registrationTitle.AddThemeColorOverride("font_color", ClubInk);
+        _registrationTitle.AddThemeColorOverride("font_color", menuScene is null ? ClubInk : new Color("dfab90"));
         content.AddChild(_registrationTitle);
         content.AddChild(Gap(14));
 
@@ -248,7 +280,7 @@ public partial class StartScene : Control
         slotRow.AddThemeConstantOverride("separation", 16);
         content.AddChild(slotRow);
         _slotLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
-        _slotLabel.AddThemeColorOverride("font_color", MutedInk);
+        _slotLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
         _slotLabel.AddThemeFontSizeOverride("font_size", 20);
         slotRow.AddChild(_slotLabel);
         _slotPicker = new OptionButton { Name = "start-save-slot", CustomMinimumSize = new Vector2(232, 0) };
@@ -265,7 +297,7 @@ public partial class StartScene : Control
         _continue.Pressed += ContinueCampaign;
         content.AddChild(_continue);
         _savedDetail = new Label { Name = "start-continue-saved", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _savedDetail.AddThemeColorOverride("font_color", MutedInk);
+        _savedDetail.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
         _savedDetail.AddThemeFontSizeOverride("font_size", 20);
         content.AddChild(_savedDetail);
 
@@ -284,7 +316,7 @@ public partial class StartScene : Control
         formatRow.AddThemeConstantOverride("separation", 16);
         content.AddChild(formatRow);
         _formatLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _formatLabel.AddThemeColorOverride("font_color", MutedInk);
+        _formatLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
         _formatLabel.AddThemeFontSizeOverride("font_size", 20);
         formatRow.AddChild(_formatLabel);
         _format = new OptionButton { Name = "start-format", CustomMinimumSize = new Vector2(232, 0) };
@@ -304,7 +336,7 @@ public partial class StartScene : Control
         seedRow.AddThemeConstantOverride("separation", 16);
         content.AddChild(seedRow);
         _seedLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
-        _seedLabel.AddThemeColorOverride("font_color", MutedInk);
+        _seedLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
         _seedLabel.AddThemeFontSizeOverride("font_size", 20);
         seedRow.AddChild(_seedLabel);
         _seed = new LineEdit { Name = "start-seed", CustomMinimumSize = new Vector2(232, 0), MaxLength = 16 };

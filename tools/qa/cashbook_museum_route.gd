@@ -58,11 +58,35 @@ func shot(state: String, anchor: Control) -> bool:
         return verify(root.get_texture().get_image().save_png(destination.path_join(file)) == OK, "Could not capture " + file)
     return true
 
+func verify_kit_photo(stage: String, expected_region: Rect2) -> bool:
+    if not OS.get_cmdline_user_args().has("--require-kit"):
+        return true
+    var surface := named(stage)
+    var picture := surface.get_node_or_null("source-photograph") as TextureRect if surface != null else null
+    if not verify(picture != null and picture.texture is AtlasTexture, "Original art missing in " + stage):
+        return false
+    if stage == "museum-gallery":
+        var cabinet := surface.find_child("cabinet-detail", true, false) as TextureRect
+        if not verify(cabinet != null and cabinet.texture is AtlasTexture and (cabinet.texture as AtlasTexture).region == Rect2(1230, 620, 171, 130),
+            "Original megaphone detail missing from the gallery"):
+            return false
+    var crop := picture.texture as AtlasTexture
+    return verify(crop.region == expected_region and crop.atlas.get_size() == Vector2(1672, 941),
+        "Source crop or atlas size changed for " + stage)
+
 func intake() -> void:
     if not await activate(named("nav-museum")):
         return
+    if not verify_kit_photo("museum-gallery", Rect2(984, 580, 473, 103)):
+        return
     var action := named("museum-first-banner") as Button
-    if not await shot("museum-empty", action) or not await activate(action):
+    if not await shot("museum-empty", action):
+        return
+    if not await activate(named("museum-tab-register")) or not verify(named("museum-register").has_focus(), "Empty register did not receive keyboard focus"):
+        return
+    if not await activate(named("museum-tab-display")) or not verify(named("museum-title").has_focus(), "Display tab did not reach case"):
+        return
+    if not await activate(action):
         return
     var name_input := named("banner-name-input") as LineEdit
     if not verify(name_input.has_focus(), "Cutting table did not focus the name field"):
@@ -103,6 +127,8 @@ func pending_evening() -> void:
 
 func books(low: bool) -> void:
     if not await activate(named("nav-records")):
+        return
+    if not verify_kit_photo("cashbook-desk", Rect2(445, 467, 825, 189)):
         return
     if not await shot("cashbook-opening", named("cashbook-no-payment")):
         return

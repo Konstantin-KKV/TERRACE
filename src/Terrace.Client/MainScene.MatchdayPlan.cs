@@ -72,16 +72,16 @@ public partial class MainScene
         BuildFixtureRail(fixtureStrip, organization, fixture.Id, ChoosePlanFixture, fixtures);
 
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        spread.AddThemeConstantOverride("separation", 24);
+        spread.AddThemeConstantOverride("separation", 10);
         _matchdayGround.AddChild(spread);
         // The stadium comes first and takes the larger share: where the group stands, what was planned and what actually
         // happened, then the design sectors. The ticket beside it keeps the title, date and status in the first screen at 1280×720.
-        var ground = Panel(spread, PlanSpreadStyle(), 1.2f);
+        var ground = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_dark", 12) ?? PlanSpreadStyle(), 1.75f);
         ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var ticket = Panel(spread, TicketStyle(), 1f);
+        var ticket = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_raised", 22) ?? PlanSpreadStyle(), 1f);
         var reading = ReadGround(organization, fixture);
         BuildGroundLocator(ground, organization, fixture, reading);
-        BuildPlannedAndActual(ground, reading, fixture.Result is not null);
+
         BuildMatchdaySectors(ground, organization, fixture);
         BuildGroundPlan(ground, reading);
         BuildTicket(ticket, organization, fixture);
@@ -235,6 +235,19 @@ public partial class MainScene
         allocation.Name = "matchday-ground-allocation";
         allocation.AutowrapMode = TextServer.AutowrapMode.Off;
 
+        // A print of the terrace establishes the atmosphere; only the locator below represents this group's actual allocation.
+        if (TerraceKitArt.Crop("prod_matchday", new Rect2(268, 210, 907, 275)) is { } stand)
+        {
+            var photo = new TextureRect
+            {
+                Name = "matchday-terrace-print", Texture = stand, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Pass,
+                CustomMinimumSize = new Vector2(0, 330), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                TooltipText = BiographyText("Terrace illustration", "Иллюстрация трибуны")
+            };
+            ground.AddChild(photo);
+        }
+
         var locator = new GroundLocator
         {
             Name = "matchday-ground-locator",
@@ -254,7 +267,15 @@ public partial class MainScene
                 away ? "Вымышленная схема: группа стоит на гостевой стороне." : "Вымышленная схема: группа стоит на домашней стороне.")
         };
         locator.SetMeta("phase", reading.Phase.ToString());
-        ground.AddChild(locator);
+        var lowerSpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        lowerSpread.AddThemeConstantOverride("separation", 13);
+        ground.AddChild(lowerSpread);
+        locator.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        locator.SizeFlagsStretchRatio = 1.55f;
+        lowerSpread.AddChild(locator);
+        var settlement = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        lowerSpread.AddChild(settlement);
+        BuildPlannedAndActual(settlement, reading, fixture.Result is not null);
         _groundLocator = locator;
 
         // Outside a home display the group's end itself is the pressable part: it leads to the travel or allocation comparison
@@ -283,10 +304,10 @@ public partial class MainScene
 
     private GroundLocator _groundLocator;
 
-    /// <summary>Plan and outcome side by side, so a planned day never reads as a played one. The current column is named for QA.</summary>
+    /// <summary>Plan and outcome next to the schematic, with separate headings. The current column is named for QA.</summary>
     private void BuildPlannedAndActual(VBoxContainer ground, GroundReading reading, bool played)
     {
-        var strip = new HBoxContainer { Name = "matchday-ground-states", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var strip = new VBoxContainer { Name = "matchday-ground-states", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         strip.AddThemeConstantOverride("separation", 18);
         ground.AddChild(strip);
         var actualNow = reading.Phase is GroundLocator.Phase.Actual or GroundLocator.Phase.Unarranged || played;
@@ -391,36 +412,36 @@ public partial class MainScene
         var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
         var (groundName, city) = _world.VenueOf(fixture);
 
-        EditorialLabel(ticket, FixtureLabel(fixture), 40, Ink).Name = "matchday-ticket-title";
+        EditorialLabel(ticket, FixtureLabel(fixture), 40, TerracePlanView.Stock).Name = "matchday-ticket-title";
         var date = new HBoxContainer();
         date.AddThemeConstantOverride("separation", 14);
         ticket.AddChild(date);
-        var day = EditorialLabel(date, OverviewDate(fixture.Date), 52, Ink);
+        var day = EditorialLabel(date, OverviewDate(fixture.Date), 52, TerracePlanView.Stock);
         day.Name = "matchday-fixture-date";
         day.SetMeta("fixture_date", fixture.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         day.AutowrapMode = TextServer.AutowrapMode.Off;
-        var where = OverviewLabel(date, Ui("matchday-ground", fixture.Date.Year, venue == MatchdayVenue.Home ? Ui("home") : Ui("away"), groundName, AtlasCityLabel(city)), 19, Ink);
+        var where = OverviewLabel(date, Ui("matchday-ground", fixture.Date.Year, venue == MatchdayVenue.Home ? Ui("home") : Ui("away"), groundName, AtlasCityLabel(city)), 19, TerracePlanView.Stock);
         where.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         where.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         if (fixture.Result is { } result)
-            BoldLabel(ticket, Ui("matchday-score", _world.Clubs[fixture.HomeClubId].Name, result.HomeGoals, result.AwayGoals, _world.Clubs[fixture.AwayClubId].Name), 20, Ink);
+            BoldLabel(ticket, Ui("matchday-score", _world.Clubs[fixture.HomeClubId].Name, result.HomeGoals, result.AwayGoals, _world.Clubs[fixture.AwayClubId].Name), 20, TerracePlanView.Stock);
         // The state of the day at a glance; filled in below, once the display and the booking have been read.
         var statusBand = new HFlowContainer { Name = "matchday-ticket-status" };
         statusBand.AddThemeConstantOverride("h_separation", 8);
         statusBand.AddThemeConstantOverride("v_separation", 6);
         ticket.AddChild(statusBand);
-        Rule(ticket, Ink, 2);
+        Rule(ticket, TerracePlanView.Dim, 2);
 
         var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
             .OrderBy(CharacterName, StringComparer.Ordinal).ToList();
-        FieldLine(ticket, Ui("matchday-members"), members.Count == 0 ? Ui("matchday-no-members") : string.Join(", ", members.Select(CharacterName)));
+        MatchRecordField(ticket, Ui("matchday-members"), members.Count == 0 ? Ui("matchday-no-members") : string.Join(", ", members.Select(CharacterName)));
         if (_world.StadiumIdentificationOn(fixture) is not null)
         {
             var without = members.Where(id => _world.RequiresIdentification(fixture, id)).ToList();
-            FieldLine(ticket, Ui("matchday-access"), Ui("matchday-fan-id")
+            MatchRecordField(ticket, Ui("matchday-access"), Ui("matchday-fan-id")
                 + (without.Count == 0 ? Ui("matchday-id-held") : $"Without one: {Names(without)}."));
         }
-        Rule(ticket, RuleInk, 1);
+        Rule(ticket, TerracePlanView.Dim, 1);
 
         // Money: what was paid for this day, each payment stamped with the date it was actually made.
         var display = displayFixture ? _simulator.ChoreographyFor(organization.Id, fixture.Id) : null;
@@ -434,9 +455,15 @@ public partial class MainScene
             payments.Add((LayoutName(display.LayoutId, display.LayoutLabel), display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
         if (booking is not null)
             payments.Add((OptionLabel(booking.OptionId), booking.Cost, booking.ConfirmedOn));
+        var paymentStub = new PanelContainer { Name = "matchday-payment-stub" };
+        var stock = (StyleBox)TerraceKitArt.Skin("ticket", 20) ?? PaperStyle(new Color("dbccb0"), RuleInk, 20, 14);
+        TerracePresentation.UseStyle(paymentStub, "panel", stock);
+        ticket.AddChild(paymentStub);
         var money = new HBoxContainer();
         money.AddThemeConstantOverride("separation", 14);
-        ticket.AddChild(money);
+        var voucher = new VBoxContainer();
+        paymentStub.AddChild(voucher);
+        voucher.AddChild(money);
         var paidText = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         money.AddChild(paidText);
         var refund = withdrawn?.Cancellation;
@@ -446,18 +473,20 @@ public partial class MainScene
         var netPaid = payments.Sum(item => item.Cost) - (refund?.Refund ?? 0m);
         var total = EditorialLabel(money, Money(netPaid), 50, payments.Count == 0 ? MutedInk : Ink);
         total.Name = "matchday-net-paid";
+        total.CustomMinimumSize = new Vector2(84, 0);
+        total.HorizontalAlignment = HorizontalAlignment.Center;
         total.AutowrapMode = TextServer.AutowrapMode.Off;
         foreach (var (label, cost, on) in payments)
         {
             var line = new HBoxContainer();
             line.AddThemeConstantOverride("separation", 12);
-            ticket.AddChild(line);
+            voucher.AddChild(line);
             OverviewLabel(line, label, 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddStamp(line, Ui("matchday-stamp", Money(cost), MatchDate(on)));
         }
         if (refund is not null)
-            FieldLine(ticket, BiographyText("Travel refund", "Возврат за выезд"), $"{Money(refund.Refund)} · {MatchDate(refund.CancelledOn)}");
-        Rule(ticket, RuleInk, 1);
+            MatchRecordField(ticket, BiographyText("Travel refund", "Возврат за выезд"), $"{Money(refund.Refund)} · {MatchDate(refund.CancelledOn)}");
+        Rule(ticket, TerracePlanView.Dim, 1);
 
         // Commitments of the day, numbered as on a ticket.
         if (displayFixture)
@@ -498,7 +527,7 @@ public partial class MainScene
             var route = _russian
                 ? $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} км · {journey.Minutes} мин в одну сторону · последний день брони — {deadline}"
                 : $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} km · {journey.Minutes} min each way · book by {deadline}";
-            OverviewLabel(ticket, route, 18, MutedInk).Name = "serrandia-journey";
+            OverviewLabel(ticket, route, 18, TerracePlanView.Pencil).Name = "serrandia-journey";
         }
 
         // Status chips repeat, in two or three words each, what the numbered items below state in full.
@@ -563,14 +592,14 @@ public partial class MainScene
                 OverviewLabel(ticket, MatchdayBookingReason(preview.UnavailableReason, fixture, preview), 19, Burgundy);
         }
         if (!played && displayFixture && PilotPyramid.IsEnrolled(_world) && _simulator.PendingCandidates(organization.Id).Count > 0)
-            OverviewLabel(ticket, Ui("matchday-trial-spot"), 19, MutedInk);
+            OverviewLabel(ticket, Ui("matchday-trial-spot"), 19, TerracePlanView.Pencil);
 
         var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         if (chant?.Outcome is { } performance)
-            FieldLine(ticket, ChantUi("heading"), DescribeChant(chant, performance));
+            MatchRecordField(ticket, ChantUi("heading"), DescribeChant(chant, performance));
 
         if (display?.Outcome?.RelationshipHistoryId is { } relation)
-            OverviewLabel(ticket, HistoryText(relation), 21, Ink);
+            OverviewLabel(ticket, HistoryText(relation), 21, TerracePlanView.Stock);
 
         var partner = exchange is not null ? ExchangeCounterpart(organization.Id, exchange)
             : display?.Partner is { } joint ? display.OrganizationId == organization.Id ? joint.OrganizationId : display.OrganizationId : null;
@@ -613,12 +642,24 @@ public partial class MainScene
         label.AutowrapMode = TextServer.AutowrapMode.Off;
     }
 
+    private static void MatchRecordField(VBoxContainer ticket, string field, string value)
+    {
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 12);
+        ticket.AddChild(line);
+        var name = OverviewLabel(line, field, 17, TerracePlanView.Pencil);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var detail = OverviewLabel(line, value, 19, TerracePlanView.Stock);
+        detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        detail.SizeFlagsStretchRatio = 2.4f;
+    }
+
     private void TicketItem(VBoxContainer ticket, string title, string status, (string Text, Action Go) action)
     {
-        BoldLabel(ticket, title, 23, Ink);
-        OverviewLabel(ticket, status, 21, Ink);
+        BoldLabel(ticket, title, 23, TerracePlanView.Stock);
+        OverviewLabel(ticket, status, 21, TerracePlanView.Pencil);
         if (action.Text is not null) RoomLink(ticket, action.Text, action.Go);
-        Rule(ticket, RuleInk, 1);
+        Rule(ticket, TerracePlanView.Dim, 1);
     }
 
     private string ParticipantLine(Choreography display, ChoreographyOutcome outcome)
@@ -696,6 +737,7 @@ public partial class MainScene
         }
         return null;
     }
+
 
     private static StyleBoxFlat TicketStyle()
     {

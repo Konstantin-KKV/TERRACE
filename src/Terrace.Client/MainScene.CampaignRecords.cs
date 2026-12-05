@@ -56,6 +56,7 @@ public partial class MainScene
     private Label _ledgerDirection = null!;
     private Label _ledgerBalance = null!;
     private Button _ledgerRecord = null!;
+    private Control _cashbookReceipt = null!;
     private EventId? _ledgerRecordId;
 
     private static VBoxContainer AddDetailTab(TabContainer tabs, string title)
@@ -131,41 +132,39 @@ public partial class MainScene
     private VBoxContainer BuildLedgerSheet(VBoxContainer records)
     {
         _archiveNeedsRefresh = true;
-        EditorialLabel(records, Ui("ledger-title"), 37, Ink);
         BuildCashbookOpening(records);
-        BuildNewsDesk(records);
-        var binding = new PanelContainer();
-        TerracePresentation.UseStyle(binding, "panel", PaperStyle(Sheet, RuleInk, 20, 15));
-        records.AddChild(binding);
-        var spread = new HBoxContainer();
-        spread.AddThemeConstantOverride("separation", 23);
+        var binding = DocumentSurface(records, "panel_inset", new Color("242522"), 1, 10, 10);
+        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        spread.AddThemeConstantOverride("separation", 9);
         binding.AddChild(spread);
 
-        var cashbook = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 0.75f };
-        spread.AddChild(cashbook);
-        EditorialLabel(cashbook, _russian ? "Проводки" : "Cash movements", 28, Ink);
+        var cashbook = DocumentSurface(spread, "panel_dark", new Color("20211f"), 1.9f, 20, 12);
+        EditorialLabel(cashbook, _russian ? "КНИГА ПРОВОДОК" : "CASH MOVEMENTS", 26, Sheet);
         _transactionList = NewList(175);
+        StyleRegisterIndex(_transactionList);
         _transactionList.ItemSelected += index => ShowLedgerEntry((int)index);
         cashbook.AddChild(_transactionList);
-        Rule(cashbook, Ink, 1);
-        _ledgerDirection = OverviewLabel(cashbook, string.Empty, 17, MutedInk);
+        var receipt = DocumentSurface(spread, "receipt", Sheet, 1f, 22, 12);
+        _cashbookReceipt = receipt.GetParent<Control>();
+        EditorialLabel(receipt, _russian ? "Квитанция" : "Receipt", 25, Ink);
+        Rule(receipt, Ink, 1);
+        _ledgerDirection = OverviewLabel(receipt, string.Empty, 17, MutedInk);
         _ledgerDirection.Name = "ledger-selected-direction";
-        _ledgerAmount = EditorialLabel(cashbook, string.Empty, 30, Ink);
-        _ledgerDetail = OverviewLabel(cashbook, string.Empty, 21, Ink);
-        _ledgerBalance = OverviewLabel(cashbook, string.Empty, 19, Ink);
+        _ledgerAmount = EditorialLabel(receipt, string.Empty, 30, Ink);
+        _ledgerDetail = OverviewLabel(receipt, string.Empty, 21, Ink);
+        _ledgerBalance = OverviewLabel(receipt, string.Empty, 19, Ink);
         _ledgerBalance.Name = "ledger-selected-balance";
-        _ledgerMatchday = RoomLink(cashbook, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
+        _ledgerMatchday = RoomLink(receipt, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
         _ledgerMatchday.Name = "ledger-open-paid-fixture";
-        _ledgerRecord = RoomLink(cashbook, LedgerUi("open-record"), () =>
+        _ledgerRecord = RoomLink(receipt, LedgerUi("open-record"), () =>
         {
             if (_ledgerRecordId is { } id) OpenArchiveRecord(id);
         });
         _ledgerRecord.Name = "ledger-open-record";
 
-        spread.AddChild(new VSeparator());
-        var archive = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.45f };
-        spread.AddChild(archive);
-        EditorialLabel(archive, Ui("archive-title"), 28, Ink);
+        BuildNewsDesk(records);
+        var archive = DocumentSurface(records, "panel_dark", new Color("20211f"), 1, 23, 16);
+        EditorialLabel(archive, Ui("archive-title").ToUpper(UiCulture), 26, Sheet);
         // Navigation over the observer's own visible records only: a year index and a plain-text search.
         var filters = new HBoxContainer();
         archive.AddChild(filters);
@@ -184,7 +183,7 @@ public partial class MainScene
         filters.AddChild(_archiveSearch);
         var pagination = new HFlowContainer();
         archive.AddChild(pagination);
-        _archiveCount = OverviewLabel(pagination, string.Empty, 18, MutedInk);
+        _archiveCount = OverviewLabel(pagination, string.Empty, 18, new Color("c4bfb4"));
         _archiveCount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _archiveCount.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _archivePrevious = AddButton(pagination, Ui("archive-previous"), () => StepArchivePage(-1));
@@ -192,6 +191,7 @@ public partial class MainScene
         _archiveNext = AddButton(pagination, Ui("archive-next"), () => StepArchivePage(1));
         _archiveNext.Name = "archive-next-page";
         _historyList = NewList(175);
+        StyleRegisterIndex(_historyList);
         _historyList.Name = "archive-records";
         _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
         _historyList.ItemActivated += index =>
@@ -252,6 +252,7 @@ public partial class MainScene
         if (remember) _ledgerEntryId = entry?.Id;
         _ledgerFixtureId = null;
         _ledgerRecordId = null;
+        _cashbookReceipt.Visible = entry is not null;
         _ledgerAmount.Visible = entry is not null;
         _ledgerDirection.Visible = entry is not null;
         _ledgerDetail.Text = string.Empty;

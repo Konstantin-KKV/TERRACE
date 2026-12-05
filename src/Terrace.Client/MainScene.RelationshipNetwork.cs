@@ -33,7 +33,9 @@ public partial class MainScene
         _networkPanel.AddChild(spread);
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2.8f };
         spread.AddChild(body);
-        _networkInspector = Panel(spread, PaperStyle(new Color("e6dfce"), RuleInk, 12, 12), 1f);
+        _networkInspector = Panel(spread, PaperStyle(new Color("242625"), RuleInk, 12, 12), 1f);
+        if (TerraceKitArt.Skin("panel_dark", 12) is { } backing)
+            ((PanelContainer)_networkInspector.GetParent()).AddThemeStyleboxOverride("panel", backing);
         _networkInspector.Name = "relationship-network-inspector";
 
         var filters = new HFlowContainer();
@@ -174,28 +176,28 @@ public partial class MainScene
         var selected = nodes.FirstOrDefault(node => node.Id == current);
         if (selected is null)
         {
-            OverviewLabel(_networkInspector, BiographyText("Select a documented connection.", "Выберите связь, о которой есть сведения."), 19, MutedInk);
+            OverviewLabel(_networkInspector, BiographyText("Select a documented connection.", "Выберите связь, о которой есть сведения."), 19, new Color("c2baaa"));
             return;
         }
         var view = _simulator.ViewIceberg(GetSelectedOrganization().Id, new OrganizationId(Guid.Parse(selected.Id)));
-        BoldLabel(_networkInspector, selected.TierLabel, 19, Burgundy);
-        EditorialLabel(_networkInspector, selected.Title, 26, Ink);
+        BoldLabel(_networkInspector, selected.TierLabel, 19, new Color("ebb399"));
+        EditorialLabel(_networkInspector, selected.Title, 26, Sheet);
         Rule(_networkInspector, RuleInk, 1);
         var known = view.AboveSurface.Where(item => item.Date.HasValue)
             .OrderByDescending(item => item.Date).FirstOrDefault();
         if (known is not null)
         {
-            BoldLabel(_networkInspector, OverviewDate(known.Date!.Value), 17, MutedInk);
-            OverviewLabel(_networkInspector, IcebergEvidenceLine(known), 18, Ink);
+            BoldLabel(_networkInspector, OverviewDate(known.Date!.Value), 17, new Color("c2baaa"));
+            OverviewLabel(_networkInspector, IcebergEvidenceLine(known), 18, Sheet);
         }
         else if (view.AboveSurface.FirstOrDefault(item => item.WordingKey == "shared-club") is { } shared)
-            OverviewLabel(_networkInspector, IcebergEvidenceLine(shared), 18, Ink);
+            OverviewLabel(_networkInspector, IcebergEvidenceLine(shared), 18, Sheet);
         var claim = view.Claims.OrderByDescending(item => item.LearnedOn).FirstOrDefault();
         if (claim is not null)
         {
             Rule(_networkInspector, RuleInk, 1);
-            BoldLabel(_networkInspector, IcebergClaimLabel(claim.Status) + " · " + OverviewDate(claim.LearnedOn), 17, Burgundy);
-            OverviewLabel(_networkInspector, BiographyText("Latest observed claim", "Последнее известное свидетельство"), 17, MutedInk);
+            BoldLabel(_networkInspector, IcebergClaimLabel(claim.Status) + " · " + OverviewDate(claim.LearnedOn), 17, new Color("ebb399"));
+            OverviewLabel(_networkInspector, BiographyText("Latest observed claim", "Последнее известное свидетельство"), 17, new Color("c2baaa"));
         }
         RoomLink(_networkInspector, BiographyText("Read the dossier", "Открыть досье"), () =>
         {

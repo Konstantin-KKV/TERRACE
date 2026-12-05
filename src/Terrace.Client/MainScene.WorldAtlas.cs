@@ -41,9 +41,17 @@ public partial class MainScene
     {
         _atlasRoot = new VBoxContainer { Name = "world-atlas", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         world.AddChild(_atlasRoot);
-        EditorialLabel(_atlasRoot, AtlasUi("title"), 37, Ink);
-
-        BuildAtlasLayers(_atlasRoot);
+        var atlasMast = Panel(_atlasRoot, (StyleBox)TerraceKitArt.Skin("panel_dark", 12) ?? PlanSpreadStyle(), 1);
+        var mast = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        mast.AddThemeConstantOverride("separation", 20);
+        atlasMast.AddChild(mast);
+        var title = EditorialLabel(mast, AtlasUi("title"), 33, TerracePlanView.Stock);
+        title.AutowrapMode = TextServer.AutowrapMode.Off;
+        title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var layers = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        mast.AddChild(layers);
+        BuildAtlasLayers(layers);
+        _atlasLayerLegend.AddThemeColorOverride("font_color", TerracePlanView.Pencil);
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 0);
         _atlasRoot.AddChild(spread);
@@ -59,7 +67,7 @@ public partial class MainScene
         _atlasView.PlaceChosen += ChooseAtlasCity;
         spread.AddChild(_atlasView);
         _atlasView.SetMap(PilotAtlasData.Bounds, PilotAtlasData.Land);
-        _atlasLeagueSheet = Panel(spread, PaperStyle(Sheet, RuleInk, 20, 14), 1.75f);
+        _atlasLeagueSheet = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_dark", 16) ?? PlanSpreadStyle(), 2.45f);
         ((Control)_atlasLeagueSheet.GetParent()).Hide();
 
         // The inspector reads as a filed sheet beside the map: burgundy spine, city, then what the campaign records there.
@@ -93,7 +101,7 @@ public partial class MainScene
         var ticketStyle = PaperStyle(new Color("ece4d2"), Burgundy, 16, 12);
         ticketStyle.SetBorderWidthAll(0);
         ticketStyle.BorderWidthTop = 3;
-        TerracePresentation.UseStyle(ticket, "panel", ticketStyle);
+        TerracePresentation.UseStyle(ticket, "panel", (StyleBox)TerraceKitArt.Skin("document", 14) ?? ticketStyle);
         sheet.AddChild(ticket);
         var next = new VBoxContainer();
         next.AddThemeConstantOverride("separation", 4);
@@ -294,44 +302,20 @@ public partial class MainScene
         var heading = regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
             : $"{regional.CountryName} · {regional.Name}";
         if (SerrandiaPyramid.IsEnrolled(_world) && regional?.Competition == SerrandiaPyramid.Upper)
-        {
-            heading = _russian ? "Серрандия · два дивизиона" : "Serrandia · two divisions";
-            EditorialLabel(_atlasLeagueSheet, heading, 33, Ink);
-            var divisions = _world.Seasons.Where(season => season.CompetitionId == SerrandiaPyramid.Upper
-                || season.CompetitionId == SerrandiaPyramid.Lower).GroupBy(season => season.CompetitionId);
-            foreach (var division in divisions)
-            {
-                var current = division.Last();
-                BoldLabel(_atlasLeagueSheet, current.CompetitionName, 19, Ink);
-                OverviewLabel(_atlasLeagueSheet, string.Join(" · ", current.Participants.Select(club => _world.Clubs[club].Name)), 17, MutedInk);
-            }
-            var last = _world.History.LastOrDefault(record => record.Type == SerrandiaPyramid.DecisionHistoryType);
-            var text = _russian ? "Победитель второго дивизиона меняется местами с последним клубом первого. При полностью равных показателях составы сохраняются."
-                : "The inland champion exchanges places with the bottom coast club. If either place is shared after the head-to-head criteria, both clubs stay in their division.";
-            OverviewLabel(_atlasLeagueSheet, text, 17, MutedInk).Name = "serrandia-division-rule";
-            if (last is not null)
-            {
-                var participants = last.RelatedEntityIds.Skip(8).Select(id => new ClubId(id)).Where(_world.Clubs.ContainsKey).ToArray();
-                var result = participants.Length == 2 ? (_russian
-                    ? $"Повышение · {_world.Clubs[participants[0]].Name}   Выбывание · {_world.Clubs[participants[1]].Name}"
-                    : $"Promoted · {_world.Clubs[participants[0]].Name}   Relegated · {_world.Clubs[participants[1]].Name}")
-                    : (_russian ? "Переходов между дивизионами не было." : "Both divisions retain their clubs.");
-                OverviewLabel(_atlasLeagueSheet, $"{MatchDate(last.Date)} · {result}", 17, Ink).Name = "serrandia-division-movement";
-            }
-        }
-        else EditorialLabel(_atlasLeagueSheet, heading, 33, Ink);
+            BuildSerrandiaRailSheet(country);
+        else EditorialLabel(_atlasLeagueSheet, heading, 33, TerracePlanView.Stock);
         var upcoming = _world.Fixtures.Where(fixture => fixture.Result is null && fixture.Date >= _world.CurrentDate
                 && _world.CountryOf(fixture)?.Id == country)
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).Take(4).ToList();
         if (upcoming.Count == 0)
-            OverviewLabel(_atlasLeagueSheet, AtlasUi("no-country-fixtures"), 21, MutedInk);
+            OverviewLabel(_atlasLeagueSheet, AtlasUi("no-country-fixtures"), 21, TerracePlanView.Pencil);
         foreach (var fixture in upcoming)
         {
-            Rule(_atlasLeagueSheet, RuleInk, 1);
+            Rule(_atlasLeagueSheet, TerracePlanView.Dim, 1);
             var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             line.AddThemeConstantOverride("separation", 14);
             _atlasLeagueSheet.AddChild(line);
-            var date = OverviewLabel(line, MatchDate(fixture.Date), 19, Burgundy);
+            var date = OverviewLabel(line, MatchDate(fixture.Date), 19, new Color("d0a57b"));
             date.AutowrapMode = TextServer.AutowrapMode.Off;
             var fixtureNote = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             line.AddChild(fixtureNote);
@@ -339,8 +323,68 @@ public partial class MainScene
             link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             var (ground, city) = _world.VenueOf(fixture);
-            OverviewLabel(fixtureNote, $"{city} · {ground}", 18, MutedInk);
+            OverviewLabel(fixtureNote, $"{city} · {ground}", 18, TerracePlanView.Pencil);
         }
+    }
+
+    private void BuildSerrandiaRailSheet(CountryId country)
+    {
+        var photo = TerraceKitArt.Photo("stadium_mountain_ground");
+        var landscape = new PanelContainer { Name = "serrandia-corridor-print", CustomMinimumSize = new Vector2(0, photo is null ? 0 : 174) };
+        _atlasLeagueSheet.AddChild(landscape);
+        TerracePresentation.UseStyle(landscape, "panel", new StyleBoxEmpty());
+        if (photo is not null)
+            landscape.AddChild(new TextureRect { Texture = photo, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore });
+        var caption = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd,
+            MouseFilter = MouseFilterEnum.Ignore };
+        TerracePresentation.UseStyle(caption, "panel", PaperStyle(new Color("222323"), new Color("222323"), 15, 6));
+        landscape.AddChild(caption);
+        EditorialLabel(caption, BiographyText("Serrandia · coast to inland", "Серрандия · от побережья вглубь страны"), 34, TerracePlanView.Stock);
+        var stations = RegionalLeagueCatalog.Enrolled(_world).Where(league => league.Country == country)
+            .SelectMany(league => league.StationKilometres)
+            .Select(mark => new SerrandiaRailMap.Station(_world.Clubs[mark.Key].City, mark.Value)).ToArray();
+        var rail = new SerrandiaRailMap { Name = "serrandia-corridor", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _atlasLeagueSheet.AddChild(rail);
+        var unit = _russian ? "км" : "km";
+        rail.TooltipText = BiographyText("Rail distance from Puerto Calandra", "Расстояние по железной дороге от Пуэрто-Каландры");
+        var origin = _world.Clubs[GetSelectedOrganization().ClubId].City;
+        rail.SetStations(stations, _atlasCity, origin, unit, ChooseAtlasCity);
+        var from = stations.FirstOrDefault(station => station.City == origin);
+        var destination = stations.FirstOrDefault(station => station.City == _atlasCity);
+        var routeText = from is not null && destination is not null && from != destination
+            ? $"{from.City} → {destination.City}   ·   {Math.Abs(destination.Kilometre - from.Kilometre)} {unit}"
+            : BiographyText("Rail distance from Puerto Calandra", "Километраж от Пуэрто-Каландры");
+        SpreadLabel(_atlasLeagueSheet, routeText, 18, TerracePlanView.Stock).Name = "serrandia-selected-line";
+
+        var last = _world.History.LastOrDefault(record => record.Type == SerrandiaPyramid.DecisionHistoryType);
+        if (last is not null)
+        {
+            var clubs = last.RelatedEntityIds.Skip(8).Select(id => new ClubId(id)).Where(_world.Clubs.ContainsKey).ToArray();
+            var decision = clubs.Length == 2 ? (_russian
+                ? $"Повышение · {_world.Clubs[clubs[0]].Name}   Выбывание · {_world.Clubs[clubs[1]].Name}"
+                : $"Promoted · {_world.Clubs[clubs[0]].Name}   Relegated · {_world.Clubs[clubs[1]].Name}")
+                : BiographyText("Both divisions retain their clubs.", "Переходов между дивизионами не было.");
+            var notice = Panel(_atlasLeagueSheet, (StyleBox)TerraceKitArt.Skin("museum_label", 14)
+                ?? PaperStyle(new Color("d6c6a9"), Burgundy, 14, 8), 1);
+            BoldLabel(notice, MatchDate(last.Date), 18, Burgundy).Name = "serrandia-division-date";
+            EditorialLabel(notice, decision, 24, Ink).Name = "serrandia-division-movement";
+        }
+        var tables = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        tables.AddThemeConstantOverride("separation", 20);
+        _atlasLeagueSheet.AddChild(tables);
+        foreach (var group in _world.Seasons.Where(season => season.CompetitionId == SerrandiaPyramid.Upper
+            || season.CompetitionId == SerrandiaPyramid.Lower).GroupBy(season => season.CompetitionId))
+        {
+            var season = group.Last();
+            var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            tables.AddChild(list);
+            BoldLabel(list, season.CompetitionName, 19, TerracePlanView.Stock);
+            OverviewLabel(list, string.Join(" · ", season.Participants.Select(club => _world.Clubs[club].Name)), 17, TerracePlanView.Pencil);
+        }
+        var rule = BiographyText("The inland champion exchanges places with the bottom coast club. A shared place keeps both in their division.",
+            "Победитель второго дивизиона меняется местами с последним клубом первого. При полностью равных показателях составы сохраняются.");
+        OverviewLabel(_atlasLeagueSheet, rule, 17, TerracePlanView.Pencil).Name = "serrandia-division-rule";
     }
 
     /// <summary>
