@@ -94,7 +94,7 @@ public partial class MainScene
         $"{MatchDate(record.Date)} · {RelationshipUi($"claims.method-{record.Method}")} · "
         + $"{RelationshipUi($"claims.finding-{record.Finding}")}\n{record.Summary}";
 
-    private string IcebergEvidenceLine(IcebergEntry entry)
+    private string IcebergEvidenceWording(IcebergEntry entry)
     {
         var wording = entry.WordingKey is { } key ? RelationshipUi("entry." + key, entry.WordingValues.ToArray()) : entry.Text;
         if (_russian && entry.WordingKey == "principles" && entry.WordingValues is [string publishedPrinciples])
@@ -116,8 +116,19 @@ public partial class MainScene
                     "North Stand Collective: «Решения принимаем вместе. На трибуне хватит места каждой группе, которая её уважает».",
                 _ => wording
             };
+        return wording;
+    }
+
+    private string IcebergEvidenceBasis(IcebergEntry entry)
+    {
         var basis = "basis." + entry.Basis;
-        var caption = RelationshipText.ContainsKey(basis) ? RelationshipUi(basis) : entry.Basis;
+        return RelationshipText.ContainsKey(basis) ? RelationshipUi(basis) : entry.Basis;
+    }
+
+    private string IcebergEvidenceLine(IcebergEntry entry)
+    {
+        var wording = IcebergEvidenceWording(entry);
+        var caption = IcebergEvidenceBasis(entry);
         return $"- {(entry.Date is { } date ? MatchDate(date) + " · " : string.Empty)}{wording} ({caption})";
     }
 

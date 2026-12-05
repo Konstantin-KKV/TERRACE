@@ -76,7 +76,9 @@ func run() -> void:
     if not chart.get_global_rect().has_point(point):
         fail("Documented group is not initially reachable"); return
     await pointer(point)
+    if not inspector.is_visible_in_tree(): print("Pointer ", point, " chart ", chart.get_global_rect(), " box ", box, " current bounds ", chart.call("ConnectionBounds", id), " hover ", root.gui_get_hovered_control(), " scroll ", chart.find_parent("ScrollContainer"))
     if not inspector.is_visible_in_tree() or not has_label(inspector, "Railway Terrace Group") or not has_label(inspector, "Pavel Morozov"):
+        print("Visible inspector labels ", inspector.find_children("*", "Label", true, false).filter(func(label): return label.is_visible_in_tree()).map(func(label): return label.text))
         fail("Mouse selection did not disclose the actual dated evidence"); return
     if not await capture("02-selected"): return
     var back := scene.find_child("relationship-network-back", true, false) as Button

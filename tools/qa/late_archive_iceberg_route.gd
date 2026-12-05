@@ -63,6 +63,10 @@ func run() -> void:
     if not slot.is_absolute_path() or path.get_base_dir().get_file() != user_dir or FileAccess.file_exists(path) or DirAccess.copy_absolute(slot, path) != OK:
         fail("Supply an isolated prepared slot in TERRACE_QA_DENSE_SLOT")
         return
+    if args.has("--large-ui"):
+        var config := ConfigFile.new()
+        config.set_value("presentation", "interface_scale", "larger")
+        if config.save("user://presentation.cfg") != OK: fail("Cannot configure the isolated presentation scale."); return
     change_scene_to_file("res://StartScene.tscn")
     await scene_changed
     var resume := current_scene.find_child("start-continue", true, false) as Button
@@ -109,6 +113,32 @@ func run() -> void:
     var search := current_scene.find_child("relationship-network-search", true, false) as LineEdit
     var chart := current_scene.find_child("relationship-network-chart", true, false) as Control
     var list := current_scene.find_child("relationship-network-known-list", true, false) as ItemList
+    if args.has("--social-evidence"):
+        if not is_equal_approx(root.content_scale_factor, 1.25 if args.has("--large-ui") else 1.0):
+            fail("The selected interface scale did not apply."); return
+        await snap("08-dense-map")
+        var groups := current_scene.find_child("campaign-group", true, false) as OptionButton
+        var starting_group := groups.selected
+        for i in groups.item_count:
+            if "North Stand Collective" in groups.get_item_text(i):
+                groups.select(i)
+                groups.item_selected.emit(i)
+                break
+        await process_frame
+        await type_into(search, "Railway")
+        await key(KEY_ENTER)
+        if list.item_count != 1: fail("Late campaign no longer has the documented Railway peer."); return
+        await key(KEY_HOME)
+        await key(KEY_ENTER)
+        var source := current_scene.find_child("relationship-evidence-source", true, false) as Label
+        if source == null or not source.is_visible_in_tree() or not source.text.contains(" · "):
+            fail("Missing the selected peer's observer-visible source and date."); return
+        print("Native dated source: ", source.text, " · scale ", root.content_scale_factor)
+        await snap("09-dated-source")
+        await key(KEY_ESCAPE)
+        groups.select(starting_group)
+        groups.item_selected.emit(starting_group)
+        await process_frame
     await type_into(search, "Archive terrace")
     await key(KEY_ENTER)
     if list.item_count != 24 or not chart.has_focus():

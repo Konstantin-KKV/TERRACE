@@ -14,6 +14,7 @@ public partial class RelationshipNetworkView : Control
 
     public sealed record Node(string Id, string Title, string TierLabel, Depth Layer)
     {
+        public string Grade { get; init; } = "?";
         public IReadOnlyList<Depth> KnownDepths { get; init; } = [Layer];
     }
     public string UnchartedCaption { get; set; } = string.Empty;
@@ -39,6 +40,7 @@ public partial class RelationshipNetworkView : Control
     private string _selectedId, _hoverId, _pressId, _keyboardId;
     private Depth _keyboardDepth;
     private Vector2 _pan, _lastDrag, _pressAt;
+    private Depth _pressDepth;
     private float _zoom = 1f;
     private bool _pressed, _dragging;
 
@@ -96,7 +98,7 @@ public partial class RelationshipNetworkView : Control
     }
 
     public override string _GetTooltip(Vector2 atPosition) =>
-        !_dragging && Find(HitId(atPosition)) is { } hit ? $"{hit.Source.Title}\n{hit.Source.TierLabel}" : TooltipText;
+        !_dragging && Find(HitId(atPosition)) is { } hit ? $"{hit.Source.Title}\n{hit.Source.TierLabel} · {_layerLabels[(int)hit.Source.Layer]}" : TooltipText;
 
     public override void _GuiInput(InputEvent @event)
     {
@@ -111,30 +113,32 @@ public partial class RelationshipNetworkView : Control
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when button.Pressed:
                 _pressed = true;
                 _dragging = false;
-                _pressAt = _lastDrag = button.Position;
-                _pressId = HitId(button.Position);
+                _pressAt = _lastDrag = GetGlobalTransformWithCanvas() * button.Position;
+                var pressedNode = _placed.Find(p => p.Box.HasPoint((button.Position - Origin) / _zoom));
+                _pressId = pressedNode?.Source.Id;
+                _pressDepth = pressedNode?.Source.Layer ?? Depth.Public;
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when _pressed:
-                var chosen = _dragging ? null : HitId(button.Position);
+                // Keyboard focus can scroll the parent between press and release while the pointer stays still.
+                var releaseAt = GetGlobalTransformWithCanvas() * button.Position;
+                var chosen = !_dragging && releaseAt.DistanceTo(_pressAt) <= DragSlop ? _pressId : HitId(button.Position);
+                if (_dragging) chosen = null;
                 _pressed = _dragging = false;
                 if (chosen is not null && chosen == _pressId)
                 {
-                    var hovered = _placed.Find(p => p.Box.HasPoint((button.Position - Origin) / _zoom));
-                    if (hovered is not null)
-                    {
-                        _keyboardId = hovered.Source.Id;
-                        _keyboardDepth = hovered.Source.Layer;
-                    }
+                    _keyboardId = chosen;
+                    _keyboardDepth = _pressDepth;
                     NodeChosen?.Invoke(chosen);
                 }
                 Hover(button.Position);
                 break;
             case InputEventMouseMotion motion:
-                if (_pressed && (_dragging || motion.Position.DistanceTo(_pressAt) > DragSlop))
+                var pointerAt = GetGlobalTransformWithCanvas() * motion.Position;
+                if (_pressed && (_dragging || pointerAt.DistanceTo(_pressAt) > DragSlop))
                 {
                     _dragging = true;
-                    _pan += motion.Position - _lastDrag;
-                    _lastDrag = motion.Position;
+                    _pan += pointerAt - _lastDrag;
+                    _lastDrag = pointerAt;
                     ClampPan();
                     QueueRedraw();
                 }
@@ -308,7 +312,11 @@ public partial class RelationshipNetworkView : Control
             }
             if (HasFocus() && id == _keyboardId && placed.Source.Layer == _keyboardDepth)
                 DrawRect(placed.Box.Grow(3f), Paper, false, 2f);
-            var text = placed.Box.Position + new Vector2(TextInset, 7f);
+            var stamp = new Rect2(placed.Box.Position + new Vector2(7, 11), new Vector2(32, 34));
+            DrawRect(stamp, selected ? new Color("e4c890") : new Color("d0c4aa"));
+            if (font is not null) DrawString(font, stamp.Position + new Vector2(0, 25), placed.Source.Grade,
+                HorizontalAlignment.Center, stamp.Size.X, 21, Ink);
+            var text = placed.Box.Position + new Vector2(47f, 7f);
             placed.Title.Draw(GetCanvasItem(), text, Paper);
             placed.Tier.Draw(GetCanvasItem(), text + new Vector2(0, 22f), selected ? Paper with { A = 0.85f } : Dim);
         }
@@ -336,7 +344,8 @@ public partial class RelationshipNetworkView : Control
             var members = new List<Node>();
             foreach (var node in _nodes) if (node is not null && (int)node.Layer == band) members.Add(node);
             float minimumSpan = Math.Max(110f, (Size.Y - TopBar - BandsTop - 34) * (band == 0 ? .32f : band == 1 ? .35f : .33f));
-            var span = Math.Max(minimumSpan, HeaderH + (members.Count + columns - 1) / columns * RowH + BandPad);
+            var rowHeight = members.Count > columns * 2 ? BoxH + 5f : RowH;
+            var span = Math.Max(minimumSpan, HeaderH + (members.Count + columns - 1) / columns * rowHeight + BandPad);
             for (var index = 0; index < members.Count; index++)
             {
                 int row = index / columns, inRow = Math.Min(columns, members.Count - row * columns);
@@ -344,8 +353,8 @@ public partial class RelationshipNetworkView : Control
                 if (members.Count == 1 && columns > 1)
                     x += (band % 2 == 0 ? .19f : -.15f) * Size.X;
                 float inset = members.Count <= columns ? Math.Max(HeaderH, (span - BoxH) * .55f) : HeaderH;
-                var box = new Rect2(x, y + inset + row * RowH, BoxW, BoxH);
-                _placed.Add(new Placed(members[index], box, Line(font, members[index].Title, 19), Line(font, members[index].TierLabel, 16)));
+                var box = new Rect2(x, y + inset + row * rowHeight, BoxW, BoxH);
+                _placed.Add(new Placed(members[index], box, Line(font, members[index].Title, 19), Line(font, members[index].TierLabel.Contains(" · ", StringComparison.Ordinal) ? members[index].TierLabel.Split(" · ", 2)[1] : members[index].TierLabel, 16)));
             }
             y += span;
         }
@@ -375,7 +384,7 @@ public partial class RelationshipNetworkView : Control
 
     private static TextLine Line(Font font, string text, int size)
     {
-        var line = new TextLine { Width = BoxW - 2 * TextInset, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        var line = new TextLine { Width = BoxW - 47f - TextInset, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         if (font is not null) line.AddString(text ?? string.Empty, font, size);
         return line;
     }

@@ -1180,6 +1180,7 @@ public partial class MainScene : Control
     {
         _memberList.Clear();
         _memberProfile.Text = Ui("profile-select-member");
+        if (_memberSignedMotion is not null) _memberSignedMotion.Visible = false;
         var status = _memberStatusFilter.GetSelectedId() - 1;
         var name = _memberNameFilter.Text.Trim();
         var organization = GetSelectedOrganization();
@@ -1383,6 +1384,7 @@ public partial class MainScene : Control
         _shownMember = memberId;
         var character = _world.Characters[memberId];
         _memberProfile.Text = FormatProfile(character, status);
+        ShowMemberSignedMotion(memberId, organization);
         if (organization.LeaderId == memberId)
             _memberProfile.Text += "\n" + Ui("profile-leads-group", organization.Name);
         if (character.Skills.Count > 0)

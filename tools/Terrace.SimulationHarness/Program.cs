@@ -14,9 +14,9 @@ using Terrace.SimulationHarness;
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
 if (args.FirstOrDefault() == "--career-comparison")
 {
-    if (args.Length != 3 || !int.TryParse(args[1], out var seasons) || seasons is < 2 or > 5 || !int.TryParse(args[2], out var careerSeed))
-        return Fail("Use --career-comparison <2–5 seasons> <integer seed>.");
-    return CareerComparison.Run(seasons, careerSeed);
+    if (args.Length is not (3 or 5) || (args.Length == 5 && args[3] != "--save-press-career") || !int.TryParse(args[1], out var seasons) || seasons is < 2 or > 5 || !int.TryParse(args[2], out var careerSeed))
+        return Fail("Use --career-comparison <2–5 seasons> <integer seed> [--save-press-career <new file>].");
+    return CareerComparison.Run(seasons, careerSeed, args.Length == 5 ? args[4] : null);
 }
 
 if (args.FirstOrDefault() is StrategySeasonComparison.Flag or StrategySeasonComparison.MultiSeasonFlag)

@@ -10,7 +10,7 @@ public partial class MainScene
     private Label _assemblyDeciders, _assemblyPolicyTitle, _assemblyRecordDate;
     private Label _assemblyQuestionStatus;
     private HFlowContainer _assemblyPortraits;
-    private VBoxContainer _assemblyRoll;
+    private VBoxContainer _assemblyRoll, _decisionReceipt;
     private FoldableContainer _assemblyParticipants, _assemblyAdministration;
     private Control _assemblySignedFile;
 
@@ -64,6 +64,9 @@ public partial class MainScene
         docket.AddChild(_policyButtons);
         _consultReason = OverviewLabel(docket, string.Empty, 16, MutedInk);
 
+        _decisionReceipt = new VBoxContainer { Name = "council-last-decision" };
+        docket.AddChild(_decisionReceipt);
+
         _assemblyParticipants = new FoldableContainer { Name = "assembly-participants", Title = string.Empty, Folded = true };
         StyleRegisterCover(_assemblyParticipants);
         room.AddChild(_assemblyParticipants);
@@ -72,6 +75,70 @@ public partial class MainScene
         records.AddChild(_assemblyRoll);
         _assemblyQuestion = DocumentSurface(room, "document", Sheet, 1, 16, 11);
         _assemblySignedFile = _assemblyQuestion.GetParent<Control>();
+    }
+
+    private void ShowLastCouncilDecision(Organization organization, bool show)
+    {
+        ClearChildren(_decisionReceipt);
+        _decisionReceipt.Visible = false;
+        if (!show) return;
+        var settled = _world.PolicyDisputes.Where(q => q.OrganizationId == organization.Id
+            && q.Status == PolicyDisputeStatus.Settled && q.SettledHistoryId.HasValue)
+            .OrderByDescending(q => q.SettledOn).FirstOrDefault();
+        if (settled?.SettledPosition is not { } position || settled.SettledOn is not { } day
+            || settled.SettledHistoryId is not { } record || _simulator.HistoryTextFor(record, organization.Id) is null) return;
+        _decisionReceipt.Visible = true;
+        Rule(_decisionReceipt, Burgundy, 2);
+        BoldLabel(_decisionReceipt, BiographyText("LAST SIGNED DECISION", "ПОСЛЕДНЕЕ РЕШЕНИЕ") + " · " + OverviewDate(day), 16, Burgundy);
+        EditorialLabel(_decisionReceipt, PolicyPositionTitle(settled.PolicyId, position, settled.Label(position)), 23, Ink);
+        var career = _world.Career;
+        if (career?.Duties?.Any(d => d.Kind == CareerDutyKind.TableQuestion && d.Group == organization.Id && d.Subject == settled.Id.Value) == true)
+        {
+            var author = career.CharacterId;
+            var proposer = BiographyText("Motion by ", "Вопрос внёс участник · ") + CharacterName(author);
+            if (organization.Members.ContainsKey(author))
+                RoomLink(_decisionReceipt, proposer, () => OpenMemberProfile(author)).Name = "council-proposer-profile";
+            else OverviewLabel(_decisionReceipt, proposer, 17, Ink);
+            var issue = _world.FanzineIssues.Where(i => i.OrganizationId == organization.Id && i.EditorId == author && i.PublishedOn > day)
+                .OrderBy(i => i.PublishedOn).FirstOrDefault();
+            if (issue is not null)
+            {
+                OverviewLabel(_decisionReceipt, BiographyText("Separate print order", "Отдельный заказ в печать") + " · " + OverviewDate(issue.PublishedOn), 16, MutedInk);
+                RoomLink(_decisionReceipt, issue.Title, () => OpenPrintedFanzine(issue.Id)).Name = "council-later-edition";
+            }
+        }
+        RoomLink(_decisionReceipt, Ui("assembly-open-minutes"), () => OpenArchiveRecord(record)).Name = "council-signed-record";
+    }
+
+    private Button _memberSignedMotion;
+    private EventId? _shownSignedMotion;
+
+    private void ShowMemberSignedMotion(CharacterId member, Organization organization)
+    {
+        if (_memberSignedMotion is not null) _memberSignedMotion.Visible = false;
+        _shownSignedMotion = null;
+        if (_world.Career is not { } career || career.CharacterId != member || career.Duties is null) return;
+        var proposed = career.Duties.Where(d => d.Kind == CareerDutyKind.TableQuestion && d.Group == organization.Id)
+            .Select(d => d.Subject).ToHashSet();
+        if (proposed.Count == 0) return;
+        var question = _world.PolicyDisputes.Where(q => q.OrganizationId == organization.Id && proposed.Contains(q.Id.Value)
+            && q.Status == PolicyDisputeStatus.Settled && q.SettledHistoryId.HasValue)
+            .OrderByDescending(q => q.SettledOn).FirstOrDefault();
+        if (question?.SettledHistoryId is not { } record || _simulator.HistoryTextFor(record, organization.Id) is null) return;
+        _shownSignedMotion = record;
+        if (_memberSignedMotion is null)
+        {
+            _memberSignedMotion = RoomLink(_memberProfile.GetParent<Container>(), "", () =>
+            {
+                if (_shownSignedMotion is { } id) OpenArchiveRecord(id);
+            });
+            _memberSignedMotion.Name = "assembly-member-signed-motion";
+            _memberSignedMotion.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            _memberSignedMotion.Alignment = HorizontalAlignment.Left;
+            _memberSignedMotion.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        _memberSignedMotion.Text = BiographyText("Filed motion", "Внесённый вопрос") + " · " + PolicyTitle(question.PolicyId, question.Title);
+        _memberSignedMotion.Visible = true;
     }
 
     private Button DocketAction(string label, string id, Action action)
@@ -91,6 +158,7 @@ public partial class MainScene
         _assemblyPolicyTitle.Text = dispute is null ? Ui("assembly-no-dispute") : PolicyTitle(policy.PolicyId, dispute.Title);
         _assemblyRecordDate.Visible = dispute is not null;
         if (dispute is not null) _assemblyRecordDate.Text = BiographyText($"Raised {MatchDate(dispute.RaisedOn)}", $"Внесено {MatchDate(dispute.RaisedOn)}");
+        ShowLastCouncilDecision(organization, dispute is null);
         _assemblyDeciders.Text = DecidersText(organization, view.Deciders);
         _assemblyQuestionStatus.Visible = dispute is not null;
         _assemblyQuestionStatus.Text = dispute is null ? string.Empty : BiographyText(

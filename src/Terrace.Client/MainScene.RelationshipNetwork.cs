@@ -161,7 +161,7 @@ public partial class MainScene
         if (knownPrivately) depths.Add(RelationshipNetworkView.Depth.Confirmed);
         if (dossier.Claims.Any(claim => claim.Status != ClaimStatus.Confirmed)) depths.Add(RelationshipNetworkView.Depth.Unverified);
         return new RelationshipNetworkView.Node(dossier.SubjectId.Value.ToString(), dossier.SubjectName,
-            TierName(dossier.Tier.Visible), depths[0]) { KnownDepths = depths };
+            TierName(dossier.Tier.Visible), depths[0]) { KnownDepths = depths, Grade = TierMark(dossier.Tier.Visible) };
     }
 
     private void ShowRelationshipNetwork()
@@ -202,18 +202,22 @@ public partial class MainScene
         _returnToIceberg.TooltipText = BiographyText("Return to the full map (Esc)", "Вернуться к полной карте (Esc)");
         var view = _simulator.ViewIceberg(GetSelectedOrganization().Id, new OrganizationId(Guid.Parse(selected.Id)));
         EditorialLabel(_networkInspector, selected.Title, 32, Sheet);
-        BoldLabel(_networkInspector, selected.TierLabel, 22, new Color("ead3a3"));
+        BoldLabel(_networkInspector, BiographyText("Relationship grade", "Тир отношений") + " · " + selected.TierLabel, 21, new Color("ead3a3"));
         Rule(_networkInspector, RuleInk, 1);
         BoldLabel(_networkInspector, RelationshipUi("public.title"), 20, new Color("b8cacf"));
         var known = view.AboveSurface.Where(item => item.Date.HasValue)
             .OrderByDescending(item => item.Date).FirstOrDefault();
         if (known is not null)
         {
-            BoldLabel(_networkInspector, OverviewDate(known.Date!.Value), 17, new Color("c2baaa"));
-            EditorialLabel(_networkInspector, IcebergEvidenceLine(known), 21, Sheet);
+            BoldLabel(_networkInspector, IcebergEvidenceBasis(known) + " · " + LongDate(known.Date!.Value), 17,
+                new Color("dcbd91")).Name = "relationship-evidence-source";
+            EditorialLabel(_networkInspector, IcebergEvidenceWording(known), 21, Sheet);
         }
+        else if (view.AboveSurface.FirstOrDefault(e => e.WordingKey == "shared-club") is { } publicFile)
+            OverviewLabel(_networkInspector, IcebergEvidenceBasis(publicFile) + " · " +
+                BiographyText("undated", "без даты"), 17, new Color("dcbd91")).Name = "relationship-evidence-source";
         foreach (var fact in view.AboveSurface.Where(item => item.WordingKey is "shared-club" or "principles" or "leader").Take(3))
-            OverviewLabel(_networkInspector, IcebergEvidenceLine(fact), 18, Sheet);
+            OverviewLabel(_networkInspector, IcebergEvidenceWording(fact), 18, Sheet);
         var privateNote = view.BelowSurface.OrderByDescending(note => note.Date).FirstOrDefault();
         if (privateNote is not null)
         {

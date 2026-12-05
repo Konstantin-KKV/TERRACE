@@ -312,35 +312,33 @@ public partial class MainScene
     {
         var head = SupporterArtMount(_careerMode, "career-journal-cover");
         head.AddThemeConstantOverride("separation", 24);
-        AddCareerPortrait(head, character, 152);
-        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        title.AddThemeConstantOverride("separation", 3);
+        var portrait = new PanelContainer { Name = "career-identity-portrait", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        TerracePresentation.UseStyle(portrait, "panel", (StyleBox)TerraceKitArt.Skin("photo_frame", 9) ?? PaperStyle(Sheet, RuleInk, 7, 7));
+        head.AddChild(portrait);
+        AddCareerPortrait(portrait, character, 222);
+        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = .8f,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        title.AddThemeConstantOverride("separation", 4);
         head.AddChild(title);
         CareerKicker(title, CareerUi("diary-kicker"), new Color("dbad83"));
-        EditorialLabel(title, character.Name, 37, Sheet);
+        EditorialLabel(title, character.Name, 47, Sheet);
         var club = _world.Clubs[character.ClubAffinity];
         OverviewLabel(title, CareerUi("diary-owner", club.Name,
             character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 19, new Color("d9d3c4"));
-
+        var membership = _world.Organizations.Values.Where(g => g.Members.TryGetValue(character.Id, out var status) && WorldState.IsCurrentMember(status))
+            .OrderBy(g => g.Name, StringComparer.Ordinal).FirstOrDefault();
+        if (membership is not null)
+            OverviewLabel(title, $"{membership.Name} · {MembershipStatusLabel(membership.Members[character.Id])}", 19, Sheet);
         if (character.Locality is { } locality)
-            OverviewLabel(title, CareerUi("lives-in") + " · " + AtlasCityLabel(locality), 18, new Color("d9d3c4"));
+            OverviewLabel(title, CareerUi("lives-in") + " · " + AtlasCityLabel(locality), 17, new Color("d9d3c4"));
         var nextBooked = career.Trips.Where(trip => trip.Result is null).Join(_world.Fixtures,
             trip => trip.FixtureId, fixture => fixture.Id, (_, fixture) => fixture)
             .Where(fixture => fixture.Date >= _world.CurrentDate).OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value).FirstOrDefault();
         if (nextBooked is not null)
             BoldLabel(title, BiographyText("Booked", "Билет") + $" · {MatchDate(nextBooked.Date)} · {FixtureLabel(nextBooked)}", 17, new Color("efb49c"));
-
-        AddSupporterPhoto(head, "prod_career", new Rect2(875, 143, 252, 205), 335, 192, expand: true);
-        var money = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        money.AddThemeConstantOverride("separation", 0);
-        head.AddChild(money);
-        var funds = EditorialLabel(money, Money(_world.PersonalBalance(character.Id)), 46, Sheet);
-        funds.AutowrapMode = TextServer.AutowrapMode.Off;
-        funds.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, CareerUi("funds-unit"), 18, new Color("d9d3c4"));
-        unit.AutowrapMode = TextServer.AutowrapMode.Off;
-        unit.HorizontalAlignment = HorizontalAlignment.Right;
-
+        Rule(title, new Color("716a59"), 1);
+        BoldLabel(title, Money(_world.PersonalBalance(character.Id)) + " · " + CareerUi("funds-unit"), 20, Sheet);
+        BuildCareerReceipt(head, career);
 
         // A rejected action is reported here, where the player is looking, until the day changes.
         if (_careerRejection is { } rejected && rejected.On == _world.CurrentDate)
@@ -794,9 +792,13 @@ public partial class MainScene
         var shown = _careerAllPeople ? people : people.Take(6).ToList();
         foreach (var person in shown)
         {
-            var name = BoldLabel(grid, CharacterName(person), 19, Ink);
+            var identity = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            identity.AddThemeConstantOverride("separation", 6);
+            grid.AddChild(identity);
+            AddCareerPortrait(identity, _world.Characters[person], 44);
+            var name = BoldLabel(identity, CharacterName(person), 19, Ink);
             name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            name.CustomMinimumSize = new Vector2(180, 0);
+            name.CustomMinimumSize = new Vector2(132, 0);
             var tie = ties.TryGetValue(person, out var known)
                 ? BiographyText($"Your trust {known.Trust:+0;-0;0} · affinity {known.Affinity:+0;-0;0}",
                     $"Доверие {known.Trust:+0;-0;0} · симпатия {known.Affinity:+0;-0;0}")
