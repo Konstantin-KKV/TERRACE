@@ -3,6 +3,10 @@ extends SceneTree
 var scene: Node
 var snapshot_path: String
 var destination: String
+var russian := false
+
+func local(en: String, ru: String) -> String:
+    return ru if russian else en
 
 func _initialize() -> void:
     run.call_deferred()
@@ -23,7 +27,7 @@ func action(label: String) -> bool:
     return false
 
 func save_state() -> Dictionary:
-    if not action("Save"):
+    if not action(local("Save", "Сохранить")):
         return {}
     var saved := FileAccess.get_file_as_string(snapshot_path)
     var state: Variant = JSON.parse_string(saved)
@@ -36,10 +40,10 @@ func visible_label(fragment: String) -> bool:
     return false
 
 func verify_archive_years() -> bool:
-    if not action("Ledger & archive"):
+    if not action(local("Ledger & archive", "Касса и архив")):
         return false
     for dropdown in scene.find_children("*", "OptionButton", true, false):
-        if not dropdown.is_visible_in_tree() or dropdown.item_count != 3 or dropdown.get_item_text(0) != "All years":
+        if not dropdown.is_visible_in_tree() or dropdown.item_count != 3 or dropdown.get_item_text(0) != local("All years", "Все годы"):
             continue
         if dropdown.get_item_text(1) != "2027" or dropdown.get_item_text(2) != "2026":
             return false
@@ -49,11 +53,12 @@ func verify_archive_years() -> bool:
             if field.is_visible_in_tree() and field.name == "archive-search":
                 field.text = "Pilot League 2026 completed"
                 field.text_changed.emit(field.text)
-                return visible_label("Showing 1 of ") and visible_label("2026-09-18")
+                return visible_label(local("Showing 1 of ", "Найдено: 1 из ")) and visible_label("2026-09-18")
         return false
     return false
 
 func run() -> void:
+    russian = OS.get_cmdline_user_args().has("--language=ru")
     var isolated := "terrace-codex-season-continuation-" + str(OS.get_process_id())
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
@@ -65,13 +70,13 @@ func run() -> void:
     root.add_child(scene)
     await process_frame
     for round_index in range(6):
-        if not action("To next fixture"):
+        if not action(local("To next fixture", "К матчу")):
             return
     var first := save_state()
     if first.get("Seasons", []).size() != 2 or first.get("Fixtures", []).size() != 24:
         fail("The home calendar did not expose a following season.")
         return
-    if not action("World & calendar") or not visible_label("FINAL RESULT") or not visible_label("Pilot League 2027"):
+    if not action(local("World & calendar", "Мир и календарь")) or not visible_label(local("FINAL RESULT", "ИТОГ СЕЗОНА")) or not visible_label("Pilot League 2027"):
         fail("The league table must show the finished season and the next season's opening together.")
         return
     destination = OS.get_environment("TERRACE_CAPTURE_DIR")
@@ -79,14 +84,14 @@ func run() -> void:
         return
     if not seed_handover_boundary():
         return
-    if not action("Load") or not action("+1 day"):
+    if not action(local("Load", "Загрузить")) or not action(local("+1 day", "+1 день")):
         return
     var reloaded := save_state()
     if first["Seasons"] != reloaded["Seasons"]:
         fail("Reload/advance changed the season registration.")
         return
     for round_index in range(6):
-        if not action("To next fixture"):
+        if not action(local("To next fixture", "К матчу")):
             return
     var second := save_state()
     if second.get("Seasons", []).size() != 3 or second.get("Fixtures", []).size() != 36:
@@ -99,9 +104,9 @@ func run() -> void:
         return
     if not await capture("career-intake"):
         return
-    if not action("Organization mode"):
+    if not action(local("Organization mode", "Режим группы")):
         return
-    if not verify_npc_admission(second):
+    if not await verify_npc_admission(second):
         return
     if not await capture("npc-admission"):
         return
@@ -132,7 +137,7 @@ func run() -> void:
     quit()
 
 func verify_archive_standings(first: Dictionary, second: Dictionary) -> bool:
-    if not action("World & calendar"):
+    if not action(local("World & calendar", "Мир и календарь")):
         return false
     var picker := scene.find_child("table-season", true, false) as OptionButton
     var report := scene.find_child("table-season-report", true, false) as Label
@@ -147,7 +152,7 @@ func verify_archive_standings(first: Dictionary, second: Dictionary) -> bool:
             continue
         picker.select(row)
         picker.item_selected.emit(row)
-        if report.text.contains(first["Seasons"][0]["CompletedOn"]) and report.text.contains("FINAL RESULT"):
+        if report.text.contains(first["Seasons"][0]["CompletedOn"]) and report.text.contains(local("FINAL RESULT", "ИТОГ СЕЗОНА")):
             return true
     fail("The earlier completed table did not restore its own final result.")
     return false
@@ -173,7 +178,7 @@ func verify_new_supporters(first: Dictionary, second: Dictionary) -> bool:
     for character in second["Characters"]:
         if not originals.has(character["Id"]):
             names.append(character["Name"])
-    if names.size() != 4 or not action("Personal career"):
+    if names.size() != 4 or not action(local("Personal career", "Личная карьера")):
         fail("The second season must introduce four supporters without changing the first year's roster.")
         return false
     for field in scene.find_children("*", "OptionButton", true, false):
@@ -222,14 +227,21 @@ func verify_npc_admission(state: Dictionary) -> bool:
             continue
         for character in state["Characters"]:
             if character["Id"] == bid["CharacterId"]:
-                if not select_organization("Railway Terrace Group") or not action("Assembly"):
+                if not select_organization("Railway Terrace Group") or not action(local("Assembly", "Собрание")):
                     return false
-                for list in scene.find_children("*", "ItemList", true, false):
-                    if not list.is_visible_in_tree():
-                        continue
-                    for index in list.item_count:
-                        if list.get_item_text(index) == character["Name"] + " - Regular member":
-                            return true
+                var register := scene.find_child("assembly-administration", true, false) as FoldableContainer
+                if register == null or not register.is_visible_in_tree():
+                    fail("Missing assembly membership register.")
+                    return false
+                register.folded = false
+                await process_frame
+                var roster := register.find_child("assembly-member-list", true, false) as ItemList
+                if roster == null or not roster.is_visible_in_tree():
+                    fail("Opening membership did not reveal the roster.")
+                    return false
+                for index in roster.item_count:
+                    if roster.get_item_text(index) == character["Name"] + local(" - Regular member", " - Участник"):
+                        return true
     fail("The NPC admission was not recorded as ordinary membership in the assembly.")
     return false
 
@@ -255,23 +267,23 @@ func verify_npc_handover(state: Dictionary) -> bool:
     for event in state["History"]:
         if event["Type"] == "NpcLeaderSteppedBack" and event["Date"] == "2027-07-10":
             historical_handover = true
-    if not historical_handover or not visible_label("Led by Elena Sokolova"):
+    if not historical_handover or not visible_label(local("Led by Elena Sokolova", "Руководитель — Elena Sokolova")):
         fail("The assembly did not show the successor elected after the recorded handover.")
         return false
     for list in scene.find_children("*", "ItemList", true, false):
         if not list.is_visible_in_tree():
             continue
         for index in list.item_count:
-            if list.get_item_text(index) == "Pavel Morozov - Veteran":
+            if list.get_item_text(index) == local("Pavel Morozov - Veteran", "Pavel Morozov - Ветеран"):
                 list.select(index)
                 list.item_selected.emit(index)
-                if visible_label("Stepped back from office on 2027-07-10"):
+                if visible_label(local("Stepped back from office on 2027-07-10", "Передал должность 2027-07-10")):
                     return true
     fail("The predecessor and the date he stepped back were missing from the assembly profile.")
     return false
 
 func verify_veteran_career() -> bool:
-    if not action("Personal career"):
+    if not action(local("Personal career", "Личная карьера")):
         return false
     var club := scene.find_child("career-club", true, false) as OptionButton
     if club != null:
@@ -288,12 +300,12 @@ func verify_veteran_career() -> bool:
         if supporters.get_item_text(index) == "Pavel Morozov · Red Stars":
             supporters.select(index)
             supporters.item_selected.emit(index)
-            if not action("Begin as Pavel Morozov"):
+            if not action(local("Begin as Pavel Morozov", "Начать за: Pavel Morozov")):
                 return false
-            if not visible_label("stepped back "):
+            if not visible_label(local("stepped back ", "отошёл от дел ")):
                 fail("Personal career did not recognize the veteran's past handover.")
                 return false
-            if not action("Mentor"):
+            if not action(local("Mentor", "Помочь освоиться")):
                 return false
             for record in save_state().get("History", []):
                 if record["Type"] == "CareerCommitment" and record["Description"].contains("mentored Dmitri Fedorov"):

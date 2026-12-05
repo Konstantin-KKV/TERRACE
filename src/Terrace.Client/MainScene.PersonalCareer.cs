@@ -1232,10 +1232,12 @@ public partial class MainScene
             var dash = key.IndexOf('-');
             target = dash > 0 ? FirstUsableNamed(_careerMode, key[..(dash + 1)]) : null;
         }
-        (target ?? FirstPressed(_careerMode))?.GrabFocus();
+        target ??= FirstPressed(_careerMode);
+        if (IsUsable(target)) target.GrabFocus();
     }).CallDeferred();
 
-    private static bool IsUsable(Control control) => control is { Visible: true } && control is not BaseButton { Disabled: true };
+    private static bool IsUsable(Control control) => control is not null && control.IsVisibleInTree()
+        && control.GetFocusModeWithOverride() != Control.FocusModeEnum.None && control is not BaseButton { Disabled: true };
 
     private static Control FirstUsableNamed(Node node, string prefix)
     {

@@ -131,6 +131,23 @@ public partial class MainScene
         return theme;
     }
 
+    private static void StyleRegisterCover(FoldableContainer fold)
+    {
+        if (TerraceKitArt.Photo("tab_normal") is null) return;
+        foreach (var (slot, texture) in new[] {
+            ("title_panel", "tab_normal"), ("title_collapsed_panel", "tab_normal"),
+            ("title_hover_panel", "tab_hover"), ("title_collapsed_hover_panel", "tab_hover") })
+        {
+            var strip = TerraceKitArt.Skin(texture, 8);
+            if (strip is null) continue;
+            strip.ContentMarginLeft = strip.ContentMarginRight = 12;
+            strip.ContentMarginTop = strip.ContentMarginBottom = 6;
+            TerracePresentation.UseStyle(fold, slot, strip);
+        }
+        foreach (var slot in new[] { "font_color", "hover_font_color", "collapsed_font_color", "collapsed_hover_font_color" })
+            fold.AddThemeColorOverride(slot, Sheet);
+    }
+
     private static StyleBoxFlat PaperStyle(Color fill, Color border, int horizontal, int vertical)
     {
         var style = new StyleBoxFlat

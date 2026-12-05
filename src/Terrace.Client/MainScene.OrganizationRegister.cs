@@ -19,6 +19,7 @@ public partial class MainScene
         {
             Name = "group-register", Title = BiographyText("Group register", "Книга группы"), Folded = !_registerOpen
         };
+        StyleRegisterCover(_organizationRegister);
         room.AddChild(_organizationRegister);
         var leaf = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _organizationRegister.AddChild(leaf);

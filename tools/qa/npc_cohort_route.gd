@@ -33,17 +33,24 @@ func select_railway() -> bool:
 
 func shows_role_profile(name: String) -> bool:
     var roster_name := name + (" - Организатор" if russian else " - Organizer")
-    for list in scene.find_children("*", "ItemList", true, false):
-        if not list.is_visible_in_tree():
+    var register := scene.find_child("assembly-administration", true, false) as FoldableContainer
+    if register == null or not register.is_visible_in_tree():
+        fail("Missing assembly membership register.")
+        return false
+    register.folded = false
+    await process_frame
+    var roster := register.find_child("assembly-member-list", true, false) as ItemList
+    var profile := register.find_child("assembly-member-profile", true, false) as Label
+    if roster == null or not roster.is_visible_in_tree() or profile == null:
+        fail("Opening membership did not reveal the roster and its profile.")
+        return false
+    for index in roster.item_count:
+        if roster.get_item_text(index) != roster_name:
             continue
-        for index in list.item_count:
-            if list.get_item_text(index) != roster_name:
-                continue
-            list.select(index)
-            list.item_selected.emit(index)
-            for label in scene.find_children("*", "Label", true, false):
-                if label.is_visible_in_tree() and label.text.contains("за работу на матчах" if russian else "Last matchday role earned"):
-                    return true
+        roster.select(index)
+        roster.item_selected.emit(index)
+        if profile.is_visible_in_tree() and profile.text.contains("за работу на матчах" if russian else "Last matchday role earned"):
+            return true
     fail("The generated organizer's profile lacks its matchday role record.")
     return false
 
@@ -91,7 +98,7 @@ func run() -> void:
     if name.is_empty():
         fail("No generated supporter earned the organizer role through actual group matches.")
         return
-    if not select_railway() or not press("Assembly", "Собрание") or not shows_role_profile(name):
+    if not select_railway() or not press("Assembly", "Собрание") or not await shows_role_profile(name):
         return
 
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")

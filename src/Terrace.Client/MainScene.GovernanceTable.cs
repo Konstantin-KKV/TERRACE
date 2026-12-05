@@ -21,6 +21,7 @@ public partial class MainScene
             Name = "assembly-administration", Folded = true, Title = BiographyText(
                 "Constitution, leadership and membership", "Устав, руководство и состав")
         };
+        StyleRegisterCover(_assemblyAdministration);
         room.AddChild(_assemblyAdministration);
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _assemblyAdministration.AddChild(body);
@@ -64,6 +65,7 @@ public partial class MainScene
         _consultReason = OverviewLabel(docket, string.Empty, 16, MutedInk);
 
         _assemblyParticipants = new FoldableContainer { Name = "assembly-participants", Title = string.Empty, Folded = true };
+        StyleRegisterCover(_assemblyParticipants);
         room.AddChild(_assemblyParticipants);
         var records = DocumentSurface(_assemblyParticipants, "archive_folder", Sheet, 1, 16, 11);
         _assemblyRoll = new VBoxContainer { Name = "council-table", SizeFlagsHorizontal = SizeFlags.ExpandFill };

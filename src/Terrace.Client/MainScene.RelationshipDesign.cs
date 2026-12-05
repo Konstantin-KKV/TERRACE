@@ -415,6 +415,7 @@ public partial class MainScene
         _selectedPendingEventId = id;
         RefreshPendingEvents();
         ShowWorkspace(Workspace.Group);
+        OpenAssemblyAdministration();
         _pendingEventList.GrabFocus();
     }
 

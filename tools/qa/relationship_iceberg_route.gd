@@ -171,7 +171,26 @@ func run() -> void:
         fail("The known network did not restore its filtered connection.")
         return
     list.item_activated.emit(0)
-    if not select_railway():
+    if not press(caption("Hold an open meeting", "Провести открытую встречу")):
+        return
+    var request := scene.find_child("relationship-request", true, false) as Button
+    var administration := scene.find_child("assembly-administration", true, false) as FoldableContainer
+    if request == null or not request.is_visible_in_tree() or administration == null or not administration.folded:
+        fail("The meeting did not offer a decision from the relationship file with assembly records still closed.")
+        return
+    var title := request.text.get_slice(" · ", 1)
+    if not press(request.text):
+        return
+    await process_frame
+    var agenda := scene.find_child("assembly-agenda-list", true, false) as ItemList
+    if agenda == null or administration.folded or not agenda.is_visible_in_tree() or root.gui_get_focus_owner() != agenda:
+        fail("Opening a relationship decision did not disclose and focus the assembly agenda.")
+        return
+    var selected := agenda.get_selected_items()
+    if title.is_empty() or selected.size() != 1 or not agenda.get_item_text(selected[0]).ends_with(title):
+        fail("The assembly did not select the decision from the relationship file.")
+        return
+    if not open_iceberg() or not select_railway():
         return
     if shows(LEARNT) or shows(learnt) or shows(corroborated):
         fail("A claim leaked into another organization's Iceberg.")
@@ -182,5 +201,5 @@ func run() -> void:
     scene.queue_free()
     await process_frame
     await process_frame
-    print("GODOT ICEBERG PASS: inquiry, corroboration, payment, reload, claim filters, network list and observer switch.")
+    print("GODOT ICEBERG PASS: inquiry, corroboration, payment, reload, claim filters, network list, decision deep link and observer switch.")
     quit()

@@ -30,6 +30,7 @@ public partial class MainScene
         {
             Name = "relationship-network", Title = BiographyText("Relationship iceberg", "Айсберг отношений"), Folded = false
         };
+        StyleRegisterCover(_networkPanel);
         workspace.AddChild(_networkPanel);
         _networkPanel.AddThemeFontSizeOverride("font_size", 28);
         _networkPanel.AddThemeFontOverride("font", _displayFont);
