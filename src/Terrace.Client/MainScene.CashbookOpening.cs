@@ -33,6 +33,9 @@ public partial class MainScene
         Rule(docket, Ink, 2);
         _cashbookDue = new VBoxContainer { Name = "cashbook-due" };
         docket.AddChild(_cashbookDue);
+        var index = RoomLink(records, _russian ? "Открыть архивную опись" : "Open the archive index", FocusArchiveIndex);
+        index.Name = "cashbook-archive-index";
+        index.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
     }
 
     private void RefreshCashbookOpening(Organization organization)

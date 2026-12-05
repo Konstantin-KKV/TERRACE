@@ -87,6 +87,11 @@ run_godot matchday_pointer_route 'GODOT HEADQUARTERS FIT-OUT PASS' "$log_dir/hea
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-en.log" --headquarters-check
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-ru.log" --headquarters-check --language=ru
 
+run_godot campaign_months_walk 'MONTH WALK PASS' "$log_dir/first-month.log" --without-local-kit
+run_godot campaign_months_walk 'HISTORY WALK PASS' "$log_dir/old-season.log" --language=ru --history-walk --without-local-kit
+run_godot supporters_week_route 'SUPPORTERS WEEK PASS' "$log_dir/supporters-week.log" --without-local-kit
+run_godot document_reading_route 'GODOT DOCUMENT READING PASS' "$log_dir/document-reading.log" --language=ru --without-local-kit
+
 run_godot assembly_table_route 'GODOT ASSEMBLY TABLE PASS' "$log_dir/assembly-table.log" --without-local-kit --nonvoter
 run_godot terrace_display_chain_route 'TERRACE DISPLAY CHAIN PASS' "$log_dir/stand-to-result.log" --without-local-kit
 run_godot career_duties_route 'GODOT EDITION WALK PASS' "$log_dir/edition-walk.log" --edition-walk

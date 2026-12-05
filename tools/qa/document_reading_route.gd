@@ -1,0 +1,252 @@
+extends SceneTree
+
+var ru := false
+var failed := false
+var folder: String
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func expect(ok: bool, message: String) -> bool:
+    if not ok:
+        push_error(message)
+        failed = true
+    return ok
+
+func local(en: String, translated: String) -> String:
+    return translated if ru else en
+
+func named(id: String) -> Control:
+    return current_scene.find_child(id, true, false) as Control if current_scene else null
+
+func key(code: Key) -> void:
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = code
+        event.pressed = down
+        root.push_input(event)
+        await process_frame
+
+func press(id: String) -> bool:
+    var button := named(id) as Button
+    if not expect(button != null and button.is_visible_in_tree() and not button.disabled, "Missing document action: " + id):
+        return false
+    button.grab_focus()
+    await key(KEY_SPACE)
+    await process_frame
+    return true
+
+func shot(name: String, anchor: Control) -> void:
+    if not expect(anchor != null and anchor.is_visible_in_tree(), "Missing capture target " + name):
+        return
+    var scroller := named("campaign-scroll") as ScrollContainer
+    scroller.scroll_vertical += roundi(anchor.global_position.y - scroller.global_position.y)
+    await process_frame
+    await process_frame
+    if folder.is_empty() or DisplayServer.get_name() == "headless":
+        return
+    await RenderingServer.frame_post_draw
+    expect(root.get_texture().get_image().save_png(folder.path_join(name + ".png")) == OK, "Could not capture " + name)
+
+func press_caption(en: String, translated: String) -> bool:
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and not button.disabled and button.text == local(en, translated):
+            button.grab_focus()
+            await key(KEY_SPACE)
+            return true
+    return expect(false, "Missing document command: " + en)
+
+func receipt(kind: String, state: String) -> bool:
+    var list := named("cashbook-movements") as ItemList
+    var page := named("cashbook-receipt")
+    for pos in list.item_count:
+        list.select(pos)
+        list.item_selected.emit(pos)
+        if str(page.get_meta("receipt_kind", "")) != kind:
+            continue
+        var transaction := str(page.get_meta("transaction_id"))
+        var link := named("ledger-open-record")
+        var event := str(link.get_meta("history_id"))
+        await shot(state, list.get_parent().get_parent().get_parent() as Control)
+        if not expect(not event.is_empty(), "Missing filing ID") or not await press("ledger-open-record"):
+            return false
+        if not expect(str(named("archive-open-document").get_meta("history_id")) == event, "Wrong archived payment"):
+            return false
+        await shot(state + "-on-file", named("archive-desk"))
+        if kind == "premises":
+            if not await press("archive-restore-index"): return false
+            var restored := named("archive-search") as LineEdit
+            if not expect(restored.text == local("Campaign started", "Начало кампании") and (named("archive-records") as ItemList).has_focus(), "Archive did not restore the filtered index"): return false
+            if not await press("ledger-open-record"): return false
+        if not await press("archive-return-to-source"):
+            return false
+        return expect(list.has_focus() and str(page.get_meta("transaction_id")) == transaction, "Did not return to selected payment")
+    return expect(false, "Missing receipt kind: " + kind)
+
+func print_issue(title: String, copy: String, proof: String) -> bool:
+    var tabs := named("workshop-tabs") as TabContainer
+    tabs.current_tab = 3
+    await process_frame
+    var title_field := named("fanzine-title") as LineEdit
+    var text_field := named("fanzine-text") as TextEdit
+    if not title_field.is_visible_in_tree():
+        if not await press("fanzine-write"): return false
+    title_field.text = title
+    title_field.text_changed.emit(title)
+    text_field.text = copy
+    text_field.text_changed.emit()
+    (named("fanzine-byline") as OptionButton).select(1)
+    (named("fanzine-byline") as OptionButton).item_selected.emit(1)
+    await shot(proof, named("fanzine-proof"))
+    if not await press("fanzine-print"): return false
+    await shot(proof + "-printed", named("fanzine-reader"))
+    var left := named("fanzine-issue-detail") as Label
+    var right := named("fanzine-edition-right-column") as Label
+    if not expect(right != null and right.is_visible_in_tree() == (copy.length() >= 220), "Wrong column count for a signed issue"): return false
+    if right.is_visible_in_tree() and not expect(absf(left.global_position.y - right.global_position.y) < 3, "The two edition columns start on different lines"): return false
+    var receipt_link := named("fanzine-receipt")
+    var archive_link := named("fanzine-edition-archive")
+    if not expect(receipt_link.size.x > 100 and archive_link.size.x > 100 and archive_link.size.y < 115, "Edition provenance links collapsed to an unreadable strip"): return false
+    return true
+
+func exhibits(mature := false) -> void:
+    if not await press("nav-museum") or not await press("museum-first-banner"): return
+    var title := named("banner-name-input") as LineEdit
+    var banner_name := local("Cloth from the footbridge", "Полотнище с перехода")
+    title.text = banner_name
+    title.text_changed.emit(banner_name)
+    var lettering := named("banner-lettering-input") as LineEdit
+    lettering.text = local("FOOTBRIDGE END", "СЕКТОР У МОСТА")
+    lettering.text_changed.emit(lettering.text)
+    if not await press("banner-make") or not await press("nav-museum"): return
+    var item := str(named("museum-record").get_meta("object_id"))
+    await shot("08-first-object", named("museum-title"))
+    if not await press("museum-creation-record"): return
+    await shot("09-object-source", named("archive-desk"))
+    if not await press("archive-return-to-source"): return
+    expect(str(named("museum-record").get_meta("object_id")) == item and (named("museum-title") as Label).text == banner_name, "Returning changed the museum object")
+
+    if not mature: return
+    if not await press("nav-culture") or not await press("banner-open-booking"): return
+    if not await press("matchday-book-on-ticket-home-banner") or not await press("nav-culture"): return
+    if not await press_caption("Book banner for fixture", "Назначить баннер на матч") or not await press_caption("To next fixture", "К матчу"): return
+    if not await press("nav-culture") or not await press("banner-restore") or not await press("nav-museum"): return
+    var trail := named("museum-custody-record")
+    if not expect(str(named("museum-record").get_meta("object_id")) == item and trail != null and named("museum-latest-restoration") != null, "Mature accession lost its repair or history"): return
+    await shot("10-object-after-restoration", named("museum-title"))
+    await shot("11-chain-of-custody", trail)
+    var links := trail.find_children("*", "Button", true, false)
+    if not expect(links.size() >= 3, "The object's history did not link its successive records"): return
+    var link := links.back() as Button
+    var filed := str(link.get_meta("history_id"))
+    link.grab_focus()
+    await key(KEY_SPACE)
+    await process_frame
+    if not expect(str(named("archive-open-document").get_meta("history_id")) == filed, "Wrong event at the end of the chain"): return
+    await shot("12-latest-custody-record", named("archive-desk"))
+    if not await press("archive-return-to-source"): return
+    expect(str(named("museum-record").get_meta("object_id")) == item, "Mature object selection changed")
+
+func working_day() -> void:
+    if not await press("nav-records"): return
+    await shot("01-cash-at-opening", named("cashbook-opening"))
+    if not await press("nav-overview") or not await press("hq-rent-room") or not await press("nav-records"): return
+    await shot("02-rent-due", named("cashbook-opening"))
+    var search := named("archive-search") as LineEdit
+    search.text = local("Campaign started", "Начало кампании")
+    search.text_changed.emit(search.text)
+    if not await receipt("premises", "03-room-receipt") or not await press("nav-culture"): return
+    var body := local("We kept the first train ticket. Meet us under the bridge.", "Мы сохранили билет на первую электричку. Встретимся под мостом.")
+    if not await print_issue(local("Before the turnstiles", "До турникетов"), body, "04-short-proof"): return
+    if not await press("nav-records") or not await receipt("print", "05-print-receipt"): return
+    var advance: Button
+    for candidate in current_scene.find_children("*", "Button", true, false):
+        if candidate.text == local("+7 days", "+7 дней") and candidate.is_visible_in_tree():
+            advance = candidate
+    if not expect(advance != null, "Missing weekly advance"): return
+    advance.grab_focus()
+    await key(KEY_SPACE)
+    if not await press("nav-culture"): return
+    var long_copy := local("The railway bridge was our meeting place long before the group rented a room. Everyone remembered a different journey: the Thursday train, the lost gloves, the letter posted from the last station. ", "У железнодорожного моста мы встречались задолго до того, как у группы появилась своя комната. Каждый запомнил что-то своё: четверговую электричку, забытые перчатки, письмо, отправленное с конечной станции. ")
+    var paragraphs := "\n\n".join([long_copy + body, long_copy + body, long_copy + body])
+    if not await print_issue(local("From the last station", "С конечной станции"), paragraphs, "06-long-proof"): return
+    if not await press("fanzine-edition-archive"): return
+    await shot("07-edition-file", named("museum-edition-sheet"))
+    await exhibits()
+    if not await press("nav-records") or not await press("budget-review-books"): return
+    var report := named("budget-oversight-report") as Label
+    if not expect(report.text.contains(local("Report by category (ledger):", "Проводки по статьям")) and report.text.contains(local("Review:", "Ревизия.")), "Missing localized budget and review entries"): return
+    if ru and not expect(not report.text.contains("Report by category") and not report.text.contains("No member keeps accounts"), "Russian report retained English operating labels"): return
+    await shot("13-budget-oversight", report)
+    var review := str(named("budget-review-file").get_meta("history_id"))
+    if not await press("budget-review-file"): return
+    expect(not review.is_empty() and str(named("archive-open-document").get_meta("history_id")) == review, "Budget did not open its own dated review")
+
+func long_walk() -> void:
+    if not await press("nav-records") or not await press("cashbook-archive-index"): return
+    var records := named("archive-records") as ItemList
+    var search := named("archive-search") as LineEdit
+    var file := named("archive-open-document")
+    if not expect(records.item_count == 80, "Long file did not fill its first page"): return
+    print("Archive at 2076 opening from 2026: ", records.get_item_text(0))
+    if not expect(records.get_item_text(0).begins_with("2076-"), "Prepared campaign did not reach 2076"): return
+    await shot("01-latest-index", named("archive-desk"))
+    if not await press("archive-next-page"): return
+    await shot("02-following-page", named("archive-desk"))
+    records.grab_focus()
+    await key(KEY_DOWN)
+    await key(KEY_ENTER)
+    var selected := str(file.get_meta("history_id"))
+    await shot("03-read-selected-entry", named("archive-desk"))
+    if not await press("nav-overview") or not await press("nav-records") or not await press("cashbook-archive-index"): return
+    if not expect(records.has_focus() and str(file.get_meta("history_id")) == selected, "Original index selection lost on return"): return
+    await shot("04-returned-to-entry", named("archive-desk"))
+    search.grab_focus()
+    search.text = "2026-07-01"
+    search.text_changed.emit(search.text)
+    await key(KEY_ENTER)
+    await key(KEY_ENTER)
+    if not expect(file.has_focus() and (named("archive-selected-date") as Label).text == search.text, "Date search opened another record"): return
+    await shot("05-opening-day-record", named("archive-desk"))
+    await key(KEY_ESCAPE)
+    if not expect(records.has_focus(), "Escape did not return to original index"): return
+    await shot("06-back-to-dated-index", named("archive-desk"))
+
+func run() -> void:
+    ru = OS.get_cmdline_user_args().has("--language=ru")
+    folder = OS.get_environment("TERRACE_CAPTURE_DIR")
+    var dir := "terrace-documents-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", dir)
+    var path := ProjectSettings.globalize_path("user://campaign-save.json")
+    if not expect(path.get_base_dir().get_file() == dir and not FileAccess.file_exists(path), "Unsafe document QA slot"):
+        quit(1)
+        return
+    var long := OS.get_cmdline_user_args().has("--long")
+    if long:
+        var source := OS.get_environment("TERRACE_QA_DENSE_SLOT")
+        DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+        if not expect(source.is_absolute_path() and DirAccess.copy_absolute(source, path) == OK, "Copy a prepared archive slot first"):
+            quit(1)
+            return
+    change_scene_to_file("res://StartScene.tscn" if long else "res://MainScene.tscn")
+    await scene_changed
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor = 1.25
+        await process_frame
+    if long:
+        await press("start-continue")
+        var deadline := Time.get_ticks_msec() + 60000
+        while Time.get_ticks_msec() < deadline:
+            var status := named("campaign-status") as Label
+            if status and status.text in ["Campaign loaded.", "Кампания загружена."]: break
+            await process_frame
+        await long_walk()
+    elif OS.get_cmdline_user_args().has("--objects"):
+        await exhibits(true)
+    else:
+        await working_day()
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        expect(is_equal_approx(root.content_scale_factor, 1.25), "UI scale changed during the route")
+    if not failed: print("GODOT DOCUMENT READING PASS ", local("EN","RU"), " long=", long)
+    quit(1 if failed else 0)

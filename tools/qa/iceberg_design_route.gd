@@ -76,14 +76,35 @@ func run() -> void:
     if not chart.get_global_rect().has_point(point):
         fail("Documented group is not initially reachable"); return
     await pointer(point)
-    if not inspector.is_visible_in_tree(): print("Pointer ", point, " chart ", chart.get_global_rect(), " box ", box, " current bounds ", chart.call("ConnectionBounds", id), " hover ", root.gui_get_hovered_control(), " scroll ", chart.find_parent("ScrollContainer"))
-    if not inspector.is_visible_in_tree() or not has_label(inspector, "Railway Terrace Group") or not has_label(inspector, "Pavel Morozov"):
-        print("Visible inspector labels ", inspector.find_children("*", "Label", true, false).filter(func(label): return label.is_visible_in_tree()).map(func(label): return label.text))
+    var evidence := inspector.find_child("relationship-evidence-source", true, false) as Label
+    if not inspector.is_visible_in_tree() or not has_label(inspector, "Railway Terrace Group") or not has_label(inspector, "Pavel Morozov") or evidence == null or "2026" not in evidence.text:
         fail("Mouse selection did not disclose the actual dated evidence"); return
     if not await capture("02-selected"): return
     var back := scene.find_child("relationship-network-back", true, false) as Button
     await pointer(back.get_global_rect().get_center())
-    if inspector.is_visible_in_tree() or not chart.has_focus(): fail("Full map did not restore the map and its focus"); return
+    if inspector.is_visible_in_tree() or not chart.has_focus(): fail("Full map return left inspector=%s, focus=%s, back=%s" % [inspector.is_visible_in_tree(), root.gui_get_focus_owner(), back.get_global_rect()]); return
+    # A pointer drag beginning on the same connection must pan without opening its dossier.
+    box = chart.call("ConnectionBounds", id)
+    point = chart.get_global_transform() * box.get_center()
+    var down := InputEventMouseButton.new()
+    down.position = point
+    down.global_position = point
+    down.button_index = MOUSE_BUTTON_LEFT
+    down.pressed = true
+    root.push_input(down, true)
+    await process_frame
+    var motion := InputEventMouseMotion.new()
+    motion.position = point + Vector2(59, 0)
+    motion.global_position = motion.position
+    motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+    root.push_input(motion, true)
+    await process_frame
+    down.position = motion.position
+    down.global_position = motion.position
+    down.pressed = false
+    root.push_input(down, true)
+    await process_frame
+    if inspector.is_visible_in_tree(): fail("Dragging a connection opened its dossier."); return
     await key(KEY_HOME)
     await key(KEY_ENTER)
     if not inspector.is_visible_in_tree() or not chart.has_focus(): fail("Keyboard selection failed"); return

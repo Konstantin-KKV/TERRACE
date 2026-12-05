@@ -356,21 +356,27 @@ public partial class MainScene
         });
         _budgetProjection = OverviewLabel(section, string.Empty, 22, Ink);
         _budgetProjection.Name = "budget-projection";
-        _budgetLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _budgetLabel = new Label { Name = "budget-oversight-report", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_budgetLabel);
-        section.AddChild(new Label { Text = "Budget expenses" });
+        _budgetReviewFile = RoomLink(section, BiographyText("Open the latest financial review", "Открыть акт последней ревизии"), () =>
+        {
+            if (_lastBudgetReview is { } id) OpenArchiveRecord(id);
+        });
+        _budgetReviewFile.Name = "budget-review-file";
+        section.AddChild(new Label { Text = BiographyText("Budget expenses", "Расходы по бюджету") });
         _expenseButtons = new HFlowContainer();
         section.AddChild(_expenseButtons);
-        section.AddChild(new Label { Text = "Restricted fundraising" });
+        section.AddChild(new Label { Text = BiographyText("Restricted fundraising", "Целевые сборы") });
         _fundraiserButtons = new HFlowContainer();
         section.AddChild(_fundraiserButtons);
-        _reviewBooksButton = AddButton(section, "Hold an internal financial review", () => RunBudgetAction(() =>
+        _reviewBooksButton = AddButton(section, BiographyText("Hold an internal financial review", "Провести внутреннюю ревизию"), () => RunBudgetAction(() =>
         {
             var review = _simulator.ConductFinancialReview(GetSelectedOrganization().Id);
-            return review.Findings.Count == 0 ? "Review held: no irregularities found."
-                : review.TreasurerId is null ? "Review held: irregularities are indicated but could not be established."
-                : $"Review held: {review.Findings.Count} irregular spend(s) established.";
+            return review.Findings.Count == 0 ? BiographyText("Review held: no irregularities found.", "Ревизия завершена. Нарушений не обнаружено.")
+                : review.TreasurerId is null ? BiographyText("Review held: irregularities are indicated but could not be established.", "Ревизия выявила признаки нарушений. Подтвердить их не удалось.")
+                : BiographyText($"Review held: {review.Findings.Count} irregular spend(s) established.", $"Ревизия подтвердила нарушения. Число проводок: {review.Findings.Count}.");
         }));
+        _reviewBooksButton.Name = "budget-review-books";
         _reviewBooksButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _budgetError = NewErrorLabel(section);
     }
@@ -390,52 +396,65 @@ public partial class MainScene
         }
         foreach (var fund in view.Funds)
         {
-            lines.Add($"- {fund.Label}: {fund.Balance:0.00}{(fund.IsOpen ? string.Empty : " (closed)")}");
-            lines.AddRange(fund.Movements.Select(movement => $"    {movement}"));
+            lines.Add($"- {BudgetFundLabel(fund)}: {fund.Balance.ToString("0.00", UiCulture)}{(fund.IsOpen ? string.Empty : BiographyText(" (closed)", " (закрыт)"))}");
+            lines.AddRange(BudgetFundMovements(fund).Select(movement => $"    {movement}"));
         }
-        lines.AddRange(view.GrantedAllocations.Select(line => $"- {line}"));
-        lines.Add("Report by category (ledger):");
-        lines.AddRange(view.Report.Count > 0 ? view.Report.Select(line => $"  {line}") : new[] { "  No entries yet." });
+        lines.AddRange((_russian
+            ? _world.RestrictedFunds.Where(fund => fund.GrantorId == organization.Id && fund.IsOpen)
+                .Select(fund => $"У группы {OrganizationName(fund.HolderId)} остаётся {Money(fund.Balance)} из нашего выделения на «{LedgerPurpose(fund.PurposeId)}».")
+            : view.GrantedAllocations).Select(line => $"- {line}"));
+        lines.Add(BiographyText("Report by category (ledger):", "Проводки по статьям"));
+        lines.AddRange(view.Report.Count > 0 ? view.Report.Select(line => $"  {LocalBudgetReportLine(line)}") : new[] { BiographyText("  No entries yet.", "  Проводок пока нет.") });
         if (view.Commitments.Count > 0)
         {
-            lines.Add("Commitments:");
-            lines.AddRange(view.Commitments.Select(line => $"  {line}"));
+            lines.Add(BiographyText("Commitments:", "Обязательства"));
+            lines.AddRange(BudgetCommitments(view, organization.Id).Select(line => $"  {line}"));
         }
-        lines.Add($"Review: {view.ReviewScope}");
-        lines.AddRange(view.Reviews.Select(line => $"  {line}"));
+        lines.Add(_russian ? $"Ревизия. {LocalBudgetReviewScope(view.ReviewScope)}" : $"Review: {view.ReviewScope}");
+        lines.AddRange((_russian ? _world.FinancialReviews.Where(item => item.ReviewerId == organization.Id)
+            .OrderByDescending(item => item.On).Select(item =>
+                $"{MatchDate(item.On)} · {(item.TreasurerId is { } keeper ? CharacterName(keeper) : "без казначея")} · "
+                + (item.Findings.Count == 0 ? "нарушений не обнаружено" : $"выявлено расходов не по назначению: {item.Findings.Count}; подтверждено: {item.Findings.Count(finding => finding.Established)}"))
+            : view.Reviews).Select(line => $"  {line}"));
         _budgetLabel.Text = string.Join("\n", lines);
+        _lastBudgetReview = _world.FinancialReviews.LastOrDefault(review => review.ReviewerId == organization.Id)?.HistoryId;
+        _budgetReviewFile.Visible = _lastBudgetReview is { } record && _simulator.HistoryTextFor(record, organization.Id) is not null;
+        _budgetReviewFile.SetMeta("history_id", _lastBudgetReview?.Value.ToString("N") ?? string.Empty);
 
         ClearChildren(_expenseButtons);
         foreach (var expense in view.Expenses)
         {
             if (expense.PaidText is { } paid)
             {
-                _expenseButtons.AddChild(new Label { Text = $"{expense.Label}: {paid}" });
+                _expenseButtons.AddChild(new Label { Text = $"{BudgetExpenseLabel(expense)}: {BudgetPaidLine(paid)}" });
                 continue;
             }
             foreach (var option in expense.Options)
             {
                 var expenseId = expense.ExpenseId;
                 var fundId = option.FundId;
-                var button = AddButton(_expenseButtons, $"{expense.Label} ({expense.Cost:0}) - {option.Label}", () => RunBudgetAction(() =>
+                var button = AddButton(_expenseButtons, $"{BudgetExpenseLabel(expense)} ({expense.Cost:0}) - {BudgetPaymentLabel(organization.Id, expense, option)}", () => RunBudgetAction(() =>
                 {
                     var payment = _simulator.PayBudgetExpense(GetSelectedOrganization().Id, expenseId, fundId);
                     return payment.OffPurpose
-                        ? "Paid from allocated money, off purpose, on our own responsibility. A review by headquarters can find it."
-                        : $"Paid {payment.Amount:0.00} units from {(payment.Source == PaymentSource.OrdinaryCash ? "ordinary cash" : "a restricted fund")}.";
+                        ? BiographyText("Paid from allocated money, off purpose, on our own responsibility. A review by headquarters can find it.", "Выделенные средства потрачены не по назначению. Ответственность несёт группа. Ревизия штаба может выявить расход.")
+                        : BiographyText($"Paid {payment.Amount:0.00} units from {(payment.Source == PaymentSource.OrdinaryCash ? "ordinary cash" : "a restricted fund")}.", $"Оплачено {Money(payment.Amount)} из {(payment.Source == PaymentSource.OrdinaryCash ? "кассы" : "целевого фонда")}.");
                 }));
                 SetAvailability(button, option.UnavailableReason);
-                if (option.UnavailableReason is null) button.TooltipText = $"{expense.Summary} Purpose: {expense.PurposeLabel}.";
+                if (option.UnavailableReason is null) button.TooltipText = _russian && BranchPolicy.FindExpense(expense.ExpenseId) is { } knownExpense
+                    ? $"{BudgetExpenseSummary(expense)} Назначение — {LedgerPurpose(knownExpense.PurposeId)}."
+                    : $"{expense.Summary} Purpose: {expense.PurposeLabel}.";
             }
         }
         ClearChildren(_fundraiserButtons);
         foreach (var fundraiser in view.Fundraisers)
         {
             var purposeId = fundraiser.PurposeId;
-            SetAvailability(AddButton(_fundraiserButtons, $"{fundraiser.Label} (about {fundraiser.ExpectedAmount:0})", () => RunBudgetAction(() =>
+            SetAvailability(AddButton(_fundraiserButtons, BiographyText($"{fundraiser.Label} (about {fundraiser.ExpectedAmount:0})", $"Сбор: {LedgerPurpose(purposeId)} (около {Money(fundraiser.ExpectedAmount)})"), () => RunBudgetAction(() =>
             {
                 var fund = _simulator.HoldFundraiser(GetSelectedOrganization().Id, purposeId);
-                return $"Members gave. The fund for {BranchPolicy.PurposeLabel(fund.PurposeId)} now holds {fund.Balance:0.00}; donors restricted it to that purpose.";
+                return BiographyText($"Members gave. The fund for {BranchPolicy.PurposeLabel(fund.PurposeId)} now holds {fund.Balance:0.00}; donors restricted it to that purpose.",
+                    $"Участники внесли деньги. Баланс фонда «{LedgerPurpose(fund.PurposeId)}» — {Money(fund.Balance)}. Взносы можно потратить только на указанную цель.");
             })), fundraiser.UnavailableReason);
         }
         SetAvailability(_reviewBooksButton, view.ReviewUnavailableReason);

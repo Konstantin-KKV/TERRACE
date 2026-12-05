@@ -32,6 +32,8 @@ public partial class MainScene
     private Label _museumTitle = null!;
     private Label _museumNotice = null!;
     private Control _museumRecord = null!;
+    private Button _museumRecentPaper;
+    private EventId? _museumRecentRecord;
     private VBoxContainer _museumPlate = null!;
     private Label _museumAccessioned = null!;
     private Label _museumProvenance = null!;
@@ -110,6 +112,12 @@ public partial class MainScene
         Rule(card, RuleInk, 1);
         _museumCustody = MuseumField(card, MuseumUi("field-custody"), 19);
         _museumCustody.Name = "museum-custody";
+        _museumRecentPaper = RoomLink(card, string.Empty, () =>
+        {
+            if (_museumRecentRecord is { } record && _museumSelection is { } item)
+                OpenArchiveRecord(record, museumObject: item);
+        });
+        _museumRecentPaper.Name = "museum-recent-paper";
 
         BuildMuseumExhibition(display);
         _exhibitionCaption.FocusMode = FocusModeEnum.All;
@@ -310,14 +318,28 @@ public partial class MainScene
             _museumAccessioned.Text = string.Empty;
             _museumProvenance.Text = string.Empty;
             _museumCustody.Text = string.Empty;
+            _museumRecentPaper.Visible = false;
+            _museumRecentRecord = null;
             return;
         }
 
+        _museumRecord.SetMeta("object_id", entry.Id.ToString("N"));
         _museumNotice.Text = string.Empty;
         _museumAccessioned.Text = MatchDate(entry.AccessionedOn);
         _museumPlate.Visible = true;
-        if (entry.Banner is { } banner) ShowMuseumBanner(banner);
-        else ShowMuseumSouvenir(entry.Souvenir);
+        if (entry.Banner is { } banner)
+        {
+            ShowMuseumBanner(banner);
+            var latest = banner.Trail.OrderBy(step => step.On).LastOrDefault();
+            SetMuseumPaper(banner.OwnerId, latest?.HistoryId ?? banner.CreationHistoryId, latest?.On ?? banner.CreatedOn,
+                latest is null ? MuseumTrailStep(BannerProvenanceKind.Created) : MuseumTrailStep(latest.Kind));
+        }
+        else
+        {
+            ShowMuseumSouvenir(entry.Souvenir);
+            SetMuseumPaper(entry.Souvenir.OwnerId, entry.Souvenir.HistoryId, entry.AccessionedOn,
+                _russian ? "Поступление в музей" : "Accession record");
+        }
     }
 
     private void ShowMuseumBanner(BannerArtifact banner)
@@ -348,7 +370,7 @@ public partial class MainScene
         inscription.VerticalAlignment = VerticalAlignment.Center;
         inscription.ClipText = true;
         cloth.Mount(banner, fabric, inscription);
-        RoomLink(_museumBody, FanzineCopy("Open the maker's record", "Открыть запись о создании"), () => OpenArchiveRecord(banner.CreationHistoryId))
+        RoomLink(_museumBody, FanzineCopy("Open the maker's record", "Открыть запись о создании"), () => OpenArchiveRecord(banner.CreationHistoryId, museumObject: banner.Id.Value))
             .Name = "museum-creation-record";
 
         MuseumHeading(MuseumUi("catalogue"));
@@ -362,7 +384,7 @@ public partial class MainScene
             var conservation = OverviewLabel(_museumBody, $"{MatchDate(latestRepair.On)} · "
                 + WorkshopUi("banner-repair-record", latestRepair.PreviousCondition, latestRepair.RestoredCondition, Money(latestRepair.Cost)), 19, Ink);
             conservation.Name = "museum-latest-restoration";
-            RoomLink(_museumBody, MuseumUi("restoration-file"), () => OpenArchiveRecord(latestRepair.HistoryId));
+            RoomLink(_museumBody, MuseumUi("restoration-file"), () => OpenArchiveRecord(latestRepair.HistoryId, museumObject: banner.Id.Value));
         }
 
         // The chain of custody is the banner's own saved trail, oldest first. Its notes are simulation English, so each step is
@@ -378,7 +400,14 @@ public partial class MainScene
             {
                 var when = OverviewLabel(ledger, MatchDate(step.On), 18, MutedInk);
                 when.AutowrapMode = TextServer.AutowrapMode.Off;
-                var what = OverviewLabel(ledger, MuseumTrailStep(step.Kind), 19, Ink);
+                Control what;
+                if (_simulator.HistoryTextFor(step.HistoryId, banner.OwnerId) is not null)
+                {
+                    var link = RoomLink(ledger, MuseumTrailStep(step.Kind), () => OpenArchiveRecord(step.HistoryId, museumObject: banner.Id.Value));
+                    link.SetMeta("history_id", step.HistoryId.Value.ToString("N"));
+                    what = link;
+                }
+                else what = OverviewLabel(ledger, MuseumTrailStep(step.Kind), 19, Ink);
                 what.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             }
         }
@@ -397,12 +426,20 @@ public partial class MainScene
             var line = MuseumUi("appearance", MatchDate(appearance.Date), match, appearance.Ground, appearance.City,
                 MuseumUi(appearance.Venue == MatchdayVenue.Home ? "home" : "away"), appearance.Carriers, appearance.Wear, appearance.ConditionAfter);
             OverviewLabel(_museumBody, line, 19, Ink);
-            RoomLink(_museumBody, FanzineCopy("Open the matchday record", "Открыть запись дня матча"), () => OpenArchiveRecord(appearance.HistoryId));
+            RoomLink(_museumBody, FanzineCopy("Open the matchday record", "Открыть запись дня матча"), () => OpenArchiveRecord(appearance.HistoryId, museumObject: banner.Id.Value));
             // The simulation writes what made an appearance notable; it has no translation, so it keeps its own wording.
             if (appearance.NotableFor is { } notable)
                 OverviewLabel(_museumBody, MuseumUi("notable", notable), 18, Burgundy);
             Rule(_museumBody, RuleInk, 1);
         }
+    }
+
+    private void SetMuseumPaper(OrganizationId owner, EventId record, DateOnly on, string name)
+    {
+        _museumRecentRecord = _simulator.HistoryTextFor(record, owner) is null ? null : record;
+        _museumRecentPaper.Visible = _museumRecentRecord is not null;
+        _museumRecentPaper.Text = $"{name} · {MatchDate(on)}  →";
+        _museumRecentPaper.SetMeta("history_id", _museumRecentRecord?.Value.ToString("N") ?? string.Empty);
     }
 
     private void ShowMuseumSouvenir(SupporterCollectible item)
@@ -429,6 +466,13 @@ public partial class MainScene
         else
             EditorialLabel(_museumBody, item.Description, 23, Ink);
 
+        if (_simulator.HistoryTextFor(item.HistoryId, item.OwnerId) is not null)
+        {
+            var accession = RoomLink(_museumBody, _russian ? "Открыть запись о поступлении" : "Open accession record",
+                () => OpenArchiveRecord(item.HistoryId, museumObject: item.Id.Value));
+            accession.Name = "museum-souvenir-accession";
+            accession.SetMeta("history_id", item.HistoryId.Value.ToString("N"));
+        }
         MuseumHeading(MuseumUi("source-event"));
         if (source is null)
         {
@@ -443,6 +487,9 @@ public partial class MainScene
         }
         OverviewLabel(_museumBody, MuseumUi(outcome.Result == CommunityEventResult.Completed ? "result-completed" : "result-understaffed",
             outcome.Participants.Count, source.RequiredParticipants), 19, Ink);
+        if (outcome.HistoryId != item.HistoryId && _simulator.HistoryTextFor(outcome.HistoryId, item.OwnerId) is not null)
+            RoomLink(_museumBody, _russian ? "Открыть протокол события" : "Open the event report",
+                () => OpenArchiveRecord(outcome.HistoryId, museumObject: item.Id.Value)).Name = "museum-souvenir-event";
         if (outcome.TournamentPlace is { } place)
             OverviewLabel(_museumBody, MuseumUi("place", place), 19, Ink);
         if (outcome.TraditionHistoryId is not null)
@@ -454,13 +501,7 @@ public partial class MainScene
         var holder = _world.Organizations.TryGetValue(owner, out var organization) ? organization.Name : owner.Value.ToString();
         var parts = new List<string> { MuseumUi("held-by", holder) };
         if (!string.IsNullOrWhiteSpace(storage))
-        {
-            var place = MeetingPlaceText(storage);
-            const string hired = "a rented supporters' room in ";
-            if (_russian && storage.StartsWith(hired, StringComparison.OrdinalIgnoreCase))
-                place = $"арендованная комната · {storage[hired.Length..]}";
-            parts.Add(MuseumUi("kept-at", place));
-        }
+            parts.Add(MuseumUi("kept-at", FiledPlace(storage)));
         parts.Add(MuseumUi("record-" + provenance));
         // One custody fact per line: the card column is narrow at 720p and each line is read on its own.
         return string.Join("\n", parts);

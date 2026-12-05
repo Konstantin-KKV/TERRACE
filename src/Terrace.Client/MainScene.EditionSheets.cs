@@ -1,0 +1,246 @@
+using System;
+using Godot;
+using Terrace.Core;
+
+/// <summary>
+/// The printed edition as one piece of newsprint, shared by the fanzine shelf and the museum's edition archive. It sets only what
+/// the saved issue holds: title, text, signature, print run, price and date. Nothing is added to the edition that the group did
+/// not print, so there is no picture on the sheet and no invented byline.
+/// </summary>
+public partial class MainScene
+{
+    private static readonly Color Newsprint = new("e8dfcb");
+    private static readonly Color NewsprintRule = new("b3a68f");
+    /// <summary>Proof marks are blue; violet stays reserved for a binding payment and the date it was made.</summary>
+    private static readonly Color ProofBlue = new("2d5784");
+    /// <summary>Roughly 60 to 70 characters of the serif body face: a short notice reads as one comfortable column.</summary>
+    private const float SingleColumnMeasure = 620;
+    private const float GalleyMeasure = 700;
+
+    private Font _mastheadFont;
+    private Font _folioFont;
+
+    private Font MastheadFont => _mastheadFont ??= new FontVariation { BaseFont = _displayFont ?? BoldFont, SpacingGlyph = 3 };
+    private Font FolioFont => _folioFont ??= new FontVariation { BaseFont = BoldFont, SpacingGlyph = 1 };
+
+    /// <summary>The labels of one composed sheet, kept so a selection only changes text and never rebuilds the page.</summary>
+    private sealed class EditionPlate
+    {
+        public Control Root;
+        public Label LeftEar;
+        public Label RightEar;
+        public Label Masthead;
+        public Label Folio;
+        public Label Stamp;
+        public Label Title;
+        public EditionMeasure Measure;
+        public Label First;
+        public Control ColumnRule;
+        public Label Second;
+        public Label Signature;
+        public Label Imprint;
+    }
+
+    /// <summary>
+    /// Builds an empty newspaper sheet under <paramref name="parent"/>. Controls are named <c>{prefix}-sheet</c>, <c>-title</c>,
+    /// <c>-text</c>, <c>-signature</c> and <c>-imprint</c>, so the museum keeps its established names.
+    /// </summary>
+    private EditionPlate BuildEditionPlate(BoxContainer parent, string prefix, float ratio)
+    {
+        var plate = new EditionPlate();
+        var sheet = new PanelContainer { Name = prefix + "-sheet", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
+        StyleBox stock = TerraceKitArt.Material("material_paper", 30, 24);
+        if (stock is null)
+        {
+            var paper = PaperStyle(Newsprint, NewsprintRule, 30, 24);
+            paper.ShadowColor = new Color(0, 0, 0, .35f);
+            paper.ShadowSize = 6;
+            paper.ShadowOffset = new Vector2(2, 4);
+            stock = paper;
+        }
+        TerracePresentation.UseStyle(sheet, "panel", stock);
+        parent.AddChild(sheet);
+        plate.Root = sheet;
+        var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        page.AddThemeConstantOverride("separation", 8);
+        sheet.AddChild(page);
+
+        // Masthead with ears, as on a real front page: number on the left, print run on the right, the group's name between.
+        var head = new HBoxContainer { Name = prefix + "-masthead" };
+        head.AddThemeConstantOverride("separation", 14);
+        page.AddChild(head);
+        plate.LeftEar = EditionEar(head);
+        plate.Masthead = OverviewLabel(head, string.Empty, 34, Ink);
+        plate.Masthead.AddThemeFontOverride("font", MastheadFont);
+        plate.Masthead.HorizontalAlignment = HorizontalAlignment.Center;
+        plate.Masthead.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        plate.RightEar = EditionEar(head);
+        Rule(page, Ink, 3);
+        var folioRow = new HBoxContainer();
+        page.AddChild(folioRow);
+        plate.Folio = OverviewLabel(folioRow, string.Empty, 15, MutedInk);
+        plate.Folio.AddThemeFontOverride("font", FolioFont);
+        plate.Folio.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        plate.Folio.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        plate.Stamp = EditionStamp(folioRow, StampViolet, prefix + "-stamp");
+        Rule(page, Ink, 1);
+
+        plate.Title = OverviewLabel(page, string.Empty, 44, Ink);
+        plate.Title.Name = prefix + "-title";
+        if (_displayFont is not null) plate.Title.AddThemeFontOverride("font", _displayFont);
+
+        // One HBox serves both settings: a short notice is held to a reading measure; a long piece runs in two ruled columns.
+        var columns = new HBoxContainer { Name = prefix + "-text", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation", 18);
+        page.AddChild(columns);
+        plate.Measure = new EditionMeasure { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        columns.AddChild(plate.Measure);
+        plate.First = EditionBody(plate.Measure);
+        plate.ColumnRule = new ColorRect
+        {
+            Color = NewsprintRule, CustomMinimumSize = new Vector2(1, 0), SizeFlagsVertical = SizeFlags.Fill,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        columns.AddChild(plate.ColumnRule);
+        plate.Second = EditionBody(columns);
+        plate.Second.Name = prefix + "-right-column";
+        plate.Second.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+
+        Rule(page, NewsprintRule, 1);
+        plate.Signature = BoldLabel(page, string.Empty, 19, Ink);
+        plate.Signature.Name = prefix + "-signature";
+        plate.Signature.HorizontalAlignment = HorizontalAlignment.Right;
+        plate.Imprint = OverviewLabel(page, string.Empty, 15, MutedInk);
+        plate.Imprint.Name = prefix + "-imprint";
+        if (_editorialFont is not null) plate.Imprint.AddThemeFontOverride("font", _editorialFont);
+        return plate;
+    }
+
+    /// <summary>Sets one saved issue on the sheet, exactly as it was printed.</summary>
+    private void FillEditionPlate(EditionPlate plate, FanzineIssue issue, int number, string publisher)
+    {
+        plate.Root.Visible = true;
+        plate.LeftEar.Text = EditionUi("ear-number", number);
+        plate.RightEar.Text = EditionUi("ear-run", issue.Copies);
+        plate.Masthead.Text = publisher.ToUpper(UiCulture);
+        plate.Folio.Text = EditionUi("folio", MatchDate(issue.PublishedOn)).ToUpper(UiCulture);
+        plate.Stamp.Text = EditionUi("stamp", OverviewDate(issue.PublishedOn)).ToUpper(UiCulture);
+        plate.Title.Text = issue.Title;
+        plate.Title.AddThemeFontSizeOverride("font_size", issue.Title.Length > 34 ? 36 : 44);
+
+        var (first, second) = FanzineColumns(issue.Text);
+        var single = second is null;
+        plate.Measure.MaxWidth = single ? SingleColumnMeasure : float.PositiveInfinity;
+        plate.First.Text = first;
+        plate.First.AddThemeFontSizeOverride("font_size", single ? 23 : 19);
+        plate.First.AddThemeConstantOverride("line_spacing", single ? 7 : 5);
+        plate.ColumnRule.Visible = plate.Second.Visible = !single;
+        plate.Second.Text = second ?? string.Empty;
+
+        plate.Signature.Text = "— " + EditionSignature(issue);
+        plate.Imprint.Text = EditionUi("imprint", publisher, issue.Copies, Money(issue.Cost));
+    }
+
+    /// <summary>Empties a sheet so nothing from another group's issue lingers in a hidden label.</summary>
+    private static void ClearEditionPlate(EditionPlate plate)
+    {
+        plate.Root.Visible = false;
+        foreach (var label in new[] { plate.LeftEar, plate.RightEar, plate.Masthead, plate.Folio, plate.Stamp, plate.Title,
+                     plate.First, plate.Second, plate.Signature, plate.Imprint })
+            label.Text = string.Empty;
+    }
+
+    private Label EditionEar(HBoxContainer head)
+    {
+        var box = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(92, 0) };
+        var style = new StyleBoxFlat { DrawCenter = false, BorderColor = Ink };
+        style.SetBorderWidthAll(1);
+        style.ContentMarginLeft = style.ContentMarginRight = 8;
+        style.ContentMarginTop = style.ContentMarginBottom = 4;
+        TerracePresentation.UseStyle(box, "panel", style);
+        head.AddChild(box);
+        var label = OverviewLabel(box, string.Empty, 15, Ink);
+        label.AddThemeFontOverride("font", FolioFont);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        return label;
+    }
+
+    /// <summary>A rubber-stamp mark: violet for a paid, dated print run; proof blue for an unsigned galley.</summary>
+    private Label EditionStamp(Container parent, Color ink, string name)
+    {
+        var stamp = new PanelContainer
+        {
+            Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter, SizeFlagsHorizontal = SizeFlags.ShrinkEnd,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        var style = new StyleBoxFlat { DrawCenter = false, BorderColor = ink };
+        style.SetBorderWidthAll(3);
+        style.SetCornerRadiusAll(2);
+        style.ContentMarginLeft = style.ContentMarginRight = 10;
+        style.ContentMarginTop = style.ContentMarginBottom = 3;
+        TerracePresentation.UseStyle(stamp, "panel", style);
+        parent.AddChild(stamp);
+        var label = OverviewLabel(stamp, string.Empty, 16, ink);
+        label.AddThemeFontOverride("font", FolioFont);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        return label;
+    }
+
+    private Label EditionBody(Container parent)
+    {
+        var body = OverviewLabel(parent, string.Empty, 19, Ink);
+        if (_editorialFont is not null) body.AddThemeFontOverride("font", _editorialFont);
+        body.SizeFlagsVertical = SizeFlags.Fill;
+        body.VerticalAlignment = VerticalAlignment.Top;
+        body.AddThemeConstantOverride("line_spacing", 5);
+        return body;
+    }
+
+    /// <summary>The group's ledger line for this print run, matched by the transaction identifier the issue saved.</summary>
+    private FinancialTransaction EditionPayment(FanzineIssue issue) =>
+        _world.Transactions.Find(entry => entry.Id == issue.TransactionId);
+}
+
+/// <summary>
+/// Holds its children to a readable measure: never wider than <see cref="MaxWidth"/>, aligned to the start of whatever room the
+/// layout gives it, and free to shrink on a narrow window.
+/// </summary>
+internal partial class EditionMeasure : Container
+{
+    private float _maxWidth = float.PositiveInfinity;
+
+    public float MaxWidth
+    {
+        get => _maxWidth;
+        set
+        {
+            if (_maxWidth.Equals(value)) return;
+            _maxWidth = value;
+            QueueSort();
+            UpdateMinimumSize();
+        }
+    }
+
+    public override Vector2 _GetMinimumSize()
+    {
+        var size = Vector2.Zero;
+        foreach (var node in GetChildren())
+        {
+            if (node is not Control { Visible: true } child) continue;
+            var minimum = child.GetCombinedMinimumSize();
+            size = new Vector2(Mathf.Max(size.X, minimum.X), Mathf.Max(size.Y, minimum.Y));
+        }
+        return size;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what != NotificationSortChildren) return;
+        var width = Mathf.Min(Size.X, _maxWidth);
+        foreach (var node in GetChildren())
+            if (node is Control { Visible: true } child)
+                FitChildInRect(child, new Rect2(0, 0, width, Size.Y));
+    }
+}
