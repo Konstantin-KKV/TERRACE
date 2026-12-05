@@ -54,6 +54,11 @@ def stage(destination, sources):
                 member = "libraries/TERRACE_World_Assets_v0.2_legal_review.zip"
                 with ZipFile(BytesIO(archive.read(member))) as library:
                     install_png(destination, index, "stadium_mountain_ground", library.read("assets/stadiums/row4_01.png"))
+                    if destination.name != "interface-v1":
+                        for key, file in (("world_station_platform", "row1_01"),
+                                          ("world_station_hall", "row3_02"),
+                                          ("world_ground_gate", "row2_01")):
+                            install_png(destination, index, key, library.read(f"assets/city/{file}.png"))
                 with ZipFile(BytesIO(archive.read("libraries/TERRACE_UI_Iconography_v0.1.zip"))) as icons:
                     for member in ("club/hq", "people/council", "club/stadium", "relations/iceberg", "club/banner",
                                    "club/museum", "world/map", "finance/ledger"):

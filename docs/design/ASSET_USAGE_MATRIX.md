@@ -35,7 +35,7 @@ python3 tools/qa/stage_terrace_art.py \
   --production "$HOME/Downloads/TERRACE_Production_Kit_1.0 (2).zip" \
   --design "$HOME/Downloads/TERRACE_Design_Kit_2.0.zip" \
   --expansion "$HOME/Downloads/TERRACE_Expansion_Kit_3.0.zip" \
-  --destination "$HOME/Library/Application Support/TERRACE Design Library/interface-v1"
+  --destination "$HOME/Library/Application Support/TERRACE Design Library/interface-v2"
 ```
 
 | Playable screen | Source graphics in the local edition | Controlled by the campaign |
@@ -48,3 +48,5 @@ python3 tools/qa/stage_terrace_art.py \
 | World and Serrandia | Production mountain-ground print and Expansion surface materials | Club locations, eight selectable campaign stations, journey and division result |
 
 With the local library installed, the design review route accepts `--design-review --require-kit-visuals --hq-room=environment`. Separate career, treasury, museum and Serrandia routes exercise the individual documents, their source artwork and the game actions. Pass `--without-local-kit` to exercise the bundled interface-art fallback.
+
+The version 2 catalogue adds three unlabelled city plates from the Production world library. The station platform, station hall and ground gate are environmental illustrations for the travel dispatch. The loader also accepts the independently pinned previous 107-image catalogue.

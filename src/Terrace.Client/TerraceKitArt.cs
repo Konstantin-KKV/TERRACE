@@ -10,8 +10,12 @@ using Godot;
 /// The shipped game has no dependency on the private source library.</summary>
 internal static class TerraceKitArt
 {
-    private const string IndexDigest = "2656d2d6116f8786eacefebd4fcc2e6aa3066248372636269224047aef09270b";
-    private static readonly string Folder = Path.Combine(OS.GetDataDir(), "TERRACE Design Library", "interface-v1");
+    private static readonly (string Version, string Digest)[] Catalogs =
+    {
+        ("interface-v2", "695f3d29d76c7832652216748d2ec3f905e1c8e527212d98f4f5c5c01221d8c6"),
+        ("interface-v1", "2656d2d6116f8786eacefebd4fcc2e6aa3066248372636269224047aef09270b")
+    };
+    private static string _folder;
     private static readonly Dictionary<string, Texture2D> Pictures = new();
     private static readonly Lazy<Dictionary<string, string>> Index = new(ReadIndex);
 
@@ -21,24 +25,29 @@ internal static class TerraceKitArt
     {
         if ((!OS.HasFeature("editor") && !OS.HasFeature("terrace_local_art")) ||
             OS.GetCmdlineUserArgs().AsSpan().Contains("--without-local-kit")) return new();
-        try
+        foreach (var (version, digest) in Catalogs)
         {
-            var path = Path.Combine(Folder, "index.json");
-            if (!File.Exists(path) || new FileInfo(path).Length > 32768) return new();
-            var bytes = File.ReadAllBytes(path);
-            if (!Matches(bytes, IndexDigest)) return new();
-            var index = JsonSerializer.Deserialize<Dictionary<string, string>>(bytes);
-            if (index is null) return new();
-            if (Engine.GetMainLoop() is SceneTree tree)
-                tree.Root.TreeExiting += ReleasePictures;
-            GD.Print($"TERRACE local art catalog ready: {index.Count} members.");
-            return index;
+            var folder = Path.Combine(OS.GetDataDir(), "TERRACE Design Library", version);
+            try
+            {
+                var path = Path.Combine(folder, "index.json");
+                if (!File.Exists(path) || new FileInfo(path).Length > 32768) continue;
+                var bytes = File.ReadAllBytes(path);
+                if (!Matches(bytes, digest)) continue;
+                var index = JsonSerializer.Deserialize<Dictionary<string, string>>(bytes);
+                if (index is null) continue;
+                _folder = folder;
+                if (Engine.GetMainLoop() is SceneTree tree)
+                    tree.Root.TreeExiting += ReleasePictures;
+                GD.Print($"TERRACE local art catalog ready: {index.Count} members.");
+                return index;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+            {
+                GD.PushWarning($"TERRACE local art catalog could not be opened: {version}");
+            }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
-        {
-            GD.PushWarning("TERRACE local art catalog could not be opened.");
-            return new();
-        }
+        return new();
     }
 
     private static void ReleasePictures()
@@ -57,7 +66,7 @@ internal static class TerraceKitArt
         Texture2D texture = null;
         try
         {
-            var file = new FileInfo(Path.Combine(Folder, key + ".png"));
+            var file = new FileInfo(Path.Combine(_folder, key + ".png"));
             if (file.Exists && file.Length is >= 24 and <= 12582912)
             {
                 var bytes = File.ReadAllBytes(file.FullName);
