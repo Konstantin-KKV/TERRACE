@@ -458,6 +458,7 @@ public partial class MainScene
         "Organizational expense" => Ui("ledger-group-expense"),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
+        BannerCatalog.LedgerCategory => BiographyText("Banner", "Изготовление баннера"),
         BannerRestoration.LedgerCategory => FanzineCopy("Banner restoration", "Реставрация баннера"),
         FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
