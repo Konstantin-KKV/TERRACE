@@ -19,3 +19,13 @@ The reference pairs are Design Kit plate 08 with the live Relationships page and
 - `tools/qa/career_duties_route.gd --edition-walk` publishes as a named supporter, opens the signed museum copy and the original publication record, and returns to the edition. The route compares issue, signer and history identifiers against the isolated campaign save.
 
 The editable visual studies, private source comparisons, captured windows and test build are delivered locally in `TERRACE-Design-Pass-2`. No source photographs are embedded in these repository changes.
+
+## Wave 7 · observer evidence and council minutes
+
+Use the Russian 1280 × 720 game frame from `636b460` as the comparison baseline for plates 08 and 05. For the iceberg, compare the empty areas as well as the labelled connections. The starting North Stand Collective view has one documented group. The late playable example uses a three-season save and five actual public meetings held on 30 June 2029. The 24-entry layout stress fixture is a separate specimen.
+
+For the meeting table, compare the quiet room, the same room with a question on the table and the folded participant record. The distinction between a declaration, an undecided declaration and silence comes from the meeting record. Ballot totals come from the filed ballot. A member can make a statement without having a vote under the formal rule. The signed minutes expose the question, recorded outcome and tally when one exists. Select a past review by its dispute ID to reach its own dated record even when the same policy has been reconsidered.
+
+- `resolution_minutes_route.gd` follows a proposal by Elena Sokolova, an inconclusive ballot and a deciding ballot. It follows the signed minutes, advances the clock and reloads the earlier save. It also checks North Stand Collective's observer view. The publicly adopted principle becomes visible while the observer's prior claim and evidence retain their identities.
+- `career_duties_route.gd --annual-minutes` reads a played council career produced by `--career-comparison 3 2026 --save-council-career <new file>`. It opens two distinct years of the same question from the assembly and checks the signed record and date for each.
+- The packaged comparisons, interactive routes, recordings and Mac application live in the owner's local `TERRACE-Wave-7` folder. The source plates stay in the local design library.
