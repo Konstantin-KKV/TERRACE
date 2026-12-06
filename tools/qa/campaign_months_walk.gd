@@ -133,8 +133,7 @@ func run() -> void:
         quit(1)
         return
     await exercise()
-    if current_scene:
-        current_scene.queue_free()
-        await process_frame
-        await process_frame
-    quit(1 if stopped else 0)
+    if stopped:
+        quit(1)
+        return
+    root.close_requested.emit()

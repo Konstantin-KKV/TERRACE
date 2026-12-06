@@ -64,6 +64,8 @@ public partial class PresentationAudio : Node
     private readonly Dictionary<Cue, AudioStreamPlayer> _cuePlayers = new();
     private readonly Dictionary<Cue, ulong> _cueTimes = new();
     private int _front;
+    private bool _closing;
+    private bool _ownsCloseRequest;
     private double _pollClock = PollSeconds;
     private (Context Context, int Level) _observed = (Context.Silence, -1);
 
@@ -163,7 +165,7 @@ public partial class PresentationAudio : Node
     /// <summary>Plays one interface cue on the Interface bus. Does nothing while that bus or Master is silent.</summary>
     internal static void Play(Cue cue)
     {
-        if (!IsInstanceValid(_host) || !_host.IsInsideTree() || !IsAudible(Channel.Interface)) return;
+        if (!IsInstanceValid(_host) || _host._closing || !_host.IsInsideTree() || !IsAudible(Channel.Interface)) return;
         _host.PlayCue(cue);
     }
 
@@ -178,12 +180,19 @@ public partial class PresentationAudio : Node
     /// <summary>Re-reads bus state and the requested context. Called after gains change.</summary>
     internal static void Refresh()
     {
-        if (IsInstanceValid(_host) && _host.IsInsideTree()) _host.UpdateBeds();
+        if (IsInstanceValid(_host) && !_host._closing && _host.IsInsideTree()) _host.UpdateBeds();
     }
 
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;
+        var tree = GetTree();
+        if (tree.AutoAcceptQuit)
+        {
+            _ownsCloseRequest = true;
+            tree.AutoAcceptQuit = false;
+            tree.Root.CloseRequested += CloseWithAudio;
+        }
         foreach (var cue in Enum.GetValues<Cue>())
         {
             var player = new AudioStreamPlayer
@@ -201,8 +210,30 @@ public partial class PresentationAudio : Node
         UpdateBeds();
     }
 
+    // Stop voices while the audio thread can still consume the stop and release its playback references.
+    // Once SceneTree.Quit starts tearing down the engine there is no further mix/update guarantee.
+    private void CloseWithAudio()
+    {
+        if (_closing) return;
+        _closing = true;
+        SetProcess(false);
+        SetProcessInput(false);
+        var tree = GetTree();
+        foreach (var node in tree.Root.FindChildren("*", "AudioStreamPlayer", true, false))
+            if (node is AudioStreamPlayer player && player.Playing) player.Stop();
+
+        var mixPeriod = AudioServer.GetTimeSinceLastMix() + AudioServer.GetTimeToNextMix();
+        var drainSeconds = Math.Clamp(3 * mixPeriod, 0.075, 0.4);
+        tree.CreateTimer(drainSeconds, processAlways: true, ignoreTimeScale: true).Timeout += () => tree.Quit();
+    }
+
     public override void _ExitTree()
     {
+        if (_ownsCloseRequest)
+        {
+            GetTree().Root.CloseRequested -= CloseWithAudio;
+            GetTree().AutoAcceptQuit = true;
+        }
         if (_host != this) return;
         _host = null;
         foreach (var player in _cuePlayers.Values.Concat(_beds))

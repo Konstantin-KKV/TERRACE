@@ -183,4 +183,7 @@ func run() -> void:
     change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene")))
     await scene_changed
     await exercise()
-    quit(1 if failed else 0)
+    if failed:
+        quit(1)
+        return
+    root.close_requested.emit()

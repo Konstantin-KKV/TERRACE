@@ -87,6 +87,8 @@ run_godot matchday_pointer_route 'GODOT HEADQUARTERS FIT-OUT PASS' "$log_dir/hea
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-en.log" --headquarters-check
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-ru.log" --headquarters-check --language=ru
 
+run_godot audio_window_close 'AUDIO WINDOW CLOSE: active room playback' "$log_dir/close-with-voices.log" --without-local-kit
+if grep -E 'ObjectDB instances were leaked|Leaked instance: AudioStream' "$log_dir/close-with-voices.log"; then exit 1; fi
 run_godot campaign_months_walk 'MONTH WALK PASS' "$log_dir/first-month.log" --without-local-kit
 run_godot campaign_months_walk 'HISTORY WALK PASS' "$log_dir/old-season.log" --language=ru --history-walk --without-local-kit
 run_godot supporters_week_route 'SUPPORTERS WEEK PASS' "$log_dir/supporters-week.log" --without-local-kit
