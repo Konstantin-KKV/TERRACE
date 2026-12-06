@@ -19,7 +19,7 @@ public partial class MainScene
     /// <summary>One row of the comparison. <see cref="Reason"/> is the simulation's own reason when it cannot be confirmed now.</summary>
     private sealed record RoomOption(
         string Key, string Label, string Need, decimal Price, decimal After, string FollowUp, bool AtRisk, string Reason,
-        TerracePlanView.Sketch Sketch, string ConfirmText, Action Confirm);
+        TerracePlanView.Sketch Sketch, DateOnly Cutoff, string ConfirmText, Action Confirm);
 
     private readonly List<(RoomOption Option, Button Choice, PanelContainer Row)> _roomRows = new();
     private string _roomChoice;
@@ -139,7 +139,7 @@ public partial class MainScene
                     : () => ConfirmRoomDisplay(fixtureId, layoutId, displayName);
                 rows.Add(new RoomOption(key, label, need, preview.OrganizerCost, preview.BalanceAfter, followUp, atRisk,
                     preview.UnavailableReason, new TerracePlanView.Sketch(layout.Pattern, layout.MinimumParticipants, preview.ProjectedParticipants,
-                        TerracePlanView.Mark.Projected, preview.ProjectedResult == ChoreographyResult.Complete), confirm, choose));
+                        TerracePlanView.Mark.Projected, preview.ProjectedResult == ChoreographyResult.Complete), fixture.Date.AddDays(-Math.Max(1, layout.Design?.PreparationDays ?? 1)), confirm, choose));
             }
             return rows;
         }
@@ -157,7 +157,7 @@ public partial class MainScene
             var fixtureId = fixture.Id;
             rows.Add(new RoomOption(optionId, travelName, need, option.Cost, preview.BalanceAfter, string.Empty, false, preview.UnavailableReason,
                 new TerracePlanView.Sketch(Array.Empty<string>(), option.Capacity ?? preview.EligibleRoster, preview.ProjectedAttendance,
-                    TerracePlanView.Mark.Projected, true),
+                    TerracePlanView.Mark.Projected, true), fixture.Date.AddDays(-Math.Max(1, preview.BookingDays)),
                 RoomText("confirm.travel", Money(option.Cost), travelName),
                 () => ConfirmRoomTravel(fixtureId, optionId, travelName)));
         }
@@ -174,8 +174,9 @@ public partial class MainScene
         if (_simulator.CancelledMatchdayPlanFor(organization.Id, nextAway.Id)?.Cancellation is { } cancellation)
             return (CancelledTravelText(cancellation), false);
         var travel = _simulator.PreviewMatchdayOptions(organization.Id, nextAway.Id);
-        var rail = travel.FirstOrDefault(item => item.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
-            ?? travel.OrderBy(item => item.Option.Cost).FirstOrDefault();
+        var usable = travel.Where(item => item.UnavailableReason is null || IsShortfallOnly(item.UnavailableReason, item.Option.Cost, organization.Cash)).ToList();
+        var rail = usable.FirstOrDefault(item => item.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
+            ?? usable.OrderBy(item => item.Option.Cost).FirstOrDefault();
         if (rail is null) return (string.Empty, false);
         var fare = rail.Option.Cost;
         var balance = after - fare;
@@ -191,6 +192,7 @@ public partial class MainScene
         if (open.Count <= 1) return;
         BuildFixtureRail(place, organization, item?.Fixture.Id, fixture =>
         {
+            _rentPriority = null;
             _roomFixtureId = fixture;
             _roomChoice = null;
             BuildGroupRoom();
@@ -368,7 +370,10 @@ public partial class MainScene
                 return;
             }
         }
-        if (item is { } open)
+        BuildPriorityStrip(minutes, organization, item, upcoming);
+        if (_rentPriority == organization.Id)
+            BuildRentPriority(minutes, organization);
+        else if (item is { } open)
             BuildRoomItem(minutes, organization, open.Fixture, open.Display, options);
         else
         {
@@ -384,6 +389,7 @@ public partial class MainScene
     /// <summary>Second layer: what happened last, the paid commitments on record, and the further items by date.</summary>
     private void BuildMinutesTrail(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item, IReadOnlyList<Fixture> upcoming)
     {
+        BuildPriorityReceipt(minutes, organization);
         var records = CommittedRecords(organization, upcoming, item?.Fixture).ToList();
         if (_roomOptionShape == RoomOptionShape.Entry && records.Count > 0)
             BoldLabel(minutes, HqUi("ledger.on_record").ToUpper(UiCulture), 16, MutedInk);
@@ -445,6 +451,7 @@ public partial class MainScene
 
         var letter = new Button
         {
+            Name = "hq-choice-" + option.Key.Replace("/", "-").Replace("@", "-"),
             Text = option.Label,
             ToggleMode = true,
             ButtonGroup = group,
@@ -574,8 +581,15 @@ public partial class MainScene
         var terms = pick.Key.Contains("/", StringComparison.Ordinal)
             ? RoomText("terms.joint", Money(pick.Price), Money(pick.After))
             : RoomText("terms.binding", Money(pick.Price), Money(pick.After));
+        BoldLabel(_roomDecision, pick.Label, 23, Ink);
         OverviewLabel(_roomDecision, terms, 21, Ink);
+        OverviewLabel(_roomDecision, BiographyText("Last booking day", "Последний день оформления") + " · " + MatchDate(pick.Cutoff), 18, Ink).Name = "hq-choice-cutoff";
+        if (pick.Key.Contains("/", StringComparison.Ordinal) && _roomQuotedFixture is { } offered)
+            OverviewLabel(_roomDecision, BiographyText("Partner notice by", "Срок уведомления партнёра") + " · "
+                + MatchDate(offered.Date.AddDays(-ChoreographyCatalog.PartnerNoticeDays)), 18, MutedInk);
+        ShowPriorityBalance(_roomDecision, pick.After, _roomPriorityIsHome ? "home" : "travel");
         var confirm = AddButton(_roomDecision, pick.ConfirmText, pick.Confirm);
+        confirm.Name = "hq-confirm-choice";
         confirm.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(confirm);
     }

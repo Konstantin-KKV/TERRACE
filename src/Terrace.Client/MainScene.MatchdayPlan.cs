@@ -22,6 +22,7 @@ public partial class MainScene
     private void ResetPlanSelection()
     {
         _reviewedStandFixture = null;
+        _rentPriority = null;
         _planFixtureId = null;
         _roomFixtureId = null;
         _roomChoice = null;
@@ -707,6 +708,7 @@ public partial class MainScene
 
     private void OpenRoomFor(FixtureId fixtureId)
     {
+        _rentPriority = null;
         _roomFixtureId = fixtureId;
         _roomChoice = null;
         BuildGroupRoom();
