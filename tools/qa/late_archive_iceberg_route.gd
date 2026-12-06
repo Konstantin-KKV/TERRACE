@@ -78,41 +78,64 @@ func run() -> void:
         if status and status.text in ["Campaign loaded.", "Кампания загружена."]:
             break
         await process_frame
-    if not await navigate("Касса и архив" if ru else "Ledger & archive"):
-        return
-    var edit := current_scene.find_child("archive-search", true, false) as LineEdit
-    var records := current_scene.find_child("archive-records", true, false) as ItemList
-    if records.item_count != 80:
-        fail("Expected a complete first archive page in the long campaign.")
-        return
-    await type_into(edit, "2026-07-01")
-    await key(KEY_ENTER)
-    if not records.has_focus() or records.item_count < 1:
-        fail("Enter from date search must land on the record list.")
-        return
-    for i in records.item_count:
-        if not records.get_item_text(i).begins_with("2026-07-01"):
-            fail("Date search " + edit.text + " included " + records.get_item_text(i))
+    if not args.has("--iceberg-sheets"):
+        if not await navigate("Касса и архив" if ru else "Ledger & archive"):
             return
-    await key(KEY_ENTER)
-    var selected_date := current_scene.find_child("archive-selected-date", true, false) as Label
-    if selected_date.text.strip_edges() != "2026-07-01" or selected_date.get_line_count() != 1:
-        fail("The selected document has the wrong or wrapped date.")
-        return
-    await snap("01-found-document")
-    await key(KEY_ESCAPE)
-    if not records.has_focus():
-        fail("Escape from the document must return to the archive list.")
-        return
-    await key(KEY_ESCAPE)
-    if not edit.has_focus():
-        fail("Escape from records must return to search.")
-        return
+        var edit := current_scene.find_child("archive-search", true, false) as LineEdit
+        var records := current_scene.find_child("archive-records", true, false) as ItemList
+        if records.item_count != 80:
+            fail("Expected a complete first archive page in the long campaign.")
+            return
+        await type_into(edit, "2026-07-01")
+        await key(KEY_ENTER)
+        if not records.has_focus() or records.item_count < 1:
+            fail("Enter from date search must land on the record list.")
+            return
+        for i in records.item_count:
+            if not records.get_item_text(i).begins_with("2026-07-01"):
+                fail("Date search " + edit.text + " included " + records.get_item_text(i))
+                return
+        await key(KEY_ENTER)
+        var selected_date := current_scene.find_child("archive-selected-date", true, false) as Label
+        if selected_date.text.strip_edges() != "2026-07-01" or selected_date.get_line_count() != 1:
+            fail("The selected document has the wrong or wrapped date.")
+            return
+        await snap("01-found-document")
+        await key(KEY_ESCAPE)
+        if not records.has_focus():
+            fail("Escape from the document must return to the archive list.")
+            return
+        await key(KEY_ESCAPE)
+        if not edit.has_focus():
+            fail("Escape from records must return to search.")
+            return
     if not await navigate("Отношения" if ru else "Relationships"):
         return
     var search := current_scene.find_child("relationship-network-search", true, false) as LineEdit
     var chart := current_scene.find_child("relationship-network-chart", true, false) as Control
     var list := current_scene.find_child("relationship-network-known-list", true, false) as ItemList
+    if args.has("--iceberg-sheets"):
+        var pager := current_scene.find_child("relationship-sheet-next", true, false) as Button
+        var prev := current_scene.find_child("relationship-sheet-previous", true, false) as Button
+        if not pager.is_visible_in_tree() or not prev.disabled or pager.disabled:
+            fail("The dense map has no usable sheet index."); return
+        if DisplayServer.get_name() != "headless" and not root.get_visible_rect().encloses(chart.get_global_rect()):
+            fail("The dense map pushes its keel outside the viewport."); return
+        var first_id := str(list.get_item_metadata(0))
+        var bounds: Rect2 = chart.call("ConnectionBounds", first_id)
+        if bounds.size.x <= 0: fail("First sheet has no first contact"); return
+        await snap("01-first-sheet")
+        pager.grab_focus()
+        await key(KEY_ENTER)
+        bounds = chart.call("ConnectionBounds", first_id)
+        if prev.disabled or bounds.size.x != 0:
+            fail("Turning the sheet retained the old pointer target."); return
+        await snap("02-turned-sheet")
+        prev.grab_focus()
+        await key(KEY_ENTER)
+        bounds = chart.call("ConnectionBounds", first_id)
+        if not prev.disabled or bounds.size.x <= 0:
+            fail("Previous sheet did not restore the pointer target."); return
     if args.has("--social-evidence"):
         if not is_equal_approx(root.content_scale_factor, 1.25 if args.has("--large-ui") else 1.0):
             fail("The selected interface scale did not apply."); return
@@ -147,9 +170,11 @@ func run() -> void:
     await key(KEY_END)
     await key(KEY_ENTER)
     var inspector := current_scene.find_child("relationship-network-inspector", true, false)
+    var expected_name := OS.get_environment("TERRACE_QA_LONG_GROUP")
+    if expected_name.is_empty(): expected_name = "Archive terrace 24"
     var found := false
     for label in inspector.find_children("*", "Label", true, false):
-        found = found or label.text == "Archive terrace 24"
+        found = found or label.text == expected_name
     if not found or not chart.has_focus():
         fail("Last offscreen node did not open its correct dossier with keyboard focus retained.")
         return
@@ -166,6 +191,10 @@ func run() -> void:
     await type_into(search, "Archive terrace 25")
     if list.item_count != 0:
         fail("Search disclosed a peer with no evidence visible to the observer.")
+        return
+    if args.has("--iceberg-sheets"):
+        print("GODOT ICEBERG SHEETS PASS: page turn, pointer bounds, Home/End, complete names, observer exclusion.")
+        root.close_requested.emit()
         return
     print("GODOT LATE NAVIGATION PASS: fifty-year archive, date search, document and return, 24 public peer groups, first and last keyboard selection.")
     quit()

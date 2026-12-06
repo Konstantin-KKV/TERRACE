@@ -156,6 +156,19 @@ func run() -> void:
     await process_frame
     if not graph.is_visible_in_tree() or not await capture("iceberg-network"):
         return
+    # Open the actually reported layer on the chart, ahead of the public record.
+    graph.grab_focus()
+    for code in [KEY_END, KEY_ENTER]:
+        for is_down in [true, false]:
+            var event := InputEventKey.new()
+            event.keycode = code
+            event.pressed = is_down
+            root.push_input(event)
+            await process_frame
+    var source := scene.find_child("relationship-claim-source", true, false) as Label
+    if not source or not source.is_visible_in_tree() or not source.text.contains("2026"):
+        fail("The selected report lost its observer-visible dated source."); return
+    if not await capture("iceberg-report-source"): return
     list_mode.button_pressed = true
     if not list.visible or list.item_count != 1 or not list.get_item_text(0).contains("Railway Terrace Group"):
         fail("The graph and its accessible list did not expose the known shared stand.")

@@ -15,11 +15,27 @@ public partial class RelationshipNetworkView : Control
     public sealed record Node(string Id, string Title, string TierLabel, Depth Layer)
     {
         public string Grade { get; init; } = "?";
+        public string ShortTierLabel { get; init; }
         public IReadOnlyList<Depth> KnownDepths { get; init; } = [Layer];
     }
     public string UnchartedCaption { get; set; } = string.Empty;
 
-    private sealed record Placed(Node Source, Rect2 Box, TextLine Title, TextLine Tier);
+    private sealed record Placed(Node Source, int Sheet, Rect2 Box, TextLine Title, TextLine SecondLine, bool Wrapped);
+    private int _sheet;
+    public int SheetCount { get; private set; } = 1;
+    public int SheetNumber => _sheet + 1;
+    public event Action SheetChanged;
+    public Font PlateFont { get; set; }
+
+    public void TurnSheet(int direction)
+    {
+        var next = Math.Clamp(_sheet + direction, 0, SheetCount - 1);
+        if (next == _sheet) return;
+        var first = _placed.Find(p => p.Sheet == next);
+        _pan = Vector2.Zero;
+        if (first is not null) FocusNode(first);
+    }
+
 
     private static readonly Color Graphite = new("252523");
     private static readonly Color Ink = new("1c1c1a");
@@ -27,8 +43,8 @@ public partial class RelationshipNetworkView : Control
     private static readonly Color Dim = new("aaa497");
     private static readonly Color Selection = new("685033");
 
-    private const float TopBar = 44f, ObserverY = 57f, BandsTop = 63f, HeaderH = 44f, RowH = 70f, BandPad = 14f;
-    private const float BoxW = 236f, BoxH = 56f, SlotW = 252f, TextInset = 10f, Margin = 24f, DragSlop = 6f;
+    private const float TopBar = 0f, ObserverY = 75f, BandsTop = 0f;
+    private const float BoxW = 275f, BoxH = 51f, Margin = 24f, DragSlop = 6f;
     private const float MinZoom = 0.5f, MaxZoom = 2.25f;
 
     private readonly List<Placed> _placed = [];
@@ -47,10 +63,11 @@ public partial class RelationshipNetworkView : Control
     /// <summary>Raised with the node id when a node label is clicked (press and release on the same node, without dragging).</summary>
     public event Action<string> NodeChosen;
     public event Action ReturnRequested;
+    public Depth? FocusedLayer(string id) => _keyboardId == id ? _keyboardDepth : null;
     public Texture2D IceIllustration() => _icePhotograph;
     public Rect2 ConnectionBounds(string id)
     {
-        var node = Find(id);
+        var node = _placed.Find(p => p.Sheet == _sheet && p.Source.Id == id);
         return node is null ? default : new Rect2(Origin + node.Box.Position * _zoom, node.Box.Size * _zoom);
     }
 
@@ -65,9 +82,9 @@ public partial class RelationshipNetworkView : Control
         MouseFilter = MouseFilterEnum.Stop;
         MouseForcePassScrollEvents = true;
         ClipContents = true;
-        CustomMinimumSize = new Vector2(330, 770);
+        CustomMinimumSize = new Vector2(330, 540);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        SizeFlagsVertical = SizeFlags.ExpandFill;
+        SizeFlagsVertical = SizeFlags.ShrinkBegin;
         Resized += Layout;
     }
 
@@ -114,7 +131,7 @@ public partial class RelationshipNetworkView : Control
                 _pressed = true;
                 _dragging = false;
                 _pressAt = _lastDrag = GetGlobalTransformWithCanvas() * button.Position;
-                var pressedNode = _placed.Find(p => p.Box.HasPoint((button.Position - Origin) / _zoom));
+                var pressedNode = _placed.Find(p => p.Sheet == _sheet && p.Box.HasPoint((button.Position - Origin) / _zoom));
                 _pressId = pressedNode?.Source.Id;
                 _pressDepth = pressedNode?.Source.Layer ?? Depth.Public;
                 break;
@@ -166,6 +183,8 @@ public partial class RelationshipNetworkView : Control
             case Key.Space:
                 NodeChosen?.Invoke(current.Source.Id);
                 return true;
+            case Key.Pageup: TurnSheet(-1); return true;
+            case Key.Pagedown: TurnSheet(1); return true;
             case Key.Home: index = 0; break;
             case Key.End: index = _placed.Count - 1; break;
             case Key.Left: index--; break;
@@ -178,6 +197,7 @@ public partial class RelationshipNetworkView : Control
                 var nearestColumn = float.MaxValue;
                 for (var i = 0; i < _placed.Count; i++)
                 {
+                    if (_placed[i].Sheet != _sheet) continue;
                     var offset = _placed[i].Box.GetCenter() - position;
                     var row = offset.Y * direction;
                     var column = Math.Abs(offset.X);
@@ -195,6 +215,7 @@ public partial class RelationshipNetworkView : Control
 
     private void FocusNode(Placed node)
     {
+        if (_sheet != node.Sheet) { _sheet = node.Sheet; SheetChanged?.Invoke(); }
         _keyboardId = node.Source.Id;
         _keyboardDepth = node.Source.Layer;
         var box = new Rect2(Origin + node.Box.Position * _zoom, node.Box.Size * _zoom);
@@ -218,14 +239,22 @@ public partial class RelationshipNetworkView : Control
     {
         _icePhotograph = RelationshipIcePlate.Create(TerraceKitArt.Photo("ref08"));
         _graphiteSurface = TerraceKitArt.Photo("material_graphite");
+        GetViewport().SizeChanged += FitHeight;
+        FitHeight();
+    }
+
+    private void FitHeight()
+    {
+        var height = GetViewportRect().Size.Y;
+        CustomMinimumSize = new Vector2(330, Mathf.Clamp(height * (height < 930 ? .45f : .54f), 370, 650));
     }
 
     private void DrawGlacier(Vector2 tip, float water, Vector2 keel)
     {
         var source = _icePhotograph.GetSize();
         var upper = source.Y * RelationshipIcePlate.WaterFraction;
-        var width = Math.Min(Size.X * .79f, (keel.Y - tip.Y) * 1.26f);
-        var x = Size.X * .53f + _pan.X - width / 2;
+        var width = Math.Min(Size.X * .93f, (keel.Y - tip.Y) * 1.73f);
+        var x = Size.X * .50f + _pan.X - width / 2;
         DrawTextureRectRegion(_icePhotograph, new Rect2(x, tip.Y, width, water - tip.Y), new Rect2(0, 0, source.X, upper));
         DrawTextureRectRegion(_icePhotograph, new Rect2(x, water, width, keel.Y - water), new Rect2(0, upper, source.X, source.Y - upper));
     }
@@ -238,8 +267,8 @@ public partial class RelationshipNetworkView : Control
 
 
         var water = ScreenY(_bandTop[1]);
-        var tip = new Vector2(Size.X * .50f + _pan.X, ScreenY(18));
-        var keel = new Vector2(Size.X * .55f + _pan.X, ScreenY(_bandTop[3] - 18));
+        var tip = new Vector2(Size.X * .50f + _pan.X, ScreenY(11));
+        var keel = new Vector2(Size.X * .55f + _pan.X, ScreenY(_bandTop[3] + 1));
         var left = new Vector2(Size.X * .09f + _pan.X, water);
         var ridge = new Vector2(Size.X * .31f + _pan.X, water - 48 * _zoom);
         var right = new Vector2(Size.X * .91f + _pan.X, water);
@@ -265,9 +294,10 @@ public partial class RelationshipNetworkView : Control
             var label = band < _layerLabels.Length ? _layerLabels[band] ?? string.Empty : string.Empty;
             if (font is not null && label.Length > 0)
             {
-                var width = Math.Min(Size.X - 2 * Margin, font.GetStringSize(label, fontSize: 18).X + 16);
-                DrawRect(new Rect2(Margin-4, top+7, width, 27), new Color(.035f,.055f,.065f,.86f));
-                DrawString(font, new Vector2(Margin, top+27f), label, HorizontalAlignment.Left, width, 18, new Color("d6dedb"));
+                var stampFont = PlateFont ?? font;
+                var width = Math.Min(Size.X - 2 * Margin, stampFont.GetStringSize(label, fontSize: 21).X + 16);
+                DrawRect(new Rect2(Margin - 4, top + 8, width, 28), new Color("c9c1aa"));
+                DrawString(stampFont, new Vector2(Margin + 3, top + 29), label, HorizontalAlignment.Left, width - 10, 21, Ink);
             }
         }
 
@@ -282,25 +312,35 @@ public partial class RelationshipNetworkView : Control
         var observer = new Vector2(0, ObserverY);
         foreach (var placed in _placed)
         {
-            var selected = placed.Source.Id == _selectedId;
-            if (UseFocusedEdges && !VisibleEdge(placed)) continue;
+            var selected = SelectedMark(placed);
+            if (placed.Sheet != _sheet) continue;
             var target = new Vector2(placed.Box.GetCenter().X, placed.Box.Position.Y);
-            Rule(observer, target, placed.Source.Layer, selected ? Selection : Paper with { A = 0.3f }, selected ? 1.5f : 0f);
+            Rule(observer, target, placed.Source.Layer, selected ? new Color("f4d18c") : Paper with { A = 0.65f }, selected ? 1.5f : 0f);
         }
 
-        DrawCircle(observer, 14f, Ink);
-        DrawArc(observer, 14f, 0f, Mathf.Tau, 40, Paper, 1.5f, true);
-        DrawArc(observer, 8f, 0f, Mathf.Tau, 28, Paper with { A = 0.5f }, 1f, true);
-        DrawCircle(observer, 3.5f, Paper);
-        DrawLine(observer - new Vector2(30, 0), observer - new Vector2(18, 0), Paper with { A = 0.5f }, 1f);
-        DrawLine(observer + new Vector2(18, 0), observer + new Vector2(30, 0), Paper with { A = 0.5f }, 1f);
+        DrawCircle(observer, 19, Ink);
+        DrawArc(observer, 19, 0, Mathf.Tau, 48, Paper, 2, true);
+        DrawArc(observer, 14, 0, Mathf.Tau, 36, Dim, 1, true);
+        if (font is not null)
+        {
+            var initials = string.Concat(Array.ConvertAll(_title.Split(' ', StringSplitOptions.RemoveEmptyEntries),
+                word => System.Globalization.StringInfo.GetNextTextElement(word)));
+            if (System.Globalization.StringInfo.ParseCombiningCharacters(initials).Length > 3)
+                initials = new System.Globalization.StringInfo(initials).SubstringByTextElements(0, 3);
+            DrawString(PlateFont ?? font, observer + new Vector2(-17, 7), initials, HorizontalAlignment.Center, 34, 20, Paper);
+        }
+        var anchorWidth = _titleLine.GetSize().X + 18;
+        var anchor = new Rect2(-anchorWidth / 2, observer.Y + 22, anchorWidth, 29);
+        DrawRect(anchor, new Color("14222a"));
+        _titleLine.Draw(GetCanvasItem(), anchor.Position + new Vector2(9, 1), Paper);
 
         foreach (var placed in _placed)
         {
+            if (placed.Sheet != _sheet) continue;
             var screenBox = new Rect2(Origin + placed.Box.Position * _zoom, placed.Box.Size * _zoom);
             if (!screenBox.Intersects(new Rect2(Vector2.Zero, Size))) continue;
             var id = placed.Source.Id;
-            var selected = id == _selectedId;
+            var selected = SelectedMark(placed);
             var fill = selected ? Selection : id == _hoverId ? new Color("3b3a35") : Ink;
             DrawRect(placed.Box, fill);
             var edge = selected ? Paper : Paper with { A = id == _hoverId ? 0.75f : 0.45f };
@@ -312,19 +352,17 @@ public partial class RelationshipNetworkView : Control
             }
             if (HasFocus() && id == _keyboardId && placed.Source.Layer == _keyboardDepth)
                 DrawRect(placed.Box.Grow(3f), Paper, false, 2f);
-            var stamp = new Rect2(placed.Box.Position + new Vector2(7, 11), new Vector2(32, 34));
-            DrawRect(stamp, selected ? new Color("e4c890") : new Color("d0c4aa"));
-            if (font is not null) DrawString(font, stamp.Position + new Vector2(0, 25), placed.Source.Grade,
-                HorizontalAlignment.Center, stamp.Size.X, 21, Ink);
-            var text = placed.Box.Position + new Vector2(47f, 7f);
+            var stamp = placed.Box.Position + new Vector2(22, BoxH / 2);
+            DrawCircle(stamp, 16, new Color("c9c1aa"));
+            DrawArc(stamp, 13, 0, Mathf.Tau, 32, Ink, 1, true);
+            if (font is not null) DrawString(PlateFont ?? font, stamp + new Vector2(-12, 7), placed.Source.Grade,
+                HorizontalAlignment.Center, 24, 21, Ink);
+            var text = placed.Box.Position + new Vector2(44, 3);
             placed.Title.Draw(GetCanvasItem(), text, Paper);
-            placed.Tier.Draw(GetCanvasItem(), text + new Vector2(0, 22f), selected ? Paper with { A = 0.85f } : Dim);
+            placed.SecondLine.Draw(GetCanvasItem(), text + new Vector2(0, 22f), placed.Wrapped || selected ? Paper : Dim);
         }
 
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-        DrawRect(new Rect2(0, 0, Size.X, TopBar), Ink);
-        DrawLine(new Vector2(0, TopBar), new Vector2(Size.X, TopBar), Paper with { A = 0.25f }, 1f);
-        _titleLine.Draw(GetCanvasItem(), new Vector2(Margin, (TopBar - _titleLine.GetSize().Y) / 2f), Paper);
         DrawRect(new Rect2(Vector2.One * 0.5f, Size - Vector2.One), Paper with { A = 0.16f }, false, 1f);
     }
 
@@ -332,33 +370,55 @@ public partial class RelationshipNetworkView : Control
     {
         var font = GetThemeDefaultFont();
         _titleLine.Clear();
-        _titleLine.Width = Math.Max(1f, Size.X - 2 * Margin);
-        if (font is not null) _titleLine.AddString(_title, font, 21);
+        _titleLine.Width = Math.Max(1f, Size.X * .39f - 18);
+        if (font is not null) _titleLine.AddString(_title, PlateFont ?? font, 22);
+        // Keep the title strip to the actual print width.
+        if (font is not null) _titleLine.Width = Math.Min(_titleLine.Width, (PlateFont ?? font).GetStringSize(_title, fontSize: 22).X + 2);
 
         ClearNodeText();
-        var columns = Math.Clamp((int)((Size.X - 2 * Margin) / SlotW), 1, 6);
-        var y = BandsTop;
+        var height = Math.Max(330, Size.Y);
+        _bandTop[0] = BandsTop;
+        _bandTop[1] = height * .42f;
+        _bandTop[2] = height * .70f;
+        _bandTop[3] = height - 31;
+        var boxWidth = Mathf.Clamp(Size.X * .30f, 125f, BoxW);
+        var previousSheet = _sheet;
+        var previousCount = SheetCount;
+        SheetCount = 1;
         for (var band = 0; band < 3; band++)
         {
-            _bandTop[band] = y;
             var members = new List<Node>();
             foreach (var node in _nodes) if (node is not null && (int)node.Layer == band) members.Add(node);
-            float minimumSpan = Math.Max(110f, (Size.Y - TopBar - BandsTop - 34) * (band == 0 ? .32f : band == 1 ? .35f : .33f));
-            var rowHeight = members.Count > columns * 2 ? BoxH + 5f : RowH;
-            var span = Math.Max(minimumSpan, HeaderH + (members.Count + columns - 1) / columns * rowHeight + BandPad);
+            var span = _bandTop[band + 1] - _bandTop[band];
+            var rows = Math.Clamp((int)((span - 39) / (BoxH + 4)), 1, 2);
+            var capacity = rows * 2;
+            SheetCount = Math.Max(SheetCount, (members.Count + capacity - 1) / capacity);
             for (var index = 0; index < members.Count; index++)
             {
-                int row = index / columns, inRow = Math.Min(columns, members.Count - row * columns);
-                var x = (index % columns - (inRow - 1) / 2f) * SlotW - BoxW / 2f;
-                if (members.Count == 1 && columns > 1)
-                    x += (band % 2 == 0 ? .19f : -.15f) * Size.X;
-                float inset = members.Count <= columns ? Math.Max(HeaderH, (span - BoxH) * .55f) : HeaderH;
-                var box = new Rect2(x, y + inset + row * rowHeight, BoxW, BoxH);
-                _placed.Add(new Placed(members[index], box, Line(font, members[index].Title, 19), Line(font, members[index].TierLabel.Contains(" · ", StringComparison.Ordinal) ? members[index].TierLabel.Split(" · ", 2)[1] : members[index].TierLabel, 16)));
+                var place = index % capacity;
+                var x = place % 2 == 0 ? Size.X / 2 - Margin - boxWidth : -Size.X / 2 + Margin;
+                var y = _bandTop[band] + 40 + (place / 2) * (BoxH + 4);
+                if (members.Count == 1) y = _bandTop[band] + Math.Max(40, (span - BoxH) * .68f);
+                var node = members[index];
+                var tier = node.TierLabel.Split(" · ", 2);
+                var textWidth = Math.Max(1, boxWidth - 48);
+                var title = node.Title;
+                var secondLine = node.ShortTierLabel ?? tier[^1];
+                var wrapped = font is not null && font.GetStringSize(title, fontSize: 19).X > textWidth;
+                if (wrapped)
+                {
+                    var cut = title.LastIndexOf(' ');
+                    while (cut > 0 && font.GetStringSize(title[..cut], fontSize: 19).X > textWidth)
+                        cut = title.LastIndexOf(' ', cut - 1);
+                    if (cut > 0) { secondLine = title[(cut + 1)..]; title = title[..cut]; }
+                    else wrapped = false;
+                }
+                _placed.Add(new Placed(node, index / capacity, new Rect2(x, y, boxWidth, BoxH),
+                    Line(font, title, 19, textWidth), Line(font, secondLine, wrapped ? 19 : 16, textWidth), wrapped));
             }
-            y += span;
         }
-        _bandTop[3] = y;
+        _sheet = Math.Min(_sheet, SheetCount - 1);
+        if (_sheet != previousSheet || previousCount != SheetCount) SheetChanged?.Invoke();
         if (Find(_hoverId) is null) _hoverId = null;
         if (HasFocus() && _placed.Count > 0) FocusNode(KeyboardNode() ?? Find(_selectedId) ?? _placed[0]);
         ClampPan();
@@ -367,6 +427,7 @@ public partial class RelationshipNetworkView : Control
 
     public override void _ExitTree()
     {
+        GetViewport().SizeChanged -= FitHeight;
         ClearNodeText();
         _icePhotograph?.Dispose();
         _titleLine.Dispose();
@@ -377,14 +438,14 @@ public partial class RelationshipNetworkView : Control
         foreach (var node in _placed)
         {
             node.Title.Dispose();
-            node.Tier.Dispose();
+            node.SecondLine.Dispose();
         }
         _placed.Clear();
     }
 
-    private static TextLine Line(Font font, string text, int size)
+    private static TextLine Line(Font font, string text, int size, float width)
     {
-        var line = new TextLine { Width = BoxW - 47f - TextInset, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        var line = new TextLine { Width = width, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         if (font is not null) line.AddString(text ?? string.Empty, font, size);
         return line;
     }
@@ -416,6 +477,9 @@ public partial class RelationshipNetworkView : Control
 
     private float ScreenY(float worldY) => Origin.Y + worldY * _zoom;
 
+    private bool SelectedMark(Placed mark) => mark.Source.Id == _selectedId &&
+        mark.Source.Layer == (FocusedLayer(_selectedId) ?? Find(_selectedId)?.Source.Layer);
+
     private Placed Find(string id)
     {
         if (id is null) return null;
@@ -423,24 +487,19 @@ public partial class RelationshipNetworkView : Control
         return null;
     }
 
-    // When the drawing is crowded, retain the rows and all depth labels. Ink only the connections being inspected.
-    private bool UseFocusedEdges => _placed.Count > 12;
-    private bool VisibleEdge(Placed node) => node.Source.Id == _selectedId || node.Source.Id == _hoverId
-        || (HasFocus() && node.Source.Id == _keyboardId && node.Source.Layer == _keyboardDepth);
-
     private string HitId(Vector2 screen)
     {
         if (screen.Y <= TopBar) return null;
         var world = (screen - Origin) / _zoom;
         for (var index = _placed.Count - 1; index >= 0; index--)
-            if (_placed[index].Box.HasPoint(world)) return _placed[index].Source.Id;
+            if (_placed[index].Sheet == _sheet && _placed[index].Box.HasPoint(world)) return _placed[index].Source.Id;
         var observer = new Vector2(0, ObserverY);
         if (world.DistanceTo(observer) < 18) return null;
         var nearest = 5f / _zoom;
         string edge = null;
         foreach (var point in _placed)
         {
-            if (UseFocusedEdges && !VisibleEdge(point)) continue;
+            if (point.Sheet != _sheet) continue;
             var end = new Vector2(point.Box.GetCenter().X, point.Box.Position.Y);
             var distance = Geometry2D.GetClosestPointToSegment(world, observer, end).DistanceTo(world);
             if (distance >= nearest) continue;

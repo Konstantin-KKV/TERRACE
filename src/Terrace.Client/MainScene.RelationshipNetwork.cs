@@ -18,6 +18,10 @@ public partial class MainScene
     private OrganizationId? _networkObserver;
     private OrganizationId? _disclosedNetworkSubject;
     private Control _networkDetailMount;
+    private VBoxContainer _networkIndex;
+    private Label _networkSheetNumber;
+    private HBoxContainer _networkSheetTools;
+    private Button _networkPrevious, _networkNext;
     private Button _returnToIceberg;
     private ItemList _relationshipTimeline = null!;
     private Label _timelineDetail = null!;
@@ -44,13 +48,29 @@ public partial class MainScene
         page.AddChild(spread);
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2.8f };
         spread.AddChild(body);
-        _networkInspector = Panel(spread, PaperStyle(new Color("242625"), RuleInk, 12, 12), 1f);
+        var dock = Panel(spread, PaperStyle(new Color("242625"), RuleInk, 12, 12), 1f);
+        var backingPanel = (PanelContainer)dock.GetParent();
         if (TerraceKitArt.Skin("panel_dark", 12) is { } backing)
-            ((PanelContainer)_networkInspector.GetParent()).AddThemeStyleboxOverride("panel", backing);
-        _networkInspector.Name = "relationship-network-inspector";
-
-        _networkDetailMount = (Control)_networkInspector.GetParent();
-        _networkDetailMount.CustomMinimumSize = new Vector2(325, 0);
+            backingPanel.AddThemeStyleboxOverride("panel", backing);
+        backingPanel.CustomMinimumSize = new Vector2(280, 0);
+        _networkSheetTools = new HBoxContainer { Name = "relationship-network-sheet-tools" };
+        dock.AddChild(_networkSheetTools);
+        _networkPrevious = AddButton(_networkSheetTools, "‹", () => _networkChart.TurnSheet(-1));
+        _networkPrevious.Name = "relationship-sheet-previous";
+        _networkPrevious.TooltipText = BiographyText("Previous map sheet (Page Up)", "Предыдущий лист (Page Up)");
+        _networkSheetNumber = BoldLabel(_networkSheetTools, "", 18, Sheet);
+        _networkSheetNumber.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _networkSheetNumber.HorizontalAlignment = HorizontalAlignment.Center;
+        _networkNext = AddButton(_networkSheetTools, "›", () => _networkChart.TurnSheet(1));
+        _networkNext.Name = "relationship-sheet-next";
+        _networkNext.TooltipText = BiographyText("Next map sheet (Page Down)", "Следующий лист (Page Down)");
+        _networkSheetTools.Hide();
+        _networkIndex = new VBoxContainer { Name = "relationship-network-field-index" };
+        _networkIndex.AddThemeConstantOverride("separation", 9);
+        dock.AddChild(_networkIndex);
+        _networkInspector = new VBoxContainer { Name = "relationship-network-inspector" };
+        dock.AddChild(_networkInspector);
+        _networkDetailMount = _networkInspector;
         _networkDetailMount.Hide();
         _networkSearch = new LineEdit
         {
@@ -76,19 +96,22 @@ public partial class MainScene
         var tools = filters;
         var toggle = new CheckButton { Text = BiographyText("List", "Список"), TooltipText = RelationshipUi("network.list"), Name = "relationship-network-list-mode" };
         tools.AddChild(toggle);
-        var zoomOut = AddButton(tools, "−", () => _networkChart.ChangeZoom(-0.2f));
-        var zoomIn = AddButton(tools, "+", () => _networkChart.ChangeZoom(0.2f));
-        var reset = AddButton(tools, "1:1", () => _networkChart.ResetCamera());
+        var magnification = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
+        dock.AddChild(magnification);
+        var zoomOut = AddButton(magnification, "−", () => _networkChart.ChangeZoom(-0.2f));
+        var zoomIn = AddButton(magnification, "+", () => _networkChart.ChangeZoom(0.2f));
+        var reset = AddButton(magnification, "1:1", () => _networkChart.ResetCamera());
 
         _networkChart = new RelationshipNetworkView
         {
-            Name = "relationship-network-chart",
+            Name = "relationship-network-chart", PlateFont = _displayFont,
             TooltipText = BiographyText("Arrows move between entries. Enter opens the dossier.", "Стрелки — выбор связи. Enter — открыть досье."),
             UnchartedCaption = BiographyText("Undocumented depths", "Неизученная глубина")
         };
         body.AddChild(_networkChart);
         _networkChart.NodeChosen += ChooseRelationshipNetworkNode;
         _networkChart.ReturnRequested += ReturnToIceberg;
+        _networkChart.SheetChanged += RefreshIcebergSheet;
         zoomOut.TooltipText = RelationshipUi("network.zoom-out");
         zoomIn.TooltipText = RelationshipUi("network.zoom-in");
         reset.TooltipText = RelationshipUi("network.reset");
@@ -107,6 +130,7 @@ public partial class MainScene
         {
             _networkChart.Visible = zoomOut.Visible = zoomIn.Visible = reset.Visible = !list;
             _networkList.Visible = open.Visible = list;
+            RefreshIcebergSheet();
             if (list) _networkList.GrabFocus();
         };
 
@@ -122,6 +146,14 @@ public partial class MainScene
             if (_networkList.Visible) _networkList.GrabFocus();
             else _networkChart.GrabFocus();
         };
+    }
+
+    private void RefreshIcebergSheet()
+    {
+        _networkSheetTools.Visible = _networkChart.Visible && _networkChart.SheetCount > 1;
+        _networkPrevious.Disabled = _networkChart.SheetNumber == 1;
+        _networkNext.Disabled = _networkChart.SheetNumber == _networkChart.SheetCount;
+        _networkSheetNumber.Text = BiographyText("Sheet", "Лист") + $" {_networkChart.SheetNumber} / {_networkChart.SheetCount}";
     }
 
     private void ApplyNetworkFilters()
@@ -161,7 +193,8 @@ public partial class MainScene
         if (knownPrivately) depths.Add(RelationshipNetworkView.Depth.Confirmed);
         if (dossier.Claims.Any(claim => claim.Status != ClaimStatus.Confirmed)) depths.Add(RelationshipNetworkView.Depth.Unverified);
         return new RelationshipNetworkView.Node(dossier.SubjectId.Value.ToString(), dossier.SubjectName,
-            TierName(dossier.Tier.Visible), depths[0]) { KnownDepths = depths, Grade = TierMark(dossier.Tier.Visible) };
+            TierName(dossier.Tier.Visible), depths[0]) { KnownDepths = depths, Grade = TierMark(dossier.Tier.Visible),
+                ShortTierLabel = dossier.Tier.Visible == RelationshipTier.Unknown ? BiographyText("Unrated", "Тир не определён") : null };
     }
 
     private void ShowRelationshipNetwork()
@@ -196,41 +229,85 @@ public partial class MainScene
         ClearChildren(_networkInspector);
         var selected = nodes.FirstOrDefault(node => node.Id == current);
         _networkDetailMount.Visible = selected is not null;
-        if (selected is null) return;
+        _networkIndex.Visible = selected is null;
+        if (selected is null)
+        {
+            ClearChildren(_networkIndex);
+            BoldLabel(_networkIndex, LongDate(_world.CurrentDate), 17, new Color("dcbd91"));
+            EditorialLabel(_networkIndex, BiographyText("Observer’s register", "Журнал наблюдателя"), 29, Sheet);
+            OverviewLabel(_networkIndex, GetSelectedOrganization().Name, 19, new Color("c7c6ba"));
+            for (int i = 0; i < _networkDepthLabels.Length; i++)
+            {
+                var layer = i;
+                if (depthId != 0 && depthId != i + 1) continue;
+                Rule(_networkIndex, RuleInk, 1);
+                var count = nodes.Count(n => n.KnownDepths.Contains((RelationshipNetworkView.Depth)layer));
+                var label = _networkDepthLabels[i] + "  ·  " + count;
+                if (count == 0) OverviewLabel(_networkIndex, label, 18, new Color("b4b1a6"));
+                else RoomLink(_networkIndex, label, () =>
+                {
+                    _networkDepth.Select(layer + 1);
+                    ApplyNetworkFilters();
+                    _networkChart.GrabFocus();
+                });
+            }
+            return;
+        }
         _returnToIceberg = RoomLink(_networkInspector, BiographyText("Full map", "Вся карта"), ReturnToIceberg);
         _returnToIceberg.Name = "relationship-network-back";
+        // Collapsing the dock changes the scrollable document under the pointer.
+        _returnToIceberg.ActionMode = BaseButton.ActionModeEnum.Press;
         _returnToIceberg.TooltipText = BiographyText("Return to the full map (Esc)", "Вернуться к полной карте (Esc)");
         var view = _simulator.ViewIceberg(GetSelectedOrganization().Id, new OrganizationId(Guid.Parse(selected.Id)));
         EditorialLabel(_networkInspector, selected.Title, 32, Sheet);
         BoldLabel(_networkInspector, BiographyText("Relationship grade", "Тир отношений") + " · " + selected.TierLabel, 21, new Color("ead3a3"));
-        Rule(_networkInspector, RuleInk, 1);
-        BoldLabel(_networkInspector, RelationshipUi("public.title"), 20, new Color("b8cacf"));
-        var known = view.AboveSurface.Where(item => item.Date.HasValue)
-            .OrderByDescending(item => item.Date).FirstOrDefault();
-        if (known is not null)
-        {
-            BoldLabel(_networkInspector, IcebergEvidenceBasis(known) + " · " + LongDate(known.Date!.Value), 17,
-                new Color("dcbd91")).Name = "relationship-evidence-source";
-            EditorialLabel(_networkInspector, IcebergEvidenceWording(known), 21, Sheet);
-        }
-        else if (view.AboveSurface.FirstOrDefault(e => e.WordingKey == "shared-club") is { } publicFile)
-            OverviewLabel(_networkInspector, IcebergEvidenceBasis(publicFile) + " · " +
-                BiographyText("undated", "без даты"), 17, new Color("dcbd91")).Name = "relationship-evidence-source";
-        foreach (var fact in view.AboveSurface.Where(item => item.WordingKey is "shared-club" or "principles" or "leader").Take(3))
-            OverviewLabel(_networkInspector, IcebergEvidenceWording(fact), 18, Sheet);
-        var privateNote = view.BelowSurface.OrderByDescending(note => note.Date).FirstOrDefault();
-        if (privateNote is not null)
+        var focusedLayer = _networkChart.FocusedLayer(selected.Id);
+        if (focusedLayer == RelationshipNetworkView.Depth.Confirmed) PrivateNote();
+        if (focusedLayer == RelationshipNetworkView.Depth.Unverified) Report();
+        PublicRecord();
+        if (focusedLayer != RelationshipNetworkView.Depth.Confirmed) PrivateNote();
+        if (focusedLayer != RelationshipNetworkView.Depth.Unverified) Report();
+
+        void PublicRecord()
         {
             Rule(_networkInspector, RuleInk, 1);
-            BoldLabel(_networkInspector, RelationshipUi("network.confirmed"), 17, new Color("a6c8c8"));
-            OverviewLabel(_networkInspector, IcebergEvidenceLine(privateNote), 18, Sheet);
+            BoldLabel(_networkInspector, RelationshipUi("public.title"), 20, new Color("b8cacf"));
+            var known = view.AboveSurface.Where(item => item.Date.HasValue)
+                .OrderByDescending(item => item.Date).FirstOrDefault();
+            if (known is not null)
+            {
+                BoldLabel(_networkInspector, IcebergEvidenceBasis(known) + " · " + LongDate(known.Date!.Value), 17,
+                    new Color("dcbd91")).Name = "relationship-evidence-source";
+                EditorialLabel(_networkInspector, IcebergEvidenceWording(known), 21, Sheet);
+            }
+            else if (view.AboveSurface.FirstOrDefault(e => e.WordingKey == "shared-club") is { } publicFile)
+                OverviewLabel(_networkInspector, IcebergEvidenceBasis(publicFile) + " · " +
+                    BiographyText("undated", "без даты"), 17, new Color("dcbd91")).Name = "relationship-evidence-source";
+            foreach (var fact in view.AboveSurface.Where(item => item.WordingKey is "shared-club" or "principles" or "leader").Take(3))
+                OverviewLabel(_networkInspector, IcebergEvidenceWording(fact), 18, Sheet);
         }
-        var claim = view.Claims.OrderByDescending(item => item.LearnedOn).FirstOrDefault();
-        if (claim is not null)
+        void PrivateNote()
         {
-            Rule(_networkInspector, RuleInk, 1);
-            BoldLabel(_networkInspector, IcebergClaimLabel(claim.Status) + " · " + OverviewDate(claim.LearnedOn), 17, new Color("ebb399"));
-            OverviewLabel(_networkInspector, IcebergClaimStatement(claim.LeadId, claim.Statement), 17, new Color("c2baaa"));
+            var privateNote = view.BelowSurface.OrderByDescending(note => note.Date).FirstOrDefault();
+            if (privateNote is not null)
+            {
+                Rule(_networkInspector, RuleInk, 1);
+                BoldLabel(_networkInspector, RelationshipUi("network.confirmed"), 17, new Color("a6c8c8"));
+                OverviewLabel(_networkInspector, IcebergEvidenceLine(privateNote), 18, Sheet);
+            }
+        }
+        void Report()
+        {
+            var claim = view.Claims.OrderByDescending(item => item.LearnedOn).FirstOrDefault();
+            if (claim is not null)
+            {
+                Rule(_networkInspector, RuleInk, 1);
+                BoldLabel(_networkInspector, IcebergClaimLabel(claim.Status) + " · " + OverviewDate(claim.LearnedOn), 17, new Color("ebb399"));
+                if (claim.EvidenceDetails.OrderBy(item => item.Date).LastOrDefault() is { } source)
+                    OverviewLabel(_networkInspector, RelationshipUi($"claims.method-{source.Method}") + " · " + LongDate(source.Date),
+                        17, new Color("dcbd91")).Name = "relationship-claim-source";
+                EditorialLabel(_networkInspector, IcebergClaimStatement(claim.LeadId, claim.Statement), 21, Sheet);
+            }
         }
         RoomLink(_networkInspector, BiographyText("Read the dossier", "Открыть досье"), () =>
         {
@@ -253,7 +330,11 @@ public partial class MainScene
         _networkChart.ResetCamera();
         ShowRelationshipNetwork();
         if (_networkList.Visible) _networkList.GrabFocus();
-        else _networkChart.GrabFocus();
+        else
+        {
+            _networkChart.GrabFocus();
+            _campaignScroll.ScrollVertical = 0;
+        }
     }
 
     private void ChooseRelationshipNetworkNode(string identity)
