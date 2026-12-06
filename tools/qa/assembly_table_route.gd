@@ -240,7 +240,10 @@ func run() -> void:
         await activate("nav-group")
     var photo := named("council-meeting-photo") as TextureRect
     var without_kit := OS.get_cmdline_user_args().has("--without-local-kit")
-    if not check(photo != null and photo.texture != null and (without_kit or (photo.texture is AtlasTexture and (photo.texture as AtlasTexture).region == Rect2(209,154,1034,277))), "Meeting room source or crop wrong"):
+    var face := photo.texture if photo != null else null
+    var expected_art := face != null and (face.resource_path == "res://art/room-informal.jpg" if without_kit else
+        face is AtlasTexture and (face as AtlasTexture).region == Rect2(209,154,1034,277))
+    if not check(expected_art, "Meeting room source or crop wrong"):
         quit(1)
         return
     first_view("council-meeting-photo")
