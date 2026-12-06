@@ -36,6 +36,17 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case "PersonalGroupDuty":
+                var duty = _world.Career?.Duties?.FirstOrDefault(d => d.Record == entry.Id && d.Group == group);
+                if (duty?.Kind is not (CareerDutyKind.CouncilBallot or CareerDutyKind.TableQuestion)) break;
+                var question = _world.PolicyDisputes.FirstOrDefault(q => q.Id.Value == duty.Subject && q.OrganizationId == group);
+                if (question is null) break;
+                var title = PolicyTitle(question.PolicyId, question.Title);
+                if (duty.Kind == CareerDutyKind.TableQuestion) return $"На рассмотрение группы внесён вопрос «{title}».";
+                if (duty.Ballot is { } ballot)
+                    return $"Голосование по вопросу «{title}». За — {ballot.For}, против — {ballot.Against}, воздержались — {ballot.Abstentions}.";
+                break;
+
             case "ChoreographyOutcome":
                 var display = _world.Choreographies.FirstOrDefault(d => d.Involves(group) && d.Outcome?.HistoryId == entry.Id);
                 if (display?.Outcome is not { } result) break;

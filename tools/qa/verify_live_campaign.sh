@@ -100,6 +100,7 @@ run_godot campaign_months_walk 'HISTORY WALK PASS' "$log_dir/old-season.log" --l
 run_godot supporters_week_route 'SUPPORTERS WEEK PASS' "$log_dir/supporters-week.log" --without-local-kit
 run_godot document_reading_route 'GODOT DOCUMENT READING PASS' "$log_dir/document-reading.log" --language=ru --without-local-kit
 
+run_godot resolution_minutes_route 'GODOT RESOLUTION MINUTES PASS' "$log_dir/resolution-minutes.log" --language=ru --without-local-kit
 run_godot assembly_table_route 'GODOT ASSEMBLY TABLE PASS' "$log_dir/assembly-table.log" --without-local-kit --nonvoter
 run_godot terrace_display_chain_route 'TERRACE DISPLAY CHAIN PASS' "$log_dir/stand-to-result.log" --without-local-kit
 run_godot career_duties_route 'GODOT EDITION WALK PASS' "$log_dir/edition-walk.log" --edition-walk
@@ -113,8 +114,9 @@ for language in en ru; do
 done
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
-dotnet "$harness" --career-comparison 3 2026 > "$log_dir/career-comparison.txt"
+dotnet "$harness" --career-comparison 3 2026 --save-council-career "$log_dir/council-history.json" > "$log_dir/career-comparison.txt"
 grep -Fq 'CAREER COMPARISON PASS' "$log_dir/career-comparison.txt"
+TERRACE_QA_CAREER_SLOT="$log_dir/council-history.json" run_godot career_duties_route 'GODOT ANNUAL MINUTES PASS' "$log_dir/annual-minutes.log" --annual-minutes --without-local-kit
 dotnet "$harness" --regional-benchmark 2 1403 > "$log_dir/regional-benchmark.txt"
 grep -Fq 'Full save after independent checkpoint replay · identical' "$log_dir/regional-benchmark.txt"
 

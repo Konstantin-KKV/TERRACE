@@ -665,6 +665,7 @@ public partial class MainScene
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
+        "PersonalGroupDuty" => BiographyText("Member duty", "Поручение участника"),
         HeadquartersCatalog.RoomRentedHistoryType => PremisesCopy("Lease signed", "Договор аренды"),
         HeadquartersCatalog.RentPaidHistoryType => PremisesCopy("Weekly rent", "Аренда за неделю"),
         HeadquartersCatalog.RoomLostHistoryType => PremisesCopy("Tenancy ended in arrears", "Потеря помещения за неуплату"),
