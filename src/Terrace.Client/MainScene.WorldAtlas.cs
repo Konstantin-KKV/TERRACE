@@ -387,6 +387,8 @@ public partial class MainScene
         var decisions = _world.History.Where(record => record.Type == SerrandiaPyramid.DecisionHistoryType).ToList();
         var upperYear = year is null ? null : upperSeasons.Last(season => season.Name == year);
         var lowerYear = year is null ? null : lowerSeasons.Last(season => season.Name == year);
+        // The selected group's own club is read first, before the division notices and rosters it summarises.
+        if (upperYear is not null && lowerYear is not null) SerrandiaOwnStanding(upperYear, lowerYear, decisions, current);
         var into = upperYear is null ? null : decisions.LastOrDefault(record => RelatedAt(record, 2) == upperYear.Id.Value);
         if (!reviewing) into ??= decisions.LastOrDefault();
         if (into is not null)
@@ -559,6 +561,94 @@ public partial class MainScene
 
     private static string SerrandiaPosition(LeagueStandingRow row) => row.SharedPosition ? $"{row.Position}=" : $"{row.Position}";
 
+    /// <summary>
+    /// The selected group's club in the year shown, filed as one card: its place in its own division of that year (projected from the
+    /// season's stored fixtures, never beyond the results played), the recorded division decisions that bracket that year, and a way
+    /// back to the live campaign week. The club is matched by saved <see cref="ClubId"/> against the participants of the two seasons of
+    /// that same year; a decision is used only when its stored season identities are exactly that pair.
+    /// </summary>
+    private void SerrandiaOwnStanding(LeagueSeason upperYear, LeagueSeason lowerYear, IReadOnlyList<HistoricalEvent> decisions, string current)
+    {
+        var organization = GetSelectedOrganization();
+        var club = organization.ClubId;
+        var style = PaperStyle(new Color("ece4d2"), Burgundy, 16, 12);
+        style.SetBorderWidthAll(0);
+        style.BorderWidthTop = 3;
+        var card = Panel(_atlasLeagueSheet, (StyleBox)TerraceKitArt.Skin("document", 14) ?? style, 1);
+        card.AddThemeConstantOverride("separation", 4);
+        ((Control)card.GetParent()).Name = "season-own-panel";
+        BoldLabel(card, AtlasUi("own-heading", organization.Name, upperYear.Name), 15, MutedInk).Name = "season-own-heading";
+
+        var season = upperYear.Participants.Contains(club) ? upperYear : lowerYear.Participants.Contains(club) ? lowerYear : null;
+        var clubName = _world.Clubs.TryGetValue(club, out var ownClub) ? ownClub.Name : null;
+        if (season is null || clubName is null)
+        {
+            OverviewLabel(card, AtlasUi("own-absent", clubName ?? organization.Name, upperYear.Name), 18, Ink).Name = "season-own-standing";
+        }
+        else
+        {
+            var fixtures = SerrandiaSeasonFixtures(season);
+            var rows = LeagueTable.Project(season, fixtures);
+            var row = rows.First(item => item.ClubId == club);
+            var place = AtlasUi(row.SharedPosition ? "own-place-shared" : "own-place", SerrandiaOrdinal(row.Position), rows.Count);
+            EditorialLabel(card, AtlasUi("own-standing", clubName, place, row.Points, row.Played, season.DisplayName), 24, Ink)
+                .Name = "season-own-standing";
+            var basis = new List<string>
+            {
+                season.CompletedOn is { } closed ? AtlasUi("table-final", MatchDate(closed))
+                    : AtlasUi("table-partial", fixtures.Count(fixture => fixture.Result is not null), fixtures.Count)
+            };
+            var level = rows.Where(item => item.Position == row.Position && item.ClubId != club).Select(item => _world.Clubs[item.ClubId].Name).ToList();
+            if (row.SharedPosition && level.Count > 0) basis.Add(AtlasUi("own-shared-with", string.Join(", ", level)));
+            OverviewLabel(card, string.Join("\n", basis), 16, MutedInk).Name = "season-own-basis";
+
+            var consequence = new List<string>();
+            var into = decisions.LastOrDefault(record => RelatedAt(record, 2) == upperYear.Id.Value && RelatedAt(record, 3) == lowerYear.Id.Value);
+            if (into is not null && SerrandiaOwnMove(into, club) is { } arrived)
+            {
+                var previous = _world.Seasons.FirstOrDefault(item => item.Id.Value == RelatedAt(into, 0));
+                consequence.Add(AtlasUi(arrived ? "own-arrived-promoted" : "own-arrived-relegated", previous?.Name ?? string.Empty,
+                    MatchDate(into.Date)));
+            }
+            var after = decisions.LastOrDefault(record => RelatedAt(record, 0) == upperYear.Id.Value && RelatedAt(record, 1) == lowerYear.Id.Value);
+            if (after is not null)
+            {
+                var next = new[] { RelatedAt(after, 2), RelatedAt(after, 3) }
+                    .Select(id => _world.Seasons.FirstOrDefault(item => item.Id.Value == id))
+                    .FirstOrDefault(item => item is not null && item.Participants.Contains(club));
+                var destination = next is null ? string.Empty : " → " + next.DisplayName;
+                var exchanged = after.RelatedEntityIds.Count >= 10;
+                var key = SerrandiaOwnMove(after, club) switch
+                {
+                    true => "own-promoted-after",
+                    false => "own-relegated-after",
+                    null => exchanged ? "own-kept-after" : "own-unchanged-after"
+                };
+                consequence.Add(AtlasUi(key, upperYear.Name, MatchDate(after.Date), season.DisplayName + destination));
+            }
+            if (consequence.Count > 0)
+            {
+                Rule(card, RuleInk, 1);
+                BoldLabel(card, string.Join("\n", consequence), 18, Burgundy).Name = "season-own-consequence";
+            }
+        }
+
+        var back = RoomLink(card, AtlasUi("return-week"), OpenCurrentSeasonDesk);
+        back.Name = "season-return-week";
+        back.TooltipText = AtlasUi("return-week-tip", current ?? upperYear.Name);
+    }
+
+    /// <summary>True when the decision promoted the club, false when it relegated it, null when the club was not exchanged.</summary>
+    private static bool? SerrandiaOwnMove(HistoricalEvent record, ClubId club) =>
+        RelatedAt(record, 8) == club.Value ? true : RelatedAt(record, 9) == club.Value ? false : null;
+
+    private string SerrandiaOrdinal(int position)
+    {
+        if (_russian) return $"{position}-е";
+        var suffix = (position % 100) is >= 11 and <= 13 ? "th" : (position % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
+        return $"{position}{suffix}";
+    }
+
     /// <summary>A prior year's roster in final (or, if unfinished, latest) table order, with the date the table was closed.</summary>
     private void SerrandiaReviewTable(HBoxContainer tables, LeagueSeason season)
     {
@@ -568,9 +658,14 @@ public partial class MainScene
         list.AddThemeConstantOverride("separation", 2);
         tables.AddChild(list);
         BoldLabel(list, season.DisplayName, 19, TerracePlanView.Stock);
+        var own = GetSelectedOrganization().ClubId;
         foreach (var row in LeagueTable.Project(season, fixtures))
-            OverviewLabel(list, AtlasUi("table-row", SerrandiaPosition(row), _world.Clubs[row.ClubId].Name, row.Played, row.Points), 17,
-                TerracePlanView.Pencil);
+        {
+            var text = AtlasUi("table-row", SerrandiaPosition(row), _world.Clubs[row.ClubId].Name, row.Played, row.Points);
+            // The group's own club is set in the bold stock ink so the eye finds it in the archived roster.
+            if (row.ClubId == own) BoldLabel(list, text, 17, TerracePlanView.Stock);
+            else OverviewLabel(list, text, 17, TerracePlanView.Pencil);
+        }
         var played = fixtures.Count(fixture => fixture.Result is not null);
         OverviewLabel(list, season.CompletedOn is { } closed ? AtlasUi("table-final", MatchDate(closed))
             : AtlasUi("table-partial", played, fixtures.Count), 15, TerracePlanView.Pencil);
@@ -806,6 +901,22 @@ public partial class MainScene
             ["table-final"] = ("Final table closed {0}", "Таблица закрыта {0}"),
             ["table-partial"] = ("Table after {0} of {1} fixtures", "Таблица после {0} из {1} матчей"),
             ["live-fixtures"] = ("Next fixtures in the current campaign", "Ближайшие матчи текущей кампании"),
+            ["own-heading"] = ("Club of {0} · {1}", "Клуб группы {0} · {1}"),
+            ["own-absent"] = ("{0} is on neither Serrandian roster for {1}.", "{0}: нет ни в одном составе Серрандии за {1}."),
+            ["own-place"] = ("{0} of {1}", "{0} место из {1}"),
+            ["own-place-shared"] = ("joint {0} of {1}", "{0} место из {1}, поровну"),
+            ["own-standing"] = ("{0} · {1} · {2} pts · {3} played\n{4}", "{0} · {1} · очков: {2} · игр: {3}\n{4}"),
+            ["own-shared-with"] = ("Level on every criterion with {0}.", "Все показатели равны с: {0}."),
+            ["own-arrived-promoted"] = ("Arrived promoted after {0} · decided {1}", "Поднялся по итогам сезона {0} · решение {1}"),
+            ["own-arrived-relegated"] = ("Arrived relegated after {0} · decided {1}", "Опустился по итогам сезона {0} · решение {1}"),
+            ["own-promoted-after"] = ("Promoted after {0} · decided {1}: {2}", "Повышение по итогам сезона {0} · решение {1}: {2}"),
+            ["own-relegated-after"] = ("Relegated after {0} · decided {1}: {2}", "Выбывание по итогам сезона {0} · решение {1}: {2}"),
+            ["own-kept-after"] = ("Kept its division after {0} · decided {1}: {2}", "Сохранил дивизион по итогам сезона {0} · решение {1}: {2}"),
+            ["own-unchanged-after"] = ("No exchange after {0}, a place was shared · decided {1}: {2}",
+                "Обмена по итогам сезона {0} не было, место разделено · решение {1}: {2}"),
+            ["return-week"] = ("Back to the current week", "К текущей неделе"),
+            ["return-week-tip"] = ("Open the campaign's current week ({0}); the season review changes nothing.",
+                "Открыть текущую неделю кампании ({0}); просмотр сезона ничего не меняет."),
             ["city.Moscow"] = ("Moscow", "Москва"),
             ["city.Saint Petersburg"] = ("Saint Petersburg", "Санкт-Петербург"),
             ["city.Kazan"] = ("Kazan", "Казань"),

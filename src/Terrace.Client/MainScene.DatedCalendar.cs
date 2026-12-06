@@ -23,6 +23,7 @@ public partial class MainScene
 
     private void BuildDatedCalendar(VBoxContainer world)
     {
+        BuildSeasonDesk(world);
         _weekBook = new FoldableContainer { Name = "dated-calendar", Folded = true,
             Title = FanzineCopy("The group's week book", "Недельник объединения") };
         world.AddChild(_weekBook);
@@ -74,6 +75,7 @@ public partial class MainScene
 
     private void RefreshDatedCalendar()
     {
+        RefreshSeasonDesk();
         if (_weekBook is null || _weekBook.Folded) return;
         var start = _pinnedWeek ?? _world.CurrentDate;
         var end = DateOnly.FromDayNumber(Math.Min(start.DayNumber + 6, DateOnly.MaxValue.DayNumber));

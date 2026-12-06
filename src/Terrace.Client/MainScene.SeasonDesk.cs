@@ -1,0 +1,211 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private VBoxContainer _seasonDesk;
+    private Button _seasonDeskLead;
+
+    private void BuildSeasonDesk(VBoxContainer world)
+    {
+        _seasonDesk = new VBoxContainer { Name = "season-desk", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _seasonDesk.AddThemeConstantOverride("separation", 6);
+        world.AddChild(_seasonDesk);
+        world.MoveChild(_seasonDesk, 0);
+    }
+
+    private void RefreshSeasonDesk()
+    {
+        if (_seasonDesk is null) return;
+        ClearChildren(_seasonDesk);
+        _seasonDeskLead = null;
+        var group = GetSelectedOrganization();
+        var club = _world.Clubs[group.ClubId];
+        var dates = _simulator.UpcomingMatchdays(group.Id)
+            .Where(item => item.HomeClubId == club.Id || item.AwayClubId == club.Id).OrderBy(item => item.Date).ToList();
+        var next = dates.FirstOrDefault();
+        var away = dates.FirstOrDefault(item => item.AwayClubId == club.Id);
+        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        spread.AddThemeConstantOverride("separation", 8);
+        _seasonDesk.AddChild(spread);
+
+        var sheet = PhotographicSpread(spread, "ref13", new Rect2(484, 200, 866, 332),
+            "season-fixture-print", 1.6f, 255);
+        var week = _world.CurrentDate;
+        // Long, locally entered club names can extend into the flag on the right of the print.
+        // Keep a bright photographic edge while keeping legible stock behind the full measure of type.
+        var mount = (PanelContainer)sheet.GetParent().GetParent();
+        var veil = new TextureRect
+        {
+            Name = "season-type-scrim", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = MouseFilterEnum.Ignore,
+            Texture = new GradientTexture2D { Gradient = new Gradient
+            {
+                Offsets = new[] { 0f, .52f, .82f, 1f },
+                Colors = new[] { new Color(.035f, .03f, .025f, .3f), new Color(.035f, .03f, .025f, .72f),
+                    new Color(.035f, .03f, .025f, .65f), new Color(.035f, .03f, .025f, .17f) }
+            }, Width = 256, Height = 4, FillTo = Vector2.Right }
+        };
+        mount.AddChild(veil);
+        mount.MoveChild(veil, sheet.GetParent().GetIndex());
+        BoldLabel(sheet, FanzineCopy("NEXT CLUB MATCH", "БЛИЖАЙШИЙ МАТЧ КЛУБА"), 18, TerracePlanView.Stock);
+        if (next is not null)
+        {
+            var venue = _world.VenueOf(next);
+            var round = _simulator.SeasonRoundOf(next.Id);
+            var side = next.HomeClubId == club.Id ? FanzineCopy("Home", "Дома") : FanzineCopy("Away", "В гостях");
+            var date = BoldLabel(sheet, MatchDate(next.Date) + "   ·   " + side, 26, new Color("eabf8e"));
+            date.Name = "season-next-date";
+            var title = EditorialLabel(sheet, FixtureLabel(next), 38, TerracePlanView.Stock);
+            title.Name = "season-next-clubs";
+            title.AddThemeColorOverride("font_shadow_color", new Color("171715"));
+            title.AddThemeConstantOverride("shadow_offset_x", 1);
+            title.AddThemeConstantOverride("shadow_offset_y", 2);
+            title.AddThemeConstantOverride("shadow_outline_size", 2);
+            var venueLabel = OverviewLabel(sheet, venue.Ground + "  ·  " + AtlasCityLabel(venue.City), 20, TerracePlanView.Stock);
+            venueLabel.Name = "season-next-ground";
+            if (round is { } match)
+                OverviewLabel(sheet, match.Season.DisplayName + "   ·   " + FanzineCopy($"Round {match.Round}", $"Тур {match.Round}"), 17, TerracePlanView.Stock);
+            _seasonDeskLead = SeasonLink(sheet, FanzineCopy("Open matchday", "Открыть день матча"), "season-open-next", () => OpenMatchday(next.Id));
+            _seasonDeskLead.SetMeta("fixture_id", next.Id.Value.ToString());
+            var following = dates.Skip(1).FirstOrDefault();
+            if (following is not null)
+            {
+                Rule(sheet, RuleInk, 1);
+                OverviewLabel(sheet, FanzineCopy("Then", "Далее") + "   " + OverviewDate(following.Date) + "   ·   " + FixtureLabel(following),
+                    18, TerracePlanView.Pencil).Name = "season-following-fixture";
+            }
+        }
+        else EditorialLabel(sheet, FanzineCopy("No club fixture scheduled", "Матчи клуба пока не назначены"), 27, TerracePlanView.Stock);
+
+        var stub = DocumentSurface(spread, "ticket", Sheet, 1f, 17, 12);
+        BoldLabel(stub, FanzineCopy("AWAY ENTRIES", "ВЫЕЗДНАЯ ВЕДОМОСТЬ"), 17, Burgundy);
+        if (away is null)
+            OverviewLabel(stub, FanzineCopy("No away date in the club calendar.", "В календаре клуба нет назначенного выезда."), 19, Ink);
+        else BuildSeasonAway(stub, group, away);
+
+        var binding = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        binding.AddThemeConstantOverride("h_separation", 12);
+        _seasonDesk.AddChild(binding);
+        SeasonLink(binding, FanzineCopy("Seven-day book", "Недельник") + "  ·  " + OverviewDate(week), "season-seven-days", OpenWeekBook);
+        var lastSeason = _world.Seasons.Where(s => s.CompletedOn.HasValue && s.Participants.Contains(club.Id))
+            .OrderByDescending(s => s.CompletedOn).FirstOrDefault();
+        if (lastSeason is not null)
+            SeasonLink(binding, FanzineCopy($"Final table · {lastSeason.Name}", $"Итоговая таблица · {lastSeason.Name}"),
+                "season-open-archive", () => OpenArchivedClubSeason(club, lastSeason));
+        SeasonLink(binding, FanzineCopy("Match cities", "Города матчей"), "season-open-atlas", OpenSeasonCities);
+        var current = _world.Seasons.LastOrDefault(s => s.Participants.Contains(club.Id) && !s.IsComplete);
+        if (current is not null)
+        {
+            var standing = _simulator.SeasonStatus(current.Id).Standings.FirstOrDefault(row => row.ClubId == club.Id);
+            if (standing is not null)
+                OverviewLabel(_seasonDesk, club.Name + "   ·   " + current.CompetitionName + "   ·   " + SeasonRankText(standing), 18, Ink)
+                    .Name = "season-desk-club-position";
+        }
+    }
+
+    private void BuildSeasonAway(Container paper, Organization group, Fixture fixture)
+    {
+        var venue = _world.VenueOf(fixture);
+        EditorialLabel(paper, AtlasCityLabel(venue.City), 29, Ink).Name = "season-away-city";
+        OverviewLabel(paper, MatchDate(fixture.Date) + "   ·   " + _world.Clubs[fixture.HomeClubId].Name, 19, Ink);
+        Rule(paper, Burgundy, 1);
+        var payment = _simulator.MatchdayPlanFor(group.Id, fixture.Id);
+        var withdrawn = _simulator.CancelledMatchdayPlanFor(group.Id, fixture.Id)?.Cancellation;
+        var options = _simulator.PreviewMatchdayOptions(group.Id, fixture.Id).ToList();
+        var available = options.Where(option => option.UnavailableReason is null).ToList();
+        var booking = available.FirstOrDefault(p => p.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
+            ?? available.FirstOrDefault() ?? options.FirstOrDefault();
+        var open = withdrawn is null && payment is null && available.Count > 0;
+        string status;
+        if (withdrawn is not null)
+            status = FanzineCopy("Withdrawn", "Бронь снята") + "   ·   " + MatchDate(withdrawn.CancelledOn) + "   ·   " + Money(withdrawn.Refund);
+        else if (payment is not null)
+            status = OptionLabel(payment.OptionId) + "   ·   " + FanzineCopy("Paid", "Оплачено") + " " + Money(payment.Cost);
+        else if (booking is not null)
+        {
+            var deadline = fixture.Date.AddDays(-booking.BookingDays);
+            var when = deadline < _world.CurrentDate ? FanzineCopy("Closed", "Бронь закрыта") : FanzineCopy("Book by", "Бронь по");
+            status = OptionLabel(booking.Option.Id) + "   ·   " + Money(booking.Option.Cost) + "\n" + when + " " + MatchDate(deadline);
+            if (!open && deadline >= _world.CurrentDate) status += "   ·   " + FanzineCopy("Unavailable", "Недоступно");
+        }
+        else status = FanzineCopy("No travel option for this fixture.", "Для этого матча нет вариантов выезда.");
+        OverviewLabel(paper, status, 19, Ink).Name = "season-away-status";
+        var action = SeasonLink(paper, open ? FanzineCopy("Compare travel and reserve", "Сравнить и заказать выезд")
+            : FanzineCopy("Open travel record", "Открыть ведомость выезда"), "season-away-action",
+            () => { if (open) OpenRoomFor(fixture.Id); else OpenMatchday(fixture.Id); });
+        action.SetMeta("fixture_id", fixture.Id.Value.ToString());
+        action.SetMeta("booking_open", open);
+    }
+
+    private Button SeasonLink(Container parent, string text, string name, Action action)
+    {
+        var link = RoomLink(parent, text, action);
+        link.Name = name;
+        if (parent is not HFlowContainer)
+        {
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        return link;
+    }
+
+    private string SeasonRankText(LeagueStandingRow row)
+    {
+        if (row.Played == 0) return FanzineCopy("The club has yet to play", "Клуб ещё не сыграл ни одного матча");
+        var rank = row.SharedPosition ? FanzineCopy($"Joint place {row.Position}", $"Делит {row.Position}-е место")
+            : FanzineCopy($"Place {row.Position}", $"Место {row.Position}");
+        return rank + "   ·   " + FanzineCopy($"{row.Points} points in {row.Played} games", $"Очки: {row.Points}, игры: {row.Played}");
+    }
+
+    private void OpenSeasonCities()
+    {
+        _campaignScroll.ScrollVertical += (int)Math.Ceiling(_atlasRoot.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
+        var key = _atlasDirectory.Visible ? "world-atlas-city-directory" : "world-atlas-layer";
+        FocusAtlas(key);
+    }
+
+    private void OpenArchivedClubSeason(FootballClub club, LeagueSeason season)
+    {
+        if (season.CompetitionId == SerrandiaPyramid.Upper || season.CompetitionId == SerrandiaPyramid.Lower)
+        {
+            ChooseAtlasCity(club.City);
+            _serrandiaReviewYear = season.Name;
+            if (_world.Cities.Values.FirstOrDefault(city => city.Name == club.City && _atlasDirectoryCities.Any(mapped => mapped.Ids.Contains(city.Id))) is { } city)
+                ShowSerrandiaYear(city.CountryId, "serrandia-season-year");
+            return;
+        }
+
+        var table = (Container)_seasonPanel;
+        if (table.GetNodeOrNull<Button>("season-generic-return-week") is null)
+        {
+            var back = SeasonLink(table, FanzineCopy("Back to the current week", "К текущей неделе"),
+                "season-generic-return-week", OpenCurrentSeasonDesk);
+            table.MoveChild(back, 0);
+        }
+        _tableCompetition = season.CompetitionId;
+        _tableSeason = season.Id;
+        RefreshSeason();
+        var tabs = (TabContainer)_seasonPanel.GetParent();
+        tabs.CurrentTab = tabs.GetTabIdxFromControl(_seasonPanel);
+        _campaignScroll.ScrollVertical += (int)Math.Ceiling(_seasonPanel.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
+        _seasonPicker.GrabFocus();
+    }
+
+    private async void OpenCurrentSeasonDesk()
+    {
+        _pinnedWeek = null;
+        var wasReviewing = _serrandiaReviewYear is not null;
+        _serrandiaReviewYear = null;
+        ShowWorkspace(Workspace.World);
+        if (wasReviewing) RefreshWorldAtlas();
+        _weekBook.Folded = false;
+        RefreshDatedCalendar();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInsideTree() || !_seasonDesk.IsVisibleInTree()) return;
+        _campaignScroll.ScrollVertical = 0;
+        _seasonDeskLead?.GrabFocus();
+    }
+}

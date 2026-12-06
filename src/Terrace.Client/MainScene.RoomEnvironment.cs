@@ -369,8 +369,7 @@ public partial class MainScene
 
     private void OpenHeadquartersWeek()
     {
-        ShowWorkspace(Workspace.World);
-        OpenWeekBook();
+        OpenCurrentSeasonDesk();
     }
 
     private (Button Button, Panel Dot, Vector2 At) AddRoomPoint(Control stage, RoomPoint point)
