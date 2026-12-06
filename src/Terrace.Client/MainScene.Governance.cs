@@ -227,8 +227,8 @@ public partial class MainScene
 
         if (dispute is not null)
         {
-            OverviewLabel(table, BiographyText("No fixed closing date. The question stays open until a leadership settlement adopts one side.",
-                "Срок не установлен. Вопрос остаётся открытым, пока соглашение о руководстве не закрепит одну из позиций."), 19, Ink);
+            OverviewLabel(table, BiographyText("No fixed closing date. The minutes will record a decision adopted by ballot or leadership settlement.",
+                "Срок не установлен. Решение заносят в протокол по итогам голосования или соглашения о руководстве."), 19, Ink);
             if (policy?.PolicyId == GovernancePolicy.ClubFundedMaterials && _simulator.UpcomingMatchdays(organization.Id)
                     .FirstOrDefault(fixture => fixture.HomeClubId == organization.ClubId && fixture.Kind != FootballFixtureKind.NationalFriendly) is { } home
                 && _simulator.MatchdayPlanFor(organization.Id, home.Id) is null && _simulator.PreviewMatchdayOptions(organization.Id, home.Id).FirstOrDefault() is { } quote)
@@ -295,13 +295,14 @@ public partial class MainScene
             var row = new HFlowContainer { Name = "council-without-vote" };
             row.AddThemeConstantOverride("h_separation", 10);
             table.AddChild(row);
-            var label = OverviewLabel(row, BiographyText("Without a vote:", "Без права голоса:"), 17, MutedInk);
+            var label = OverviewLabel(row, BiographyText("Without a ballot seat:", "Без места в голосовании:"), 17, MutedInk);
             label.AutowrapMode = TextServer.AutowrapMode.Off;
             foreach (var (id, status) in unvoiced)
             {
                 PersonButton(row, id, CharacterName(id), dark: false).TooltipText =
-                    BiographyText($"{MembershipStatusLabel(status)}: no vote in the group's decisions yet.",
-                        $"{MembershipStatusLabel(status)}: пока без права голоса в решениях группы.");
+                    organization.Governance == GovernanceKind.SingleLeader && organization.LeaderId == id
+                    ? BiographyText("Decides by office.", "Решает по должности.")
+                    : BiographyText($"{MembershipStatusLabel(status)} · no formal ballot seat.", $"{MembershipStatusLabel(status)} · без места в голосовании.");
             }
         }
     }
@@ -330,6 +331,8 @@ public partial class MainScene
         var name = AddButton(body, seat.Name, () => OpenMemberProfile(seat.CharacterId));
         name.Name = $"council-profile-member-{seat.CharacterId.Value}";
         name.Flat = true;
+        name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        name.TooltipText = seat.Name;
         name.Alignment = HorizontalAlignment.Left;
         name.AddThemeFontOverride("font", _editorialFont);
         name.AddThemeFontSizeOverride("font_size", policy is null ? 25 : 21);
@@ -363,7 +366,7 @@ public partial class MainScene
             return BiographyText($"Asked on {MatchDate(last)}; they can be asked again from {MatchDate(last.AddDays(GovernancePolicy.ConsultationCooldownDays))}.",
                 $"Спрашивали {MatchDate(last)}; снова можно спросить с {MatchDate(last.AddDays(GovernancePolicy.ConsultationCooldownDays))}.");
         if (declared >= view.Authority.Count)
-            return BiographyText("Every voting member has said where they stand.", "Все голосующие уже заявили позицию.");
+            return BiographyText("Every full member has declared a position.", "Все полноправные участники уже заявили позицию.");
         return view.ConsultUnavailableReason;
     }
 

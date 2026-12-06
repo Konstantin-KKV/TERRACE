@@ -44,6 +44,136 @@ func first_view(id: String) -> bool:
     var target := named(id)
     return check(target != null and target.is_visible_in_tree() and root.get_visible_rect().has_point(target.get_global_rect().get_center()), "Outside first viewport: " + id)
 
+func set_scale() -> void:
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor = 1.25
+    await process_frame
+    await process_frame
+    print("Assembly presentation factor ", root.content_scale_factor, " at ", root.size)
+
+func pointer(id: String) -> bool:
+    var target := named(id)
+    if not first_view(id): return false
+    var where := target.get_global_rect().get_center()
+    var motion := InputEventMouseMotion.new()
+    motion.position = where
+    motion.global_position = where
+    root.push_input(motion, true)
+    for down in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.position = where
+        event.global_position = where
+        event.pressed = down
+        root.push_input(event,true)
+        await process_frame
+    return true
+
+func press_text(en: String, russian: String) -> bool:
+    for button in current_scene.find_children("*","Button",true,false):
+        if button.is_visible_in_tree() and button.text == (russian if ru else en):
+            button.grab_focus()
+            await key(KEY_SPACE)
+            return true
+    return check(false,"Unavailable command " + en)
+
+func select_railway() -> bool:
+    var choice := named("campaign-group") as OptionButton
+    for i in choice.item_count:
+        if choice.get_item_text(i) == "Railway Terrace Group":
+            choice.select(i)
+            choice.item_selected.emit(i)
+            await process_frame
+            return true
+    return check(false,"Missing Railway Terrace Group")
+
+func duty(index: int) -> bool:
+    var cover := named("career-duties") as FoldableContainer
+    if cover.folded:
+        cover.grab_focus()
+        await key(KEY_ENTER)
+    var select := named("career-duty-kind") as OptionButton
+    select.select(index)
+    select.item_selected.emit(index)
+    await process_frame
+    return check(not cover.folded,"Duties folder unavailable")
+
+func ballot_story() -> void:
+    if not await select_railway() or not await activate("campaign-career-mode"): return
+    var person := named("career-candidate") as OptionButton
+    var elena := -1
+    for i in person.item_count:
+        if person.get_item_text(i).begins_with("Elena Sokolova"): elena = i
+    if not check(elena >= 0,"Elena missing"): return
+    person.select(elena)
+    person.item_selected.emit(elena)
+    await process_frame
+    if not await press_text("Begin as Elena Sokolova","Начать за: Elena Sokolova") or not await duty(2): return
+    if not await activate("career-duty-club-funded-materials") or not await activate("campaign-career-mode"): return
+    if not await select_railway() or not await activate("nav-group") or not await activate("assembly-consult-action"): return
+    for position in ["For","Against"]:
+        if not await press_text("+7 days","+7 дней") or not await activate("campaign-career-mode") or not await duty(4): return
+        if not await activate("career-duty-vote-"+position) or not await activate("campaign-career-mode"): return
+        if not await select_railway() or not await activate("nav-group"): return
+        if position == "For":
+            var tally := named("council-recorded-ballot") as Label
+            if not check(tally.is_visible_in_tree() and ("За 1 · Против 1" if ru else "For 1 · Against 1") in tally.text, "Missing tied aggregate from the filed ballot: "+tally.text): return
+            await shot("08-ballot-tied")
+        else:
+            var record := named("council-signed-record")
+            if not check(record != null and record.is_visible_in_tree() and not named("council-recorded-ballot").is_visible_in_tree(), "Signed minutes did not replace the open question"): return
+            (named("campaign-scroll") as ScrollContainer).ensure_control_visible(record)
+            await shot("09-settled-question")
+            if not await activate("council-signed-record"): return
+            var facts := named("archive-paper-facts") as Label
+            if not check(facts != null and facts.is_visible_in_tree() and ("За 0 · Против 2" if ru else "For 0 · Against 2") in facts.text, "Minutes lack the actual deciding count"): return
+            await shot("10-signed-minutes")
+    print("GODOT ASSEMBLY TABLE PASS ", "RU" if ru else "EN", " tied then settled")
+
+func council_stress() -> void:
+    if not await select_railway() or not await press_text("Save","Сохранить"): return
+    var path := "user://campaign-save.json"
+    var raw := FileAccess.get_file_as_string(path)
+    var additional := "30000000-0000-0000-0000-000000000005"
+    var voter := "30000000-0000-0000-0000-000000000004"
+    var long_name := "Валентина Александровна Рождественская-Волконская" if ru else "Valentina Alexandra Rozhdestvenskaya-Volkonskaya"
+    # Preserve the save's integer/decimal representation. Only two exact, validated JSON tokens are substituted.
+    var roster_key := RegEx.new()
+    roster_key.compile('"'+voter+'"\\s*:\\s*3(?=\\s*})')
+    var match_roster := roster_key.search(raw)
+    var character_name := '"Elena Sokolova"'
+    if not check(match_roster != null and roster_key.search_all(raw).size()==1 and raw.count(character_name)==1,"Unexpected pilot roster layout"): return
+    var replacement := match_roster.get_string() + ',"' + additional + '":2'
+    raw = raw.left(match_roster.get_start()) + replacement + raw.substr(match_roster.get_end())
+    raw = raw.replace(character_name, JSON.stringify(long_name))
+    var out := FileAccess.open(path,FileAccess.WRITE)
+    out.store_string(raw)
+    out.close()
+    if not await press_text("Load","Загрузить"): return
+    var status := named("campaign-status") as Label
+    var deadline := Time.get_ticks_msec() + 15000
+    while status.text != ("Кампания загружена." if ru else "Campaign loaded.") and Time.get_ticks_msec() < deadline:
+        await process_frame
+    if not check(status.text == ("Кампания загружена." if ru else "Campaign loaded."),"Invalid isolated edge-case fixture: "+status.text): return
+    if not await select_railway() or not await activate("nav-group"): return
+    var people := named("assembly-front-people")
+    var observed := {}
+    for entry in people.get_children():
+        observed[str(entry.get_meta("seat_member"))] = entry.get_meta("may_vote")
+    var voter_name := named("council-member-"+voter) as Button
+    if not check(observed.size()==3 and observed.get(voter)==true and observed.get(additional)==false and
+        voter_name.text == long_name and voter_name.tooltip_text == long_name and voter_name.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART,
+        "Formal council seats or long-name display are incorrect"): return
+    voter_name.grab_focus()
+    if not first_view("assembly-raise-club-funded-materials"): return
+    await shot("11-long-name")
+    if not await activate("council-open-roll"): return
+    var nonvoters := named("council-without-vote")
+    if not check(nonvoters != null and nonvoters.find_children("*","Button",true,false).size()==1,"Unseated full member missing from register"): return
+    (named("campaign-scroll") as ScrollContainer).ensure_control_visible(nonvoters)
+    await shot("12-council-seats")
+    print("GODOT ASSEMBLY TABLE PASS ", "RU" if ru else "EN", " long name and unseated full member")
+
 func declared_undecided() -> void:
     change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene")))
     await scene_changed
@@ -51,6 +181,7 @@ func declared_undecided() -> void:
     format.select(format.get_item_index(2))
     (named("start-new") as Button).pressed.emit()
     await scene_changed
+    await set_scale()
     var picker := named("campaign-group") as OptionButton
     var selected := false
     for index in picker.item_count:
@@ -87,6 +218,15 @@ func run() -> void:
         return
     change_scene_to_file("res://MainScene.tscn")
     await scene_changed
+    await set_scale()
+    if OS.get_cmdline_user_args().has("--ballots"):
+        await ballot_story()
+        quit(1 if failed else 0)
+        return
+    if OS.get_cmdline_user_args().has("--council-stress"):
+        await council_stress()
+        quit(1 if failed else 0)
+        return
     await activate("nav-group")
     if nonvoter:
         var admin := named("assembly-administration") as FoldableContainer
@@ -121,9 +261,15 @@ func run() -> void:
     else:
         check(named("council-without-vote") != null and named("council-without-vote").get_child_count() == 2, "New member missing from nonvoting record")
     await shot("04-candidate-question" if nonvoter else "02-open-question")
-    readers.grab_focus()
-    await key(KEY_ENTER)
-    if not check(not readers.folded, "Enter did not disclose the participant record"):
+    await pointer("council-open-roll")
+    if not check(not readers.folded and root.gui_get_focus_owner() == named("council-return-to-question"), "Pointer did not open the roll with a keyboard return"):
+        quit(1)
+        return
+    await key(KEY_SPACE)
+    if not check(readers.folded and root.gui_get_focus_owner() == named("council-open-roll"), "Keyboard return lost agenda focus"):
+        quit(1)
+        return
+    if not await activate("council-open-roll") or not check(not readers.folded, "Keyboard did not reopen participant record"):
         quit(1)
         return
     var scroll := named("campaign-scroll") as ScrollContainer

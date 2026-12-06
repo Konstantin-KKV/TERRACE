@@ -119,7 +119,12 @@ public sealed record GovernanceView(
     IReadOnlyList<WorkingGroupView> WorkingGroups,
     IReadOnlyList<PolicyOptionView> Policies,
     string? ConsultUnavailableReason,
-    IReadOnlyList<string> SettledPolicies);
+    IReadOnlyList<string> SettledPolicies)
+{
+    /// <summary>Actual seats on a formal ballot. An occupied single-leader office does not hold a ballot.</summary>
+    public IReadOnlySet<CharacterId> BallotSeats { get; init; } = new HashSet<CharacterId>();
+    public int? SettlementVotesRequired { get; init; }
+}
 
 public sealed record AdmissionRouteView(AdmissionRoute Route, string Label, bool Satisfied, string Status);
 
@@ -914,12 +919,19 @@ public sealed partial class CampaignSimulator
             return new WorkingGroupView(label, group.Members, note);
         }).ToList();
 
+        var context = new PoliticalContext(organization, dispute, weights, authority.Select(seat => seat.CharacterId).ToArray());
+        var seats = organization.Governance == GovernanceKind.SingleLeader && organization.LeaderId.HasValue
+            ? new HashSet<CharacterId>() : Electorate(context).Select(seat => seat.Id).ToHashSet();
         return new GovernanceView(organizationId, organization.Governance,
             GovernancePolicy.Deciders(organization.Governance, organization.LeaderId is not null), authority, disputeView, factions, summary, groups,
             GovernancePolicy.PilotPolicies.Select(policy => new PolicyOptionView(policy.Id, policy.Title, policy.Summary, RaisePolicyUnavailableReason(organizationId, policy.Id))).ToList(),
             ConsultUnavailableReason(organizationId),
             _world.PolicyDisputes.Where(item => item.OrganizationId == organizationId && !item.IsOpen)
-                .Select(item => $"{item.SettledOn:yyyy-MM-dd}: \"{item.Title}\" settled as \"{item.Label(item.SettledPosition ?? PolicyPosition.Uncommitted)}\".").ToList());
+                .Select(item => $"{item.SettledOn:yyyy-MM-dd}: \"{item.Title}\" settled as \"{item.Label(item.SettledPosition ?? PolicyPosition.Uncommitted)}\".").ToList())
+        {
+            BallotSeats = seats,
+            SettlementVotesRequired = organization.Governance == GovernanceKind.SingleLeader || seats.Count == 0 ? null : ConsentRule(context).Required
+        };
     }
 
     // ----------------------------------------------------------------------------------------------------------------------
