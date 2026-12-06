@@ -22,6 +22,8 @@ public partial class MainScene
     private bool _archiveNeedsRefresh = true;
     private int _archivePreferredYear;
     private Guid? _ledgerEntryId;
+    private Button _relatedCashMovement;
+    private Guid? _relatedCashId;
     private EventId? _archiveEntryId;
     private Label _ledgerAmount = null!;
     private Label _ledgerDetail = null!;
@@ -140,7 +142,7 @@ public partial class MainScene
         spread.AddThemeConstantOverride("separation", 9);
         binding.AddChild(spread);
 
-        var cashbook = DocumentSurface(spread, "panel_dark", new Color("20211f"), 1.9f, 20, 12);
+        var cashbook = DocumentSurface(spread, "panel_dark", new Color("20211f"), 0.95f, 20, 12);
         EditorialLabel(cashbook, _russian ? "КНИГА ПРОВОДОК" : "CASH MOVEMENTS", 26, Sheet);
         _transactionList = NewList(172);
         _transactionList.Name = "cashbook-movements";
@@ -148,7 +150,7 @@ public partial class MainScene
         StyleRegisterIndex(_transactionList);
         _transactionList.ItemSelected += index => ShowLedgerEntry((int)index);
         cashbook.AddChild(_transactionList);
-        var receipt = DocumentSurface(spread, "receipt", Sheet, 1f, 22, 12);
+        var receipt = DocumentSurface(spread, "receipt", Sheet, 1.55f, 22, 12);
         _cashbookReceipt = receipt.GetParent<Control>();
         _cashbookReceipt.Name = "cashbook-receipt";
         _receiptTitle = EditorialLabel(receipt, string.Empty, 29, Ink);
@@ -162,16 +164,28 @@ public partial class MainScene
         _ledgerBalance.Name = "ledger-selected-balance";
         _receiptFacts = OverviewLabel(receipt, string.Empty, 18, Ink);
         _receiptFacts.Name = "cashbook-receipt-facts";
+        BuildPaymentPaperForm(receipt);
         _ledgerFixtureCaption = BoldLabel(receipt, string.Empty, 21, Ink);
         _ledgerFixtureCaption.Name = "ledger-ticket-caption";
         _ledgerMatchday = RoomLink(receipt, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
         _ledgerMatchday.Name = "ledger-open-paid-fixture";
         _ledgerRecord = RoomLink(receipt, LedgerUi("open-record"), () =>
         {
-            if (_ledgerRecordId is { } id && _cashbookReceipt.GetMeta("transaction_id").AsString() is { } value && Guid.TryParse(value, out var payment))
+            if (_ledgerRecordId is { } id && _selectedReceiptTransaction is { } payment)
                 OpenArchiveRecord(id, transaction: payment);
         });
         _ledgerRecord.Name = "ledger-open-record";
+        _relatedCashMovement = RoomLink(receipt, string.Empty, () =>
+        {
+            if (_relatedCashId is { } id) FocusPayment(id);
+        });
+        _relatedCashMovement.Name = "cashbook-related-payment";
+        _relatedCashMovement.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _relatedCashMovement.Alignment = HorizontalAlignment.Left;
+        _relatedCashMovement.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _paymentReturn = RoomLink(receipt, _russian ? "Назад к строке описи" : "Return to the index entry",
+            () => RestoreArchivePlace(_paymentBookmark));
+        _paymentReturn.Name = "ledger-return-to-index";
 
         var desk = _archiveDesk = new HBoxContainer { Name = "archive-desk", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         desk.AddThemeConstantOverride("separation", 9);
@@ -181,7 +195,7 @@ public partial class MainScene
         // Navigation over the observer's own visible records only: a year index and a plain-text search.
         var filters = new HBoxContainer();
         archive.AddChild(filters);
-        _archiveYear = new OptionButton { CustomMinimumSize = new Vector2(115, 0), TooltipText = Ui("archive-year-tip") };
+        _archiveYear = new OptionButton { Name = "archive-year", CustomMinimumSize = new Vector2(115, 0), TooltipText = Ui("archive-year-tip") };
         _archiveYear.ItemSelected += _ =>
         {
             _archivePreferredYear = _archiveYear.GetSelectedId();
@@ -258,6 +272,7 @@ public partial class MainScene
         _archiveSourceReturn.Name = "archive-return-to-source";
         _archiveIndexReturn = RoomLink(sources, _russian ? "Вернуться к отбору" : "Return to previous results", RestoreArchivePlace);
         _archiveIndexReturn.Name = "archive-restore-index";
+        KeepArchivePlaceAcrossWorkspaces(records);
         BuildNewsDesk(records);
         return AddSection(records, Ui("ledger-expense"));
     }
@@ -271,6 +286,10 @@ public partial class MainScene
         if (remember) _ledgerEntryId = entry?.Id;
         _ledgerFixtureId = null;
         _ledgerRecordId = null;
+        _relatedCashId = null;
+        _selectedReceiptTransaction = entry?.Id;
+        if (_paymentBookmark?.Owner != organization.Id) _paymentBookmark = null;
+        _paymentReturn.Visible = entry is not null && _paymentBookmark is not null;
         _cashMovementsBinding.Visible = _ledgerEntries.Count > 0;
         _cashbookReceipt.Visible = entry is not null;
         _ledgerAmount.Visible = entry is not null;
@@ -281,13 +300,29 @@ public partial class MainScene
         {
             var group = organization.Id;
             var move = _ledgerFundMoves.GetValueOrDefault(entry.Id);
+            var journey = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == group
+                && (plan.TransactionId == entry.Id || plan.Cancellation?.RefundTransactionId == entry.Id));
+            if (journey?.Cancellation is { RefundTransactionId: { } refundId } cancellation)
+            {
+                var viewingCredit = refundId == entry.Id;
+                var counterpart = viewingCredit ? journey.TransactionId : refundId;
+                if (_ledgerEntries.Any(transaction => transaction.Id == counterpart))
+                {
+                    _relatedCashId = counterpart;
+                    _relatedCashMovement.SetMeta("transaction_id", counterpart.ToString("N"));
+                    _relatedCashMovement.Text = viewingCredit
+                        ? BiographyText($"Original ticket · {Money(journey.Cost)}", $"Исходный билет · {Money(journey.Cost)}")
+                        : BiographyText($"Refund issued · {Money(cancellation.Refund)}", $"Возврат за билет · {Money(cancellation.Refund)}");
+                }
+            }
             _ledgerDirection.Text = LedgerDirection(entry, move).ToUpper(UiCulture);
             _ledgerAmount.Text = (entry.Amount < 0 ? "−" : "+") + Money(Math.Abs(entry.Amount));
             _ledgerAmount.AddThemeColorOverride("font_color", entry.Amount < 0 ? Burgundy : Ink);
             _ledgerDetail.Text = $"{OverviewDate(entry.Date)} · {LedgerCategoryText(entry.Category)}\n{LedgerCounterparty(entry, group)}";
             _ledgerBalance.Text = LedgerStanding(entry, move);
-            _ledgerFixtureId = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == group
-                    && plan.TransactionId == entry.Id)?.FixtureId
+            if (journey?.Cancellation?.RefundTransactionId == entry.Id && _ledgerEntries.FirstOrDefault()?.Id == entry.Id && move is null)
+                _ledgerBalance.Text = BiographyText($"Spendable cash now · {Money(organization.Cash)}", $"Свободно в кассе сейчас · {Money(organization.Cash)}");
+            _ledgerFixtureId = journey?.FixtureId
                 ?? _world.Choreographies.FirstOrDefault(display =>
                     (display.OrganizationId == group && display.TransactionId == entry.Id)
                     || (display.Partner is { } partner && partner.OrganizationId == group && partner.TransactionId == entry.Id))?.FixtureId
@@ -299,10 +334,12 @@ public partial class MainScene
             _receiptTitle.Text = paper?.Title ?? LedgerCategoryText(entry.Category);
             _receiptFacts.Text = paper?.Facts ?? string.Empty;
             _receiptFacts.Visible = paper is not null;
+            ShowPaymentPaperForm(paper);
             _cashbookReceipt.SetMeta("transaction_id", entry.Id.ToString("N"));
             _cashbookReceipt.SetMeta("receipt_kind", paper?.Kind ?? "entry");
             _ledgerRecord.SetMeta("history_id", _ledgerRecordId?.Value.ToString("N") ?? string.Empty);
         }
+        else ShowPaymentPaperForm(null);
         _ledgerBalance.Visible = _ledgerBalance.Text.Length > 0;
         _ledgerMatchday.Visible = _ledgerFixtureId is not null
             && _simulator.MatchdayVenueFor(organization.Id, _ledgerFixtureId.Value) is not null;
@@ -313,6 +350,7 @@ public partial class MainScene
         }
         _ledgerFixtureCaption.Visible = _ledgerMatchday.Visible;
         _ledgerRecord.Visible = _ledgerRecordId is not null;
+        _relatedCashMovement.Visible = _relatedCashId is not null;
     }
 
     /// <summary>
@@ -581,14 +619,14 @@ public partial class MainScene
             var index = _archiveMatches[position];
             var entry = _archiveEntries[index];
             var text = ArchiveText(entry);
-            var summary = entry.Type == "PolicySettled" ? text.Split('\n', 2)[0] : text;
-            var row = _historyList.AddItem($"{FormatDate(entry.Date)}  |  {summary}");
+            var summary = text.Split('\n', 2)[0];
+            var row = _historyList.AddItem($"{FormatDate(entry.Date)}  ·  {ArchiveKind(entry.Type)}  |  {summary}");
             _historyList.SetItemMetadata(row, index);
             _historyList.SetItemTooltip(row, text);
         }
         var shown = _archiveMatches.Count;
         var lineHeight = _historyList.GetThemeDefaultFont().GetHeight(_historyList.GetThemeFontSize("font_size")) + 9;
-        var pageRows = Math.Clamp(end - first, 3, 14);
+        var pageRows = Math.Clamp(end - first, 3, 9);
         _historyList.CustomMinimumSize = new Vector2(0, pageRows * lineHeight + 20);
         _archivePrevious.Visible = _archiveNext.Visible = shown > ArchivePageSize;
         _archivePrevious.Disabled = first == 0;
@@ -688,12 +726,15 @@ public partial class MainScene
         RefreshHistory();
         if (!_archiveEntries.Any(item => item.Id == record)) return;
         _archiveSource = museumObject is not null || transaction is not null
-            ? new ArchiveSource(GetSelectedOrganization().Id, record, museumObject, transaction)
+            ? new ArchiveSource(GetSelectedOrganization().Id, record, museumObject, transaction,
+                _transactionList.GetVScrollBar().Value, _campaignScroll.ScrollVertical)
             : null;
         var insideSelection = _archiveMatches.Any(index => _archiveEntries[index].Id == record);
+        if (_paymentBookmark is { } origin && origin.Owner == GetSelectedOrganization().Id && origin.Record != record)
+            _archiveReturnPlace = origin;
         if (!insideSelection)
         {
-            _archiveReturnPlace = new ArchivePlace(GetSelectedOrganization().Id, _archivePreferredYear, _archiveSearch.Text, _archiveShownId);
+            _archiveReturnPlace = _paymentBookmark ?? CaptureArchivePlace();
             _archivePreferredYear = 0;
             _archiveYear.Select(0);
             _archiveSearch.Text = string.Empty;

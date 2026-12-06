@@ -7,11 +7,20 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private sealed record ArchivePlace(OrganizationId Owner, int Year, string Query, EventId? Record);
-    private sealed record ReceiptPaper(string Kind, string Title, string Facts);
-    private sealed record ArchiveSource(OrganizationId Owner, EventId Record, Guid? MuseumObject, Guid? Payment);
+    private sealed record ArchivePlace(OrganizationId Owner, int Year, string Query, EventId? Record,
+        int Page, int Row, double IndexScroll, int BookScroll);
+    private sealed record ReceiptPaper(string Kind, string Title, string Facts)
+    {
+        /// <summary>The structured paper drawn under the cashbook receipt (MainScene.PaymentPapers.cs); null keeps the plain facts.</summary>
+        public PaymentPaperSheet Form { get; init; }
+    }
+    private sealed record ArchiveSource(OrganizationId Owner, EventId Record, Guid? MuseumObject, Guid? Payment, double ListScroll, int BookScroll);
     private ArchivePlace _archiveReturnPlace;
     private ArchiveSource _archiveSource;
+    private ArchivePlace _paymentBookmark;
+    private ArchivePlace _workspaceArchivePlace;
+    private Button _paymentReturn;
+    private Guid? _selectedReceiptTransaction;
     private Button _archiveSourceReturn;
     private Label _receiptTitle, _receiptFacts, _archiveReceiptTitle, _archiveReceiptFacts;
     private Button _archiveIndexReturn;
@@ -54,6 +63,8 @@ public partial class MainScene
                 or HeadquartersCatalog.ReturnedHistoryType or HeadquartersCatalog.FitOutStartedHistoryType
                 => _world.HeadquartersCharges.Where(move => move.OrganizationId == owner && move.HistoryId == entry.Id).Select(move => move.TransactionId),
             FanzineCatalog.HistoryType when ArchivedFanzine(entry) is { } issue => new[] { issue.TransactionId },
+            MatchdayPlanCancellation.HistoryType when _world.MatchdayPlans.FirstOrDefault(move => move.OrganizationId == owner && move.Cancellation?.HistoryId == entry.Id) is { } cancelled
+                => cancelled.Cancellation.RefundTransactionId is { } refund ? new[] { refund, cancelled.TransactionId } : new[] { cancelled.TransactionId },
             "MatchdayPlanConfirmed" when _world.MatchdayPlans.FirstOrDefault(move => move.OrganizationId == owner && move.ConfirmationHistoryId == entry.Id) is { } booking
                 => new[] { booking.TransactionId },
             _ => Array.Empty<Guid>()
@@ -63,7 +74,7 @@ public partial class MainScene
             var row = _ledgerEntries.FindIndex(item => item.Id == id);
             if (row < 0 || PaymentPaper(owner, id) is not { } paper) continue;
             var transaction = _ledgerEntries[row];
-            var link = RoomLink(_archivePaymentLinks, $"{paper.Title}  ·  {Money(Math.Abs(transaction.Amount))}", () => FocusPayment(id));
+            var link = RoomLink(_archivePaymentLinks, $"{paper.Title}  ·  {Money(Math.Abs(transaction.Amount))}", () => { _paymentBookmark = CaptureArchivePlace(); FocusPayment(id); });
             link.Name = $"archive-payment-{id:N}";
             link.SetMeta("transaction_id", id.ToString("N"));
         }
@@ -89,16 +100,82 @@ public partial class MainScene
         _campaignScroll.ScrollVertical += Mathf.RoundToInt(_archiveDesk.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
     }
 
-    private void RestoreArchivePlace()
+    private void KeepArchivePlaceAcrossWorkspaces(Control records)
     {
-        if (_archiveReturnPlace is not { } place || place.Owner != GetSelectedOrganization().Id) return;
-        _archiveReturnPlace = null;
+        var viewport = GetViewport();
+        var lastFocusWasArchive = false;
+        void RememberFocus(Control control)
+        {
+            if (IsInstanceValid(control) && records.IsAncestorOf(control))
+                lastFocusWasArchive = _archiveDesk.IsAncestorOf(control);
+        }
+        viewport.GuiFocusChanged += RememberFocus;
+        records.TreeExiting += () => viewport.GuiFocusChanged -= RememberFocus;
+        records.VisibilityChanged += () =>
+        {
+            if (!IsInsideTree() || _world?.SelectedOrganizationId is null || !IsInstanceValid(_archiveDesk)) return;
+            if (!records.Visible)
+            {
+                var clip = _campaignScroll.GetGlobalRect();
+                var desk = _archiveDesk.GetGlobalRect();
+                var reading = lastFocusWasArchive && _campaignScroll.ScrollVertical > 0 && desk.Position.Y < clip.Position.Y + clip.Size.Y * .45f && desk.End.Y > clip.Position.Y;
+                _workspaceArchivePlace = reading ? CaptureArchivePlace() : null;
+                return;
+            }
+            if (_workspaceArchivePlace is not { } place || place.Owner != GetSelectedOrganization().Id) return;
+            _workspaceArchivePlace = null;
+            // Direct links set focus to their own destination. Only the workspace tab resumes the index.
+            Callable.From(() =>
+            {
+                if (IsInsideTree() && records.IsVisibleInTree() && GetViewport().GuiGetFocusOwner()?.Name == "nav-records")
+                    RestoreArchivePlace(place);
+            }).CallDeferred();
+        };
+    }
+
+    private ArchivePlace CaptureArchivePlace()
+    {
+        var row = _historyList.GetSelectedItems().FirstOrDefault();
+        return new ArchivePlace(GetSelectedOrganization().Id, _archivePreferredYear, _archiveSearch.Text,
+            _archiveShownId, _archivePage, row, _historyList.GetVScrollBar().Value, _campaignScroll.ScrollVertical);
+    }
+
+    private void RestoreArchivePlace() => RestoreArchivePlace(_archiveReturnPlace);
+
+    private void RestoreArchivePlace(ArchivePlace place)
+    {
+        if (place is null || place.Owner != GetSelectedOrganization().Id) return;
+        _archiveReturnPlace = _paymentBookmark = null;
+        _archiveSource = null;
+        _paymentReturn.Hide();
         _archivePreferredYear = place.Year;
         _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(place.Year)));
         _archiveEntryId = place.Record;
         _archiveSearch.Text = place.Query;
         ApplyArchiveFilter();
-        FocusArchiveIndex();
+        if (_archiveMatches.Count > 0 && _archiveShownId != place.Record)
+        {
+            _archivePage = Math.Clamp(place.Page, 0, (_archiveMatches.Count - 1) / ArchivePageSize);
+            DisplayArchivePage(Math.Clamp(place.Row, 0, Math.Min(ArchivePageSize, _archiveMatches.Count - _archivePage * ArchivePageSize) - 1));
+        }
+        var target = _archiveMatches.Count > 0 ? (Control)_historyList : _archiveSearch;
+        target.GrabFocus();
+        RestoreBookScroll(_historyList, place.IndexScroll, place.BookScroll, target);
+    }
+
+    private async void RestoreBookScroll(ItemList index, double scroll, int bookScroll, Control target)
+    {
+        // A newly visible workspace lays out its receipt and then its enclosing book.
+        // On the first frame the old workspace's scroll maximum can still be active.
+        var tree = GetTree();
+        for (var layout = 0; layout < 3; layout++)
+        {
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(target) || !target.IsVisibleInTree() || !target.HasFocus()) return;
+            index.GetVScrollBar().Value = scroll;
+            _campaignScroll.ScrollVertical = bookScroll;
+            if (_campaignScroll.ScrollVertical == bookScroll) return;
+        }
     }
 
     private void ReturnToArchiveSource()
@@ -110,7 +187,11 @@ public partial class MainScene
             ShowWorkspace(Workspace.Museum);
             FocusIntakeTarget(_museumTitle);
         }
-        else if (source.Payment is { } transaction) FocusPayment(transaction);
+        else if (source.Payment is { } transaction)
+        {
+            FocusPayment(transaction);
+            RestoreBookScroll(_transactionList, source.ListScroll, source.BookScroll, _transactionList);
+        }
     }
 
     private string FiledPlace(string text)
@@ -124,8 +205,17 @@ public partial class MainScene
     {
         if (_world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == owner && plan.TransactionId == transaction) is { } plan
             && _world.Fixtures.FirstOrDefault(item => item.Id == plan.FixtureId) is { } fixture)
-            return new ReceiptPaper("ticket", _russian ? "Билет на матч" : "Match ticket",
-                $"{FixtureLabel(fixture)}\n{MatchDate(fixture.Date)} · {OptionLabel(plan.OptionId)}");
+        {
+            var rail = RailTicketSheet(owner, plan, fixture);
+            var title = rail is null ? (_russian ? "Билет на матч" : "Match ticket")
+                : (_russian ? "Групповой железнодорожный билет" : "Group rail ticket");
+            return new ReceiptPaper("ticket", title,
+                $"{FixtureLabel(fixture)}\n{MatchDate(fixture.Date)} · {OptionLabel(plan.OptionId)}")
+            {
+                Form = rail
+            };
+        }
+        if (CreditNotePaper(owner, transaction) is { } credit) return credit;
         if (_world.HeadquartersCharges.FirstOrDefault(charge => charge.OrganizationId == owner && charge.TransactionId == transaction) is { } charge)
         {
             var title = charge.Kind switch
@@ -140,21 +230,66 @@ public partial class MainScene
                 ? $"{MatchDate(charge.DueOn)} — {MatchDate(charge.DueOn.AddDays(HeadquartersCatalog.RentPeriodDays - 1))}"
                 : MatchDate(charge.PaidOn);
             var where = string.IsNullOrWhiteSpace(tenancy?.Place) ? OrganizationName(owner) : FiledPlace(tenancy.Place);
-            return new ReceiptPaper("premises", title, $"{where}\n{period}");
+            return new ReceiptPaper("premises", title, $"{where}\n{period}")
+            {
+                Form = new PaymentPaperSheet(PaymentPaperForm.Tenancy, transaction,
+                    _russian ? "Ведомость по помещению" : "Premises account", PaperNumber(transaction))
+                {
+                    Subject = where,
+                    Lines = new PaymentPaperLine[]
+                    {
+                        new(_russian ? "Договор" : "Agreement", PaperNumber(charge.TenancyId.Value), "payment-premises-agreement"),
+                        new(charge.Kind == HeadquartersChargeKind.WeeklyRent
+                            ? (_russian ? "Период" : "Rental period") : (_russian ? "Дата проводки" : "Entry date"),
+                            period, "payment-premises-period"),
+                        new(_russian ? "Держатель" : "Account holder", OrganizationName(owner), "payment-premises-holder")
+                    }
+                }
+            };
         }
         if (_world.FanzineIssues.FirstOrDefault(issue => issue.OrganizationId == owner && issue.TransactionId == transaction) is { } edition)
+        {
+            var editor = edition.EditorId is { } author ? CharacterName(author) : OrganizationName(owner);
             return new ReceiptPaper("print", _russian ? "Заказ в типографию" : "Printer’s invoice",
-                $"{edition.Title}\n{(edition.EditorId is { } author ? CharacterName(author) : OrganizationName(owner))} · {edition.Copies} {(_russian ? "экз." : "copies")}");
+                $"{edition.Title}\n{editor} · {edition.Copies} {(_russian ? "экз." : "copies")}")
+            {
+                Form = new PaymentPaperSheet(PaymentPaperForm.PrintOrder, transaction,
+                    _russian ? "Наряд на печать" : "Print docket", PaperNumber(transaction))
+                {
+                    Subject = edition.Title, Places = edition.Copies,
+                    Lines = new PaymentPaperLine[]
+                    {
+                        new(_russian ? "Редакция" : "Editorial credit", editor, "payment-print-editor"),
+                        new(_russian ? "Дата выпуска" : "Issue date", MatchDate(edition.PublishedOn), "payment-print-date")
+                    }
+                }
+            };
+        }
         return null;
     }
 
     private static void SetReceiptStock(Control surface, string kind)
     {
         if (surface.HasMeta("paper_stock") && surface.GetMeta("paper_stock").AsString() == kind) return;
-        var key = kind switch { "ticket" => "ticket", "print" => "document", _ => "receipt" };
-        var warm = kind == "ticket" ? new Color("dfd0ad") : kind == "print" ? new Color("eee5d3") : Sheet;
-        StyleBox stock = TerraceKitArt.Skin(key, 12);
-        stock ??= PaperStyle(warm, RuleInk, 20, 15);
+        StyleBox stock;
+        if (kind == "credit")
+        {
+            // A credit note is not a ticket, rent slip or print order: plain laid paper, ruled down the binding edge.
+            stock = TerraceKitArt.Material("material_paper", 20, 15);
+            if (stock is null)
+            {
+                var laid = PaperStyle(new Color("e7e9dd"), Burgundy, 20, 15);
+                laid.BorderWidthLeft = 5;
+                stock = laid;
+            }
+        }
+        else
+        {
+            var key = kind switch { "ticket" => "ticket", "print" => "document", _ => "receipt" };
+            var warm = kind == "ticket" ? new Color("dfd0ad") : kind == "print" ? new Color("eee5d3") : Sheet;
+            stock = TerraceKitArt.Skin(key, 12);
+            stock ??= PaperStyle(warm, RuleInk, 20, 15);
+        }
         stock.ContentMarginLeft = stock.ContentMarginRight = 20;
         stock.ContentMarginTop = stock.ContentMarginBottom = 15;
         TerracePresentation.UseStyle(surface, "panel", stock);
@@ -175,6 +310,8 @@ public partial class MainScene
         {
             "MatchdayPlanConfirmed" when _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == owner && p.ConfirmationHistoryId == entry.Id) is { } plan
                 => PaymentPaper(owner, plan.TransactionId),
+            MatchdayPlanCancellation.HistoryType when _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == owner && p.Cancellation?.HistoryId == entry.Id)?.Cancellation?.RefundTransactionId is { } credit
+                => PaymentPaper(owner, credit),
             FanzineCatalog.HistoryType when ArchivedFanzine(entry) is { } issue => PaymentPaper(owner, issue.TransactionId),
             HeadquartersCatalog.RentPaidHistoryType when _world.HeadquartersCharges.FirstOrDefault(c => c.OrganizationId == owner && c.HistoryId == entry.Id) is { } rent
                 => PaymentPaper(owner, rent.TransactionId),

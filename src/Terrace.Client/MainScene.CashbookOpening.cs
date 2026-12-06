@@ -10,6 +10,8 @@ public partial class MainScene
     private HBoxContainer _cashbookOpening = null!;
     private VBoxContainer _cashbookDue = null!;
     private Label _cashbookDate = null!;
+    private Button _cashbookLatest;
+    private Guid? _cashbookLatestTransaction;
 
     private void BuildCashbookOpening(VBoxContainer records)
     {
@@ -18,10 +20,10 @@ public partial class MainScene
         records.AddChild(opening);
 
         var cover = PhotographicSpread(opening, "ref03", new Rect2(445, 467, 825, 189), "cashbook-desk", 1.9f, 255);
-        var deskHeading = EditorialLabel(cover, Ui("ledger-title").ToUpper(UiCulture), 36, Sheet);
+        var deskHeading = BoldLabel(cover, Ui("ledger-title").ToUpper(UiCulture), 20, Sheet);
         deskHeading.AddThemeColorOverride("font_shadow_color", new Color("181712"));
-        OverviewLabel(cover, _russian ? "Свободные деньги" : "Spendable cash", 20, Sheet);
-        _balanceLabel = EditorialLabel(cover, string.Empty, 58, Sheet);
+        OverviewLabel(cover, _russian ? "Свободные деньги" : "Spendable cash", 24, Sheet);
+        _balanceLabel = EditorialLabel(cover, string.Empty, 64, Sheet);
         _balanceLabel.Name = "cashbook-spendable";
         _cashbookDate = OverviewLabel(cover, string.Empty, 18, Sheet);
         _ledgerFunds = OverviewLabel(cover, string.Empty, 17, Sheet);
@@ -29,18 +31,34 @@ public partial class MainScene
         _ledgerFunds.Hide();
 
         var docket = DocumentSurface(opening, "receipt", new Color("d9cdb6"), 1f, 24, 18);
-        BoldLabel(docket, _russian ? "КАЛЕНДАРЬ ПЛАТЕЖЕЙ" : "PAYMENT CALENDAR", 18, Burgundy);
+        BoldLabel(docket, _russian ? "БЛИЖАЙШИЙ ПЛАТЁЖ" : "NEXT PAYMENT", 18, Burgundy);
         Rule(docket, Ink, 2);
         _cashbookDue = new VBoxContainer { Name = "cashbook-due" };
         docket.AddChild(_cashbookDue);
-        var index = RoomLink(records, _russian ? "Открыть архивную опись" : "Open the archive index", FocusArchiveIndex);
+        var bookmarks = new HFlowContainer { Name = "cashbook-bookmarks" };
+        records.AddChild(bookmarks);
+        var index = RoomLink(bookmarks, _russian ? "Открыть архивную опись" : "Open the archive index", FocusArchiveIndex);
         index.Name = "cashbook-archive-index";
         index.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _cashbookLatest = RoomLink(bookmarks, string.Empty, () =>
+        {
+            if (_cashbookLatestTransaction is { } id) FocusPayment(id);
+        });
+        _cashbookLatest.Name = "cashbook-latest-posting";
     }
 
     private void RefreshCashbookOpening(Organization organization)
     {
         _cashbookDate.Text = MatchDate(_world.CurrentDate);
+        var latest = _ledgerEntries.FirstOrDefault();
+        _cashbookLatestTransaction = latest?.Id;
+        _cashbookLatest.Visible = latest is not null;
+        if (latest is not null)
+        {
+            var signed = (latest.Amount < 0 ? "−" : "+") + Money(Math.Abs(latest.Amount));
+            _cashbookLatest.Text = _russian ? $"Последняя проводка · {signed}  →" : $"Latest posting · {signed}  →";
+            _cashbookLatest.SetMeta("transaction_id", latest.Id.ToString("N"));
+        }
         ClearChildren(_cashbookDue);
         var due = _simulator.CashbookPaymentsOf(organization.Id);
         if (due.Count == 0)
@@ -79,7 +97,13 @@ public partial class MainScene
             }
             else OverviewLabel(page, text, 20, Ink);
         }
-        if (cash is { } available && payments.Sum(payment => payment.Amount) > available)
+        if (cash is { } balance && balance >= payments.Sum(payment => payment.Amount))
+        {
+            var remaining = Money(balance - payments.Sum(payment => payment.Amount));
+            OverviewLabel(page, _russian ? $"После оплаты останется {remaining}" : $"Cash after payment {remaining}", 18, MutedInk)
+                .Name = "cashbook-after-next-payment";
+        }
+        else if (cash is { } available)
         {
             var missing = Money(payments.Sum(payment => payment.Amount) - available);
             BoldLabel(page, _russian ? $"В кассе не хватает {missing}" : $"Cash short by {missing}", 18, Burgundy)
