@@ -14,7 +14,7 @@ internal static class CareerComparison
     private enum Pathway { Travel, Press, Council }
     private sealed record Result(string[] Rows, string FinalHash, string CheckpointHash);
 
-    public static int Run(int years, int seed, string? pressSave = null)
+    public static int Run(int years, int seed, string? savePath = null, bool saveCouncil = false)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         var directory = Directory.CreateTempSubdirectory("terrace-career-comparison-");
@@ -35,8 +35,8 @@ internal static class CareerComparison
                 if (uninterrupted.FinalHash != reopened.FinalHash || uninterrupted.CheckpointHash != reopened.CheckpointHash
                     || !uninterrupted.Rows.SequenceEqual(reopened.Rows))
                     throw new InvalidDataException($"Save/reload diverged for {path}.");
-                if (path == Pathway.Press && pressSave is not null)
-                    File.Copy(Path.Combine(directory.FullName, "final.json"), pressSave, overwrite: false);
+                if (path == (saveCouncil ? Pathway.Council : Pathway.Press) && savePath is not null)
+                    File.Copy(Path.Combine(directory.FullName, "final.json"), savePath, overwrite: false);
                 foreach (var row in reopened.Rows) Console.WriteLine(row);
                 Console.WriteLine($"{path} | checkpoint {reopened.CheckpointHash} | final {reopened.FinalHash}");
             }

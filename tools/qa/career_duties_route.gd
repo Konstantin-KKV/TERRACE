@@ -62,17 +62,18 @@ func run() -> void:
     path = ProjectSettings.globalize_path("user://campaign-save.json")
     russian = OS.get_cmdline_user_args().has("--language=ru")
     var working := OS.get_cmdline_user_args().has("--working-diary")
-    if working:
+    var annual := OS.get_cmdline_user_args().has("--annual-minutes")
+    if working or annual:
         var source := OS.get_environment("TERRACE_QA_CAREER_SLOT")
         DirAccess.make_dir_recursive_absolute(path.get_base_dir())
         if not source.is_absolute_path() or FileAccess.file_exists(path) or DirAccess.copy_absolute(source, path) != OK:
-            fail("Supply a separately prepared press career to TERRACE_QA_CAREER_SLOT."); return
+            fail("Supply a separately prepared career to TERRACE_QA_CAREER_SLOT."); return
     scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
     root.add_child(scene)
     await process_frame
-    if working:
+    if working or annual:
         root.content_scale_factor = 1.25 if OS.get_cmdline_user_args().has("--large-ui") else 1.0
-        await working_diary()
+        await working_diary(annual)
         return
     if not await press(choose("Personal career", "Личная карьера")): return
     var candidates := scene.find_child("career-candidate", true, false) as OptionButton
@@ -280,13 +281,16 @@ func social_story() -> void:
         ", copies ", issue.Copies, ", paid by group ", issue.Cost, ", scale ", root.content_scale_factor)
     quit()
 
-func working_diary() -> void:
+func working_diary(annual: bool) -> void:
     if not await press(choose("Load", "Загрузить")): return
     var deadline := Time.get_ticks_msec() + 45000
     var status := scene.find_child("campaign-status", true, false) as Label
     while Time.get_ticks_msec() < deadline and status.text not in ["Campaign loaded.", "Кампания загружена."]:
         await process_frame
     var snapshot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+    if annual:
+        await read_annual_minutes(snapshot)
+        return
     var career: Dictionary = snapshot.PersonalCareer
     var duties: Array = career.Duties
     var picker := scene.find_child("career-action-picker", true, false) as OptionButton
@@ -311,3 +315,63 @@ func working_diary() -> void:
         if not await capture("10-latest-working-diary" if i == 0 else "11-first-working-diary", page): return
     print("GODOT WORKING DIARY PASS: ", picker.item_count, " assignments, earliest and latest signed editions and group receipts; current date ", snapshot.CurrentDate)
     quit()
+
+# Annual reconsideration can produce multiple documents on the same policy.
+func read_annual_minutes(snapshot: Dictionary) -> void:
+    if not await press(choose("Organization mode", "Режим группы")): return
+    var filings: Array = []
+    for question in snapshot.PolicyDisputes:
+        if question.PolicyId == "club-funded-materials" and question.SettledHistoryId != null:
+            filings.append(question)
+    if filings.size() < 2: fail("Expected two settled reviews of the same question."); return
+    var group_id := id_of(filings.back().OrganizationId)
+    var groups := scene.find_child("campaign-group", true, false) as OptionButton
+    for i in groups.item_count:
+        if id_of(groups.get_item_metadata(i)) == group_id:
+            groups.select(i)
+            groups.item_selected.emit(i)
+            break
+    for offset in [2, 1]:
+        var question: Dictionary = filings[filings.size() - offset]
+        var dispute := id_of(question.Id).replace("-", "")
+        var event := id_of(question.SettledHistoryId).replace("-", "")
+        if not await press("nav-group", true): return
+        var link: Button
+        for button in scene.find_children("assembly-relations-*","Button",true,false):
+            if button.get_meta("dispute_id","") == dispute:
+                link = button
+                break
+        if link == null: fail("Missing filed decision " + dispute); return
+        var parent := link.get_parent()
+        while parent != null:
+            if parent is FoldableContainer: parent.folded = false
+            parent = parent.get_parent()
+        await process_frame
+        if not link.is_visible_in_tree(): fail("Filed decision is not reachable"); return
+        link.grab_focus()
+        await enter_key()
+        var minutes := root.gui_get_focus_owner() as Button
+        if minutes == null or minutes.get_meta("history_id","") != event:
+            fail("Assembly opened a different year's relationship record: " + dispute); return
+        await enter_key()
+        var paper := scene.find_child("archive-open-document", true, false) as Control
+        var date := scene.find_child("archive-selected-date", true, false) as Label
+        if paper == null or not paper.is_visible_in_tree() or paper.get_meta("history_id","") != event or date.text != question.SettledOn:
+            fail("Annual minutes do not match the selected meeting: " + event); return
+        if not await capture("annual-" + str(question.SettledOn), paper): return
+        print("Annual review ", question.SettledOn, " · ", event)
+    print("GODOT ANNUAL MINUTES PASS")
+    scene.queue_free()
+    await process_frame
+    await process_frame
+    quit()
+
+func enter_key() -> void:
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = KEY_ENTER
+        event.pressed = down
+        root.push_input(event, true)
+        await process_frame
+    await process_frame
+    await process_frame

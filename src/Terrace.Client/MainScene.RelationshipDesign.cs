@@ -275,8 +275,10 @@ public partial class MainScene
             var history = policy.SettledHistoryId!.Value;
             if (_simulator.HistoryTextFor(history, observer.Id) is null) continue;
             _internalPolicyPanel.Show();
-            var subject = new VBoxContainer { Name = $"relationship-policy-{policy.PolicyId}" };
+            var subject = new VBoxContainer { Name = $"relationship-policy-{policy.Id.Value:N}" };
+            subject.SetMeta("dispute_id", policy.Id.Value.ToString("N"));
             _internalPolicyRecords.AddChild(subject);
+            if (policy.SettledOn is { } day) RelationshipBody(subject).Text = OverviewDate(day);
             RelationshipHeading(subject, PolicyTitle(policy.PolicyId, policy.Title), 23);
             foreach (var stance in policy.DeclaredStances.OrderBy(item => CharacterName(item.CharacterId), StringComparer.Ordinal))
             {
@@ -290,19 +292,24 @@ public partial class MainScene
             }
             if (policy.DeclaredStances.Count == 0)
                 RelationshipBody(subject).Text = Ui("relationship-policy-no-statements");
-            RoomLink(subject, Ui("assembly-open-minutes"), () => OpenArchiveRecord(history)).Name = $"relationship-minutes-{policy.PolicyId}";
+            var minutes = RoomLink(subject, Ui("assembly-open-minutes"), () => OpenArchiveRecord(history));
+            minutes.Name = $"relationship-minutes-{policy.Id.Value:N}";
+            minutes.SetMeta("history_id", history.Value.ToString("N"));
         }
         if (!_internalPolicyPanel.Visible) _internalPolicyPanel.Folded = true;
     }
 
-    private async void OpenPolicyRelationships(string policyId)
+    private async void OpenPolicyRelationships(PolicyDisputeId dispute)
     {
         ShowWorkspace(Workspace.Relationships);
         _internalPolicyPanel.Folded = false;
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (IsInsideTree() && _internalPolicyRecords.GetNodeOrNull<VBoxContainer>($"relationship-policy-{policyId}") is { } record
+        if (IsInsideTree() && _internalPolicyRecords.GetNodeOrNull<VBoxContainer>($"relationship-policy-{dispute.Value:N}") is { } record
             && record.IsVisibleInTree())
+        {
+            record.GetNode<Button>($"relationship-minutes-{dispute.Value:N}").GrabFocus();
             _campaignScroll.EnsureControlVisible(record);
+        }
     }
 
     /// <summary>

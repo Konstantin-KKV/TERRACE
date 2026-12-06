@@ -259,7 +259,8 @@ public partial class MainScene
             groups.Add(("silent", BiographyText("Have not said", "Ещё не высказались"), string.Empty, RuleInk, Holding(null)));
         }
         else
-            groups.Add(("members", BiographyText("Members with a vote", "Участники с правом голоса"), string.Empty, Ink, view.Authority.ToList()));
+            groups.Add(("members", BiographyText("Formal ballot seats", "Участники с правом голоса"), string.Empty, Ink,
+                view.Authority.Where(member => view.BallotSeats.Contains(member.CharacterId)).ToList()));
 
         foreach (var (name, title, weight, edge, people) in groups)
         {
@@ -282,12 +283,12 @@ public partial class MainScene
             var seats = dispute is null ? (Container)new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill } : new VBoxContainer();
             column.AddChild(seats);
             foreach (var seat in people)
-                CouncilSeat(seats, seat, stances.TryGetValue(seat.CharacterId, out var said) ? said : null, policy, edge);
+                CouncilSeat(seats, seat, stances.TryGetValue(seat.CharacterId, out var said) ? said : null, policy, edge, view.BallotSeats.Contains(seat.CharacterId));
         }
 
 
         // Current members without a vote are named too, so eligibility is never implied by absence.
-        var unvoiced = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value) && !voting.Contains(entry.Key))
+        var unvoiced = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value) && !view.BallotSeats.Contains(entry.Key))
             .OrderBy(entry => CharacterName(entry.Key), StringComparer.CurrentCulture).ToList();
         if (unvoiced.Count > 0)
         {
@@ -306,7 +307,7 @@ public partial class MainScene
     }
 
     /// <summary>One person at the table: portrait and name (opens the profile), standing, authority, declared position, vote.</summary>
-    private void CouncilSeat(Container parent, AuthorityAssessment seat, DeclaredStance stance, PolicyDispute policy, Color edge)
+    private void CouncilSeat(Container parent, AuthorityAssessment seat, DeclaredStance stance, PolicyDispute policy, Color edge, bool ballotSeat)
     {
         var card = new PanelContainer
         {
@@ -349,7 +350,7 @@ public partial class MainScene
                         $"Заявил(а): {PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position))} · {MatchDate(stance.DeclaredOn)}");
             OverviewLabel(body, said, 17, stance is null ? MutedInk : Ink).Name = "council-declared";
         }
-        var vote = BoldLabel(body, BiographyText("VOTING MEMBER", "ГОЛОСУЮЩИЙ УЧАСТНИК"), 14, Ink);
+        var vote = BoldLabel(body, ballotSeat ? BiographyText("VOTING SEAT", "С ПРАВОМ ГОЛОСА") : BiographyText("NO BALLOT SEAT", "БЕЗ ПРАВА ГОЛОСА"), 14, Ink);
         vote.Name = "council-vote";
         vote.AutowrapMode = TextServer.AutowrapMode.Off;
     }
@@ -422,8 +423,9 @@ public partial class MainScene
                 _assemblyQuestion.AddChild(links);
                 RoomLink(links, Ui("assembly-open-minutes"), () => OpenArchiveRecord(history))
                     .Name = $"assembly-minutes-{policy.PolicyId}";
-                RoomLink(links, Ui("relationship-internal-policy"), () => OpenPolicyRelationships(policy.PolicyId))
-                    .Name = $"assembly-relations-{policy.PolicyId}";
+                var relations = RoomLink(links, Ui("relationship-internal-policy"), () => OpenPolicyRelationships(policy.Id));
+                relations.Name = $"assembly-relations-{policy.PolicyId}";
+                relations.SetMeta("dispute_id", policy.Id.Value.ToString("N"));
                 if (policy.PolicyId == GovernancePolicy.ClubFundedMaterials
                     && _simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(item =>
                         item.HomeClubId == organization.ClubId && item.Kind != FootballFixtureKind.NationalFriendly) is { } home)
@@ -529,7 +531,8 @@ public partial class MainScene
         {
             if (outcome.Terms?.RoleOfferedTo is { } organizer) lines.Add(Ui("assembly-settled-promoted", CharacterName(organizer)));
         }
-        var opposed = policy.DeclaredStances.Where(item => item.Position != position)
+        var opposite = position == PolicyPosition.For ? PolicyPosition.Against : PolicyPosition.For;
+        var opposed = policy.DeclaredStances.Where(item => item.Position == opposite)
             .Select(item => CharacterName(item.CharacterId)).Distinct().ToList();
         if (opposed.Count > 0) lines.Add(Ui("assembly-settled-opposition", string.Join(", ", opposed)));
         if (policy.PolicyId == GovernancePolicy.ClubFundedMaterials) lines.Add(Ui("assembly-funding-cash"));
