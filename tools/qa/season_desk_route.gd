@@ -127,6 +127,8 @@ func exercise() -> void:
         for key in ["season-open-next", "season-away-action"]:
             var rect := named(key).get_global_rect()
             if not need(scroll.get_global_rect().encloses(rect), "First-screen calendar action extends past viewport: " + key): return
+    if not need(not "2026" in (named("clock-next-match").get_child(-1) as Label).text and not "2026" in (named("clock-deadline").get_child(-1) as Label).text,
+            "The same-year match or cutoff redundantly repeats the campaign year"): return
     if not await shot("01-club-week"): return
     print("Season desk · ", date.text, " · ", arena.text, " · ", state.text, " · ", away_id)
     if not await choose(away): return
@@ -182,6 +184,9 @@ func exercise() -> void:
     if not need(named("season-open-next") != null and (named("campaign-scroll") as ScrollContainer).scroll_vertical < 10, "Archive did not return to the current week"): return
     var year := named("serrandia-season-year") as OptionButton
     if not need(year != null and year.selected == 0, "The regional chart was left pinned to the archived year"): return
+    var footer := (named("season-desk-club-position") as Label).text
+    if not need("2027" in footer and local("this season", "В этом сезоне") in footer and "2027" in (named("clock-next-match").get_child(-1) as Label).text
+            and "2027" in (named("clock-deadline").get_child(-1) as Label).text, "Return from 2026 archive obscures the year of the next match, cutoff or standings"): return
     if not await shot("06-current-calendar"): return
     var resumed := await snapshot()
     if not need(history["CurrentDate"] == resumed["CurrentDate"] and history["Seasons"] == resumed["Seasons"], "Browsing a closed season changed the campaign"): return

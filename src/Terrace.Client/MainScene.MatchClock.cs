@@ -168,7 +168,13 @@ public partial class MainScene
         return (count % 10) switch { 1 => "день", 2 or 3 or 4 => "дня", _ => "дней" };
     }
 
-    private string ClockFixtureDate(DateOnly date) => date.ToString(_russian ? "d MMMM, ddd" : "ddd d MMMM", UiCulture);
+    private string ClockFixtureDate(DateOnly date)
+    {
+        var format = _russian ? "d MMMM" : "ddd d MMMM";
+        if (date.Year != _world.CurrentDate.Year) format += " yyyy";
+        if (_russian) format += ", ddd";
+        return date.ToString(format, UiCulture);
+    }
 
     /// <summary>Refreshes the clock from the live campaign. Safe to call at any time after the header exists.</summary>
     private void RefreshMatchClock()

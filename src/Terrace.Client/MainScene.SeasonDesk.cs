@@ -101,7 +101,7 @@ public partial class MainScene
         {
             var standing = _simulator.SeasonStatus(current.Id).Standings.FirstOrDefault(row => row.ClubId == club.Id);
             if (standing is not null)
-                OverviewLabel(_seasonDesk, club.Name + "   ·   " + current.CompetitionName + "   ·   " + SeasonRankText(standing), 18, Ink)
+                OverviewLabel(_seasonDesk, club.Name + "   ·   " + current.DisplayName + "   ·   " + SeasonRankText(standing), 18, Ink)
                     .Name = "season-desk-club-position";
         }
     }
@@ -154,7 +154,7 @@ public partial class MainScene
 
     private string SeasonRankText(LeagueStandingRow row)
     {
-        if (row.Played == 0) return FanzineCopy("The club has yet to play", "Клуб ещё не сыграл ни одного матча");
+        if (row.Played == 0) return FanzineCopy("No league games played this season", "В этом сезоне сыграно 0 матчей");
         var rank = row.SharedPosition ? FanzineCopy($"Joint place {row.Position}", $"Делит {row.Position}-е место")
             : FanzineCopy($"Place {row.Position}", $"Место {row.Position}");
         return rank + "   ·   " + FanzineCopy($"{row.Points} points in {row.Played} games", $"Очки: {row.Points}, игры: {row.Played}");
