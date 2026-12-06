@@ -148,6 +148,9 @@ func exercise() -> void:
     if not await choose(named("season-away-action") as Button): return
     var receipt := named("matchday-net-paid") as Label
     if not need(receipt != null and is_equal_approx(float(receipt.text.replace(",", ".")), float(tickets[0]["Cost"])), "Ticket paid amount does not match the travel ledger"): return
+    var writing := named("matchday-payment-writing")
+    if not need(writing != null and writing.is_ancestor_of(receipt) and named("season-away-writing") != null,
+            "The printed ticket seam was left underneath the fare"): return
     if not await shot("03-travel-receipt"): return
     if OS.get_cmdline_user_args().has("--cancel"):
         if not await choose(named("matchday-cancel-travel") as Button): return
@@ -177,6 +180,9 @@ func exercise() -> void:
         "Archived club identity and actual promotion failed to match"): return
     var consequence := named("season-own-consequence") as Label
     if not need(consequence != null and not consequence.text.is_empty() and local("8 pts", "очков: 8") in place.text and local("6 played", "игр: 6") in place.text, "Historic club rank or recorded division outcome missing"): return
+    var ranking := named("season-own-place") as Label
+    if not need(ranking != null and local("3rd of 4", "3-е место из 4") in ranking.text and not consequence.get_meta("division_changed", true)
+            and not "→" in consequence.text, "The retained division is styled or labelled as a move"): return
     if not await shot("04-own-final-standing", named("season-own-panel")): return
     if not await shot("05-season-movements", change): return
     print("Archived club · ", place.text, " · ", change.text)
@@ -187,9 +193,35 @@ func exercise() -> void:
     var footer := (named("season-desk-club-position") as Label).text
     if not need("2027" in footer and local("this season", "В этом сезоне") in footer and "2027" in (named("clock-next-match").get_child(-1) as Label).text
             and "2027" in (named("clock-deadline").get_child(-1) as Label).text, "Return from 2026 archive obscures the year of the next match, cutoff or standings"): return
+    if OS.get_cmdline_user_args().has("--larger") and DisplayServer.get_name() != "headless":
+        for key in ["campaign-header", "presentation-open"]:
+            var rect := named(key).get_global_rect()
+            if not need(root.get_visible_rect().encloses(rect), "Returned season clipped " + key + ": " + str(rect) + " within " + str(root.get_visible_rect())): return
     if not await shot("06-current-calendar"): return
     var resumed := await snapshot()
     if not need(history["CurrentDate"] == resumed["CurrentDate"] and history["Seasons"] == resumed["Seasons"], "Browsing a closed season changed the campaign"): return
+    if OS.get_cmdline_user_args().has("--promoted-club"):
+        # Switch only the selected organization in this isolated clone of the actual completed season.
+        var decision: Dictionary = resumed["History"].filter(func(item): return item["Type"] == "SerrandiaDivisionPlacesDecided")[0]
+        var promoted: String = decision["RelatedEntityIds"][8]
+        var org: Dictionary = resumed["Organizations"].filter(func(item): return item["ClubId"] == promoted)[0]
+        var old_field := '"SelectedOrganizationId":' + JSON.stringify(resumed["SelectedOrganizationId"])
+        var new_field := '"SelectedOrganizationId":' + JSON.stringify(org["Id"])
+        var raw := FileAccess.get_file_as_string("user://campaign-save.json")
+        if not need(raw.count(old_field) == 1, "Could not isolate the selected organization field"): return
+        var sample := FileAccess.open("user://campaign-save.json", FileAccess.WRITE)
+        sample.store_string(raw.replace(old_field, new_field))
+        sample.close()
+        if not await choose(button("Load", "Загрузить")): return
+        for tick in 1000:
+            await process_frame
+            if named("campaign-loading") == null: break
+        if not await choose(button("World & calendar", "Мир и календарь")) or not await choose(named("season-open-archive") as Button): return
+        var promotion := named("season-own-consequence") as Label
+        if not need(promotion != null and promotion.get_meta("division_changed",false) and "→" in promotion.text and "Paso Teja" in (named("season-own-standing") as Label).text,
+            "The genuine promoted club did not receive a movement arrow and emphasis"): return
+        if not await shot("07-promoted-club", named("season-own-panel")): return
+        print("PROMOTED SEASON DESK PASS · ", promotion.text)
     print("SEASON DESK PASS · ", resumed["CurrentDate"], " · paid ", tickets[0]["Cost"], " · ", root.size, " · scale ", root.content_scale_factor)
 
 func run() -> void:

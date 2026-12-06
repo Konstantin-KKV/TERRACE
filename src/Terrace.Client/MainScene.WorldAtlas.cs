@@ -591,8 +591,9 @@ public partial class MainScene
             var rows = LeagueTable.Project(season, fixtures);
             var row = rows.First(item => item.ClubId == club);
             var place = AtlasUi(row.SharedPosition ? "own-place-shared" : "own-place", SerrandiaOrdinal(row.Position), rows.Count);
-            EditorialLabel(card, AtlasUi("own-standing", clubName, place, row.Points, row.Played, season.DisplayName), 24, Ink)
-                .Name = "season-own-standing";
+            EditorialLabel(card, place, 32, Ink).Name = "season-own-place";
+            BoldLabel(card, AtlasUi("own-standing", clubName, row.Played, row.Points), 19, Ink).Name = "season-own-standing";
+            OverviewLabel(card, season.DisplayName, 18, Ink).Name = "season-own-division";
             var basis = new List<string>
             {
                 season.CompletedOn is { } closed ? AtlasUi("table-final", MatchDate(closed))
@@ -602,13 +603,13 @@ public partial class MainScene
             if (row.SharedPosition && level.Count > 0) basis.Add(AtlasUi("own-shared-with", string.Join(", ", level)));
             OverviewLabel(card, string.Join("\n", basis), 16, MutedInk).Name = "season-own-basis";
 
-            var consequence = new List<string>();
+            var consequence = new List<(string Text, bool DivisionChanged)>();
             var into = decisions.LastOrDefault(record => RelatedAt(record, 2) == upperYear.Id.Value && RelatedAt(record, 3) == lowerYear.Id.Value);
             if (into is not null && SerrandiaOwnMove(into, club) is { } arrived)
             {
                 var previous = _world.Seasons.FirstOrDefault(item => item.Id.Value == RelatedAt(into, 0));
-                consequence.Add(AtlasUi(arrived ? "own-arrived-promoted" : "own-arrived-relegated", previous?.Name ?? string.Empty,
-                    MatchDate(into.Date)));
+                consequence.Add((AtlasUi(arrived ? "own-arrived-promoted" : "own-arrived-relegated", previous?.Name ?? string.Empty,
+                    MatchDate(into.Date)), true));
             }
             var after = decisions.LastOrDefault(record => RelatedAt(record, 0) == upperYear.Id.Value && RelatedAt(record, 1) == lowerYear.Id.Value);
             if (after is not null)
@@ -616,20 +617,27 @@ public partial class MainScene
                 var next = new[] { RelatedAt(after, 2), RelatedAt(after, 3) }
                     .Select(id => _world.Seasons.FirstOrDefault(item => item.Id.Value == id))
                     .FirstOrDefault(item => item is not null && item.Participants.Contains(club));
-                var destination = next is null ? string.Empty : " → " + next.DisplayName;
-                var exchanged = after.RelatedEntityIds.Count >= 10;
-                var key = SerrandiaOwnMove(after, club) switch
+                var move = SerrandiaOwnMove(after, club);
+                if (move.HasValue)
                 {
-                    true => "own-promoted-after",
-                    false => "own-relegated-after",
-                    null => exchanged ? "own-kept-after" : "own-unchanged-after"
-                };
-                consequence.Add(AtlasUi(key, upperYear.Name, MatchDate(after.Date), season.DisplayName + destination));
+                    var route = next is null ? season.DisplayName : season.DisplayName + " → " + next.DisplayName;
+                    consequence.Add((AtlasUi(move.Value ? "own-promoted-after" : "own-relegated-after", upperYear.Name,
+                        MatchDate(after.Date), route), true));
+                }
+                else
+                {
+                    var retained = next?.DisplayName ?? season.CompetitionName;
+                    consequence.Add((AtlasUi(after.RelatedEntityIds.Count >= 10 ? "own-kept-after" : "own-unchanged-after",
+                        retained, MatchDate(after.Date)), false));
+                }
             }
-            if (consequence.Count > 0)
+            if (consequence.Count > 0) Rule(card, RuleInk, 1);
+            for (var index = 0; index < consequence.Count; index++)
             {
-                Rule(card, RuleInk, 1);
-                BoldLabel(card, string.Join("\n", consequence), 18, Burgundy).Name = "season-own-consequence";
+                var (text, changed) = consequence[index];
+                var line = changed ? BoldLabel(card, text, 18, Burgundy) : OverviewLabel(card, text, 18, Ink);
+                line.Name = index == 0 ? "season-own-consequence" : "season-own-next-consequence";
+                line.SetMeta("division_changed", changed);
             }
         }
 
@@ -905,15 +913,15 @@ public partial class MainScene
             ["own-absent"] = ("{0} is on neither Serrandian roster for {1}.", "{0}: нет ни в одном составе Серрандии за {1}."),
             ["own-place"] = ("{0} of {1}", "{0} место из {1}"),
             ["own-place-shared"] = ("joint {0} of {1}", "{0} место из {1}, поровну"),
-            ["own-standing"] = ("{0} · {1} · {2} pts · {3} played\n{4}", "{0} · {1} · очков: {2} · игр: {3}\n{4}"),
+            ["own-standing"] = ("{0} · {1} played · {2} pts", "{0} · игр: {1} · очков: {2}"),
             ["own-shared-with"] = ("Level on every criterion with {0}.", "Все показатели равны с: {0}."),
             ["own-arrived-promoted"] = ("Arrived promoted after {0} · decided {1}", "Поднялся по итогам сезона {0} · решение {1}"),
             ["own-arrived-relegated"] = ("Arrived relegated after {0} · decided {1}", "Опустился по итогам сезона {0} · решение {1}"),
             ["own-promoted-after"] = ("Promoted after {0} · decided {1}: {2}", "Повышение по итогам сезона {0} · решение {1}: {2}"),
             ["own-relegated-after"] = ("Relegated after {0} · decided {1}: {2}", "Выбывание по итогам сезона {0} · решение {1}: {2}"),
-            ["own-kept-after"] = ("Kept its division after {0} · decided {1}: {2}", "Сохранил дивизион по итогам сезона {0} · решение {1}: {2}"),
-            ["own-unchanged-after"] = ("No exchange after {0}, a place was shared · decided {1}: {2}",
-                "Обмена по итогам сезона {0} не было, место разделено · решение {1}: {2}"),
+            ["own-kept-after"] = ("Stayed in {0} · decided {1}", "Остался в {0} · решение {1}"),
+            ["own-unchanged-after"] = ("Stayed in {0} · tied places, no exchange · {1}",
+                "Остался в {0} · обмена не было из-за равенства показателей · {1}"),
             ["return-week"] = ("Back to the current week", "К текущей неделе"),
             ["return-week-tip"] = ("Open the campaign's current week ({0}); the season review changes nothing.",
                 "Открыть текущую неделю кампании ({0}); просмотр сезона ничего не меняет."),

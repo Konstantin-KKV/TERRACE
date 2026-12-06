@@ -132,7 +132,8 @@ public partial class MainScene
             if (!open && deadline >= _world.CurrentDate) status += "   ·   " + FanzineCopy("Unavailable", "Недоступно");
         }
         else status = FanzineCopy("No travel option for this fixture.", "Для этого матча нет вариантов выезда.");
-        OverviewLabel(paper, status, 19, Ink).Name = "season-away-status";
+        var writing = TicketWritingField(paper, "season-away-writing");
+        OverviewLabel(writing, status, 19, Ink).Name = "season-away-status";
         var action = SeasonLink(paper, open ? FanzineCopy("Compare travel and reserve", "Сравнить и заказать выезд")
             : FanzineCopy("Open travel record", "Открыть ведомость выезда"), "season-away-action",
             () => { if (open) OpenRoomFor(fixture.Id); else OpenMatchday(fixture.Id); });

@@ -473,8 +473,7 @@ public partial class MainScene
         ticket.AddChild(paymentStub);
         var money = new HBoxContainer();
         money.AddThemeConstantOverride("separation", 14);
-        var voucher = new VBoxContainer();
-        paymentStub.AddChild(voucher);
+        var voucher = TicketWritingField(paymentStub, "matchday-payment-writing");
         voucher.AddChild(money);
         var paidText = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         money.AddChild(paidText);
@@ -691,6 +690,19 @@ public partial class MainScene
     {
         var names = ids.Select(CharacterName).ToList();
         return names.Count == 0 ? Ui("matchday-nobody") : string.Join(", ", names);
+    }
+
+    // The kit ticket has a printed tear line. Keep it around the writing area, clear of the actual cash figures.
+    private static VBoxContainer TicketWritingField(Container parent, string name)
+    {
+        var paper = new PanelContainer { Name = name, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var stock = new StyleBoxFlat { BgColor = new Color("dfd2b9"),
+            ContentMarginLeft = 5, ContentMarginRight = 5, ContentMarginTop = 3, ContentMarginBottom = 3 };
+        TerracePresentation.UseStyle(paper, "panel", stock);
+        parent.AddChild(paper);
+        var writing = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        paper.AddChild(writing);
+        return writing;
     }
 
     /// <summary>Opens the Matchday plan on a fixture; with <paramref name="legacy"/> it moves on to the booking controls below.</summary>
