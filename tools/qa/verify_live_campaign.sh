@@ -87,6 +87,12 @@ run_godot matchday_pointer_route 'GODOT HEADQUARTERS FIT-OUT PASS' "$log_dir/hea
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-en.log" --headquarters-check
 run_godot matchday_pointer_route 'GODOT HEADQUARTERS PASS' "$log_dir/headquarters-ru.log" --headquarters-check --language=ru
 
+run_godot season_desk_route 'SEASON DESK PASS' "$log_dir/club-season.log" --language=en --without-local-kit
+run_godot dated_receipt_route 'GODOT DATED RECEIPTS PASS' "$log_dir/fare-and-refund.log" --language=ru --without-local-kit
+TERRACE_QA_CHOICE_SLOT="$log_dir/priorities.json" run_godot hq_priorities_route 'HQ BASELINE PASS' "$log_dir/priority-start.log" --prepare
+for priority in home travel rent; do
+    TERRACE_QA_CHOICE_SLOT="$log_dir/priorities.json" run_godot hq_priorities_route 'GODOT HQ PRIORITY PASS' "$log_dir/priority-$priority.log" "--$priority" --language=ru --without-local-kit
+done
 run_godot audio_window_close 'AUDIO WINDOW CLOSE: active room playback' "$log_dir/close-with-voices.log" --without-local-kit
 if grep -E 'ObjectDB instances were leaked|Leaked instance: AudioStream' "$log_dir/close-with-voices.log"; then exit 1; fi
 run_godot campaign_months_walk 'MONTH WALK PASS' "$log_dir/first-month.log" --without-local-kit

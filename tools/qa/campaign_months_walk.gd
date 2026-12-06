@@ -96,6 +96,12 @@ func history() -> void:
     var detail := control("archive-open-document")
     var date := control("archive-selected-date") as Label
     if not check(detail != null and date != null and date.text.contains(completed[0]["Date"]) and str(detail.get_meta("history_id", "")) == str(completed[0]["Id"]).replace("-", ""), "The result did not match the first season's dated source"): return
+    if ru:
+        var translated := control("archive-selected-detail") as Label
+        var wording := control("archive-original") as FoldableContainer
+        if not check(translated != null and "Первое место" in translated.text and wording != null and wording.visible, "Missing Russian season result or original wording"): return
+        var original := wording.get_child(0) as Label
+        if not check(original != null and original.text == completed[0]["Description"], "Archived original did not match the saved record"): return
     if not await capture("05-first-season-record"): return
     if not await page("museum", "06-museum") or not await page("overview", "07-return"): return
     print("HISTORY WALK PASS · ", saved["CurrentDate"], " · completed ", completed.size(), " · fixtures ", saved["Fixtures"].size())

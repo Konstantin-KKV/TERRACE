@@ -145,9 +145,24 @@ public partial class MainScene
         var segment = new VBoxContainer { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         segment.AddThemeConstantOverride("separation", 0);
         _clockStrip.AddChild(segment);
-        ClockKicker(segment, kicker);
+        LimitClockLabel(ClockKicker(segment, kicker), kicker.ToUpper(UiCulture));
         var line = OverviewLabel(segment, value, 19, ink ?? TerracePresentation.Text);
         line.AutowrapMode = TextServer.AutowrapMode.Off;
+        LimitClockLabel(line, value);
+    }
+
+    private static void LimitClockLabel(Label line, string renderedText)
+    {
+        // Measure the shaped text directly. The container's cached minimum is still for the previous wrap mode.
+        const int maxWidth = 420;
+        var font = line.GetThemeFont("font");
+        if (font.GetStringSize(renderedText, fontSize: line.GetThemeFontSize("font_size")).X <= maxWidth) return;
+        line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        line.ClipText = true;
+        line.CustomMinimumSize = new Vector2(maxWidth, 0);
+        line.TooltipText = line.Text;
+        line.AccessibilityName = line.Text;
+        line.MouseFilter = Control.MouseFilterEnum.Pass;
     }
 
     private string DaysAway(DateOnly date)

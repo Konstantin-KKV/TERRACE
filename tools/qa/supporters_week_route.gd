@@ -106,6 +106,7 @@ func exercise() -> void:
     if not need(cash(rented) < cash(start) and rented.get("HeadquartersDecisions", []).size() >= 1, "Tenancy did not charge deposit and first rent"): return
     if not await shot("rented-meeting-room"): return
     if not await choose(named("hq-open-week") as Button): return
+    if not await shot("season-desk", named("season-desk"), "03b-club-calendar.png"): return
     var book := named("dated-calendar") as FoldableContainer
     if not need(book != null and not book.folded, "HQ did not open the current week book"): return
     if not need(button("Room rent paid  →", "Аренда комнаты оплачена  →") != null, "Week book missed the posted room rent"): return
@@ -124,6 +125,7 @@ func exercise() -> void:
     var pay: Button
     for target in current_scene.find_children("*", "Button", true, false):
         if target.is_visible_in_tree() and target.text.begins_with(local("Pay ", "Оплатить ")) and rail_label in target.text: pay = target
+    if not await shot("before-paying", pay, "05c-before-paying.png"): return
     if not await choose(pay) or not await open_trip(): return
     if not need(str(named("travel-departure-board").get_meta("phase")) == "Planned", "Paid trip still reads as an open trip"): return
     if not await shot("paid-rail-booking"): return
@@ -139,6 +141,24 @@ func exercise() -> void:
     var booked: Array = refunded["MatchdayPlans"].filter(func(plan): return plan["OrganizationId"] == refunded["SelectedOrganizationId"] and plan["OptionId"] == "away-rail")
     if not need(booked.size() == 1 and is_equal_approx(float(booked[0]["Cost"]), 81.84) and is_equal_approx(float(booked[0]["Cancellation"]["Refund"]), 40.92), "Unexpected paid amount or refund"): return
     if not await choose(button("Ledger & archive", "Касса и архив")): return
+    var latest := named("cashbook-latest-posting") as Button
+    var cancellation: Dictionary = booked[0]["Cancellation"]
+    var refund_id := str(cancellation["RefundTransactionId"]).replace("-", "")
+    var ticket_id := str(booked[0]["TransactionId"]).replace("-", "")
+    if not need(str(latest.get_meta("transaction_id", "")) == refund_id, "Cashbook did not lead with the actual refund"): return
+    if not await shot("balance-after-refund", named("cashbook-opening"), "08b-balance-after-credit.png"): return
+    if not await choose(latest): return
+    var related := named("cashbook-related-payment") as Button
+    if not need(str(related.get_meta("transaction_id", "")) == ticket_id, "Credit note missing original paid ticket"): return
+    if not await shot("credit-paper", named("cashbook-receipt"), "08c-credit-paper.png"): return
+    if not await choose(related): return
+    var source := named("ledger-open-record") as Button
+    var history_id := str(booked[0]["ConfirmationHistoryId"]).replace("-", "")
+    if not need(str(source.get_meta("history_id", "")) == history_id, "Wrong archived source for original fare"): return
+    if not await choose(source): return
+    if not need(str(named("archive-open-document").get_meta("history_id", "")) == history_id, "Archive selected a different booking"): return
+    if not await shot("filed-ticket", named("archive-desk"), "08d-filed-ticket.png"): return
+    if not await choose(named("archive-return-to-source") as Button): return
     var purpose: LineEdit
     for field in current_scene.find_children("*", "LineEdit", true, false):
         if field.is_visible_in_tree() and field.placeholder_text == local("Spending purpose", "Назначение расхода"): purpose = field

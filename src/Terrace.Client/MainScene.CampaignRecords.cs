@@ -653,6 +653,8 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        "EventTriggered" => BiographyText("Event triggered", "Событие кампании"),
+        "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
         "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
         "ChoreographyOutcome" => BiographyText("Stand display result", "Итог оформления трибуны"),
         "MatchdayOutcome" => BiographyText("Match attendance", "Посещаемость матча"),
