@@ -59,6 +59,32 @@ func read_saved() -> Dictionary:
     if not await action(caption("Save", "Сохранить")): return {}
     return read_slot()
 
+func verify_russian_document(kind: String, evidence: String) -> bool:
+    if not ru: return true
+    var requirements := {
+        "home": ["Итог оформления трибуны", "Участвовали: 2", "требовалось: 4"],
+        "travel": ["Посещаемость матча", "На выезд приехали: 2 из 2", "24 июля 2026"],
+        "rent": ["Квитанция об аренде", "8 июля 2026", "Из кассы списано 15"],
+        "loss": ["Потеря помещения за неуплату", "не внесла 15", "удержал залог 120"],
+    }
+    var expected: Array = requirements[kind]
+    var title := named("archive-paper-title") as Label
+    var body := named("archive-selected-detail") as Label
+    if title == null or body == null or title.text.to_lower() != str(expected[0]).to_lower():
+        return fail("Wrong translated heading for %s: %s | %s" % [kind, title.text if title else "<missing>", body.text if body else "<missing>"])
+    if expected[1] not in body.text or expected[2] not in body.text: return fail("Wrong translated outcome: " + body.text)
+    var fold := named("archive-original") as FoldableContainer
+    if fold == null or not fold.is_visible_in_tree() or not fold.folded: return fail("Original wording is missing or unfolded over the translation.")
+    var stored_text := ""
+    for entry in read_slot().History:
+        if identity(entry.Id) == evidence: stored_text = str(entry.Description)
+    var matches := false
+    for label in fold.find_children("*", "Label", true, false):
+        matches = matches or (not stored_text.is_empty() and label.text == stored_text)
+    if not matches: return fail("Original wording differs from the dated history.")
+    print("HQ RUSSIAN SOURCE ", kind, " · ", evidence, " · ", title.text, " · ", body.text)
+    return true
+
 func run() -> void:
     var args := OS.get_cmdline_user_args()
     var isolated := "terrace-qa-priorities-" + str(OS.get_process_id())
@@ -174,11 +200,13 @@ func run() -> void:
     if not await action(record_link): return
     var document := named("archive-open-document")
     if document == null or document.get_meta("history_id", "") != evidence.replace("-", "").to_lower(): fail("Wrong source document"); return
+    if not verify_russian_document(branch, evidence): return
     if not await capture(branch + "-02-document", document): return
     if not room_loss.is_empty():
         if not await action(caption("Group Room", "Штаб")) or not await action("hq-evidence-" + room_loss.replace("-", "").to_lower()): return
         document = named("archive-open-document")
         if document.get_meta("history_id", "") != room_loss.replace("-", "").to_lower(): fail("Wrong lost tenancy entry"); return
+        if not verify_russian_document("loss", room_loss): return
         if not await capture("home-03-tenancy-lost", document): return
     var end := await read_saved()
     for i in 4:
