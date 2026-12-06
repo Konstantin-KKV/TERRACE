@@ -240,6 +240,7 @@ public partial class MainScene
         _archiveReceiptFacts.Name = "archive-paper-facts";
         _archiveDetail = OverviewLabel(record, string.Empty, 21, Ink);
         _archiveDetail.Name = "archive-selected-detail";
+        BuildOriginalWording(record);
         var sources = BuildArchiveSourceTray(desk, record);
         _archiveMatchday = RoomLink(sources, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
         _archiveFanzine = RoomLink(sources, FanzineCopy("Open printed issue", "Открыть номер"), () =>
@@ -614,6 +615,10 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
+        "ChoreographyOutcome" => BiographyText("Stand display result", "Итог оформления трибуны"),
+        "MatchdayOutcome" => BiographyText("Match attendance", "Посещаемость матча"),
+        WorldState.SeasonCompletedHistoryType => BiographyText("Season completed", "Итоги сезона"),
         "CampaignStarted" => Ui("archive-start-kind"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
@@ -636,6 +641,7 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (_russian && RussianOutcomeText(entry) is { } outcome) return outcome;
         if (entry.Type == CampaignSimulator.ExchangeTravelWithdrawalHistoryType
             && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } notice
             && _world.Organizations.TryGetValue(new OrganizationId(notice.RelatedEntityIds.FirstOrDefault()), out var withdrawing))
@@ -713,6 +719,7 @@ public partial class MainScene
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
         _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry);
+        RefreshOriginalWording(entry);
         ShowArchivePaper(entry);
         _archiveFixtureId = null;
         if (entry is not null && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } record)

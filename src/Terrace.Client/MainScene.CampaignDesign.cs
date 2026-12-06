@@ -481,6 +481,8 @@ public partial class MainScene
         _campaignClub = OverviewLabel(clubMasthead, string.Empty, 20, TerracePresentation.Text);
         _campaignClub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _campaignClub.Name = "campaign-club-identity";
+        _campaignClub.MaxLinesVisible = 2;
+        _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         // The club's colour under its name ties the navigation to the same supporter organisation as the masthead stripe.
         _navigationAccent = new ColorRect
         {
