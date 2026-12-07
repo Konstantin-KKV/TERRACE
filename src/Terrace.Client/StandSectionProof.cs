@@ -9,10 +9,19 @@ public partial class StandSectionProof : Control
     private readonly Texture2D _stand = TerraceKitArt.Photo("stadium_mountain_ground");
     private IReadOnlyList<string> _pattern = Array.Empty<string>();
 
-    internal void ShowPattern(IReadOnlyList<string> pattern)
+    private Func<int, int, char?> _letter;
+
+    internal void ShowPattern(IReadOnlyList<string> pattern, Func<int, int, char?> letter = null)
     {
         _pattern = pattern;
-        CustomMinimumSize = new Vector2(0, 157);
+        _letter = letter;
+        var inscription = new System.Text.StringBuilder();
+        if (letter is not null)
+            for (var row = 0; row < pattern.Count; row++)
+            for (var col = 0; col < pattern[row].Length; col++)
+                if (letter(row, col) is { } glyph) inscription.Append(glyph);
+        AccessibilityDescription = inscription.ToString();
+        CustomMinimumSize = new Vector2(0, 156);
         QueueRedraw();
     }
 
@@ -24,7 +33,7 @@ public partial class StandSectionProof : Control
         var scale = Math.Max(Size.X / source.X, Size.Y / source.Y);
         if (scale <= 0) return;
         var visible = Size / scale;
-        var origin = new Vector2((source.X - visible.X) / 2, Mathf.Clamp(source.Y * .79f - visible.Y / 2, 0, source.Y - visible.Y));
+        var origin = new Vector2((source.X - visible.X) / 2, Mathf.Clamp(source.Y * .73f - visible.Y / 2, 0, source.Y - visible.Y));
         if (_stand is not null)
             DrawTextureRectRegion(_stand, rect, new Rect2(origin, visible), new Color(.88f, .89f, .86f));
         else
@@ -42,6 +51,7 @@ public partial class StandSectionProof : Control
             var bottom = new Vector2(.16f, .88f).Lerp(new Vector2(.83f, .89f), x);
             return (top.Lerp(bottom, y) * source - origin) * scale;
         }
+        var font = GetThemeDefaultFont();
         for (var row = 0; row < rows; row++)
         for (var col = 0; col < _pattern[row].Length; col++)
         {
@@ -51,8 +61,17 @@ public partial class StandSectionProof : Control
             var x1 = (col + .98f) / columns;
             var y0 = (float)row / rows;
             var y1 = (row + .96f) / rows;
-            DrawColoredPolygon(new[] { PositionOnStand(x0, y0), PositionOnStand(x1, y0),
-                PositionOnStand(x1, y1), PositionOnStand(x0, y1) }, (Palette?.Invoke(glyph) ?? Colors.White) with { A = .90f });
+            var corners = new[] { PositionOnStand(x0, y0), PositionOnStand(x1, y0),
+                PositionOnStand(x1, y1), PositionOnStand(x0, y1) };
+            DrawColoredPolygon(corners, (Palette?.Invoke(glyph) ?? Colors.White) with { A = .92f });
+            if (_letter?.Invoke(row, col) is { } letter && font is not null)
+            {
+                var cellWidth = corners[0].DistanceTo(corners[1]);
+                var height = corners[0].DistanceTo(corners[3]);
+                var size = Math.Max(5, (int)Math.Min(cellWidth, height * 1.18f));
+                DrawString(font, new Vector2(corners[0].X, corners[0].Y + height * .85f), letter.ToString(),
+                    HorizontalAlignment.Center, cellWidth, size, glyph is 'W' or 'Y' ? Colors.Black : Colors.White);
+            }
         }
     }
 }

@@ -40,6 +40,7 @@ public sealed class StandDesignReviewTests
             { TransparencyPercent = transparency };
         var estimate = simulator.EstimateStandDesign(NorthStand, StandDesignCatalog.LowerBlock, new[] { layer });
         Assert.Equal(occupied, estimate.VisibleCells);
+        Assert.Equal(occupied, estimate.MaterialCells.GetValueOrDefault(DesignMaterial.Card));
         Assert.Equal(occupied * StandDesignCatalog.Material(DesignMaterial.Card).CostPerCell
             * StandDesignCatalog.Kind(DesignElementKind.Cards).CostFactor, estimate.Budget);
         Assert.Equal(occupied == 0, estimate.Problems.Count > 0);
@@ -59,6 +60,23 @@ public sealed class StandDesignReviewTests
         Assert.Throws<InvalidOperationException>(() => simulator.SaveStandDesign(NorthStand, null,
             "Bad transform", StandDesignCatalog.LowerBlock, new[] { layer }));
         Assert.Empty(world.StandDesigns);
+    }
+
+    [Fact]
+    public void Comparing_an_earlier_print_uses_its_own_terms_for_the_fixture()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var layer = new DesignElement(DesignElementKind.Cards, 0, 0, 1, 4, DesignColour.Red, DesignMaterial.Card);
+        var design = simulator.SaveStandDesign(NorthStand, null, "Old colours", StandDesignCatalog.LowerBlock, [layer]);
+        simulator.SaveStandDesign(NorthStand, design.Id, design.Name, StandDesignCatalog.LowerBlock, [layer with { Height = 3 }]);
+        var old = StandDesignCatalog.LayoutIdFor(design.Id, 1);
+        Assert.DoesNotContain(simulator.PreviewChoreographyOptions(RailwayTerrace, Home, old), p => p.Layout.Id == old);
+        var selected = Assert.Single(simulator.PreviewChoreographyOptions(NorthStand, Home, old), p => p.Layout.Id == old && p.PartnerId is null);
+        Assert.Equal(simulator.EstimateStandDesign(design.Id, 1).Budget, selected.Layout.SoloCost);
+        Assert.NotEqual(simulator.EstimateStandDesign(design.Id, 2).Budget, selected.Layout.SoloCost);
+        simulator.ConfirmChoreography(NorthStand, Home, old);
+        Assert.Equal(1, Assert.Single(world.Choreographies).Design!.Revision);
     }
 
     [Fact]

@@ -47,7 +47,7 @@ func draw_three_cards() -> bool:
     await process_frame
     await process_frame
     # In the pilot's lower block the ruler spans twelve supporter positions.
-    var cell := clampf(floorf((canvas.size.x - 40.0) / 12.0), 24, 46)
+    var cell := clampf(floorf((canvas.size.x - 40.0) / 12.0), 24, 62)
     var origin := canvas.get_global_rect().position + Vector2(maxf(28, floorf((canvas.size.x - 12 * cell) / 2)), 24)
     var initial := origin + Vector2(.5, .5) * cell
     var end := initial + Vector2(cell * 2, 0)
@@ -130,6 +130,36 @@ func exercise() -> void:
         return
     print("GODOT WORKSHOP TRANSFORM PASS: pointer draws three seats, keyboard rotation, duplication, half coverage, undo/redo, native save and reload, ", "RU" if russian else "EN")
 
+func lettering() -> void:
+    if not await activate(named("nav-culture")): return
+    var design := named("design-name-input") as LineEdit
+    design.text = "Над воротами" if russian else "Above the gate"
+    design.text_changed.emit(design.text)
+    var kind := named("design-element-kind") as OptionButton
+    for i in kind.item_count:
+        if kind.get_item_metadata(i) == "Text":
+            kind.select(i)
+            kind.item_selected.emit(i)
+            break
+    var letters := named("design-lettering") as LineEdit
+    if not expect(letters != null and letters.is_visible_in_tree(), "Missing editable lettering"): return
+    var word := "ДОМ" if russian else "END"
+    letters.text = word
+    letters.text_changed.emit(word)
+    if not await activate(named("design-layer-add")): return
+    var proof := named("design-sector-proof")
+    if not expect(proof.accessibility_description == word, "Far stand lost the edited lettering: " + proof.accessibility_description): return
+    if not await activate(named("design-save")) or not await activate(find_button("Сохранить" if russian else "Save")): return
+    var state: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://campaign-save.json"))
+    if not expect(state.StandDesigns[0].Revisions[0].Layers[0].Text == word, "Saved lettering differs from the print"): return
+    var folder := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not folder.is_empty() and DisplayServer.get_name() != "headless":
+        (named("campaign-scroll") as ScrollContainer).scroll_vertical = 0
+        for frame in 4: await process_frame
+        await RenderingServer.frame_post_draw
+        if not expect(root.get_texture().get_image().save_png(folder.path_join("lettering.png")) == OK, "Could not capture the inscription"): return
+    print("GODOT WORKSHOP LETTERING PASS: editable grid, opposite stand and saved layer share ", word)
+
 func run() -> void:
     russian = OS.get_cmdline_user_args().has("--language=ru")
     var isolated := "terrace-workshop-layers-" + str(OS.get_process_id())
@@ -144,5 +174,8 @@ func run() -> void:
     await scene_changed
     game = current_scene
     await process_frame
-    await exercise()
+    if OS.get_cmdline_user_args().has("--lettering"):
+        await lettering()
+    else:
+        await exercise()
     quit(1 if failure else 0)

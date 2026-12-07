@@ -123,6 +123,7 @@ public sealed record StandDesignEstimate(
     IReadOnlyList<string> Problems)
 {
     public bool IsValid => Problems.Count == 0;
+    public IReadOnlyDictionary<DesignMaterial, int> MaterialCells { get; init; } = new Dictionary<DesignMaterial, int>();
 }
 
 /// <summary>One use of a design at a fixture: which revision, on what terms, and how it went.</summary>
@@ -317,6 +318,7 @@ public sealed partial class CampaignSimulator
         decimal cost = 0m, people = 0m;
         var (materialQuality, complexity, preparation, visibleCells) = (0, 0, 0, 0);
         var notes = new List<string>();
+        var materials = new Dictionary<DesignMaterial, int>();
         for (var index = 0; index < sound.Count; index++)
         {
             var element = sound[index];
@@ -324,6 +326,7 @@ public sealed partial class CampaignSimulator
             var material = StandDesignCatalog.Material(element.Material);
             var layerCost = filled[index] * material.CostPerCell * kind.CostFactor;
             cost += layerCost;
+            if (filled[index] > 0) materials[element.Material] = materials.GetValueOrDefault(element.Material) + filled[index];
             people += (decimal)visible[index] / kind.CellsPerPerson;
             materialQuality += visible[index] * material.Quality;
             complexity += kind.Complexity;
@@ -358,6 +361,6 @@ public sealed partial class CampaignSimulator
             problems.Add($"It needs at least {minimum} people but the sector holds {capacity}.");
 
         return new StandDesignEstimate(budget, budget - partnerShare, partnerShare, minimum, capacity, preparation, complexity, quality,
-            visibleCells, sectorCells, StandDesignGeometry.Pattern(rows, columns, sound), notes, problems);
+            visibleCells, sectorCells, StandDesignGeometry.Pattern(rows, columns, sound), notes, problems) { MaterialCells = materials };
     }
 }

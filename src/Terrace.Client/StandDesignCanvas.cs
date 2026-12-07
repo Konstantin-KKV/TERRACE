@@ -37,7 +37,7 @@ public partial class StandDesignCanvas : Control
     private static readonly Color Warning = new("e2b95f");
     private static readonly Color FocusRing = new("e3b66a");
 
-    private const float MinCell = 24f, MaxCell = 46f, GutterLeft = 28f, GutterTop = 24f, Pad = 12f;
+    private const float MinCell = 24f, MaxCell = 62f, GutterLeft = 28f, GutterTop = 24f, Pad = 12f;
     private const float HandleSize = 9f, HandleReach = 7f, DragSlop = 5f, EdgeHandleSpan = 44f;
 
     private IReadOnlyList<string> _pattern = Array.Empty<string>();
@@ -47,6 +47,8 @@ public partial class StandDesignCanvas : Control
     private int _rows = 1, _columns = 1, _selected = -1, _hover = -1;
     private bool _canDraw;
     private readonly Texture2D _bench = TerraceKitArt.Photo("material_graphite");
+    private readonly Texture2D _standPhoto = TerraceKitArt.Photo("stadium_mountain_ground");
+    private readonly StyleBoxTexture _registration = TerraceKitArt.Skin("frame_sector", 32);
     private float _cell = MinCell;
 
     private Gesture _gesture;
@@ -163,14 +165,22 @@ public partial class StandDesignCanvas : Control
         var surface = new Rect2(Vector2.Zero, Size);
         DrawRect(surface, Ink);
         if (_bench is not null) DrawTextureRect(_bench, surface, false, new Color(.86f, .86f, .82f));
+        if (_standPhoto is not null)
+        {
+            // The empty sector is the seat field of the *same* location shown in the opposite-stand proof.
+            var size = _standPhoto.GetSize();
+            DrawTextureRectRegion(_standPhoto, grid, new Rect2(size * new Vector2(.10f, .68f), size * new Vector2(.70f, .21f)),
+                new Color(.58f, .59f, .56f));
+        }
+        else DrawRect(grid, new Color("333733"));
         var font = GetThemeDefaultFont();
         if (font is not null)
         {
             for (var column = 0; column < _columns; column++)
-                DrawString(font, origin + new Vector2(column * _cell, -8f), (column + 1).ToString(), HorizontalAlignment.Center, _cell, 11, Dim);
+                DrawString(font, origin + new Vector2(column * _cell, -8f), (column + 1).ToString(), HorizontalAlignment.Center, _cell, 14, Paper);
             for (var row = 0; row < _rows; row++)
                 DrawString(font, new Vector2(origin.X - GutterLeft, origin.Y + row * _cell + _cell / 2f + 4f), (row + 1).ToString(),
-                    HorizontalAlignment.Right, GutterLeft - 7f, 11, Dim);
+                    HorizontalAlignment.Right, GutterLeft - 7f, 14, Paper);
         }
 
         var glyphSize = Mathf.RoundToInt(_cell * 0.6f);
@@ -180,7 +190,16 @@ public partial class StandDesignCanvas : Control
                 var code = row < _pattern.Count && column < _pattern[row].Length ? _pattern[row][column] : '.';
                 var cell = new Rect2(origin + new Vector2(column, row) * _cell + Vector2.One, Vector2.One * (_cell - 2f));
                 var colour = Palette?.Invoke(code) ?? Ink;
-                DrawRect(cell, code == '.' ? new Color("4a4b46") : colour);
+                if (code == '.')
+                {
+                    var shade = new Color(.08f, .09f, .085f, .36f);
+                    DrawRect(cell, shade);
+                    var back = new Rect2(cell.Position + cell.Size * new Vector2(.16f, .25f), cell.Size * new Vector2(.68f, .46f));
+                    DrawRect(back, new Color(.22f, .25f, .24f, .79f));
+                    DrawLine(back.Position, new Vector2(back.End.X, back.Position.Y), new Color("a39d8b"), 1, true);
+                    DrawLine(new Vector2(back.Position.X, back.End.Y), back.End, new Color("1b211e"), 2, true);
+                }
+                else DrawRect(cell, colour);
                 var top = _top[row, column];
                 if (top >= 0 && top < _layers.Count && code != '.')
                 {
@@ -203,6 +222,7 @@ public partial class StandDesignCanvas : Control
                         HorizontalAlignment.Center, cell.Size.X, glyphSize, code is 'W' or 'Y' ? Colors.Black : Colors.White);
             }
 
+        if (_registration is not null) DrawStyleBox(_registration, grid.Grow(3));
         for (var index = 0; index < _layers.Count; index++)
         {
             if (index == _selected) continue;

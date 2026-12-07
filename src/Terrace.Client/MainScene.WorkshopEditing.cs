@@ -13,6 +13,7 @@ public partial class MainScene
 
     private StandDesignCanvas _designCanvas = null!;
     private StandSectionProof _sectionProof = null!;
+    private Label _workshopCutPrice, _workshopHolders, _workshopHolderNames, _workshopStocks;
     private Label _designCanvasStatus = null!;
     private Label _designInspectorTitle = null!;
     private Button _duplicateLayer = null!;
@@ -46,14 +47,39 @@ public partial class MainScene
         _designCanvas.BoxDrawn += DrawLayerBox;
         _designCanvas.Nudged += NudgeLayer;
         _designCanvas.CommandRequested += RunCanvasCommand;
-        _sectionProof = new StandSectionProof { Name = "design-sector-proof", Palette = CultureCellColour,
-            AccessibilityName = BiographyText("Design preview on the stand", "Примерка эскиза на трибуне"),
-            MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var proofHeader = SpreadLabel(board, BiographyText("Stand mock-up", "Примерка на трибуне"), 17, TerracePlanView.Pencil, bold: true);
-        proofHeader.Name = "design-sector-proof-title";
-        board.AddChild(_sectionProof);
         _designCanvasStatus = OverviewLabel(board, string.Empty, 18, BoardNote);
         _designCanvasStatus.Name = "design-canvas-status";
+    }
+
+    private void BuildOppositeTerrace(VBoxContainer board)
+    {
+        var proofHeader = BoldLabel(board, BiographyText("From the opposite stand", "С противоположной трибуны"), 21, Ink);
+        proofHeader.Name = "design-sector-proof-title";
+        _sectionProof = new StandSectionProof
+        {
+            Name = "design-sector-proof", Palette = CultureCellColour, AccessibilityName = proofHeader.Text,
+            MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        board.AddChild(_sectionProof);
+    }
+
+    private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)
+    {
+        var fixture = WorkshopEstimateFixture(organization);
+        _workshopCutPrice.Text = _draftLayers.Count == 0 ? BiographyText("No materials cut", "Материал не раскроен")
+            : BiographyText($"Materials · {Money(quote.Budget)}", $"На материалы · {Money(quote.Budget)}");
+        var roster = fixture is null ? null : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
+        _workshopHolders.Text = roster is null
+            ? BiographyText($"Holders required: {quote.MinimumParticipants}", $"Нужно держателей: {quote.MinimumParticipants}")
+            : BiographyText($"Holders: {roster.Count} available / {quote.MinimumParticipants} needed",
+                $"Держатели: есть {roster.Count} / нужно {quote.MinimumParticipants}");
+        var names = roster?.Select(id => _world.Characters[id].Name).ToArray() ?? Array.Empty<string>();
+        _workshopHolderNames.Text = string.Join(", ", names.Take(2)) + (names.Length > 2 ? $" (+{names.Length - 2})" : string.Empty);
+        _workshopHolderNames.Visible = names.Length > 0 && _draftLayers.Count > 0;
+        _workshopHolderNames.TooltipText = string.Join(", ", names);
+        var materials = quote.MaterialCells.OrderBy(m => m.Key).Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}");
+        _workshopStocks.Text = BiographyText("Cut places: ", "Мест в раскрое: ") + string.Join("  ·  ", materials);
+        _workshopStocks.Visible = quote.MaterialCells.Count > 0;
     }
 
     private void BuildStencilRack(VBoxContainer board)
@@ -377,9 +403,10 @@ public partial class MainScene
             .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector), layer.Material))
             .ToArray();
         var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound);
-        _sectionProof.ShowPattern(pattern);
+        char? Letter(int row, int column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column);
+        _sectionProof.ShowPattern(pattern, Letter);
         _designCanvas.Present(sector.Rows, sector.Columns, pattern,
-            (row, column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column),
+            Letter,
             top, boxes, HasSelectedLayer ? _selectedLayer : -1, _draftLayers.Count < StandDesignCatalog.MaximumLayers);
     }
 
@@ -502,8 +529,7 @@ public partial class MainScene
                 Signed(quote.MinimumParticipants - rest.MinimumParticipants), Signed(quote.PreparationDays - rest.PreparationDays),
                 Signed(quote.EstimatedQuality - rest.EstimatedQuality)));
         }
-        var materials = _draftLayers.GroupBy(layer => layer.Material).OrderBy(group => group.Key)
-            .Select(group => $"{WorkshopDesignMaterial(group.Key)} × {group.Count()}");
+        var materials = quote.MaterialCells.OrderBy(m => m.Key).Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}");
         lines.Add(WorkshopUi("order-materials", string.Join(", ", materials)));
         return lines;
     }

@@ -42,10 +42,22 @@ public partial class MainScene
     private void ReviewSavedStand()
     {
         if (_designReview.Disabled || _editedDesign is not { } id || WorkshopEstimateFixture(GetSelectedOrganization()) is not { } fixture) return;
-        _choreoLayoutId = StandDesignCatalog.LayoutIdFor(id, _simulator.GetStandDesign(id).Latest.Number);
+        ReviewRevisionForFixture(id, _simulator.GetStandDesign(id).Latest.Number, fixture.Id);
+    }
+
+    private void ReviewEarlierStand()
+    {
+        if (_editedDesign is not { } id || !int.TryParse(DraftField(_revisionProofPicker), out var number)
+            || WorkshopEstimateFixture(GetSelectedOrganization()) is not { } fixture) return;
+        ReviewRevisionForFixture(id, number, fixture.Id);
+    }
+
+    private void ReviewRevisionForFixture(StandDesignId id, int revision, FixtureId fixture)
+    {
+        _choreoLayoutId = StandDesignCatalog.LayoutIdFor(id, revision);
         _choreoPartnerId = null;
-        _reviewedStandFixture = fixture.Id;
-        OpenMatchday(fixture.Id, legacy: true);
+        _reviewedStandFixture = fixture;
+        OpenMatchday(fixture, legacy: true);
     }
 
     private void ReturnToConfirmedStand()

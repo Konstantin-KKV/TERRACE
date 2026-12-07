@@ -16,7 +16,8 @@ public partial class MainScene
     private sealed record RevisionProofSheet(Label Title, Label Sector, GridContainer Grid);
     private sealed record RevisionProofView(StandDesignRevision Revision, StandSector Sector, StandDesignEstimate Terms, char?[,] Letters);
 
-    private VBoxContainer _revisionProof;
+    private VBoxContainer _revisionProof, _revisionComparisonHost;
+    private Button _reviewEarlierPrint, _reviewLatestPrint;
     private OptionButton _revisionProofPicker;
     private RevisionProofSheet _revisionProofEarlier, _revisionProofLatest;
     private HBoxContainer _revisionProofChangedRow;
@@ -38,7 +39,7 @@ public partial class MainScene
         var panel = _revisionProof = new VBoxContainer { Name = "workshop-revision-proof" };
         panel.AddThemeConstantOverride("separation", 6);
         job.AddChild(panel);
-        job.MoveChild(panel, _designQuote.GetIndex() + 1);
+
         Rule(panel, RuleInk, 1);
         EditorialLabel(panel, BiographyText("Compare revisions", "Сравнение версий"), 20, Ink);
 
@@ -51,8 +52,19 @@ public partial class MainScene
             RefreshRevisionProof();
         };
 
-        _revisionProofEarlier = BuildRevisionSheet(panel, "workshop-revision-proof-earlier-grid");
-        _revisionProofLatest = BuildRevisionSheet(panel, "workshop-revision-proof-latest-grid");
+        var proofs = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        proofs.AddThemeConstantOverride("h_separation", 18);
+        panel.AddChild(proofs);
+        var earlier = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var latest = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        proofs.AddChild(earlier);
+        proofs.AddChild(latest);
+        _revisionProofEarlier = BuildRevisionSheet(earlier, "workshop-revision-proof-earlier-grid");
+        _revisionProofLatest = BuildRevisionSheet(latest, "workshop-revision-proof-latest-grid");
+        _reviewEarlierPrint = RoomLink(earlier, BiographyText("Use this revision", "К матчу с этой версией"), ReviewEarlierStand);
+        _reviewEarlierPrint.Name = "workshop-review-earlier-design";
+        _reviewLatestPrint = RoomLink(latest, BiographyText("Use latest revision", "К матчу с последней версией"), ReviewSavedStand);
+        _reviewLatestPrint.Name = "workshop-review-latest-design";
 
         _revisionProofChangedRow = new HBoxContainer();
         _revisionProofChangedRow.AddThemeConstantOverride("separation", 8);
@@ -63,7 +75,7 @@ public partial class MainScene
             SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore
         };
         _revisionProofChangedRow.AddChild(swatch);
-        MarkRevisionCell(swatch, StandDesignGeometry.EmptyCell);
+        MarkRevisionCell(swatch);
         _revisionProofChanged = OverviewLabel(_revisionProofChangedRow, string.Empty, 19, Ink);
         _revisionProofChanged.Name = "workshop-revision-proof-changed";
         _revisionProofChanged.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -91,7 +103,7 @@ public partial class MainScene
     /// <summary>Shows the comparison under the estimate once the edited design has an earlier revision to compare with.</summary>
     private void RefreshRevisionProof()
     {
-        if (_designQuote is null || !GodotObject.IsInstanceValid(_designQuote) || _designQuote.GetParent() is not Container job) return;
+        if (_revisionComparisonHost is not { } job || !GodotObject.IsInstanceValid(job)) return;
         var design = _editedDesign is { } id ? _simulator.GetStandDesign(id) : null;
         if (design is null || design.Revisions.Count < 2)
         {
@@ -118,6 +130,10 @@ public partial class MainScene
         else if (DraftField(_revisionProofPicker) != chosen.Number.ToString())
             SetDraftField(_revisionProofPicker, chosen.Number.ToString());
 
+        var fixture = WorkshopEstimateFixture(GetSelectedOrganization());
+        var available = fixture is not null && _simulator.ChoreographyFor(GetSelectedOrganization().Id, fixture.Id) is null;
+        _reviewEarlierPrint.Visible = _reviewLatestPrint.Visible = available;
+        SetAvailability(_reviewLatestPrint, SavedStandMatchesDraft(design) ? null : BiographyText("Save the current changes first.", "Сначала сохраните изменения."));
         var before = ReadRevisionProof(design, chosen);
         var after = ReadRevisionProof(design, design.Latest);
         var comparable = before.Revision.Rows == after.Revision.Rows && before.Revision.Columns == after.Revision.Columns;
@@ -147,8 +163,8 @@ public partial class MainScene
         if (shown == _revisionProofShown) return;
         _revisionProofShown = shown;
 
-        ShowRevisionSheet(_revisionProofEarlier, before, RevisionProofTitle(chosen, latest: false), changedText, Differs);
-        ShowRevisionSheet(_revisionProofLatest, after, RevisionProofTitle(design.Latest, latest: true), changedText, Differs);
+        ShowRevisionSheet(_revisionProofEarlier, before, "A  /  " + RevisionProofTitle(chosen, latest: false), changedText, Differs);
+        ShowRevisionSheet(_revisionProofLatest, after, "B  /  " + RevisionProofTitle(design.Latest, latest: true), changedText, Differs);
         _revisionProofChangedRow.Visible = comparable;
         _revisionProofChanged.Text = changedText;
 
@@ -194,20 +210,23 @@ public partial class MainScene
         for (var row = 0; row < view.Revision.Rows && row < pattern.Count; row++)
             for (var column = 0; column < view.Revision.Columns && column < pattern[row].Length; column++)
                 if (differs(row, column))
-                    MarkRevisionCell(sheet.Grid.GetChild<ColorRect>(row * sheet.Grid.Columns + column), pattern[row][column]);
+                    MarkRevisionCell(sheet.Grid.GetChild<ColorRect>(row * sheet.Grid.Columns + column));
     }
 
-    /// <summary>Frames a place that differs between the two revisions; the frame is dark on light cards and light on the rest.</summary>
-    private static void MarkRevisionCell(ColorRect cell, char code)
+    /// <summary>A folded comparison mark in one corner leaves the printed colour and lettering readable.</summary>
+    private static void MarkRevisionCell(ColorRect cell)
     {
-        var mark = new ReferenceRect
+        var marker = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        cell.AddChild(marker);
+        marker.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+        marker.OffsetLeft = -10;
+        marker.OffsetRight = 0;
+        marker.OffsetBottom = 10;
+        marker.Draw += () =>
         {
-            BorderColor = code is 'W' or 'Y' ? Ink : Sheet, BorderWidth = 2, EditorOnly = false, MouseFilter = Control.MouseFilterEnum.Ignore
+            marker.DrawColoredPolygon([new(0, 0), new(10, 0), new(10, 10)], Ink);
+            marker.DrawColoredPolygon([new(3, 1), new(9, 1), new(9, 7)], new Color("e8bc66"));
         };
-        cell.AddChild(mark);
-        mark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        mark.OffsetLeft = mark.OffsetTop = 1;
-        mark.OffsetRight = mark.OffsetBottom = -1;
     }
 
     private void RevisionTermCell(string text, Color colour, bool bold)

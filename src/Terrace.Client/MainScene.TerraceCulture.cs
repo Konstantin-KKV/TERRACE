@@ -75,7 +75,11 @@ public partial class MainScene
 
     private void BuildTerraceCulture(VBoxContainer right)
     {
-        EditorialLabel(right, Ui("nav-workshop"), 37, Ink);
+        var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        right.AddChild(heading);
+        var title = EditorialLabel(heading, Ui("nav-workshop"), 33, Ink);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _workshopReturn.Reparent(heading);
         var tabs = _workshopTabs = new TabContainer { Name = "workshop-tabs" };
         right.AddChild(tabs);
         BuildStandEditor(WorkshopTab(tabs, "Stand designs", "tab-designs"));
@@ -99,22 +103,33 @@ public partial class MainScene
         bench.AddThemeConstantOverride("separation", 14);
         section.AddChild(bench);
         var board = Panel(bench, (StyleBox)TerraceKitArt.Skin("panel_dark", 16) ?? PlanSpreadStyle(), 1.8f);
+        var job = Panel(bench, (StyleBox)TerraceKitArt.Skin("document", 16) ?? MinutesStyle(), 1);
         var header = new HFlowContainer();
         board.AddChild(header);
+        _designBoardName = EditorialLabel(board, string.Empty, 27, Sheet);
+        board.MoveChild(_designBoardName, 0);
         _designSector = CultureSelect(header, WorkshopUi("sector"));
         _designSector.Name = "design-sector";
         _designSector.AccessibilityName = WorkshopUi("sector");
         ((HBoxContainer)_designSector.GetParent()).GetChild<Label>(0).AddThemeColorOverride("font_color", TerracePlanView.Stock);
         Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (WorkshopSector(sector), sector.Id)), StandDesignCatalog.LowerBlock);
         _designSector.ItemSelected += _ => ShowDesign();
-        _designBoardName = EditorialLabel(board, string.Empty, 29, Sheet);
-        _designBoardSector = OverviewLabel(board, string.Empty, 18, TerracePlanView.Pencil);
+        _designBoardSector = OverviewLabel(header, string.Empty, 17, TerracePlanView.Pencil);
+        _designBoardSector.AutowrapMode = TextServer.AutowrapMode.Off;
         BuildDesignCanvas(board);
         BuildStencilRack(board);
         BuildLayerAlignment(board);
 
-        var job = Panel(bench, (StyleBox)TerraceKitArt.Skin("document", 16) ?? MinutesStyle(), 1);
-        EditorialLabel(job, WorkshopUi("work-order"), 27, Ink);
+        BuildOppositeTerrace(job);
+        EditorialLabel(job, WorkshopUi("work-order"), 25, Ink);
+        _workshopCutPrice = BoldLabel(job, string.Empty, 26, Ink);
+        _workshopCutPrice.Name = "workshop-cut-price";
+        _workshopHolders = OverviewLabel(job, string.Empty, 19, Ink);
+        _workshopHolders.Name = "workshop-holder-roll";
+        _workshopHolderNames = OverviewLabel(job, string.Empty, 17, Ink);
+        _workshopHolderNames.Name = "workshop-holder-names";
+        _workshopStocks = OverviewLabel(job, string.Empty, 18, Ink);
+        _workshopStocks.Name = "workshop-materials";
         _designName = DraftText(job, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
         _designName.Name = "design-name-input";
         _designName.AccessibilityName = WorkshopUi("design-name");
@@ -124,7 +139,11 @@ public partial class MainScene
         _designReview = AddButton(job, string.Empty, ReviewSavedStand);
         _designReview.Name = "workshop-review-saved-design";
         _designReview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _designQuote = CultureLabel(job);
+        var calculation = new FoldableContainer { Title = BiographyText("Calculation and timing", "Расчёт и сроки"), Folded = true };
+        job.AddChild(calculation);
+        var calculationBody = new VBoxContainer();
+        calculation.AddChild(calculationBody);
+        _designQuote = CultureLabel(calculationBody);
         _designRecord = CultureLabel(job);
         Rule(job, RuleInk, 1);
         _designPicker = CultureSelect(job, WorkshopUi("saved-design"));
@@ -137,6 +156,8 @@ public partial class MainScene
         _designLayerList.Name = "design-layers";
         job.AddChild(_designLayerList);
         _designLayerList.ItemSelected += index => SelectLayer((int)index);
+        _revisionComparisonHost = new VBoxContainer { Name = "workshop-print-comparison" };
+        section.AddChild(_revisionComparisonHost);
         _designInspectorTitle = EditorialLabel(section, WorkshopUi("inspector-new"), 23, Ink);
         var element = new HFlowContainer();
         section.AddChild(element);
@@ -153,6 +174,7 @@ public partial class MainScene
         Fill(_elementAccent, new[] { (WorkshopUi("none"), string.Empty) }.Concat(Enum.GetValues<DesignColour>().Select(colour => (WorkshopColour(colour), colour.ToString()))), string.Empty);
         _elementShape = CultureEnum<DesignShape>(element, WorkshopUi("shape"), WorkshopShape);
         _elementLetters = DraftText(element, WorkshopUi("element-text"), StandDesignGeometry.MaximumTextLength);
+        _elementLetters.Name = "design-lettering";
         _elementRow = CultureNumber(element, WorkshopUi("row"), 1, 6, 1);
         _elementColumn = CultureNumber(element, WorkshopUi("column"), 1, 16, 1);
         _elementWidth = CultureNumber(element, WorkshopUi("width"), 1, 16, 3);
@@ -411,7 +433,8 @@ public partial class MainScene
         var quote = _simulator.EstimateStandDesign(organization.Id, sectorId, _draftLayers);
         _designBoardName.Text = string.IsNullOrWhiteSpace(_designName.Text) ? WorkshopUi("new-stand-design") : _designName.Text;
         var sector = StandDesignCatalog.FindSector(sectorId);
-        _designBoardSector.Text = sector is null ? string.Empty : WorkshopUi("sector-size", WorkshopSector(sector), sector.Columns, sector.Rows);
+        _designBoardSector.Text = sector is null ? string.Empty : BiographyText($"{sector.Columns} places × {sector.Rows} rows", $"{sector.Columns} мест × {sector.Rows} рядов");
+        RefreshCutOrder(organization, quote);
         var lines = WorkOrderLines(organization, sectorId, quote);
         lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
         var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));

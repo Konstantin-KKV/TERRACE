@@ -131,7 +131,7 @@ public sealed partial class CampaignSimulator
     /// For each layout: preparing it independently, then jointly with each possible partner, all previewed against current state.
     /// Empty for fixtures that are not home fixtures of the organization.
     /// </summary>
-    public IReadOnlyList<ChoreographyPreview> PreviewChoreographyOptions(OrganizationId organizationId, FixtureId fixtureId)
+    public IReadOnlyList<ChoreographyPreview> PreviewChoreographyOptions(OrganizationId organizationId, FixtureId fixtureId, string? selectedLayoutId = null)
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
@@ -144,6 +144,12 @@ public sealed partial class CampaignSimulator
         var layouts = ChoreographyCatalog.PilotLayouts.Concat(_world.StandDesigns
             .Where(design => design.OwnerId == organization.Id && EstimateStandDesign(design.Id).IsValid)
             .Select(design => DesignLayout(organization, StandDesignCatalog.LayoutIdFor(design.Id, design.Latest.Number))));
+        // A workshop comparison can select an earlier printing. Keep the normal picker compact even for long-lived designs.
+        if (StandDesignCatalog.TryParseLayoutId(selectedLayoutId ?? string.Empty, out var selectedDesign, out var selectedRevision)
+            && _world.StandDesigns.FirstOrDefault(d => d.Id == selectedDesign && d.OwnerId == organization.Id) is { } design
+            && selectedRevision != design.Latest.Number && design.Revisions.Any(r => r.Number == selectedRevision)
+            && EstimateStandDesign(design.Id, selectedRevision).IsValid)
+            layouts = layouts.Append(DesignLayout(organization, selectedLayoutId!));
         foreach (var layout in layouts)
         {
             var (own, _) = SectorPlaces(layout.Design, roster, 0);
