@@ -1,0 +1,181 @@
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+/// <summary>
+/// A compact paper slip beside the home-display choice: what the selected terms would debit, what ordinary cash is left, the next
+/// contractual rent and the head count today against the minimum. Read-only: it only reads simulator previews, and its single link
+/// returns to the fixture without ordering anything. Attendance and the result are filed on matchday, never here.
+/// </summary>
+public partial class MainScene
+{
+    private PanelContainer _homeOrderSheet;
+    private Label _homeOrderHeading;
+    private Label _homeOrderPrice;
+    private Label _homeOrderBalance;
+    private Label _homeOrderRent;
+    private Label _homeOrderRoster;
+    private Button _homeOrderDefer;
+    private HFlowContainer _homeOrderActions;
+    private FixtureId? _homeOrderFixtureId;
+
+    private void BuildHomeOrder(VBoxContainer parent)
+    {
+        // Plain paper and ink only: no kit photograph or texture behind the figures.
+        _homeOrderSheet = new PanelContainer
+        {
+            Name = "home-order-sheet",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            FocusMode = FocusModeEnum.All,
+            Visible = false
+        };
+        var paper = PaperStyle(Sheet, RuleInk, 18, 12);
+        paper.BorderWidthTop = 3;
+        paper.BorderColor = Ink;
+        _homeOrderSheet.AddThemeStyleboxOverride("panel", paper);
+        parent.AddChild(_homeOrderSheet);
+
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 5);
+        _homeOrderSheet.AddChild(body);
+
+        _homeOrderHeading = BoldLabel(body, string.Empty, 17, Burgundy);
+        Rule(body, RuleInk, 1);
+        var ledger = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        ledger.AddThemeConstantOverride("separation", 20);
+        body.AddChild(ledger);
+        var order = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.15f };
+        ledger.AddChild(order);
+        _homeOrderPrice = EditorialLabel(order, string.Empty, 24, Ink);
+        _homeOrderPrice.Name = "home-order-price";
+        _homeOrderBalance = HomeOrderLine(order, "home-order-balance", 19, Ink);
+        ledger.AddChild(new VSeparator());
+        var rent = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        ledger.AddChild(rent);
+        BoldLabel(rent, BiographyText("NEXT RENT", "БЛИЖАЙШАЯ АРЕНДА"), 15, Burgundy);
+        _homeOrderRent = HomeOrderLine(rent, "home-order-rent", 18, Ink);
+        Rule(body, RuleInk, 1);
+        _homeOrderRoster = HomeOrderLine(body, "home-order-roster", 18, Ink);
+        _homeOrderActions = new HFlowContainer();
+        _homeOrderActions.AddThemeConstantOverride("h_separation", 12);
+        body.AddChild(_homeOrderActions);
+        _homeOrderDefer = RoomLink(_homeOrderActions, string.Empty, ReturnFromHomeOrder);
+        _homeOrderDefer.Name = "home-order-defer";
+    }
+
+    private Label HomeOrderLine(VBoxContainer body, string name, int size, Color colour)
+    {
+        var line = OverviewLabel(body, string.Empty, size, colour);
+        line.Name = name;
+        line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        return line;
+    }
+
+    private void HideHomeOrder()
+    {
+        if (_homeOrderSheet is null) return;
+        _homeOrderSheet.Visible = false;
+        _homeOrderFixtureId = null;
+        _homeOrderSheet.RemoveMeta("fixture_id");
+        _homeOrderSheet.RemoveMeta("layout_id");
+    }
+
+    /// <param name="selected">The preview currently chosen in the display form, or null when nothing can be ordered.</param>
+    private void RefreshHomeOrder(Organization org, Fixture fixture, ChoreographyPreview selected)
+    {
+        if (_homeOrderSheet is null) return;
+        if (selected is null || fixture is null || org is null)
+        {
+            HideHomeOrder();
+            return;
+        }
+
+        _homeOrderFixtureId = fixture.Id;
+        _homeOrderSheet.SetMeta("fixture_id", fixture.Id.Value.ToString("N"));
+        _homeOrderSheet.SetMeta("layout_id", selected.Layout.Id);
+        _homeOrderSheet.Visible = true;
+
+        var layout = LayoutName(selected.Layout.Id, selected.Layout.Label);
+        _homeOrderHeading.Text = (FixtureLabel(fixture) + " · " + MatchDate(fixture.Date)).ToUpper(UiCulture);
+
+        // Price and payer. A joint proposal moves money only if the partner accepts; a refusal is recorded and costs nothing.
+        string price;
+        if (selected.PartnerId is { } partnerId)
+        {
+            var partner = OrganizationName(partnerId);
+            price = BiographyText(
+                $"{layout} · {Money(selected.OrganizerCost)} from {org.Name} + {Money(selected.PartnerCost)} from {partner} if the partner accepts.",
+                $"{layout} · {Money(selected.OrganizerCost)} от {org.Name} + {Money(selected.PartnerCost)} от {partner}, если партнёр согласится.");
+        }
+        else
+            price = BiographyText($"{layout} · {Money(selected.OrganizerCost)}\nPayer: {org.Name}",
+                $"{layout} · {Money(selected.OrganizerCost)}\nПлательщик: {org.Name}");
+        _homeOrderPrice.Text = price;
+
+        // Ordinary cash only: restricted funds are held outside Organization.Cash and are not counted here.
+        var after = selected.BalanceAfter;
+        _homeOrderBalance.Text = after >= 0
+            ? BiographyText($"Spendable cash · {Money(org.Cash)} → {Money(after)}",
+                $"Свободно в кассе · {Money(org.Cash)} → {Money(after)}")
+            : BiographyText($"Ordinary cash short for this payment · {Money(-after)}",
+                $"Свободных денег на эту оплату не хватает · {Money(-after)}");
+        _homeOrderBalance.AddThemeColorOverride("font_color", after < 0 ? Burgundy : Ink);
+
+        RefreshHomeOrderRent(org, after, selected.UnavailableReason is null);
+
+        // Today's eligible head count against the minimum. Who takes part is decided from the matchday roster.
+        var counted = selected.PartnerId is { } joint
+            ? BiographyText($"{selected.OrganizerParticipants} from {org.Name} + {selected.PartnerParticipants} from {OrganizationName(joint)}",
+                $"{selected.OrganizerParticipants} от {org.Name} + {selected.PartnerParticipants} от {OrganizationName(joint)}")
+            : selected.OrganizerParticipants.ToString(UiCulture);
+        _homeOrderRoster.Text = BiographyText(
+            $"Eligible today: {counted}. Needed on {OverviewDate(fixture.Date)}: {selected.Layout.MinimumParticipants}. Attendance is filed after the display.",
+            $"Сегодня доступны: {counted}. На {OverviewDate(fixture.Date)} нужны: {selected.Layout.MinimumParticipants}. Явку запишут после перформанса.");
+        if (selected.Layout.Design is { } design)
+            _homeOrderRoster.Text += BiographyText($" Workshop estimate for the saved drawing: {design.EstimatedQuality}/100.",
+                $" Оценка эскиза в мастерской: {design.EstimatedQuality}/100.");
+
+        _homeOrderDefer.Text = BiographyText($"Leave {Money(org.Cash)} in the treasury", $"Оставить в кассе {Money(org.Cash)}");
+        _homeOrderDefer.TooltipText = BiographyText("Return to the fixture without booking.", "Вернуться к матчу без заказа.");
+
+        _homeOrderSheet.AccessibilityName = string.Join(". ", _homeOrderHeading.Text, _homeOrderPrice.Text, _homeOrderBalance.Text,
+            _homeOrderRent.Text, _homeOrderRoster.Text);
+    }
+
+    /// <summary>The next contractual rent of the lease in force, from the headquarters preview; no estimate when there is no lease.</summary>
+    private void RefreshHomeOrderRent(Organization org, decimal after, bool available)
+    {
+        var lease = _simulator.PreviewHeadquarters(org.Id);
+        if (lease.Premises != HeadquartersPremisesKind.RentedRoom || lease.NextRentDueOn is not { } due)
+        {
+            _homeOrderRent.Text = BiographyText("No rent scheduled.", "Аренда не назначена.");
+            _homeOrderRent.AddThemeColorOverride("font_color", MutedInk);
+            return;
+        }
+
+        var difference = (available ? after : org.Cash) - lease.WeeklyRent;
+        var balance = difference >= 0
+            ? BiographyText("left ", "останется ") + Money(difference)
+            : BiographyText("short ", "не хватит ") + Money(-difference);
+        var comparison = available ? BiographyText("After order and rent: ", "После заказа и аренды: ")
+            : BiographyText("From current cash, after rent: ", "Из текущей кассы после аренды: ");
+        var text = MatchDate(due) + " · " + Money(lease.WeeklyRent) + "\n" + comparison + balance;
+        if (lease.OutstandingRentWeeks > 0)
+            text += "\n" + BiographyText($"Already due and unpaid · {lease.OutstandingRentWeeks} wk · {Money(lease.OutstandingRent)}",
+                $"Уже к оплате · недель: {lease.OutstandingRentWeeks} · {Money(lease.OutstandingRent)}");
+        // The settlement rule as the simulator applies it: an uncovered week ends the lease, the deposit is kept, no debt is carried.
+        if (difference < 0 || lease.OutstandingRentWeeks > 0)
+            text += "\n" + BiographyText(
+                $"If rent goes unpaid, the group loses the room and its {Money(lease.Deposit)} deposit.",
+                $"При неоплате группа потеряет комнату и залог {Money(lease.Deposit)}.");
+        _homeOrderRent.Text = text;
+        _homeOrderRent.AddThemeColorOverride("font_color", difference < 0 ? Burgundy : Ink);
+    }
+
+    /// <summary>Navigation only: no command is executed, so cash, proposals and attendance are untouched.</summary>
+    private void ReturnFromHomeOrder()
+    {
+        if (_homeOrderFixtureId is not { } fixtureId) return;
+        OpenMatchday(fixtureId);
+    }
+}

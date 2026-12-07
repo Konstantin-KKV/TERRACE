@@ -345,7 +345,7 @@ public partial class MainScene : Control
         _choreoLayoutSelector.ItemSelected += OnChoreographyLayoutSelected;
         _choreoChoiceRow.AddChild(_choreoLayoutSelector);
         _choreoChoiceRow.AddChild(new Label { Text = Ui("matchday-prepared-with") });
-        _choreoPartnerSelector = new OptionButton();
+        _choreoPartnerSelector = new OptionButton { Name = "matchday-display-partner-picker" };
         _choreoPartnerSelector.ItemSelected += OnChoreographyPartnerSelected;
         _choreoChoiceRow.AddChild(_choreoPartnerSelector);
         _choreoGrid = new GridContainer();
@@ -354,7 +354,10 @@ public partial class MainScene : Control
         _choreographySection.AddChild(_choreoGrid);
         _choreoPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _choreographySection.AddChild(_choreoPreview);
-        _choreoCommit = AddButton(_choreographySection, Ui("matchday-choreography"), CommitChoreography);
+        BuildHomeOrder(_choreographySection);
+        _choreoCommit = AddButton(_homeOrderActions, Ui("matchday-choreography"), CommitChoreography);
+        _homeOrderActions.MoveChild(_choreoCommit, 0);
+        PrimaryStyle(_choreoCommit);
         _choreoCommit.Name = "matchday-choreography-commit";
         _choreoCommit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _choreoError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
@@ -460,6 +463,7 @@ public partial class MainScene : Control
         var isHome = fixture is not null && fixture.Kind != FootballFixtureKind.NationalFriendly
             && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
         var confirmed = isHome ? _simulator.ChoreographyFor(organization.Id, fixture!.Id) : null;
+        RefreshHomeOrder(organization, fixture, null);
         _choreographySection.Visible = isHome;
         if (!isHome) return;
         _choreoChoiceRow.Visible = confirmed is null;
@@ -495,8 +499,8 @@ public partial class MainScene : Control
             if (partners[index].Id == _choreoPartnerId)
                 _choreoPartnerSelector.Select(index + 1);
         }
-        // Every way of preparing the chosen layout is listed so independent and joint terms can be compared before committing.
-        var options = _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id);
+        // Switching the payer or layout refreshes the same dated payment slip before anything is booked.
+        var options = _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id, _choreoLayoutId);
         var layouts = options.Select(preview => preview.Layout).DistinctBy(layout => layout.Id).ToList();
         if (layouts.All(layout => layout.Id != _choreoLayoutId))
             _choreoLayoutId = ChoreographyCatalog.CoordinatedFlags;
@@ -512,22 +516,11 @@ public partial class MainScene : Control
         }
 
         _choreoDetails.Text = Ui("matchday-display-preview", LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
-        var lines = new List<string>();
-        foreach (var preview in previews)
-        {
-            var marker = preview == selected ? "> " : "   ";
-            var terms = preview.PartnerId is { } partnerId
-                ? Ui("matchday-display-joint-quote", OrganizationName(partnerId), Money(preview.OrganizerCost), Money(preview.PartnerCost),
-                    preview.OrganizerParticipants, preview.PartnerParticipants)
-                : Ui("matchday-display-solo-quote", Money(preview.OrganizerCost));
-            lines.Add(marker + terms + " " + Ui("matchday-display-estimate", preview.ProjectedParticipants,
-                preview.Layout.MinimumParticipants, ResultLabel(preview.ProjectedResult), Money(preview.BalanceAfter))
-                + (preview.ProjectedQuality is { } quality ? " " + Ui("matchday-display-quality", quality) : string.Empty));
-        }
+        RefreshHomeOrder(organization, fixture, selected);
+        var notes = new List<string>(exchanged);
         if (selected.PartnerId is not null)
-            lines.Add(Ui("matchday-display-partner-policy", ChoreographyCatalog.PartnerNoticeDays, Money(ChoreographyCatalog.PartnerReserve)));
-        lines.AddRange(exchanged);
-        _choreoPreview.Text = string.Join("\n", lines);
+            notes.Add(Ui("matchday-display-partner-policy", ChoreographyCatalog.PartnerNoticeDays, Money(ChoreographyCatalog.PartnerReserve)));
+        _choreoPreview.Text = string.Join("\n", notes);
         RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.45f, selected.Layout.Design);
 
         _choreoCommit.Text = selected.PartnerId is { } proposeTo
