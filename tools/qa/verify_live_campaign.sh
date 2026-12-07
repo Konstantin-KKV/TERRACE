@@ -103,6 +103,9 @@ run_godot document_reading_route 'GODOT DOCUMENT READING PASS' "$log_dir/documen
 run_godot resolution_minutes_route 'GODOT RESOLUTION MINUTES PASS' "$log_dir/resolution-minutes.log" --language=ru --without-local-kit
 run_godot assembly_table_route 'GODOT ASSEMBLY TABLE PASS' "$log_dir/assembly-table.log" --without-local-kit --nonvoter
 run_godot terrace_display_chain_route 'TERRACE DISPLAY CHAIN PASS' "$log_dir/stand-to-result.log" --without-local-kit
+run_godot terrace_display_chain_route 'GODOT WAVE EIGHT DISPLAY PASS' "$log_dir/home-first-revision.log" --wave-eight --language=ru --without-local-kit
+run_godot terrace_display_chain_route 'GODOT WAVE EIGHT DISPLAY PASS' "$log_dir/home-shortfall.log" --wave-eight --shortfall --language=en --without-local-kit
+run_godot home_order_tradeoff_route 'GODOT HOME ORDER TRADEOFF PASS' "$log_dir/home-three-orders.log" --language=en --without-local-kit
 run_godot career_duties_route 'GODOT EDITION WALK PASS' "$log_dir/edition-walk.log" --edition-walk
 
 for language in en ru; do

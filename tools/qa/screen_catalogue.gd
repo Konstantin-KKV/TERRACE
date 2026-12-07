@@ -1,0 +1,227 @@
+extends SceneTree
+# Photograph the navigable UI in an isolated campaign, including disclosures that
+# build their contents on first use. Capture visible titles for a bilingual index.
+const NAV := ["overview", "group", "matchday", "relationships", "culture", "museum", "world", "records"]
+var folder: String
+var body: ScrollContainer
+var section := "menu"
+var title := ""
+var entries: Array = []
+var failed := false
+var ru := false
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func need(ok: bool, message: String) -> bool:
+    if not ok:
+        push_error(message)
+        failed = true
+    return ok
+
+func local(en: String, russian: String) -> String:
+    return russian if ru else en
+
+func settle() -> void:
+    await process_frame
+    await process_frame
+    await RenderingServer.frame_post_draw
+
+func named(id: String) -> Node:
+    return current_scene.find_child(id, true, false)
+
+func photograph(caption: String) -> void:
+    if failed: return
+    await settle()
+    var file := "%03d-%s.png" % [entries.size() + 1, section]
+    var img := root.get_texture().get_image()
+    if not need(img.save_png(folder.path_join(file)) == OK, "Could not write " + file): return
+    entries.append({"file": file, "section": section, "title": title, "view": caption, "width": img.get_width(), "height": img.get_height()})
+
+func press(button: Button) -> bool:
+    if not need(button != null and button.is_visible_in_tree() and not button.disabled, "Unavailable command in " + section):
+        return false
+    button.grab_focus()
+    button.pressed.emit()
+    await settle()
+    return true
+
+func caption_button(caption: String) -> Button:
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and button.text == caption: return button
+    return null
+
+func align(c: Control) -> void:
+    if body and is_instance_valid(body) and body.is_ancestor_of(c):
+        body.scroll_vertical += roundi(c.global_position.y - body.global_position.y)
+        await settle()
+
+func overview_pages() -> void:
+    body.scroll_vertical = 0
+    await photograph(title)
+    var bar := body.get_v_scroll_bar()
+    var page := 1
+    while body.scroll_vertical < roundi(bar.max_value - bar.page):
+        var old := body.scroll_vertical
+        body.scroll_vertical = mini(old + maxi(1, roundi(body.size.y * 0.88)), roundi(bar.max_value - bar.page))
+        await settle()
+        if body.scroll_vertical - old < 40: break
+        page += 1
+        await photograph(title + " · " + str(page))
+    body.scroll_vertical = 0
+
+func chapter(caption: String, anchor: Control, content: Control) -> void:
+    await align(anchor)
+    await photograph(caption)
+    var page := 1
+    while content.get_global_rect().end.y > body.get_global_rect().end.y + 48:
+        var old := body.scroll_vertical
+        body.scroll_vertical += roundi(body.size.y * 0.88)
+        await settle()
+        if body.scroll_vertical - old < 40: break
+        page += 1
+        await photograph(caption + " · " + str(page))
+
+func explore(node: Node) -> void:
+    if not is_instance_valid(node) or failed: return
+    if node is CanvasItem and not node.is_visible_in_tree(): return
+    if node is TabContainer:
+        var tabs := node as TabContainer
+        var opened := tabs.current_tab
+        for i in tabs.get_tab_count():
+            if tabs.is_tab_hidden(i) or tabs.is_tab_disabled(i): continue
+            tabs.current_tab = i
+            await settle()
+            await chapter(tabs.get_tab_title(i), tabs, tabs.get_tab_control(i))
+            await explore(tabs.get_tab_control(i))
+        if opened >= 0: tabs.current_tab = opened
+        await settle()
+        return
+    if node is FoldableContainer:
+        var fold := node as FoldableContainer
+        var was_folded := fold.folded
+        fold.folded = false
+        await settle()
+        await chapter(fold.title, fold, fold)
+        for child in fold.get_children(): await explore(child)
+        if is_instance_valid(fold): fold.folded = was_folded
+        await settle()
+        return
+    if node is OptionButton and node.name == &"career-duty-kind":
+        var options := node as OptionButton
+        var selected := options.selected
+        for i in options.item_count:
+            if options.is_item_disabled(i): continue
+            options.select(i)
+            options.item_selected.emit(i)
+            await settle()
+            await align(options)
+            await photograph(options.get_item_text(i))
+        options.select(selected)
+        options.item_selected.emit(selected)
+        return
+    if node is Control:
+        for child in node.get_children(): await explore(child)
+
+func run() -> void:
+    folder = OS.get_environment("TERRACE_CAPTURE_DIR")
+    ru = OS.get_cmdline_user_args().has("--language=ru")
+    var dir := "terrace-catalogue-" + str(OS.get_process_id())
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", dir)
+    if not need(DisplayServer.get_name() != "headless" and folder.is_absolute_path() and DirAccess.dir_exists_absolute(folder) and ProjectSettings.globalize_path("user://campaign-save.json").get_base_dir().get_file() == dir, "Need a native viewport and a destination for an isolated campaign"):
+        quit(1)
+        return
+    root.gui_embed_subwindows = true
+    change_scene_to_file("res://StartScene.tscn")
+    await scene_changed
+    title = local("Start menu", "Главное меню")
+    await photograph(title)
+    if not await press(named("presentation-open") as Button): quit(1); return
+    var dialog := named("presentation-settings") as Window
+    if not need(dialog != null and dialog.visible, "Display and sound did not open"): quit(1); return
+    await photograph(local("Display and sound", "Экран и звук"))
+    (dialog as ConfirmationDialog).get_cancel_button().pressed.emit()
+    await settle()
+    if not need(not is_instance_valid(dialog) or not dialog.visible, "Display dialog still covers the format selector"):
+        quit(1)
+        return
+    var setup := named("start-setup") as FoldableContainer
+    setup.folded = false
+    await settle()
+    var format := named("start-format") as OptionButton
+    for i in format.item_count:
+        format.select(i)
+        format.item_selected.emit(i)
+        await photograph(format.get_item_text(i))
+    format.select(0)
+    format.item_selected.emit(0)
+    if not await press(named("start-new") as Button): quit(1); return
+    body = named("campaign-scroll") as ScrollContainer
+    if not need(body != null, "Campaign did not launch"): quit(1); return
+    for key in NAV:
+        section = key
+        var button := named("nav-" + key) as Button
+        if not await press(button): quit(1); return
+        title = button.text
+        await overview_pages()
+        await explore(body)
+        print("CATALOGUED ", key, " ", entries.size())
+    section = "museum"
+    var museum := named("nav-museum") as Button
+    if not await press(museum): quit(1); return
+    title = museum.text
+    for target in ["display", "register", "exhibitions", "editions"]:
+        var tab := named("museum-tab-" + target) as Button
+        if not need(tab != null, "Missing museum page: " + target): quit(1); return
+        if tab.is_visible_in_tree() and not tab.disabled:
+            if not await press(tab): quit(1); return
+            await photograph(tab.text)
+    section = "career"
+    if not await press(named("campaign-career-mode") as Button): quit(1); return
+    title = local("Supporter selection", "Выбор участника")
+    await overview_pages()
+    var choices := named("career-candidate") as OptionButton
+    for i in choices.item_count:
+        if choices.get_item_text(i).begins_with("Elena Sokolova"):
+            choices.select(i)
+            choices.item_selected.emit(i)
+            break
+    await settle()
+    var begin: Button
+    for button in current_scene.find_children("*", "Button", true, false):
+        if button.is_visible_in_tree() and "Elena Sokolova" in button.text:
+            if button.text.begins_with("Begin as") or button.text.begins_with("Начать за"): begin = button
+    if not await press(begin): quit(1); return
+    title = local("Personal career", "Личная карьера")
+    await overview_pages()
+    await explore(body)
+    if not await press(named("campaign-career-mode") as Button): quit(1); return
+    section = "menu"
+    title = local("Save slots", "Ячейки сохранений")
+    if not await press(caption_button(local("Save", "Сохранить"))): quit(1); return
+    if not await press(named("campaign-main-menu") as Button): quit(1); return
+    var leave := named("leave-campaign") as ConfirmationDialog
+    if not need(leave != null and leave.visible, "Missing return-to-menu decision"): quit(1); return
+    await photograph(local("Return to the main menu", "Возвращение в главное меню"))
+    leave.get_ok_button().pressed.emit()
+    await settle()
+    if not need(named("start-continue") != null, "No resume action on returning to menu"): quit(1); return
+    await photograph(local("Continue a saved campaign", "Продолжение сохранённой кампании"))
+    var slots := named("start-save-slot") as OptionButton
+    slots.show_popup()
+    await photograph(local("Save slots", "Выбор ячейки"))
+    slots.get_popup().hide()
+    if not await press(named("start-new") as Button): quit(1); return
+    if not await press(caption_button(local("Save", "Сохранить"))): quit(1); return
+    var replace := named("replace-campaign-save") as ConfirmationDialog
+    if not need(replace != null and replace.visible, "Missing slot replacement decision"): quit(1); return
+    await photograph(local("Replace saved campaign", "Замена сохранения"))
+    replace.get_cancel_button().pressed.emit()
+    if failed: quit(1); return
+    var manifest := FileAccess.open(folder.path_join("screens.json"), FileAccess.WRITE)
+    if not need(manifest != null, "Cannot write screen index"): quit(1); return
+    manifest.store_string(JSON.stringify(entries, "  "))
+    manifest.close()
+    print("GODOT SCREEN CATALOGUE PASS · ", entries.size(), " · ", root.size)
+    root.close_requested.emit()

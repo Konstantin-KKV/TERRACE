@@ -276,6 +276,7 @@ func regional_circuit() -> void:
     if not check(cities.any(func(item): return "Coraine" in item) and cities.any(func(item): return "Puerto Calandra" in item),
         "The two playable regional cohorts did not appear in the atlas."):
         return
+    if not await capture("regional-circuit-atlas.png"): return
     print("GODOT REGIONAL CIRCUIT PASS: actual launcher, regional group, six calendars, saved prices and two atlas cohorts.")
     quit()
 

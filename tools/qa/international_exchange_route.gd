@@ -185,6 +185,7 @@ func cancel_visit(program: Dictionary) -> void:
     if not check(dialog != null and dialog.visible and dialog.dialog_text.contains("100"),
         "Cancellation did not preview the half refund."):
         return
+    if not await capture("exchange-withdrawal-confirmation.png"): return
     dialog.get_cancel_button().pressed.emit()
     await process_frame
     var opted_out := save_state()
