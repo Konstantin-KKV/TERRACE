@@ -657,6 +657,8 @@ public partial class MainScene
         "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
         "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
         "ChoreographyOutcome" => BiographyText("Stand display result", "Итог оформления трибуны"),
+        "StandDesignCreated" => BiographyText("Stand design created", "Эскиз создан"),
+        "StandDesignRevised" => BiographyText("Stand design revised", "Новая версия эскиза"),
         "MatchdayOutcome" => BiographyText("Match attendance", "Посещаемость матча"),
         WorldState.SeasonCompletedHistoryType => BiographyText("Season completed", "Итоги сезона"),
         "CampaignStarted" => Ui("archive-start-kind"),

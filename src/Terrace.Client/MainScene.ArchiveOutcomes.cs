@@ -36,6 +36,17 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case "StandDesignCreated":
+            case "StandDesignRevised":
+                foreach (var design in _simulator.StandDesignsOf(group))
+                {
+                    if (design.Revisions.FirstOrDefault(r => r.HistoryId == entry.Id) is not { } revision) continue;
+                    var section = StandDesignCatalog.FindSector(revision.SectorId);
+                    var name = section is null ? revision.SectorLabel : WorkshopSector(section);
+                    return $"«{design.Name}» · версия {revision.Number}. {name}. Слоёв: {revision.Layers.Count}. "
+                        + $"Сетка {revision.Rows} × {revision.Columns}. Мест для держателей в эскизе: {revision.Capacity}.";
+                }
+                break;
             case "PersonalGroupDuty":
                 var duty = _world.Career?.Duties?.FirstOrDefault(d => d.Record == entry.Id && d.Group == group);
                 if (duty?.Kind is not (CareerDutyKind.CouncilBallot or CareerDutyKind.TableQuestion)) break;

@@ -45,7 +45,9 @@ public partial class MainScene
                 : committed.SectorId == selected.Id
                     ? fixture.Result is null
                         ? russian ? "План: эскиз подтверждён для этого сектора.\n" : "Planned: a design is confirmed for this sector.\n"
-                        : russian ? "Факт: оформление показано в этом секторе.\n" : "Actual: the display was held in this sector.\n"
+                        : display?.Outcome is { } result
+                            ? ResultLabel(result.Result) + " · " + (russian ? $"участвовали {result.Participants}" : $"{result.Participants} took part") + "\n"
+                            : string.Empty
                     : russian ? "Эскиз подтверждён для другого сектора.\n" : "A design is confirmed for the other sector.\n";
             summary.Text = russian
                 ? $"{WorkshopSector(selected)}\n"

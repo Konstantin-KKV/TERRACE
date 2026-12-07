@@ -73,6 +73,10 @@ public partial class MainScene
         rail.AddChild(fixtureStrip);
         BuildFixtureRail(fixtureStrip, organization, fixture.Id, ChoosePlanFixture, fixtures);
 
+        var filedDisplay = _simulator.ChoreographyFor(organization.Id, fixture.Id);
+        if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
+            BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
+
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 10);
         _matchdayGround.AddChild(spread);

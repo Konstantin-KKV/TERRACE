@@ -309,6 +309,7 @@ public partial class MainScene
         var paper = entry.Type switch
         {
             "PolicySettled" => FiledBallotMinutes(owner, entry),
+            "ChoreographyConfirmed" or "ChoreographyOutcome" => FiledDesignedDisplay(owner, entry),
             "MatchdayPlanConfirmed" when _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == owner && p.ConfirmationHistoryId == entry.Id) is { } plan
                 => PaymentPaper(owner, plan.TransactionId),
             MatchdayPlanCancellation.HistoryType when _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == owner && p.Cancellation?.HistoryId == entry.Id)?.Cancellation?.RefundTransactionId is { } credit

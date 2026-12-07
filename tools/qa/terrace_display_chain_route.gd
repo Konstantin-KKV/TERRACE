@@ -3,6 +3,10 @@ extends SceneTree
 var ru: bool
 var folder: String
 var failed := false
+var wave := false
+var shortfall := false
+var film := false
+var use_mouse := false
 
 func _initialize() -> void:
     run.call_deferred()
@@ -44,12 +48,88 @@ func activate(target: Button) -> bool:
         await process_frame
     return need(called[0], "Keyboard failed to activate " + str(target))
 
-func shot(key: String) -> bool:
-    if folder.is_empty() or DisplayServer.get_name() == "headless":
-        return true
-    await process_frame
-    await RenderingServer.frame_post_draw
-    return need(root.get_texture().get_image().save_png(folder.path_join(key + ".png")) == OK, "Could not capture " + key)
+func shot(key: String, anchor: Control = null, offset := 0.1) -> bool:
+    for i in 3: await process_frame
+    if anchor != null:
+        if not need(anchor.is_visible_in_tree(), "Missing visible frame " + key): return false
+        var area := named("campaign-scroll") as ScrollContainer
+        if area != null and area.is_ancestor_of(anchor):
+            # Records refreshes its paper and possibly changes column height after the initial focus handoff.
+            for i in 3:
+                area.scroll_vertical += roundi(anchor.global_position.y-area.global_position.y-area.size.y*offset)
+                await process_frame
+            var clip := area.get_global_rect()
+            if not need(anchor.get_global_rect().intersects(clip), "Stage outside the campaign page: "+key): return false
+    if not folder.is_empty() and DisplayServer.get_name() != "headless":
+        await RenderingServer.frame_post_draw
+        if not need(root.get_texture().get_image().save_png(folder.path_join(key + ".png")) == OK, "Could not capture " + key): return false
+    if film:
+        for i in 30: await process_frame
+    return true
+
+func pointer_action(target: Button) -> bool:
+    var area := named("campaign-scroll") as ScrollContainer
+    area.ensure_control_visible(target)
+    for i in 3: await process_frame
+    var centre := target.get_global_rect().get_center()
+    var called := [false]
+    target.pressed.connect(func(): called[0] = true, CONNECT_ONE_SHOT)
+    var motion := InputEventMouseMotion.new()
+    motion.position = centre
+    root.push_input(motion, true)
+    for down in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.position = centre
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = down
+        root.push_input(event,true)
+        await process_frame
+    return need(called[0], "Pointer did not open the earlier design")
+
+func gid(value: Variant) -> String:
+    if value is Dictionary: value = value.get("Value","")
+    return str(value).replace("-","").to_lower()
+
+func open_filed_source(id: String) -> bool:
+    if not await activate(named("nav-records") as Button): return false
+    var index := named("archive-records") as ItemList
+    var file := named("archive-open-document")
+    for row in index.item_count:
+        index.select(row)
+        index.item_selected.emit(row)
+        if gid(file.get_meta("history_id","")) == id:
+            return await activate(button("Open the fixture record  →", "Открыть запись матча  →"))
+    return need(false,"Saved display report missing from the group's archive")
+
+func check_sources(display: Dictionary, result: Dictionary, design: Dictionary, state: Dictionary, reloaded: bool) -> bool:
+    var page := named("home-display-result")
+    var people: int = result.OrganizerParticipantIds.size()+result.PartnerParticipantIds.size()
+    var figure := named("home-display-attendance")
+    var receipt := named("home-display-original-order") as Button
+    var report := named("home-display-outcome-record") as Button
+    var confirmed := gid(display.ConfirmationHistoryId)
+    var finished := gid(result.HistoryId)
+    if not need(page != null and page.is_visible_in_tree() and gid(page.get_meta("display_id"))==gid(display.Id)
+        and gid(page.get_meta("fixture_id"))==gid(display.FixtureId) and gid(page.get_meta("design_id"))==gid(design.Id)
+        and int(page.get_meta("revision"))==1 and str(page.get_meta("sector_id"))==display.Design.SectorId
+        and int(figure.get_meta("participants"))==people and int(figure.get_meta("quality"))==int(result.Quality)
+        and confirmed!=finished and gid(receipt.get_meta("history_id"))==confirmed and gid(report.get_meta("history_id"))==finished,
+        "Played sector, paid revision, count, quality or source IDs do not agree"): return false
+    if not need(people < int(display.MinimumParticipants) if shortfall else people >= int(display.MinimumParticipants),
+        "The booked design did not reach the requested real outcome branch"): return false
+    if not need((int(result.Result)<2) == shortfall, "Displayed result class contradicts the participation threshold"): return false
+    var source: Array = state.History.filter(func(h): return gid(h.Id)==confirmed)
+    var actual: Array = state.History.filter(func(h): return gid(h.Id)==finished)
+    if not need(source.size()==1 and actual.size()==1 and source[0].Date==display.ConfirmedOn and actual[0].Date==result.ResolvedOn
+        and source[0].RelatedEntityIds.has(display.TransactionId) and source[0].RelatedEntityIds.has(display.FixtureId)
+        and actual[0].RelatedEntityIds.has(display.FixtureId), "Wrong dated archival sources"): return false
+    if not await shot("08-reloaded-display" if reloaded else "05-played-display",page): return false
+    if not await activate(receipt) or not need(gid(named("archive-open-document").get_meta("history_id","")) == confirmed,"Opened a different original order"): return false
+    if not await shot("09-reloaded-order" if reloaded else "06-original-order",named("archive-desk"),0.03): return false
+    if not await activate(button("Open the fixture record  →","Открыть запись матча  →")): return false
+    if not await activate(named("home-display-outcome-record") as Button) or not need(gid(named("archive-open-document").get_meta("history_id",""))==finished,"Opened a different played report"): return false
+    if not reloaded and not await shot("07-outcome-source",named("archive-desk"),0.03): return false
+    return true
 
 func snapshot() -> Dictionary:
     if not await activate(button("Save", "Сохранить")):
@@ -73,6 +153,9 @@ func exercise() -> void:
     if not need(start != null, "Missing launcher action"): return
     start.pressed.emit()
     await scene_changed
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor = 1.25
+        await process_frame
     var order := named("hq-workshop-order") as Button
     if not need(order != null and order.is_visible_in_tree(), "Missing home stand plan on the headquarters table"): return
     if not await shot("01-headquarters") or not await activate(order): return
@@ -83,20 +166,29 @@ func exercise() -> void:
     var selected_sector := str(sector.get_item_metadata(1))
     var name_input := named("design-name-input") as LineEdit
     name_input.text = local("Mill Gate Colours", "Цвета заводских ворот")
+    if OS.get_cmdline_user_args().has("--long-name"):
+        name_input.text = local("The old mill gates above the railway end","Полотнища железнодорожной трибуны у депо")
     name_input.text_changed.emit(name_input.text)
     if not await activate(named("design-cut-cards") as Button): return
     await move_cut(2)
-    var compare := OS.get_cmdline_user_args().has("--compare-revisions")
-    var revision := 2 if compare else 1
+    var first_layers := 1
+    if wave:
+        var positions := [8] if not shortfall else [8, 11]
+        for x in positions:
+            if not await activate(named("design-cut-cards") as Button): return
+            await move_cut(x)
+            first_layers += 1
+    var compare := wave or OS.get_cmdline_user_args().has("--compare-revisions")
+    var revision := 2 if compare and not wave else 1
     if compare:
         if not await activate(named("design-save") as Button): return
-        if not await shot("02a-first-revision"): return
+        if not await shot("02a-first-revision",named("design-sector-proof") if wave else null,0.2): return
     if not await activate(named("design-cut-shape") as Button): return
     await move_cut(6)
     if not await activate(named("design-cut-flags") as Button): return
     await move_cut(11)
     var layers := named("design-layers") as ItemList
-    if not need(layers.item_count == 3, "The material composition lost a layer"): return
+    if not need(layers.item_count == first_layers + 2, "The material composition lost a layer"): return
     var preview := named("design-sector-proof")
     if not need(preview != null and preview.is_visible_in_tree(), "The edited sector has no stand mock-up"): return
     if not await activate(named("design-save") as Button): return
@@ -106,26 +198,30 @@ func exercise() -> void:
         if not need(earlier != null and earlier.item_count == 1 and changed != null and changed.is_visible_in_tree() and not " 0 " in changed.text, "Different revisions failed their visual comparison"): return
         var scroller := named("campaign-scroll") as ScrollContainer
         scroller.ensure_control_visible(named("workshop-revision-proof-earlier-grid"))
-        if not await shot("02b-earlier-grid"): return
+        if not await shot("02b-earlier-grid",named("workshop-revision-proof") if wave else null,0.06): return
         scroller.ensure_control_visible(changed)
-        if not await shot("02c-latest-grid"): return
+        if not await shot("02c-latest-grid",named("workshop-revision-proof") if wave else null,0.06): return
         print("Published comparison · ", changed.text)
-    var review := named("workshop-review-saved-design") as Button
+    var review := named("workshop-review-earlier-design" if wave else "workshop-review-saved-design") as Button
     if not need(review != null and review.is_visible_in_tree() and not review.disabled, "Saved revision is unavailable for its fixture"): return
     (named("campaign-scroll") as ScrollContainer).scroll_vertical = 0
-    if not await shot("02-sector-workshop") or not await activate(review): return
+    if not await shot("02-sector-workshop",named("design-canvas") if wave else null): return
+    if not (await pointer_action(review) if use_mouse else await activate(review)): return
     var layout := named("matchday-layout-picker") as OptionButton
     if not need(layout != null and str(layout.get_item_metadata(layout.selected)).contains("@" + str(revision)), "The match did not select the saved design revision"): return
     var payment := named("matchday-choreography-commit") as Button
     await process_frame
     if not need(root.gui_get_focus_owner() == payment, "Fixture handoff did not focus the actual payment choice"): return
+    if wave:
+        if not need(named("home-order-sheet") != null and named("home-order-sheet").is_visible_in_tree(), "Missing live price and people at payment"): return
+        if not await shot("03-prepayment",named("home-order-sheet")): return
     if not await activate(payment): return
     var commitment := await snapshot()
     var designs: Array = commitment.get("StandDesigns", [])
     var displays: Array = commitment.get("Choreographies", [])
     if not need(designs.size() == 1 and displays.size() == 1, "The paid selection produced an unexpected display or revision count"): return
     var revs: Array = designs[0]["Revisions"]
-    if not need(revs.size() == revision and revs[-1]["Layers"].size() == 3 and (not compare or revs[0]["Layers"].size() == 1), "Saved layers do not match the two stand compositions"): return
+    if not need(revs.size() == (2 if compare else 1) and revs[-1]["Layers"].size() == first_layers + 2 and (not compare or revs[0]["Layers"].size() == first_layers), "Saved layers do not match the two stand compositions"): return
     var terms: Dictionary = displays[0].get("Design", {})
     if not need(terms.get("DesignId") == designs[0]["Id"] and int(terms.get("Revision")) == revision and terms.get("SectorId") == selected_sector and float(displays[0]["Cost"]) > 0, "Paid terms differ from the saved sector revision"): return
     var selected_group: String = commitment["SelectedOrganizationId"]
@@ -141,6 +237,9 @@ func exercise() -> void:
     if not need(sketch != null and sketch.is_visible_in_tree(), "The recorded stand is absent from the matchday"): return
     (named("campaign-scroll") as ScrollContainer).ensure_control_visible(sketch)
     if not await shot("04-played-sector"): return
+    if wave:
+        if not await check_sources(displays[0],result,designs[0],played,false): return
+        if not await activate(button("+1 day","+1 день")): return
     if not await activate(button("Load", "Загрузить")): return
     for wait_frame in range(600):
         await process_frame
@@ -151,11 +250,23 @@ func exercise() -> void:
     var resumed := await snapshot()
     if not need(resumed.get("Choreographies", []) == played["Choreographies"] and resumed.get("StandDesigns", []) == designs,
         "Reload changed the sector revision or its measured result"): return
+    if wave:
+        if not need(resumed.CurrentDate==played.CurrentDate, "Load did not restore the booked match date"): return
+        if not await open_filed_source(gid(result.HistoryId)) or not await check_sources(displays[0],result,designs[0],resumed,true): return
+        print("GODOT WAVE EIGHT DISPLAY PASS ",local("EN","RU"), " · ", designs[0].Name, " · A/B/A · ", display_summary(displays[0],result))
     print("TERRACE DISPLAY CHAIN PASS · ", selected_sector, " · ", designs[0]["Name"], " r", revision, " · ", displays[0]["Cost"], " paid · ", result["OrganizerParticipantIds"].size(), " holders · quality ", result["Quality"], " · ", root.size)
+
+func display_summary(order: Dictionary, result: Dictionary) -> String:
+    return "revision %s · need %s · actual %s · quality %s · order %s · match report %s" % [order.Design.Revision,order.MinimumParticipants,
+        result.OrganizerParticipantIds.size()+result.PartnerParticipantIds.size(),result.Quality,order.ConfirmationHistoryId,result.HistoryId]
 
 func run() -> void:
     ru = OS.get_cmdline_user_args().has("--language=ru")
     folder = OS.get_environment("TERRACE_CAPTURE_DIR")
+    wave = OS.get_cmdline_user_args().has("--wave-eight") or OS.get_cmdline_user_args().has("--first-again")
+    film = OS.get_cmdline_user_args().has("--film")
+    shortfall = OS.get_cmdline_user_args().has("--shortfall")
+    use_mouse = OS.get_cmdline_user_args().has("--mouse-review")
     var isolated := "terrace-display-chain-" + str(OS.get_process_id())
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
@@ -167,4 +278,5 @@ func run() -> void:
         return
     await scene_changed
     await exercise()
-    quit(1 if failed else 0)
+    if failed: quit(1)
+    else: root.close_requested.emit()
