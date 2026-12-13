@@ -179,6 +179,11 @@ public partial class MainScene
         identity.VerticalAlignment = VerticalAlignment.Center;
         var serial = EditorialLabel(top, "№ " + number.ToString("00", UiCulture), 46, Sheet);
         serial.AutowrapMode = TextServer.AutowrapMode.Off;
+        var age = Math.Max(0, _world.CurrentDate.DayNumber - issue.PublishedOn.DayNumber);
+        float fading = Mathf.Clamp(age / 3650f, 0, 1);
+        var binding = new Control { CustomMinimumSize = new Vector2(0, 13), MouseFilter = MouseFilterEnum.Ignore };
+        cover.AddChild(binding);
+        binding.Draw += () => DrawClubBinding(binding, club, new Rect2(Vector2.Zero, binding.Size));
         var picture = (number % 3) switch
         {
             1 => TerraceKitArt.Photo("world_ground_gate"),
@@ -205,16 +210,21 @@ public partial class MainScene
             var screen = new ShaderMaterial { Shader = new Shader { Code = """
                 shader_type canvas_item;
                 uniform vec4 dye : source_color;
+                uniform float fading;
                 void fragment() {
                     float l = dot(texture(TEXTURE, UV).rgb, vec3(0.24, 0.62, 0.14));
                     vec2 cell = fract(vec2(FRAGCOORD.x + FRAGCOORD.y, FRAGCOORD.y - FRAGCOORD.x) / 5.0) - 0.5;
                     float dots = smoothstep(0.27, 0.62, length(cell));
                     float key = smoothstep(0.12, 0.83, l * 1.18 + (dots - 0.4) * 0.19);
                     vec3 ink = mix(vec3(0.065), dye.rgb, 0.6);
-                    COLOR = vec4(mix(ink, vec3(0.94,0.875,0.74), key), 1.0);
+                    vec3 paper = mix(vec3(0.94,0.875,0.74), vec3(0.80,0.69,0.48), fading);
+                    float crease = 1.0 - smoothstep(0.001, 0.013, abs(UV.x - 0.5));
+                    vec3 print_colour = mix(ink, paper, key);
+                    COLOR = vec4(mix(print_colour, paper, fading * (0.13 + 0.28 * crease)), 1.0);
                 }
                 """ } };
             screen.SetShaderParameter("dye", dye);
+            screen.SetShaderParameter("fading", fading);
             cut.Material = screen;
         }
         else Rule(cover, Sheet, 3);
@@ -234,6 +244,7 @@ public partial class MainScene
         var imprint = OverviewLabel(cover, BiographyText("ARCHIVE COVER", "АРХИВНАЯ ОБЛОЖКА") + "   /   "
             + EditionUi("ear-run", issue.Copies) + "   /   " + MatchDate(issue.PublishedOn), 16, Sheet);
         imprint.AddThemeFontOverride("font", _figureFont);
+        imprint.TooltipText = EditionSignature(issue) + "   /   " + Money(issue.Cost);
     }
 
     private void ShowIssueJacket(EditionPlate plate, bool open)

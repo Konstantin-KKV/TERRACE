@@ -278,6 +278,19 @@ public partial class StandDesignCanvas : Control
             var frame = box.Intersection(grid);
             if (frame.HasArea())
             {
+                // Project the cut onto both rulers. The tag is outside the printable sheet.
+                var accent = _layers[_selected].Sound ? TerraceDesign.Focus : Warning;
+                DrawRect(new Rect2(frame.Position.X, grid.Position.Y - 6, frame.Size.X, 4), accent);
+                DrawRect(new Rect2(grid.Position.X - 6, frame.Position.Y, 4, frame.Size.Y), accent);
+                if (font != null && grid.Size.X >= 195)
+                {
+                    var mm = new Vector2(sheet.WidthMm, sheet.HeightMm) * box.Size / grid.Size;
+                    string tag = $"{Mathf.RoundToInt(mm.X)} × {Mathf.RoundToInt(mm.Y)} mm";
+                    float length = Math.Min(grid.Size.X, font.GetStringSize(tag, fontSize: 15).X + 16);
+                    float left = Mathf.Clamp(frame.GetCenter().X - length/2, grid.Position.X, grid.End.X - length);
+                    DrawRect(new Rect2(left, grid.End.Y + 3, length, 21), accent);
+                    DrawString(font, new Vector2(left, grid.End.Y + 19), tag, HorizontalAlignment.Center, length, 15, Ink);
+                }
                 DrawRect(frame, Ink, false, 4f);
                 if (_layers[_selected].Sound) DrawRect(frame, Paper, false, 2f);
                 else Dashed(frame, Warning, 2f);

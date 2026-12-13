@@ -157,6 +157,37 @@ public partial class MainScene
         lens.ItemSelected += index => proof.SetLens((int)index);
     }
 
+    private Control _cutStrip;
+    private (DesignMaterial Material, int Cells)[] _cutRolls = [];
+
+    private void DrawCutStrip()
+    {
+        int total = _cutRolls.Sum(r => r.Cells);
+        if (total <= 0) return;
+        float at = 0;
+        foreach (var (material, cells) in _cutRolls)
+        {
+            float width = _cutStrip.Size.X * cells / total;
+            var (surface, tint) = material switch
+            {
+                DesignMaterial.Cloth => ("material_cloth", new Color("b0c2d0")),
+                DesignMaterial.HeavyFabric => ("material_cloth", new Color("b85746")),
+                DesignMaterial.Foil => ("material_metal", new Color("a6c5a6")),
+                DesignMaterial.Card => ("material_paper", new Color("d69958")),
+                _ => ("material_paper", new Color("e9dbc1"))
+            };
+            var box = new Rect2(at, 0, width, _cutStrip.Size.Y);
+            _cutStrip.DrawRect(box, tint);
+            if (TerraceKitArt.Photo(surface) is { } grain)
+                _cutStrip.DrawTextureRect(grain, box, false, new Color(1,1,1,.26f));
+            _cutStrip.DrawLine(box.Position, box.Position + Vector2.Down * box.Size.Y, Ink, 2);
+            if (width > 54)
+                _cutStrip.DrawString(_figureFont, new Vector2(at, 21), cells.ToString(UiCulture),
+                    HorizontalAlignment.Center, width, 16, new Color("101316"));
+            at += width;
+        }
+    }
+
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)
     {
         foreach (var (material, swatch) in _swatches)
@@ -205,6 +236,10 @@ public partial class MainScene
         var materials = quote.MaterialCells.OrderBy(m => m.Key).Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}");
         _workshopStocks.Text = BiographyText("Cut places: ", "Мест в раскрое: ") + string.Join("  ·  ", materials);
         _workshopStocks.Visible = quote.MaterialCells.Count > 0;
+        _cutRolls = quote.MaterialCells.OrderBy(m => m.Key).Select(m => (m.Key, m.Value)).ToArray();
+        _cutStrip.Visible = _cutRolls.Length > 0;
+        _cutStrip.TooltipText = _cutStrip.AccessibilityName = _workshopStocks.Text;
+        _cutStrip.QueueRedraw();
         var cut = HasSelectedLayer ? WorkshopDesignMaterial(_draftLayers[_selectedLayer].Material) : "—";
         var sheet = HasSelectedLayer ? $"{_selectedLayer + 1}/{_draftLayers.Count}  {cut}" : "—";
         var available = roster?.Count.ToString() ?? "—";

@@ -253,6 +253,10 @@ public partial class MainScene
         _workshopStocks.Name = "workshop-materials";
         BenchHeading(files, "04", BiographyText("Project funds","Смета проекта"));
         _workshopCutPrice.Reparent(files, false);
+        _cutStrip = new Control { Name = "workshop-stock-lengths", CustomMinimumSize = new Vector2(0, 29),
+            MouseFilter = MouseFilterEnum.Pass };
+        files.AddChild(_cutStrip);
+        _cutStrip.Draw += DrawCutStrip;
         _workshopTreasury.Reparent(files, false);
         _workshopTreasury.AddThemeFontOverride("font", _figureFont);
         _workshopTreasury.AddThemeFontSizeOverride("font_size", 17);
