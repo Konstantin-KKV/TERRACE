@@ -99,6 +99,9 @@ func roundtrip_room() -> void:
     var level := (named("hq-infrastructure-level") as Label).text
     var amount := (named("hq-cash") as Label).text
     var work := named("hq-stage-fit-out") != null
+    var facts := {}
+    for key in ["hq-record-members", "hq-record-objects", "hq-record-exhibitions"]:
+        facts[key] = (named(key) as Label).text
     if not await press(button_named_text("Сохранить" if russian else "Save")):
         return
     if not await press(button_named_text("Загрузить" if russian else "Load")):
@@ -113,7 +116,9 @@ func roundtrip_room() -> void:
     expect((named("hq-infrastructure-level") as Label).text == level, "Level changed after reload")
     expect((named("hq-cash") as Label).text == amount, "Charge changed after reload")
     expect((named("hq-stage-fit-out") != null) == work, "Construction state changed after reload")
-    print("ROOM ROUNDTRIP PASS ", level, " cash ", amount)
+    for key in facts:
+        expect((named(key) as Label).text == facts[key], "Room record changed on reload: " + key)
+    print("ROOM ROUNDTRIP PASS ", level, " cash ", amount, " ", facts)
 
 func record_centre() -> void:
     if not await press(named("hq-fit-out-room")):
@@ -151,6 +156,7 @@ func record_centre() -> void:
     if not expect(named("hq-cultural-centre") != null and named("hq-open-cultural-evening") != null, "Room programme did not earn a cultural centre"):
         return
     await roundtrip_room()
+    expect(int((named("hq-record-exhibitions") as Label).text) > 0, "Exhibition missing from room history")
     await capture("cultural-centre")
     if not await press(named("hq-open-cultural-evening")):
         return
@@ -300,7 +306,22 @@ func check_room_objects() -> void:
         "hq-banner-shelf": "culture", "hq-archive-cabinet": "records",
         "hq-meeting-table": "group", "hq-travel-map": "world", "hq-workshop-order": "culture"
     }
+    var first := named("hq-agenda")
+    first.grab_focus()
+    var visited := []
+    for step in 16:
+        var owner := root.gui_get_focus_owner()
+        if owner == null or owner.get_parent() != named("hq-room-environment"):
+            break
+        visited.append(str(owner.name))
+        for down in [true, false]:
+            var tab := InputEventKey.new()
+            tab.keycode = KEY_TAB
+            tab.pressed = down
+            root.push_input(tab, true)
+        await process_frame
     for id in targets:
+        expect(visited.has(id), "Missing keyboard target " + id)
         var target := named(id) as Button
         if not expect(target != null and target.is_visible_in_tree(), "Missing room target " + id):
             return

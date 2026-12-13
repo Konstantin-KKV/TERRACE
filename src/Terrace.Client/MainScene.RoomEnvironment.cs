@@ -250,6 +250,7 @@ public partial class MainScene
         // What the photograph shows, in words: the premises and their terms from today's preview.
         var offer = _simulator.PreviewHeadquarters(organization.Id);
         string People(int count) => _russian ? RussianPeople(count) : count.ToString(UiCulture);
+        BuildRoomRecord(parent, organization);
         var footer = new HBoxContainer();
         parent.AddChild(footer);
         RoomLink(footer, PremisesCopy("Week book", "Недельник"), OpenHeadquartersWeek).Name = "hq-open-week";
@@ -262,6 +263,37 @@ public partial class MainScene
         description.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         footer.MoveChild(description, 0);
         if (programme.Fitted) BuildRoomProgramme(parent, organization.Id, programme);
+    }
+
+    private void BuildRoomRecord(VBoxContainer parent, Organization group)
+    {
+        var band = new HBoxContainer { Name = "hq-room-record" };
+        band.AddThemeConstantOverride("separation", 18);
+        parent.AddChild(band);
+        void Fact(string key, string label, string value, string detail)
+        {
+            var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            cell.AddThemeConstantOverride("separation", 0);
+            band.AddChild(cell);
+            Rule(cell, TerraceDesign.Rule, 1);
+            OverviewLabel(cell, label, 16, TerraceDesign.Muted).Uppercase = true;
+            var line = EditorialLabel(cell, value, 26, TerraceDesign.Text);
+            line.Name = "hq-record-" + key;
+            line.AutowrapMode = TextServer.AutowrapMode.Off;
+            line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            line.TooltipText = detail;
+            line.AccessibilityDescription = detail;
+            line.MouseFilter = MouseFilterEnum.Pass;
+        }
+        var members = group.Members.Count(member => WorldState.IsCurrentMember(member.Value));
+        var collection = MuseumEntries(group.Id);
+        var exhibitions = _simulator.MuseumExhibitionsOf(group.Id).Count;
+        var membership = PremisesCopy("01  /  Current members", "01  /  Действующие участники");
+        Fact("members", membership, members.ToString(UiCulture), membership);
+        var latest = collection.LastOrDefault()?.Name ?? PremisesCopy("No objects yet", "Пока нет предметов");
+        Fact("objects", PremisesCopy("02  /  Collection", "02  /  Коллекция"), $"{collection.Count}  ·  {latest}", latest);
+        var programme = PremisesCopy("03  /  Exhibitions", "03  /  Выставки");
+        Fact("exhibitions", programme, exhibitions.ToString(UiCulture), programme);
     }
 
     private void BuildRoomProgramme(VBoxContainer board, OrganizationId owner, HeadquartersCultureProgramme programme)
