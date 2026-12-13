@@ -160,8 +160,10 @@ public partial class MainScene
             : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
             : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
             : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
+        var legend = new VBoxContainer { Name = "hq-photo-caption", MouseFilter = MouseFilterEnum.Ignore };
+        legend.AddThemeConstantOverride("separation", 0);
         var folio = new HBoxContainer();
-        parent.AddChild(folio);
+        legend.AddChild(folio);
         var club = _world.Clubs[organization.ClubId];
         var city = OverviewLabel(folio, PremisesCopy("01   /   HEADQUARTERS", "01   /   ШТАБ ГРУППЫ") +
             "   ·   " + club.City.ToUpperInvariant(), 16, TerraceDesign.Muted);
@@ -169,8 +171,8 @@ public partial class MainScene
         city.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         OverviewLabel(folio, PremisesCopy("INFRASTRUCTURE", "ИНФРАСТРУКТУРА"), 15, TerraceDesign.Muted).AutowrapMode = TextServer.AutowrapMode.Off;
         var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        parent.AddChild(heading);
-        var placeName = EditorialLabel(heading, title, 38, TerraceDesign.Text);
+        legend.AddChild(heading);
+        var placeName = EditorialLabel(heading, title, 45, TerraceDesign.Text);
         placeName.Uppercase = true;
         if (_displayFont is not null) placeName.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont, 0.82f));
         placeName.Name = "hq-stage-premises";
@@ -190,7 +192,7 @@ public partial class MainScene
         var stage = new Control
         {
             Name = "hq-room-environment", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore,
-            CustomMinimumSize = new Vector2(0, 560), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, 608), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             AccessibilityName = RoomEnvironmentUi("stage.name"), AccessibilityDescription = RoomEnvironmentUi("stage.description")
         };
         stage.SetMeta("source", staged is not null || informal is not null ? "local-library" : "shipped");
@@ -247,6 +249,18 @@ public partial class MainScene
             shade.Resized += shade.QueueRedraw;
         }
 
+        // The caption belongs to the photograph. Reserve its bounds for the object labels.
+        stage.AddChild(legend);
+        legend.Draw += () =>
+        {
+            for (int i = 0; i < 40; ++i)
+            {
+                float y = (legend.Size.Y + 54) / 40;
+                legend.DrawRect(new Rect2(-20, i*y - 10, legend.Size.X + 40, y + .5f),
+                    new Color(.035f, .046f, .05f, .94f * (1 - Mathf.SmoothStep(12, 40, i))));
+            }
+        };
+        legend.Resized += legend.QueueRedraw;
         var placed = new List<(Button Button, Panel Dot, Vector2 At)>();
         foreach (var point in RoomPoints(organization, item, upcoming, rented, staged is not null))
             placed.Add(AddRoomPoint(stage, point with { At = RoomAnchor(plate, point) }));
@@ -278,7 +292,9 @@ public partial class MainScene
             var stack = states.GetCombinedMinimumSize();
             states.Size = stack;
             states.Position = new Vector2(12, Math.Max(12, area.Y - stack.Y - 12));
-            var occupied = new List<Rect2>();
+            legend.Position = new Vector2(18, 9);
+            legend.Size = new Vector2(area.X - 36, legend.GetCombinedMinimumSize().Y);
+            var occupied = new List<Rect2> { legend.GetRect() };
             if (stack.Y > 0) occupied.Add(states.GetRect());
             if (stage.GetNodeOrNull<Control>("hq-pinned-record") is { Visible: true } clipping)
                 occupied.Add(clipping.GetRect().Grow(10));
@@ -356,7 +372,33 @@ public partial class MainScene
         {
             var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             cell.AddThemeConstantOverride("separation", 0);
-            band.AddChild(cell);
+            var roll = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            band.AddChild(roll);
+            if (key == "members")
+            {
+                var contacts = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+                contacts.AddThemeConstantOverride("separation", -8);
+                roll.AddChild(contacts);
+                foreach (var member in group.Members.Where(m => WorldState.IsCurrentMember(m.Value))
+                    .OrderBy(m => m.Key.Value).Take(2))
+                {
+                    var face = new TextureRect { Texture = DesignKitPreview.IdentityIcon(member.Key),
+                        CustomMinimumSize = new Vector2(54, 68), TooltipText = CharacterName(member.Key),
+                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
+                    contacts.AddChild(face);
+                    face.Rotation = contacts.GetChildCount() == 1 ? -.06f : .042f;
+                }
+            }
+            else if (PhaseSixArt.Environment(key == "objects" ? "gallery" : "print-workshop") is { } picture)
+            {
+                var photo = TerraceKitArt.Plate(picture, "hq-strip-" + key);
+                photo.CustomMinimumSize = new Vector2(96, 74);
+                photo.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                photo.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                photo.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
+                roll.AddChild(photo);
+            }
+            roll.AddChild(cell);
             if (band.GetChildCount() > 1)
             {
                 var divider = new ColorRect { Color = TerraceDesign.Rule, CustomMinimumSize = new Vector2(1, 0) };

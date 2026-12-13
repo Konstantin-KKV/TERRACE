@@ -380,7 +380,15 @@ public partial class MainScene
                     person.DrawColoredPolygon(new Vector2[] { new(19,-8), new(30,-19), new(41,-8) }, TerraceDesign.Focus);
                 }
                 if (stance.HasValue)
-                    person.DrawRect(new Rect2(person.Size.X - 74, -12, 64, 12), pencil);
+                {
+                    person.DrawRect(new Rect2(person.Size.X - 76, -17, 66, 17), pencil);
+                    if (stance is PolicyPosition.For or PolicyPosition.Against)
+                        person.DrawLine(new Vector2(person.Size.X - 65, -10), new Vector2(person.Size.X - 21, -10), Sheet, 2);
+                    else
+                        person.DrawCircle(new Vector2(person.Size.X - 43, -9), 4, Sheet);
+                    if (stance == PolicyPosition.For)
+                        person.DrawLine(new Vector2(person.Size.X - 43, -15), new Vector2(person.Size.X - 43, -5), Sheet, 2);
+                }
                 person.DrawRect(new Rect2(new Vector2(-4, -3), person.Size + new Vector2(7, 9)), new Color("08090aa8"));
                 person.DrawRect(new Rect2(new Vector2(-3, -2), person.Size + new Vector2(3, 4)), new Color("13191c"));
                 person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 80) / 2), new Vector2(76, 80)), new Color("c2b9a2"));
@@ -432,7 +440,15 @@ public partial class MainScene
                 _speakerStanding.Text = seat is null ? MembershipStatusLabel(organization.Members[id])
                     : BiographyText($"Authority {seat.Total}", $"Авторитет {seat.Total}");
                 if (stances.TryGetValue(id, out var declaration))
-                    _speakerStanding.Text += "  ·  " + MatchDate(declaration.DeclaredOn);
+                {
+                    var position = declaration.Position switch
+                    {
+                        PolicyPosition.For => BiographyText("For", "За"),
+                        PolicyPosition.Against => BiographyText("Against", "Против"),
+                        _ => BiographyText("Undecided", "Пока без решения")
+                    };
+                    _speakerStanding.Text += "  ·  " + position + "  /  " + MatchDate(declaration.DeclaredOn);
+                }
                 _speakerStanding.MouseFilter = MouseFilterEnum.Pass;
                 _speakerStanding.TooltipText = seat is null ? string.Empty : string.Join("\n",
                     seat.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"));

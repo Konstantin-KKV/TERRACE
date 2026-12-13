@@ -18,6 +18,7 @@ public partial class RelationshipNetworkView : Control
         public string ShortTierLabel { get; init; }
         public IReadOnlyList<Depth> KnownDepths { get; init; } = [Layer];
     }
+    internal Texture2D ObserverBadge { get; set; }
     public string UnchartedCaption { get; set; } = string.Empty;
 
     private sealed record Placed(Node Source, int Sheet, Rect2 Box, TextLine Title, TextLine SecondLine, bool Wrapped);
@@ -324,13 +325,17 @@ public partial class RelationshipNetworkView : Control
             var selected = SelectedMark(placed);
             if (placed.Sheet != _sheet) continue;
             var target = new Vector2(placed.Box.GetCenter().X, placed.Box.Position.Y);
-            Rule(observer, target, placed.Source.Layer, selected ? new Color("f4d18c") : Paper with { A = 0.65f }, selected ? 1.5f : 0f);
+            var ink = ContactInk(placed.Source);
+            Rule(observer, target, placed.Source.Layer, ink with { A = selected ? 1 : .72f }, selected ? 2f : .5f);
+            DrawCircle(target, selected ? 6 : 4, ink);
         }
 
-        DrawCircle(observer, 19, Ink);
+        DrawCircle(observer, 22, Ink);
         DrawArc(observer, 19, 0, Mathf.Tau, 48, Paper, 2, true);
         DrawArc(observer, 14, 0, Mathf.Tau, 36, Dim, 1, true);
-        if (font is not null)
+        if (ObserverBadge is not null)
+            DrawTextureRect(ObserverBadge, new Rect2(observer - new Vector2(20,20), new Vector2(40,40)), false);
+        else if (font is not null)
         {
             var initials = string.Concat(Array.ConvertAll(_title.Split(' ', StringSplitOptions.RemoveEmptyEntries),
                 word => System.Globalization.StringInfo.GetNextTextElement(word)));
@@ -365,7 +370,7 @@ public partial class RelationshipNetworkView : Control
             if (HasFocus() && id == _keyboardId && placed.Source.Layer == _keyboardDepth)
                 DrawRect(placed.Box.Grow(3f), Paper, false, 2f);
             var stamp = placed.Box.Position + new Vector2(22, BoxH / 2);
-            DrawCircle(stamp, 16, new Color("c9c1aa"));
+            DrawCircle(stamp, 16, ContactInk(placed.Source));
             DrawArc(stamp, 13, 0, Mathf.Tau, 32, Ink, 1, true);
             if (font is not null) DrawString(PlateFont ?? font, stamp + new Vector2(-12, 7), placed.Source.Grade,
                 HorizontalAlignment.Center, 24, 21, Ink);
@@ -461,6 +466,15 @@ public partial class RelationshipNetworkView : Control
         if (font is not null) line.AddString(text ?? string.Empty, font, size);
         return line;
     }
+
+    // Affinity comes only from the displayed grade. A rumour never changes the contact ink.
+    private static Color ContactInk(Node contact) => contact.Layer == Depth.Unverified ? new Color("c9c1aa") :
+        contact.Grade switch
+        {
+            "S" or "A" or "B" => new Color("90d5bb"),
+            "E" or "F" => new Color("f29e87"),
+            _ => new Color("dac9a4")
+        };
 
     private void Rule(Vector2 from, Vector2 to, Depth depth, Color colour, float extra = 0f)
     {

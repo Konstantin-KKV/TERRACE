@@ -109,7 +109,7 @@ public partial class MainScene
         list.CustomMinimumSize = new Vector2(220, 175);
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         spread.AddChild(list);
-        list.FixedIconSize = new Vector2I(40, 42);
+        list.FixedIconSize = new Vector2I(60, 66);
         foreach (var entry in current) list.AddItem(_world.Characters[entry.Key].Name, DesignKitPreview.IdentityIcon(entry.Key));
         list.Select(selected);
         var dossier = new VBoxContainer { Name = "group-register-profile", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 };
@@ -123,7 +123,13 @@ public partial class MainScene
             var head = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             dossier.AddChild(head);
             var file = DocumentSurface(head, "membership_card", new Color("e3d8c0"), .55f, 15, 12);
-            AddCareerPortrait(file, person, 132);
+            var print = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+            file.AddChild(print);
+            AddCareerPortrait(print, person, 175);
+            var affinity = _world.Clubs[person.ClubAffinity];
+            var home = BoldLabel(file, affinity.Name, 19, Ink);
+            home.HorizontalAlignment = HorizontalAlignment.Center;
+            OverviewLabel(file, AtlasCityLabel(person.Locality ?? affinity.City), 17, MutedInk).HorizontalAlignment = HorizontalAlignment.Center;
             var age = person.Age(_world.CurrentDate);
             var years = OverviewLabel(file, BiographyText($"Age  {age}", $"Возраст  {age}"), 17, Ink);
             years.AddThemeFontOverride("font", _figureFont);
@@ -136,7 +142,9 @@ public partial class MainScene
             status.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             status.VerticalAlignment = VerticalAlignment.Center;
             Rule(text, RuleInk, 1);
-            EditorialLabel(text, person.Name, 29, Ink);
+            EditorialLabel(text, person.Name, 36, Ink);
+            var office = group.LeaderId == person.Id;
+            if (office) BoldLabel(text, BiographyText("Group leader", "Руководитель группы"), 19, Burgundy);
             OverviewLabel(text, LongDate(person.BirthDate), 17, MutedInk);
             if (person.Skills.Count > 0)
             {

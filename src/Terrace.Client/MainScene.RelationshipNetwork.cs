@@ -166,6 +166,7 @@ public partial class MainScene
     {
         if (_networkPanel.Folded || !_networkPanel.IsVisibleInTree()) return;
         var observer = GetSelectedOrganization().Id;
+        _networkChart.ObserverBadge = ClubBadge(GetSelectedOrganization().ClubId);
         if (_networkObserver != observer)
         {
             _networkObserver = observer;
