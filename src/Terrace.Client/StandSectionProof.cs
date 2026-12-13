@@ -113,10 +113,13 @@ public partial class StandSectionProof : Control
 
     private Sightline _view;
     private Texture2D _stand;
+    internal static Texture2D GroundPhoto(Sightline view) => view == null || !TerraceKitArt.Active ? null :
+        TerraceKitArt.VerifiedPng("venue/" + view.Key,
+            System.IO.Path.Combine(TerraceKitArt.LibraryRoot, "phase5", "06_STADIUM_RENDERER", view.Key + ".png"), view.Digest);
+
     internal bool Preview(Sightline view)
     {
-        var texture = TerraceKitArt.VerifiedPng("venue/" + view.Key,
-            System.IO.Path.Combine(TerraceKitArt.LibraryRoot, "phase5", "06_STADIUM_RENDERER", view.Key + ".png"), view.Digest);
+        var texture = GroundPhoto(view);
         if (texture is null) return false;
         _view = view;
         _stand = texture;

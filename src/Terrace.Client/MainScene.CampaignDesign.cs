@@ -434,25 +434,43 @@ public partial class MainScene
             "10000000-0000-0000-0000-000000000002" => 16,
             _ => 0
         };
-        var cut = pilot == 1 ? 0u : pilot == 16 ? 1u : seed % 4;
+        var cut = pilot == 1 ? 0u : pilot == 16 ? 1u : seed % 8;
         var outline = cut switch
         {
             0 => "M50 4 L95 49 50 96 5 49Z",
             1 => "M12 9 H88 V55 Q88 78 50 95 Q12 78 12 55Z",
             2 => "M50 4 A46 46 0 1 1 49.99 4Z",
+            3 => "M9 10 H91 V51 Q91 79 50 96 Q9 79 9 51Z",
+            4 => "M28 5 H72 L95 28 V72 L72 95 H28 L5 72 V28Z",
+            5 => "M50 4 L96 82 L50 96 L4 82Z",
+            6 => "M50 5 L94 27 V73 L50 95 L6 73 V27Z",
             _ => "M50 4 L90 20 85 71 50 96 15 71 10 20Z"
         };
         // One-colour engravings with an open counter for the two original kit badges.
-        var charge = ((seed >> 3) % 5) switch
+        var charge = ((seed >> 3) % 10) switch
         {
             0 => "M50 26L56 42H74L60 54L65 72L50 61L35 72L40 54L26 42H44Z",
             1 => "M29 36H42V29H58V36H71V50H63V69H54V55H46V69H37V50H29Z",
             2 => "M26 39L50 27L74 39V46L50 36L26 46ZM26 57L50 45L74 57V64L50 54L26 64Z",
             3 => "M27 50Q39 35 50 47Q61 59 73 43V53Q61 69 50 57Q39 45 27 60ZM46 27H54V41H46Z",
+            4 => "M31 38H41V69H31Z M46 31H55V69H46Z M60 38H70V69H60Z",
+            5 => "M32 54L50 34L68 54L62 60L50 47L38 60Z M34 64H66V71H34Z",
+            6 => "M32 40H68V48H53V59H68V67H32V59H45V48H32Z",
+            7 => "M32 39H42V49H53V39H64V61H53V70H42V60H32Z",
+            8 => "M32 42L48 56L64 42L70 48L48 69L26 48Z",
             _ => "M27 32H73L63 42H54V69H46V42H37Z"
         };
         var engraving = pilot != 0 && TerraceKitArt.Active ? DesignKitPreview.Picture($"fictional_badges_{pilot:00}.png") : null;
-        var motif = engraving is null ? $"<path fill='{linen}' d='{charge}'/>" : "";
+        var ribbon = seed >> 10 & 3;
+        var field = pilot != 0 ? "" : ribbon switch
+        {
+            0 => "M35 21H65V78H35Z",
+            1 => "M16 45H84V65H16Z",
+            2 => "M19 54L65 18L80 34L34 80Z",
+            _ => "M23 27H77V36H23Z M23 64H77V73H23Z"
+        };
+        var motif = engraving is null ? (field.Length == 0 ? "" : $"<path fill='{colour}' opacity='.58' d='{field}'/>")
+            + $"<path fill='{linen}' stroke='#151717' stroke-width='1.5' d='{charge}'/>" : "";
         var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 100 100'>"
             + $"<path d='{outline}' fill='{dark}' stroke='#151717' stroke-width='6'/>"
             + $"<path d='{outline}' fill='{colour}' stroke='{linen}' stroke-width='3'/>"

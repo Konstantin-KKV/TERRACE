@@ -99,8 +99,17 @@ public partial class MainScene
             if (home is not null && home != city && active && _atlasLayer is AtlasLayer.Planned or AtlasLayer.Visited)
                 links.Add(new PilotAtlasView.Link(home.Name, city.Name, _atlasLayer == AtlasLayer.Planned
                     ? PilotAtlasView.LinkKind.Booked : PilotAtlasView.LinkKind.Played));
+            if (city != home && home != null && next != null)
+            {
+                var paid = _world.MatchdayPlans.Any(p => p.OrganizationId == group.Id && p.FixtureId == next.Id
+                    && p.Cancellation == null && p.Venue == MatchdayVenue.Away);
+                links.Add(new PilotAtlasView.Link(home.Name, city.Name, paid ? PilotAtlasView.LinkKind.Booked : PilotAtlasView.LinkKind.Open));
+            }
+            var residents = _world.Clubs.Values.Where(c => c.Id != PilotWorldGeography.DomesticSelect
+                && c.Id != PilotWorldGeography.NorhavenSelect && ClubIsIn(c, city)).Take(2).ToArray();
             places.Add(new PilotAtlasView.Place(city.Name, AtlasCityLabel(city.Name), city.Point)
             {
+                Club = residents.Length == 1 && _atlasLayer is AtlasLayer.Cities or AtlasLayer.Clubs ? ClubBadge(residents[0].Id) : null,
                 Home = city == home, Visited = _atlasLayer == AtlasLayer.Visited && active,
                 Tag = next is not null ? next.Date.ToString("dd.MM", UiCulture) : !active ? "" : entries.Count.ToString(UiCulture),
                 Tip = next is not null ? $"{AtlasCityLabel(city.Name)} · {MatchDate(next.Date)}\n{FixtureLabel(next)}"
@@ -111,7 +120,8 @@ public partial class MainScene
         _atlasView.SetLinks(links);
         _atlasLayerLegend.Text = _atlasLayer switch
         {
-            AtlasLayer.Cities => BiographyText("Square · home base    /    Date · next group match here", "Квадрат · база группы    /    Дата · ближайший матч группы в городе"),
+            AtlasLayer.Cities => BiographyText("Square · base   /   Date · next match here   /   Solid · booked   /   Dotted · unbooked",
+                "Квадрат · база   /   Дата · ближайший матч здесь   /   Сплошная · бронь   /   Пунктир · без брони"),
             AtlasLayer.Planned or AtlasLayer.Visited => BiographyText("Lines join matchday cities · square marks home", "Линии связывают города матчей · квадрат обозначает базу"),
             _ => BiographyText("Figures count records in each city", "Числа показывают количество записей в городе")
         };

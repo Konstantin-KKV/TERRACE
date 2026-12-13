@@ -28,6 +28,7 @@ public partial class MainScene
             EditorialLabel(stop, city, 29, TerracePlanView.Stock);
         }
         var journey = _simulator.RegionalJourneyFor(group.Id, fixture.Id);
+        ClubPrint(cities, _world.Clubs[group.ClubId], 53);
         Stop(BiographyText("GROUP BASE", "ГОРОД ГРУППЫ"), AtlasCityLabel(journey?.Origin ?? _world.Clubs[group.ClubId].City));
         var railLine = new Control { Name = "travel-itinerary", CustomMinimumSize = new Vector2(102, 30),
             SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
@@ -48,11 +49,21 @@ public partial class MainScene
         var photograph = TerraceKitArt.Photo(key);
         if (photograph is not null)
         {
-            sheet.AddChild(new TextureRect { Name = "travel-dispatch-print", Texture = photograph,
+            var contact = new HBoxContainer { Name = "travel-contact-sheet" };
+            contact.AddThemeConstantOverride("separation", 5);
+            sheet.AddChild(contact);
+            contact.AddChild(new TextureRect { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f, Name = "travel-dispatch-print", Texture = photograph,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                 CustomMinimumSize = new Vector2(0, 213), MouseFilter = MouseFilterEnum.Pass,
                 SelfModulate = cancelled is null ? Colors.White : new Color(.73f, .75f, .74f),
                 TooltipText = BiographyText("Away travel illustration", "Иллюстрация к выезду") });
+            if (StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value)) is { } ground)
+            {
+                var plate = TerraceKitArt.Plate(ground, "travel-arrival-print", 213);
+                plate.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
+                plate.AccessibilityName = _world.VenueOf(fixture).Ground;
+                contact.AddChild(plate);
+            }
         }
         string entry;
         if (cancelled is not null)

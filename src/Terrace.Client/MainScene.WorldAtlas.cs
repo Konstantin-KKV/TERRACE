@@ -270,6 +270,18 @@ public partial class MainScene
             .Where(club => club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect && ClubIsIn(club, city))
             .OrderBy(club => club.Name, StringComparer.Ordinal)
             .ToList();
+        var register = new HBoxContainer { Name = "atlas-club-prints" };
+        _atlasFacts.AddChild(register);
+        foreach (var team in clubs.Take(5)) ClubPrint(register, team, 46);
+        register.Visible = clubs.Count > 0;
+        var visits = _world.PassportStamps.Where(s => s.OrganizationId == organization.Id && s.City == city.Name)
+            .OrderByDescending(s => s.Date).DistinctBy(s => s.FixtureId).ToArray();
+        if (visits.Length > 0)
+        {
+            var last = visits[0];
+            var note = BiographyText($"Visits  {visits.Length}", $"Посещений  {visits.Length}") + "   /   " + MatchDate(last.Date) + "   " + last.Ground;
+            RoomLink(_atlasFacts, note, () => OpenArchiveRecord(last.HistoryId)).Name = "atlas-last-visit";
+        }
         FieldLine(_atlasFacts, AtlasUi("clubs"), clubs.Count == 0 ? AtlasUi("no-clubs")
             : string.Join("\n", clubs.Select(club => ClubGround(club) is { } ground ? AtlasUi("club-ground", club.Name, ground) : club.Name)));
 
@@ -305,6 +317,15 @@ public partial class MainScene
             .ToList();
         var next = fixtures.FirstOrDefault(item => item.Id == _atlasPreferredFixture) ?? fixtures.FirstOrDefault();
         _atlasFixtureId = next?.Id;
+        if (next != null && StandSectionProof.ForFixture(_world.GroundIdOf(next)?.Value) is { } view
+            && StandSectionProof.GroundPhoto(view) is { } picture)
+        {
+            var plate = TerraceKitArt.Plate(picture, "atlas-ground-print", 120);
+            plate.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
+            plate.TooltipText = _world.VenueOf(next).Ground;
+            _atlasFacts.AddChild(plate);
+            _atlasFacts.MoveChild(plate, 0);
+        }
         if (next is null)
         {
             _atlasFixtureDate.Text = string.Empty;

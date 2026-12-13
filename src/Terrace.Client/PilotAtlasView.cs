@@ -28,6 +28,7 @@ public partial class PilotAtlasView : Control
         public bool Home { get; init; }
         /// <summary>The group has a played matchday on record here: a ring around the point.</summary>
         public bool Visited { get; init; }
+        public Texture2D Club { get; init; }
         /// <summary>A short, already localized second line under the label. Empty for none.</summary>
         public string Tag { get; init; } = string.Empty;
         /// <summary>Tooltip for the place button; <see cref="ChooseTip"/> is used when this is null.</summary>
@@ -164,6 +165,9 @@ public partial class PilotAtlasView : Control
                 _buttons.Add(key, button);
             }
             button.Text = place.Label;
+            button.Icon = place.Club;
+            button.AddThemeConstantOverride("icon_max_width", 32);
+            button.AddThemeConstantOverride("h_separation", 6);
             button.TooltipText = string.IsNullOrEmpty(place.Tip) ? ChooseTip(place.Label) : place.Tip;
             _buttonLayer.MoveChild(button, index);
         }
@@ -297,7 +301,16 @@ public partial class PilotAtlasView : Control
             var length = span.Length();
             if (length <= 2f * LinkGap + 4f) continue;
             var direction = span / length;
-            StrokeLink(_markLayer, from + direction * LinkGap, to - direction * LinkGap, link.Kind);
+            var a = from + direction * LinkGap;
+            var b = to - direction * LinkGap;
+            _markLayer.DrawLine(a, b, new Color("1520279c"), 6, true);
+            StrokeLink(_markLayer, a, b, link.Kind);
+            if (length > 132)
+            {
+                var mark = from.Lerp(to, .6f);
+                var wing = direction.Orthogonal() * 5;
+                _markLayer.DrawPolyline([mark - direction * 10 + wing, mark, mark - direction * 10 - wing], Paper, 2, true);
+            }
         }
 
         foreach (var place in _places)
