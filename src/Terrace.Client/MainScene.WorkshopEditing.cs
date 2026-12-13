@@ -106,6 +106,20 @@ public partial class MainScene
         _workshopTreasury.Text = BiographyText($"Treasury  ·  {Money(organization.Cash)}", $"Касса  ·  {Money(organization.Cash)}");
         _workshopCutPrice.Text = _draftLayers.Count == 0 ? BiographyText("No materials cut", "Материал не раскроен")
             : BiographyText($"Materials · {Money(quote.Budget)}", $"На материалы · {Money(quote.Budget)}");
+        if (_draftLayers.Count > 0 && quote.Problems.Count == 0)
+        {
+            // A draft has no payer agreement. Show the full solo estimate without reserving funds.
+            var after = organization.Cash - quote.Budget;
+            var lease = _simulator.PreviewHeadquarters(organization.Id);
+            _workshopTreasury.Text += "\n" + BiographyText("Solo estimate · ", "Без партнёра · ") + ProductionBalance(after);
+            if (after >= 0 && lease.Premises == HeadquartersPremisesKind.RentedRoom && lease.NextRentDueOn is { } due)
+                _workshopTreasury.Text += "\n" + BiographyText("After rent ", "После аренды ") + MatchDate(due)
+                    + " · " + ProductionBalance(after - lease.WeeklyRent);
+            _workshopTreasury.TooltipText = BiographyText(
+                $"No debit. Joint estimate if accepted · group {Money(quote.JointOrganizerCost)} / partner {Money(quote.JointPartnerCost)}",
+                $"Без списания. При согласии на общий заказ · группа {Money(quote.JointOrganizerCost)} / партнёр {Money(quote.JointPartnerCost)}");
+        }
+        else _workshopTreasury.TooltipText = string.Empty;
         var roster = fixture is null ? null : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
         _workshopHolders.Text = roster is null
             ? BiographyText($"Holders required: {quote.MinimumParticipants}", $"Нужно держателей: {quote.MinimumParticipants}")

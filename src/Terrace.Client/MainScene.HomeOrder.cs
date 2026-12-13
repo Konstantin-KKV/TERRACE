@@ -9,6 +9,10 @@ using Terrace.Simulation;
 /// </summary>
 public partial class MainScene
 {
+    private string ProductionBalance(decimal after) => after >= 0
+        ? BiographyText("left ", "останется ") + Money(after)
+        : BiographyText("short ", "не хватит ") + Money(-after);
+
     private PanelContainer _homeOrderSheet;
     private Label _homeOrderHeading;
     private Label _homeOrderPrice;
@@ -154,9 +158,7 @@ public partial class MainScene
         }
 
         var difference = (available ? after : org.Cash) - lease.WeeklyRent;
-        var balance = difference >= 0
-            ? BiographyText("left ", "останется ") + Money(difference)
-            : BiographyText("short ", "не хватит ") + Money(-difference);
+        var balance = ProductionBalance(difference);
         var comparison = available ? BiographyText("After order and rent: ", "После заказа и аренды: ")
             : BiographyText("From current cash, after rent: ", "Из текущей кассы после аренды: ");
         var text = MatchDate(due) + " · " + Money(lease.WeeklyRent) + "\n" + comparison + balance;

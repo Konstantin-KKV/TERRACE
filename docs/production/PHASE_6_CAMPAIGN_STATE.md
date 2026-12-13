@@ -81,3 +81,6 @@ Projection read model implemented. turnout.trx 225 simulation and 187 persistenc
 
 ### D08 | archive separation after a912dbb
 Sample crowd restricted to editor. Zero archive markers asserted on both paid display routes. EN 1080 shortfall and RU 720 complete pass. Build clean and archive-stage.trx 412 passed. Turnout.jpg refreshed. D05 order tradeoff EN and RU passed. Next audit C05 decision and D05 payment evidence. No outstanding delegate.
+
+### D05 | after 2196558
+Build clean. draft-balance.trx 412 passed. Native EN 1080p and RU 720p material estimate and reload PASS, order tradeoff PASS with identical source baseline. No stock invented. Next C05 broader decision pathways and receipt checks. No active delegation.

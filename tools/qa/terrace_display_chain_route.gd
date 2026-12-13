@@ -189,10 +189,12 @@ func exercise() -> void:
     await move_cut(11)
     var foil := named("design-material-foil") as Button
     var price := named("workshop-cut-price") as Label
+    var estimate := named("design-treasury") as Label
+    var before := estimate.text
     var old_price := price.text
     if not need(not foil.disabled and named("design-material-heavyfabric").disabled, "Flags material eligibility"): return
-    if not await activate(foil) or not need(foil.button_pressed and price.text != old_price, "Foil requote"): return
-    if not await activate(named("design-layer-undo") as Button) or not need(price.text == old_price and named("design-material-cloth").button_pressed, "Material undo"): return
+    if not await activate(foil) or not need(foil.button_pressed and price.text != old_price and estimate.text != before and not estimate.tooltip_text.is_empty(), "Foil requote"): return
+    if not await activate(named("design-layer-undo") as Button) or not need(price.text == old_price and estimate.text == before and named("design-material-cloth").button_pressed, "Material undo"): return
     var layers := named("design-layers") as ItemList
     if not need(layers.item_count == first_layers + 2, "The material composition lost a layer"): return
     var surface := named("design-canvas")
