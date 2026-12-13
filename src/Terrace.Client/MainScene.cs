@@ -1177,7 +1177,7 @@ public partial class MainScene : Control
             .OrderBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true));
         foreach (var member in members)
         {
-            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}", DesignKitPreview.Portrait(member.Character.Id));
+            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}", DesignKitPreview.IdentityIcon(member.Character.Id));
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
             if (member.Character.Id != _shownMember) continue;
             _memberList.Select(index);

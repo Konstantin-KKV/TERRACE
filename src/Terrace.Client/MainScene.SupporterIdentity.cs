@@ -12,18 +12,9 @@ public partial class MainScene
             DesignKitPreview.AddPortrait(page, character.Id, size);
             return;
         }
-        var plate = new PanelContainer
-        {
-            CustomMinimumSize = new Vector2(size, size), SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
-            SizeFlagsVertical = SizeFlags.ShrinkBegin, TooltipText = BiographyText("No photograph on file", "Фотографии в деле нет")
-        };
-        TerracePresentation.UseStyle(plate, "panel", PaperStyle(new Color("dbd6c6"), RuleInk, 5, 5));
-        page.AddChild(plate);
-        var initials = string.Join("", character.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2)
-            .Select(word => System.Globalization.StringInfo.GetNextTextElement(word))).ToUpper(UiCulture);
-        var mark = EditorialLabel(plate, initials, 30, MutedInk);
-        mark.HorizontalAlignment = HorizontalAlignment.Center;
-        mark.VerticalAlignment = VerticalAlignment.Center;
+        var missing = new VBoxContainer { TooltipText = BiographyText("No photograph on file", "Фотографии в деле нет") };
+        page.AddChild(missing);
+        DesignKitPreview.AddPortrait(missing, character.Id, size);
     }
 
     private void BuildPersonalCashbook(VBoxContainer journal, PersonalCareer career)

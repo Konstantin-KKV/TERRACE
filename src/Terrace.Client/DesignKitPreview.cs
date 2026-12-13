@@ -45,6 +45,28 @@ internal static class DesignKitPreview
         return blocks;
     }
 
+    // The shipped register has eight explicitly keyed identities. Never assign
+    // a stranger a face from its name, nationality or recruitment order.
+    private static Texture2D _unfiled;
+    internal static Texture2D IdentityIcon(CharacterId id)
+    {
+        if (Portrait(id) is { } portrait) return portrait;
+        if (_unfiled is not null) return _unfiled;
+        var image = Image.CreateEmpty(96, 96, false, Image.Format.Rgba8);
+        image.Fill(TerraceDesign.PanelHover);
+        for (var y = 0; y < 96; y++)
+        for (var x = 0; x < 96; x++)
+        {
+            var offset = (x - 48) * (x - 48);
+            if (offset + (y - 34) * (y - 34) <= 17 * 17 ||
+                offset + 2 * (y - 87) * (y - 87) <= 38 * 38)
+                image.SetPixel(x, y, TerraceDesign.Muted);
+        }
+        _unfiled = ImageTexture.CreateFromImage(image);
+        image.Dispose();
+        return _unfiled;
+    }
+
     internal static Texture2D Portrait(CharacterId id)
     {
         var key = id.Value.ToString("D");
@@ -66,14 +88,16 @@ internal static class DesignKitPreview
 
     internal static void AddPortrait(Container holder, CharacterId id, int edge)
     {
-        if (Portrait(id) is not { } photo) return;
-        holder.AddChild(new TextureRect
+        var photo = IdentityIcon(id);
+        var view = new TextureRect
         {
             Texture = photo, CustomMinimumSize = new Vector2(edge, edge),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
             MouseFilter = Control.MouseFilterEnum.Ignore
-        });
+        };
+        view.SetMeta("portrait_id", id.Value.ToString());
+        holder.AddChild(view);
     }
 
     internal static Texture2D Picture(string name)

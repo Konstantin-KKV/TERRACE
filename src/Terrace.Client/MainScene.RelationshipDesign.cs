@@ -284,7 +284,12 @@ public partial class MainScene
             {
                 var name = CharacterName(stance.CharacterId);
                 var position = PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position));
-                RelationshipBody(subject).Text = Ui("relationship-policy-member-stance", name, position);
+                var statement = new HBoxContainer();
+                subject.AddChild(statement);
+                DesignKitPreview.AddPortrait(statement, stance.CharacterId, 44);
+                var words = RelationshipBody(statement);
+                words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                words.Text = Ui("relationship-policy-member-stance", name, position);
                 if (observer.LeaderId is { } leader && stance.CharacterId != leader
                     && observer.Members.ContainsKey(stance.CharacterId)
                     && _world.Relationships.FirstOrDefault(item => item.IsKnown && item.From == stance.CharacterId && item.To == leader) is { } tie)

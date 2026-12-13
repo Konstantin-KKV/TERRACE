@@ -58,6 +58,8 @@ public partial class MainScene
         _recruitIntro = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_recruitIntro);
         _candidateList = NewList(120);
+        _candidateList.Name = "assembly-recruitment-list";
+        _candidateList.FixedIconSize = new Vector2I(52, 52);
         _candidateList.ItemSelected += OnSupporterSelected;
         section.AddChild(_candidateList);
         _candidateProfile = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -88,7 +90,7 @@ public partial class MainScene
         for (var index = 0; index < listed.Count; index++)
         {
             var (character, candidate) = listed[index];
-            _candidateList.AddItem(candidate ? $"[{Ui("member-candidate")}] {character.Name}" : character.Name);
+            _candidateList.AddItem(candidate ? $"[{Ui("member-candidate")}] {character.Name}" : character.Name, DesignKitPreview.IdentityIcon(character.Id));
             _candidateList.SetItemMetadata(index, character.Id.Value.ToString());
             if (character.Id == _selectedSupporterId)
                 selectedIndex = index;

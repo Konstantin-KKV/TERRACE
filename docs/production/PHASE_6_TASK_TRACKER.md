@@ -15,9 +15,9 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | B03 | Complete interaction components | VERIFIED | B02 | A |
 | B04 | Enforce shared visual gate | VERIFIED | B03 | C |
 | C01 | Make HQ spatial | VERIFIED | B04 | A |
-| C02 | Prove persistent progression | UNDER REVIEW | C01 | A |
-| C03 | Unify persistent identities | IN PROGRESS | B04 | A |
-| C04 | Compose the meeting | REJECTED | C02 C03 | A |
+| C02 | Prove persistent progression | VERIFIED | C01 | A |
+| C03 | Unify persistent identities | UNDER REVIEW | B04 | A |
+| C04 | Compose the meeting | IN PROGRESS | C02 C03 | A |
 | C05 | Prove political consequences | IN PROGRESS | C04 | A |
 | D01 | Audit and complete artwork persistence | IN PROGRESS | B04 | A |
 | D02 | Define physical constraints | NOT STARTED | D01 | A |

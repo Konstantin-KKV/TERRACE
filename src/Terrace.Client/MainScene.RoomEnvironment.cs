@@ -480,7 +480,7 @@ public partial class MainScene
         var button = new Button { Text = point.Label, CustomMinimumSize = new Vector2(0, 44) };
         if (point.Name == "hq-steward-profile" && GetSelectedOrganization().LeaderId is { } leader)
         {
-            button.Icon = DesignKitPreview.Portrait(leader);
+            button.Icon = DesignKitPreview.IdentityIcon(leader);
             button.AddThemeConstantOverride("icon_max_width", 48);
             button.AddThemeConstantOverride("h_separation", 10);
         }

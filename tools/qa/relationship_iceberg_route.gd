@@ -69,7 +69,12 @@ func select_railway() -> bool:
     return false
 
 func open_iceberg() -> bool:
-    return press(caption("Relationships", "Отношения"))
+    var link := scene.find_child("nav-relationships", true, false) as Button
+    if link == null or not link.is_visible_in_tree() or link.disabled:
+        fail("Relationships destination unavailable")
+        return false
+    link.pressed.emit()
+    return true
 
 func run() -> void:
     var isolated := "terrace-codex-iceberg-" + str(OS.get_process_id())

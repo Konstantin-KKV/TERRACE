@@ -99,6 +99,7 @@ func roundtrip_room() -> void:
     var level := (named("hq-infrastructure-level") as Label).text
     var amount := (named("hq-cash") as Label).text
     var work := named("hq-stage-fit-out") != null
+    var steward := (named("hq-steward-profile") as Button).icon
     var facts := {}
     for key in ["hq-record-members", "hq-record-objects", "hq-record-exhibitions"]:
         facts[key] = (named(key) as Label).text
@@ -116,6 +117,7 @@ func roundtrip_room() -> void:
     expect((named("hq-infrastructure-level") as Label).text == level, "Level changed after reload")
     expect((named("hq-cash") as Label).text == amount, "Charge changed after reload")
     expect((named("hq-stage-fit-out") != null) == work, "Construction state changed after reload")
+    expect(steward != null and steward == (named("hq-steward-profile") as Button).icon, "Portrait changed across reload")
     for key in facts:
         expect((named(key) as Label).text == facts[key], "Room record changed on reload: " + key)
     print("ROOM ROUNDTRIP PASS ", level, " cash ", amount, " ", facts)
@@ -301,6 +303,7 @@ func inspect_shell() -> void:
 
 func check_room_objects() -> void:
     var balance := (named("hq-cash") as Label).text
+    var steward_icon := (named("hq-steward-profile") as Button).icon
     var targets := {
         "hq-cashbook": "records", "hq-history": "museum", "hq-steward-profile": "group",
         "hq-banner-shelf": "culture", "hq-archive-cabinet": "records",
@@ -346,7 +349,28 @@ func check_room_objects() -> void:
         elif id == "hq-workshop-order":
             expect(named("design-sector").is_visible_in_tree(), "Sector editor unavailable")
         elif id == "hq-steward-profile":
-            expect((named("assembly-member-list") as ItemList).get_selected_items().size() == 1, "Steward not selected")
+            var roster := named("assembly-member-list") as ItemList
+            if not expect(roster.get_selected_items().size() == 1, "Steward not selected"):
+                return
+            var row := roster.get_selected_items()[0]
+            var steward_id := str(roster.get_item_metadata(row))
+            expect(roster.get_item_icon(row) == steward_icon, "HQ and roster portraits differ")
+            var seen := {}
+            for list in [roster, named("assembly-recruitment-list")]:
+                for index in list.item_count:
+                    var icon: Texture2D = list.get_item_icon(index)
+                    expect(icon != null, "Missing identity icon")
+                    if icon is AtlasTexture:
+                        var crop: Rect2 = icon.region
+                        var identity := str(list.get_item_metadata(index))
+                        expect(seen.get(crop, identity) == identity, "Same portrait assigned to distinct people")
+                        seen[crop] = identity
+            var matched := false
+            for photo in game.find_children("*", "TextureRect", true, false):
+                if photo.has_meta("portrait_id") and str(photo.get_meta("portrait_id")) == steward_id:
+                    expect(photo.texture == steward_icon, "Inconsistent named portrait")
+                    matched = true
+            expect(matched, "Missing steward portrait in member views")
         elif id == "hq-archive-cabinet":
             expect(named("archive-search").has_focus(), "No archive focus")
         if not await press(named("nav-overview")):

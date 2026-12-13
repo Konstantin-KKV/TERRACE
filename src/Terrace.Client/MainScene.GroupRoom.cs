@@ -1216,7 +1216,7 @@ public partial class MainScene
     {
         var button = AddButton(parent, text, () => OpenMemberProfile(id));
         button.Name = $"hq-person-{id.Value}";
-        button.Icon = DesignKitPreview.Portrait(id);
+        button.Icon = DesignKitPreview.IdentityIcon(id);
         button.AddThemeConstantOverride("icon_max_width", 34);
         button.Alignment = HorizontalAlignment.Left;
         button.SizeFlagsHorizontal = dark ? SizeFlags.Fill : SizeFlags.ShrinkBegin;
