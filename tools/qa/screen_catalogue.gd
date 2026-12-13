@@ -185,6 +185,18 @@ func primary() -> bool:
             var query := named("atlas-find") as LineEdit
             var city := named("world-atlas-city-title") as Label
             var initial := city.text
+            if OS.get_cmdline_user_args().has("--atlas-reflow"):
+                var plot := named("world-atlas-map") as Control
+                var bounds := body.get_global_rect()
+                if not need(bounds.encloses(plot.get_global_rect()), "The full atlas is not visible after alignment"): return false
+                var departures := named("atlas-departures")
+                if not need(departures != null and departures.get_child_count() > 1, "Missing mapped trips"): return false
+                var trip := departures.get_child(1) as Button
+                var map_size := plot.size
+                if not await press(trip): return false
+                if not need(city.text != initial and trip.text.contains(city.text) and plot.size == map_size,
+                    "Destination %s -> %s (%s), rect %s -> %s" % [initial, city.text, trip.text, map_size, plot.size]): return false
+                initial = city.text
             query.text = "123-no-location"
             query.text_changed.emit(query.text)
             if not need(named("atlas-matches").find_children("*","Button",true,false).is_empty() and city.text == initial, "Empty query changed city"): return false

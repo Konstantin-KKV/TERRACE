@@ -116,6 +116,26 @@ public partial class MainScene
                     : _atlasLayer == AtlasLayer.Cities ? null : $"{AtlasCityLabel(city.Name)} · {AtlasLayerName(_atlasLayer)}: {entries.Count}"
             });
         }
+        ClearChildren(_atlasDepartures);
+        // Keep only verified destinations here. The directory still opens unplotted league sheets.
+        var journeys = upcoming.Select(f => (Fixture: f, City: _atlasCities.FirstOrDefault(c => FixtureIsIn(f, c))))
+            .Where(item => item.City != null && item.City != home).Take(3).ToArray();
+        _atlasDepartures.Visible = journeys.Length > 0;
+        if (_atlasDepartures.Visible)
+        {
+            PressBand(_atlasDepartures, BiographyText("Next destinations", "Ближайшие выезды"));
+            foreach (var (fixture, city) in journeys)
+            {
+                var place = _world.VenueOf(fixture);
+                var go = RoomLink(_atlasDepartures,
+                    MatchDate(fixture.Date) + "     " + AtlasCityLabel(city.Name) + "   /   " + place.Ground,
+                    () => ChooseAtlasCity(city.Name, fixture.Id));
+                go.Name = "atlas-departure-" + fixture.Id.Value.ToString("N");
+                go.TooltipText = FixtureLabel(fixture);
+                go.Alignment = HorizontalAlignment.Left;
+                go.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            }
+        }
         _atlasView.SetPlaces(places, _atlasCity);
         _atlasView.SetLinks(links);
         _atlasLayerLegend.Text = _atlasLayer switch

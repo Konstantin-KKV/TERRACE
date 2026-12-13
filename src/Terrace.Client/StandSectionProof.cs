@@ -90,6 +90,10 @@ public partial class StandSectionProof : Control
         return _gestures;
     }
 
+    private readonly Texture2D[] _wardrobe = new Texture2D[30];
+    private Color? _wardrobeInk;
+    private int _poseCount;
+    private int _wardrobeCount;
     private float _wind;
     private double _replayTime = -1;
     private float _recordedExtent;
@@ -265,14 +269,24 @@ public partial class StandSectionProof : Control
                 new Vector2(1,.20f) * bank.GetSize()), new Color(.67f,.66f,.64f));
         }
         var club = ClubInk.ToHtml(false);
-        string[] inks = { null, club, "292d31", "c7c2ae", "56473e", "404c54" };
-        var atlas = new Texture2D[5 * inks.Length];
-        if (count > 0 && _view is not null)
+        var atlas = _wardrobe;
+        bool occupied = count > 0 && _view != null;
+        if (occupied && _wardrobeInk != ClubInk)
+        {
+            string[] inks = { null, club, "292d31", "c7c2ae", "56473e", "404c54" };
+            _poseCount = _wardrobeCount = 0;
             for (int i = 0; i < atlas.Length; ++i)
+            {
                 atlas[i] = TerraceKitArt.StandInk("supporter-sprites", i % 5, inks[i / 5]);
+                if (atlas[i] == null) continue;
+                if (i < 5) ++_poseCount;
+                ++_wardrobeCount;
+            }
+            _wardrobeInk = ClubInk;
+        }
         var flag = count > 96 && _view is not null ? TerraceKitArt.StandInk("flag-overlay", -1, club) : null;
-        SetMeta("poses", Array.FindAll(atlas[..5], texture => texture is not null).Length);
-        SetMeta("wardrobe", Array.FindAll(atlas, texture => texture is not null).Length);
+        SetMeta("poses", occupied ? _poseCount : 0);
+        SetMeta("wardrobe", occupied ? _wardrobeCount : 0);
         // The six delivered plates already contain empty seating, aisles and barriers.
         // Leave the actual masonry and terraces visible through every unoccupied place.
         // Only the fallback needs a drawn deck. A sparse group gathers just below the artwork.
@@ -353,7 +367,7 @@ public partial class StandSectionProof : Control
                 }
                 DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
-                int jacket = (rank * 17 + r * 3 + c) % inks.Length;
+                int jacket = (rank * 17 + r * 3 + c) % (atlas.Length / 5);
                 int pose = gathered ? (index * 7 + r) % 5 : rank % 5;
                 if (gestures != null && (rank % 3 == 1 || atlas[5*jacket + pose] == null))
                 {

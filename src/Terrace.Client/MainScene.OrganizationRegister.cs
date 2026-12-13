@@ -161,9 +161,6 @@ public partial class MainScene
             }
             if (person.SteppedBackOn is { } retiredOn)
                 FieldLine(dossier, BiographyText("Stepped back", "Оставил должности"), MatchDate(retiredOn));
-            FieldLine(dossier, CareerUi("supports"), _world.Clubs[person.ClubAffinity].Name);
-            FieldLine(dossier, CareerUi("lives-in"), AtlasCityLabel(person.Locality ?? _world.Clubs[person.ClubAffinity].City));
-            if (group.LeaderId == person.Id) BoldLabel(dossier, BiographyText("Holds office", "Занимает должность"), 17, Burgundy);
             var admission = _world.MembershipCandidacies.LastOrDefault(bid => bid.OrganizationId == group.Id &&
                 bid.CharacterId == person.Id && bid.AdmittedBy != null);
             if (admission?.ResolvedOn is { } joined)

@@ -16,6 +16,8 @@ public partial class MainScene
 
     private VBoxContainer _atlasRoot = null!;
     private PilotAtlasView _atlasView = null!;
+    private VBoxContainer _atlasPlot;
+    private VBoxContainer _atlasDepartures;
     private Label _atlasCityTitle = null!;
     private Label _atlasHomeMark = null!;
     private VBoxContainer _atlasFacts = null!;
@@ -92,7 +94,13 @@ public partial class MainScene
             ChooseTip = label => AtlasUi("select-tip", label)
         };
         _atlasView.PlaceChosen += ChooseAtlasCity;
-        spread.AddChild(_atlasView);
+        // The size of the map is independent of the number of records in the inspector.
+        _atlasPlot = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2.8f };
+        spread.AddChild(_atlasPlot);
+        _atlasPlot.AddChild(_atlasView);
+        _atlasView.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        _atlasDepartures = new VBoxContainer { Name = "atlas-departures" };
+        _atlasPlot.AddChild(_atlasDepartures);
         _atlasView.SetMap(PilotAtlasData.Bounds, PilotAtlasData.Land);
         _atlasLeagueSheet = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_dark", 16) ?? PlanSpreadStyle(), 2.45f);
         ((Control)_atlasLeagueSheet.GetParent()).Hide();
@@ -100,7 +108,7 @@ public partial class MainScene
         // The inspector reads as a filed sheet beside the map: burgundy spine, city, then what the campaign records there.
         var inspector = new PanelContainer
         {
-            Name = "world-atlas-inspector", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(310, 0)
+            Name = "world-atlas-inspector", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(486, 0)
         };
         using var spine = PaperStyle(Sheet, Burgundy, 22, 18);
         spine.SetBorderWidthAll(0);
@@ -258,7 +266,7 @@ public partial class MainScene
         _atlasFixtureId = null;
         if (city is null) return;
         var foreign = _atlasDirectoryCities.Contains(city);
-        _atlasView.Visible = !foreign;
+        _atlasPlot.Visible = _atlasView.Visible = !foreign;
         ((Control)_atlasLeagueSheet.GetParent()).Visible = foreign;
         if (foreign) BuildAtlasLeagueSheet(_world.Cities[city.Ids.Single()].CountryId);
 
@@ -302,6 +310,8 @@ public partial class MainScene
             var known = RelationshipMapNode(_simulator.ViewIceberg(organization.Id, group.Id));
             if (known is null) continue;
             var inspect = RoomLink(_atlasFacts, group.Name + "   /   " + known.TierLabel, () => OpenRelationshipsFor(group.Id));
+            inspect.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            inspect.Alignment = HorizontalAlignment.Left;
             inspect.Name = $"atlas-dossier-{group.Id.Value:N}";
         }
         var homeHere = organization.Locality is { } home

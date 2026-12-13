@@ -172,6 +172,7 @@ public partial class PilotAtlasView : Control
             _buttonLayer.MoveChild(button, index);
         }
         Select(selected);
+        QueueRedraw();
     }
 
     /// <summary>Replaces the straight links drawn under the points. Pass an empty list to draw none.</summary>
@@ -179,6 +180,7 @@ public partial class PilotAtlasView : Control
     {
         _links.Clear();
         if (links is not null) _links.AddRange(links);
+        QueueRedraw();
         _markLayer.QueueRedraw();
     }
 
@@ -249,6 +251,28 @@ public partial class PilotAtlasView : Control
 
         // The printer's grid belongs above both water and land. It has no geographic scale.
         DrawGrid(scale, offset);
+        // Keep links below the city buttons so a crossing cannot strike out their captions.
+        var locations = new Dictionary<string, Vector2>(StringComparer.Ordinal);
+        foreach (var place in _places) locations[place.Key] = offset + (place.Point - _bounds.Position) * scale;
+        // Links first, so every point and ring sits on top of the strokes that reach it.
+        foreach (var link in _links)
+        {
+            if (!locations.TryGetValue(link.From, out var from) || !locations.TryGetValue(link.To, out var to)) continue;
+            var span = to - from;
+            var length = span.Length();
+            if (length <= 2f * LinkGap + 4f) continue;
+            var direction = span / length;
+            var a = from + direction * LinkGap;
+            var b = to - direction * LinkGap;
+            DrawLine(a, b, new Color("1520279c"), 6, true);
+            StrokeLink(this, a, b, link.Kind);
+            if (length > 132)
+            {
+                var mark = from.Lerp(to, .6f);
+                var wing = direction.Orthogonal() * 5;
+                DrawPolyline([mark - direction * 10 + wing, mark, mark - direction * 10 - wing], Paper, 2, true);
+            }
+        }
         for (int x = 1; x < 6; x++)
         {
             float fold = Size.X * x / 6;
@@ -292,26 +316,6 @@ public partial class PilotAtlasView : Control
         if (!TryFit(out var scale, out var offset)) return;
         var points = new Dictionary<string, Vector2>(StringComparer.Ordinal);
         foreach (var place in _places) points[place.Key] = offset + (place.Point - _bounds.Position) * scale;
-
-        // Links first, so every point and ring sits on top of the strokes that reach it.
-        foreach (var link in _links)
-        {
-            if (!points.TryGetValue(link.From, out var from) || !points.TryGetValue(link.To, out var to)) continue;
-            var span = to - from;
-            var length = span.Length();
-            if (length <= 2f * LinkGap + 4f) continue;
-            var direction = span / length;
-            var a = from + direction * LinkGap;
-            var b = to - direction * LinkGap;
-            _markLayer.DrawLine(a, b, new Color("1520279c"), 6, true);
-            StrokeLink(_markLayer, a, b, link.Kind);
-            if (length > 132)
-            {
-                var mark = from.Lerp(to, .6f);
-                var wing = direction.Orthogonal() * 5;
-                _markLayer.DrawPolyline([mark - direction * 10 + wing, mark, mark - direction * 10 - wing], Paper, 2, true);
-            }
-        }
 
         foreach (var place in _places)
         {

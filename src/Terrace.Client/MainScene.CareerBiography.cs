@@ -62,8 +62,7 @@ public partial class MainScene
         tape.Draw += () =>
         {
             var w = tape.Size.X;
-            tape.DrawRect(new Rect2(0, 0, w, 14), theme.Palette.Deep);
-            tape.DrawLine(new Vector2(0,7), new Vector2(w,7), theme.Palette.Accent, 4);
+            DrawClubBinding(tape, club, new Rect2(0, 0, w, 14));
             for (float x = 4; x < w; x += 9) tape.DrawCircle(new Vector2(x,2), 1, Sheet);
         };
         Rule(holder, Ink, 1);
@@ -176,6 +175,16 @@ public partial class MainScene
         stamps.AddChild(fold);
         var contents = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         fold.AddChild(contents);
+        // Long careers can have several hundred entries. Populate the closed album on first use.
+        contents.VisibilityChanged += () =>
+        {
+            if (contents.IsVisibleInTree() && !fold.Folded && contents.GetChildCount() == 0)
+                FillPassportKeepsakes(contents, career, entries);
+        };
+    }
+
+    private void FillPassportKeepsakes(VBoxContainer contents, PersonalCareer career, IReadOnlyList<PassportEntry> entries)
+    {
         var fixture = new OptionButton { FitToLongestItem = false, Name = "passport-scrapbook-fixture" };
         foreach (var entry in entries) fixture.AddItem($"{OverviewDate(entry.Date)} · {entry.Ground}");
         contents.AddChild(fixture);

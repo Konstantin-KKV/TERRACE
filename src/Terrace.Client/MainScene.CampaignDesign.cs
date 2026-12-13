@@ -286,6 +286,7 @@ public partial class MainScene
         {
             UpdateChantVolume();
             ShowChantAudioButton();
+            if (FindChild("matchday-replay", true, false) is Button replay) SetReplayAccess(replay);
         }));
         display.Name = "presentation-open";
         QuietSystemControl(display);
@@ -307,6 +308,15 @@ public partial class MainScene
         SetTools(false);
 
         BuildMatchClock(bands);
+    }
+
+    private void SetReplayAccess(Button replay)
+    {
+        replay.Disabled = PresentationSettingsDialog.ReducedMotion;
+        replay.TooltipText = replay.Disabled
+            ? BiographyText("Motion is reduced in settings", "В настройках уменьшено движение")
+            : BiographyText("Reconstruction from recorded attendance and deployment",
+                "Реконструкция по фактической явке и раскрытой части полотна");
     }
 
     private Control _campaignIdentity;
@@ -488,6 +498,56 @@ public partial class MainScene
         return _clubBlocks[id] = ImageTexture.CreateFromImage(img);
     }
 
+    // Paired ticket edges and the passport binding share the home ground's print pattern.
+    // These are fictional club marks, never a claim about a real city or its supporters.
+    private static void DrawClubBinding(Control strip, FootballClub team, Rect2 box)
+    {
+        if (box.Size.X < 1 || box.Size.Y < 1) return;
+        var colours = TerraceDesign.ResolveClubTheme(team);
+        var stock = colours.TextOnDeep;
+        var tone = colours.Palette.Accent;
+        float h = box.Size.Y, w = box.Size.X;
+        var start = box.Position;
+        strip.DrawRect(box, colours.Palette.Deep);
+        string key = StandSectionProof.ForFixture(team.HomeVenueId?.Value)?.Key;
+        if (key == "italian-curved")
+        {
+            strip.DrawRect(new Rect2(start + Vector2.Down * h * .33f, new Vector2(w,h*.34f)), stock);
+            strip.DrawRect(new Rect2(start + Vector2.Down * h * .67f, new Vector2(w,h*.33f)), tone);
+            return;
+        }
+        for (float x = 0; x+h*2 <= w; x += h*2)
+        {
+            var a = start + Vector2.Right * x;
+            switch (key)
+            {
+                case "balkan-terrace":
+                    strip.DrawRect(new Rect2(a, new Vector2(h,h*.5f)), stock);
+                    strip.DrawRect(new Rect2(a + new Vector2(h,h*.5f), new Vector2(h,h*.5f)), stock);
+                    break;
+                case "modern-arena":
+                    strip.DrawLine(a + Vector2.Down*h, a + Vector2.Right*h, tone, h*.35f);
+                    strip.DrawLine(a + new Vector2(h,h), a + Vector2.Right*h*2, stock, h*.15f);
+                    break;
+                case "south-american":
+                    strip.DrawRect(new Rect2(a, new Vector2(h*.32f,h)), stock);
+                    strip.DrawRect(new Rect2(a + Vector2.Right*h*.38f, new Vector2(h,h)), tone);
+                    break;
+                case "eastern-europe":
+                    strip.DrawColoredPolygon([a + Vector2.Down*h*.5f, a + Vector2.Right*h, a + new Vector2(2*h,h*.5f), a + new Vector2(h,h)], stock);
+                    strip.DrawCircle(a + new Vector2(h,h*.5f), h*.24f, tone);
+                    break;
+                case "compact-english":
+                    strip.DrawRect(new Rect2(a, new Vector2(h,h)), tone);
+                    strip.DrawRect(new Rect2(a + Vector2.Right*h, new Vector2(h*.22f,h)), stock);
+                    break;
+                default:
+                    strip.DrawLine(a + Vector2.Down*h*.5f, a + new Vector2(h*2,h*.5f), tone, h*.36f);
+                    break;
+            }
+        }
+    }
+
     private TextureRect ClubPrint(Container host, FootballClub team, int size)
     {
         var crest = new TextureRect { CustomMinimumSize = new Vector2(size, size), Texture = ClubBadge(team.Id),
@@ -598,6 +658,10 @@ public partial class MainScene
         {
             float width = viewport.GetVisibleRect().Size.X;
             bool narrow = width < 1220;
+            // Keep the full chapter name on the navigation tab. The masthead can use the shorter title.
+            _department.AddThemeFontSizeOverride("font_size", width < 1700 ? 29 : 37);
+            if (_navigationButtons.FirstOrDefault(entry => entry.Value.ButtonPressed).Value is { } current)
+                SetDepartment(current);
             foreach (var (button, icon) in icons)
             {
                 button.Icon = narrow ? null : icon;
@@ -620,6 +684,17 @@ public partial class MainScene
         return container;
     }
 
+    private void SetDepartment(Button current)
+    {
+        _department.TooltipText = current.Text;
+        _department.Text = GetViewport().GetVisibleRect().Size.X < 1700 ? current.Name.ToString() switch
+        {
+            "nav-world" => BiographyText("WORLD", "МИР"),
+            "nav-records" => BiographyText("LEDGER", "КАССА"),
+            _ => current.Text
+        } : current.Text;
+    }
+
     private Tween _departmentTurn;
 
     private void ShowWorkspace(Workspace workspace)
@@ -633,7 +708,7 @@ public partial class MainScene
             _departmentTurn = _department.CreateTween();
             _departmentTurn.TweenProperty(_department, "self_modulate", Colors.White, .16);
         }
-        _department.Text = _navigationButtons[workspace].Text;
+        SetDepartment(_navigationButtons[workspace]);
         foreach (var entry in _workspaces)
             entry.Value.Visible = entry.Key == workspace;
         foreach (var entry in _navigationButtons)

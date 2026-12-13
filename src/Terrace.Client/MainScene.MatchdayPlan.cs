@@ -254,6 +254,16 @@ public partial class MainScene
             masthead.AddChild(pair);
             ClubPrint(pair, homeTeam, 54);
             ClubPrint(pair, awayTeam, 54);
+            var border = new Control { Name = "fixture-colours", CustomMinimumSize = new Vector2(0, 10),
+                MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
+            ground.AddChild(border);
+            border.Resized += border.QueueRedraw;
+            border.Draw += () =>
+            {
+                var half = new Vector2(border.Size.X * .5f - 2, border.Size.Y);
+                DrawClubBinding(border, homeTeam, new Rect2(Vector2.Zero, half));
+                DrawClubBinding(border, awayTeam, new Rect2(new Vector2(half.X + 4,0), half));
+            };
         }
         var place = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         place.AddThemeConstantOverride("separation", 0);
@@ -373,15 +383,7 @@ public partial class MainScene
             {
                 var replay = AddButton(report, BiographyText("Replay display", "Повтор показа"), stage.ReplayDeployment);
                 replay.Name = "matchday-replay";
-                replay.TooltipText = BiographyText("Reconstruction from recorded attendance and deployment",
-                    "Реконструкция по фактической явке и раскрытой части полотна");
-                void MotionAccess()
-                {
-                    replay.Disabled = PresentationSettingsDialog.ReducedMotion;
-                    if (replay.Disabled) replay.TooltipText = BiographyText("Motion is reduced in settings", "В настройках уменьшено движение");
-                }
-                MotionAccess();
-                replay.VisibilityChanged += MotionAccess;
+                SetReplayAccess(replay);
             }
             headcount.Name = "matchday-stand-count";
             headcount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
