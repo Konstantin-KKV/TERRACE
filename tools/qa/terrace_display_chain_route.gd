@@ -291,6 +291,20 @@ func studies(proof: Control) -> bool:
         await present_frame()
         if not need(proof.get_meta("rendered_people") == [0,252,504,806,1008][i] and proof.get_meta("weather_study") == weather, "Incorrect coverage in rehearsal"): return false
         if not await shot("rehearsal-"+str(i),proof,.22): return false
+    if OS.get_cmdline_user_args().has("--drill"):
+        var chorus := named("preview-chant") as OptionButton
+        var fabric := named("preview-unroll") as OptionButton
+        if not need(chorus != null and fabric != null, "Rehearsal controls unavailable"): return false
+        for i in [0,1,2,3,4]:
+            var pose := int([0,2,1,2,0][i])
+            chorus.select(pose)
+            chorus.item_selected.emit(pose)
+            fabric.select(i)
+            fabric.item_selected.emit(i)
+            await process_frame
+            await present_frame()
+            if not need(proof.get_meta("rendered_people") == 806 and proof.get_meta("chant") == pose and is_equal_approx(proof.get_meta("coverage"),i/4.0), "Rehearsal changed attendance or spread"): return false
+            if not await shot("unroll-"+str(i),proof,.22): return false
     if not await activate(guides) or not need(not guides.button_pressed, "Guides did not retract"): return false
     return await inspect_stand(proof,806)
 

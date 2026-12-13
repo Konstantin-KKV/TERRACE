@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Terrace.Core;
 using Terrace.Simulation;
@@ -28,8 +29,20 @@ public partial class MainScene
         }
         var journey = _simulator.RegionalJourneyFor(group.Id, fixture.Id);
         Stop(BiographyText("GROUP BASE", "ГОРОД ГРУППЫ"), AtlasCityLabel(journey?.Origin ?? _world.Clubs[group.ClubId].City));
-        var arrow = SpreadLabel(cities, "→", 28, new Color("d8b27f"));
-        arrow.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var railLine = new Control { Name = "travel-itinerary", CustomMinimumSize = new Vector2(102, 30),
+            SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+        cities.AddChild(railLine);
+        railLine.Draw += () =>
+        {
+            var route = cancelled == null ? new Color("e6c287") : new Color("dd8478");
+            var start = new Vector2(8, 15);
+            var end = new Vector2(railLine.Size.X - 8, 15);
+            if (booking == null || cancelled != null) railLine.DrawDashedLine(start,end,route,2,6);
+            else railLine.DrawLine(start,end,route,2);
+            railLine.DrawCircle(start, 5, route);
+            railLine.DrawCircle(end, 5, route, false, 2);
+            railLine.DrawPolyline(new[] { new Vector2(47,9), new Vector2(55,15), new Vector2(47,21) }, route, 2);
+        };
         Stop(BiographyText("AWAY GROUND", "ГОРОД МАТЧА"), AtlasCityLabel(journey?.Destination ?? _world.VenueOf(fixture).City));
 
         var photograph = TerraceKitArt.Photo(key);
@@ -74,6 +87,24 @@ public partial class MainScene
         line.AddChild(terms);
         BoldLabel(terms, BiographyText("GROUP TRAVEL", "ВЕДОМОСТЬ ВЫЕЗДА") + "   /   " + group.Name, 16, MutedInk);
         SpreadLabel(terms, entry, 21, cancelled == null ? Ink : Burgundy, bold: true).Name = "travel-manifest-state";
+        var destination = _world.VenueOf(fixture);
+        var previous = _world.PassportStamps.Where(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away
+            && s.Date < fixture.Date && s.City == destination.City && s.Ground == destination.Ground)
+            .Select(s => s.FixtureId).Distinct().Count();
+        var trace = BiographyText($"Previous visits here  {previous}", $"Прежних выездов сюда  {previous}");
+        OverviewLabel(terms, destination.Ground + "  /  " + trace, 17, Ink).Name = "travel-grounds";
+        if (booking != null)
+        {
+            string paid = OptionLabel(booking.OptionId) + "   /   " + Money(booking.Cost);
+            if (journey != null) paid += BiographyText($"   ·   {journey.Kilometres} km", $"   ·   {journey.Kilometres} км");
+            OverviewLabel(terms, paid, 17, MutedInk).Name = "travel-paid-detail";
+        }
+        var tear = new Control { CustomMinimumSize = new Vector2(16, 0), MouseFilter = MouseFilterEnum.Ignore };
+        line.AddChild(tear);
+        tear.Draw += () =>
+        {
+            for (float y = 2; y < tear.Size.Y; y += 9) tear.DrawCircle(new Vector2(8,y), 1.65f, new Color("746751"));
+        };
         var stub = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         line.AddChild(stub);
         var date = EditorialLabel(stub, fixture.Date.ToString("dd.MM", UiCulture), 30, Burgundy);

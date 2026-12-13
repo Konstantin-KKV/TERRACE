@@ -86,6 +86,17 @@ public partial class MainScene
         var light = new Button { Name = "preview-night", Text = BiographyText("Floodlights", "Прожекторы"), ToggleMode = true };
         studies.AddChild(light);
         light.Toggled += active => proof.Stage(-1, 1, active);
+        var drill = new HBoxContainer { Name = "design-rehearsal" };
+        board.AddChild(drill);
+        var chant = StudyOptions(drill, "preview-chant", BiographyText("Supporter rehearsal", "Репетиция поддержки"),
+            BiographyText("Mixed", "Вразнобой"), BiographyText("Scarves up", "Шарфы вверх"), BiographyText("Flags up", "Флаги вверх"));
+        var spread = StudyOptions(drill, "preview-unroll", BiographyText("Rehearse the rollout", "Примерка раскрытия"),
+            BiographyText("Folded", "Свёрнуто"), "25 %", "50 %", "75 %", BiographyText("Full cloth", "Всё полотно"));
+        spread.Select(4);
+        void Rehearse(long _) => proof.SetRehearsal(chant.Selected, spread.Selected / 4f);
+        chant.ItemSelected += Rehearse;
+        spread.ItemSelected += Rehearse;
+        Rehearse(0);
         if (!TerraceKitArt.Active || !proof.Preview(StandSectionProof.Venues[0])) return;
         var selector = new OptionButton
         {

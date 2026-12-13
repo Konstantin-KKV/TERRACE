@@ -86,6 +86,30 @@ public partial class MainScene
         var reading = ReadGround(organization, fixture);
         BuildGroundLocator(ground, organization, fixture, reading);
 
+        if (fixture.Kind != FootballFixtureKind.NationalFriendly)
+        {
+            // Previous meetings only. A scheduled match cannot contribute to this strip.
+            var meetings = _world.Fixtures.Where(f => f.Date < fixture.Date && f.Result != null
+                && f.Kind != FootballFixtureKind.NationalFriendly &&
+                ((f.HomeClubId == fixture.HomeClubId && f.AwayClubId == fixture.AwayClubId)
+                    || (f.HomeClubId == fixture.AwayClubId && f.AwayClubId == fixture.HomeClubId)))
+                .OrderByDescending(f => f.Date).Take(4).ToArray();
+            if (meetings.Length > 0)
+            {
+                var history = new HFlowContainer { Name = "fixture-meeting-line" };
+                ground.AddChild(history);
+                var legend = BoldLabel(history, BiographyText("Previous meetings", "Прошлые встречи"), 17, TerraceDesign.Muted);
+                legend.VerticalAlignment = VerticalAlignment.Center;
+                foreach (var last in meetings)
+                {
+                    if (last.Result is not { } score) continue;
+                    var item = AddButton(history, $"{OverviewDate(last.Date)}    {score.HomeGoals}–{score.AwayGoals}", () => OpenMatchday(last.Id));
+                    item.TooltipText = FixtureLabel(last);
+                    item.AddThemeFontOverride("font", _figureFont);
+                    item.AddThemeFontSizeOverride("font_size", 16);
+                }
+            }
+        }
         BuildMatchdaySectors(ground, organization, fixture);
         if (reading.CommittedSector is null) BuildGroundPlan(ground, reading);
         BuildTicket(ticket, organization, fixture);

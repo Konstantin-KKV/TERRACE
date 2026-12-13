@@ -147,6 +147,20 @@ public partial class StandSectionProof : Control
 
     private int _people;
     private float _coverage = 1;
+    private int _gestureStudy;
+    private float _studySpread = 1f;
+
+    // The projected fabric may be partially rolled out in rehearsal. Recorded results never use this setting.
+    internal void SetRehearsal(int gesture, float spread)
+    {
+        if (_people >= 0) return;
+        _gestureStudy = Math.Clamp(gesture, 0, 2);
+        _studySpread = Mathf.Clamp(spread, 0, 1);
+        _coverage = _studySpread;
+        SetMeta("coverage", _coverage);
+        SetMeta("chant", _gestureStudy);
+        QueueRedraw();
+    }
     private bool _night;
 
     private int _holders;
@@ -156,7 +170,7 @@ public partial class StandSectionProof : Control
         _people = people;
         _holders = Math.Clamp(holders, 0, Math.Max(0, people));
         SetProcess(people < 0);
-        _coverage = Mathf.Clamp(coverage, 0, 1);
+        _coverage = people < 0 ? _studySpread : Mathf.Clamp(coverage, 0, 1);
         _night = night;
         SetMeta("coverage", _coverage);
         SetMeta("night", night);
@@ -285,6 +299,13 @@ public partial class StandSectionProof : Control
                     feet = project(x, depth) + Vector2.Down * (height * .92f + Size.Y * .009f);
                     positioned++;
                 }
+                bool singing = _people < 0 && _gestureStudy == 1;
+                bool flagsUp = _people < 0 && _gestureStudy == 2;
+                if (singing && !PresentationSettingsDialog.ReducedMotion)
+                {
+                    float lift = MathF.Max(0, MathF.Sin(2 * _wind - c * .11f + r * .19f));
+                    feet.Y -= height * .15f * lift * lift;
+                }
                 DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
                 int jacket = (rank * 17 + r * 3 + c) % inks.Length;
@@ -304,11 +325,13 @@ public partial class StandSectionProof : Control
                     DrawCircle(feet - Vector2.Down * height * .78f, height * .19f, new Color("bd9272"));
                 }
                 // Only occupied places can raise a scarf. Leave cloth holders' hands on the hem.
-                if (rank >= alongHem && !gathered && (r + 2) % 5 <= 1 && (rank + c) % 5 != 0 && !aisle)
+                if (rank >= alongHem && !gathered && (singing || (r + 2) % 5 <= 1 && (rank + c) % 5 != 0) && !aisle)
                     RaisedScarf(feet, height, c, r, grain);
-                if (!gathered && rank % 67 == 0 && r < 5 && flag is not null)
+                // Offset the two ranks of flags so the near poles never form a copy of the back row.
+                bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
+                if (!gathered && flag is not null && (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5))
                 {
-                    float edge = height * (2.1f + grain);
+                    float edge = height * ((flagsUp ? 2.85f : 2.1f) + grain);
                     DrawFlag(flag, feet, edge, _wind + rank * .72f);
                 }
             }
@@ -366,7 +389,8 @@ public partial class StandSectionProof : Control
         if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric)) return y;
         float tension = material == DesignMaterial.HeavyFabric ? .035f : .024f;
         float billow = MathF.Sin(MathF.PI * x / _coverage) * (tension + .043f * (1 - _coverage));
-        float breath = _people < 0 ? .006f * MathF.Sin(17*x + _wind - y*3) * MathF.Sin(MathF.PI*x) : 0;
+        float breath = _people < 0 ? (material == DesignMaterial.HeavyFabric ? .005f : .012f)
+            * MathF.Sin(17*x + _wind - y*3) * MathF.Sin(MathF.PI*x / _coverage) : 0;
         float curl = breath + .010f * MathF.Sin(39*x + 1.8f*y) + .005f * MathF.Sin(83*x - 3*y);
         return y + billow + curl;
     }
@@ -498,6 +522,9 @@ public partial class StandSectionProof : Control
         var columns = _pattern[0].Length;
         var rows = _pattern.Count;
         var font = PrintFont ?? GetThemeDefaultFont();
+        var clothStock = TerraceKitArt.Photo("material_cloth");
+        var foilStock = TerraceKitArt.Photo("material_metal");
+        var paperStock = TerraceKitArt.Photo("material_paper");
         for (var row = 0; row < rows; row++)
         for (var col = 0; col < _pattern[row].Length; col++)
         {
@@ -516,8 +543,7 @@ public partial class StandSectionProof : Control
             bool bottom = row + 1 == rows || _pattern[row + 1][col] == '.';
             if (bottom)
                 DrawColoredPolygon(new[] { corners[3], corners[2], corners[2]+cast, corners[3]+cast }, new Color(0,0,0,.4f));
-            var texture = TerraceKitArt.Photo(fabric ? "material_cloth" :
-                material == DesignMaterial.Foil ? "material_metal" : "material_paper");
+            var texture = fabric ? clothStock : material == DesignMaterial.Foil ? foilStock : paperStock;
             int slices = fabric ? 6 : 1;
             for (int i = 0; i < slices; ++i)
             {
@@ -529,6 +555,18 @@ public partial class StandSectionProof : Control
                 if (texture is not null)
                     DrawColoredPolygon(strip, new Color(1,1,1,.13f),
                         new[] { new Vector2(a,y0), new Vector2(b,y0), new Vector2(b,y1), new Vector2(a,y1) }, texture);
+            }
+            if (fabric)
+            {
+                if (row == 0 || _pattern[row - 1][col] == '.')
+                    DrawLine(corners[0], corners[1], new Color(1,1,1,.46f), 1.3f);
+                if (col == 0 || _pattern[row][col-1] == '.')
+                    DrawLine(corners[0], corners[3], new Color(0,0,0,.4f), 1.3f);
+                if (_coverage < 1 && x1 >= _coverage)
+                {
+                    DrawLine(corners[1], corners[2], new Color(0,0,0,.54f), 4);
+                    DrawLine(corners[1] - Vector2.Right, corners[2] - Vector2.Right, new Color(1,1,1,.54f), 1);
+                }
             }
             if (bottom) DrawLine(corners[3], corners[2], new Color(0,0,0,.32f), 1.3f);
             if ((col + .98f) / columns <= _coverage && _letter?.Invoke(row, col) is { } letter && font is not null)
