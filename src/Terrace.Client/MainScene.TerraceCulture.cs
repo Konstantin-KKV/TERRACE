@@ -326,7 +326,7 @@ public partial class MainScene
             _designName.Text = design.Name;
             _designName.Editable = false;
             SetDraftField(_designSector, design.Latest.SectorId);
-            _draftLayers.AddRange(design.Latest.Layers);
+            _draftLayers.AddRange(design.Latest.Layers.Select(layer => layer.LayerId.HasValue ? layer : layer with { LayerId = Guid.NewGuid() }));
             if (_draftLayers.Count > 0) ReadLayer(0);
         }
         ShowDesign();
@@ -342,7 +342,7 @@ public partial class MainScene
         if (add)
         {
             _selectedLayer = _draftLayers.Count;
-            _draftLayers.Add(element);
+            _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false });
         }
         else
             _draftLayers[_selectedLayer] = element;
@@ -812,6 +812,7 @@ public partial class MainScene
             ["step-resize"] = ("resize layer", "изменение размера"),
             ["step-draw"] = ("draw layer", "новый слой"),
             ["step-rotate"] = ("turn layer", "поворот слоя"),
+            ["step-visibility"] = ("layer visibility", "видимость слоя"),
             ["step-coverage"] = ("change coverage", "изменение заполнения"),
             ["cut-stripe"] = ("Card stripes", "Полосы из карточек"),
             ["cut-flags"] = ("Two-colour flags", "Двухцветные флаги"),

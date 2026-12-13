@@ -5,11 +5,20 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private Button _turnStandLayer;
+    private Button _turnStandLayer, _layerVisibility;
     private OptionButton _standLayerOpacity;
 
     private void BuildStandTransforms(Container parent)
     {
+        _layerVisibility = AddButton(parent, string.Empty, () =>
+        {
+            if (!HasSelectedLayer) return;
+            var current = _draftLayers[_selectedLayer];
+            RecordLayerEdit("visibility");
+            _draftLayers[_selectedLayer] = current with { Hidden = !current.Hidden };
+            ShowDesign();
+        });
+        _layerVisibility.Name = "design-layer-visibility";
         _turnStandLayer = AddButton(parent, _russian ? "Повернуть на 90°" : "Turn 90°", RotateStandLayer);
         _turnStandLayer.Name = "design-layer-rotate";
         _standLayerOpacity = new OptionButton
@@ -41,6 +50,8 @@ public partial class MainScene
         if (_turnStandLayer is null) return;
         var layer = _selectedLayer >= 0 && _selectedLayer < _draftLayers.Count ? _draftLayers[_selectedLayer] : null;
         var sector = StandDesignCatalog.FindSector(DraftField(_designSector));
+        _layerVisibility.Disabled = layer is null;
+        _layerVisibility.Text = layer?.Hidden == true ? (_russian ? "Показать слой" : "Show layer") : (_russian ? "Скрыть слой" : "Hide layer");
         _turnStandLayer.Disabled = layer is null || sector is null || layer.Width > sector.Rows || layer.Height > sector.Columns;
         _turnStandLayer.TooltipText = layer is null ? (_russian ? "Выберите слой" : "Select a layer")
             : _turnStandLayer.Disabled ? (_russian ? "После поворота слой выйдет за границы сектора" : "The rotated layer would not fit this sector")

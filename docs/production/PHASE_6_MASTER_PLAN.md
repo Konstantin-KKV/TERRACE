@@ -392,3 +392,5 @@ Systems named without extensions refer to matching MainScene partials or classes
 
 ### B02 / B03 calibration amendment
 The first six pairs expose a dominant paper column in the shared shell specimen. Calibrate the dark decision journal and workspace ratio on the existing HQ route before B04. Preserve inner choice states, focus and financial actions. This pilot does not accept C01 or authorize spreading the design to other screens.
+### Workshop dependency clarification
+Layer identity and visibility can be tested before the print extension. D02 and D03 use that tested subset of D01. Complete D01 acceptance requires a provenance round trip with D04. This avoids accepting external artwork before validating its source. Prototype GODOT_HANDOFF.md defines the 34 by 12 metre artwork, App.jsx defines the 30 cm bleed. Treat the latter as an outer allowance on each edge, separate from seat counts and material inventory.

@@ -23,7 +23,7 @@ public partial class MainScene
     private FixtureId? _reviewedStandFixture;
 
     private bool SavedStandMatchesDraft(StandDesign design) => design.Name == _designName.Text.Trim()
-        && design.Latest.SectorId == DraftField(_designSector) && design.Latest.Layers.SequenceEqual(_draftLayers);
+        && design.Latest.SectorId == DraftField(_designSector) && StandDesignGeometry.SameArtwork(design.Latest.Layers, _draftLayers);
 
     private void RefreshReviewSavedStand(Organization organization)
     {

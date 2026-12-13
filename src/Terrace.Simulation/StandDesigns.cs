@@ -180,7 +180,7 @@ public sealed partial class CampaignSimulator
             if (design.OwnerId != organization.Id)
                 return $"{design.Name} belongs to another organization.";
             var latest = design.Latest;
-            if (latest.SectorId == sectorId && latest.Layers.SequenceEqual(layers))
+            if (latest.SectorId == sectorId && StandDesignGeometry.SameArtwork(latest.Layers, layers))
                 return $"Nothing has changed since revision {latest.Number} of {design.Name}.";
         }
         else
@@ -289,6 +289,8 @@ public sealed partial class CampaignSimulator
             problems.Add("A design needs at least one element.");
         if (layers.Count > StandDesignCatalog.MaximumLayers)
             problems.Add($"A design can have at most {StandDesignCatalog.MaximumLayers} layers.");
+        if (StandDesignGeometry.LayerIdentityProblem(layers) is { } identityError)
+            problems.Add(identityError);
         var sound = new List<DesignElement>();
         for (var index = 0; index < layers.Count; index++)
         {
@@ -297,7 +299,7 @@ public sealed partial class CampaignSimulator
                 problems.Add($"Layer {index + 1} ({(Enum.IsDefined(element.Kind) ? StandDesignCatalog.KindLabel(element.Kind) : "unknown")}): {problem}");
             else if (!StandDesignCatalog.MaterialsFor(element.Kind).Contains(element.Material))
                 problems.Add($"Layer {index + 1}: a {StandDesignCatalog.KindLabel(element.Kind)} element cannot be made of {StandDesignCatalog.MaterialLabel(element.Material)}.");
-            else
+            else if (!element.Hidden)
                 sound.Add(element);
         }
 

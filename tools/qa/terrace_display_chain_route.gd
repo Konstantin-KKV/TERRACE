@@ -189,6 +189,15 @@ func exercise() -> void:
     await move_cut(11)
     var layers := named("design-layers") as ItemList
     if not need(layers.item_count == first_layers + 2, "The material composition lost a layer"): return
+    var visibility := named("design-layer-visibility") as Button
+    var top := layers.item_count - 1
+    var original := layers.get_item_text(top)
+    if not await activate(visibility): return
+    var hidden := layers.get_item_text(top)
+    if not need(original != hidden, "Visibility did not update layer list"): return
+    if not await activate(named("design-layer-undo") as Button) or not need(layers.get_item_text(top) == original, "Undo visibility failed"): return
+    if not await activate(named("design-layer-redo") as Button) or not need(layers.get_item_text(top) == hidden, "Redo visibility failed"): return
+    if not await activate(visibility) or not need(layers.get_item_text(top) == original, "Restore visibility failed"): return
     var preview := named("design-sector-proof")
     if OS.get_cmdline_user_args().has("--venues"):
         var picker := named("design-venue-preview") as OptionButton
@@ -234,6 +243,12 @@ func exercise() -> void:
     var displays: Array = commitment.get("Choreographies", [])
     if not need(designs.size() == 1 and displays.size() == 1, "The paid selection produced an unexpected display or revision count"): return
     var revs: Array = designs[0]["Revisions"]
+    var ids := {}
+    for layer in revs[-1]["Layers"]:
+        var key := str(layer.get("LayerId", ""))
+        if not need(not key.is_empty() and not ids.has(key), "Layer identity missing or duplicated"): return
+        ids[key] = true
+    if compare and not need(revs[0]["Layers"][0]["LayerId"] == revs[1]["Layers"][0]["LayerId"], "Layer identity changed between revisions"): return
     if not need(revs.size() == (2 if compare else 1) and revs[-1]["Layers"].size() == first_layers + 2 and (not compare or revs[0]["Layers"].size() == first_layers), "Saved layers do not match the two stand compositions"): return
     var terms: Dictionary = displays[0].get("Design", {})
     if not need(terms.get("DesignId") == designs[0]["Id"] and int(terms.get("Revision")) == revision and terms.get("SectorId") == selected_sector and float(displays[0]["Cost"]) > 0, "Paid terms differ from the saved sector revision"): return

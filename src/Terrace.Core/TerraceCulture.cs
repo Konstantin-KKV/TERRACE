@@ -19,6 +19,12 @@ public enum DesignShape { Rectangle, Diamond, Ellipse, Triangle }
 /// </summary>
 public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, int Height, int Width, DesignColour Colour, DesignMaterial Material)
 {
+    /// <summary>Project-local identity retained by revisions. Absent on legacy artwork.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public Guid? LayerId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Hidden { get; init; }
+
     /// <summary>Clockwise 90-degree turns. Width and height describe the placed bounding box.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int QuarterTurns { get; init; }
@@ -94,6 +100,7 @@ public static class StandDesignGeometry
     /// <summary>The colour the element puts on a sector cell, or null where it leaves the cell open. Integer arithmetic only.</summary>
     public static DesignColour? CellColour(DesignElement element, int row, int column)
     {
+        if (element.Hidden) return null;
         var (dr, dc) = (row - element.Row, column - element.Column);
         if (dr < 0 || dc < 0 || dr >= element.Height || dc >= element.Width) return null;
         var (sourceRow, sourceColumn, width, height) = SourceCell(element, dr, dc);
@@ -185,6 +192,25 @@ public static class StandDesignGeometry
     }
 
     /// <summary>Returns null when the element is well formed and lies inside a sector of the given size, otherwise the reason.</summary>
+    // Giving legacy layers IDs on first edit must not by itself create a paid or saved revision.
+    public static bool SameArtwork(IReadOnlyList<DesignElement> saved, IReadOnlyList<DesignElement> draft)
+    {
+        if (saved.Count != draft.Count) return false;
+        for (var index = 0; index < saved.Count; index++)
+            if ((saved[index] with { LayerId = null }) != (draft[index] with { LayerId = null })) return false;
+        return true;
+    }
+
+    public static string? LayerIdentityProblem(IReadOnlyList<DesignElement> layers)
+    {
+        if (layers.All(layer => layer.LayerId is null && !layer.Hidden)) return null;
+        var ids = new HashSet<Guid>();
+        foreach (var layer in layers)
+            if (layer.LayerId is not { } id || id == Guid.Empty || !ids.Add(id))
+                return "Every layer of an identified design needs a distinct non-empty ID.";
+        return layers.All(layer => layer.Hidden) ? "A design needs a visible layer." : null;
+    }
+
     public static string? ElementProblem(DesignElement element, int rows, int columns)
     {
         if (!Enum.IsDefined(element.Kind) || !Enum.IsDefined(element.Colour) || !Enum.IsDefined(element.Material)

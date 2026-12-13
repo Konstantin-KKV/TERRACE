@@ -253,6 +253,8 @@ public sealed partial class WorldState
             throw new InvalidOperationException($"Revision {revision.Number} of stand design {designId.Value} has no valid sector.");
         if (revision.Layers.Count == 0)
             throw new InvalidOperationException($"Revision {revision.Number} of stand design {designId.Value} has no layers.");
+        if (StandDesignGeometry.LayerIdentityProblem(revision.Layers) is { } identityError)
+            throw new InvalidOperationException(identityError);
         for (var layer = 0; layer < revision.Layers.Count; layer++)
             if (StandDesignGeometry.ElementProblem(revision.Layers[layer], revision.Rows, revision.Columns) is { } problem)
                 throw new InvalidOperationException($"Layer {layer + 1} of revision {revision.Number} of stand design {designId.Value} is invalid: {problem}");

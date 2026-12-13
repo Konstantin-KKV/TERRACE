@@ -42,6 +42,9 @@ public sealed partial class JsonCampaignStore
                 if (design.Revisions is null || design.Revisions.Any(revision => revision.Layers is null
                         || !world.History.Any(entry => entry.Id.Value == revision.HistoryId)))
                     throw new InvalidOperationException("The design has missing layers or an unrecorded revision.");
+                if (snapshot.FormatVersion < LayerIdentityFormatVersion && design.Revisions.SelectMany(revision => revision.Layers)
+                        .Any(layer => layer is null || layer.LayerId.HasValue || layer.Hidden))
+                    throw new InvalidOperationException("Layer identity and visibility require campaign format 29.");
                 if (snapshot.FormatVersion < StandTransformFormatVersion && design.Revisions.SelectMany(revision => revision.Layers)
                         .Any(layer => layer is null || layer.QuarterTurns != 0 || layer.TransparencyPercent != 0))
                     throw new InvalidOperationException("Layer transformations require campaign format 24.");

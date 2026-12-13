@@ -14,6 +14,70 @@ public sealed class TerraceCulturePersistenceTests
     private static readonly FixtureId Away = new(Guid.Parse("40000000-0000-0000-0000-000000000002"));
 
     [Fact]
+    public void Hidden_artwork_preserves_identity_but_contributes_no_material_or_preparation()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var baseLayer = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card)
+            { LayerId = Guid.NewGuid() };
+        var flags = new DesignElement(DesignElementKind.Flags, 0, 0, 3, 4, DesignColour.Blue, DesignMaterial.Cloth)
+            { LayerId = Guid.NewGuid(), Hidden = true };
+        var expected = simulator.EstimateStandDesign(NorthStand, StandDesignCatalog.LowerBlock, new[] { baseLayer });
+        var actual = simulator.EstimateStandDesign(NorthStand, StandDesignCatalog.LowerBlock, new[] { baseLayer, flags });
+        Assert.True(actual.IsValid);
+        Assert.Equal(expected.Pattern, actual.Pattern);
+        Assert.Equal(expected.MaterialCells, actual.MaterialCells);
+        Assert.Equal((expected.Budget, expected.MinimumParticipants, expected.PreparationDays, expected.EstimatedQuality),
+            (actual.Budget, actual.MinimumParticipants, actual.PreparationDays, actual.EstimatedQuality));
+        var design = simulator.SaveStandDesign(NorthStand, null, "Archive", StandDesignCatalog.LowerBlock, new[] { baseLayer, flags });
+        simulator.SaveStandDesign(NorthStand, design.Id, design.Name, StandDesignCatalog.LowerBlock, new[] { flags with { Hidden = false }, baseLayer });
+        WithSaves((path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var saved = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(29, saved["FormatVersion"]!.GetValue<int>());
+            var loaded = Assert.Single(store.Load(path).StandDesigns);
+            Assert.Equal(flags, loaded.Revisions[0].Layers[1]);
+            Assert.Equal(flags with { Hidden = false }, loaded.Latest.Layers[0]);
+            saved["FormatVersion"] = 28;
+            File.WriteAllText(path, saved.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+            saved["FormatVersion"] = 29;
+            var layers = saved["StandDesigns"]![0]!["Revisions"]![0]!["Layers"]!;
+            layers[1]!["LayerId"] = baseLayer.LayerId!.Value.ToString();
+            File.WriteAllText(path, saved.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
+    public void Assigning_ids_to_a_legacy_design_is_not_a_revision()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var cut = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card);
+        var design = simulator.SaveStandDesign(NorthStand, null, "Legacy", StandDesignCatalog.LowerBlock, new[] { cut });
+        var draft = new[] { cut with { LayerId = Guid.NewGuid() } };
+        Assert.True(StandDesignGeometry.SameArtwork(design.Latest.Layers, draft));
+        Assert.NotNull(simulator.StandDesignUnavailableReason(NorthStand, design.Id, design.Name, StandDesignCatalog.LowerBlock, draft));
+        Assert.Null(design.Latest.Layers[0].LayerId);
+        Assert.Single(design.Revisions);
+    }
+
+    [Fact]
+    public void All_hidden_or_duplicate_layers_are_rejected_before_mutation()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var cut = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card)
+            { LayerId = Guid.NewGuid() };
+        foreach (var layers in new[] { new[] { cut with { Hidden = true } }, new[] { cut, cut }, new[] { cut with { LayerId = Guid.Empty } } })
+            Assert.Throws<InvalidOperationException>(() => simulator.SaveStandDesign(NorthStand, null, "Invalid", StandDesignCatalog.LowerBlock, layers));
+        Assert.Empty(world.StandDesigns);
+    }
+
+    [Fact]
     public void Rotated_letters_and_transparent_upper_material_survive_save_and_reload()
     {
         var world = CampaignFactory.CreateNewCampaign();

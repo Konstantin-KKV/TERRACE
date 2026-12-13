@@ -127,7 +127,7 @@ public partial class MainScene
                 var layer = cut with { Width = Math.Min(cut.Width, sector.Columns), Height = Math.Min(cut.Height, sector.Rows) };
                 RecordLayerEdit("add");
                 _selectedLayer = _draftLayers.Count;
-                _draftLayers.Add(layer);
+                _draftLayers.Add(layer with { LayerId = Guid.NewGuid() });
                 ReadLayer(_selectedLayer);
                 ShowDesign();
                 _designCanvas.GrabFocus();
@@ -216,6 +216,8 @@ public partial class MainScene
         return new DesignElement(kind, (int)_elementRow.Value - 1, (int)_elementColumn.Value - 1,
             (int)_elementHeight.Value, (int)_elementWidth.Value, DraftEnum<DesignColour>(_elementColour), DraftEnum<DesignMaterial>(_elementMaterial))
         {
+            LayerId = HasSelectedLayer ? _draftLayers[_selectedLayer].LayerId : null,
+            Hidden = HasSelectedLayer && _draftLayers[_selectedLayer].Hidden,
             QuarterTurns = kept?.QuarterTurns ?? 0,
             TransparencyPercent = kept?.TransparencyPercent ?? 0,
             SecondaryColour = !UsesSecondColour(kind) ? kept?.SecondaryColour
@@ -288,7 +290,7 @@ public partial class MainScene
         var element = LayerFromForm() with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
         RecordLayerEdit("draw");
         _selectedLayer = _draftLayers.Count;
-        _draftLayers.Add(element);
+        _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false });
         ReadLayer(_selectedLayer);
         ShowDesign();
         // A text box is empty until it has letters; the field is the next thing to type into.
@@ -321,7 +323,7 @@ public partial class MainScene
         }
         RecordLayerEdit("duplicate");
         _selectedLayer++;
-        _draftLayers.Insert(_selectedLayer, copy);
+        _draftLayers.Insert(_selectedLayer, copy with { LayerId = Guid.NewGuid() });
         ReadLayer(_selectedLayer);
         ShowDesign();
     }
@@ -424,7 +426,7 @@ public partial class MainScene
             for (var column = 0; column < sector.Columns; column++)
                 top[row, column] = composed[row, column] < 0 ? -1 : indices[composed[row, column]];
         var boxes = _draftLayers
-            .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector), layer.Material))
+            .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector), layer.Material, layer.Hidden))
             .ToArray();
         var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound);
         char? Letter(int row, int column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column);
@@ -441,7 +443,7 @@ public partial class MainScene
         for (var index = 0; index < _draftLayers.Count; index++)
         {
             var element = _draftLayers[index];
-            var line = WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1)
+            var line = (element.Hidden ? (_russian ? "[Скрыт] " : "[Hidden] ") : "") + WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1)
                 + (sector is not null && !LayerSound(element, sector) ? WorkshopUi("layer-unsound") : string.Empty);
             if (index >= _designLayerList.ItemCount) _designLayerList.AddItem(line);
             else if (_designLayerList.GetItemText(index) != line) _designLayerList.SetItemText(index, line);

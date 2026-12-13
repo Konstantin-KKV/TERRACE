@@ -20,7 +20,7 @@ public partial class StandDesignCanvas : Control
     public enum Command { Duplicate, Remove, Undo, Redo, Raise, Lower, SelectAbove, SelectBelow, Deselect, EditProperties }
 
     /// <summary>A layer's box in sector cells (position is column, row) and whether the estimator accepts the layer.</summary>
-    public readonly record struct LayerBox(Rect2I Box, bool Sound, DesignMaterial Material);
+    public readonly record struct LayerBox(Rect2I Box, bool Sound, DesignMaterial Material, bool Hidden = false);
 
     [Flags]
     private enum Grip
@@ -106,7 +106,7 @@ public partial class StandDesignCanvas : Control
                 _top[row, column] = index >= 0 && index < _layers.Count ? index : -1;
             }
 
-        var chosen = selected >= 0 && selected < _layers.Count ? selected : -1;
+        var chosen = selected >= 0 && selected < _layers.Count && !_layers[selected].Hidden ? selected : -1;
         if (chosen != _selected && (_gesture is Gesture.Move or Gesture.Resize)) _gesture = Gesture.None;
         _selected = chosen;
         _canDraw = canDraw;
@@ -225,7 +225,7 @@ public partial class StandDesignCanvas : Control
         if (_registration is not null) DrawStyleBox(_registration, grid.Grow(3));
         for (var index = 0; index < _layers.Count; index++)
         {
-            if (index == _selected) continue;
+            if (index == _selected || _layers[index].Hidden) continue;
             var frame = Frame(index).Intersection(grid);
             if (!frame.HasArea()) continue;
             if (_layers[index].Sound) DrawRect(frame.Grow(-1f), Paper with { A = index == _hover ? 0.8f : 0.18f }, false, 1f);
@@ -461,7 +461,7 @@ public partial class StandDesignCanvas : Control
         if (_top[cell.Y, cell.X] >= 0) return _top[cell.Y, cell.X];
         foreach (var sound in new[] { true, false })
             for (var index = _layers.Count - 1; index >= 0; index--)
-                if (_layers[index].Sound == sound && _layers[index].Box.HasPoint(cell)) return index;
+                if (!_layers[index].Hidden && _layers[index].Sound == sound && _layers[index].Box.HasPoint(cell)) return index;
         return -1;
     }
 
@@ -473,7 +473,7 @@ public partial class StandDesignCanvas : Control
         for (var offset = 1; offset <= count; offset++)
         {
             var index = ((start - offset) % count + count) % count;
-            if (_layers[index].Box.HasPoint(cell)) return index;
+            if (!_layers[index].Hidden && _layers[index].Box.HasPoint(cell)) return index;
         }
         return -1;
     }

@@ -19,8 +19,8 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | C03 | Unify persistent identities | UNDER REVIEW | B04 | A |
 | C04 | Compose the meeting | UNDER REVIEW | C02 C03 | A |
 | C05 | Prove political consequences | IN PROGRESS | C04 | A |
-| D01 | Audit and complete artwork persistence | IN PROGRESS | B04 | A |
-| D02 | Define physical constraints | NOT STARTED | D01 | A |
+| D01 | Audit and complete artwork persistence | UNDER REVIEW | B04 | A |
+| D02 | Define physical constraints | IN PROGRESS | D01 | A |
 | D03 | Build workshop composition | REJECTED | D02 | A |
 | D04 | Integrate graphical library | NOT STARTED | D03 A03 | A |
 | D05 | Unify production funding | IN PROGRESS | D04 C05 | A |
