@@ -120,6 +120,22 @@ public partial class MainScene : Control
 
     public override void _Ready()
     {
+        // Deserialize large resumes while the main thread builds the UI. PrepareCampaign uses only
+        // the independent save and simulation data. Scene nodes and Godot paths stay on this thread.
+        if (_launchResume)
+        {
+            var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
+            try
+            {
+                var file = new FileInfo(path);
+                if (file.Exists && file.Length >= BackgroundLoadThresholdBytes)
+                    _pendingCampaign = Task.Run(() => PrepareCampaign(path));
+            }
+            catch (Exception exception) when (IsCampaignLoadFailure(exception))
+            {
+                // LoadCampaign below retries through the ordinary localized failure path.
+            }
+        }
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _launchFormat switch
         {
@@ -136,7 +152,8 @@ public partial class MainScene : Control
         BuildInterface();
         RefreshAll();
         _confirmBeforeReplacingSave = _launchRussian.HasValue;
-        if (_launchResume) LoadCampaign();
+        if (_pendingCampaign is not null) ShowLoadingOverlay();
+        else if (_launchResume) LoadCampaign();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
     }
 
