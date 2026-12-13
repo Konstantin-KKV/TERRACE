@@ -385,6 +385,19 @@ public partial class MainScene
         inscription.VerticalAlignment = VerticalAlignment.Center;
         inscription.ClipText = true;
         cloth.Mount(banner, fabric, inscription);
+        var caption = DocumentSurface(_museumPlate, "museum_label", new Color("dacfb4"), 1, 13, 6);
+        var seal = new HBoxContainer { Name = "museum-maker-imprint" };
+        caption.AddChild(seal);
+        ClubPrint(seal, _world.Clubs[_world.Organizations[banner.OwnerId].ClubId], 49);
+        var label = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        seal.AddChild(label);
+        BoldLabel(label, CharacterName(banner.CreatorId) + "    /    " + MatchDate(banner.CreatedOn), 18, Ink);
+        var history = BiographyText($"Displays  {banner.Appearances.Count}    /    Restorations  {banner.Restorations.Count}",
+            $"Показов  {banner.Appearances.Count}    /    Реставраций  {banner.Restorations.Count}");
+        OverviewLabel(label, history, 16, MutedInk);
+        var condition = EditorialLabel(seal, banner.Condition.ToString(UiCulture) + " %", 28, Burgundy);
+        condition.AutowrapMode = TextServer.AutowrapMode.Off;
+        condition.TooltipText = MuseumConditionLabel(banner.Condition);
         RoomLink(_museumBody, FanzineCopy("Open the maker's record", "Открыть запись о создании"), () => OpenArchiveRecord(banner.CreationHistoryId, museumObject: banner.Id.Value))
             .Name = "museum-creation-record";
 
@@ -466,7 +479,13 @@ public partial class MainScene
         _museumCustody.Text = MuseumCustody(item.OwnerId, null, item.Provenance);
 
         var copy = DocumentSurface(_museumPlate, "photo_mount", new Color("d8d1bc"), 1, 22, 18);
-        BoldLabel(copy, MuseumUi("kind-souvenir"), 15, Burgundy);
+        var mark = new HBoxContainer();
+        copy.AddChild(mark);
+        ClubPrint(mark, _world.Clubs[_world.Organizations[item.OwnerId].ClubId], 59);
+        var kind = BoldLabel(mark, MuseumUi("kind-souvenir").ToUpper(UiCulture), 16, Burgundy);
+        kind.VerticalAlignment = VerticalAlignment.Center;
+        kind.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        Rule(copy, Burgundy, 1);
         EditorialLabel(copy, item.Name, 31, Ink);
         EditorialLabel(copy, _museumAccessioned.Text, 23, Ink);
         Rule(copy, Ink, 2);

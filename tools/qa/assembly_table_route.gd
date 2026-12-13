@@ -56,7 +56,7 @@ func seat_geometry() -> void:
         for i in 4: await process_frame
         var bounds: Array[Rect2] = []
         for member in people.get_children():
-            var rect: Rect2 = member.get_global_rect()
+            var rect: Rect2 = member.get_global_transform() * Rect2(Vector2.ZERO, member.size)
             if not check(people.get_global_rect().encloses(rect), "Seat outside table at "+str(total)):return
             for other in bounds:
                 if not check(not other.intersects(rect.grow(3)), "Seat collision at "+str(total)):return
@@ -301,13 +301,14 @@ func run() -> void:
     check(people.get_child_count() == (3 if nonvoter else 2), "Wrong group roster size")
     var boxes: Array[Rect2] = []
     for participant in people.get_children():
-        var rect: Rect2 = participant.get_global_rect()
+        # Global rect ignores rotation. Transform the four corners into a screen-space bounding box.
+        var rect: Rect2 = participant.get_global_transform() * Rect2(Vector2.ZERO, participant.size)
         check(named("council-stage").get_global_rect().encloses(rect), "Seat outside meeting")
         for previous in boxes:
             check(not previous.intersects(rect), "Overlapping meeting seats")
         boxes.append(rect)
         var seat_face := participant.get_child(0) as TextureRect
-        check(seat_face != null and seat_face.texture != null and seat_face.is_visible_in_tree() and seat_face.get_meta("portrait_id") == participant.get_meta("seat_member") and rect.encloses(seat_face.get_global_rect()), "Seat portrait identity or bounds")
+        check(seat_face != null and seat_face.texture != null and seat_face.is_visible_in_tree() and seat_face.get_meta("portrait_id") == participant.get_meta("seat_member") and Rect2(Vector2.ZERO, participant.size).encloses(seat_face.get_rect()), "Seat portrait identity or bounds")
         var profile := named("council-member-" + str(participant.get_meta("seat_member"))) as Button
         profile.grab_focus()
         await process_frame

@@ -206,7 +206,9 @@ public partial class MainScene
         var day = SpreadPage(pages, 1f);
         pages.AddChild(new ColorRect { Color = RuleInk, CustomMinimumSize = new Vector2(1, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
         var match = SpreadPage(pages, 1.1f);
-        BuildPersonalSchedule(day, career);
+        var account = career.CharacterId.Value.ToString();
+        var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToArray();
+        BuildPersonalSchedule(day, career, payments);
         RecordCost("PersonalSchedule");
         BuildPersonalFixtures(match, career);
         RecordCost("PersonalFixtures");
@@ -233,7 +235,7 @@ public partial class MainScene
         var diary = new VBoxContainer { Name = "career-diary-pages" };
         diary.AddThemeConstantOverride("separation", 6);
         register.AddChild(diary);
-        BuildPersonalRecords(diary, PersonalRecordLines(career, passport));
+        BuildPersonalRecords(diary, PersonalRecordLines(career, passport, payments));
         RecordCost("PersonalRecords");
         BuildCareerBiography(register, career, character);
         RecordCost("CareerBiography");
@@ -407,7 +409,7 @@ public partial class MainScene
     }
 
     /// <summary>The left page: date, free hours, what today already holds, work, what can still be done, and condition.</summary>
-    private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career)
+    private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career, FinancialTransaction[] payments)
     {
         var today = _world.CurrentDate;
         CareerKicker(page, CareerUi("day-kicker"), MutedInk);
@@ -433,7 +435,7 @@ public partial class MainScene
         Rule(page, RuleInk, 1);
         BoldLabel(page, CareerUi("work"), 20, Ink);
         var account = career.CharacterId.Value.ToString();
-        var pay = _world.Transactions.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
+        var pay = payments.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
         OverviewLabel(page, $"{CareerUi($"job-{career.Employment}")}. "
             + (pay is null ? CareerUi("no-pay") : CareerUi("last-pay", Money(pay.Amount), OverviewDate(pay.Date))), 19, Ink);
         // A flow, so the three schedules wrap rather than widen the page in Russian or on a narrow window.
@@ -961,10 +963,8 @@ public partial class MainScene
         }
     }
 
-    private List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)> PersonalRecordLines(PersonalCareer career, PassportView passport)
+    private List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)> PersonalRecordLines(PersonalCareer career, PassportView passport, FinancialTransaction[] payments)
     {
-        var account = career.CharacterId.Value.ToString();
-        var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToList();
         var paid = payments.GroupBy(item => item.Id).ToDictionary(item => item.Key, item => item.First());
         var linked = new HashSet<Guid>();
         var lines = new List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)>();

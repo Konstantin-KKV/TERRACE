@@ -116,6 +116,14 @@ func print_issue(title: String, copy: String, proof: String) -> bool:
         await shot(proof + "-reader", named("fanzine-reader"))
         if not await press("fanzine-edition-reading-copy"): return false
         if not expect(right.is_visible_in_tree() and [left.text, right.text] == columns, "Column break changed"): return false
+    if OS.get_cmdline_user_args().has("--covers"):
+        var prior := [left.text, right.text]
+        if not await press("fanzine-edition-cover"): return false
+        var jacket := named("fanzine-edition-jacket")
+        if not expect(jacket.is_visible_in_tree() and not left.is_visible_in_tree(), "Missing sleeve"): return false
+        await shot(proof + "-cover", named("fanzine-reader"))
+        if not await press("fanzine-edition-cover"): return false
+        if not expect(left.is_visible_in_tree() and [left.text,right.text] == prior, "Cover replaced article"): return false
     var receipt_link := named("fanzine-receipt")
     var archive_link := named("fanzine-edition-archive")
     if not expect(receipt_link.size.x > 100 and archive_link.size.x > 100 and archive_link.size.y < 115, "Edition provenance links collapsed to an unreadable strip"): return false
@@ -184,6 +192,10 @@ func working_day() -> void:
     if not await print_issue(local("From the last station", "С конечной станции"), paragraphs, "06-long-proof"): return
     if not await press("fanzine-edition-archive"): return
     await shot("07-edition-file", named("museum-edition-sheet"))
+    if OS.get_cmdline_user_args().has("--covers"):
+        if not await press("museum-edition-cover"): return
+        await shot("07-museum-cover", named("museum-edition-sheet"))
+        if not await press("museum-edition-cover"): return
     await exhibits()
     if OS.get_cmdline_user_args().has("--room-proof"):
         var accession := str(named("museum-record").get_meta("object_id"))

@@ -42,6 +42,9 @@ public partial class MainScene
         public Button ReadingCopy;
         public string Body;
         public bool SingleColumn;
+        public Button JacketTab;
+        public VBoxContainer Jacket;
+        public Control Columns;
     }
 
     /// <summary>
@@ -93,6 +96,15 @@ public partial class MainScene
         plate.ReadingCopy.Name = prefix + "-reading-copy";
         plate.Stamp = EditionStamp(folioRow, StampViolet, prefix + "-stamp");
         Rule(page, Ink, 1);
+        plate.JacketTab = AddButton(folioRow, BiographyText("Cover", "Обложка"), () =>
+        {
+            if (plate.Body is null) return;
+            ShowIssueJacket(plate, !plate.Jacket.Visible);
+        });
+        plate.JacketTab.Name = prefix + "-cover";
+        plate.JacketTab.TooltipText = BiographyText("View the archive cover", "Открыть архивную обложку");
+        plate.Jacket = new VBoxContainer { Name = prefix + "-jacket", Visible = false };
+        page.AddChild(plate.Jacket);
 
         plate.Title = OverviewLabel(page, string.Empty, 44, Ink);
         plate.Title.Name = prefix + "-title";
@@ -102,6 +114,7 @@ public partial class MainScene
         var columns = new HBoxContainer { Name = prefix + "-text", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 18);
         page.AddChild(columns);
+        plate.Columns = columns;
         plate.Measure = new EditionMeasure { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         columns.AddChild(plate.Measure);
         plate.First = EditionBody(plate.Measure);
@@ -138,9 +151,81 @@ public partial class MainScene
         plate.Title.AddThemeFontSizeOverride("font_size", issue.Title.Length > 34 ? 36 : 44);
 
         plate.Body = issue.Text;
+        ComposeIssueJacket(plate, issue, number);
+        ShowIssueJacket(plate, false);
         SetReadingCopy(plate, false);
         plate.Signature.Text = "— " + EditionSignature(issue);
         plate.Imprint.Text = EditionUi("imprint", publisher, issue.Copies, Money(issue.Cost));
+    }
+
+    // A removable archival sleeve. The illustration belongs to the binding, never to the saved article.
+    private void ComposeIssueJacket(EditionPlate plate, FanzineIssue issue, int number)
+    {
+        ClearChildren(plate.Jacket);
+        var group = _world.Organizations[issue.OrganizationId];
+        var club = _world.Clubs[group.ClubId];
+        var dye = TerraceDesign.ResolveClubTheme(club).Palette.Deep;
+        var cover = Panel(plate.Jacket, PaperStyle(dye, Ink, 16, 11), 1);
+        var top = new HBoxContainer();
+        cover.AddChild(top);
+        ClubPrint(top, club, 76);
+        var identity = EditorialLabel(top, club.Name.ToUpper(UiCulture) + "   /   " + AtlasCityLabel(club.City), 28, Sheet);
+        identity.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        identity.VerticalAlignment = VerticalAlignment.Center;
+        var serial = EditorialLabel(top, "№ " + number.ToString("00", UiCulture), 46, Sheet);
+        serial.AutowrapMode = TextServer.AutowrapMode.Off;
+        var picture = (number % 3) switch
+        {
+            1 => TerraceKitArt.Photo("world_ground_gate"),
+            2 => TerraceKitArt.Photo("world_station_platform"),
+            _ => PhaseSixArt.Environment("print-workshop")
+        };
+        if (picture != null && TerraceKitArt.Active)
+        {
+            var cut = TerraceKitArt.Plate(picture, "archive-cover-illustration");
+            cut.CustomMinimumSize = new Vector2(0, 204);
+            cut.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            cut.AccessibilityName = BiographyText("Archive cover illustration", "Иллюстрация архивной обложки");
+            cover.AddChild(cut);
+            // Print the supplied plate in two inks. Keep type outside the halftone screen.
+            var screen = new ShaderMaterial { Shader = new Shader { Code = """
+                shader_type canvas_item;
+                uniform vec4 dye : source_color;
+                void fragment() {
+                    float l = dot(texture(TEXTURE, UV).rgb, vec3(0.24, 0.62, 0.14));
+                    vec2 cell = fract(vec2(FRAGCOORD.x + FRAGCOORD.y, FRAGCOORD.y - FRAGCOORD.x) / 5.0) - 0.5;
+                    float dots = smoothstep(0.27, 0.62, length(cell));
+                    float key = smoothstep(0.12, 0.83, l * 1.18 + (dots - 0.4) * 0.19);
+                    vec3 ink = mix(vec3(0.065), dye.rgb, 0.6);
+                    COLOR = vec4(mix(ink, vec3(0.94,0.875,0.74), key), 1.0);
+                }
+                """ } };
+            screen.SetShaderParameter("dye", dye);
+            cut.Material = screen;
+        }
+        else Rule(cover, Sheet, 3);
+        var title = EditorialLabel(cover, issue.Title, issue.Title.Length > 34 ? 38 : 54, Sheet);
+        title.HorizontalAlignment = number % 2 == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        title.AddThemeFontOverride("font", number % 2 == 0 ? _displayFont : _editorialFont);
+        Rule(cover, Sheet, 1);
+        var imprint = OverviewLabel(cover, BiographyText("ARCHIVE COVER", "АРХИВНАЯ ОБЛОЖКА") + "   /   "
+            + EditionUi("ear-run", issue.Copies) + "   /   " + MatchDate(issue.PublishedOn), 16, Sheet);
+        imprint.AddThemeFontOverride("font", _figureFont);
+    }
+
+    private void ShowIssueJacket(EditionPlate plate, bool open)
+    {
+        plate.Jacket.Visible = open;
+        plate.Columns.Visible = plate.Title.Visible = !open;
+        plate.ReadingCopy.Disabled = open;
+        plate.JacketTab.Text = open ? BiographyText("Read", "Читать") : BiographyText("Cover", "Обложка");
+        plate.JacketTab.TooltipText = open ? BiographyText("Back to the issue", "К тексту номера")
+            : BiographyText("View the archive cover", "Открыть архивную обложку");
+        if (open && !PresentationSettingsDialog.ReducedMotion)
+        {
+            plate.Jacket.Modulate = new Color(.86f,.81f,.72f);
+            plate.Jacket.CreateTween().TweenProperty(plate.Jacket, "modulate", Colors.White, .16);
+        }
     }
 
     private void SetReadingCopy(EditionPlate plate, bool reading)
@@ -164,6 +249,8 @@ public partial class MainScene
     {
         plate.Root.Visible = false;
         plate.Body = null;
+        ClearChildren(plate.Jacket);
+        plate.Jacket.Visible = false;
         foreach (var label in new[] { plate.LeftEar, plate.RightEar, plate.Masthead, plate.Folio, plate.Stamp, plate.Title,
                      plate.First, plate.Second, plate.Signature, plate.Imprint })
             label.Text = string.Empty;

@@ -291,9 +291,10 @@ public partial class PresentationAudio : Node
         else
             return;
         if (button is null || !button.IsVisibleInTree()) return;
-        Play(button.Disabled ? Cue.Unavailable : button.Name.ToString().StartsWith("nav-", StringComparison.Ordinal)
-            || button.Name.ToString().EndsWith("-reading-copy", StringComparison.Ordinal) ? Cue.Page
-            : button.ToggleMode ? Cue.Toggle : Cue.Press);
+        var key = button.Name.ToString();
+        bool paper = key.StartsWith("nav-", StringComparison.Ordinal) || key.StartsWith("iceberg-file-", StringComparison.Ordinal)
+            || key.EndsWith("-reading-copy", StringComparison.Ordinal) || key.EndsWith("-cover", StringComparison.Ordinal);
+        Play(button.Disabled ? Cue.Unavailable : paper ? Cue.Page : button.ToggleMode ? Cue.Toggle : Cue.Press);
     }
 
     private static BaseButton ButtonAt(Control hovered)

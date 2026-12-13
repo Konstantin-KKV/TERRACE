@@ -120,7 +120,10 @@ func capture(filename: String) -> bool:
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if destination.is_empty() or DisplayServer.get_name() == "headless":
         return true
-    await RenderingServer.frame_post_draw
+    if OS.get_cmdline_user_args().has("--qa-draw"):
+        RenderingServer.force_draw(false)
+    else:
+        await RenderingServer.frame_post_draw
     return check(root.get_texture().get_image().save_png(destination.path_join(filename)) == OK, "Screenshot failed: " + filename)
 
 func run() -> void:
@@ -157,6 +160,50 @@ func run() -> void:
             "Native pointer window did not match %s; observed %s." % [target, size]):
             return
         print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
+    if OS.get_cmdline_user_args().has("--observer-file"):
+        if not await click(choose("New campaign", "Новая кампания")): return
+        await process_frame
+        await process_frame
+        if not await click("nav-relationships", true): return
+        if not await click("iceberg-file-", true, true): return
+        if not check(current_scene.find_child("iceberg-evidence-strip",true,false) != null, "No evidence mounted"): return
+        if not await capture("known-contact.png"): return
+        if not await click("relationship-network-back", true): return
+        print("GODOT OBSERVER FILE PASS")
+        quit()
+        return
+    if OS.get_cmdline_user_args().has("--club-files"):
+        # The two opening pilot groups support the same club. Use a multi-club campaign.
+        var format := current_scene.find_child("start-format",true,false) as OptionButton
+        format.select(format.get_item_index(3))
+        if not await click(choose("New campaign", "Новая кампания")): return
+        await process_frame
+        await process_frame
+        var crest := current_scene.find_child("campaign-club-print", true, false) as TextureRect
+        if not check(crest != null and crest.is_visible_in_tree() and crest.texture != null, "Missing club block"): return
+        var club := current_scene.find_child("campaign-club-identity", true, false) as Label
+        var previous := club.text
+        var first := crest.texture
+        var group := current_scene.find_child("campaign-group", true, false) as OptionButton
+        var original := group.selected
+        for i in group.item_count:
+            group.select(i)
+            group.item_selected.emit(i)
+            await process_frame
+            if previous != club.text: break
+        if not check(previous != club.text and crest.texture != first, "Switched club kept old print"): return
+        if not await capture("other-club.png"): return
+        group.select(original)
+        group.item_selected.emit(original)
+        await process_frame
+        if not check(crest.texture == first and club.text == previous, "First club not restored"): return
+        if not await click("nav-matchday", true): return
+        var pair := current_scene.find_child("fixture-club-prints",true,false)
+        if not check(pair != null and pair.get_child_count() == 2, "Fixture pair missing"): return
+        if not await capture("programme.png"): return
+        print("GODOT CLUB FILES PASS")
+        quit()
+        return
     if OS.get_cmdline_user_args().has("--design-review"):
         await design_review()
         return

@@ -522,6 +522,10 @@ public partial class StandSectionProof : Control
         var columns = _pattern[0].Length;
         var rows = _pattern.Count;
         var font = PrintFont ?? GetThemeDefaultFont();
+        // Godot copies polygon coordinates on submission. Reuse these buffers across the whole print.
+        var strip = new Vector2[4];
+        var uv = new Vector2[4];
+        var corners = new Vector2[4];
         var clothStock = TerraceKitArt.Photo("material_cloth");
         var foilStock = TerraceKitArt.Photo("material_metal");
         var paperStock = TerraceKitArt.Photo("material_paper");
@@ -537,7 +541,8 @@ public partial class StandSectionProof : Control
             float x1 = Math.Min(_coverage, (col + (fabric ? 1f : .98f)) / columns);
             float y0 = (float)row / rows, y1 = (row + (fabric ? 1f : .96f)) / rows;
             Vector2 Fold(float x, float y) => PositionOnStand(x, FoldDepth(x, y, material));
-            var corners = new[] { Fold(x0, y0), Fold(x1, y0), Fold(x1, y1), Fold(x0, y1) };
+            corners[0] = Fold(x0, y0); corners[1] = Fold(x1, y0);
+            corners[2] = Fold(x1, y1); corners[3] = Fold(x0, y1);
             var ink = Palette?.Invoke(glyph) ?? Colors.White;
             var cast = Vector2.Down * Math.Max(1f, Size.Y * .009f);
             bool bottom = row + 1 == rows || _pattern[row + 1][col] == '.';
@@ -548,13 +553,18 @@ public partial class StandSectionProof : Control
             for (int i = 0; i < slices; ++i)
             {
                 float a = Mathf.Lerp(x0, x1, (float)i / slices), b = Mathf.Lerp(x0, x1, (i + 1f) / slices);
-                var strip = new[] { Fold(a,y0), Fold(b,y0), Fold(b,y1), Fold(a,y1) };
+                strip[0] = i == 0 ? corners[0] : strip[1];
+                strip[3] = i == 0 ? corners[3] : strip[2];
+                strip[1] = i == slices - 1 ? corners[1] : Fold(b,y0);
+                strip[2] = i == slices - 1 ? corners[2] : Fold(b,y1);
                 float shade = fabric ? .89f + .084f * MathF.Cos(a * 78 + y0) + .05f * MathF.Cos(a * 151 - y0)
                     : .92f + .055f * MathF.Cos(col * 2.2f + row * .27f);
                 DrawColoredPolygon(strip, new Color(ink.R * shade, ink.G * shade, ink.B * shade));
                 if (texture is not null)
-                    DrawColoredPolygon(strip, new Color(1,1,1,.13f),
-                        new[] { new Vector2(a,y0), new Vector2(b,y0), new Vector2(b,y1), new Vector2(a,y1) }, texture);
+                {
+                    uv[0] = new(a,y0); uv[1] = new(b,y0); uv[2] = new(b,y1); uv[3] = new(a,y1);
+                    DrawColoredPolygon(strip, new Color(1,1,1,.13f), uv, texture);
+                }
             }
             if (fabric)
             {

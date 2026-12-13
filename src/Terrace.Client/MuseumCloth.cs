@@ -59,7 +59,26 @@ public partial class MuseumCloth : Control
         if (thread > 0)
             for (float y = cloth.Position.Y + thread; y < cloth.End.Y; y += thread)
                 DrawLine(new Vector2(cloth.Position.X, y), new Vector2(cloth.End.X, y), new Color(1f, 1f, 1f, .045f));
+        // Preserve the saved inscription. Creasing follows the fold, wear stays on the hem.
+        for (int fold = 1; fold < 5; fold++)
+        {
+            var x = cloth.Position.X + cloth.Size.X * fold / 5;
+            DrawRect(new Rect2(x - 3, cloth.Position.Y, 3, cloth.Size.Y), new Color("100f0c1a"));
+            DrawRect(new Rect2(x, cloth.Position.Y, 2, cloth.Size.Y), new Color("f0e2b712"));
+        }
         DrawRect(cloth.Grow(-2), stitch, false, 1);
+        int wear = Math.Clamp(100 - _banner.Condition, 0, 100);
+        for (int i = 0; i < wear; ++i)
+        {
+            float x = cloth.Position.X + (i*37 % 101 + .5f) * cloth.Size.X / 101;
+            var point = new Vector2(x, cloth.End.Y - 1);
+            DrawLine(point, point + new Vector2(1 + i % 3, -(2 + i % 7)), new Color("dbcca998"), 1.3f);
+        }
+        if (_banner.Restorations.Count > 0)
+        {
+            for (float x = cloth.Position.X + 4; x < cloth.End.X - 5; x += 8)
+                DrawLine(new Vector2(x, cloth.End.Y - 6), new Vector2(x+4, cloth.End.Y - 7), new Color("e2d3a7ba"), 1.4f);
+        }
         for (var i = 0; i < Math.Clamp(_banner.WidthMetres, 2, 8); i++)
         {
             var x = Mathf.Lerp(cloth.Position.X + 4, cloth.End.X - 4, i / (Math.Clamp(_banner.WidthMetres, 2, 8) - 1f));

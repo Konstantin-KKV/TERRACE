@@ -33,6 +33,7 @@ public partial class MainScene
 
     // Galley proof marks: they describe the draft, never a printed edition.
     private Label _fanzineProofFolio = null!;
+    private TextureRect _proofPrint;
     private Label _fanzineProofMasthead = null!;
     private Label _fanzineTitleCount = null!;
     private Label _fanzineTextCount = null!;
@@ -94,7 +95,14 @@ public partial class MainScene
         EditionStamp(folioRow, ProofBlue, "fanzine-proof-stamp").Text =
             FanzineCopy("Proof · unsigned", "Корректура · без подписи").ToUpper(UiCulture);
         Rule(galley, Ink, 3);
-        _fanzineProofMasthead = OverviewLabel(galley, string.Empty, 30, MutedInk);
+        var printLine = new HBoxContainer { Name = "fanzine-proof-block" };
+        galley.AddChild(printLine);
+        _proofPrint = new TextureRect { CustomMinimumSize = new Vector2(54, 54),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
+        printLine.AddChild(_proofPrint);
+        _fanzineProofMasthead = OverviewLabel(printLine, string.Empty, 30, Ink);
+        _fanzineProofMasthead.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _fanzineProofMasthead.VerticalAlignment = VerticalAlignment.Center;
         _fanzineProofMasthead.AddThemeFontOverride("font", MastheadFont);
         _fanzineProofMasthead.HorizontalAlignment = HorizontalAlignment.Center;
         Rule(galley, Ink, 1);
@@ -375,6 +383,9 @@ public partial class MainScene
         var title = _fanzineTitle.Text.Trim();
         var body = _fanzineText.Text.Trim();
         var next = _simulator.FanzineIssuesOf(group.Id).Count + 1;
+        _proofPrint.Texture = ClubBadge(group.ClubId);
+        _proofPrint.AccessibilityName = _world.Clubs[group.ClubId].Name;
+        _fanzineProofMasthead.AddThemeColorOverride("font_color", TerraceDesign.PaletteFor(group.ClubId).Deep);
         _fanzineProofMasthead.Text = group.Name.ToUpper(UiCulture);
         _fanzineProofFolio.Text = FanzineCopy($"Proof for No. {next} · set {MatchDate(_world.CurrentDate)}",
             $"Корректура № {next} · набрано {MatchDate(_world.CurrentDate)}").ToUpper(UiCulture);

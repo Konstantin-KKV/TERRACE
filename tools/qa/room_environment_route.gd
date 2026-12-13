@@ -39,7 +39,10 @@ func capture(state: String) -> void:
         expect(level != null and level.text == "0%d / 04" % tiers[state], "Unexpected infrastructure at " + state)
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if not destination.is_empty() and DisplayServer.get_name() != "headless":
-        await RenderingServer.frame_post_draw
+        if OS.get_cmdline_user_args().has("--qa-draw"):
+            RenderingServer.force_draw(false)
+        else:
+            await RenderingServer.frame_post_draw
         var file := "room-%s-%s-%s.png" % [state, source, "ru" if russian else "en"]
         expect(root.get_texture().get_image().save_png(destination.path_join(file)) == OK, "Could not capture room")
 

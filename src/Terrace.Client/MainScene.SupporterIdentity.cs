@@ -21,11 +21,21 @@ public partial class MainScene
     {
         var fold = new FoldableContainer { Name = "career-cashbook", Title = BiographyText("Personal cashbook", "Личная кассовая книга"), Folded = true };
         journal.AddChild(fold);
+        // Build the personal ledger only on first open. Each campaign refresh replaces the entire fold.
         var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         fold.AddChild(page);
+        page.VisibilityChanged += () =>
+        {
+            if (page.IsVisibleInTree() && !fold.Folded && page.GetChildCount() == 0) FillPersonalCashbook(page, career);
+        };
+    }
+
+    private void FillPersonalCashbook(VBoxContainer page, PersonalCareer career)
+    {
         var account = career.CharacterId.Value.ToString();
         var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToArray();
-        EditorialLabel(page, Money(_world.PersonalBalance(career.CharacterId)), 38, Ink);
+        var balance = _world.PersonalBalance(career.CharacterId);
+        EditorialLabel(page, Money(balance), 38, Ink);
         OverviewLabel(page, BiographyText("Balance on ", "Остаток на ") + LongDate(_world.CurrentDate), 17, MutedInk);
         Rule(page, Ink, 2);
         var header = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -41,8 +51,7 @@ public partial class MainScene
         }
         AmountColumn(header, BiographyText("Movement", "Сумма"), MutedInk);
         AmountColumn(header, BiographyText("Balance", "Остаток"), MutedInk);
-        var reversed = payments.Reverse().ToArray();
-        var balance = _world.PersonalBalance(career.CharacterId);
+        Array.Reverse(payments);
         var pageSize = 10;
         var shown = 0;
         var lines = new VBoxContainer { Name = "career-cashbook-lines", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -51,7 +60,7 @@ public partial class MainScene
         more = RoomLink(page, BiographyText("Earlier payments", "Предыдущие операции"), Append);
         void Append()
         {
-            foreach (var payment in reversed.Skip(shown).Take(pageSize))
+            foreach (var payment in payments.Skip(shown).Take(pageSize))
             {
                 var sign = payment.Amount > 0 ? "+" : "−";
                 var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -63,7 +72,7 @@ public partial class MainScene
                 balance -= payment.Amount;
                 shown++;
             }
-            more.Visible = shown < reversed.Length;
+            more.Visible = shown < payments.Length;
         }
         Append();
     }
