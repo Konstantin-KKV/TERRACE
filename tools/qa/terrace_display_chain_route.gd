@@ -376,6 +376,20 @@ func club_print() -> void:
     if OS.get_cmdline_user_args().has("--studies") and not await inspect_stand(stage,count):return
     if not need(count > 0 and stage.get_meta("positioned_holders",0) == count, "Holders missing from deployed cloth edge"):return
     if not await shot("03-match", stage,.18):return
+    if OS.get_cmdline_user_args().has("--unfurl"):
+        var fixed: float = stage.get_meta("coverage")
+        if not await activate(named("matchday-replay") as Button): return
+        await create_timer(0.9).timeout
+        await present_frame()
+        var partial: float = stage.get_meta("visible_extent")
+        if not need(partial > 0 and partial < fixed and stage.get_meta("rendered_people") == count, "Replay changed attendance or failed to animate"): return
+        if not await shot("replay", stage,.05):return
+        await create_timer(3.0).timeout
+        await present_frame()
+        if not need(not stage.get_meta("playing") and is_equal_approx(stage.get_meta("visible_extent"), fixed)
+            and stage.get_meta("positioned_holders") == count, "Replay did not restore the recorded display"): return
+        var after := await snapshot()
+        if not need(after == result, "The replay modified the save"): return
     print("GODOT CLUB PRINT PASS ", order.Cost, " paid, holders ",count, "/", order.MinimumParticipants)
 
 func exercise() -> void:

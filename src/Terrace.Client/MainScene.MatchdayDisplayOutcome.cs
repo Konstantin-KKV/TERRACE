@@ -48,7 +48,10 @@ public partial class MainScene
         spread.SetMeta("sector_id", terms.SectorId);
         var proof = DocumentSurface(spread, "panel_dark", new Color("292b28"), 1.18f, 18, 12);
         var result = DocumentSurface(spread, "document", Sheet, 1, 18, 12);
-        BoldLabel(proof, BiographyText("APPROVED ARTWORK", "УТВЕРЖДЁННЫЙ ЭСКИЗ") + "  ·  " + MatchDate(display.ConfirmedOn), 16, Sheet);
+        var imprint = new HBoxContainer { Name = "home-display-imprint" };
+        proof.AddChild(imprint);
+        ClubPrint(imprint, _world.Clubs[_world.Organizations[observer].ClubId], 49);
+        BoldLabel(imprint, BiographyText("APPROVED ARTWORK", "УТВЕРЖДЁННЫЙ ЭСКИЗ") + "  ·  " + MatchDate(display.ConfirmedOn), 16, Sheet);
         EditorialLabel(proof, design.Name, 33, Sheet).Name = "home-display-design";
         var edition = BiographyText($"Revision {terms.Revision}  ·  {sectorName}", $"Версия {terms.Revision}  ·  {sectorName}");
         OverviewLabel(proof, edition, 18, Sheet).Name = "home-display-revision";
@@ -65,6 +68,22 @@ public partial class MainScene
 
         BoldLabel(result, BiographyText("MATCHDAY REGISTER", "ВЕДОМОСТЬ МАТЧА") + "  ·  " + MatchDate(outcome.ResolvedOn), 16, Burgundy);
         var status = ResultLabel(outcome.Result);
+        var registered = observer == display.OrganizationId ? outcome.OrganizerParticipants : outcome.PartnerParticipants;
+        if (registered.Count > 0)
+        {
+            var crew = new HBoxContainer { Name = "display-contact-strip" };
+            crew.AddThemeConstantOverride("separation", 4);
+            result.AddChild(crew);
+            foreach (var member in registered.Take(6))
+            {
+                if (!_world.Characters.TryGetValue(member, out var participant)) continue;
+                var face = new TextureRect { CustomMinimumSize = new Vector2(47, 54),
+                    Texture = DesignKitPreview.IdentityIcon(member), TooltipText = participant.Name,
+                    AccessibilityName = participant.Name, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
+                crew.AddChild(face);
+            }
+        }
         var statusInk = outcome.Result == ChoreographyResult.Complete ? Ink : Burgundy;
         EditorialLabel(result, char.ToUpper(status[0], UiCulture) + status[1..], 31, statusInk).Name = "home-display-outcome";
         Rule(result, statusInk, 2);

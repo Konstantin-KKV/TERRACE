@@ -91,6 +91,32 @@ public partial class StandSectionProof : Control
     }
 
     private float _wind;
+    private double _replayTime = -1;
+    private float _recordedExtent;
+    private const float UnfurlSeconds = 2.8f;
+
+    // A reconstruction, explicitly started by the reader. Never mutate the order or the saved turnout.
+    internal void ReplayDeployment()
+    {
+        if (_people <= 0 || _recordedExtent <= 0 || PresentationSettingsDialog.ReducedMotion) return;
+        _elapsed = _wind = 0;
+        _replayTime = 0;
+        _coverage = 0;
+        SetMeta("playing", true);
+        SetProcess(true);
+        QueueRedraw();
+    }
+
+    private void EndDeployment()
+    {
+        _replayTime = -1;
+        _coverage = _recordedExtent;
+        _wind = 0;
+        SetMeta("playing", false);
+        SetProcess(false);
+        QueueRedraw();
+    }
+
     private double _elapsed;
 
     internal void SetWide(bool wide)
@@ -102,10 +128,19 @@ public partial class StandSectionProof : Control
 
     public override void _Process(double delta)
     {
-        // Only the illustrative workshop crowd moves. Archives are stable, including after reload.
-        if (_people >= 0 || _view is null || !IsVisibleInTree() || PresentationSettingsDialog.ReducedMotion) return;
+        if (_replayTime >= 0)
+        {
+            _replayTime += delta;
+            if (_replayTime >= UnfurlSeconds + .7 || PresentationSettingsDialog.ReducedMotion || !IsVisibleInTree())
+            {
+                EndDeployment();
+                return;
+            }
+            _coverage = _recordedExtent * Mathf.SmoothStep(0f, UnfurlSeconds, (float)_replayTime);
+        }
+        else if (_people >= 0 || _view is null || !IsVisibleInTree() || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed += delta;
-        if (_elapsed < .10) return;
+        if (_elapsed < (_replayTime >= 0 ? .032 : .075)) return;
         _wind = (_wind + (float)_elapsed * 2.4f) % (2 * MathF.PI);
         _elapsed = 0;
         QueueRedraw();
@@ -174,6 +209,8 @@ public partial class StandSectionProof : Control
         _holders = Math.Clamp(holders, 0, Math.Max(0, people));
         SetProcess(people < 0);
         _coverage = people < 0 ? _studySpread : Mathf.Clamp(coverage, 0, 1);
+        _recordedExtent = _coverage;
+        _replayTime = -1;
         _night = night;
         SetMeta("coverage", _coverage);
         SetMeta("night", night);
@@ -210,6 +247,7 @@ public partial class StandSectionProof : Control
     {
         const int rows = DeckRows, seats = SeatsPerRow;
         var capacity = rows * seats;
+        SetMeta("visible_extent", _coverage);
         var count = _people < 0 ? capacity * _density / 100 : Math.Min(capacity, _people);
 
         if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
@@ -304,10 +342,14 @@ public partial class StandSectionProof : Control
                 }
                 bool singing = _people < 0 && _gestureStudy == 1;
                 bool flagsUp = _people < 0 && _gestureStudy == 2;
-                if (singing && !PresentationSettingsDialog.ReducedMotion)
+                bool moving = _people < 0 || _replayTime >= 0;
+                if (moving && rank >= alongHem && !PresentationSettingsDialog.ReducedMotion)
                 {
-                    float lift = MathF.Max(0, MathF.Sin(2 * _wind - c * .11f + r * .19f));
-                    feet.Y -= height * .15f * lift * lift;
+                    // A wave travels row to row, with the smaller off-beat motion of each person.
+                    float pulse = 2 * _wind - c * .11f + r * .19f + grain * 1.1f;
+                    float lift = MathF.Max(0, MathF.Sin(pulse));
+                    height *= 1 + (.05f + (singing ? .13f : 0)) * lift * lift;
+                    feet.X += width * .09f * MathF.Sin(_wind + r + grain * 4);
                 }
                 DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
@@ -392,7 +434,7 @@ public partial class StandSectionProof : Control
         if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric)) return y;
         float tension = material == DesignMaterial.HeavyFabric ? .035f : .024f;
         float billow = MathF.Sin(MathF.PI * x / _coverage) * (tension + .043f * (1 - _coverage));
-        float breath = _people < 0 ? (material == DesignMaterial.HeavyFabric ? .005f : .012f)
+        float breath = _people < 0 || _replayTime >= 0 ? (material == DesignMaterial.HeavyFabric ? .005f : .012f)
             * MathF.Sin(17*x + _wind - y*3) * MathF.Sin(MathF.PI*x / _coverage) : 0;
         float curl = breath + .010f * MathF.Sin(39*x + 1.8f*y) + .005f * MathF.Sin(83*x - 3*y);
         return y + billow + curl;
@@ -538,7 +580,7 @@ public partial class StandSectionProof : Control
             var glyph = _pattern[row][col];
             if (glyph == '.') continue;
             var x0 = (float)col / columns;
-            if (x0 >= _coverage) continue;
+            if (_coverage - x0 < .0001f) continue;
             var material = _material?.Invoke(row, col);
             var fabric = material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
             float x1 = Math.Min(_coverage, (col + (fabric ? 1f : .98f)) / columns);

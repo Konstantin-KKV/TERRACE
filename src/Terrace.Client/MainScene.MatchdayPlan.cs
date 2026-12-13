@@ -369,6 +369,20 @@ public partial class MainScene
             var report = new HBoxContainer();
             ground.AddChild(report);
             var headcount = BoldLabel(report, caption, 20, TerraceDesign.Text);
+            if (fixture.Result is not null && people > 0 && coverage > 0)
+            {
+                var replay = AddButton(report, BiographyText("Replay display", "Повтор показа"), stage.ReplayDeployment);
+                replay.Name = "matchday-replay";
+                replay.TooltipText = BiographyText("Reconstruction from recorded attendance and deployment",
+                    "Реконструкция по фактической явке и раскрытой части полотна");
+                void MotionAccess()
+                {
+                    replay.Disabled = PresentationSettingsDialog.ReducedMotion;
+                    if (replay.Disabled) replay.TooltipText = BiographyText("Motion is reduced in settings", "В настройках уменьшено движение");
+                }
+                MotionAccess();
+                replay.VisibilityChanged += MotionAccess;
+            }
             headcount.Name = "matchday-stand-count";
             headcount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             headcount.VerticalAlignment = VerticalAlignment.Center;
