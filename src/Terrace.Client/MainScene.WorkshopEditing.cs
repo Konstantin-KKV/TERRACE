@@ -61,6 +61,30 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         board.AddChild(_sectionProof);
+        if (!TerraceKitArt.Active || !_sectionProof.Preview(StandSectionProof.Venues[0])) return;
+
+        var selector = new OptionButton
+        {
+            Name = "design-venue-preview",
+            AccessibilityName = BiographyText("Illustrative venue", "Стадион для примерки"),
+            TooltipText = BiographyText("Development preview only. Does not change the fixture or turnout.",
+                "Примерка для разработки. Не меняет стадион матча и посещаемость."),
+            FitToLongestItem = false
+        };
+        foreach (var venue in StandSectionProof.Venues)
+            selector.AddItem(BiographyText("Preview · " + venue.English, "Примерка · " + venue.Russian));
+        var current = 0;
+        var proof = _sectionProof;
+        selector.ItemSelected += index =>
+        {
+            if (proof.Preview(StandSectionProof.Venues[(int)index])) current = (int)index;
+            else
+            {
+                selector.SetItemDisabled((int)index, true);
+                selector.Select(current);
+            }
+        };
+        board.AddChild(selector);
     }
 
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)

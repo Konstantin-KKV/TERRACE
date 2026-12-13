@@ -190,6 +190,19 @@ func exercise() -> void:
     var layers := named("design-layers") as ItemList
     if not need(layers.item_count == first_layers + 2, "The material composition lost a layer"): return
     var preview := named("design-sector-proof")
+    if OS.get_cmdline_user_args().has("--venues"):
+        var picker := named("design-venue-preview") as OptionButton
+        var venues := ["compact-english", "modern-arena", "eastern-europe", "balkan-terrace", "italian-curved", "south-american"]
+        if not need(picker != null and picker.item_count == venues.size(), "Missing venue selector"): return
+        for index in venues.size():
+            picker.select(index)
+            picker.item_selected.emit(index)
+            await process_frame
+            if not need(preview.get_meta("preview_venue", "") == venues[index], "Incorrect venue plate"): return
+            if not await shot("venue-" + venues[index], preview, 0.25): return
+        if not need(layers.item_count == first_layers + 2, "Preview mutated the design"): return
+    elif OS.get_cmdline_user_args().has("--without-local-kit"):
+        if not need(named("design-venue-preview") == null, "Private venue leaked into fallback"): return
     if not need(preview != null and preview.is_visible_in_tree(), "The edited sector has no stand mock-up"): return
     if not await activate(named("design-save") as Button): return
     if compare:
