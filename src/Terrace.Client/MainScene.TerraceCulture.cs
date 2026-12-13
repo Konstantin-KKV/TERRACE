@@ -312,6 +312,7 @@ public partial class MainScene
             TerracePresentation.UseStyle(_designLayerList, state, TerraceDesign.FlatStyle(TerraceDesign.Focus, TerraceDesign.Focus, 2, 2));
         stack.AddChild(_designLayerList);
         BuildLayerAlignment(stack);
+        BuildLinkedCuts(stack);
         _designLayerList.ItemSelected += index => SelectLayer((int)index);
         _revisionComparisonHost = new VBoxContainer { Name = "workshop-print-comparison" };
         section.AddChild(_revisionComparisonHost);
@@ -536,6 +537,8 @@ public partial class MainScene
 
     private void ResetCultureDraft()
     {
+        _linkedCuts.Clear();
+        _lockedCuts.Clear();
         _editedDesign = null;
         _selectedLayer = -1;
         _draftLayers.Clear();
@@ -564,7 +567,7 @@ public partial class MainScene
     private void EditLayer(bool add)
     {
         if (add && _draftLayers.Count >= StandDesignCatalog.MaximumLayers) return;
-        if (!add && _selectedLayer < 0) return;
+        if (!add && (_selectedLayer < 0 || CutLocked(_selectedLayer))) return;
         var element = LayerFromForm();
         if (!add && _draftLayers[_selectedLayer] == element) return;
         RecordLayerEdit(add ? "add" : "replace");
@@ -611,6 +614,7 @@ public partial class MainScene
     {
         var destination = _selectedLayer + direction;
         if (_selectedLayer < 0 || destination < 0 || destination >= _draftLayers.Count) return;
+        if (CutLocked(destination) || CutLocked(_selectedLayer)) return;
         RecordLayerEdit("order");
         (_draftLayers[destination], _draftLayers[_selectedLayer]) = (_draftLayers[_selectedLayer], _draftLayers[destination]);
         _selectedLayer = destination;
@@ -620,6 +624,7 @@ public partial class MainScene
     private void RemoveLayer()
     {
         if (_selectedLayer < 0) return;
+        if (CutLocked(_selectedLayer)) return;
         RecordLayerEdit("remove");
         _draftLayers.RemoveAt(_selectedLayer);
         _selectedLayer = -1;
@@ -638,6 +643,7 @@ public partial class MainScene
         AbandonLayerGesture();
         if (from.Count == 0) return;
         var step = from[^1];
+        if (ChangesLockedCut(step)) return;
         from.RemoveAt(from.Count - 1);
         to.Add(step with { Layers = _draftLayers.ToArray(), Selected = _selectedLayer });
         _draftLayers.Clear();
@@ -698,9 +704,9 @@ public partial class MainScene
     {
         UpdateEditingControls();
         RefreshStandTransforms();
-        _replaceLayer.Disabled = _removeLayer.Disabled = _selectedLayer < 0;
-        _lowerLayer.Disabled = _selectedLayer <= 0;
-        _raiseLayer.Disabled = _selectedLayer < 0 || _selectedLayer == _draftLayers.Count - 1;
+        _replaceLayer.Disabled = _removeLayer.Disabled = _selectedLayer < 0 || CutLocked(_selectedLayer);
+        _lowerLayer.Disabled = _selectedLayer <= 0 || CutLocked(_selectedLayer) || CutLocked(_selectedLayer - 1);
+        _raiseLayer.Disabled = CutLocked(_selectedLayer) || CutLocked(_selectedLayer + 1) || _selectedLayer < 0 || _selectedLayer == _draftLayers.Count - 1;
         ShowLayerHistory(_undoLayer, _layerUndo, "undo");
         ShowLayerHistory(_redoLayer, _layerRedo, "redo");
     }
@@ -709,7 +715,7 @@ public partial class MainScene
     private void ShowLayerHistory(Button button, List<LayerDraftStep> steps, string verb)
     {
         button.AccessibilityName = steps.Count == 0 ? WorkshopUi(verb) : WorkshopUi($"{verb}-step", WorkshopUi($"step-{steps[^1].Action}"));
-        SetAvailability(button, steps.Count == 0 ? WorkshopUi($"{verb}-empty") : null);
+        SetAvailability(button, steps.Count == 0 ? WorkshopUi($"{verb}-empty") : ChangesLockedCut(steps[^1]) ? LockedReason : null);
         if (!button.Disabled) button.TooltipText = button.AccessibilityName;
     }
 

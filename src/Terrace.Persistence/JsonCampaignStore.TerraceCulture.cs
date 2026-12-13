@@ -45,6 +45,9 @@ public sealed partial class JsonCampaignStore
                 if (design.Revisions.Any(r => r.PrintFormat is not null && (snapshot.FormatVersion < LayerIdentityFormatVersion
                         || r.PrintFormat != StandPrintFormat.Workshop || r.Layers.Any(layer => layer?.LayerId is null))))
                     throw new InvalidOperationException("Unknown or incompatible artwork print format.");
+                if (snapshot.FormatVersion < MirrorFormatVersion && design.Revisions.SelectMany(revision => revision.Layers)
+                        .Any(layer => layer is null || layer.Mirrored))
+                    throw new InvalidOperationException("Reflected layers require format 30.");
                 if (snapshot.FormatVersion < LayerIdentityFormatVersion && design.Revisions.SelectMany(revision => revision.Layers)
                         .Any(layer => layer is null || layer.LayerId.HasValue || layer.Hidden))
                     throw new InvalidOperationException("Layer identity and visibility require campaign format 29.");

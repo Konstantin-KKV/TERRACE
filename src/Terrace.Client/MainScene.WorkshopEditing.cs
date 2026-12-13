@@ -263,7 +263,11 @@ public partial class MainScene
             (BiographyText("Pennant", "Вымпел"), new DesignElement(DesignElementKind.Shape, 0, 0, 4, 5, DesignColour.Green, DesignMaterial.Card)
                 { Shape = DesignShape.Triangle, StencilId = "pennant-v1" }),
             (BiographyText("Bar", "Полоса"), new DesignElement(DesignElementKind.Shape, 0, 0, 1, 7, DesignColour.Red, DesignMaterial.Paper)
-                { Shape = DesignShape.Rectangle, StencilId = "bar-v1" })
+                { Shape = DesignShape.Rectangle, StencilId = "bar-v1" }),
+            (BiographyText("Rake", "Зубцы"), new DesignElement(DesignElementKind.Flags, 0, 0, 1, 9, DesignColour.Yellow, DesignMaterial.Cloth)
+                { StencilId = "flags-v1" }),
+            (BiographyText("Pickets", "Столбцы"), new DesignElement(DesignElementKind.Cards, 0, 0, 3, 6, DesignColour.Blue, DesignMaterial.Card)
+                { QuarterTurns = 1, SecondaryColour = DesignColour.White, StencilId = "stripes-v1" })
         };
         foreach (var (title, cut) in samples)
         {
@@ -278,7 +282,8 @@ public partial class MainScene
                 ShowDesign();
                 _designCanvas.GrabFocus();
             });
-            choose.Name = "design-cut-" + (cut.StencilId switch
+            choose.Name = cut.QuarterTurns == 1 ? "design-cut-pickets" : cut.Kind == DesignElementKind.Flags && cut.Height == 1
+                ? "design-cut-rake" : "design-cut-" + (cut.StencilId switch
             {
                 "disc-v1" => "disc", "pennant-v1" => "pennant", "bar-v1" => "bar",
                 _ => cut.Kind.ToString().ToLowerInvariant()
@@ -371,6 +376,7 @@ public partial class MainScene
             LayerId = HasSelectedLayer ? _draftLayers[_selectedLayer].LayerId : null,
             StencilId = kept?.StencilId,
             Hidden = HasSelectedLayer && _draftLayers[_selectedLayer].Hidden,
+            Mirrored = kept?.Mirrored ?? false,
             QuarterTurns = kept?.QuarterTurns ?? 0,
             TransparencyPercent = kept?.TransparencyPercent ?? 0,
             SecondaryColour = !UsesSecondColour(kind) ? kept?.SecondaryColour
@@ -392,6 +398,7 @@ public partial class MainScene
             ShowCanvasStatus(DesignSector());
             return;
         }
+        if (CutLocked(_selectedLayer)) { ReadLayer(_selectedLayer); return; }
         var element = LayerFromForm();
         if (_draftLayers[_selectedLayer] == element) return;
         RecordCoalescedEdit(field, "edit");
@@ -405,7 +412,7 @@ public partial class MainScene
     /// <summary>The canvas proposes a box for the selected layer while it is dragged or resized. The draft follows it at once.</summary>
     private void ProposeLayerBox(int index, Rect2I box)
     {
-        if (index != _selectedLayer || !HasSelectedLayer || DesignSector() is not { } sector) return;
+        if (CutLocked(index) || index != _selectedLayer || !HasSelectedLayer || DesignSector() is not { } sector) return;
         var current = _draftLayers[index];
         var candidate = current with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
         if (candidate == current || !CanPlace(current, candidate, sector)) return;
@@ -523,7 +530,7 @@ public partial class MainScene
 
     private bool TransformLayer(DesignElement candidate, string action, bool coalesce = false)
     {
-        if (!HasSelectedLayer || DesignSector() is not { } sector) return false;
+        if (CutLocked(_selectedLayer) || !HasSelectedLayer || DesignSector() is not { } sector) return false;
         var current = _draftLayers[_selectedLayer];
         if (candidate == current || !CanPlace(current, candidate, sector)) return false;
         if (coalesce) RecordCoalescedEdit(action, action);
@@ -600,7 +607,9 @@ public partial class MainScene
         for (var index = 0; index < _draftLayers.Count; index++)
         {
             var element = _draftLayers[index];
-            var line = (element.Hidden ? (_russian ? "[Скрыт] " : "[Hidden] ") : "") + WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1)
+            var line = (CutLocked(index) ? BiographyText("[Fixed] ", "[Замок] ") : "")
+                + (element.LayerId is Guid id && _linkedCuts.Contains(id) ? "[+] " : "")
+                + (element.Mirrored ? "[R] " : "") + (element.Hidden ? (_russian ? "[Скрыт] " : "[Hidden] ") : "") + WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1)
                 + (sector is not null && !LayerSound(element, sector) ? WorkshopUi("layer-unsound") : string.Empty);
             if (index >= _designLayerList.ItemCount) _designLayerList.AddItem(line);
             else if (_designLayerList.GetItemText(index) != line) _designLayerList.SetItemText(index, line);
@@ -677,6 +686,7 @@ public partial class MainScene
                 reason = target == element ? WorkshopUi("align-already")
                     : CanPlace(element, target, sector) ? null : WorkshopUi("align-no-room");
             }
+            if (CutLocked(_selectedLayer)) reason = LockedReason;
             SetAvailability(button, reason);
             if (reason is null && element is not null && sector is not null)
                 button.TooltipText = WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);

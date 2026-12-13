@@ -58,6 +58,34 @@ public sealed class TerraceCulturePersistenceTests
     }
 
     [Fact]
+    public void Mirrored_prints_require_a_reader_that_preserves_cell_order()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var layer = new DesignElement(DesignElementKind.Text, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Cloth)
+            { Text = "NORTH!", LayerId = Guid.NewGuid(), Mirrored = true };
+        for (int angle = 0; angle < 4; angle++)
+        {
+            var turn = layer with { QuarterTurns = angle, Width = angle % 2 == 0 ? 3 : 2, Height = angle % 2 == 0 ? 2 : 3 };
+            for (int y = 0; y < turn.Height; y++)
+                for (int x = 0; x < turn.Width; x++)
+                    Assert.Equal(StandDesignGeometry.Letter(turn with { Mirrored = false }, y, turn.Width - x - 1),
+                        StandDesignGeometry.Letter(turn, y, x));
+        }
+        new CampaignSimulator(world).SaveStandDesign(NorthStand, null, "Reflection", StandDesignCatalog.LowerBlock, new[] { layer });
+        WithSaves((path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var saved = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(30, saved["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(layer, Assert.Single(store.Load(path).StandDesigns).Latest.Layers[0]);
+            saved["FormatVersion"] = 29;
+            File.WriteAllText(path, saved.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
     public void Hidden_artwork_preserves_identity_but_contributes_no_material_or_preparation()
     {
         var world = CampaignFactory.CreateNewCampaign();

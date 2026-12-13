@@ -294,6 +294,24 @@ func studies(proof: Control) -> bool:
     if not await activate(guides) or not need(not guides.button_pressed, "Guides did not retract"): return false
     return await inspect_stand(proof,806)
 
+func check_batch(list: ItemList) -> bool:
+    var undo := named("design-layer-undo") as Button
+    var flip := named("design-batch-flip") as Button
+    for i in [2,3]:
+        list.select(i)
+        list.item_selected.emit(i)
+        if not await activate(named("design-link") as Button): return false
+    if not await activate(named("design-lock") as Button): return false
+    if not need(flip.disabled and undo.disabled and (named("design-layer-remove") as Button).disabled, "Pin was bypassed"): return false
+    if not await activate(named("design-lock") as Button): return false
+    if not await activate(flip): return false
+    if not need("[R]" in list.get_item_text(2) and "[R]" in list.get_item_text(3) and not "[R]" in list.get_item_text(1), "Reflect selection"): return false
+    if not await activate(undo) or not need(not "[R]" in list.get_item_text(2) and not "[R]" in list.get_item_text(3), "Single-step undo"): return false
+    if not await activate(named("design-batch-copy") as Button) or not need(list.item_count == 6, "Copy pair"): return false
+    if not await activate(named("design-batch-up") as Button): return false
+    if not await activate(undo) or not await activate(undo) or not need(list.item_count == 4, "Undo pair"): return false
+    return true
+
 func club_print() -> void:
     var list := named("design-layers") as ItemList
     var proof := named("design-sector-proof")
@@ -307,6 +325,7 @@ func club_print() -> void:
     var kit := not OS.get_cmdline_user_args().has("--without-local-kit")
     if not need(proof.get_meta("wardrobe",0) == (30 if kit else 0), "Unexpected wardrobe"): return
     if not await check_camera(proof,806): return
+    if OS.get_cmdline_user_args().has("--linked") and not await check_batch(list): return
     if OS.get_cmdline_user_args().has("--studies") and not await studies(proof): return
     if not await activate(named("design-save") as Button):return
     var saved := await snapshot()

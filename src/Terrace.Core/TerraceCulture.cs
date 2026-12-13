@@ -42,6 +42,9 @@ public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, 
     public Guid? LayerId { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Hidden { get; init; }
+    /// <summary>Reflect the placed cell layout horizontally, after the quarter turns.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Mirrored { get; init; }
     /// <summary>Origin of an editable built-in cut. This is never a file path or a texture dependency.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? StencilId { get; init; }
@@ -163,14 +166,17 @@ public static class StandDesignGeometry
 
     private static readonly int[] OpacityThreshold = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
-    private static (int Row, int Column, int Width, int Height) SourceCell(DesignElement layer, int row, int column) =>
-        layer.QuarterTurns switch
+    private static (int Row, int Column, int Width, int Height) SourceCell(DesignElement layer, int row, int column)
+    {
+        if (layer.Mirrored) column = layer.Width - 1 - column;
+        return layer.QuarterTurns switch
         {
             1 => (layer.Width - 1 - column, row, layer.Height, layer.Width),
             2 => (layer.Height - 1 - row, layer.Width - 1 - column, layer.Width, layer.Height),
             3 => (column, layer.Height - 1 - row, layer.Height, layer.Width),
             _ => (row, column, layer.Width, layer.Height)
         };
+    }
 
     /// <summary>The letter a text element shows on a cell, or null.</summary>
     public static char? Letter(DesignElement element, int row, int column)

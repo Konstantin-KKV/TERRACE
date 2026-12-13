@@ -55,7 +55,8 @@ public sealed partial class JsonCampaignStore
     internal const int SerrandiaPyramidFormatVersion = 27;
     internal const int CareerDutyFormatVersion = 28;
     internal const int LayerIdentityFormatVersion = 29;
-    public const int CurrentFormatVersion = LayerIdentityFormatVersion;
+    internal const int MirrorFormatVersion = 30;
+    public const int CurrentFormatVersion = MirrorFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -71,6 +72,8 @@ public sealed partial class JsonCampaignStore
         var snapshot = new CampaignSnapshot
         {
             FormatVersion = world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
+                    .Any(layer => layer.Mirrored) ? MirrorFormatVersion
+                : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
                     .Any(layer => layer.LayerId.HasValue || layer.Hidden) ? LayerIdentityFormatVersion
                 : world.Career?.Duties is { Count: > 0 } ? CareerDutyFormatVersion
                 : SerrandiaPyramid.IsEnrolled(world) ? SerrandiaPyramidFormatVersion
