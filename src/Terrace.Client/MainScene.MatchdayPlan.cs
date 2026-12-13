@@ -252,16 +252,20 @@ public partial class MainScene
             };
             ground.AddChild(stage);
             if (TerraceKitArt.Active) stage.Preview(StandSectionProof.Venues[OvalGroundPlan(groundName) ? 4 : 0]);
+            int people = reading.People;
             float coverage = 0;
             if (fixture.Kind != FootballFixtureKind.NationalFriendly &&
                 _simulator.ChoreographyFor(organization.Id, fixture.Id) is { } filed)
             {
-                coverage = filed.Outcome?.Result switch
-                {
-                    ChoreographyResult.NotDisplayed => 0,
-                    ChoreographyResult.Partial => filed.Outcome.Participants / (float)Math.Max(1, filed.MinimumParticipants),
-                    _ => 1
-                };
+                var attendees = _world.MatchdayPlans
+                    .Where(plan => plan.FixtureId == fixture.Id && plan.Venue == MatchdayVenue.Home &&
+                                   (plan.OrganizationId == filed.OrganizationId || plan.OrganizationId == filed.Partner?.OrganizationId) &&
+                                   plan.Cancellation is null && plan.Outcome is not null)
+                    .SelectMany(plan => plan.Outcome!.Attendees);
+                var projection = Terrace.Application.StandProjection.FromRecord(filed.Outcome,
+                    filed.MinimumParticipants, reading.People, attendees, reading.Phase == GroundLocator.Phase.Withdrawn);
+                coverage = projection.Extent;
+                people = projection.People;
                 if (filed.Design is { } terms)
                 {
                     var revision = _simulator.GetStandDesign(terms.DesignId).Revisions.Single(r => r.Number == terms.Revision);
@@ -271,7 +275,7 @@ public partial class MainScene
                 }
                 else stage.ShowPattern(filed.Pattern);
             }
-            stage.Stage(reading.People, coverage);
+            stage.Stage(people, coverage);
         }
 
         var locator = new GroundLocator

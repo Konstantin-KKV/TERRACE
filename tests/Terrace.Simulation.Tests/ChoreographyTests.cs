@@ -6,6 +6,20 @@ namespace Terrace.Simulation.Tests;
 
 public class ChoreographyTests
 {
+    [Fact]
+    public void Stand_projection_distinguishes_spectators_from_holders_and_withdrawals()
+    {
+        var a = new CharacterId(Guid.NewGuid());
+        var b = new CharacterId(Guid.NewGuid());
+        var c = new CharacterId(Guid.NewGuid());
+        var partial = new ChoreographyOutcome(default, ChoreographyResult.Partial, [a], [b], default, null);
+        var failed = partial with { Result = ChoreographyResult.NotDisplayed, OrganizerParticipants = [], PartnerParticipants = [] };
+        Assert.Equal(new StandProjection(3, .5f), StandProjection.FromRecord(partial, 4, 99, [a, c, c], false));
+        Assert.Equal(new StandProjection(1, 0), StandProjection.FromRecord(failed, 4, 99, [c], false));
+        Assert.Equal(new StandProjection(0, 0), StandProjection.FromRecord(null, 4, 99, [c], true));
+        Assert.Equal(new StandProjection(2, 1), StandProjection.FromRecord(null, 4, 2, [], false));
+    }
+
     private static readonly FixtureId HomeFixture = new(Guid.Parse("40000000-0000-0000-0000-000000000001"));
     private static readonly FixtureId AwayFixture = new(Guid.Parse("40000000-0000-0000-0000-000000000002"));
     private static readonly FixtureId SecondHomeFixture = new(Guid.Parse("40000000-0000-0000-0000-000000000005"));

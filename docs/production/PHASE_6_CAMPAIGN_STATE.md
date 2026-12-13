@@ -75,3 +75,6 @@ Build clean, stadium.trx 411 passed. Six EN/RU display chain runs explicit PASS 
 
 ### D06 | camera after a8d1eb5
 Framing build zero warnings, framing.trx 411/411. Six explicit passes. Revised Matchday and Workshop sheets. Home stage enlarged and focused on calibrated block. Review remains open for sparse stand. Next inspect crowd data and absence evidence. No deferred edits or active agents.
+
+### D07–08 | after 7e9618c
+Projection read model implemented. turnout.trx 225 simulation and 187 persistence passed, zero skips. EN 1080p shortfall and RU 720p complete routes PASS. Turnout.jpg reviewed. Archived approved proof still uses illustrative occupancy above actual record. Next isolate archive proofs from sample crowd, verify failure and withdrawn routes. No outstanding delegation or unrelated work.

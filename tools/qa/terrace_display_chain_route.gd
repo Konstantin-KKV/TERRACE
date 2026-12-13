@@ -297,8 +297,15 @@ func exercise() -> void:
     if not need(sketch != null and sketch.is_visible_in_tree(), "The recorded stand is absent from the matchday"): return
     (named("campaign-scroll") as ScrollContainer).ensure_control_visible(sketch)
     var stage := named("matchday-stand-stage")
+    var crowd: Dictionary = {}
+    for person in result.OrganizerParticipantIds + result.PartnerParticipantIds:
+        crowd[person] = true
+    for booking in played.get("MatchdayPlans", []):
+        if booking.FixtureId == displays[0].FixtureId and booking.OrganizationId == displays[0].OrganizationId and booking.get("Outcome") != null:
+            for person in booking.Outcome.AttendeeIds:
+                crowd[person] = true
     var fraction := [0.0, float(result.OrganizerParticipantIds.size() + result.PartnerParticipantIds.size()) / float(displays[0].MinimumParticipants), 1.0]
-    if not need(is_equal_approx(stage.get_meta("coverage"), fraction[int(result.Result)]) and stage.get_meta("rendered_people") == int(result.OrganizerParticipantIds.size() + result.PartnerParticipantIds.size()), "Outcome and stand differ"): return
+    if not need(is_equal_approx(stage.get_meta("coverage"), fraction[int(result.Result)]) and stage.get_meta("rendered_people") == crowd.size(), "Outcome and stand differ"): return
     if not await shot("04-played-sector"): return
     if wave:
         if not await check_sources(displays[0],result,designs[0],played,false): return
