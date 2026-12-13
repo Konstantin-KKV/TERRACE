@@ -212,7 +212,7 @@ internal static partial class TerraceDesign
                     : down ? active : disabled ? new Color("d6cfbf") : hover ? new Color("ecd3a1") : stock;
                 var text = dark || down ? disabled ? Muted : Text : disabled ? secondary : ink;
                 var rule = hover ? focus : dark ? Rule : down ? active : edge;
-                var flat = WayfindingStyle(fill, rule, role == "OptionButton" ? 3 : 0, down ? 3 : 2, 11, 7);
+                var flat = WayfindingStyle(fill, rule, role == "OptionButton" ? 2 : 0, down || hover ? 3 : 1, 11, 7);
                 var slot = item == "hover_pressed" ? "pressed" : item;
                 StyleBox skin = dark && role is ("Button" or "OptionButton") ? TerraceKitArt.Skin("secondary_" + slot, 6) : null;
                 if (skin != null)

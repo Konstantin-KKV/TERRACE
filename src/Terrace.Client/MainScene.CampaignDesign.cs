@@ -165,7 +165,9 @@ public partial class MainScene
             ContentMarginTop = vertical,
             ContentMarginBottom = vertical
         };
-        style.SetBorderWidthAll(1);
+        // Plain paper sits flush on the table. Reserve the keyline for small fields.
+        if (horizontal >= 16) style.BorderWidthBottom = 2;
+        else style.SetBorderWidthAll(1);
         return style;
     }
 
@@ -753,14 +755,12 @@ public partial class MainScene
         parent.AddChild(holder);
         var edge = production ? TerraceDesign.Base : club.Palette.Accent;
         TerracePresentation.UseStyle(holder, "panel", TerraceDesign.WayfindingStyle(baseInk, edge, 0, 0, 12, 4));
-        holder.Draw += () =>
-        {
-            // Printer's register at the trimmed end of a chapter strip.
-            for (float x = holder.Size.X - 18; x >= holder.Size.X - 33; x -= 7)
-                holder.DrawLine(new Vector2(x, holder.Size.Y - 4), new Vector2(x + 9, 4), new Color(edge, .58f), 3);
-        };
-        var label = OverviewLabel(holder, text, 19, TerraceDesign.ReadableTextOn(baseInk));
-        label.AddThemeFontOverride("font", _labelFont);
+        var grain = TerraceKitArt.Photo(production ? "material_metal" : "material_cloth");
+        if (grain != null)
+            holder.Draw += () => holder.DrawTextureRect(grain, new Rect2(Vector2.Zero, holder.Size), false,
+                new Color(1, 1, 1, .10f));
+        var label = OverviewLabel(holder, text, 20, TerraceDesign.ReadableTextOn(baseInk));
+        label.AddThemeFontOverride("font", _displayFont);
         label.Uppercase = true;
         label.AutowrapMode = TextServer.AutowrapMode.Off;
         return label;
