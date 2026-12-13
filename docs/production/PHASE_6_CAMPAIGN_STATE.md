@@ -35,3 +35,7 @@ Next action when Antigravity capacity is available: inspect confirmed design ter
 ## Superseding visual rejection · planning checkpoint
 
 Current B01 REJECTED at 412db58. No uncommitted implementation or pending delegation. Last functional commit 412db58, 407 passing tests. No approved native visual commit. Master plan, tracker and matrix control resumption. Identical transferred archives checked, live prototype built in work/prototype-audit with locked runtime packages and local-only browser requests. Reviewed original captures and paired Before-rooms and Before-workshop. The prior vertical rail, paper-heavy layout, art hierarchy and stadium substitution failed review. Keep the working interaction code. No GitHub retry. Antigravity last returned quota 429, no repeated requests. Next B01 replace the rail with top navigation, preserve all routes. Gate B04 blocks expansion.
+
+### B01 engineering checkpoint
+
+Plan committed at 14a6623. Replaced vertical rail with a horizontal club and department band. Preserved the separate fixture strip to keep deadlines and date actions visible. New room route assertions cover destination order, bounds, target height, focus, single selection and workspace width. All six EN/RU resolution routes passed and the RU long-name council and EN isolated save routes passed. Review showed label crowding and an oversized document at right. B01 under review, B02 next. No presentation expansion past B04.

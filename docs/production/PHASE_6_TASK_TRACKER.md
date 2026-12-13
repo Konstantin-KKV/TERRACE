@@ -10,8 +10,8 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | A02 | Render controlling reference | VERIFIED | A01 | C |
 | A03 | Protect production inputs | IMPLEMENTED | A01 | A |
 | A04 | Define campaign order and authority | VERIFIED | A02 | C |
-| B01 | Correct shell hierarchy | REJECTED | A04 | A |
-| B02 | Set typography and surface system | REJECTED | B01 | A |
+| B01 | Correct shell hierarchy | UNDER REVIEW | A04 | A |
+| B02 | Set typography and surface system | IN PROGRESS | B01 | A |
 | B03 | Complete interaction components | IN PROGRESS | B02 | A |
 | B04 | Enforce shared visual gate | NOT STARTED | B03 | C |
 | C01 | Make HQ spatial | REJECTED | B04 | A |

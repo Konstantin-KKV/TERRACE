@@ -57,13 +57,7 @@ public partial class MainScene
     private void BuildMatchClock(VBoxContainer rail)
     {
         _clockPanel = new PanelContainer { Name = "campaign-match-clock", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        TerracePresentation.UseStyle(_clockPanel, "panel", PaperStyle(TerracePresentation.Panel, TerracePresentation.Rule, 14, 6));
-        if (TerraceKitArt.Skin("panel_inset", 8) is { } inset)
-        {
-            inset.ContentMarginLeft = inset.ContentMarginRight = 14;
-            inset.ContentMarginTop = inset.ContentMarginBottom = 6;
-            TerracePresentation.UseStyle(_clockPanel, "panel", inset);
-        }
+        TerracePresentation.UseStyle(_clockPanel, "panel", TerraceDesign.WayfindingStyle(TerraceDesign.Panel, TerraceDesign.Rule, 0, 1, 12, 3));
         rail.AddChild(_clockPanel);
 
         var row = new HBoxContainer();

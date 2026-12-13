@@ -189,7 +189,8 @@ public partial class MainScene
         _clubBadge.Texture = badge;
         _clubBadge.Visible = badge is not null;
         _campaignClub.AddThemeColorOverride("font_color", accent);
-        _navigationAccent?.SetClubTheme(style);
+        TerracePresentation.UseStyle(_clubStrip, "panel", TerraceDesign.WayfindingStyle(style.Palette.Deep, style.Palette.Accent, 5, 0, 12, 3));
+        _campaignClub.AddThemeColorOverride("font_color", style.TextOnDeep);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
             TerraceDesign.ApplyNavButtonStyles(button, style);
@@ -205,12 +206,10 @@ public partial class MainScene
     {
         _campaignFrame ??= BuildCampaignFrame();
         var rail = new PanelContainer { Name = "campaign-header", Theme = _campaignFrame };
-        TerracePresentation.UseStyle(rail, "panel", PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 16, 8));
-        if (TerraceKitArt.Material("material_graphite", 16, 8) is { } stock)
-            TerracePresentation.UseStyle(rail, "panel", stock);
+        TerracePresentation.UseStyle(rail, "panel", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 4, 0, 0));
         page.AddChild(rail);
         var bands = new VBoxContainer();
-        bands.AddThemeConstantOverride("separation", 8);
+        bands.AddThemeConstantOverride("separation", 4);
         rail.AddChild(bands);
 
         // A flow, not a box: under the larger presentation scale the file controls wrap below the identity instead of clipping.
@@ -263,7 +262,7 @@ public partial class MainScene
 
     private Control _campaignIdentity;
     private TerraceDesign.AngularStripe _campaignAccent;
-    private TerraceDesign.AngularStripe _navigationAccent;
+    private PanelContainer _clubStrip;
     private TextureRect _headerBadge;
     private Label _campaignPersonaKicker;
     private Label _campaignPersona;
@@ -354,7 +353,7 @@ public partial class MainScene
     /// <summary>File and display controls: smaller type and the darker stock skin, so they never compete with moving time.</summary>
     private static void QuietSystemControl(Control control)
     {
-        control.AddThemeFontSizeOverride("font_size", 18);
+        control.AddThemeFontSizeOverride("font_size", 20);
         control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         if (control is not Button button) return;
         button.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
@@ -416,22 +415,16 @@ public partial class MainScene
         RefreshMatchClock();
     }
 
-    private void BuildWorkspaceNavigation(HBoxContainer body)
+    private void BuildWorkspaceNavigation(VBoxContainer page)
     {
-        var rail = new PanelContainer
-        {
-            Theme = _campaignFrame, CustomMinimumSize = new Vector2(205, 0), SizeFlagsVertical = SizeFlags.ShrinkBegin
-        };
-        TerracePresentation.UseStyle(rail, "panel", PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 10, 10));
-        if (TerraceKitArt.Skin("nav_rail", 8) is { } railFrame)
-            TerracePresentation.UseStyle(rail, "panel", railFrame);
-        body.AddChild(rail);
-        _workspaceNavigation = rail;
-        var navigation = new VBoxContainer();
-        navigation.AddThemeConstantOverride("separation", 6);
-        rail.AddChild(navigation);
+        var navigation = new HBoxContainer { Name = "campaign-navigation", Theme = _campaignFrame };
+        navigation.AddThemeConstantOverride("separation", 2);
+        page.AddChild(navigation);
+        _workspaceNavigation = navigation;
+        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(196, 0) };
+        navigation.AddChild(_clubStrip);
         var clubMasthead = new HBoxContainer();
-        navigation.AddChild(clubMasthead);
+        _clubStrip.AddChild(clubMasthead);
         _clubBadge = new TextureRect
         {
             CustomMinimumSize = new Vector2(30, 30), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
@@ -441,14 +434,9 @@ public partial class MainScene
         _campaignClub = OverviewLabel(clubMasthead, string.Empty, 20, TerracePresentation.Text);
         _campaignClub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _campaignClub.Name = "campaign-club-identity";
-        _campaignClub.MaxLinesVisible = 2;
+        _campaignClub.AutowrapMode = TextServer.AutowrapMode.Off;
         _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        // The club's colour under its name ties the navigation to the same supporter organisation as the masthead stripe.
-        _navigationAccent = new TerraceDesign.AngularStripe(TerraceDesign.AngularStripe.Orientation.Horizontal)
-        {
-            CustomMinimumSize = new Vector2(0, 5), MouseFilter = MouseFilterEnum.Ignore
-        };
-        navigation.AddChild(_navigationAccent);
+        _campaignClub.SizeFlagsVertical = SizeFlags.ShrinkCenter;
 
         foreach (var (workspace, label) in new[]
         {
@@ -459,12 +447,13 @@ public partial class MainScene
         {
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
             button.Name = "nav-" + workspace.ToString().ToLowerInvariant();
-            button.Alignment = HorizontalAlignment.Left;
-            button.CustomMinimumSize = new Vector2(0, 49);
-            using var unselected = PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 12, 8);
-            unselected.SetBorderWidthAll(0);
-            unselected.BorderWidthBottom = 1;
-            button.AddThemeStyleboxOverride("normal", unselected);
+            button.Alignment = HorizontalAlignment.Center;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.CustomMinimumSize = new Vector2(0, 52);
+            button.Text = label.ToUpperInvariant();
+            button.TooltipText = label;
+            button.AddThemeFontSizeOverride("font_size", 21);
+            if (_displayFont is not null) button.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             if (TerraceKitArt.Active)
             {
                 string icon = workspace switch
@@ -475,14 +464,14 @@ public partial class MainScene
                 };
                 button.Icon = TerraceKitArt.Photo("icon_" + icon);
                 button.AddThemeConstantOverride("icon_max_width", 25);
-                if (TerraceKitArt.Skin("tab_normal", 6) is { } tab)
-                    TerracePresentation.UseStyle(button, "normal", tab);
+
             }
             button.ToggleMode = true;
             _navigationButtons.Add(workspace, button);
         }
         var menu = AddButton(navigation, Ui("main-menu") + "  →", ReturnToMainMenu);
-        menu.Alignment = HorizontalAlignment.Left;
+        menu.Alignment = HorizontalAlignment.Center;
+        menu.AddThemeFontSizeOverride("font_size", 19);
         menu.Name = "campaign-main-menu";
         TerraceDesign.ApplyQuietNavExitStyles(menu);
     }

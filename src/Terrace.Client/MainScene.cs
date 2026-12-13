@@ -148,35 +148,27 @@ public partial class MainScene : Control
             using var theme = BuildCampaignTheme();
             Theme = theme;
         }
-        var background = new ColorRect { Color = TerracePresentation.Graphite, MouseFilter = MouseFilterEnum.Ignore };
+        var background = new ColorRect { Color = TerraceDesign.Base, MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
-        if (TerraceKitArt.Photo("material_graphite") is { } graphite)
-        {
-            var backing = TerraceKitArt.Plate(graphite, "campaign-graphite");
-            backing.StretchMode = TextureRect.StretchModeEnum.Tile;
-            backing.TextureRepeat = TextureRepeatEnum.Enabled;
-            backing.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            AddChild(backing);
-        }
-
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        margin.AddThemeConstantOverride("margin_left", 46);
-        margin.AddThemeConstantOverride("margin_top", 32);
-        margin.AddThemeConstantOverride("margin_right", 46);
-        margin.AddThemeConstantOverride("margin_bottom", 20);
+        margin.AddThemeConstantOverride("margin_left", 22);
+        margin.AddThemeConstantOverride("margin_top", 10);
+        margin.AddThemeConstantOverride("margin_right", 22);
+        margin.AddThemeConstantOverride("margin_bottom", 10);
         AddChild(margin);
 
         var page = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        page.AddThemeConstantOverride("separation", 20);
+        page.AddThemeConstantOverride("separation", 9);
         margin.AddChild(page);
         BuildCampaignHeader(page);
+        BuildWorkspaceNavigation(page);
 
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 32);
         page.AddChild(body);
-        BuildWorkspaceNavigation(body);
+
         _paperSurface = null;
         _campaignScroll = new ScrollContainer
         {

@@ -182,6 +182,29 @@ func record_loss() -> void:
     source = str(stage.get_meta("source"))
     await capture("lost")
 
+func inspect_shell() -> void:
+    var nav := named("campaign-navigation") as HBoxContainer
+    var content := named("campaign-scroll") as ScrollContainer
+    if not expect(nav != null and content != null, "Missing navigation or workspace"):
+        return
+    var viewport := root.get_visible_rect()
+    expect(nav.size.x >= viewport.size.x * 0.93, "Navigation does not span the pitch")
+    expect(content.size.x >= viewport.size.x * 0.93, "Workspace lost width to a rail")
+    expect(content.global_position.y >= nav.get_global_rect().end.y - 1, "Navigation overlaps workspace")
+    expect(content.size.y >= viewport.size.y * 0.69, "Chrome consumes too much of the viewport")
+    var edge := nav.global_position.x
+    var selected := 0
+    for key in ["overview", "group", "matchday", "relationships", "culture", "museum", "world", "records", "menu"]:
+        var target := named("campaign-main-menu" if key == "menu" else "nav-" + key) as Button
+        if not expect(target != null and target.is_visible_in_tree(), "Inaccessible destination: " + key):
+            continue
+        var bounds := target.get_global_rect()
+        expect(bounds.position.x >= edge - 1 and bounds.end.x <= viewport.end.x + 1, "Clipped or overlapping destination: " + key)
+        expect(bounds.size.y >= 44 and target.focus_mode != Control.FOCUS_NONE, "Small or unfocusable destination: " + key)
+        edge = bounds.end.x
+        if target.button_pressed: selected += 1
+    expect(selected == 1, "Exactly one destination must be selected")
+
 func run() -> void:
     russian = OS.get_cmdline_user_args().has("--language=ru")
     var isolated := "terrace-physical-room-" + str(OS.get_process_id())
@@ -194,6 +217,7 @@ func run() -> void:
     await scene_changed
     game = current_scene
     await inspect_room(false)
+    inspect_shell()
     if OS.get_cmdline_user_args().has("--temporary"):
         await record_temporary_room()
     var rent := game.find_child("hq-rent-room", true, false) as Button

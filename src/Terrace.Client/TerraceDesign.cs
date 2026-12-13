@@ -214,14 +214,21 @@ internal static partial class TerraceDesign
         TerracePresentation.UseStyle(frame, "hover", "PopupMenu", FlatStyle(PanelHover, Focus, 8, 6));
     }
 
+    private static StyleBoxFlat NavSelection(Color fill, Color accent)
+    {
+        var style = WayfindingStyle(fill, accent, 0, 3, 9, 6);
+        style.Skew = new Vector2(-0.22f, 0);
+        return style;
+    }
+
     internal static void ApplyNavButtonStyles(Button button, ClubTheme club)
     {
         if (button is null || club is null) return;
-        TerracePresentation.UseStyle(button, "normal", WayfindingStyle(Base, Rule, 2, 1, 12, 8));
-        TerracePresentation.UseStyle(button, "hover", WayfindingStyle(PanelHover, club.Palette.Accent, 4, 1, 12, 8));
-        TerracePresentation.UseStyle(button, "pressed", WayfindingStyle(club.Palette.Deep, club.Palette.Accent, 5, 1, 12, 8));
-        TerracePresentation.UseStyle(button, "hover_pressed", WayfindingStyle(club.SelectedHoverFill, club.Palette.Accent, 5, 1, 12, 8));
-        TerracePresentation.UseStyle(button, "disabled", WayfindingStyle(Base, Rule, 2, 1, 12, 8));
+        TerracePresentation.UseStyle(button, "normal", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
+        TerracePresentation.UseStyle(button, "hover", WayfindingStyle(PanelHover, club.Palette.Accent, 0, 3, 9, 6));
+        TerracePresentation.UseStyle(button, "pressed", NavSelection(club.Palette.Deep, club.Palette.Accent));
+        TerracePresentation.UseStyle(button, "hover_pressed", NavSelection(club.SelectedHoverFill, club.Palette.Accent));
+        TerracePresentation.UseStyle(button, "disabled", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
         TerracePresentation.UseStyle(button, "focus", FocusStyle(Focus, 2));
 
         button.AddThemeColorOverride("font_color", Muted);
