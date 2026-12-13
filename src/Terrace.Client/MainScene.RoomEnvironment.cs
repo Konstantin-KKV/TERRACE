@@ -195,6 +195,7 @@ public partial class MainScene
         };
         stage.SetMeta("source", staged is not null || informal is not null ? "local-library" : "shipped");
         parent.AddChild(stage);
+        Control hanging = null;
         if (texture is not null)
         {
             var photograph = new TextureRect
@@ -215,7 +216,7 @@ public partial class MainScene
                     WallScarf(stage, texture.GetSize(), organization.Name, colours);
             }
             if (rented && plate != null)
-                HangCurrentBanner(stage, texture.GetSize(), plate, organization);
+                hanging = HangCurrentBanner(stage, organization);
             var exposure = new ColorRect { Name = "hq-exposure", MouseFilter = MouseFilterEnum.Ignore };
             stage.AddChild(exposure);
             exposure.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -277,6 +278,16 @@ public partial class MainScene
             states.Position = new Vector2(12, Math.Max(12, area.Y - stack.Y - 12));
             var occupied = new List<Rect2>();
             if (stack.Y > 0) occupied.Add(states.GetRect());
+            if (hanging is not null)
+            {
+                // All object labels and the textile share the same photograph-space crop.
+                var centre = plate switch { "02-established" => new Vector2(.164f,.30f),
+                    "03-center" => new Vector2(.18f,.33f), _ => new Vector2(.70f,.33f) };
+                var metres = hanging.GetMeta("metres").AsVector2();
+                hanging.Size = metres * Math.Min(drawn.X * .25f / metres.X, drawn.Y * .21f / metres.Y);
+                hanging.Position = origin + drawn * centre - hanging.Size / 2;
+                occupied.Add(hanging.GetRect().Grow(6 + hanging.Size.X * .022f));
+            }
             foreach (var (button, dot, at) in placed)
             {
                 var spot = origin + at * drawn;
@@ -429,6 +440,8 @@ public partial class MainScene
     {
         ("01-basement", "hq-workshop-order") => new(.77f, .69f),
         ("01-basement", "hq-agenda") => new(.60f, .41f),
+        ("02-established", "hq-history") => new(.32f, .32f),
+        ("03-center", "hq-history") => new(.48f, .30f),
         ("02-established", "hq-archive-cabinet") => new(.16f, .70f),
         ("02-established", "hq-banner-shelf") => new(.87f, .66f),
         ("02-established", "hq-workshop-order") => new(.33f, .78f),
@@ -537,15 +550,15 @@ public partial class MainScene
             RoomLink(note, PremisesCopy("Read the tenancy record", "Открыть запись об аренде"), () => OpenArchiveRecord(receipt)).Name = "hq-rent-record";
     }
 
-    private void HangCurrentBanner(Control stage, Vector2 source, string room, Organization group)
+    private Control HangCurrentBanner(Control stage, Organization group)
     {
         var banner = _simulator.BannersOf(group.Id).LastOrDefault(b => b.OwnerId == group.Id && b.Status == BannerStatus.Active);
-        if (banner == null) return;
+        if (banner == null) return null;
         var panel = new Control { Name = "hq-current-banner", MouseFilter = MouseFilterEnum.Ignore,
             AccessibilityName = banner.Name + " · " + banner.Slogan };
         panel.SetMeta("banner_id", banner.Id.Value.ToString());
+        panel.SetMeta("metres", new Vector2(banner.WidthMetres, banner.HeightMetres));
         stage.AddChild(panel);
-        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var cloth = TerraceKitArt.Photo(banner.Material == BannerMaterial.Vinyl ? "material_metal" : "material_cloth");
         var fabric = CultureCellColour(StandDesignGeometry.Code(banner.Colour));
         var letters = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));
@@ -553,12 +566,9 @@ public partial class MainScene
         var advance = Math.Max(1f, face.GetStringSize(banner.Slogan, fontSize:32).X);
         panel.Draw += () =>
         {
-            var extent = source * Math.Max(panel.Size.X/source.X, panel.Size.Y/source.Y);
-            var centre = room switch { "02-established" => new Vector2(.164f,.30f),
-                "03-center" => new Vector2(.18f,.33f), _ => new Vector2(.70f,.33f) };
-            float unit = Math.Min(extent.X*.25f/banner.WidthMetres, extent.Y*.21f/banner.HeightMetres);
-            var size = new Vector2(banner.WidthMetres, banner.HeightMetres)*unit;
-            var at = (panel.Size-extent)/2 + extent*centre - size/2;
+            var size = panel.Size;
+            if (size.X <= 0 || size.Y <= 0) return;
+            var at = Vector2.Zero;
             panel.DrawSetTransform(at, -.022f);
             panel.DrawRect(new Rect2(new Vector2(3,5), size), new Color("0b0a097c"));
             panel.DrawRect(new Rect2(Vector2.Zero, size), fabric.Darkened(.08f));
@@ -570,6 +580,15 @@ public partial class MainScene
             if (cloth != null) panel.DrawTextureRect(cloth, new Rect2(Vector2.Zero,size), false, new Color(1,1,1,.17f));
             for (int i = 0; i < 32; i++)
                 panel.DrawRect(new Rect2(size.X*i/32,0,size.X/32,size.Y),new Color(.06f,.04f,.04f,.10f+.085f*MathF.Cos(i*.84f)));
+            if (size.X > 26 && size.Y > 18)
+            {
+                panel.DrawRect(new Rect2(Vector2.One * 3, size - Vector2.One * 6), new Color("f7edc744"), false, 1);
+                foreach (float x in new[] { 6f, size.X - 6 })
+                {
+                    panel.DrawCircle(new Vector2(x, 6), 2.8f, new Color("b69a68"));
+                    panel.DrawCircle(new Vector2(x, 6), 1.6f, new Color("30261c"));
+                }
+            }
             for (int i = 0; i < 100-banner.Condition; i++)
             {
                 var point = new Vector2(i*71%97/97f, i*43%61/61f)*size;
@@ -578,6 +597,7 @@ public partial class MainScene
             panel.DrawSetTransform(Vector2.Zero);
         };
         panel.Resized += panel.QueueRedraw;
+        return panel;
     }
 
     private void AddRoomSouvenirs(VBoxContainer room, Organization group)

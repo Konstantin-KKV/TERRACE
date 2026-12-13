@@ -199,6 +199,10 @@ func working_day() -> void:
             await process_frame
             if not expect(int(exposure.get_meta("light")) == index and (exposure.color.a == 0) == (index == 1), "Room lighting state"): return
             await shot("12-room-" + str(index), named("hq-stage-premises"))
+            if not expect(fabric.size.x > 0 and fabric.size.y > 0, "Empty wall banner"): return
+            for point in fabric.get_parent().get_children():
+                if point is Button and point.is_visible_in_tree():
+                    if not expect(not fabric.get_global_rect().intersects(point.get_global_rect()), "Label over banner: " + str(point.name)): return
     if not await press("nav-records") or not await press("budget-review-books"): return
     var report := named("budget-oversight-report") as Label
     if not expect(report.text.contains(local("Report by category (ledger):", "Проводки по статьям")) and report.text.contains(local("Review:", "Ревизия.")), "Missing localized budget and review entries"): return

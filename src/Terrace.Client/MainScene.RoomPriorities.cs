@@ -33,7 +33,16 @@ public partial class MainScene
             button.SetPressedNoSignal(selected);
             button.AccessibilityName = title;
             if (!journal) return;
-            button.Text = title.Replace(" · ", "\n");
+            button.TooltipText = title;
+            // Keep the action and price on two separate lines even at 720p and 125%.
+            var split = title.IndexOf(" · ", StringComparison.Ordinal);
+            var heading = key switch
+            {
+                "home" => BiographyText("Display", "Трибуна"),
+                "travel" => BiographyText("Travel", "Выезд"),
+                _ => split < 0 ? title : title[..split]
+            };
+            button.Text = split < 0 ? title : heading + "\n" + title[(split + 3)..];
             button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             button.Alignment = HorizontalAlignment.Center;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
