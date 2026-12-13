@@ -171,13 +171,13 @@ public partial class MainScene : Control
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         margin.AddThemeConstantOverride("margin_left", 22);
-        margin.AddThemeConstantOverride("margin_top", 10);
+        margin.AddThemeConstantOverride("margin_top", 4);
         margin.AddThemeConstantOverride("margin_right", 22);
         margin.AddThemeConstantOverride("margin_bottom", 10);
         AddChild(margin);
 
         var page = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        page.AddThemeConstantOverride("separation", 5);
+        page.AddThemeConstantOverride("separation", 3);
         margin.AddChild(page);
         BuildCampaignHeader(page);
         BuildWorkspaceNavigation(page);

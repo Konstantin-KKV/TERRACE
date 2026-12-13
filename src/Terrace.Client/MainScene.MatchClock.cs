@@ -61,7 +61,7 @@ public partial class MainScene
         rail.AddChild(_clockPanel);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 18);
+        row.AddThemeConstantOverride("separation", 11);
         _clockPanel.AddChild(row);
 
         var date = new VBoxContainer { Name = "campaign-game-date", SizeFlagsVertical = SizeFlags.ShrinkCenter };
@@ -91,7 +91,7 @@ public partial class MainScene
             Name = "campaign-fixture-strip", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter,
             MouseFilter = MouseFilterEnum.Pass
         };
-        _clockStrip.AddThemeConstantOverride("h_separation", 26);
+        _clockStrip.AddThemeConstantOverride("h_separation", 15);
         _clockStrip.AddThemeConstantOverride("v_separation", 4);
         row.AddChild(_clockStrip);
 
@@ -144,6 +144,23 @@ public partial class MainScene
         var line = OverviewLabel(segment, value, 19, ink ?? TerracePresentation.Text);
         line.AutowrapMode = TextServer.AutowrapMode.Off;
         LimitClockLabel(line, value);
+    }
+
+    private void ClockLink(string id, string hint, Action action)
+    {
+        if (_world.Career?.IsPersonalMode == true || _choosingCareer) return;
+        var segment = _clockStrip.GetChild<VBoxContainer>(-1);
+        var caption = segment.GetChild<Label>(-1);
+        var open = new Button { Name = id, Flat = true, TooltipText = caption.Text + " · " + hint,
+            AccessibilityName = hint + " · " + caption.Text, MouseDefaultCursorShape = CursorShape.PointingHand };
+        caption.AddChild(open);
+        open.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        open.OffsetTop = -segment.GetChild<Label>(0).GetCombinedMinimumSize().Y;
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            TerracePresentation.UseStyle(open, state, TerraceDesign.WayfindingStyle(Colors.Transparent,
+                TerraceDesign.Focus, 0, state == "normal" ? 0 : 2, 0, 0));
+        TerracePresentation.UseStyle(open, "focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 2));
+        open.Pressed += action;
     }
 
     private static void LimitClockLabel(Label line, string renderedText)
@@ -249,6 +266,11 @@ public partial class MainScene
 
         var when = DaysAway(fixture.Date);
         ClockSegment("clock-next-match", ClockUi("next-match"), $"{ClockFixtureDate(fixture.Date)} · {when}");
+        ClockLink("clock-open-week", BiographyText("Open calendar", "Открыть календарь"), () =>
+        {
+            ShowWorkspace(Workspace.World);
+            OpenWeekBook();
+        });
         var (_, city) = _world.VenueOf(fixture);
         var venue = _world.SupporterVenueOf(club, fixture);
         var place = venue switch
@@ -258,6 +280,8 @@ public partial class MainScene
             _ => city
         };
         ClockSegment("clock-fixture", place, FixtureLabel(fixture));
+        ClockLink("clock-open-match", BiographyText("Open matchday", "Открыть день матча"),
+            () => OpenMatchday(fixture.Id));
 
         var competition = _simulator.SeasonRoundOf(fixture.Id) is { } placement
             ? ClockUi("round", placement.Season.CompetitionName, placement.Round)

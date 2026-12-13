@@ -197,11 +197,10 @@ public partial class MainScene
         var badge = ClubBadge(club.Id);
         _clubBadge.Texture = badge;
         _clubBadge.Visible = badge is not null;
-        var clubBand = TerraceDesign.WayfindingStyle(style.Palette.Deep, style.Palette.Accent, 0, 3, 10, 2);
-        clubBand.Skew = new Vector2(-.08f, 0);
+        var clubBand = TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 9, 1, 0);
         TerracePresentation.UseStyle(_clubStrip, "panel", clubBand);
         _campaignClub.AddThemeFontOverride("font", _displayFont);
-        _campaignClub.AddThemeColorOverride("font_color", style.TextOnDeep);
+        _campaignClub.AddThemeColorOverride("font_color", TerraceDesign.Text);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
             TerraceDesign.ApplyNavButtonStyles(button, style);
@@ -225,7 +224,7 @@ public partial class MainScene
 
         // A flow, not a box: under the larger presentation scale the file controls wrap below the identity instead of clipping.
         var masthead = new HFlowContainer { Name = "campaign-masthead" };
-        masthead.AddThemeConstantOverride("h_separation", 10);
+        masthead.AddThemeConstantOverride("h_separation", 7);
         masthead.AddThemeConstantOverride("v_separation", 6);
         bands.AddChild(masthead);
 
@@ -245,13 +244,13 @@ public partial class MainScene
             masthead.AddChild(brand);
         }
 
-        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(188, 54), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(188, 46), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         masthead.AddChild(_clubStrip);
         var clubMasthead = new HBoxContainer();
         _clubStrip.AddChild(clubMasthead);
         _clubBadge = new TextureRect
         {
-            Name = "campaign-club-print", CustomMinimumSize = new Vector2(49, 49), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            Name = "campaign-club-print", CustomMinimumSize = new Vector2(43, 43), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore
         };
         clubMasthead.AddChild(_clubBadge);
@@ -619,6 +618,12 @@ public partial class MainScene
         {
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
             button.Name = "nav-" + workspace.ToString().ToLowerInvariant();
+            var number = _navigationButtons.Count + 1;
+            var shortcut = new Shortcut();
+            shortcut.Events = new Godot.Collections.Array {
+                new InputEventKey { Keycode = (Key)((long)Key.Key0 + number), AltPressed = true }
+            };
+            button.Shortcut = shortcut;
             button.Alignment = HorizontalAlignment.Center;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.CustomMinimumSize = new Vector2(0, 46);
@@ -629,7 +634,7 @@ public partial class MainScene
                 Workspace.Culture => _russian ? "МАСТЕРСКАЯ" : "WORKSHOP",
                 _ => label.ToUpperInvariant()
             };
-            button.TooltipText = label;
+            button.TooltipText = $"{label}   ·   Alt + {number}";
             button.AddThemeFontSizeOverride("font_size", 17);
             button.AddThemeFontOverride("font", _displayFont);
             if (TerraceKitArt.Active)

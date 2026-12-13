@@ -335,19 +335,19 @@ internal static partial class TerraceDesign
 
     private static StyleBoxFlat NavSelection(Color fill, Color accent)
     {
-        var style = WayfindingStyle(fill, accent, 0, 5, 9, 6);
-        style.Skew = new Vector2(-.105f, 0);
+        var style = WayfindingStyle(fill, accent, 0, 3, 9, 5);
+        style.Skew = new Vector2(-.06f, 0);
         return style;
     }
 
     internal static void ApplyNavButtonStyles(Button button, ClubTheme club)
     {
         if (button is null || club is null) return;
-        // The current chapter is the only paper tab on the dark binding.
-        var selectedFill = Paper;
+        // Keep the club ink on the selected chapter even after keyboard focus moves.
+        var selectedFill = club.Palette.Deep;
         TerracePresentation.UseStyle(button, "normal", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
         TerracePresentation.UseStyle(button, "hover", WayfindingStyle(PanelHover, club.Palette.Accent, 0, 3, 9, 6));
-        TerracePresentation.UseStyle(button, "pressed", NavSelection(selectedFill, club.Palette.Deep));
+        TerracePresentation.UseStyle(button, "pressed", NavSelection(selectedFill, club.Palette.Accent));
         TerracePresentation.UseStyle(button, "hover_pressed", NavSelection(club.SelectedHoverFill, club.Palette.Accent));
         TerracePresentation.UseStyle(button, "disabled", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
         TerracePresentation.UseStyle(button, "focus", FocusStyle(Focus, 2));
@@ -356,7 +356,7 @@ internal static partial class TerraceDesign
         button.AddThemeColorOverride("font_hover_color", Text);
         button.AddThemeColorOverride("font_focus_color", Text);
         button.AddThemeColorOverride("font_pressed_color", ReadableTextOn(selectedFill));
-        button.AddThemeColorOverride("icon_pressed_color", new Color("302b22"));
+        button.AddThemeColorOverride("icon_pressed_color", club.TextOnDeep);
         button.AddThemeColorOverride("font_hover_pressed_color", club.TextOnDeep);
         button.AddThemeColorOverride("font_disabled_color", DisabledText);
     }
