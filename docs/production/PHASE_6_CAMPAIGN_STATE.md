@@ -10,11 +10,11 @@ Run tools/qa/prepare_phase6_library.ps1 with -ProjectZip, -Phase5Zip and a new e
 
 Antigravity implemented the shared editor path. Codex corrected CS0104 and reviewed the feature and digest gates. Build clean. Godot 4.7.2 OpenGL room_environment_route.gd --language=ru --council passed with --hq-shipped-art and --require-kit, including the 110-member catalog. See outputs/native-A. These routes emit signals, so pointer acceptance remains separate. Shader cache writes reported f.is_null on shutdown. Preserve default shipped assets. No save schema changes. Next B native tokens and campaign controls, then C spatial room and assembly. D through K outstanding per directive.
 
-## B � Native campaign frame
+## B · Native campaign frame
 
 Antigravity produced TerraceDesign.cs before an interruption. Codex connected it to the frame, resolved Godot partial declaration and clamp errors, and removed guesses based on substrings of club names. Palette selection follows the existing club field ink. Frame, focus, navigation states and identity stripes use the approved tokens. Roboto Condensed and IBM Plex Sans remain local. The existing native laboratory passed in EN and RU with 17 states, six field inks and nine controls. QA evidence in outputs/native-BC. Windowed 1440p was constrained by the desktop, verify actual PNG dimensions before sign-off. A complete visual match and all component variants remain open.
 
-## C � Room milestones and assembly
+## C · Room milestones and assembly
 
 B frame commit 69a9a66. After interrupted delegation the agent returned exit 3, confirmed 429 quota exhaustion by a read-only follow-up. Codex continued the native integration. The local internal library uses digest-checked lazy texture decoding with no export dependency. The room uses real tenancy, fit-out completion and cultural centre status. Assembly uses the meeting-room plate with real portraits and proposals. Keep original art fallback.
 
@@ -22,7 +22,7 @@ QA caught an incorrect expectation that paying for construction immediately upgr
 
 Seed 2026 pilot diagnostics at 1, 5, 10, 25 and 50 years passed. Recurring 50 years completed 600 fixtures, 5216 history records, 1537 transactions, 26,320,746 save bytes. No player actions. See outputs/Long-horizon.csv. These diagnostics do not establish full UI or world-scale performance.
 
-## D � Workshop projection checkpoint
+## D · Workshop projection checkpoint
 
 Room and council integration 15956e8. Codex continued limited integration while the primary agent was quota blocked. The six workshop-only projection choices use normalized per-plate seat bounds with perspective and curva sag. Digest checks, existing lazy cache and release gating apply. The selector leaves fixture, estimate, saved design and historic venue untouched. It does not assign a home stadium. All six plates remain development references. The handoff warns of incidental spectators. The contact sheet shows apparently empty central tiers but does not certify occupancy accuracy.
 
@@ -30,7 +30,7 @@ Native build zero warnings/errors. Complete suite passed 407/407 after integrati
 
 Evidence in outputs/Phase6-rooms.jpg, Workshop-venues.jpg, Shortfall.jpg, Phase6-tests.csv and originals in native-BC, native-fullscreen, native-D and native-regression. Recovery bundle outputs/TERRACE-phase6.bundle on dev/phase-6. No remote changes. The bundle tip identifies the checkpoint commit.
 
-Next action when Antigravity capacity is available: inspect confirmed design terms and matchday event snapshots. Delegate a layered projection of the immutable paid revision, mapping only recorded attendance and result states. Keep the full approved proof available separately. Test cancellation, partial, failed and absent data with archive/reload. Physical-unit contracts, cloth and foreground occlusion, accessible venue control input, portrait consistency, complete visual parity and remaining D�K objectives are open. Do not infer physical dimensions, spectator counts or rights from a reference photo. No internal distribution build yet.
+Next action when Antigravity capacity is available: inspect confirmed design terms and matchday event snapshots. Delegate a layered projection of the immutable paid revision, mapping only recorded attendance and result states. Keep the full approved proof available separately. Test cancellation, partial, failed and absent data with archive/reload. Physical-unit contracts, cloth and foreground occlusion, accessible venue control input, portrait consistency, complete visual parity and remaining D–K objectives are open. Do not infer physical dimensions, spectator counts or rights from a reference photo. No internal distribution build yet.
 
 ## Superseding visual rejection · planning checkpoint
 
@@ -90,7 +90,7 @@ Atlas UV bug found visually, corrected using local vertex coordinates. Build cle
 
 ## Mac · waves 0–4 · 2026-12-13
 
-Branch `mac/phase-6` from 54c8277. Changes 19298fa, 9585072 and 4739cb7. The local evidence directory is `../waves04/` relative to the repository. Development assets and campaign copies stay outside Git. Existing Windows findings above remain historical. These are implementation results pending independent review.
+Branch `mac/phase-6` from 54c8277. Changes 19298fa, 9585072, 4739cb7 and 5a09081. The local evidence directory is `../waves04/` relative to the repository. Development assets and campaign copies stay outside Git. Existing Windows findings above remain historical. These are implementation results pending independent review.
 
 ### A03 and baseline
 
@@ -110,7 +110,7 @@ The 12 branches in `strategy-all.log` choose once, then advance without further 
 
 ### D06–D08 and E01–E03
 
-Six fictional pilot sites have explicit art assignments by venue ID. The six pairs in the arena checks vary only the venue of each base fixture. They exercise perspective and fallback independently of campaign progression. The supplied terraces remain visible through empty places. The static distant crowd would invent people. The opaque folds layer would cover the drawing, so the renderer shades the actual projected cells. The renderer illustrates group participation. Whole-ground attendance, physical cloth and full crowd transitions remain outside this evidence.
+Six fictional pilot sites have explicit art assignments by venue ID. The six pairs in the arena checks vary only the venue of each base fixture. They exercise perspective and fallback independently of campaign progression. The supplied terraces remain visible through empty places. Dense previews use a stable shuffled order and keep aisles clear until regular places fill. The static distant crowd would invent people. The opaque folds layer would cover the drawing, so the renderer shades the actual projected cells. The renderer illustrates group participation. Whole-ground attendance, physical cloth and full crowd transitions remain outside this evidence.
 
 The RU and EN journey goes through the ledger, fixture, council, workshop, purchase, travel review, match, dated report and a second engine process. The paid r2 costs 66 and has two of three holders with quality 33. The separate shortfall r1 costs 60 with quality 23. A failed display has zero holders, zero quality and no deployed artwork. Reviewing travel moves no money. Cancellation was exercised on an away fixture.
 
@@ -122,4 +122,4 @@ TERRACE_DEV_LIBRARY="$(cd ../package/dev-library && pwd)" \
 bash tools/qa/verify_phase6_journey.sh
 ```
 
-The launcher prints the fresh evidence directory. Exact replay compares designs including layer IDs, orders, decisions, transactions, organizations, matchday plans, history and date. See `runs.csv`, `visual/pairs.json`, `verify-journey.log` and `test-final.log`. There were 417 passing .NET cases and 58 headless route checks. No J03 acceptance or release decision.
+The launcher prints the fresh evidence directory. Exact replay compares designs including layer IDs, orders, decisions, transactions, organizations, matchday plans, history and date. See `runs.csv`, `visual/pairs.json`, `verify-journey.log` and `test-seats.log`. There were 417 passing .NET cases and 58 headless route checks. No J03 acceptance or release decision.
