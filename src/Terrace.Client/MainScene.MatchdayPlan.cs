@@ -82,7 +82,7 @@ public partial class MainScene
         _matchdayGround.AddChild(spread);
         // The stadium comes first and takes the larger share: where the group stands, what was planned and what actually
         // happened, then the design sectors. The ticket beside it keeps the title, date and status in the first screen at 1280×720.
-        var ground = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_dark", 12) ?? PlanSpreadStyle(), 1.75f);
+        var ground = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_dark", 12) ?? PlanSpreadStyle(), _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away ? 1.75f : 2.35f);
         ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         var ticket = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_raised", 22) ?? PlanSpreadStyle(), 1f);
         var reading = ReadGround(organization, fixture);
@@ -247,7 +247,7 @@ public partial class MainScene
             var stage = new StandSectionProof
             {
                 Name = "matchday-stand-stage", Palette = CultureCellColour, MouseFilter = MouseFilterEnum.Ignore,
-                CustomMinimumSize = new Vector2(0, 330), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(0, 394), SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 AccessibilityName = reading.PeopleCount
             };
             ground.AddChild(stage);

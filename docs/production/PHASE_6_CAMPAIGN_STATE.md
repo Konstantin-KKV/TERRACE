@@ -72,3 +72,6 @@ Build clean. materials.trx 411 passed, no skips. Native EN 1920 comparison Mater
 
 ### D06–08 | following e45ff99
 Build clean, stadium.trx 411 passed. Six EN/RU display chain runs explicit PASS r2 cost 66 holders 2 quality 33. Fullscreen reports 3440 wide but both captured Matchday files measured 2560×1440. Wave eight shortfall EN 1920 PASS r1 cost 60 two of three quality 23 after correcting QA to read saved ID lists. No pending delegation. Outputs Decks.jpg, Matchday-en/ru.jpg, Workshop-en/ru.jpg, Shortfall.png. Visual review remains open. Sparse projected group, regular seating, small artwork, right payment panel and scroll below fold diverge. No full venue attendance inferred from holders. Next improve framing, test absent and cancelled cases and review C05/D05.
+
+### D06 | camera after a8d1eb5
+Framing build zero warnings, framing.trx 411/411. Six explicit passes. Revised Matchday and Workshop sheets. Home stage enlarged and focused on calibrated block. Review remains open for sparse stand. Next inspect crowd data and absence evidence. No deferred edits or active agents.

@@ -120,9 +120,21 @@ public partial class StandSectionProof : Control
         var source = _stand?.GetSize() ?? new Vector2(378, 250);
         var scale = Math.Max(Size.X / source.X, Size.Y / source.Y);
         if (scale <= 0) return;
+        // Crop around the calibrated block. Keep room above the flags and below the front rail.
+        var centreX = .5f;
+        if (_view is { } camera)
+        {
+            var left = Math.Min(camera.LeftTop, camera.LeftBottom);
+            var right = Math.Max(camera.RightTop, camera.RightBottom);
+            centreX = (left + right) * .5f;
+            float targetWidth = _people < 0 ? .68f : .78f;
+            var fitWidth = Size.X * targetWidth / (source.X * (right - left));
+            var fitHeight = Size.Y * .48f / (source.Y * (camera.Bottom - camera.Top + camera.Sag));
+            scale = Math.Max(scale, Math.Min(fitWidth, fitHeight));
+        }
         var visible = Size / scale;
         var centre = _view is null ? .73f : (_view.Top + _view.Bottom) * .5f;
-        var origin = new Vector2((source.X - visible.X) / 2, Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
+        var origin = new Vector2(Mathf.Clamp(source.X * centreX - visible.X / 2, 0, Math.Max(0, source.X - visible.X)), Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
         if (_stand is not null)
             DrawTextureRectRegion(_stand, rect, new Rect2(origin, visible), new Color(.88f, .89f, .86f));
         else
