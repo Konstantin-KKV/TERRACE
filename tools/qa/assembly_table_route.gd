@@ -282,6 +282,8 @@ func run() -> void:
         for previous in boxes:
             check(not previous.intersects(rect), "Overlapping meeting seats")
         boxes.append(rect)
+        var seat_face := participant.get_child(0) as TextureRect
+        check(seat_face != null and seat_face.texture != null and seat_face.is_visible_in_tree() and seat_face.get_meta("portrait_id") == participant.get_meta("seat_member") and rect.encloses(seat_face.get_global_rect()), "Seat portrait identity or bounds")
         var profile := named("council-member-" + str(participant.get_meta("seat_member"))) as Button
         profile.grab_focus()
         await process_frame

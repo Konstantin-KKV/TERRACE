@@ -7,6 +7,27 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    // Allow the room to show around each shoulder and keep the label on the desk.
+    private ShaderMaterial _councilLamplight;
+    private static ShaderMaterial CouncilLamplight()
+    {
+        var shader = new Shader { Code = """
+            shader_type canvas_item;
+            varying vec2 local_uv;
+            void vertex() { local_uv = VERTEX / 134.0; }
+            void fragment() {
+                vec2 p = local_uv - vec2(0.5, 0.41);
+                float face = length(p / vec2(0.358, 0.416));
+                float coat = length((local_uv - vec2(0.5,1.05)) / vec2(0.53,0.36));
+                float edge = 1.0 - smoothstep(0.80, 1.04, min(face, coat));
+                float key = 1.12 - 0.33 * local_uv.y + 0.10 * local_uv.x;
+                COLOR.rgb *= vec3(1.06, 0.98, 0.88) * key;
+                COLOR.a *= edge;
+            }
+            """ };
+        return new ShaderMaterial { Shader = shader };
+    }
+
     private Label _assemblyDeciders, _assemblyPolicyTitle, _assemblyRecordDate;
     private Label _assemblyQuestionStatus, _assemblyBallot;
     private Button _assemblyRollLink;
@@ -281,26 +302,33 @@ public partial class MainScene
                 .OrderBy(entry => CharacterName(entry.Key), StringComparer.CurrentCulture).Select(entry => entry.Key));
         foreach (var id in people)
         {
-            var person = new PanelContainer { MouseFilter = MouseFilterEnum.Pass };
+            var person = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
+            person.AddThemeConstantOverride("separation", -8);
             var ink = view.BallotSeats.Contains(id) ? TerraceDesign.Focus : TerraceDesign.Muted;
-            var slip = TerraceDesign.WayfindingStyle(new Color("12191bf5"), ink, 0, 2, 10, 7);
-            slip.ShadowColor = new Color("00000099");
-            slip.ShadowSize = 5;
-            slip.ShadowOffset = new Vector2(3, 6);
-            slip.Skew = new Vector2(-0.07f, 0);
-            TerracePresentation.UseStyle(person, "panel", slip);
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 9);
-            person.AddChild(row);
+            var slip = TerraceDesign.WayfindingStyle(new Color("111819eb"), ink, 0, 2, 12, 5);
+            slip.Skew = new Vector2(-.09f, 0);
+            slip.ShadowColor = new Color("00000088");
+            slip.ShadowSize = 4;
+            slip.ShadowOffset = new Vector2(2, 5);
             person.AccessibilityName = CharacterName(id);
             person.SetMeta("seat_member", id.Value.ToString());
             person.SetMeta("may_vote", view.BallotSeats.Contains(id));
 
             _assemblyPortraits.AddChild(person);
-            var frame = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
-            TerracePresentation.UseStyle(frame, "panel", PaperStyle(TerraceDesign.Paper, TerraceDesign.Rule, 2, 2));
-            row.AddChild(frame);
-            AddCareerPortrait(frame, _world.Characters[id], 78);
+            _councilLamplight ??= CouncilLamplight();
+            var frame = new TextureRect
+            {
+                Texture = DesignKitPreview.IdentityIcon(id), Material = _councilLamplight,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                CustomMinimumSize = new Vector2(134, 134), SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+                TooltipText = CharacterName(id), AccessibilityName = CharacterName(id)
+            };
+            frame.SetMeta("portrait_id", id.Value.ToString());
+            person.AddChild(frame);
+            var plate = new PanelContainer();
+            TerracePresentation.UseStyle(plate, "panel", slip);
+            person.AddChild(plate);
             frame.MouseDefaultCursorShape = CursorShape.PointingHand;
             frame.GuiInput += input =>
             {
@@ -309,7 +337,7 @@ public partial class MainScene
             };
             var longName = CharacterName(id).Length > 30;
             var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 300 : 204, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
-            row.AddChild(label);
+            plate.AddChild(label);
             var name = AddButton(label, CharacterName(id), () => OpenMemberProfile(id));
             name.Name = $"council-member-{id.Value}";
             name.Flat = true;
@@ -394,8 +422,8 @@ public partial class MainScene
             seat.Size = size;
             var right = columns == 2 && i % 2 != 0;
             var inset = Math.Min(94, area.X * 0.085f);
-            var fraction = rows == 1 ? (right ? 0.53f : 0.78f)
-                : (i / columns + (right ? 0.38f : 0.62f)) / rows;
+            var fraction = rows == 1 ? (right ? 0.57f : 0.74f)
+                : (i / columns + (right ? 0.52f : 0.68f)) / rows;
             seat.Position = new Vector2(right ? area.X - size.X - inset : inset,
                 Math.Clamp(area.Y * fraction - size.Y / 2, 8, Math.Max(8, area.Y - size.Y - 8)));
         }

@@ -84,3 +84,6 @@ Sample crowd restricted to editor. Zero archive markers asserted on both paid di
 
 ### D05 | after 2196558
 Build clean. draft-balance.trx 412 passed. Native EN 1080p and RU 720p material estimate and reload PASS, order tradeoff PASS with identical source baseline. No stock invented. Next C05 broader decision pathways and receipt checks. No active delegation.
+
+### C04 | Council seating after d5a1d12
+Atlas UV bug found visually, corrected using local vertex coordinates. Build clean. council-light.trx 412 passed. New seat assertion initially conflicted with existing variable, renamed then reran six layouts, no-kit, nonvoter and long-name stress. Bilingual ballots and resolution minutes pass. Council-en/ru.jpg inspected, natural shoulders and lighting still pending. No outstanding delegation. Next C05 funding trace.
