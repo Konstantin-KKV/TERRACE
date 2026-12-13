@@ -61,6 +61,7 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         board.AddChild(_sectionProof);
+        _sectionProof.Stage(-1, 1);
         if (!TerraceKitArt.Active || !_sectionProof.Preview(StandSectionProof.Venues[0])) return;
 
         var selector = new OptionButton

@@ -78,3 +78,6 @@ Framing build zero warnings, framing.trx 411/411. Six explicit passes. Revised M
 
 ### D07–08 | after 7e9618c
 Projection read model implemented. turnout.trx 225 simulation and 187 persistence passed, zero skips. EN 1080p shortfall and RU 720p complete routes PASS. Turnout.jpg reviewed. Archived approved proof still uses illustrative occupancy above actual record. Next isolate archive proofs from sample crowd, verify failure and withdrawn routes. No outstanding delegation or unrelated work.
+
+### D08 | archive separation after a912dbb
+Sample crowd restricted to editor. Zero archive markers asserted on both paid display routes. EN 1080 shortfall and RU 720 complete pass. Build clean and archive-stage.trx 412 passed. Turnout.jpg refreshed. D05 order tradeoff EN and RU passed. Next audit C05 decision and D05 payment evidence. No outstanding delegate.

@@ -51,7 +51,7 @@ public partial class StandSectionProof : Control
         QueueRedraw();
     }
 
-    private int _people = -1;
+    private int _people;
     private float _coverage = 1;
     private bool _night;
 

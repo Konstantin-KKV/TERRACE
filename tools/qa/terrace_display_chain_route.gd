@@ -296,6 +296,7 @@ func exercise() -> void:
     var sketch := named("matchday-ground-sketch")
     if not need(sketch != null and sketch.is_visible_in_tree(), "The recorded stand is absent from the matchday"): return
     (named("campaign-scroll") as ScrollContainer).ensure_control_visible(sketch)
+    if not need(named("home-display-approved-proof").get_meta("rendered_people") == 0, "Archive used illustrative attendance"): return
     var stage := named("matchday-stand-stage")
     var crowd: Dictionary = {}
     for person in result.OrganizerParticipantIds + result.PartnerParticipantIds:
