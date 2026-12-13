@@ -87,3 +87,39 @@ Build clean. draft-balance.trx 412 passed. Native EN 1080p and RU 720p material 
 
 ### C04 | Council seating after d5a1d12
 Atlas UV bug found visually, corrected using local vertex coordinates. Build clean. council-light.trx 412 passed. New seat assertion initially conflicted with existing variable, renamed then reran six layouts, no-kit, nonvoter and long-name stress. Bilingual ballots and resolution minutes pass. Council-en/ru.jpg inspected, natural shoulders and lighting still pending. No outstanding delegation. Next C05 funding trace.
+
+## Mac · waves 0–4 · 2026-12-13
+
+Branch `mac/phase-6` from 54c8277. Changes 19298fa, 9585072 and 4739cb7. The local evidence directory is `../waves04/` relative to the repository. Development assets and campaign copies stay outside Git. Existing Windows findings above remain historical. These are implementation results pending independent review.
+
+### A03 and baseline
+
+The original home banner case showed zero people where two had attended. The fixed version displays two on both opens. Unknown turnout, a recorded zero, a display without a booking and a combined booking have separate checks. Settled attendance limits participants per organization when present. Without a booking the normal fixture roster still applies. No historical outcomes are regenerated.
+
+All 167 registered development hashes match. With `TERRACE_QA_TRACE_ART=yes` the traced loaders decoded 50 assets. See `assets-detail.csv` for evidence, source archive, loader, intended use and fallback. Loading does not establish visibility or release rights. Other loaders, including audio, are outside this count.
+
+### C03–C05 and D01–D05
+
+The table uses mounted photographs. The council displays the signed policy and opens the next eligible home estimate. The club materials decision allows or rejects club support. It records no subsidy. A future subsidy needs a club offer, payer, limit, expiry, authorization, settlement and linked reversal. In the recorded route the group pays its own order. The rejection minutes are a separate case.
+
+The current quote shows current requirements, available participants and remaining funds. Detailed tools scroll. The busy print-workshop and workshop-threshold plates remain reference material to keep the drawing readable. Source geometry, layers and the paid design survive later changes. The test for r2 followed by r3 uses persistence and simulation. The native restart checks the original r2 order independently.
+
+Stock remains open in D05. Proposed accounting would record each receipt by organization, material, unit and lot. A reservation for a revision would reduce availability without a cash transaction. Confirmation would atomically consume reserved units and charge each payer once. Cancellation or expiry would release unconsumed reservations. Returns and refunds would reference the original movements separately. Legacy balances must remain unknown until evidenced.
+
+The 12 branches in `strategy-all.log` choose once, then advance without further intervention. With 150 at the start, the 24 July balances are 10 after a display, 105 after protecting rent and 15 after rail travel. Only the display loses the room by that date. At 235 it retains the room but leaves zero bookable options. Only 865 retains the room across all three choices on 1 July 2027 among the four budgets tested. Prices unchanged.
+
+### D06–D08 and E01–E03
+
+Six fictional pilot sites have explicit art assignments by venue ID. The six pairs in the arena checks vary only the venue of each base fixture. They exercise perspective and fallback independently of campaign progression. The supplied terraces remain visible through empty places. The static distant crowd would invent people. The opaque folds layer would cover the drawing, so the renderer shades the actual projected cells. The renderer illustrates group participation. Whole-ground attendance, physical cloth and full crowd transitions remain outside this evidence.
+
+The RU and EN journey goes through the ledger, fixture, council, workshop, purchase, travel review, match, dated report and a second engine process. The paid r2 costs 66 and has two of three holders with quality 33. The separate shortfall r1 costs 60 with quality 23. A failed display has zero holders, zero quality and no deployed artwork. Reviewing travel moves no money. Cancellation was exercised on an away fixture.
+
+Run from a built checkout on a desktop with Godot .NET and the development library.
+
+```sh
+GODOT_BIN=/Applications/Godot.app/Contents/MacOS/Godot \
+TERRACE_DEV_LIBRARY="$(cd ../package/dev-library && pwd)" \
+bash tools/qa/verify_phase6_journey.sh
+```
+
+The launcher prints the fresh evidence directory. Exact replay compares designs including layer IDs, orders, decisions, transactions, organizations, matchday plans, history and date. See `runs.csv`, `visual/pairs.json`, `verify-journey.log` and `test-final.log`. There were 417 passing .NET cases and 58 headless route checks. No J03 acceptance or release decision.

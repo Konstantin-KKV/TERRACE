@@ -1,6 +1,6 @@
 # Phase 6 task tracker
 
-Shared shell B04 accepted for continued implementation. C01 and C02 verified. C03 and C04 in review. Screen approval remains separate.
+Shared shell B04 accepted for continued implementation. C01 and C02 verified. C03–C05 in review. E03 exercised in both languages on Mac. Independent screen approval remains separate. See the Mac entry in PHASE_6_CAMPAIGN_STATE.md.
 
 Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIED, BLOCKED. Only independent evidence permits VERIFIED. The initial rejection remains in the audit after rework begins.
 
@@ -18,18 +18,18 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | C02 | Prove persistent progression | VERIFIED | C01 | A |
 | C03 | Unify persistent identities | UNDER REVIEW | B04 | A |
 | C04 | Compose the meeting | UNDER REVIEW | C02 C03 | A |
-| C05 | Prove political consequences | IN PROGRESS | C04 | A |
+| C05 | Prove political consequences | UNDER REVIEW | C04 | A |
 | D01 | Audit and complete artwork persistence | UNDER REVIEW | B04 | A |
 | D02 | Define physical constraints | UNDER REVIEW | D01 | A |
 | D03 | Build workshop composition | UNDER REVIEW | D02 | A |
 | D04 | Integrate graphical library | UNDER REVIEW | D03 A03 | A |
 | D05 | Unify production funding | IN PROGRESS | D04 C05 | A |
-| D06 | Author venue geometry | IN PROGRESS | B04 A03 | A |
+| D06 | Author venue geometry | UNDER REVIEW | B04 A03 | A |
 | D07 | Render attendance and atmosphere | IN PROGRESS | D06 | A |
-| D08 | Project actual paid artwork | IN PROGRESS | D05 D07 | A |
-| E01 | Integrate matchday timeline | IN PROGRESS | D08 | A |
-| E02 | Freeze historical outcomes | IN PROGRESS | E01 | A |
-| E03 | Exercise full 25-step slice | NOT STARTED | E02 | C |
+| D08 | Project actual paid artwork | UNDER REVIEW | D05 D07 | A |
+| E01 | Integrate matchday timeline | UNDER REVIEW | D08 | A |
+| E02 | Freeze historical outcomes | UNDER REVIEW | E01 | A |
+| E03 | Exercise full 25-step slice | IMPLEMENTED | E02 | C |
 | F01 | Enforce observer projections | IN PROGRESS | E03 | A |
 | F02 | Compose iceberg graph | IN PROGRESS | F01 | A |
 | F03 | Verify geography | IN PROGRESS | F01 | A |
