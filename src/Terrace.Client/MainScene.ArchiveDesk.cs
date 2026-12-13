@@ -183,6 +183,9 @@ public partial class MainScene
         if (_archiveSource is not { } source || source.Owner != GetSelectedOrganization().Id) return;
         if (source.MuseumObject is { } item && MuseumEntries(source.Owner).Any(entry => entry.Id == item))
         {
+            _museumOwner = source.Owner;
+            _museumShelf = MuseumShelf.All;
+            _accessionYear = 0;
             _museumSelection = item;
             ShowWorkspace(Workspace.Museum);
             FocusIntakeTarget(_museumTitle);

@@ -26,6 +26,8 @@ public partial class MainScene
     private ItemList _museumList = null!;
     private Control _museumRegister = null!;
     private OptionButton _museumFilter = null!;
+    private OptionButton _museumYear = null!;
+    private int _accessionYear;
     private Control _museumFilterRow = null!;
     private Label _museumCount = null!;
     private Label _museumKicker = null!;
@@ -154,6 +156,9 @@ public partial class MainScene
             _museumShelf = Enum.TryParse<MuseumShelf>(DraftField(_museumFilter), out var shelf) ? shelf : MuseumShelf.All;
             RefreshMuseum();
         };
+        _museumYear = new OptionButton { Name = "museum-accession-year" };
+        register.AddChild(_museumYear);
+        _museumYear.ItemSelected += _ => { _accessionYear = _museumYear.GetSelectedId(); RefreshMuseum(); };
         Rule(register, Ink, 2);
         _museumList = NewList(93);
         StyleRegisterIndex(_museumList);
@@ -199,6 +204,7 @@ public partial class MainScene
         {
             // A different group owns a different collection: nothing selected there carries over.
             _museumOwner = owner;
+            _accessionYear = 0;
             _museumSelection = null;
             _museumShelf = MuseumShelf.All;
             ResetMuseumExhibitionDraft();
@@ -225,6 +231,14 @@ public partial class MainScene
             MuseumShelf.Souvenirs => !entry.IsBanner,
             _ => true
         }).ToList();
+        var years = shown.Select(entry => entry.AccessionedOn.Year).Distinct().OrderDescending().ToArray();
+        _museumYear.Clear();
+        _museumYear.Visible = years.Length > 1;
+        _museumYear.AddItem(BiographyText("All accession years", "Все годы поступления"), 0);
+        foreach (var year in years) _museumYear.AddItem(BiographyText($"Received in {year}", $"Поступили в {year}"), year);
+        if (!_museumYear.Visible || !years.Contains(_accessionYear)) _accessionYear = 0;
+        _museumYear.Select(_museumYear.GetItemIndex(_accessionYear));
+        if (_accessionYear != 0) shown.RemoveAll(entry => entry.AccessionedOn.Year != _accessionYear);
         if (_museumSelection is { } kept && shown.All(entry => entry.Id != kept))
             _museumSelection = null;
         _museumSelection ??= shown.LastOrDefault()?.Id;
@@ -264,6 +278,7 @@ public partial class MainScene
 
         // Settle ownership first so RefreshMuseum does not treat this as a change of group and drop the selection.
         _museumOwner = owner;
+        _accessionYear = 0;
         _museumSelection = item.Id.Value;
         if (_museumShelf == MuseumShelf.Banners) _museumShelf = MuseumShelf.All;
         ShowWorkspace(Workspace.Museum);

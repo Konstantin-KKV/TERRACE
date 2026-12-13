@@ -169,6 +169,7 @@ public partial class MainScene
         rows.AddRange(_simulator.BannersOf(group.Id).Select(banner => (banner.CreatedOn, BiographyText("Banner", "Баннер"), banner.Name, (Action)(() =>
         {
             ShowWorkspace(Workspace.Museum);
+            _accessionYear = 0;
             _museumSelection = banner.Id.Value;
             _museumShelf = MuseumShelf.All;
             RefreshMuseum();

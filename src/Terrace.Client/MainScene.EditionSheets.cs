@@ -39,6 +39,9 @@ public partial class MainScene
         public Label Second;
         public Label Signature;
         public Label Imprint;
+        public Button ReadingCopy;
+        public string Body;
+        public bool SingleColumn;
     }
 
     /// <summary>
@@ -82,6 +85,12 @@ public partial class MainScene
         plate.Folio.AddThemeFontOverride("font", FolioFont);
         plate.Folio.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         plate.Folio.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        plate.ReadingCopy = AddButton(folioRow, "", () =>
+        {
+            if (plate.Body is null) return;
+            SetReadingCopy(plate, !plate.SingleColumn);
+        });
+        plate.ReadingCopy.Name = prefix + "-reading-copy";
         plate.Stamp = EditionStamp(folioRow, StampViolet, prefix + "-stamp");
         Rule(page, Ink, 1);
 
@@ -128,7 +137,19 @@ public partial class MainScene
         plate.Title.Text = issue.Title;
         plate.Title.AddThemeFontSizeOverride("font_size", issue.Title.Length > 34 ? 36 : 44);
 
-        var (first, second) = FanzineColumns(issue.Text);
+        plate.Body = issue.Text;
+        SetReadingCopy(plate, false);
+        plate.Signature.Text = "— " + EditionSignature(issue);
+        plate.Imprint.Text = EditionUi("imprint", publisher, issue.Copies, Money(issue.Cost));
+    }
+
+    private void SetReadingCopy(EditionPlate plate, bool reading)
+    {
+        var (first, second) = FanzineColumns(plate.Body);
+        plate.ReadingCopy.Visible = second is not null;
+        plate.ReadingCopy.Text = reading ? BiographyText("Newspaper", "Газетная полоса") : BiographyText("Single column", "В одну колонку");
+        plate.SingleColumn = reading;
+        if (reading) { first = plate.Body; second = null; }
         var single = second is null;
         plate.Measure.MaxWidth = single ? SingleColumnMeasure : float.PositiveInfinity;
         plate.First.Text = first;
@@ -136,15 +157,13 @@ public partial class MainScene
         plate.First.AddThemeConstantOverride("line_spacing", single ? 7 : 5);
         plate.ColumnRule.Visible = plate.Second.Visible = !single;
         plate.Second.Text = second ?? string.Empty;
-
-        plate.Signature.Text = "— " + EditionSignature(issue);
-        plate.Imprint.Text = EditionUi("imprint", publisher, issue.Copies, Money(issue.Cost));
     }
 
     /// <summary>Empties a sheet so nothing from another group's issue lingers in a hidden label.</summary>
     private static void ClearEditionPlate(EditionPlate plate)
     {
         plate.Root.Visible = false;
+        plate.Body = null;
         foreach (var label in new[] { plate.LeftEar, plate.RightEar, plate.Masthead, plate.Folio, plate.Stamp, plate.Title,
                      plate.First, plate.Second, plate.Signature, plate.Imprint })
             label.Text = string.Empty;

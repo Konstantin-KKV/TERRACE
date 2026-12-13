@@ -303,6 +303,9 @@ public partial class StandSectionProof : Control
                     DrawLine(feet, feet - Vector2.Down * height * .64f, new Color("385477"), height * .44f);
                     DrawCircle(feet - Vector2.Down * height * .78f, height * .19f, new Color("bd9272"));
                 }
+                // Only occupied places can raise a scarf. Leave cloth holders' hands on the hem.
+                if (rank >= alongHem && !gathered && (r + 2) % 5 <= 1 && (rank + c) % 5 != 0 && !aisle)
+                    RaisedScarf(feet, height, c, r, grain);
                 if (!gathered && rank % 67 == 0 && r < 5 && flag is not null)
                 {
                     float edge = height * (2.1f + grain);
@@ -316,6 +319,27 @@ public partial class StandSectionProof : Control
             for (int i = 1; i <= 6; i++)
                 for (int k = 4; k > 0; k--)
                     DrawCircle(new Vector2(Size.X * i / 7, Size.Y * .1f), k * Size.Y * .019f, new Color(.85f,.91f,1, .65f/(k*k)));
+    }
+
+    private void RaisedScarf(Vector2 feet, float height, int seat, int row, float grain)
+    {
+        float beat = MathF.Sin(_wind - seat * .24f + row * .3f);
+        var centre = feet - Vector2.Down * height * (1.03f + .07f * beat);
+        var arm = new Vector2(.42f, (grain - .5f) * .17f) * height;
+        var shoulder = feet - Vector2.Down * height * .64f;
+        float wool = Math.Max(1f, height * .14f);
+        var ecru = new Color("efe4c6");
+        var dye = grain < .22f ? ecru : ClubInk;
+        var stitch = grain < .22f ? ClubInk : ecru;
+        DrawLine(shoulder - arm * .45f, centre - arm * .82f, new Color("20232a"), wool);
+        DrawLine(shoulder + arm * .45f, centre + arm * .82f, new Color("20232a"), wool);
+        DrawLine(centre - arm, centre + arm, dye, wool);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            DrawLine(centre + side * arm * .52f, centre + side * arm * .8f, stitch, wool);
+            var tail = centre + side * arm;
+            DrawLine(tail, tail + new Vector2(.033f * beat, .18f) * height, dye, wool * .67f);
+        }
     }
 
     // Anchor the pole at the supporter. Wind displacement grows towards the free edge.

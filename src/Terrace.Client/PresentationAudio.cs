@@ -291,7 +291,9 @@ public partial class PresentationAudio : Node
         else
             return;
         if (button is null || !button.IsVisibleInTree()) return;
-        Play(button.Disabled ? Cue.Unavailable : button.ToggleMode ? Cue.Toggle : Cue.Press);
+        Play(button.Disabled ? Cue.Unavailable : button.Name.ToString().StartsWith("nav-", StringComparison.Ordinal)
+            || button.Name.ToString().EndsWith("-reading-copy", StringComparison.Ordinal) ? Cue.Page
+            : button.ToggleMode ? Cue.Toggle : Cue.Press);
     }
 
     private static BaseButton ButtonAt(Control hovered)

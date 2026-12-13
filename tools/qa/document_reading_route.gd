@@ -45,7 +45,10 @@ func shot(name: String, anchor: Control) -> void:
     await process_frame
     if folder.is_empty() or DisplayServer.get_name() == "headless":
         return
-    await RenderingServer.frame_post_draw
+    if OS.get_cmdline_user_args().has("--qa-draw"):
+        RenderingServer.force_draw(false)
+    else:
+        await RenderingServer.frame_post_draw
     expect(root.get_texture().get_image().save_png(folder.path_join(name + ".png")) == OK, "Could not capture " + name)
 
 func press_caption(en: String, translated: String) -> bool:
@@ -104,6 +107,15 @@ func print_issue(title: String, copy: String, proof: String) -> bool:
     var right := named("fanzine-edition-right-column") as Label
     if not expect(right != null and right.is_visible_in_tree() == (copy.length() >= 220), "Wrong column count for a signed issue"): return false
     if right.is_visible_in_tree() and not expect(absf(left.global_position.y - right.global_position.y) < 3, "The two edition columns start on different lines"): return false
+    var layout := named("fanzine-edition-reading-copy")
+    if not expect(layout != null and layout.is_visible_in_tree() == right.is_visible_in_tree(), "Unexpected reader option"): return false
+    if right.is_visible_in_tree():
+        var columns := [left.text, right.text]
+        if not await press("fanzine-edition-reading-copy"): return false
+        if not expect(not right.is_visible_in_tree() and left.text == copy, "Reader lost the original text"): return false
+        await shot(proof + "-reader", named("fanzine-reader"))
+        if not await press("fanzine-edition-reading-copy"): return false
+        if not expect(right.is_visible_in_tree() and [left.text, right.text] == columns, "Column break changed"): return false
     var receipt_link := named("fanzine-receipt")
     var archive_link := named("fanzine-edition-archive")
     if not expect(receipt_link.size.x > 100 and archive_link.size.x > 100 and archive_link.size.y < 115, "Edition provenance links collapsed to an unreadable strip"): return false
@@ -173,6 +185,20 @@ func working_day() -> void:
     if not await press("fanzine-edition-archive"): return
     await shot("07-edition-file", named("museum-edition-sheet"))
     await exhibits()
+    if OS.get_cmdline_user_args().has("--room-proof"):
+        var accession := str(named("museum-record").get_meta("object_id"))
+        if not await press("nav-overview"): return
+        var fabric := named("hq-current-banner")
+        var exposure := named("hq-exposure") as ColorRect
+        var light := named("hq-light-study") as OptionButton
+        if not expect(fabric != null and str(fabric.get_meta("banner_id")).replace("-", "") == accession, "Wrong banner on the wall"): return
+        if not expect(light != null and exposure != null and named("hq-clippings") != null, "Missing room details"): return
+        for index in [0, 2, 1]:
+            light.select(index)
+            light.item_selected.emit(index)
+            await process_frame
+            if not expect(int(exposure.get_meta("light")) == index and (exposure.color.a == 0) == (index == 1), "Room lighting state"): return
+            await shot("12-room-" + str(index), named("hq-stage-premises"))
     if not await press("nav-records") or not await press("budget-review-books"): return
     var report := named("budget-oversight-report") as Label
     if not expect(report.text.contains(local("Report by category (ledger):", "Проводки по статьям")) and report.text.contains(local("Review:", "Ревизия.")), "Missing localized budget and review entries"): return

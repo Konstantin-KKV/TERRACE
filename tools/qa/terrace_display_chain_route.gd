@@ -306,6 +306,7 @@ func check_batch(list: ItemList) -> bool:
     if not await activate(named("design-lock") as Button): return false
     if not await activate(flip): return false
     if not need("[R]" in list.get_item_text(2) and "[R]" in list.get_item_text(3) and not "[R]" in list.get_item_text(1), "Reflect selection"): return false
+    if not await shot("paired-cuts",list): return false
     if not await activate(undo) or not need(not "[R]" in list.get_item_text(2) and not "[R]" in list.get_item_text(3), "Single-step undo"): return false
     if not await activate(named("design-batch-copy") as Button) or not need(list.item_count == 6, "Copy pair"): return false
     if not await activate(named("design-batch-up") as Button): return false

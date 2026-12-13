@@ -749,7 +749,40 @@ public partial class MainScene
     {
         ClearChildren(_atlasTrips);
         var trips = _simulator.UpcomingMatchdays(organization.Id).Take(AtlasTripLimit).ToList();
-        _atlasTrips.Visible = trips.Count > 0;
+        // Passport marks are per person. The itinerary counts each attended fixture once.
+        var visits = _world.PassportStamps.Where(s => s.OrganizationId == organization.Id && s.Venue == MatchdayVenue.Away
+                && (shown is null || s.City == shown.Name))
+            .GroupBy(s => s.FixtureId).Select(g => (Mark: g.First(), Visitors: g.Count()))
+            .OrderByDescending(v => v.Mark.Date).ToArray();
+        _atlasTrips.Visible = trips.Count > 0 || visits.Length > 0;
+        if (visits.Length > 0)
+        {
+            Rule(_atlasTrips, RuleInk, 1);
+            var years = new OptionButton { Name = "atlas-visit-year", FitToLongestItem = true };
+            _atlasTrips.AddChild(years);
+            foreach (var group in visits.GroupBy(v => v.Mark.Date.Year))
+                years.AddItem(BiographyText($"Away visits · {group.Key}  /  {group.Count()}", $"Выезды · {group.Key}  /  {group.Count()}"), group.Key);
+            var register = new VBoxContainer { Name = "atlas-ground-register" };
+            _atlasTrips.AddChild(register);
+            void ShowVisits()
+            {
+                ClearChildren(register);
+                var year = years.GetSelectedId();
+                foreach (var v in visits.Where(v => v.Mark.Date.Year == year))
+                {
+                    var s = v.Mark;
+                    var line = $"{OverviewDate(s.Date)}   /   {AtlasCityLabel(s.City)} · {s.Ground}   /   "
+                        + BiographyText($"visitors {v.Visitors}", $"ездили {v.Visitors}");
+                    var row = AddButton(register, line, () => OpenAtlasFixture(s.FixtureId));
+                    row.Name = $"atlas-attended-{s.FixtureId.Value}";
+                    row.Alignment = HorizontalAlignment.Left;
+                    row.ClipText = true;
+                    row.TooltipText = line;
+                }
+            }
+            years.ItemSelected += _ => ShowVisits();
+            ShowVisits();
+        }
         if (trips.Count == 0) return;
 
         Rule(_atlasTrips, RuleInk, 1);

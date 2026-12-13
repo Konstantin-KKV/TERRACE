@@ -229,6 +229,22 @@ public partial class MainScene
             AtlasCityLabel(city).ToUpperInvariant(), 16, TerraceDesign.Muted);
         venueLine.AddThemeFontOverride("font", _figureFont);
         venueLine.Name = "matchday-ground-name";
+        var occasion = fixture.Kind switch
+        {
+            FootballFixtureKind.NationalFriendly => BiographyText("National friendly", "Товарищеский матч сборных"),
+            FootballFixtureKind.InternationalClubFriendly => BiographyText("International friendly", "Международный товарищеский матч"),
+            _ when _world.Clubs.TryGetValue(fixture.HomeClubId, out var host)
+                && _world.Clubs.TryGetValue(fixture.AwayClubId, out var guest)
+                && !string.IsNullOrWhiteSpace(host.City) && host.City == guest.City
+                => BiographyText("City derby", "Городское дерби"),
+            _ => ""
+        };
+        if (_simulator.SeasonRoundOf(fixture.Id) is { } placement)
+        {
+            string round = BiographyText($"Round {placement.Round}", $"Тур {placement.Round}");
+            occasion = (occasion.Length == 0 ? "" : occasion + "   /   ") + placement.Season.CompetitionName + "   ·   " + round;
+        }
+        if (occasion.Length > 0) venueLine.Text += "    /    " + occasion.ToUpper(UiCulture);
         var tie = EditorialLabel(place, FixtureLabel(fixture), 39, TerraceDesign.Text);
         tie.Name = "matchday-ticket-title";
         if (fixture.Result is { } finalScore)
@@ -249,8 +265,10 @@ public partial class MainScene
             end.AddThemeStyleboxOverride("panel", outline);
         }
         masthead.AddChild(end);
-        var allocation = SpreadLabel(end, BiographyText(away ? "VISITING END" : "HOME END", away ? "ГОСТЕВАЯ СТОРОНА" : "ДОМАШНЯЯ СТОРОНА"),
+        var ticketEnd = BiographyText(away ? "VISITING END" : "HOME END", away ? "ГОСТЕВАЯ СТОРОНА" : "ДОМАШНЯЯ СТОРОНА");
+        var allocation = SpreadLabel(end, ticketEnd + "\n" + PhaseStamp(reading.Phase),
             18, away ? TerracePlanView.Pencil : TerracePlanView.Stock, bold: true);
+        allocation.HorizontalAlignment = HorizontalAlignment.Center;
         allocation.Name = "matchday-ground-allocation";
         allocation.AutowrapMode = TextServer.AutowrapMode.Off;
 

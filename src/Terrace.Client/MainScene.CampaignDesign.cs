@@ -518,8 +518,19 @@ public partial class MainScene
         return container;
     }
 
+    private Tween _departmentTurn;
+
     private void ShowWorkspace(Workspace workspace)
     {
+        bool changed = !_workspaces[workspace].Visible;
+        _departmentTurn?.Kill();
+        _department.SelfModulate = Colors.White;
+        if (changed && !PresentationSettingsDialog.ReducedMotion && _department.IsVisibleInTree())
+        {
+            _department.SelfModulate = new Color("efcba1");
+            _departmentTurn = _department.CreateTween();
+            _departmentTurn.TweenProperty(_department, "self_modulate", Colors.White, .16);
+        }
         _department.Text = _navigationButtons[workspace].Text;
         foreach (var entry in _workspaces)
             entry.Value.Visible = entry.Key == workspace;
