@@ -270,7 +270,7 @@ public partial class MainScene
         BuildCampaignIdentity(masthead);
 
         var system = new HBoxContainer { Name = "campaign-system", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        system.AddThemeConstantOverride("separation", 6);
+        system.AddThemeConstantOverride("separation", 2);
         masthead.AddChild(system);
         foreach (var button in new[]
         {
@@ -289,6 +289,22 @@ public partial class MainScene
         }));
         display.Name = "presentation-open";
         QuietSystemControl(display);
+        // Keep the file controls reachable even while reading a long group name.
+        var fold = new Button { Name = "campaign-tools", ToggleMode = true, Text = "‹",
+            CustomMinimumSize = new Vector2(44, 44), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        masthead.AddChild(fold);
+        TerraceDesign.ApplyQuietButtonStyles(fold);
+        fold.AddThemeFontSizeOverride("font_size", 26);
+        void SetTools(bool closed)
+        {
+            system.Visible = !closed;
+            fold.Text = closed ? "•••" : "›";
+            fold.AccessibilityName = fold.TooltipText = closed
+                ? BiographyText("Show save, load and settings", "Показать сохранение, загрузку и настройки")
+                : BiographyText("Fold file controls", "Свернуть служебные кнопки");
+        }
+        fold.Toggled += SetTools;
+        SetTools(false);
 
         BuildMatchClock(bands);
     }
@@ -396,6 +412,8 @@ public partial class MainScene
         if (control is not Button button) return;
         button.CustomMinimumSize = new Vector2(0, 44);
         TerraceDesign.ApplyQuietButtonStyles(button);
+        TerracePresentation.UseStyle(button, "normal",
+            TerraceDesign.WayfindingStyle(TerraceDesign.Base, TerraceDesign.Rule, 1, 0, 10, 5));
     }
 
     // Match programmes, membership cards and the header use the same print block.
@@ -509,7 +527,7 @@ public partial class MainScene
     private void BuildWorkspaceNavigation(VBoxContainer page)
     {
         var navigation = new HBoxContainer { Name = "campaign-navigation", Theme = _campaignFrame };
-        navigation.AddThemeConstantOverride("separation", 2);
+        navigation.AddThemeConstantOverride("separation", 0);
         page.AddChild(navigation);
         _workspaceNavigation = navigation;
         foreach (var (workspace, label) in new[]
@@ -565,8 +583,9 @@ public partial class MainScene
             foreach (var (button, icon) in icons)
             {
                 button.Icon = narrow ? null : icon;
-                button.AddThemeConstantOverride("icon_max_width", width < 1440 ? 20 : 25);
-                button.AddThemeFontSizeOverride("font_size", narrow ? 16 : width < 1440 ? 18 : 20);
+                button.AddThemeConstantOverride("icon_max_width", width < 1440 ? 20 : 27);
+                button.AddThemeConstantOverride("h_separation", narrow ? 2 : 9);
+                button.AddThemeFontSizeOverride("font_size", narrow ? 16 : width < 1440 ? 18 : 22);
             }
             menu.AddThemeFontSizeOverride("font_size", narrow ? 16 : 19);
         }
@@ -639,8 +658,14 @@ public partial class MainScene
         var baseInk = production ? TerraceDesign.Focus : club.Palette.Deep;
         var holder = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
         parent.AddChild(holder);
-        TerracePresentation.UseStyle(holder, "panel", TerraceDesign.WayfindingStyle(baseInk,
-            production ? TerraceDesign.Base : club.Palette.Accent, 5, 0, 12, 4));
+        var edge = production ? TerraceDesign.Base : club.Palette.Accent;
+        TerracePresentation.UseStyle(holder, "panel", TerraceDesign.WayfindingStyle(baseInk, edge, 0, 0, 12, 4));
+        holder.Draw += () =>
+        {
+            // Printer's register at the trimmed end of a chapter strip.
+            for (float x = holder.Size.X - 18; x >= holder.Size.X - 33; x -= 7)
+                holder.DrawLine(new Vector2(x, holder.Size.Y - 4), new Vector2(x + 9, 4), new Color(edge, .58f), 3);
+        };
         var label = OverviewLabel(holder, text, 19, TerraceDesign.ReadableTextOn(baseInk));
         label.AddThemeFontOverride("font", _labelFont);
         label.Uppercase = true;

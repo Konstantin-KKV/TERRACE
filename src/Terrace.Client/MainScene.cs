@@ -177,7 +177,7 @@ public partial class MainScene : Control
         AddChild(margin);
 
         var page = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        page.AddThemeConstantOverride("separation", 9);
+        page.AddThemeConstantOverride("separation", 5);
         margin.AddChild(page);
         BuildCampaignHeader(page);
         BuildWorkspaceNavigation(page);

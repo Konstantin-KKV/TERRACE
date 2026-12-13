@@ -239,8 +239,15 @@ internal static partial class TerraceDesign
                     "grabber_pressed" => focus,
                     _ => dark ? Panel : new Color("d0c4ae")
                 };
-                Paint(type, state, FlatStyle(fill, state == "scroll_focus" ? focus : fill,
-                    vertical ? 8 : 10, vertical ? 10 : 8, 1));
+                var track = state.StartsWith("scroll", StringComparison.Ordinal);
+                var strip = FlatStyle(fill, state == "scroll_focus" ? focus : dark ? Base : stock,
+                    vertical ? 8 : 10, vertical ? 10 : 8, track ? 1 : 0);
+                if (state != "scroll_focus")
+                {
+                    if (vertical) strip.BorderWidthLeft = strip.BorderWidthRight = track ? 6 : 3;
+                    else strip.BorderWidthTop = strip.BorderWidthBottom = track ? 6 : 3;
+                }
+                Paint(type, state, strip);
             }
         }
         theme.SetFont("font", "PopupMenu", label);
@@ -268,7 +275,9 @@ internal static partial class TerraceDesign
         foreach (var type in new[] { "TabContainer", "TabBar" })
         {
             theme.SetFont("font", type, label);
-            Paint(type, "tab_selected", WayfindingStyle(active, active, 0, 3, 14, 8));
+            var tab = WayfindingStyle(active, active, 0, 3, 14, 8);
+            tab.CornerRadiusTopRight = 9;
+            Paint(type, "tab_selected", tab);
             Paint(type, "tab_unselected", WayfindingStyle(new Color("dfd5bf"), edge, 0, 2, 14, 8));
             Paint(type, "tab_hovered", WayfindingStyle(stock, focus, 0, 3, 14, 8));
             theme.SetColor("font_selected_color", type, Text);
@@ -326,19 +335,19 @@ internal static partial class TerraceDesign
 
     private static StyleBoxFlat NavSelection(Color fill, Color accent)
     {
-        var style = WayfindingStyle(fill, accent, 0, 3, 9, 6);
-        style.Skew = new Vector2(-0.22f, 0);
+        var style = WayfindingStyle(fill, accent, 0, 5, 9, 6);
+        style.Skew = new Vector2(-.105f, 0);
         return style;
     }
 
     internal static void ApplyNavButtonStyles(Button button, ClubTheme club)
     {
         if (button is null || club is null) return;
-        bool workshop = button.Name == "nav-culture";
-        var selectedFill = workshop ? Focus : club.Palette.Deep;
+        // The current chapter is the only paper tab on the dark binding.
+        var selectedFill = Paper;
         TerracePresentation.UseStyle(button, "normal", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
         TerracePresentation.UseStyle(button, "hover", WayfindingStyle(PanelHover, club.Palette.Accent, 0, 3, 9, 6));
-        TerracePresentation.UseStyle(button, "pressed", NavSelection(selectedFill, workshop ? Focus : club.Palette.Accent));
+        TerracePresentation.UseStyle(button, "pressed", NavSelection(selectedFill, club.Palette.Deep));
         TerracePresentation.UseStyle(button, "hover_pressed", NavSelection(club.SelectedHoverFill, club.Palette.Accent));
         TerracePresentation.UseStyle(button, "disabled", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
         TerracePresentation.UseStyle(button, "focus", FocusStyle(Focus, 2));
@@ -347,6 +356,7 @@ internal static partial class TerraceDesign
         button.AddThemeColorOverride("font_hover_color", Text);
         button.AddThemeColorOverride("font_focus_color", Text);
         button.AddThemeColorOverride("font_pressed_color", ReadableTextOn(selectedFill));
+        button.AddThemeColorOverride("icon_pressed_color", new Color("302b22"));
         button.AddThemeColorOverride("font_hover_pressed_color", club.TextOnDeep);
         button.AddThemeColorOverride("font_disabled_color", DisabledText);
     }

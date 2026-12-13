@@ -1172,6 +1172,10 @@ func design_review() -> void:
     seed.text = "2026"
     if not await capture("00-launcher.png") or not await click(choose("New campaign", "Новая кампания")):
         return
+    var system := current_scene.find_child("campaign-system", true, false) as Control
+    for shown in [false, true]:
+        if not await click("campaign-tools", true): return
+        if not check(system.is_visible_in_tree() == shown, "Service strip did not fold or return"): return
     if not await capture("01-headquarters.png"):
         return
     if require_art:
