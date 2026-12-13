@@ -374,7 +374,14 @@ public partial class MainScene
                 caption += "   /   " + (turnout is null
                     ? BiographyText("Group attendance unknown", "Явка группы неизвестна")
                     : BiographyText($"Group attendance {turnout.Attendance}", $"Пришли из группы: {turnout.Attendance}"));
-            stage.AccessibilityName = caption;
+            stage.IsResult = fixture.Result is not null;
+            stage.PrintCaption = MatchDate(fixture.Date) + "   /   " + _world.VenueOf(fixture).Ground;
+            if (stage.IsResult && coverage > 0)
+            {
+                string extent = Math.Round(coverage * 100).ToString(UiCulture) + " %";
+                stage.PrintCaption += "   ·   " + BiographyText("Deployed ", "Раскрыто ") + extent;
+            }
+            stage.AccessibilityName = caption + " · " + stage.PrintCaption;
             stage.Stage(people, coverage, holders: reading.People);
             var report = new HBoxContainer();
             ground.AddChild(report);

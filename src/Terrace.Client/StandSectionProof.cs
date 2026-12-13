@@ -97,6 +97,8 @@ public partial class StandSectionProof : Control
     private float _wind;
     private double _replayTime = -1;
     private float _recordedExtent;
+    internal string PrintCaption { get; set; }
+    internal bool IsResult { get; set; }
     private const float UnfurlSeconds = 2.8f;
 
     // A reconstruction, explicitly started by the reader. Never mutate the order or the saved turnout.
@@ -384,7 +386,7 @@ public partial class StandSectionProof : Control
                     DrawCircle(feet - Vector2.Down * height * .78f, height * .19f, new Color("bd9272"));
                 }
                 // Only occupied places can raise a scarf. Leave cloth holders' hands on the hem.
-                if (rank >= alongHem && !gathered && (singing || (r + 2) % 5 <= 1 && (rank + c) % 5 != 0) && !aisle)
+                if (rank >= alongHem && (!gathered || rank % 4 == 2) && (singing || (r + 2) % 5 <= 1 && (rank + c) % 5 != 0) && !aisle)
                     RaisedScarf(feet, height, c, r, grain);
                 // Offset the two ranks of flags so the near poles never form a copy of the back row.
                 bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
@@ -450,7 +452,16 @@ public partial class StandSectionProof : Control
         float billow = MathF.Sin(MathF.PI * x / _coverage) * (tension + .043f * (1 - _coverage));
         float breath = _people < 0 || _replayTime >= 0 ? (material == DesignMaterial.HeavyFabric ? .005f : .012f)
             * MathF.Sin(17*x + _wind - y*3) * MathF.Sin(MathF.PI*x / _coverage) : 0;
-        float curl = breath + .010f * MathF.Sin(39*x + 1.8f*y) + .005f * MathF.Sin(83*x - 3*y);
+        // The loose leading edge lifts, then settles as the holders take the weight.
+        float lift = 0;
+        if (_replayTime >= 0 && _coverage > .001f)
+        {
+            float open = Mathf.Clamp((float)_replayTime / UnfurlSeconds, 0, 1);
+            float edge = MathF.Exp(-MathF.Max(0, _coverage - x) * 24);
+            lift = edge * MathF.Sin(open * MathF.PI) * (material == DesignMaterial.HeavyFabric ? .035f : .07f)
+                * (.7f + .3f * MathF.Cos(y * 3 + _wind));
+        }
+        float curl = breath - lift + .010f * MathF.Sin(39*x + 1.8f*y) + .005f * MathF.Sin(83*x - 3*y);
         return y + billow + curl;
     }
 
@@ -485,6 +496,23 @@ public partial class StandSectionProof : Control
         ClipContents = true;
         DrawStand();
         DrawSetTransform(Vector2.Zero);
+        if (!string.IsNullOrEmpty(PrintCaption) && Size.X > 120 && Size.Y > 64)
+        {
+            var font = PrintFont ?? GetThemeDefaultFont();
+            var width = Math.Min(Size.X - 28, font.GetStringSize(PrintCaption, fontSize: 19).X + 30);
+            DrawRect(new Rect2(14, 14, width, 34), new Color("101316df"));
+            DrawRect(new Rect2(14, 14, 5, 34), ClubInk);
+            DrawString(font, new Vector2(28, 38), PrintCaption, HorizontalAlignment.Left, width - 18, 19, TerraceDesign.Text);
+            if (IsResult && _recordedExtent > 0)
+            {
+                var bar = new Rect2(18, Size.Y - 24, Size.X - 36, 8);
+                DrawRect(bar.Grow(3), new Color("111617e8"));
+                DrawRect(bar, new Color("58605f"));
+                DrawRect(new Rect2(bar.Position, bar.Size * new Vector2(_coverage, 1)), TerraceDesign.Focus);
+                float stop = bar.Position.X + _recordedExtent * bar.Size.X;
+                DrawLine(new Vector2(stop, bar.Position.Y - 4), new Vector2(stop, bar.End.Y + 4), Colors.White, 2);
+            }
+        }
         if (_people >= 0 || _weather == 0) return;
         if (_weather == 1)
         {
@@ -523,6 +551,16 @@ public partial class StandSectionProof : Control
             var fitWidth = Size.X * targetWidth / (source.X * (right - left));
             var fitHeight = Size.Y * .56f / (source.Y * (camera.Bottom - camera.Top + camera.Sag));
             if (!_wide) scale = Math.Max(scale, Math.Min(fitWidth, fitHeight));
+        }
+        // A sparse display may occupy only the left-hand end of a much larger block.
+        // Frame what was actually raised and keep the three manual lenses independent.
+        if (_view is { } result && IsResult && !_wide && _lens == 0 && _recordedExtent > 0 && _recordedExtent < .75f)
+        {
+            var extent = _recordedExtent;
+            var subject = Mathf.Lerp(result.LeftBottom, result.RightBottom, extent * .5f);
+            centreX = Mathf.Lerp(centreX, subject, .8f);
+            float heightFit = Size.Y * .72f / (source.Y * (result.Bottom - result.Top + result.Sag));
+            scale = Math.Max(scale, Math.Min(scale * 1.48f, heightFit));
         }
         float focus = _lens switch { 1 => .25f, 3 => .75f, _ => .5f };
         bool detail = !_wide && _lens > 0;
