@@ -106,7 +106,7 @@ func run() -> void:
         if not await action("hq-confirm-rent"): return
         var opened := await read_saved()
         var opening := float(selected_group(opened).Cash)
-        if not await action(caption("Ledger & archive", "Касса и архив")): return
+        if not await action("nav-records"): return
         var purpose: LineEdit
         for line in game.find_children("*", "LineEdit", true, false):
             if line.is_visible_in_tree() and line.placeholder_text == caption("Spending purpose", "Назначение расхода"):
@@ -195,7 +195,7 @@ func run() -> void:
             fail("Next week's lease charge does not match the quote: " + str(last)); return
         evidence = identity(last.HistoryId)
         print("HQ OUTCOME rent · ", last.PaidOn, " · cash ", selected_group(paid).Cash, " · charge ", last.Amount)
-    if not await action(caption("Group Room", "Штаб")): return
+    if not await action("nav-overview"): return
     var record_link := "hq-evidence-" + evidence.replace("-", "").to_lower()
     if not await action(record_link): return
     var document := named("archive-open-document")
@@ -203,7 +203,7 @@ func run() -> void:
     if not verify_russian_document(branch, evidence): return
     if not await capture(branch + "-02-document", document): return
     if not room_loss.is_empty():
-        if not await action(caption("Group Room", "Штаб")) or not await action("hq-evidence-" + room_loss.replace("-", "").to_lower()): return
+        if not await action("nav-overview") or not await action("hq-evidence-" + room_loss.replace("-", "").to_lower()): return
         document = named("archive-open-document")
         if document.get_meta("history_id", "") != room_loss.replace("-", "").to_lower(): fail("Wrong lost tenancy entry"); return
         if not verify_russian_document("loss", room_loss): return

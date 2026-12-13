@@ -389,3 +389,6 @@ Systems named without extensions refer to matching MainScene partials or classes
 **Scope** github remote and branch manifests. Only after network policy changes, verify owner, visibility, history and dry-run. Preserve all refs and tags.
 
 **Deliver** Publication receipt or documented 403. **Risk** External access restriction.
+
+### B02 / B03 calibration amendment
+The first six pairs expose a dominant paper column in the shared shell specimen. Calibrate the dark decision journal and workspace ratio on the existing HQ route before B04. Preserve inner choice states, focus and financial actions. This pilot does not accept C01 or authorize spreading the design to other screens.

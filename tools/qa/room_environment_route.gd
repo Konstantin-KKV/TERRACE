@@ -38,6 +38,9 @@ func inspect_room(rented: bool) -> void:
     var photo := stage.find_child("hq-room-photograph", true, false) as TextureRect
     expect(photo != null and photo.texture != null and photo.texture.get_width() >= 640, "Low-resolution or absent photograph")
     expect(stage.size.y >= 299, "Room image too small")
+    var journal := named("hq-journal")
+    expect(stage.size.x >= root.get_visible_rect().size.x * 0.67, "Decision panel dominates room")
+    expect(journal != null and journal.get_global_rect().end.x <= root.get_visible_rect().end.x, "Journal clipped")
     source = str(stage.get_meta("source"))
     if OS.get_cmdline_user_args().has("--hq-shipped-art"):
         expect(source == "shipped", "Export fallback was not selected")
@@ -179,6 +182,9 @@ func record_loss() -> void:
     if not expect(lost != null and lost.text.contains("потеряла" if russian else "lost") and stage.find_child("hq-archive-cabinet", true, false) == null,
         "Expected dated loss of the premises and removal of the cabinet"):
         return
+    var journal := named("hq-journal")
+    expect(stage.size.x >= root.get_visible_rect().size.x * 0.67, "Decision panel dominates room")
+    expect(journal != null and journal.get_global_rect().end.x <= root.get_visible_rect().end.x, "Journal clipped")
     source = str(stage.get_meta("source"))
     await capture("lost")
 
@@ -231,7 +237,13 @@ func run() -> void:
         if OS.get_cmdline_user_args().has("--loss"):
             await record_loss()
     if OS.get_cmdline_user_args().has("--council"):
-        (named("nav-group") as Button).pressed.emit()
+        var point := named("nav-group").get_global_rect().get_center()
+        for down in [true, false]:
+            var click := InputEventMouseButton.new()
+            click.position = point
+            click.button_index = MOUSE_BUTTON_LEFT
+            click.pressed = down
+            root.push_input(click, true)
         await process_frame
         await process_frame
         var members := game.find_children("council-member-*", "Button", true, false)
@@ -239,6 +251,17 @@ func run() -> void:
         for member in members:
             expect(root.get_visible_rect().has_point(member.get_global_rect().get_center()), "Initial council profile below fold")
         await capture("council")
+        inspect_shell()
+        named("nav-overview").grab_focus()
+        for down in [true, false]:
+            var key := InputEventKey.new()
+            key.keycode = KEY_ENTER
+            key.pressed = down
+            root.push_input(key, true)
+        await process_frame
+        await process_frame
+        expect(named("hq-journal") != null and (named("nav-overview") as Button).button_pressed, "Keyboard return to HQ failed")
+        inspect_shell()
     if not failure:
         print("GODOT ROOM ENVIRONMENT PASS: real tenancy, object bounds, source ", source, ", ", "RU" if russian else "EN")
     quit(1 if failure else 0)

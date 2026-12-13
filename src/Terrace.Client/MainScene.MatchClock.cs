@@ -101,22 +101,14 @@ public partial class MainScene
     /// <summary>The red stock button marks the one control that jumps straight to a matchday; day and week steps stay quiet.</summary>
     private static void StylePrimaryAdvance(Button button)
     {
-        foreach (var (state, key) in new[] {
-            ("normal", "primary_normal"), ("hover", "primary_hover"), ("pressed", "primary_pressed"),
-            ("hover_pressed", "primary_pressed"), ("disabled", "primary_disabled") })
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
         {
-            if (TerraceKitArt.Skin(key, 6) is { } skin)
-            {
-                skin.ContentMarginLeft = skin.ContentMarginRight = 14;
-                TerracePresentation.UseStyle(button, state, skin);
-                continue;
-            }
-            using var fallback = PaperStyle(state == "disabled" ? TerracePresentation.Graphite : Burgundy,
-                state == "disabled" ? TerracePresentation.Rule : Burgundy, 14, 7);
-            button.AddThemeStyleboxOverride(state, fallback);
+            var fill = state == "hover" ? TerraceDesign.Interaction.Lightened(.15f) : TerraceDesign.Interaction;
+            TerracePresentation.UseStyle(button, state, TerraceDesign.FlatStyle(fill, fill, 17, 8, 0));
         }
         foreach (var slot in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
-            button.AddThemeColorOverride(slot, TerracePresentation.Text);
+            button.AddThemeColorOverride(slot, TerraceDesign.Base);
+        TerracePresentation.UseStyle(button, "focus", TerraceDesign.FocusStyle(TerraceDesign.Text, 2, 2));
     }
 
     private static ColorRect VerticalRule() => new()

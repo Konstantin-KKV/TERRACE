@@ -5,13 +5,13 @@ using Terrace.Core;
 
 internal static class TerracePresentation
 {
-    internal static readonly Color Graphite = new("17191B");
-    internal static readonly Color Panel = new("232629");
-    internal static readonly Color Hover = new("33383C");
-    internal static readonly Color Text = new("F0EDE7");
-    internal static readonly Color QuietText = new("B2B4B5");
-    internal static readonly Color Rule = new("414549");
-    internal static readonly Color Focus = new("E3B66A");
+    internal static readonly Color Graphite = TerraceDesign.Base;
+    internal static readonly Color Panel = TerraceDesign.Panel;
+    internal static readonly Color Hover = TerraceDesign.PanelHover;
+    internal static readonly Color Text = TerraceDesign.Text;
+    internal static readonly Color QuietText = TerraceDesign.Muted;
+    internal static readonly Color Rule = TerraceDesign.Rule;
+    internal static readonly Color Focus = TerraceDesign.Focus;
     internal static readonly Color NeutralAccent = new("AAB8C0");
 
     // Kit 3 field inks mark bindings and garment trims. In-frame lettering uses

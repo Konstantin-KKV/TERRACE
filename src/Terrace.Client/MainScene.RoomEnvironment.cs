@@ -69,12 +69,14 @@ public partial class MainScene
         _roomOptionShape = RoomOptionShape.Row;
         _roomTitleSize = 32;
         var spread = RoomBand();
-        var room = Panel(spread, PlanSpreadStyle(), 1.48f);
-        var decision = Panel(spread, EnvironmentMinutesStyle(), 1f);
+        var room = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 8, 8), 2.85f);
+        var decision = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 14, 12), 1f);
+        decision.Name = "hq-journal";
         _roomFocusRoot = decision;
 
         BuildCompactMinutesHead(decision, organization);
         BuildMinutesBody(decision, organization, item, options, upcoming);
+        StyleJournal(decision);
 
         BuildRoomStage(room, organization, item, upcoming, rented);
         BuildRoomRail(room, organization, item, upcoming);
@@ -95,9 +97,26 @@ public partial class MainScene
     }
 
     /// <summary>The group and its cash in one line, so the question and its options start high in the column.</summary>
+    private static void StyleJournal(Node parent)
+    {
+        foreach (var child in parent.GetChildren())
+        {
+            // Choice cards and buttons own their backgrounds and state-specific contrast.
+            if (child is PanelContainer or BaseButton) continue;
+            if (child is Label label)
+            {
+                var ink = label.GetThemeColor("font_color");
+                label.AddThemeColorOverride("font_color", ink == MutedInk ? TerraceDesign.Muted
+                    : ink == Ink ? TerraceDesign.Text : TerraceDesign.Focus);
+            }
+            else if (child is ColorRect rule) rule.Color = TerraceDesign.Rule;
+            else StyleJournal(child);
+        }
+    }
+
     private void BuildCompactMinutesHead(VBoxContainer minutes, Organization organization)
     {
-        var head = new HBoxContainer();
+        var head = new VBoxContainer();
         head.AddThemeConstantOverride("separation", 12);
         minutes.AddChild(head);
         var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
@@ -141,7 +160,7 @@ public partial class MainScene
         var stage = new Control
         {
             Name = "hq-room-environment", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore,
-            CustomMinimumSize = new Vector2(0, 476), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, 560), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             AccessibilityName = RoomEnvironmentUi("stage.name"), AccessibilityDescription = RoomEnvironmentUi("stage.description")
         };
         stage.SetMeta("source", staged is not null || informal is not null ? "local-library" : "shipped");

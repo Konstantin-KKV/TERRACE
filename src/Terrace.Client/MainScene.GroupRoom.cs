@@ -534,6 +534,16 @@ public partial class MainScene
             after.CustomMinimumSize = new Vector2(96, 0);
         }
 
+        if (_roomFocusRoot?.Name == "hq-journal")
+        {
+            StyleJournal(row);
+            letter.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            letter.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            TerraceDesign.ApplyNavButtonStyles(letter, TerraceDesign.ResolveClubTheme(_world.Clubs[GetSelectedOrganization().ClubId]));
+            letter.AddThemeColorOverride("font_color", TerraceDesign.Text);
+            letter.AddThemeColorOverride("font_disabled_color", TerraceDesign.Muted);
+        }
+
         // The whole row picks the option, as the letter does.
         row.GuiInput += input =>
         {
@@ -550,7 +560,9 @@ public partial class MainScene
     {
         var selected = _roomRows.FirstOrDefault(entry => entry.Option.Key == _roomChoice);
         foreach (var (option, _, row) in _roomRows)
-            TerracePresentation.UseStyle(row, "panel", OptionStyle(_roomOptionShape, option.Key == _roomChoice));
+            TerracePresentation.UseStyle(row, "panel", _roomFocusRoot?.Name == "hq-journal"
+                ? PaperStyle(option.Key == _roomChoice ? TerraceDesign.PanelPressed : TerraceDesign.Panel, TerraceDesign.Rule, 6, 6)
+                : OptionStyle(_roomOptionShape, option.Key == _roomChoice));
 
         if (_roomPlan is not null && _roomRows.Count > 0 && _roomRows[0].Option.Sketch.Pattern.Count > 0)
         {
@@ -575,6 +587,7 @@ public partial class MainScene
         {
             // The decision line is always on the first screen; before a choice it says what will appear.
             if (_roomRows.Count > 0) OverviewLabel(_roomDecision, HqUi("decision.choose"), 19, MutedInk);
+            if (_roomFocusRoot?.Name == "hq-journal") StyleJournal(_roomDecision);
             return;
         }
 
@@ -590,6 +603,7 @@ public partial class MainScene
         ShowPriorityBalance(_roomDecision, pick.After, _roomPriorityIsHome ? "home" : "travel");
         var confirm = AddButton(_roomDecision, pick.ConfirmText, pick.Confirm);
         confirm.Name = "hq-confirm-choice";
+        if (_roomFocusRoot?.Name == "hq-journal") StyleJournal(_roomDecision);
         confirm.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(confirm);
     }

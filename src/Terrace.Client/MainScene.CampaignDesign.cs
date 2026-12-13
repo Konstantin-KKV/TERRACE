@@ -8,12 +8,12 @@ public partial class MainScene
 {
     private enum Workspace { Overview, Group, Matchday, Relationships, Culture, Museum, World, Records }
 
-    private static readonly Color CanvasPaper = new("eae4d7");
-    private static readonly Color Sheet = new("f7f2e7");
-    private static readonly Color Ink = new("242420");
-    private static readonly Color MutedInk = new("645d52");
-    private static readonly Color RuleInk = new("bfb4a1");
-    private static readonly Color Burgundy = new("773630");
+    private static readonly Color CanvasPaper = new("D8DBD7");
+    private static readonly Color Sheet = TerraceDesign.Paper;
+    private static readonly Color Ink = new("19262D");
+    private static readonly Color MutedInk = new("47575D");
+    private static readonly Color RuleInk = new("A6B1B0");
+    private static readonly Color Burgundy = new("24495F");
 
     private readonly Dictionary<Workspace, VBoxContainer> _workspaces = new();
     private readonly Dictionary<Workspace, Button> _navigationButtons = new();
@@ -62,7 +62,7 @@ public partial class MainScene
             theme.SetColor("font_hover_pressed_color", type, Sheet);
             theme.SetColor("font_disabled_color", type, new Color("827b70"));
             TerracePresentation.UseStyle(theme, "normal", type, PaperStyle(Sheet, RuleInk, 12, 8));
-            TerracePresentation.UseStyle(theme, "hover", type, PaperStyle(new Color("e2d7c6"), RuleInk, 12, 8));
+            TerracePresentation.UseStyle(theme, "hover", type, PaperStyle(new Color("D1DBD9"), RuleInk, 12, 8));
             TerracePresentation.UseStyle(theme, "pressed", type, PaperStyle(Burgundy, Burgundy, 12, 8));
             TerracePresentation.UseStyle(theme, "disabled", type, PaperStyle(CanvasPaper, RuleInk, 12, 8));
             TerracePresentation.UseStyle(theme, "focus", type, FocusOutline());
@@ -102,7 +102,7 @@ public partial class MainScene
         theme.SetColor("default_color", "RichTextLabel", Ink);
         TerracePresentation.UseStyle(theme, "panel", "PanelContainer", PaperStyle(Sheet, RuleInk, 24, 19));
         TerracePresentation.UseStyle(theme, "panel", "PopupMenu", PaperStyle(Sheet, RuleInk, 8, 6));
-        TerracePresentation.UseStyle(theme, "hover", "PopupMenu", PaperStyle(new Color("e2d7c6"), RuleInk, 8, 6));
+        TerracePresentation.UseStyle(theme, "hover", "PopupMenu", PaperStyle(new Color("D1DBD9"), RuleInk, 8, 6));
         theme.SetColor("font_color", "PopupMenu", Ink);
         theme.SetColor("font_hover_color", "PopupMenu", Ink);
         theme.SetColor("font_disabled_color", "PopupMenu", MutedInk);
@@ -111,7 +111,7 @@ public partial class MainScene
         TerracePresentation.UseStyle(theme, "separator", "HSeparator", PaperStyle(RuleInk, RuleInk, 0, 0));
         TerracePresentation.UseStyle(theme, "tab_selected", "TabContainer", PaperStyle(Sheet, Burgundy, 14, 8));
         TerracePresentation.UseStyle(theme, "tab_unselected", "TabContainer", PaperStyle(CanvasPaper, RuleInk, 14, 8));
-        TerracePresentation.UseStyle(theme, "tab_hovered", "TabContainer", PaperStyle(new Color("e2d7c6"), RuleInk, 14, 8));
+        TerracePresentation.UseStyle(theme, "tab_hovered", "TabContainer", PaperStyle(new Color("D1DBD9"), RuleInk, 14, 8));
         TerracePresentation.UseStyle(theme, "tab_focus", "TabContainer", FocusOutline());
         TerracePresentation.UseStyle(theme, "panel", "TabContainer", PaperStyle(Sheet, RuleInk, 18, 12));
         theme.SetColor("font_selected_color", "TabContainer", Ink);
@@ -165,7 +165,7 @@ public partial class MainScene
 
     private static StyleBoxFlat FocusOutline()
     {
-        var style = new StyleBoxFlat { DrawCenter = false, BorderColor = new Color("95694f") };
+        var style = new StyleBoxFlat { DrawCenter = false, BorderColor = new Color("1664A6") };
         style.SetBorderWidthAll(2);
         return style;
     }
@@ -188,7 +188,6 @@ public partial class MainScene
         var badge = ClubBadge(club.Id);
         _clubBadge.Texture = badge;
         _clubBadge.Visible = badge is not null;
-        _campaignClub.AddThemeColorOverride("font_color", accent);
         TerracePresentation.UseStyle(_clubStrip, "panel", TerraceDesign.WayfindingStyle(style.Palette.Deep, style.Palette.Accent, 5, 0, 12, 3));
         _campaignClub.AddThemeColorOverride("font_color", style.TextOnDeep);
         RefreshCampaignIdentity();
@@ -234,6 +233,28 @@ public partial class MainScene
             masthead.AddChild(brand);
         }
 
+        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(208, 60), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        masthead.AddChild(_clubStrip);
+        var clubMasthead = new HBoxContainer();
+        _clubStrip.AddChild(clubMasthead);
+        _clubBadge = new TextureRect
+        {
+            CustomMinimumSize = new Vector2(30, 30), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore
+        };
+        clubMasthead.AddChild(_clubBadge);
+        _campaignClub = OverviewLabel(clubMasthead, string.Empty, 20, TerracePresentation.Text);
+        _campaignClub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _campaignClub.Name = "campaign-club-identity";
+        _campaignClub.AutowrapMode = TextServer.AutowrapMode.Off;
+        _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _campaignClub.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+
+        _department = EditorialLabel(masthead, string.Empty, 37, TerraceDesign.Text);
+        _department.Name = "campaign-department";
+        _department.AutowrapMode = TextServer.AutowrapMode.Off;
+        _department.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        if (_displayFont is not null) _department.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont, 0.8f));
         BuildCampaignIdentity(masthead);
 
         var system = new HBoxContainer { Name = "campaign-system", SizeFlagsVertical = SizeFlags.ShrinkCenter };
@@ -263,6 +284,7 @@ public partial class MainScene
     private Control _campaignIdentity;
     private TerraceDesign.AngularStripe _campaignAccent;
     private PanelContainer _clubStrip;
+    private Label _department;
     private TextureRect _headerBadge;
     private Label _campaignPersonaKicker;
     private Label _campaignPersona;
@@ -356,14 +378,8 @@ public partial class MainScene
         control.AddThemeFontSizeOverride("font_size", 20);
         control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         if (control is not Button button) return;
-        button.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
-        foreach (var (state, key) in new[] {
-            ("normal", "secondary_normal"), ("hover", "secondary_hover"), ("pressed", "secondary_pressed"), ("disabled", "secondary_disabled") })
-            if (TerraceKitArt.Skin(key, 6) is { } skin)
-            {
-                skin.ContentMarginLeft = skin.ContentMarginRight = 10;
-                TerracePresentation.UseStyle(button, state, skin);
-            }
+        button.CustomMinimumSize = new Vector2(0, 44);
+        TerraceDesign.ApplyQuietButtonStyles(button);
     }
 
     private static Texture2D ClubBadge(ClubId club) => club.Value.ToString("D") switch
@@ -411,7 +427,9 @@ public partial class MainScene
         _campaignAccent.SetClubTheme(TerraceDesign.ResolveClubTheme(club));
         var badge = club is null ? null : ClubBadge(club.Id);
         _headerBadge.Texture = badge;
-        _headerBadge.Visible = badge is not null;
+        _headerBadge.Visible = personal && badge is not null;
+        _clubStrip.Visible = !personal;
+        _department.Visible = !personal;
         RefreshMatchClock();
     }
 
@@ -421,23 +439,6 @@ public partial class MainScene
         navigation.AddThemeConstantOverride("separation", 2);
         page.AddChild(navigation);
         _workspaceNavigation = navigation;
-        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(196, 0) };
-        navigation.AddChild(_clubStrip);
-        var clubMasthead = new HBoxContainer();
-        _clubStrip.AddChild(clubMasthead);
-        _clubBadge = new TextureRect
-        {
-            CustomMinimumSize = new Vector2(30, 30), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore
-        };
-        clubMasthead.AddChild(_clubBadge);
-        _campaignClub = OverviewLabel(clubMasthead, string.Empty, 20, TerracePresentation.Text);
-        _campaignClub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _campaignClub.Name = "campaign-club-identity";
-        _campaignClub.AutowrapMode = TextServer.AutowrapMode.Off;
-        _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        _campaignClub.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-
         foreach (var (workspace, label) in new[]
         {
             (Workspace.Overview, Ui("nav-room")), (Workspace.Group, Ui("nav-assembly")), (Workspace.Matchday, Ui("nav-matchday")),
@@ -450,7 +451,13 @@ public partial class MainScene
             button.Alignment = HorizontalAlignment.Center;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.CustomMinimumSize = new Vector2(0, 52);
-            button.Text = label.ToUpperInvariant();
+            button.Text = workspace switch
+            {
+                Workspace.Overview => _russian ? "ШТАБ" : "HQ",
+                Workspace.Group => _russian ? "СОВЕТ" : "COUNCIL",
+                Workspace.Culture => _russian ? "МАСТЕРСКАЯ" : "WORKSHOP",
+                _ => label.ToUpperInvariant()
+            };
             button.TooltipText = label;
             button.AddThemeFontSizeOverride("font_size", 21);
             if (_displayFont is not null) button.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
@@ -486,6 +493,7 @@ public partial class MainScene
 
     private void ShowWorkspace(Workspace workspace)
     {
+        _department.Text = _navigationButtons[workspace].Text;
         foreach (var entry in _workspaces)
             entry.Value.Visible = entry.Key == workspace;
         foreach (var entry in _navigationButtons)
@@ -508,11 +516,6 @@ public partial class MainScene
             paper = false;
         if (_paperSurface == paper) return;
         _paperSurface = paper;
-        if (TerraceKitArt.Material(paper ? "material_paper" : "material_graphite", paper ? 12 : 0, paper ? 8 : 0) is { } surface)
-        {
-            TerracePresentation.UseStyle(_campaignScroll, "panel", surface);
-            return;
-        }
         var colour = paper ? CanvasPaper : TerracePresentation.Graphite;
         TerracePresentation.UseStyle(_campaignScroll, "panel", PaperStyle(colour, colour, paper ? 12 : 0, paper ? 8 : 0));
     }

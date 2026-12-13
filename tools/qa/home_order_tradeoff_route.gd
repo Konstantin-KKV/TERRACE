@@ -9,7 +9,7 @@ func prepare_common_start() -> PackedByteArray:
         return FileAccess.get_file_as_bytes(supplied)
     if not await action("hq-priority-rent") or not await action("hq-confirm-rent"): return PackedByteArray()
     var start := await read_saved()
-    if not await action(caption("Ledger & archive","Касса и архив")): return PackedByteArray()
+    if not await action("nav-records"): return PackedByteArray()
     var purpose: LineEdit
     for line in game.find_children("*","LineEdit",true,false):
         if line.is_visible_in_tree() and line.placeholder_text == caption("Spending purpose","Назначение расхода"):
@@ -74,7 +74,7 @@ func probe_opening_terms() -> bool:
     var state:=await read_saved()
     if state.Choreographies.size()!=0 or state.ChoreographyProposals.size()!=0:
         return fail("Reviewing a joint quote created an order")
-    return await action(caption("Group Room","Штаб"))
+    return await action("nav-overview")
 
 func choice(branch: String, reference: PackedByteArray) -> Dictionary:
     if not await load_baseline(reference): return {}
@@ -85,7 +85,7 @@ func choice(branch: String, reference: PackedByteArray) -> Dictionary:
     var expected_price := 140 if branch=="demanding" else 60
     var needed := 4 if branch=="demanding" else 2
     var layout := "card-stripes" if branch=="demanding" else "coordinated-flags"
-    if not await action(caption("Group Room","Штаб")) or not await action("hq-priority-home") or not await action("room-open-fixture-plan"): return {}
+    if not await action("nav-overview") or not await action("hq-priority-home") or not await action("room-open-fixture-plan"): return {}
     if not await enter_order_book(): return {}
     var partner := named("matchday-display-partner-picker") as OptionButton
     partner.select(0)
@@ -159,13 +159,13 @@ func choice(branch: String, reference: PackedByteArray) -> Dictionary:
         use.outcome_history_id=identity(outcome.HistoryId)
         if use.participants.size()!=2 or int(outcome.Result)!=(1 if branch=="demanding" else 2) or str(outcome.ResolvedOn)!=str(fixture.Date):
             fail("Unexpected actual matchday headcount or result"); return {}
-        if not await action(caption("Group Room","Штаб")) or not await action("hq-evidence-"+str(use.outcome_history_id).replace("-","")): return {}
+        if not await action("nav-overview") or not await action("hq-evidence-"+str(use.outcome_history_id).replace("-","")): return {}
         var paper := named("archive-open-document")
         if str(paper.get_meta("history_id",""))!=str(use.outcome_history_id).replace("-",""): fail("Wrong outcome record"); return {}
         if not await capture(branch+"-02-outcome",paper): return {}
     else:
         if not ended.is_empty(): fail("Deferring created a display"); return {}
-        if not await action(caption("Group Room","Штаб")) or not await action("hq-evidence-"+str(use.tenancy_event_id).replace("-","")): return {}
+        if not await action("nav-overview") or not await action("hq-evidence-"+str(use.tenancy_event_id).replace("-","")): return {}
         var receipt:=named("archive-open-document")
         if str(receipt.get_meta("history_id",""))!=str(use.tenancy_event_id).replace("-",""): fail("Wrong no-order rent receipt"); return {}
         if not await capture("defer-02-rent-paid",receipt): return {}
