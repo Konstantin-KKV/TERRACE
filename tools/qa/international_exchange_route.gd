@@ -181,6 +181,8 @@ func cancel_visit(program: Dictionary) -> void:
     if not press_named("nav-world") or not press_named("world-open-exchange") \
         or not press_named("exchange-open-matchday") or not press_named("matchday-cancel-travel"):
         return
+    var terms := current_scene.find_child("matchday-refund-today", true, false) as Label
+    if not check(terms != null and terms.text.contains("100"), "Ticket did not show the current refund"): return
     var dialog := current_scene.find_child("cancel-away-travel-dialog", true, false) as ConfirmationDialog
     if not check(dialog != null and dialog.visible and dialog.dialog_text.contains("100"),
         "Cancellation did not preview the half refund."):
@@ -226,7 +228,18 @@ func cancel_visit(program: Dictionary) -> void:
     if not check(proof != null and proof.is_visible_in_tree() and proof.text.contains("100"),
         "The reopened ticket did not lead to its dated cancellation record."):
         return
-    if not await capture("exchange-withdrawal-receipt.png") or not open_exchange_register(BREAKWATER):
+    if not await capture("exchange-withdrawal-receipt.png"): return
+    if not press_named("cashbook-refunds"): return
+    var rows := current_scene.find_child("cashbook-breakdown", true, false)
+    var refund_id := str(cancellation.RefundTransactionId).replace("-", "")
+    if not check(rows.get_child_count() == 1 and rows.get_child(0).get_meta("transaction_id") == refund_id,
+        "Expected exactly one monthly travel refund"): return
+    rows.get_child(0).pressed.emit()
+    await process_frame
+    var paper := current_scene.find_child("cashbook-payment-paper", true, false) as Control
+    if not check(paper != null and paper.is_visible_in_tree() and paper.get_meta("transaction_id") == refund_id
+        and paper.get_meta("paper_form") == "credit-note", "Wrong cashbook document after reload"): return
+    if not await capture("exchange-credit-note.png") or not open_exchange_register(BREAKWATER):
         return
     if not check(exchange_response_shows_withdrawal(), "The invited group could not see the withdrawal before matchday."):
         return

@@ -362,7 +362,6 @@ public partial class MainScene
     private void ReconcileLedger(Organization organization)
     {
         _ledgerBooksFor = _ledgerEntries;
-        RefreshCashbookOpening(organization);
         _ledgerCashAfter.Clear();
         _ledgerFundMoves.Clear();
         var open = 0;
@@ -391,6 +390,7 @@ public partial class MainScene
             cash -= LedgerCashEffect(entry);
             if (cash < 0) _ledgerCashReconciled = false;
         }
+        RefreshCashbookOpening(organization);
         _ledgerFunds.Visible = open > 0;
         _ledgerFunds.Text = open > 0 ? LedgerUi("funds-held", Money(restricted), open) : string.Empty;
     }

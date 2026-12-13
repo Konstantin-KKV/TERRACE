@@ -43,38 +43,41 @@ func scroll_sample(label: String, bar: ScrollBar) -> bool:
         fail("Benchmark content did not need scrolling: " + label)
         return false
     var durations: Array[float] = []
-    for step in range(1, 13):
+    for step in range(1, 41):
         var started := Time.get_ticks_usec()
-        bar.value = range_end * step / 13.0
+        bar.value = range_end * step / 41.0
         await present()
         durations.append((Time.get_ticks_usec() - started) / 1000.0)
     durations.sort()
-    print("SCROLL ", label, " median_ms=", (durations[5] + durations[6]) / 2.0, " max_ms=", durations[11])
+    print("SCROLL ", label, " median_ms=", (durations[19] + durations[20]) / 2.0, " p95_ms=", durations[37], " max_ms=", durations[39])
     return true
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1 or not args[0].is_absolute_path():
+    var fresh := args.has("--new")
+    if args.size() != 1 or (not fresh and not args[0].is_absolute_path()):
         fail("Supply one absolute benchmark save path.")
         return
-    var isolated := "terrace-codex-workspace-perf-" + str(OS.get_process_id())
+    var isolated := "terrace-codex-workspace-perf-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     var path := ProjectSettings.globalize_path("user://campaign-save.json")
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-    if not path.contains(isolated) or FileAccess.file_exists(path) or DirAccess.copy_absolute(args[0], path) != OK:
+    if not path.contains(isolated) or FileAccess.file_exists(path) or (not fresh and DirAccess.copy_absolute(args[0], path) != OK):
         fail("Could not isolate the benchmark slot.")
         return
     change_scene_to_file("res://StartScene.tscn")
     await scene_changed
-    var resume := current_scene.find_child("start-continue", true, false) as Button
+    await present()
+    print("MENU first_draw_ms=",Time.get_ticks_msec())
+    var resume := current_scene.find_child("start-new" if fresh else "start-continue", true, false) as Button
     var started := Time.get_ticks_msec()
     resume.pressed.emit()
     await scene_changed
     while current_scene.has_node("campaign-loading") and Time.get_ticks_msec() < started + 60000:
         await process_frame
     var status := current_scene.find_child("campaign-status", true, false) as Label
-    if status == null or status.text != "Campaign loaded.":
+    if status == null or (not fresh and status.text != "Campaign loaded."):
         fail("The long benchmark campaign did not load.")
         return
     await present()
@@ -82,6 +85,9 @@ func run() -> void:
     if not await open_view("Ledger & archive", "archive-records"):
         return
     var archive := current_scene.find_child("archive-records", true, false) as ItemList
+    if fresh:
+        await cycle_views()
+        return
     if archive.item_count != 80:
         fail("The long archive did not open a bounded 80-entry page.")
         return
@@ -128,5 +134,31 @@ func run() -> void:
     marker.pressed.emit()
     await present()
     print("SELECT map city_ms=", (Time.get_ticks_usec() - marker_started) / 1000.0)
+    await cycle_views()
+
+func cycle_views() -> void:
+    var targets := ["culture", "matchday", "relationships", "world", "records"]
+    var views := ["design-canvas", "matchday-ticket-title", "relationship-network-chart", "world-atlas", "archive-records"]
+    var memory := OS.get_static_memory_usage()
+    var nodes := get_node_count()
+    for i in 20:
+        var index := i % targets.size()
+        var nav := current_scene.find_child("nav-"+targets[index], true, false) as Button
+        if nav == null or not nav.is_visible_in_tree() or nav.disabled:
+            fail("Missing navigation "+targets[index])
+            return
+        var start := Time.get_ticks_usec()
+        nav.pressed.emit()
+        await present()
+        var view := current_scene.find_child(views[index], true, false) as Control
+        if view == null or not view.is_visible_in_tree():
+            fail("Missing workspace "+views[index])
+            return
+        print("CYCLE ", i, " ", targets[index], " frame_ms=",(Time.get_ticks_usec()-start)/1000.0)
+        if i == 4:
+            await present()
+            print("WARM godot_bytes=", OS.get_static_memory_usage(), " nodes=",get_node_count())
+    await present()
+    print("MEMORY godot_bytes_start=", memory, " end=",OS.get_static_memory_usage()," nodes_start=",nodes," end=",get_node_count())
     print("GODOT WORKSPACE PERFORMANCE PASS")
     quit()

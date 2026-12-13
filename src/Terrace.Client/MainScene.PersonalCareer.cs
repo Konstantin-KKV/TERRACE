@@ -179,10 +179,22 @@ public partial class MainScene
         }
 
         var character = _world.Characters[career.CharacterId];
+        var timings = System.Environment.GetEnvironmentVariable("TERRACE_LOAD_TIMINGS") == "1"
+            ? System.Diagnostics.Stopwatch.StartNew() : null;
+        void RecordCost(string part)
+        {
+            if (timings == null) return;
+            GD.Print($"CAREER {part} us={timings.Elapsed.Ticks / 10}");
+            timings.Restart();
+        }
         BuildCareerHead(career, character);
+        RecordCost("CareerHead");
         BuildPersonalDuties(_careerMode, career);
+        RecordCost("PersonalDuties");
         BuildSupporterIdentity(_careerMode, career);
+        RecordCost("SupporterIdentity");
         BuildPersonalCashbook(_careerMode, career);
+        RecordCost("PersonalCashbook");
 
         // One open spread: the working day faces the next match across a gutter rule.
         var spread = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -195,17 +207,21 @@ public partial class MainScene
         pages.AddChild(new ColorRect { Color = RuleInk, CustomMinimumSize = new Vector2(1, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
         var match = SpreadPage(pages, 1.1f);
         BuildPersonalSchedule(day, career);
+        RecordCost("PersonalSchedule");
         BuildPersonalFixtures(match, career);
+        RecordCost("PersonalFixtures");
 
         // The passport is its own document: stamped attendance, never the diary's plans.
         var passport = _simulator.IndividualPassport(career.CharacterId);
         BuildCareerPassport(career, character, passport);
+        RecordCost("CareerPassport");
 
         // The group is worked on the open desk, without a sheet of its own.
         var group = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         group.AddThemeConstantOverride("separation", 10);
         _careerMode.AddChild(group);
         BuildCareerProgression(group, career);
+        RecordCost("CareerProgression");
 
         // The record is a register: one dated table under a heavy head rule, with the biography folded beneath it.
         var record = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -214,8 +230,13 @@ public partial class MainScene
         var register = new VBoxContainer();
         register.AddThemeConstantOverride("separation", 6);
         record.AddChild(register);
-        BuildPersonalRecords(register, career, passport);
+        var diary = new VBoxContainer { Name = "career-diary-pages" };
+        diary.AddThemeConstantOverride("separation", 6);
+        register.AddChild(diary);
+        BuildPersonalRecords(diary, PersonalRecordLines(career, passport));
+        RecordCost("PersonalRecords");
         BuildCareerBiography(register, career, character);
+        RecordCost("CareerBiography");
     }
 
     /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
@@ -320,7 +341,8 @@ public partial class MainScene
             SizeFlagsVertical = SizeFlags.ShrinkCenter };
         title.AddThemeConstantOverride("separation", 4);
         head.AddChild(title);
-        CareerKicker(title, CareerUi("diary-kicker"), new Color("dbad83"));
+        var journal = CareerUi("diary-kicker").ToUpper(UiCulture) + "   /   " + MatchDate(_world.CurrentDate);
+        CareerKicker(title, journal, TerraceDesign.Focus);
         EditorialLabel(title, character.Name, 47, Sheet);
         var club = _world.Clubs[character.ClubAffinity];
         OverviewLabel(title, CareerUi("diary-owner", club.Name,
@@ -338,6 +360,22 @@ public partial class MainScene
             BoldLabel(title, BiographyText("Booked", "Билет") + $" · {MatchDate(nextBooked.Date)} · {FixtureLabel(nextBooked)}", 17, new Color("efb49c"));
         Rule(title, new Color("716a59"), 1);
         BoldLabel(title, Money(_world.PersonalBalance(character.Id)) + " · " + CareerUi("funds-unit"), 20, Sheet);
+        var links = new HFlowContainer { Name = "career-journal-links" };
+        title.AddChild(links);
+        void Bookmark(string text, string node)
+        {
+            var link = RoomLink(links, text, () =>
+            {
+                if (_careerMode.FindChild(node, true, false) is not Control target) return;
+                if (target is FoldableContainer fold) fold.Folded = false;
+                target.FocusMode = FocusModeEnum.All;
+                target.GrabFocus();
+                _campaignScroll.EnsureControlVisible(target);
+            });
+            link.Name = "jump-" + node;
+        }
+        Bookmark(BiographyText("Passport", "Паспорт"), "career-passport");
+        Bookmark(BiographyText("Diary", "Дневник"), "career-diary-pages");
         BuildCareerReceipt(head, career);
 
         // A rejected action is reported here, where the player is looking, until the day changes.
@@ -842,13 +880,13 @@ public partial class MainScene
     /// their own columns. A paid activity or ticket carries its own payment; other payments stand as their own lines, so every
     /// movement of the personal account still appears exactly once. Passport stamps join the matchday line of the same match.
     /// </summary>
-    private void BuildPersonalRecords(VBoxContainer register, PersonalCareer career, PassportView passport)
+    private void BuildPersonalRecords(VBoxContainer register,
+        List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)> lines)
     {
         // The passport band above carries the attendance figures; the register head is the title alone.
         EditorialLabel(register, CareerUi("record-title"), 30, Ink);
         Rule(register, Ink, 2);
 
-        var lines = PersonalRecordLines(career, passport);
         if (lines.Count == 0) OverviewLabel(register, CareerUi("record-no-diary"), 19, MutedInk);
         else
             RecordLine(register, CareerUi("record-col-date"), CareerUi("record-col-entry"), MutedInk,
@@ -887,14 +925,17 @@ public partial class MainScene
             older.Name = "career-records-toggle";
             older.Disabled = _careerRecordPage == lastPage;
         }
-    }
 
-    private void StepCareerRegister(int direction, int lastPage)
-    {
-        _careerRecordPage += direction;
-        RefreshPersonalCareer();
-        var focusOlder = _careerRecordPage == 0 || direction > 0 && _careerRecordPage < lastPage;
-        FocusCareer(focusOlder ? "career-records-toggle" : "career-records-newer");
+        // The diary is an immutable projection for this refresh. Turning its pages
+        // must not rebuild every duty, fixture, portrait and personal record.
+        void StepCareerRegister(int direction, int limit)
+        {
+            _careerRecordPage = Math.Clamp(_careerRecordPage + direction, 0, limit);
+            ClearChildren(register);
+            BuildPersonalRecords(register, lines);
+            var focusOlder = _careerRecordPage == 0 || direction > 0 && _careerRecordPage < limit;
+            FocusCareer(focusOlder ? "career-records-toggle" : "career-records-newer");
+        }
     }
 
     private List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)> PersonalRecordLines(PersonalCareer career, PassportView passport)

@@ -118,7 +118,7 @@ public partial class MainScene
             {
                 var clip = _campaignScroll.GetGlobalRect();
                 var desk = _archiveDesk.GetGlobalRect();
-                var reading = lastFocusWasArchive && _campaignScroll.ScrollVertical > 0 && desk.Position.Y < clip.Position.Y + clip.Size.Y * .45f && desk.End.Y > clip.Position.Y;
+                var reading = lastFocusWasArchive && _campaignScroll.ScrollVertical > 0 && desk.Intersects(clip);
                 _workspaceArchivePlace = reading ? CaptureArchivePlace() : null;
                 return;
             }
@@ -127,7 +127,7 @@ public partial class MainScene
             // Direct links set focus to their own destination. Only the workspace tab resumes the index.
             Callable.From(() =>
             {
-                if (IsInsideTree() && records.IsVisibleInTree() && GetViewport().GuiGetFocusOwner()?.Name == "nav-records")
+                if (IsInstanceValid(records) && IsInsideTree() && records.IsVisibleInTree() && GetViewport().GuiGetFocusOwner()?.Name == "nav-records")
                     RestoreArchivePlace(place);
             }).CallDeferred();
         };

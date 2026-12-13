@@ -11,6 +11,8 @@ public partial class MainScene
     private VBoxContainer _cashbookDue = null!;
     private Label _cashbookDate = null!;
     private Button _cashbookLatest;
+    private HFlowContainer _cashbookMonth;
+    private VBoxContainer _cashbookMovements;
     private Guid? _cashbookLatestTransaction;
 
     private void BuildCashbookOpening(VBoxContainer records)
@@ -35,6 +37,11 @@ public partial class MainScene
         Rule(docket, Ink, 2);
         _cashbookDue = new VBoxContainer { Name = "cashbook-due" };
         docket.AddChild(_cashbookDue);
+        _cashbookMonth = new HFlowContainer { Name = "cashbook-month" };
+        _cashbookMonth.AddThemeConstantOverride("h_separation", 15);
+        records.AddChild(_cashbookMonth);
+        _cashbookMovements = new VBoxContainer { Name = "cashbook-breakdown", Visible = false };
+        records.AddChild(_cashbookMovements);
         var bookmarks = new HFlowContainer { Name = "cashbook-bookmarks" };
         records.AddChild(bookmarks);
         var index = RoomLink(bookmarks, _russian ? "Открыть архивную опись" : "Open the archive index", FocusArchiveIndex);
@@ -49,7 +56,49 @@ public partial class MainScene
 
     private void RefreshCashbookOpening(Organization organization)
     {
-        _cashbookDate.Text = MatchDate(_world.CurrentDate);
+        _cashbookDate.Text = organization.Name + "    /    " + MatchDate(_world.CurrentDate);
+        ClearChildren(_cashbookMonth);
+        ClearChildren(_cashbookMovements);
+        _cashbookMovements.Hide();
+        var today = _world.CurrentDate;
+        var postings = _ledgerEntries.Where(e => e.Date.Year == today.Year && e.Date.Month == today.Month && e.Date <= today)
+            .Where(e => LedgerCashEffect(e) != 0m).ToArray();
+        // Fund deposits and spending have no impact on the ordinary cash account.
+        var refunds = _world.MatchdayPlans.Where(p => p.OrganizationId == organization.Id)
+            .Select(p => p.Cancellation?.RefundTransactionId).OfType<Guid>().ToHashSet();
+        var month = BoldLabel(_cashbookMonth, today.ToString("MMMM yyyy", UiCulture).ToUpper(UiCulture), 18, TerraceDesign.Text);
+        month.AutowrapMode = TextServer.AutowrapMode.Off;
+        month.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        void Column(string key, string heading, Func<FinancialTransaction, bool> include)
+        {
+            var items = postings.Where(include).ToArray();
+            var figure = heading + "    " + Money(items.Sum(e => Math.Abs(e.Amount)));
+            var button = RoomLink(_cashbookMonth, figure, () =>
+            {
+                var same = _cashbookMovements.Visible && _cashbookMovements.GetMeta("column").AsString() == key;
+                ClearChildren(_cashbookMovements);
+                _cashbookMovements.Visible = !same;
+                if (same) return;
+                _cashbookMovements.SetMeta("column", key);
+                foreach (var entry in items)
+                {
+                    var line = MatchDate(entry.Date) + "   /   " + LedgerCategoryText(entry.Category) + "   " + Money(entry.Amount);
+                    var link = RoomLink(_cashbookMovements, line, () => FocusPayment(entry.Id));
+                    link.SetMeta("transaction_id", entry.Id.ToString("N"));
+                }
+            });
+            button.Name = "cashbook-" + key;
+            button.Disabled = items.Length == 0;
+            if (button.Disabled)
+            {
+                button.AddThemeStyleboxOverride("disabled", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 12, 6));
+                button.AddThemeColorOverride("font_disabled_color", TerraceDesign.Muted);
+            }
+            button.AddThemeFontOverride("font", _figureFont);
+        }
+        Column("inflow", BiographyText("In", "Приход"), e => e.Amount > 0 && !refunds.Contains(e.Id));
+        Column("outflow", BiographyText("Out", "Расход"), e => e.Amount < 0);
+        Column("refunds", BiographyText("Travel refunds", "Возвраты за выезды"), e => refunds.Contains(e.Id));
         var latest = _ledgerEntries.FirstOrDefault();
         _cashbookLatestTransaction = latest?.Id;
         _cashbookLatest.Visible = latest is not null;

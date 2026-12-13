@@ -121,7 +121,8 @@ public partial class MainScene
         // Keep the entire decision immediately after the motion at large text scales.
         void PlaceActions()
         {
-            if (journal.IsInsideTree() && !journal.IsQueuedForDeletion())
+            if (IsInstanceValid(journal) && journal.IsInsideTree() && !journal.IsQueuedForDeletion()
+                && IsInstanceValid(strip) && strip.GetParent() == journal && IsInsideTree())
                 journal.MoveChild(strip, GetViewportRect().Size.Y < 970 ? 2 : 4);
         }
         journal.Resized += PlaceActions;
@@ -403,7 +404,11 @@ public partial class MainScene
             standing += view.BallotSeats.Contains(id) ? BiographyText(" · voting seat", " · с голосом") :
                 organization.Governance == GovernanceKind.SingleLeader && organization.LeaderId == id
                     ? BiographyText(" · decides by office", " · решает по должности") : BiographyText(" · no ballot seat", " · без права голоса");
-            OverviewLabel(label, standing, 16, new Color("d3cbbb")).Name = "assembly-standing";
+            var office = OverviewLabel(label, standing, 16, new Color("d3cbbb"));
+            office.Name = "assembly-standing";
+            // Avoid measuring an autowrapped control at zero width on a freshly rebuilt agenda.
+            office.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 0);
+            name.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 44);
             if (dispute is not null && seat is not null)
             {
                 var response = stances.TryGetValue(id, out var stated) ? stated.Position switch
@@ -420,6 +425,7 @@ public partial class MainScene
                     _ => TerraceDesign.Focus
                 });
                 note.Name = "assembly-declared-position";
+                note.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 0);
                 if (stated is not null)
                 {
                     note.MouseFilter = MouseFilterEnum.Pass;

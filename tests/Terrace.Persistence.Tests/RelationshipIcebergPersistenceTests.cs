@@ -14,6 +14,40 @@ public class RelationshipIcebergPersistenceTests
     private static readonly DateOnly Start = new(2026, 7, 1);
 
     [Fact]
+    public void Private_obligation_does_not_change_the_other_observers_dossiers_or_history_after_reload()
+    {
+        var baseline = CampaignFactory.CreateNewCampaign();
+        var changed = CampaignFactory.CreateNewCampaign();
+        var index = changed.RelationshipFacts.FindIndex(f => f.Id == CampaignFactory.PilotPrivateCommitmentId);
+        Assert.True(index >= 0);
+        var original = changed.RelationshipFacts[index];
+        Assert.Equal(FactVisibility.Private, original.Visibility);
+        changed.RelationshipFacts[index] = original with { Amount = 321m, Description = "Private obligation for 321 units" };
+
+        static string Visible(WorldState world)
+        {
+            var sim = new CampaignSimulator(world);
+            var views = world.Organizations.Keys.Where(id => id != NorthStand)
+                .Select(id => sim.ViewIceberg(NorthStand, id)).ToArray();
+            return System.Text.Json.JsonSerializer.Serialize(new { views, History = sim.VisibleHistory(NorthStand) });
+        }
+
+        var expected = Visible(baseline);
+        Assert.Equal(expected, Visible(changed));
+        WithTempFile("observer-pair", path =>
+        {
+            var store = new JsonCampaignStore();
+            foreach (var world in new[] { baseline, changed })
+            {
+                store.Save(world, path);
+                var restored = store.Load(path);
+                Assert.Equal(world.RelationshipFacts[index], restored.RelationshipFacts[index]);
+                Assert.Equal(expected, Visible(restored));
+            }
+        });
+    }
+
+    [Fact]
     public void Claims_evidence_and_an_open_advance_survive_reload_and_continue_identically()
     {
         var world = CampaignFactory.CreateNewCampaign();

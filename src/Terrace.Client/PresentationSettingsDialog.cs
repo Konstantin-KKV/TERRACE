@@ -97,6 +97,19 @@ internal static class PresentationSettingsDialog
         grid.AddThemeConstantOverride("v_separation", 10);
         body.Theme = new Theme { DefaultFont = GD.Load<Font>("res://fonts/IBMPlexSans.ttf") };
 
+        // A popup can inherit the campaign's dark ink for paper labels.
+        // Give the sound desk its own stock and explicit foreground colours.
+        var face = body.Theme.DefaultFont;
+        body.Theme.DefaultFontSize = 19;
+        dialog.AddThemeStyleboxOverride("panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 22, 16));
+        var heading = new Label { Text = T("01   /   SOUND MIX", "01   /   ЗВУК") };
+        heading.AddThemeColorOverride("font_color", TerraceDesign.Focus);
+        heading.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald", face));
+        heading.AddThemeFontSizeOverride("font_size", 25);
+        body.AddChild(heading);
+        dialog.GetOkButton().AddThemeStyleboxOverride("normal", TerraceDesign.FlatStyle(TerraceDesign.Focus, TerraceDesign.Focus, 20, 7));
+        dialog.GetOkButton().AddThemeColorOverride("font_color", TerraceDesign.Base);
+
         // Master volume.
         var sound = new HBoxContainer();
         sound.AddThemeConstantOverride("separation", 20);
@@ -155,6 +168,12 @@ internal static class PresentationSettingsDialog
             slider.ValueChanged += amount => level.Text = $"{(int)amount}%";
             gains.Add(channel, slider);
         }
+        var display = new Label { Text = T("02   /   DISPLAY", "02   /   ЭКРАН") };
+        display.AddThemeColorOverride("font_color", TerraceDesign.Focus);
+        display.AddThemeFontOverride("font", heading.GetThemeFont("font"));
+        display.AddThemeFontSizeOverride("font_size", 25);
+        grid.AddChild(display);
+        grid.AddChild(new HSeparator { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
         grid.AddChild(new Label { Text = T("Motion", "Движение") });
         var reducedMotion = new CheckButton
         {
@@ -188,7 +207,8 @@ internal static class PresentationSettingsDialog
         size.Select(savedSizeDropped ? 0 : initial.SizeId);
         grid.AddChild(size);
 
-        grid.AddChild(new Control());
+        var spacer = new Control();
+        grid.AddChild(spacer);
         var sizeNote = new Label
         {
             Name = WindowSizeNoteName,
@@ -207,7 +227,7 @@ internal static class PresentationSettingsDialog
                 sizeNote.Text = T("Unavailable sizes do not fit on this display.", "Недоступные размеры не помещаются на этом экране.");
             else
                 sizeNote.Text = string.Empty;
-            sizeNote.Visible = sizeNote.Text.Length > 0;
+            spacer.Visible = sizeNote.Visible = sizeNote.Text.Length > 0;
         }
         mode.ItemSelected += _ => RefreshSizeState();
         RefreshSizeState();
@@ -231,6 +251,11 @@ internal static class PresentationSettingsDialog
         };
         body.AddChild(status);
         dialog.AddChild(body);
+        foreach (var child in body.FindChildren("*", "Label", true, false))
+            if (child is Label label && label != heading && label != display)
+                label.AddThemeColorOverride("font_color", label == status ? TerraceDesign.Focus : TerraceDesign.Text);
+        volume.AccessibilityName = T("Master volume", "Общая громкость");
+        foreach (var gain in gains.Values) gain.AccessibilityName = gain.TooltipText;
 
         dialog.Confirmed += () =>
         {

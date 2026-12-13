@@ -248,7 +248,7 @@ func check_camera(proof: Control, expected: int) -> bool:
     for wide in [true, false]:
         if not await activate(camera): return false
         if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
-        if not need(proof.get_meta("wide_view") == wide and proof.get_meta("preview_venue") == venue
+        if not need(proof.get_meta("wide_view") == wide and proof.get_meta("preview_venue", "") == venue
             and proof.get_meta("coverage") == coverage and proof.get_meta("rendered_people") == expected,
             "Changing view altered the stand"): return false
         if wide and not await shot(str(proof.name)+"-wide"): return false
@@ -264,7 +264,8 @@ func club_print() -> void:
     if not need(list.item_count == 4 and not starter.is_visible_in_tree(), "Expected four editable layers"): return
     if not await activate(named("design-layer-undo") as Button) or not need(list.item_count == 0, "Undo print"): return
     if not await activate(named("design-layer-redo") as Button) or not need(list.item_count == 4, "Redo print"): return
-    if not need(proof.get_meta("wardrobe",0) == 30, "Missing local wardrobe"): return
+    var kit := not OS.get_cmdline_user_args().has("--without-local-kit")
+    if not need(proof.get_meta("wardrobe",0) == (30 if kit else 0), "Unexpected wardrobe"): return
     if not await check_camera(proof,806): return
     if not await activate(named("design-save") as Button):return
     var saved := await snapshot()

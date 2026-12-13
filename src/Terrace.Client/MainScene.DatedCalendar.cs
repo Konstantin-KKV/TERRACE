@@ -32,10 +32,12 @@ public partial class MainScene
         _weekBook.AddChild(page);
         var strip = new HFlowContainer();
         page.AddChild(strip);
+        AddButton(strip, FanzineCopy("− Month", "− Месяц"), () => StepCalendarMonth(-1)).Name = "week-book-month-back";
         AddButton(strip, FanzineCopy("Previous week", "Предыдущая неделя"), () => StepCalendarWeek(-7)).Name = "week-book-previous";
         _weekToday = AddButton(strip, FanzineCopy("Today", "Сегодня"), () => { _pinnedWeek = null; RefreshDatedCalendar(); });
         _weekToday.Name = "week-book-today";
         AddButton(strip, FanzineCopy("Next week", "Следующая неделя"), () => StepCalendarWeek(7)).Name = "week-book-next";
+        AddButton(strip, FanzineCopy("+ Month", "+ Месяц"), () => StepCalendarMonth(1)).Name = "week-book-month-forward";
         _weekCaption = EditorialLabel(page, string.Empty, 25, Ink);
         _weekCaption.Name = "week-book-range";
 
@@ -50,6 +52,14 @@ public partial class MainScene
         _weekRows.AddThemeConstantOverride("separation", 6);
         page.AddChild(_weekRows);
         _weekBook.FoldingChanged += folded => { if (!folded) RefreshDatedCalendar(); };
+    }
+
+    private void StepCalendarMonth(int months)
+    {
+        var day = _pinnedWeek ?? _world.CurrentDate;
+        if ((months < 0 && day.Year == 1 && day.Month == 1) ||
+            (months > 0 && day.Year == 9999 && day.Month == 12)) return;
+        StepCalendarWeek(day.AddMonths(months).DayNumber - day.DayNumber);
     }
 
     private void StepCalendarWeek(int days)
@@ -141,6 +151,28 @@ public partial class MainScene
 
         ClearChildren(_weekRows);
         _weekFirstLink = null;
+        var strip = new HBoxContainer { Name = "week-book-strip" };
+        strip.AddThemeConstantOverride("separation", 2);
+        _weekRows.AddChild(strip);
+        for (var n = start.DayNumber; n <= end.DayNumber; n++)
+        {
+            var date = DateOnly.FromDayNumber(n);
+            var count = entries.Count(entry => entry.On == date);
+            var block = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            var ink = date == _world.CurrentDate ? TerraceDesign.Focus : count > 0 ? new Color("903b38") : TerraceDesign.Panel;
+            TerracePresentation.UseStyle(block, "panel", TerraceDesign.FlatStyle(ink, ink, 10, 6));
+            strip.AddChild(block);
+            var label = new Label
+            {
+                Text = date.ToString("ddd  dd", UiCulture).ToUpper(UiCulture) + (count > 0 ? $"  ·  {count}" : ""),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TooltipText = LongDate(date)
+            };
+            label.AddThemeFontOverride("font", _figureFont);
+            label.AddThemeFontSizeOverride("font_size", 19);
+            label.AddThemeColorOverride("font_color", TerraceDesign.ReadableTextOn(ink));
+            block.AddChild(label);
+        }
         if (entries.Count == 0)
         {
             OverviewLabel(_weekRows, FanzineCopy("No dated commitments this week.", "Дел с назначенной датой на эту неделю нет."), 19, MutedInk);
@@ -161,6 +193,10 @@ public partial class MainScene
             stamp.AddThemeConstantOverride("separation", 0);
             row.AddChild(stamp);
             var today = day == _world.CurrentDate;
+            int upcoming = lines.Count(item => !item.Recorded);
+            if (upcoming > 1)
+                BoldLabel(stamp, FanzineCopy($"{upcoming} due", $"Дел на день: {upcoming}"), 16, Burgundy)
+                    .Name = "calendar-overlap";
             var weekday = BoldLabel(stamp, day.ToString("ddd", UiCulture).ToUpperInvariant(), 15, today ? Burgundy : MutedInk);
             weekday.AutowrapMode = TextServer.AutowrapMode.Off;
             if (lines.Count == 0)

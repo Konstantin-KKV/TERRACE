@@ -28,6 +28,8 @@ public partial class MainScene
     private Button _atlasAwayButton = null!;
     private FixtureId? _atlasAwayFixture;
     private Label _atlasUnplotted = null!;
+    private LineEdit _atlasFind;
+    private VBoxContainer _atlasMatches;
     private OptionButton _atlasDirectory = null!;
     private VBoxContainer _atlasLeagueSheet = null!;
     private List<AtlasCity> _atlasCities = [];
@@ -57,7 +59,24 @@ public partial class MainScene
         weekBook.Name = "world-atlas-week-book";
         weekBook.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         weekBook.TooltipText = AtlasUi("week-book-tip");
-        var groundBook = RoomLink(atlasMast, FanzineCopy("World ground atlas", "Атлас стадионов мира"), OpenVerifiedGroundBook);
+        var directory = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        atlasMast.AddChild(directory);
+        _atlasFind = new LineEdit
+        {
+            Name = "atlas-find", PlaceholderText = BiographyText("Find a city or club", "Найти город или клуб"),
+            ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, MaxLength = 100
+        };
+        _atlasFind.AccessibilityName = _atlasFind.PlaceholderText;
+        directory.AddChild(_atlasFind);
+        _atlasMatches = new VBoxContainer { Name = "atlas-matches", Visible = false };
+        atlasMast.AddChild(_atlasMatches);
+        _atlasFind.TextChanged += FindAtlasPlaces;
+        _atlasFind.TextSubmitted += _ =>
+        {
+            if (_atlasMatches.Visible && _atlasMatches.GetChildren().OfType<Button>().FirstOrDefault() is { } first)
+                first.EmitSignal(BaseButton.SignalName.Pressed);
+        };
+        var groundBook = RoomLink(directory, FanzineCopy("World ground atlas", "Атлас стадионов мира"), OpenVerifiedGroundBook);
         groundBook.Name = "world-open-ground-atlas";
         groundBook.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -166,6 +185,7 @@ public partial class MainScene
         _atlasRoot.Visible = _atlasCities.Count > 0;
         if (_atlasCities.Count == 0) return;
 
+        FindAtlasPlaces(_atlasFind.Text);
         _atlasDirectory.Clear();
         _atlasDirectory.AddItem(AtlasUi(norhaven ? "foreign-directory" : "veyland-directory"));
         foreach (var city in _atlasDirectoryCities)
@@ -180,6 +200,40 @@ public partial class MainScene
         _atlasUnplotted.Visible = unplotted.Count > 0;
         _atlasUnplotted.Text = unplotted.Count > 0 ? AtlasUi("unplotted", string.Join(", ", unplotted.Select(AtlasCityLabel))) : string.Empty;
         ShowAtlasCity();
+    }
+
+    private void FindAtlasPlaces(string text)
+    {
+        ClearChildren(_atlasMatches);
+        var query = text.Trim();
+        _atlasMatches.Visible = query.Length > 0;
+        if (!_atlasMatches.Visible) return;
+        bool Match(string value) => UiCulture.CompareInfo.IndexOf(value, query, System.Globalization.CompareOptions.IgnoreCase) >= 0;
+        // The public fixture directory is the only search corpus. No claims, membership or undisclosed edges.
+        var matches = _atlasCities.Concat(_atlasDirectoryCities)
+            .Select(city => (City: city, Clubs: _world.Clubs.Values.Where(club => ClubIsIn(club, city)
+                && club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect)
+                .Select(club => club.Name).OrderBy(n => n, StringComparer.Ordinal).ToList()))
+            .Where(item => Match(item.City.Name) || Match(AtlasCityLabel(item.City.Name)) || item.Clubs.Any(Match))
+            .OrderBy(item => item.City.Name, StringComparer.Ordinal).ToList();
+        if (matches.Count == 0)
+            OverviewLabel(_atlasMatches, BiographyText("No matching places", "Мест не найдено"), 18, TerraceDesign.Text);
+        foreach (var item in matches.Take(6))
+        {
+            var title = AtlasCityLabel(item.City.Name);
+            if (item.Clubs.Count != 0) title += "   /   " + string.Join(", ", item.Clubs);
+            var pick = RoomLink(_atlasMatches, title, () =>
+            {
+                ChooseAtlasCity(item.City.Name);
+                _atlasFind.Text = "";
+                FindAtlasPlaces("");
+                _atlasFind.GrabFocus();
+            });
+            pick.SetMeta("city", item.City.Name);
+        }
+        if (matches.Count > 6)
+            OverviewLabel(_atlasMatches, BiographyText($"6 of {matches.Count} · Narrow your search",
+                $"6 из {matches.Count} · Уточните запрос"), 18, TerraceDesign.Text);
     }
 
     private void ChooseAtlasCity(string name) => ChooseAtlasCity(name, null);
@@ -231,6 +285,13 @@ public partial class MainScene
                 : group.Name;
             return group.Id == organization.Id ? AtlasUi("group-yours", text) : text;
         })));
+        foreach (var group in groups.Where(group => group.Id != organization.Id))
+        {
+            var known = RelationshipMapNode(_simulator.ViewIceberg(organization.Id, group.Id));
+            if (known is null) continue;
+            var inspect = RoomLink(_atlasFacts, group.Name + "   /   " + known.TierLabel, () => OpenRelationshipsFor(group.Id));
+            inspect.Name = $"atlas-dossier-{group.Id.Value:N}";
+        }
         var homeHere = organization.Locality is { } home
             ? string.Equals(home, city.Name, StringComparison.Ordinal)
             : clubIds.Contains(organization.ClubId);

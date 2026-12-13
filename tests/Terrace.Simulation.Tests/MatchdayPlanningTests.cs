@@ -12,6 +12,25 @@ public class MatchdayPlanningTests
     private static readonly CharacterId Sofia = new(Guid.Parse("30000000-0000-0000-0000-000000000006"));
 
     [Fact]
+    public void Passport_groups_one_match_by_party_and_only_stamps_actual_attendance()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var player = world.SelectedOrganizationId!.Value;
+        var simulator = new CampaignSimulator(world);
+        simulator.Execute(new ConfirmMatchdayPlanCommand(player, HomeFixture, MatchdayPlanCatalog.HomeBanner));
+        Assert.Empty(simulator.OrganizationPassport(player).Entries);
+        simulator.AdvanceTo(new DateOnly(2026, 7, 12));
+        var attendees = Assert.Single(world.MatchdayPlans).Outcome!.Attendees;
+        var entry = Assert.Single(simulator.OrganizationPassport(player).Entries);
+        Assert.Equal(2, attendees.Count);
+        Assert.Equal(HomeFixture, entry.FixtureId);
+        Assert.Equal(attendees.Count, entry.Party);
+        foreach (var id in attendees)
+            Assert.Equal(entry, Assert.Single(simulator.IndividualPassport(id).Entries));
+        Assert.Empty(simulator.IndividualPassport(Nikita).Entries);
+    }
+
+    [Fact]
     public void Home_preparation_is_paid_once_on_confirmation_and_produces_a_linked_outcome_on_matchday()
     {
         var world = CampaignFactory.CreateNewCampaign();

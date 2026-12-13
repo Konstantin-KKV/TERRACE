@@ -234,7 +234,8 @@ public partial class MainScene
         {
             ClearChildren(_networkIndex);
             BoldLabel(_networkIndex, LongDate(_world.CurrentDate), 17, new Color("dcbd91"));
-            EditorialLabel(_networkIndex, BiographyText("Observer’s register", "Журнал наблюдателя"), 29, Sheet);
+            PressBand(_networkIndex, BiographyText("01  /  OBSERVER", "01  /  НАБЛЮДАТЕЛЬ"));
+            EditorialLabel(_networkIndex, BiographyText("Evidence register", "Журнал сведений"), 29, Sheet);
             OverviewLabel(_networkIndex, GetSelectedOrganization().Name, 19, new Color("c7c6ba"));
             for (int i = 0; i < _networkDepthLabels.Length; i++)
             {
@@ -251,6 +252,11 @@ public partial class MainScene
                     _networkChart.GrabFocus();
                 });
             }
+            Rule(_networkIndex, RuleInk, 1);
+            OverviewLabel(_networkIndex, BiographyText(
+                "Depth shows the evidence available. The tier beside a name shows your relationship.",
+                "Глубина показывает, что вам известно. Тир у названия показывает характер отношений."), 17, TerraceDesign.Muted)
+                .Name = "iceberg-reading-key";
             return;
         }
         _returnToIceberg = RoomLink(_networkInspector, BiographyText("Full map", "Вся карта"), ReturnToIceberg);

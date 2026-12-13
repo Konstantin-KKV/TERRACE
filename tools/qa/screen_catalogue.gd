@@ -36,7 +36,8 @@ func photograph(caption: String) -> void:
     var file := "%03d-%s.png" % [entries.size() + 1, section]
     var img := root.get_texture().get_image()
     if not need(img.save_png(folder.path_join(file)) == OK, "Could not write " + file): return
-    entries.append({"file": file, "section": section, "title": title, "view": caption, "width": img.get_width(), "height": img.get_height()})
+    var sheet_title := caption if OS.get_cmdline_user_args().has("--primary") else title
+    entries.append({"file": file, "section": section, "title": sheet_title, "view": caption, "width": img.get_width(), "height": img.get_height()})
 
 func press(button: Button) -> bool:
     if not need(button != null and button.is_visible_in_tree() and not button.disabled, "Unavailable command in " + section):
@@ -123,10 +124,96 @@ func explore(node: Node) -> void:
     if node is Control:
         for child in node.get_children(): await explore(child)
 
+# Four further states (workshop, paid plan, wide stand, outcome) come from --club-print.
+func primary() -> bool:
+    if not await press(named("start-new") as Button): return false
+    body = named("campaign-scroll") as ScrollContainer
+    if not need(body != null, "Missing workspace"): return false
+    for area in ["overview", "group", "relationships", "world", "records", "museum", "culture", "matchday"]:
+        section = area
+        if not await press(named("nav-" + area) as Button): return false
+        body.scroll_vertical = 0
+        if area == "culture":
+            section = "media"
+            var tabs := named("workshop-tabs") as TabContainer
+            tabs.current_tab = 3
+            await settle()
+            var headline := named("fanzine-title") as LineEdit
+            headline.text = local("The last carriage", "Последний вагон")
+            headline.text_changed.emit(headline.text)
+            var article := named("fanzine-text") as TextEdit
+            article.text = local("From the top row you can see the station roof. Keep the ticket with your copy for the return trip.",
+                "С верхнего ряда видно крышу вокзала. Сохраните билет и этот номер на обратную дорогу.")
+            article.text_changed.emit()
+            await settle()
+            await align(named("fanzine-proof"))
+        if area == "matchday":
+            section = "travel"
+            var select := named("matchday-fixture-picker") as OptionButton
+            if not need(select.item_count > 1, "Missing next trip"): return false
+            select.select(1)
+            select.item_selected.emit(1)
+            await settle()
+            if not need(named("travel-departure-board") != null, "No away journey"): return false
+        if area == "world":
+            await align(named("world-atlas"))
+        await photograph(section)
+        if area == "group":
+            section = "roster"
+            var book := named("group-register") as FoldableContainer
+            book.folded = false
+            await settle()
+            if not await press(named("group-register-page-1") as Button): return false
+            await align(book)
+            await photograph(section)
+        if area == "world":
+            var query := named("atlas-find") as LineEdit
+            var city := named("world-atlas-city-title") as Label
+            var initial := city.text
+            query.text = "123-no-location"
+            query.text_changed.emit(query.text)
+            if not need(named("atlas-matches").find_children("*","Button",true,false).is_empty() and city.text == initial, "Empty query changed city"): return false
+            query.text = "Saint Petersburg"
+            query.text_changed.emit(query.text)
+            query.text_submitted.emit(query.text)
+            await settle()
+            if not need(city.text == local("Saint Petersburg","Санкт-Петербург") and query.text == "", "City search failed: "+city.text): return false
+            section = "calendar"
+            if not await press(named("world-atlas-week-book") as Button): return false
+            var dates := named("week-book-range") as Label
+            var start := dates.text
+            if not await press(named("week-book-month-forward") as Button) or not need(start != dates.text,"Month did not change"): return false
+            if not await press(named("week-book-month-back") as Button) or not need(start == dates.text,"Month did not return"): return false
+            await align(named("dated-calendar"))
+            await photograph(section)
+    section = "career"
+    if not await press(named("campaign-career-mode") as Button): return false
+    var candidates := named("career-candidate") as OptionButton
+    for i in candidates.item_count:
+        if candidates.get_item_text(i).begins_with("Elena Sokolova"):
+            candidates.select(i)
+            candidates.item_selected.emit(i)
+            break
+    await settle()
+    var begin: Button
+    for button in current_scene.find_children("*","Button",true,false):
+        if button.is_visible_in_tree() and "Elena Sokolova" in button.text and button.text.begins_with(local("Begin as","Начать за")):
+            begin = button
+    if not await press(begin): return false
+    body.scroll_vertical = 0
+    await photograph(section)
+    section = "passport"
+    if not await press(named("jump-career-passport") as Button): return false
+    var passport := named("career-passport") as Control
+    if not need(body.get_global_rect().intersects(passport.get_global_rect()),"Passport shortcut missed"): return false
+    await align(passport)
+    await photograph(section)
+    return need(entries.size() == 14 and not failed,"Incomplete primary views")
+
 func run() -> void:
     folder = OS.get_environment("TERRACE_CAPTURE_DIR")
     ru = OS.get_cmdline_user_args().has("--language=ru")
-    var dir := "terrace-catalogue-" + str(OS.get_process_id())
+    var dir := "terrace-catalogue-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", dir)
     if not need(DisplayServer.get_name() != "headless" and folder.is_absolute_path() and DirAccess.dir_exists_absolute(folder) and ProjectSettings.globalize_path("user://campaign-save.json").get_base_dir().get_file() == dir, "Need a native viewport and a destination for an isolated campaign"):
@@ -145,6 +232,10 @@ func run() -> void:
     await settle()
     if not need(not is_instance_valid(dialog) or not dialog.visible, "Display dialog still covers the format selector"):
         quit(1)
+        return
+    if OS.get_cmdline_user_args().has("--primary"):
+        if not await primary(): quit(1); return
+        finish()
         return
     var setup := named("start-setup") as FoldableContainer
     setup.folded = false
@@ -219,6 +310,9 @@ func run() -> void:
     await photograph(local("Replace saved campaign", "Замена сохранения"))
     replace.get_cancel_button().pressed.emit()
     if failed: quit(1); return
+    finish()
+
+func finish() -> void:
     var manifest := FileAccess.open(folder.path_join("screens.json"), FileAccess.WRITE)
     if not need(manifest != null, "Cannot write screen index"): quit(1); return
     manifest.store_string(JSON.stringify(entries, "  "))

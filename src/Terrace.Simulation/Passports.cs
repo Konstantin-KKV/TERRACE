@@ -67,14 +67,29 @@ public sealed partial class CampaignSimulator
 
     private PassportView Passport(string holder, IEnumerable<IGrouping<(FixtureId FixtureId, OrganizationId? OrganizationId), PassportStamp>> matches)
     {
-        var entries = matches
+        // Index only the requested matches. A personal passport still counts
+        // everyone who travelled with the holder, including other members.
+        var groups = matches.ToList();
+        var parties = groups.Where(g => g.Key.OrganizationId.HasValue)
+            .ToDictionary(g => g.Key, _ => 0);
+        if (parties.Count != 0)
+            foreach (var stamp in _world.PassportStamps)
+            {
+                var key = (stamp.FixtureId, stamp.OrganizationId);
+                if (parties.TryGetValue(key, out var count)) parties[key] = count + 1;
+            }
+        var wanted = groups.Select(g => g.Key.FixtureId).ToHashSet();
+        var fixtures = new Dictionary<FixtureId, Fixture>();
+        if (wanted.Count != 0)
+            foreach (var fixture in _world.Fixtures)
+                if (wanted.Contains(fixture.Id)) fixtures.Add(fixture.Id, fixture);
+
+        var entries = groups
             .Select(match =>
             {
                 var stamp = match.First();
-                var fixture = _world.Fixtures.SingleOrDefault(item => item.Id == stamp.FixtureId);
-                var party = stamp.OrganizationId is { } id
-                    ? _world.PassportStamps.Count(item => item.FixtureId == stamp.FixtureId && item.OrganizationId == id)
-                    : 1;
+                var fixture = fixtures.GetValueOrDefault(stamp.FixtureId);
+                var party = parties.GetValueOrDefault(match.Key, 1);
                 return new PassportEntry(stamp.FixtureId, stamp.Date, fixture is null ? "an unrecorded match" : FixtureLabel(fixture),
                     fixture?.Result is { } score ? $"{score.HomeGoals}-{score.AwayGoals}" : null, stamp.Venue, stamp.Ground, stamp.City,
                     stamp.OrganizationId, stamp.OrganizationId is { } group ? OrganizationNameOf(group) : "Independent", party) { Country = stamp.Country };

@@ -72,6 +72,8 @@ public partial class MainScene
     private OptionButton _passportHolder = null!;
     private Label _passportSummary = null!;
     private ItemList _passportEntries = null!;
+    private HFlowContainer _workshopStamps;
+    private Label _passportBlank;
     private Label _cultureError = null!;
 
     private void BuildTerraceCulture(VBoxContainer right)
@@ -128,8 +130,20 @@ public partial class MainScene
         var passports = WorkshopTab(tabs, "Passports", "tab-passports");
         _passportHolder = CultureSelect(passports, WorkshopUi("passport-holder"));
         _passportHolder.ItemSelected += _ => ShowPassport();
-        _passportSummary = CultureLabel(passports);
-        _passportEntries = NewList(90);
+        var folio = new HBoxContainer { Name = "passport-spread" };
+        passports.AddChild(folio);
+        var file = DocumentSurface(folio, "document", Sheet, 1, 21, 17);
+        BoldLabel(file, BiographyText("ATTENDANCE RECORD", "ПАСПОРТ ПОСЕЩЕНИЙ"), 19, Burgundy);
+        Rule(file, Ink, 2);
+        _passportSummary = EditorialLabel(file, "", 25, Ink);
+        var visas = DocumentSurface(folio, "ticket", new Color("dbccb0"), 1.65f, 19, 16);
+        BoldLabel(visas, BiographyText("RECENT MATCH STAMPS", "ПОСЛЕДНИЕ МАТЧИ"), 18, Burgundy);
+        _workshopStamps = new HFlowContainer { Name = "passport-recent-stamps" };
+        visas.AddChild(_workshopStamps);
+        _passportBlank = OverviewLabel(visas, BiographyText("A stamp is added after recorded attendance. Buying a ticket reserves a place.",
+            "Штамп появится после посещения матча. Покупка билета только бронирует место."), 19, Ink);
+        _passportEntries = NewList(142);
+        _passportEntries.Name = "passport-journeys";
         passports.AddChild(_passportEntries);
         BuildFanzineTab(tabs);
         var chants = AddDetailTab(tabs, "Atmosphere");
@@ -798,6 +812,11 @@ public partial class MainScene
         var passport = supporter is { } id ? _simulator.IndividualPassport(id) : _simulator.OrganizationPassport(organizationId);
         _passportSummary.Text = WorkshopUi("passport-summary", passport.Holder, passport.HomeMatches, passport.AwayMatches,
             passport.Grounds.Count, passport.Cities.Count, passport.Countries.Count);
+        ClearChildren(_workshopStamps);
+        _passportBlank.Visible = passport.Entries.Count == 0;
+        int stampIndex = 0;
+        foreach (var stamp in passport.Entries.OrderByDescending(x => x.Date).Take(2))
+            PassportStamp(_workshopStamps, stamp, stampIndex++, "workshop");
         _passportEntries.Clear();
         foreach (var entry in passport.Entries)
             _passportEntries.AddItem($"{FormatDate(entry.Date)} | {WorkshopVenue(entry.Venue)} | {WorkshopMatch(entry.FixtureId, entry.Match)} | {entry.Ground}, {entry.City}"

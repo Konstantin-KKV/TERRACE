@@ -49,7 +49,7 @@ public partial class StandSectionProof : Control
     public override void _Process(double delta)
     {
         // Only the illustrative workshop crowd moves. Archives are stable, including after reload.
-        if (_people >= 0 || !IsVisibleInTree() || PresentationSettingsDialog.ReducedMotion) return;
+        if (_people >= 0 || _view is null || !IsVisibleInTree() || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed += delta;
         if (_elapsed < .10) return;
         _wind = (_wind + (float)_elapsed * 2.4f) % (2 * MathF.PI);
@@ -272,6 +272,32 @@ public partial class StandSectionProof : Control
         return y + billow + curl;
     }
 
+    // A section study for installations without a licensed stadium plate.
+    // The girders, front rail and pitch share a vanishing line with the bank.
+    private void DrawSectionStudy()
+    {
+        var w = Size.X;
+        var h = Size.Y;
+        var roof = h * (_wide ? .235f : .155f);
+        var pitch = h * (_wide ? .77f : .87f);
+        DrawRect(new Rect2(0, 0, w, h), new Color("252c30"));
+        DrawRect(new Rect2(0, roof, w, pitch - roof), new Color("454b4b"));
+        DrawRect(new Rect2(0, pitch, w, h - pitch), new Color("354738"));
+        float bay = w / (_wide ? 14 : 10);
+        for (int i = 0; i * bay < w; ++i)
+        {
+            float x = i * bay;
+            DrawLine(new Vector2(x, 0), new Vector2(x + bay, roof * .8f), new Color("10181c"), 6);
+            DrawLine(new Vector2(x + bay, roof * .8f), new Vector2(x + bay, 0), new Color("566165"), 2);
+            DrawLine(new Vector2(x, roof), new Vector2(x, pitch), new Color("292e31"), 4);
+            if (i % 2 == 0)
+                DrawRect(new Rect2(x + .24f * bay, roof * .85f, .52f * bay, 4), new Color("ded5b4"));
+        }
+        DrawLine(new Vector2(0, roof), new Vector2(w, roof), new Color("101719"), 7);
+        DrawLine(new Vector2(0, pitch), new Vector2(w, pitch), new Color("1c2322"), 8);
+        DrawLine(new Vector2(0, pitch + h * .08f), new Vector2(w, pitch + h * .08f), new Color("a5ae98"), 2);
+    }
+
     public override void _Draw()
     {
         var rect = new Rect2(Vector2.Zero, Size);
@@ -297,10 +323,7 @@ public partial class StandSectionProof : Control
         var origin = new Vector2(Mathf.Clamp(source.X * centreX - visible.X / 2, 0, Math.Max(0, source.X - visible.X)), Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
         if (_stand is not null)
             DrawTextureRectRegion(_stand, rect, new Rect2(origin, visible), new Color(.88f, .89f, .86f));
-        else
-            for (int step = 0; step < 8; step++)
-                DrawLine(new Vector2(0, Size.Y * step / 8), new Vector2(Size.X, Size.Y * (step + 1) / 8),
-                    new Color("5b6058"), 2, true);
+        else DrawSectionStudy();
 
         Vector2 PositionOnStand(float x, float y)
         {
@@ -311,10 +334,18 @@ public partial class StandSectionProof : Control
                 var rowDepth = Mathf.Lerp(v.Top, v.Bottom, y) + v.Sag * 4 * x * (1 - x);
                 return (new Vector2(Mathf.Lerp(left, right, x), rowDepth) * source - origin) * scale;
             }
+            if (_stand is null)
+            {
+                float half = _wide ? .272f : .404f;
+                float back = _wide ? .36f : .29f;
+                float front = _wide ? .69f : .78f;
+                return new Vector2(.5f + (x - .5f) * 2 * half * (.94f + .12f * y), Mathf.Lerp(back, front, y)) * Size;
+            }
             // Fixed on the sloping seat rows in the source photograph, including when a different window crop is shown.
             var top = new Vector2(.10f, .68f).Lerp(new Vector2(.80f, .74f), x);
             var bottom = new Vector2(.16f, .88f).Lerp(new Vector2(.83f, .89f), x);
-            return (top.Lerp(bottom, y) * source - origin) * scale;
+            var point = (top.Lerp(bottom, y) * source - origin) * scale;
+            return _wide ? point : Size * .5f + (point - Size * .5f) * 1.08f;
         }
         // Leave the rear courses and the front barrier visible around the printable area.
         Vector2 Seat(float x, float y) => PositionOnStand((x - .5f) * 1.13f + .5f, y * 1.38f - .22f);

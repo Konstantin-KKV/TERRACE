@@ -281,7 +281,7 @@ public partial class MainScene
             view.Name = "stand-view-phase";
             view.VerticalAlignment = VerticalAlignment.Center;
             view.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            if (illustrated) AddStandCamera(broadcast, stage);
+            AddStandCamera(broadcast, stage);
             int people = reading.People;
             float coverage = 0;
             if (fixture.Kind != FootballFixtureKind.NationalFriendly &&
@@ -704,12 +704,21 @@ public partial class MainScene
         if (booking is { Venue: MatchdayVenue.Away, Cancellation: null } && !played)
         {
             var cancellationQuote = _simulator.PreviewAwayTravelCancellation(organization.Id, fixture.Id);
+            if (cancellationQuote.CanCancel)
+            {
+                var deadline = MatchDate(fixture.Date.AddDays(-MatchdayPlanCancellation.RefundNoticeDays));
+                var refundNow = Money(cancellationQuote.Refund);
+                var terms = OverviewLabel(ticket, BiographyText(
+                    $"Half refund through {deadline} · Refund today {refundNow}",
+                    $"Половина суммы до {deadline} включительно · Возврат сегодня {refundNow}"), 18, TerraceDesign.Text);
+                terms.Name = "matchday-refund-today";
+            }
             var cancel = RoomLink(ticket, BiographyText("Cancel away travel", "Отменить выезд"),
                 () => ConfirmAwayTravelCancellation(organization.Id, fixture.Id));
             cancel.Name = "matchday-cancel-travel";
             SetAvailability(cancel, AwayTravelCancellationReason(cancellationQuote));
             if (!cancellationQuote.CanCancel)
-                OverviewLabel(ticket, AwayTravelCancellationReason(cancellationQuote), 18, Burgundy);
+                OverviewLabel(ticket, AwayTravelCancellationReason(cancellationQuote), 18, TerraceDesign.Focus);
         }
         if (withdrawn?.Cancellation is { } receipt)
             RoomLink(ticket, BiographyText("Open cancellation record", "Открыть запись об отмене"),

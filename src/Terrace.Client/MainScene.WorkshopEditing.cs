@@ -70,9 +70,8 @@ public partial class MainScene
         };
         board.AddChild(_sectionProof);
         _sectionProof.Stage(-1, 1);
-        if (!TerraceKitArt.Active || !_sectionProof.Preview(StandSectionProof.Venues[0])) return;
-
         AddStandCamera(cameraRow, _sectionProof);
+        if (!TerraceKitArt.Active || !_sectionProof.Preview(StandSectionProof.Venues[0])) return;
         var selector = new OptionButton
         {
             Name = "design-venue-preview",

@@ -1174,10 +1174,16 @@ public partial class MainScene : Control
             .Select(pair => (Character: _world.Characters[pair.Key], Status: pair.Value))
             .Where(item => name.Length == 0 || UiCulture.CompareInfo.IndexOf(item.Character.Name, name,
                 CompareOptions.IgnoreCase) >= 0)
-            .OrderBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true));
+            .OrderBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true))
+            .ThenBy(item => item.Character.Id.Value).ToList();
+        var duplicates = members.GroupBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true))
+            .Where(group => group.Count() > 1).SelectMany(group => group.Select((person, i) => (person.Character.Id, Index: i + 1)))
+            .ToDictionary(item => item.Id, item => item.Index);
         foreach (var member in members)
         {
-            var index = _memberList.AddItem($"{member.Character.Name} - {MembershipStatusLabel(member.Status)}", DesignKitPreview.IdentityIcon(member.Character.Id));
+            var caption = member.Character.Name;
+            if (duplicates.TryGetValue(member.Character.Id, out var ordinal)) caption += $" · №{ordinal}";
+            var index = _memberList.AddItem($"{caption} - {MembershipStatusLabel(member.Status)}", DesignKitPreview.IdentityIcon(member.Character.Id));
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
             if (member.Character.Id != _shownMember) continue;
             _memberList.Select(index);

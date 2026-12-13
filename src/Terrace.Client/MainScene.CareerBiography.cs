@@ -181,9 +181,9 @@ public partial class MainScene
     }
 
     /// <summary>One stamp: date and side in stamp violet, the match, the ground and city, and with whom the supporter went.</summary>
-    private void PassportStamp(HFlowContainer sheet, PassportEntry entry, int index)
+    private void PassportStamp(HFlowContainer sheet, PassportEntry entry, int index, string scope = "career")
     {
-        var stamp = new PanelContainer { Name = $"career-passport-stamp-{index}", CustomMinimumSize = new Vector2(250, 0) };
+        var stamp = new PanelContainer { Name = $"{scope}-passport-stamp-{index}", CustomMinimumSize = new Vector2(250, 0) };
         var border = new StyleBoxFlat
         {
             DrawCenter = false, BorderColor = StampViolet,
