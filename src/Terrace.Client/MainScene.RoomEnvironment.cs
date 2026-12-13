@@ -143,6 +143,7 @@ public partial class MainScene
         var roomKey = !rented ? "01-basement" : programme.IsCulturalCentre ? "04-historic"
             : programme.Fitted ? "03-center" : "02-established";
         var staged = useLibrary ? PhaseSixArt.Environment(roomKey) : null;
+        var plate = staged is null ? null : roomKey;
         if (staged is null && rented && useLibrary)
             staged = TerraceKitArt.Photo("hq_native") ?? DesignKitPreview.Picture("hq_native.png");
         var informal = staged is null && !rented && useLibrary ? TerraceKitArt.Crop("ref12", new Rect2(264, 80, 735, 320)) : null;
@@ -191,7 +192,7 @@ public partial class MainScene
 
         var placed = new List<(Button Button, Panel Dot, Vector2 At)>();
         foreach (var point in RoomPoints(organization, item, upcoming, rented, staged is not null))
-            placed.Add(AddRoomPoint(stage, point));
+            placed.Add(AddRoomPoint(stage, point with { At = RoomAnchor(plate, point) }));
 
         var states = new VBoxContainer { Name = "hq-stage-states", MouseFilter = MouseFilterEnum.Ignore };
         states.AddThemeConstantOverride("separation", 4);
@@ -217,7 +218,11 @@ public partial class MainScene
             var scale = Math.Max(area.X / size.X, area.Y / size.Y);
             var drawn = size * scale;
             var origin = (area - drawn) / 2;
+            var stack = states.GetCombinedMinimumSize();
+            states.Size = stack;
+            states.Position = new Vector2(12, Math.Max(12, area.Y - stack.Y - 12));
             var occupied = new List<Rect2>();
+            if (stack.Y > 0) occupied.Add(states.GetRect());
             foreach (var (button, dot, at) in placed)
             {
                 var spot = origin + at * drawn;
@@ -238,9 +243,6 @@ public partial class MainScene
                 button.Position = bounds.Position;
                 occupied.Add(bounds);
             }
-            var stack = states.GetCombinedMinimumSize();
-            states.Size = stack;
-            states.Position = new Vector2(12, Math.Max(12, area.Y - stack.Y - 12));
         }
         stage.Resized += Arrange;
         Callable.From(Arrange).CallDeferred();
@@ -315,6 +317,28 @@ public partial class MainScene
     /// The objects of the room. Furniture belongs to the rented room, as it does in the premises section; at the informal place
     /// only the agenda exists at the improvised table. It leads directly to the live decision.
     /// </summary>
+    // Image-space anchors for the transferred plates, before cover cropping.
+    private static Vector2 RoomAnchor(string plate, RoomPoint point) => (plate, point.Name) switch
+    {
+        ("01-basement", "hq-workshop-order") => new(.77f, .69f),
+        ("01-basement", "hq-agenda") => new(.60f, .41f),
+        ("02-established", "hq-archive-cabinet") => new(.16f, .70f),
+        ("02-established", "hq-banner-shelf") => new(.87f, .66f),
+        ("02-established", "hq-workshop-order") => new(.33f, .78f),
+        ("02-established", "hq-agenda") => new(.82f, .34f),
+        ("03-center", "hq-banner-shelf") => new(.11f, .44f),
+        ("03-center", "hq-archive-cabinet") => new(.86f, .72f),
+        ("03-center", "hq-meeting-table") => new(.37f, .55f),
+        ("03-center", "hq-travel-map") => new(.66f, .37f),
+        ("03-center", "hq-workshop-order") => new(.17f, .76f),
+        ("04-historic", "hq-banner-shelf") => new(.73f, .39f),
+        ("04-historic", "hq-archive-cabinet") => new(.12f, .66f),
+        ("04-historic", "hq-travel-map") => new(.26f, .38f),
+        ("04-historic", "hq-workshop-order") => new(.40f, .66f),
+        ("04-historic", "hq-agenda") => new(.80f, .61f),
+        _ => point.At
+    };
+
     private List<RoomPoint> RoomPoints(Organization organization, (Fixture Fixture, bool Display)? item, IReadOnlyList<Fixture> upcoming, bool rented, bool staged)
     {
         var pending = _simulator.PendingPlayerEvents().Count;
@@ -349,6 +373,15 @@ public partial class MainScene
                 staged ? new(.27f, .82f) : rented ? new(.32f, .89f) : new(.67f, .57f), null,
                 () => OpenStandWorkshopForFixture(home.Id)));
         }
+        points.Add(new RoomPoint("hq-cashbook", PremisesCopy("Cashbook", "Касса"),
+            PremisesCopy("Inspect payments and obligations", "Платежи и обязательства"), new(.68f, .83f), null,
+            () => ShowWorkspace(Workspace.Records)));
+        points.Add(new RoomPoint("hq-history", PremisesCopy("History", "История"),
+            PremisesCopy("Open the museum", "Открыть музей"), new(.21f, .29f), null,
+            () => ShowWorkspace(Workspace.Museum)));
+        if (organization.LeaderId is { } leader && organization.Members.ContainsKey(leader))
+            points.Add(new RoomPoint("hq-steward-profile", CharacterName(leader), RoomText("desk.steward", CharacterName(leader)),
+                new(.05f, .83f), null, () => OpenStewardProfile(leader)));
         if (!rented) return points;
 
         // Each photograph has its own crop. The rolled plan is on the right in the included room,
@@ -412,7 +445,13 @@ public partial class MainScene
         TerracePresentation.UseStyle(dot, "panel", ring);
         stage.AddChild(dot);
 
-        var button = new Button { Text = point.Label };
+        var button = new Button { Text = point.Label, CustomMinimumSize = new Vector2(0, 44) };
+        if (point.Name == "hq-steward-profile" && GetSelectedOrganization().LeaderId is { } leader)
+        {
+            button.Icon = DesignKitPreview.Portrait(leader);
+            button.AddThemeConstantOverride("icon_max_width", 48);
+            button.AddThemeConstantOverride("h_separation", 10);
+        }
         button.Pressed += point.Open;
         stage.AddChild(button);
         button.Name = point.Name;
@@ -421,7 +460,7 @@ public partial class MainScene
         button.TooltipText = available ? point.Description : point.Reason;
         button.AccessibilityName = point.Label;
         button.AccessibilityDescription = available ? point.Description : $"{point.Description} {point.Reason}";
-        button.AddThemeFontSizeOverride("font_size", 17);
+        button.AddThemeFontSizeOverride("font_size", 19);
         TerracePresentation.UseStyle(button, "normal", PointStyle(new Color(0.08f, 0.09f, 0.08f, 0.86f), TerracePresentation.Focus));
         TerracePresentation.UseStyle(button, "hover", PointStyle(new Color(0.2f, 0.22f, 0.23f, 0.95f), TerracePresentation.Focus));
         TerracePresentation.UseStyle(button, "pressed", PointStyle(new Color(0.2f, 0.22f, 0.23f, 0.95f), TerracePresentation.Focus));

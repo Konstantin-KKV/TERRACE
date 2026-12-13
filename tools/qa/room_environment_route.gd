@@ -25,6 +25,16 @@ func capture(state: String) -> void:
             expect(plate != null and plate.texture != null and reference != null and plate.texture.get_image().get_data() == reference.get_data(), "Wrong room texture for " + state)
     var tiers := {"informal": 1, "rented": 2, "fit-out": 2, "fitted": 3, "cultural-centre": 4}
     if tiers.has(state):
+        var stage := named("hq-room-environment")
+        var occupied: Array[Rect2] = []
+        var badges := named("hq-stage-states")
+        if badges.size.y > 0:
+            occupied.append(badges.get_global_rect())
+        for chip in stage.find_children("*", "Button", false, false):
+            var rect: Rect2 = chip.get_global_rect()
+            for prior in occupied:
+                expect(not prior.intersects(rect), "Room overlap " + state + ": " + str(chip.name))
+            occupied.append(rect)
         var level := named("hq-infrastructure-level") as Label
         expect(level != null and level.text == "0%d / 04" % tiers[state], "Unexpected infrastructure at " + state)
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
@@ -42,23 +52,15 @@ func inspect_room(rented: bool) -> void:
     var photo := stage.find_child("hq-room-photograph", true, false) as TextureRect
     expect(photo != null and photo.texture != null and photo.texture.get_width() >= 640, "Low-resolution or absent photograph")
     expect(stage.size.y >= 299, "Room image too small")
-    var journal := named("hq-journal")
-    expect(stage.size.x >= root.get_visible_rect().size.x * 0.67, "Decision panel dominates room")
-    expect(journal != null and journal.get_global_rect().end.x <= root.get_visible_rect().end.x, "Journal clipped")
-    var tabs := named("hq-priority-tabs")
-    if tabs != null:
-        var edge := tabs.global_position.x
-        for tab in tabs.get_children():
-            var bounds: Rect2 = tab.get_global_rect()
-            expect(bounds.position.x >= edge - 1 and bounds.end.x <= journal.get_global_rect().end.x + 1, "Priority overflow or wrap")
-            expect(bounds.size.y >= 44 and tab.focus_mode != Control.FOCUS_NONE, "Small or unfocusable priority")
-            edge = bounds.end.x
+    inspect_journal(stage)
     source = str(stage.get_meta("source"))
     if OS.get_cmdline_user_args().has("--hq-shipped-art"):
         expect(source == "shipped", "Export fallback was not selected")
     if rented and OS.get_cmdline_user_args().has("--require-kit"):
         expect(source == "local-library", "Staged artwork unavailable")
-    var points := ["hq-agenda"]
+    var points := ["hq-agenda", "hq-cashbook", "hq-history", "hq-steward-profile"]
+    if named("hq-workshop-order") != null:
+        points.append("hq-workshop-order")
     if rented:
         points.append_array(["hq-archive-cabinet", "hq-banner-shelf", "hq-travel-map", "hq-meeting-table"])
     var boxes: Array[Rect2] = []
@@ -67,6 +69,7 @@ func inspect_room(rented: bool) -> void:
         if not expect(target != null and not target.disabled, "Object unavailable: " + key):
             return
         var box := target.get_global_rect()
+        expect(box.size.y >= 44 and target.focus_mode == Control.FOCUS_ALL, "Inaccessible object: " + key)
         expect(stage.get_global_rect().encloses(box), "Object label overflows: " + key)
         for previous in boxes:
             expect(not previous.intersects(box), "Overlapping room labels: " + key)
@@ -90,13 +93,37 @@ func press(target: Button) -> bool:
     await process_frame
     return true
 
+func roundtrip_room() -> void:
+    if not OS.get_cmdline_user_args().has("--reload-room"):
+        return
+    var level := (named("hq-infrastructure-level") as Label).text
+    var amount := (named("hq-cash") as Label).text
+    var work := named("hq-stage-fit-out") != null
+    if not await press(button_named_text("Сохранить" if russian else "Save")):
+        return
+    if not await press(button_named_text("Загрузить" if russian else "Load")):
+        return
+    var loaded := "Кампания загружена." if russian else "Campaign loaded."
+    var deadline := Time.get_ticks_msec() + 20000
+    while (named("campaign-status") as Label).text != loaded and Time.get_ticks_msec() < deadline:
+        await process_frame
+    expect((named("campaign-status") as Label).text == loaded, "Room reload failed")
+    await process_frame
+    await process_frame
+    expect((named("hq-infrastructure-level") as Label).text == level, "Level changed after reload")
+    expect((named("hq-cash") as Label).text == amount, "Charge changed after reload")
+    expect((named("hq-stage-fit-out") != null) == work, "Construction state changed after reload")
+    print("ROOM ROUNDTRIP PASS ", level, " cash ", amount)
+
 func record_centre() -> void:
     if not await press(named("hq-fit-out-room")):
         return
     # Payment starts the work. The room changes only after the fit-out completes.
+    await roundtrip_room()
     await capture("fit-out")
     if OS.get_cmdline_user_args().has("--fitted-only"):
         if await press(button_named_text("+7 дней" if russian else "+7 days")):
+            await roundtrip_room()
             await capture("fitted")
         return
     for round_index in 2:
@@ -123,6 +150,7 @@ func record_centre() -> void:
         return
     if not expect(named("hq-cultural-centre") != null and named("hq-open-cultural-evening") != null, "Room programme did not earn a cultural centre"):
         return
+    await roundtrip_room()
     await capture("cultural-centre")
     if not await press(named("hq-open-cultural-evening")):
         return
@@ -194,6 +222,11 @@ func record_loss() -> void:
     if not expect(lost != null and lost.text.contains("потеряла" if russian else "lost") and stage.find_child("hq-archive-cabinet", true, false) == null,
         "Expected dated loss of the premises and removal of the cabinet"):
         return
+    inspect_journal(stage)
+    source = str(stage.get_meta("source"))
+    await capture("lost")
+
+func inspect_journal(stage: Control) -> void:
     var journal := named("hq-journal")
     expect(stage.size.x >= root.get_visible_rect().size.x * 0.67, "Decision panel dominates room")
     expect(journal != null and journal.get_global_rect().end.x <= root.get_visible_rect().end.x, "Journal clipped")
@@ -205,8 +238,6 @@ func record_loss() -> void:
             expect(bounds.position.x >= edge - 1 and bounds.end.x <= journal.get_global_rect().end.x + 1, "Priority overflow or wrap")
             expect(bounds.size.y >= 44 and tab.focus_mode != Control.FOCUS_NONE, "Small or unfocusable priority")
             edge = bounds.end.x
-    source = str(stage.get_meta("source"))
-    await capture("lost")
 
 func check_tab_order() -> void:
     var path := ["nav-overview", "nav-group", "nav-matchday", "nav-relationships", "nav-culture", "nav-museum", "nav-world", "nav-records", "campaign-main-menu"]
@@ -262,6 +293,45 @@ func inspect_shell() -> void:
         if target.button_pressed: selected += 1
     expect(selected == 1, "Exactly one destination must be selected")
 
+func check_room_objects() -> void:
+    var balance := (named("hq-cash") as Label).text
+    var targets := {
+        "hq-cashbook": "records", "hq-history": "museum", "hq-steward-profile": "group",
+        "hq-banner-shelf": "culture", "hq-archive-cabinet": "records",
+        "hq-meeting-table": "group", "hq-travel-map": "world", "hq-workshop-order": "culture"
+    }
+    for id in targets:
+        var target := named(id) as Button
+        if not expect(target != null and target.is_visible_in_tree(), "Missing room target " + id):
+            return
+        var scroll := named("campaign-scroll") as ScrollContainer
+        scroll.scroll_vertical = 0
+        await process_frame
+        var point := target.get_global_rect().get_center()
+        if not expect(scroll.get_global_rect().has_point(point), "Offscreen room target " + id):
+            return
+        for down in [true, false]:
+            var click := InputEventMouseButton.new()
+            click.position = point
+            click.button_index = MOUSE_BUTTON_LEFT
+            click.pressed = down
+            root.push_input(click, true)
+        await process_frame
+        await process_frame
+        if not expect((named("nav-" + targets[id]) as Button).button_pressed, "Wrong destination " + id):
+            return
+        if id == "hq-banner-shelf":
+            expect((named("workshop-tabs") as TabContainer).current_tab == 1, "Banner inventory unavailable")
+        elif id == "hq-workshop-order":
+            expect(named("design-sector").is_visible_in_tree(), "Sector editor unavailable")
+        elif id == "hq-steward-profile":
+            expect((named("assembly-member-list") as ItemList).get_selected_items().size() == 1, "Steward not selected")
+        elif id == "hq-archive-cabinet":
+            expect(named("archive-search").has_focus(), "No archive focus")
+        if not await press(named("nav-overview")):
+            return
+        expect((named("hq-cash") as Label).text == balance, "Room shortcut spent money: " + id)
+
 func run() -> void:
     russian = OS.get_cmdline_user_args().has("--language=ru")
     var isolated := "terrace-physical-room-" + str(OS.get_process_id())
@@ -299,6 +369,8 @@ func run() -> void:
     if expect(rent != null and not rent.disabled, "Cannot rent test room"):
         rent.pressed.emit()
         await inspect_room(true)
+        if OS.get_cmdline_user_args().has("--objects"):
+            await check_room_objects()
         if OS.get_cmdline_user_args().has("--matchday-states"):
             await record_matchday_room()
         if OS.get_cmdline_user_args().has("--centre"):

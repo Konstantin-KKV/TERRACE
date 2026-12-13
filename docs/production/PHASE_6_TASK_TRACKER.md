@@ -14,8 +14,8 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | B02 | Set typography and surface system | VERIFIED | B01 | A |
 | B03 | Complete interaction components | VERIFIED | B02 | A |
 | B04 | Enforce shared visual gate | VERIFIED | B03 | C |
-| C01 | Make HQ spatial | IN PROGRESS | B04 | A |
-| C02 | Prove persistent progression | IMPLEMENTED | C01 | A |
+| C01 | Make HQ spatial | UNDER REVIEW | B04 | A |
+| C02 | Prove persistent progression | IN PROGRESS | C01 | A |
 | C03 | Unify persistent identities | IN PROGRESS | B04 | A |
 | C04 | Compose the meeting | REJECTED | C02 C03 | A |
 | C05 | Prove political consequences | IN PROGRESS | C04 | A |
