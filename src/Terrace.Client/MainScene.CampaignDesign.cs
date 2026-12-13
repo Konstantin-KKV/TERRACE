@@ -195,10 +195,10 @@ public partial class MainScene
         var badge = ClubBadge(club.Id);
         _clubBadge.Texture = badge;
         _clubBadge.Visible = badge is not null;
-        var clubBand = TerraceDesign.WayfindingStyle(style.Palette.Deep, style.Palette.Accent, 5, 0, 16, 3);
-        clubBand.Skew = new Vector2(-.18f, 0);
+        var clubBand = TerraceDesign.WayfindingStyle(style.Palette.Deep, style.Palette.Accent, 0, 3, 10, 2);
+        clubBand.Skew = new Vector2(-.08f, 0);
         TerracePresentation.UseStyle(_clubStrip, "panel", clubBand);
-        _campaignClub.AddThemeFontOverride("font", _labelFont);
+        _campaignClub.AddThemeFontOverride("font", _displayFont);
         _campaignClub.AddThemeColorOverride("font_color", style.TextOnDeep);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
@@ -223,12 +223,12 @@ public partial class MainScene
 
         // A flow, not a box: under the larger presentation scale the file controls wrap below the identity instead of clipping.
         var masthead = new HFlowContainer { Name = "campaign-masthead" };
-        masthead.AddThemeConstantOverride("h_separation", 16);
+        masthead.AddThemeConstantOverride("h_separation", 10);
         masthead.AddThemeConstantOverride("v_separation", 6);
         bands.AddChild(masthead);
 
         _campaignWordmark = EditorialLabel(masthead, "TERRACE", 37, TerracePresentation.Text);
-        _campaignWordmark.CustomMinimumSize = new Vector2(178, 0);
+        _campaignWordmark.CustomMinimumSize = new Vector2(145, 0);
         _campaignWordmark.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _campaignWordmark.AutowrapMode = TextServer.AutowrapMode.Off;
         if (TerraceKitArt.Wordmark() is { } mark)
@@ -236,26 +236,28 @@ public partial class MainScene
             _campaignWordmark.Hide();
             var brand = TerraceKitArt.Plate(mark, "campaign-kit-wordmark");
             brand.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
-            brand.CustomMinimumSize = new Vector2(144, 48);
+            brand.CustomMinimumSize = new Vector2(124, 44);
             brand.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
             brand.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             brand.AccessibilityName = "TERRACE";
             masthead.AddChild(brand);
         }
 
-        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(220, 56), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(188, 54), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         masthead.AddChild(_clubStrip);
         var clubMasthead = new HBoxContainer();
         _clubStrip.AddChild(clubMasthead);
         _clubBadge = new TextureRect
         {
-            CustomMinimumSize = new Vector2(30, 30), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            Name = "campaign-club-print", CustomMinimumSize = new Vector2(49, 49), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore
         };
         clubMasthead.AddChild(_clubBadge);
-        _campaignClub = OverviewLabel(clubMasthead, string.Empty, 20, TerracePresentation.Text);
+        _campaignClub = OverviewLabel(clubMasthead, string.Empty, 23, TerracePresentation.Text);
         _campaignClub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _campaignClub.Name = "campaign-club-identity";
+        _campaignClub.Uppercase = true;
+        _campaignClub.ClipText = true;
         _campaignClub.AutowrapMode = TextServer.AutowrapMode.Off;
         _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _campaignClub.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -306,7 +308,7 @@ public partial class MainScene
         var identity = new HBoxContainer
         {
             Name = "campaign-identity", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            CustomMinimumSize = new Vector2(360, 0)
+            CustomMinimumSize = new Vector2(308, 0)
         };
         identity.AddThemeConstantOverride("separation", 12);
         masthead.AddChild(identity);
@@ -396,12 +398,69 @@ public partial class MainScene
         TerraceDesign.ApplyQuietButtonStyles(button);
     }
 
-    private static Texture2D ClubBadge(ClubId club) => club.Value.ToString("D") switch
+    // Match programmes, membership cards and the header use the same print block.
+    // No names, file paths or user-entered lettering enter the SVG.
+    private readonly Dictionary<ClubId, Texture2D> _clubBlocks = new();
+
+    private Texture2D ClubBadge(ClubId id)
     {
-        "10000000-0000-0000-0000-000000000001" => DesignKitPreview.Picture("fictional_badges_01.png"),
-        "10000000-0000-0000-0000-000000000002" => DesignKitPreview.Picture("fictional_badges_16.png"),
-        _ => null
-    };
+        if (_clubBlocks.TryGetValue(id, out var saved)) return saved;
+        var colours = TerraceDesign.PaletteFor(id);
+        var dark = "#" + colours.Deep.ToHtml(false);
+        var colour = "#" + colours.Accent.ToHtml(false);
+        const string linen = "#f4e7c9";
+        var seed = id.Value.ToByteArray().Aggregate(17u, (code, value) => unchecked(code * 31 + value));
+        var pilot = id.Value.ToString("D") switch
+        {
+            "10000000-0000-0000-0000-000000000001" => 1,
+            "10000000-0000-0000-0000-000000000002" => 16,
+            _ => 0
+        };
+        var cut = pilot == 1 ? 0u : pilot == 16 ? 1u : seed % 4;
+        var outline = cut switch
+        {
+            0 => "M50 4 L95 49 50 96 5 49Z",
+            1 => "M12 9 H88 V55 Q88 78 50 95 Q12 78 12 55Z",
+            2 => "M50 4 A46 46 0 1 1 49.99 4Z",
+            _ => "M50 4 L90 20 85 71 50 96 15 71 10 20Z"
+        };
+        // One-colour engravings with an open counter for the two original kit badges.
+        var charge = ((seed >> 3) % 5) switch
+        {
+            0 => "M50 26L56 42H74L60 54L65 72L50 61L35 72L40 54L26 42H44Z",
+            1 => "M29 36H42V29H58V36H71V50H63V69H54V55H46V69H37V50H29Z",
+            2 => "M26 39L50 27L74 39V46L50 36L26 46ZM26 57L50 45L74 57V64L50 54L26 64Z",
+            3 => "M27 50Q39 35 50 47Q61 59 73 43V53Q61 69 50 57Q39 45 27 60ZM46 27H54V41H46Z",
+            _ => "M27 32H73L63 42H54V69H46V42H37Z"
+        };
+        var engraving = pilot != 0 && TerraceKitArt.Active ? DesignKitPreview.Picture($"fictional_badges_{pilot:00}.png") : null;
+        var motif = engraving is null ? $"<path fill='{linen}' d='{charge}'/>" : "";
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 100 100'>"
+            + $"<path d='{outline}' fill='{dark}' stroke='#151717' stroke-width='6'/>"
+            + $"<path d='{outline}' fill='{colour}' stroke='{linen}' stroke-width='3'/>"
+            + $"<path transform='translate(8 8) scale(.84)' d='{outline}' fill='{dark}' stroke='{linen}' stroke-width='1.5'/>"
+            + motif + "</svg>";
+        using var img = new Image();
+        if (img.LoadSvgFromString(svg) != Error.Ok) return engraving;
+        if (engraving != null)
+        {
+            using var stamp = engraving.GetImage();
+            stamp.Resize(92, 92, Image.Interpolation.Lanczos);
+            img.BlendRect(stamp, new Rect2I(0, 0, 92, 92), new Vector2I(54, 53));
+        }
+        img.GenerateMipmaps();
+        return _clubBlocks[id] = ImageTexture.CreateFromImage(img);
+    }
+
+    private TextureRect ClubPrint(Container host, FootballClub team, int size)
+    {
+        var crest = new TextureRect { CustomMinimumSize = new Vector2(size, size), Texture = ClubBadge(team.Id),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter, TooltipText = team.Name, AccessibilityName = team.Name,
+            MouseFilter = MouseFilterEnum.Pass };
+        host.AddChild(crest);
+        return crest;
+    }
 
     /// <summary>
     /// Group mode names the selected group and its club. Personal mode names only the supporter and their own club: the selected
@@ -474,7 +533,7 @@ public partial class MainScene
             };
             button.TooltipText = label;
             button.AddThemeFontSizeOverride("font_size", 17);
-            button.AddThemeFontOverride("font", _labelFont);
+            button.AddThemeFontOverride("font", _displayFont);
             if (TerraceKitArt.Active)
             {
                 string icon = workspace switch
@@ -501,8 +560,14 @@ public partial class MainScene
         var viewport = GetViewport();
         void FitNavigation()
         {
-            bool narrow = viewport.GetVisibleRect().Size.X < 1440;
-            foreach (var (button, icon) in icons) button.Icon = narrow ? null : icon;
+            float width = viewport.GetVisibleRect().Size.X;
+            bool narrow = width < 1220;
+            foreach (var (button, icon) in icons)
+            {
+                button.Icon = narrow ? null : icon;
+                button.AddThemeConstantOverride("icon_max_width", width < 1440 ? 20 : 25);
+                button.AddThemeFontSizeOverride("font_size", narrow ? 16 : width < 1440 ? 18 : 20);
+            }
             menu.AddThemeFontSizeOverride("font_size", narrow ? 16 : 19);
         }
         viewport.SizeChanged += FitNavigation;

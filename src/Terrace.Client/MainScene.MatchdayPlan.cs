@@ -222,6 +222,15 @@ public partial class MainScene
         var masthead = new HBoxContainer();
         masthead.AddThemeConstantOverride("separation", 12);
         ground.AddChild(masthead);
+        if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var homeTeam)
+            && _world.Clubs.TryGetValue(fixture.AwayClubId, out var awayTeam))
+        {
+            var pair = new HBoxContainer { Name = "fixture-club-prints" };
+            pair.AddThemeConstantOverride("separation", -5);
+            masthead.AddChild(pair);
+            ClubPrint(pair, homeTeam, 54);
+            ClubPrint(pair, awayTeam, 54);
+        }
         var place = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         place.AddThemeConstantOverride("separation", 0);
         masthead.AddChild(place);

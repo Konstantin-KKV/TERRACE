@@ -66,9 +66,18 @@ public partial class MainScene
 
         var date = new VBoxContainer { Name = "campaign-game-date", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         date.AddThemeConstantOverride("separation", 0);
-        row.AddChild(date);
+        var stub = new PanelContainer { Name = "calendar-stub", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        row.AddChild(stub);
+        TerracePresentation.UseStyle(stub, "panel", PaperStyle(new Color("dfd1b3"), Ink, 11, 0));
+        stub.AddChild(date);
+        stub.Draw += () =>
+        {
+            for (float y = 2; y < stub.Size.Y; y += 7)
+                stub.DrawCircle(new Vector2(stub.Size.X, y), 1.8f, TerraceDesign.Panel);
+        };
         _clockWeekday = ClockKicker(date, string.Empty);
-        _clockDate = OverviewLabel(date, string.Empty, 23, TerracePresentation.Text);
+        _clockWeekday.AddThemeColorOverride("font_color", Burgundy);
+        _clockDate = OverviewLabel(date, string.Empty, 23, Ink);
         _clockDate.AutowrapMode = TextServer.AutowrapMode.Off;
         if (_displayFont is not null) _clockDate.AddThemeFontOverride("font", _displayFont);
         // The campaign keeps writing the record-format date into the legacy label; it stays in the tree but out of sight.
