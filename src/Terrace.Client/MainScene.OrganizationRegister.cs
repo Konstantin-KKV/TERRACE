@@ -167,6 +167,17 @@ public partial class MainScene
                 FieldLine(dossier, BiographyText("Admitted", "Принятие"), LongDate(joined));
             var appearances = _world.PassportStamps.Where(s => s.CharacterId == person.Id && s.OrganizationId == group.Id)
                 .OrderByDescending(s => s.Date).ToArray();
+            if (appearances.Length > 0)
+            {
+                var trips = appearances.Count(stamp => stamp.Venue == MatchdayVenue.Away);
+                var first = appearances[^1].Date;
+                var recent = appearances[0].Date;
+                var line = BoldLabel(text, BiographyText($"Away trips  {trips} / {appearances.Length}",
+                    $"Выезды  {trips} / {appearances.Length}"), 19, Burgundy);
+                line.Name = "member-journeys";
+                line.AddThemeFontOverride("font", _figureFont);
+                OverviewLabel(text, first == recent ? MatchDate(first) : MatchDate(first) + " — " + MatchDate(recent), 17, MutedInk);
+            }
             var grounds = appearances.GroupBy(s => (s.Ground, s.City)).ToList();
             if (grounds.Count > 0)
             {

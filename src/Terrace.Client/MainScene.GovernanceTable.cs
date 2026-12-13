@@ -317,7 +317,21 @@ public partial class MainScene
                 var cell = new VBoxContainer { Name = "council-public-" + id, SizeFlagsHorizontal = SizeFlags.ExpandFill };
                 _positionKey.AddChild(cell);
                 cell.SetMeta("count", count);
-                Rule(cell, color, 4);
+                // One mark per eligible member. Scale to a continuous strip for a large council.
+                var tally = new Control { Name = "declaration-tally", CustomMinimumSize = new Vector2(0, 12),
+                    MouseFilter = MouseFilterEnum.Ignore };
+                cell.AddChild(tally);
+                int seats = view.Authority.Count;
+                tally.Draw += () =>
+                {
+                    if (seats == 0) return;
+                    float step = tally.Size.X / seats;
+                    tally.DrawRect(new Rect2(Vector2.Zero, tally.Size), new Color("333a3e"));
+                    tally.DrawRect(new Rect2(0, 0, count * step, tally.Size.Y), color);
+                    if (step < 4) return;
+                    for (int i = 1; i < seats; ++i)
+                        tally.DrawLine(new Vector2(step * i, 0), new Vector2(step * i, tally.Size.Y), TerraceDesign.Base, 2);
+                };
                 EditorialLabel(cell, count.ToString(UiCulture), 24, TerraceDesign.Text).AddThemeFontOverride("font", _figureFont);
                 OverviewLabel(cell, title, 17, TerraceDesign.Muted);
             }

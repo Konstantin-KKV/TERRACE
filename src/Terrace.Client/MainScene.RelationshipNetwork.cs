@@ -263,6 +263,11 @@ public partial class MainScene
                 foreach (var node in nodes.Take(4))
                 {
                     var line = RoomLink(book, node.Grade + "   /   " + node.Title, () => ChooseRelationshipNetworkNode(node.Id));
+                    if (Guid.TryParse(node.Id, out var key) && _world.Organizations.TryGetValue(new OrganizationId(key), out var contact))
+                    {
+                        line.Icon = ClubBadge(contact.ClubId);
+                        line.AddThemeConstantOverride("icon_max_width", 26);
+                    }
                     line.TooltipText = node.Title + " · " + node.TierLabel;
                     line.Name = "iceberg-file-" + node.Id;
                     line.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -283,7 +288,11 @@ public partial class MainScene
         _returnToIceberg.ActionMode = BaseButton.ActionModeEnum.Press;
         _returnToIceberg.TooltipText = BiographyText("Return to the full map (Esc)", "Вернуться к полной карте (Esc)");
         var view = _simulator.ViewIceberg(GetSelectedOrganization().Id, new OrganizationId(Guid.Parse(selected.Id)));
-        EditorialLabel(_networkInspector, selected.Title, 32, Sheet);
+        var headingRow = new HBoxContainer { Name = "iceberg-dossier-heading" };
+        _networkInspector.AddChild(headingRow);
+        ClubPrint(headingRow, _world.Clubs[_world.Organizations[view.SubjectId].ClubId], 49);
+        var title = EditorialLabel(headingRow, selected.Title, 32, Sheet);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         BoldLabel(_networkInspector, BiographyText("Relationship grade", "Тир отношений") + " · " + selected.TierLabel, 21, new Color("ead3a3"));
         EvidenceStrip(_networkInspector, view);
         var focusedLayer = _networkChart.FocusedLayer(selected.Id);
@@ -332,6 +341,25 @@ public partial class MainScene
                     OverviewLabel(_networkInspector, RelationshipUi($"claims.method-{source.Method}") + " · " + LongDate(source.Date),
                         17, new Color("dcbd91")).Name = "relationship-claim-source";
                 EditorialLabel(_networkInspector, IcebergClaimStatement(claim.LeadId, claim.Statement), 21, Sheet);
+            }
+        }
+        var sources = view.AboveSurface.Where(item => item.Date.HasValue)
+            .Select(item => (On: item.Date.Value, Text: IcebergEvidenceWording(item)))
+            .Concat(view.Claims.SelectMany(c => c.EvidenceDetails)
+                .Select(e => (On: e.Date, Text: RelationshipUi($"claims.method-{e.Method}"))))
+            .Distinct().OrderByDescending(item => item.On).ToArray();
+        if (sources.Length > 1)
+        {
+            var history = new FoldableContainer { Name = "iceberg-source-history", Folded = true,
+                Title = BiographyText($"Dated sources  ·  {sources.Length}", $"Источники по датам  ·  {sources.Length}") };
+            _networkInspector.AddChild(history);
+            StyleRegisterCover(history);
+            var chronicle = new VBoxContainer();
+            history.AddChild(chronicle);
+            foreach (var item in sources)
+            {
+                BoldLabel(chronicle, LongDate(item.On), 17, Burgundy).AddThemeFontOverride("font", _figureFont);
+                OverviewLabel(chronicle, item.Text, 18, Ink);
             }
         }
         RoomLink(_networkInspector, BiographyText("Read the dossier", "Открыть досье"), () =>

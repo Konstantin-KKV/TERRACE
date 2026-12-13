@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using Godot;
 
@@ -303,11 +304,14 @@ public partial class RelationshipNetworkView : Control
             if (font is not null && label.Length > 0)
             {
                 var stampFont = PlateFont ?? font;
+                var layer = (Depth)band;
+                var count = _placed.Count(item => item.Source.Layer == layer && item.Sheet == _sheet);
+                label = $"{label}   /   {count}";
                 var width = Math.Min(Size.X - 2 * Margin, stampFont.GetStringSize(label, fontSize: 21).X + 16);
                 DrawLine(new Vector2(Margin - 4, top+37), new Vector2(Margin+width-4, top+37),
                     band == 0 ? new Color("b1cdc9") : band == 1 ? new Color("7ca6b7") : new Color("a45a4a"), 3);
-                DrawRect(new Rect2(Margin - 4, top + 8, width, 28), new Color("c9c1aa"));
-                DrawString(stampFont, new Vector2(Margin + 3, top + 29), label, HorizontalAlignment.Left, width - 10, 21, Ink);
+                DrawRect(new Rect2(Margin - 4, top + 8, width, 28), new Color("131c21ed"));
+                DrawString(stampFont, new Vector2(Margin + 3, top + 29), label, HorizontalAlignment.Left, width - 10, 21, Paper);
             }
         }
 
