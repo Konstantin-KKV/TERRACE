@@ -24,9 +24,9 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | D03 | Build workshop composition | UNDER REVIEW | D02 | A |
 | D04 | Integrate graphical library | UNDER REVIEW | D03 A03 | A |
 | D05 | Unify production funding | IN PROGRESS | D04 C05 | A |
-| D06 | Author venue geometry | REJECTED | B04 A03 | A |
-| D07 | Render attendance and atmosphere | NOT STARTED | D06 | A |
-| D08 | Project actual paid artwork | NOT STARTED | D05 D07 | A |
+| D06 | Author venue geometry | IN PROGRESS | B04 A03 | A |
+| D07 | Render attendance and atmosphere | IN PROGRESS | D06 | A |
+| D08 | Project actual paid artwork | IN PROGRESS | D05 D07 | A |
 | E01 | Integrate matchday timeline | IN PROGRESS | D08 | A |
 | E02 | Freeze historical outcomes | IN PROGRESS | E01 | A |
 | E03 | Exercise full 25-step slice | NOT STARTED | E02 | C |

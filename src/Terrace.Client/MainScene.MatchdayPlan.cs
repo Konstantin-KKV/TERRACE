@@ -242,17 +242,36 @@ public partial class MainScene
         allocation.AutowrapMode = TextServer.AutowrapMode.Off;
 
         if (away) BuildAwayDepartureBoard(ground, organization, fixture, reading);
-        // A print of the terrace establishes the atmosphere; only the locator below represents this group's actual allocation.
-        else if (TerraceKitArt.Crop("prod_matchday", new Rect2(268, 210, 907, 275)) is { } stand)
+        else
         {
-            var photo = new TextureRect
+            var stage = new StandSectionProof
             {
-                Name = "matchday-terrace-print", Texture = stand, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Pass,
+                Name = "matchday-stand-stage", Palette = CultureCellColour, MouseFilter = MouseFilterEnum.Ignore,
                 CustomMinimumSize = new Vector2(0, 330), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                TooltipText = BiographyText("Terrace illustration", "Иллюстрация трибуны")
+                AccessibilityName = reading.PeopleCount
             };
-            ground.AddChild(photo);
+            ground.AddChild(stage);
+            if (TerraceKitArt.Active) stage.Preview(StandSectionProof.Venues[OvalGroundPlan(groundName) ? 4 : 0]);
+            float coverage = 0;
+            if (fixture.Kind != FootballFixtureKind.NationalFriendly &&
+                _simulator.ChoreographyFor(organization.Id, fixture.Id) is { } filed)
+            {
+                coverage = filed.Outcome?.Result switch
+                {
+                    ChoreographyResult.NotDisplayed => 0,
+                    ChoreographyResult.Partial => filed.Outcome.Participants / (float)Math.Max(1, filed.MinimumParticipants),
+                    _ => 1
+                };
+                if (filed.Design is { } terms)
+                {
+                    var revision = _simulator.GetStandDesign(terms.DesignId).Revisions.Single(r => r.Number == terms.Revision);
+                    var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
+                    stage.ShowPattern(filed.Pattern, (r, c) => cells[r,c] < 0 ? null
+                        : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c));
+                }
+                else stage.ShowPattern(filed.Pattern);
+            }
+            stage.Stage(reading.People, coverage);
         }
 
         var locator = new GroundLocator

@@ -69,3 +69,6 @@ d02dac3 plus UI changes. Fixed an initial disposed tab style by retaining the st
 
 ### D04 | library review after 33da8d9
 Build clean. materials.trx 411 passed, no skips. Native EN 1920 comparison Materials.jpg shows lower production section needs scrolling and venue is still a plate. Saved r2 cost 66, two holders, quality 33. No pending delegation. Next D06 geometry and D07 crowd, then recheck all layouts. D05 depends on C05.
+
+### D06–08 | following e45ff99
+Build clean, stadium.trx 411 passed. Six EN/RU display chain runs explicit PASS r2 cost 66 holders 2 quality 33. Fullscreen reports 3440 wide but both captured Matchday files measured 2560×1440. Wave eight shortfall EN 1920 PASS r1 cost 60 two of three quality 23 after correcting QA to read saved ID lists. No pending delegation. Outputs Decks.jpg, Matchday-en/ru.jpg, Workshop-en/ru.jpg, Shortfall.png. Visual review remains open. Sparse projected group, regular seating, small artwork, right payment panel and scroll below fold diverge. No full venue attendance inferred from holders. Next improve framing, test absent and cancelled cases and review C05/D05.

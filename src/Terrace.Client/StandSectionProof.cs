@@ -51,6 +51,67 @@ public partial class StandSectionProof : Control
         QueueRedraw();
     }
 
+    private int _people = -1;
+    private float _coverage = 1;
+    private bool _night;
+
+    internal void Stage(int people, float coverage, bool night = false)
+    {
+        _people = people;
+        _coverage = Mathf.Clamp(coverage, 0, 1);
+        _night = night;
+        SetMeta("coverage", _coverage);
+        SetMeta("night", night);
+        QueueRedraw();
+    }
+
+    // A seat is a location on the raked deck. Never feed illustrative occupancy back to the campaign.
+    private void DrawDeck(Func<float, float, Vector2> at)
+    {
+        const int rows = 18, seats = 56;
+        var capacity = rows * seats;
+        var count = _people < 0 ? capacity * 4 / 5 : Math.Min(capacity, _people);
+        SetMeta("rendered_people", count);
+        if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
+        var inks = new Color[] { new("232935"), new("42689c"), new("cfc8b5"), new("804539"), new("182434") };
+        var deck = _night ? new Color("172030") : new Color("383d43");
+        for (int r = 0; r < rows; r++)
+        {
+            float y = (r + .5f) / rows;
+            var pitch = at(.5f,y).DistanceTo(at(.5f,y + 1f / rows));
+            var width = at(0,y).DistanceTo(at(1,y)) / seats;
+            var rail = new Vector2[17];
+            for (int i = 0; i <= 16; i++) rail[i] = at(i / 16f,y);
+            DrawPolyline(rail, deck, pitch + 1);
+            DrawPolyline(rail, new Color("535860"), 1);
+            for (int c = 0; c < seats; c++)
+            {
+                var p = at((c + .5f) / seats, y);
+                int seed = (r * seats + c) * 617 % capacity;
+                if (seed >= count)
+                {
+                    DrawLine(p, p + Vector2.Down * pitch * .55f, new Color("202832"), width * .79f);
+                    continue;
+                }
+                var head = p - Vector2.Down * pitch * (.38f + seed % 3 * .11f);
+                DrawLine(head, p + Vector2.Down * pitch * .42f, inks[seed % inks.Length], width * .86f);
+                DrawCircle(head, Math.Min(width, pitch) * .31f, seed % 3 == 0 ? new Color("b39177") : inks[0]);
+                if (seed % 19 == 0)
+                    DrawLine(head - new Vector2(width * .75f, pitch), head + new Vector2(width * .75f,-pitch), inks[2], 2);
+                if (seed % 23 == 0 && r < 3)
+                {
+                    var tip = p + new Vector2(width, -pitch * 5);
+                    DrawLine(p, tip, inks[2], 1);
+                    DrawColoredPolygon(new[] {tip, tip + new Vector2(width*3,-pitch), tip + new Vector2(width*3,pitch), tip + Vector2.Down*pitch*2}, inks[1]);
+                }
+            }
+        }
+        if (_night)
+            for (int i = 1; i <= 6; i++)
+                for (int k = 4; k > 0; k--)
+                    DrawCircle(new Vector2(Size.X * i / 7, Size.Y * .1f), k * Size.Y * .019f, new Color(.85f,.91f,1, .65f/(k*k)));
+    }
+
     public override void _Draw()
     {
         var rect = new Rect2(Vector2.Zero, Size);
@@ -69,9 +130,6 @@ public partial class StandSectionProof : Control
                 DrawLine(new Vector2(0, Size.Y * step / 8), new Vector2(Size.X, Size.Y * (step + 1) / 8),
                     new Color("5b6058"), 2, true);
 
-        if (_pattern.Count == 0 || _pattern[0].Length == 0) return;
-        var columns = _pattern[0].Length;
-        var rows = _pattern.Count;
         Vector2 PositionOnStand(float x, float y)
         {
             if (_view is { } v)
@@ -86,6 +144,21 @@ public partial class StandSectionProof : Control
             var bottom = new Vector2(.16f, .88f).Lerp(new Vector2(.83f, .89f), x);
             return (top.Lerp(bottom, y) * source - origin) * scale;
         }
+        // Leave the rear courses and the front barrier visible around the printable area.
+        Vector2 Seat(float x, float y) => PositionOnStand((x - .5f) * 1.13f + .5f, y * 1.38f - .22f);
+        DrawDeck(Seat);
+        for (int i = 0; i < 16; i++)
+        {
+            var start = Seat(i / 16f, 1);
+            var end = Seat((i+1) / 16f, 1);
+            DrawLine(start, end, new Color("11181d"), 5);
+            DrawLine(start, end, new Color("929599"), 1);
+            DrawLine(start, start + Vector2.Down * Size.Y * .034f, new Color("202326"), 2);
+        }
+        if (_coverage <= 0) return;
+        if (_pattern.Count == 0 || _pattern[0].Length == 0) return;
+        var columns = _pattern[0].Length;
+        var rows = _pattern.Count;
         var font = GetThemeDefaultFont();
         for (var row = 0; row < rows; row++)
         for (var col = 0; col < _pattern[row].Length; col++)
@@ -93,13 +166,18 @@ public partial class StandSectionProof : Control
             var glyph = _pattern[row][col];
             if (glyph == '.') continue;
             var x0 = (float)col / columns;
-            var x1 = (col + .98f) / columns;
+            if (x0 >= _coverage) continue;
+            var x1 = Math.Min(_coverage, (col + .98f) / columns);
             var y0 = (float)row / rows;
             var y1 = (row + .96f) / rows;
             var corners = new[] { PositionOnStand(x0, y0), PositionOnStand(x1, y0),
                 PositionOnStand(x1, y1), PositionOnStand(x0, y1) };
-            DrawColoredPolygon(corners, (Palette?.Invoke(glyph) ?? Colors.White) with { A = .92f });
-            if (_letter?.Invoke(row, col) is { } letter && font is not null)
+            var ink = Palette?.Invoke(glyph) ?? Colors.White;
+            var shade = .94f + .06f * MathF.Cos(col * 2.2f + row * .27f);
+            DrawColoredPolygon(corners, new Color(ink.R * shade, ink.G * shade, ink.B * shade, .96f));
+            DrawLine(corners[0], corners[3], new Color(1,1,1,.13f), 1);
+            DrawLine(corners[3], corners[2], new Color(0,0,0,.22f), 1);
+            if ((col + .98f) / columns <= _coverage && _letter?.Invoke(row, col) is { } letter && font is not null)
             {
                 var cellWidth = corners[0].DistanceTo(corners[1]);
                 var height = corners[0].DistanceTo(corners[3]);

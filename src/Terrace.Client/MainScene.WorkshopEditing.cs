@@ -84,7 +84,13 @@ public partial class MainScene
                 selector.Select(current);
             }
         };
-        board.AddChild(selector);
+        var controls = new HBoxContainer();
+        board.AddChild(controls);
+        selector.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        controls.AddChild(selector);
+        var light = new Button { Name = "preview-night", Text = BiographyText("Floodlights", "Прожекторы"), ToggleMode = true };
+        controls.AddChild(light);
+        light.Toggled += active => proof.Stage(-1, 1, active);
     }
 
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)

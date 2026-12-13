@@ -234,6 +234,10 @@ func exercise() -> void:
             if not need(preview.get_meta("preview_venue", "") == venues[index], "Incorrect venue plate"): return
             if not await shot("venue-" + venues[index], preview, 0.25): return
         if not need(layers.item_count == first_layers + 2, "Preview mutated the design"): return
+        var lights := named("preview-night") as Button
+        if not await activate(lights) or not need(preview.get_meta("night") and preview.get_meta("rendered_people") == 806, "Night preview"): return
+        if not await shot("venue-floodlights", preview, 0.25): return
+        if not await activate(lights): return
     elif OS.get_cmdline_user_args().has("--without-local-kit"):
         if not need(named("design-venue-preview") == null, "Private venue leaked into fallback"): return
     if not need(preview != null and preview.is_visible_in_tree(), "The edited sector has no stand mock-up"): return
@@ -283,6 +287,7 @@ func exercise() -> void:
     var pay_id: String = displays[0]["TransactionId"]
     var receipts: Array = commitment["Transactions"].filter(func(t): return t["Id"] == pay_id and t["Source"] == selected_group and is_equal_approx(float(t["Amount"]), -float(displays[0]["Cost"])))
     if not need(receipts.size() == 1, "Missing the group's exact display payment"): return
+    if not need(named("matchday-stand-stage").get_meta("coverage") == 1.0, "Paid preview missing"): return
     if not await shot("03-paid-matchday"): return
     if not await activate(button("To next fixture", "К матчу")): return
     var played := await snapshot()
@@ -291,6 +296,9 @@ func exercise() -> void:
     var sketch := named("matchday-ground-sketch")
     if not need(sketch != null and sketch.is_visible_in_tree(), "The recorded stand is absent from the matchday"): return
     (named("campaign-scroll") as ScrollContainer).ensure_control_visible(sketch)
+    var stage := named("matchday-stand-stage")
+    var fraction := [0.0, float(result.OrganizerParticipantIds.size() + result.PartnerParticipantIds.size()) / float(displays[0].MinimumParticipants), 1.0]
+    if not need(is_equal_approx(stage.get_meta("coverage"), fraction[int(result.Result)]) and stage.get_meta("rendered_people") == int(result.OrganizerParticipantIds.size() + result.PartnerParticipantIds.size()), "Outcome and stand differ"): return
     if not await shot("04-played-sector"): return
     if wave:
         if not await check_sources(displays[0],result,designs[0],played,false): return
