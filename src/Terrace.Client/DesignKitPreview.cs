@@ -16,7 +16,7 @@ internal static class DesignKitPreview
     private static readonly Dictionary<string, Texture2D> Pictures = new();
 
     private static string LocalFile(string name) =>
-        Path.Combine(OS.GetDataDir(), "TERRACE Design Library", "1.0", name);
+        Path.Combine(TerraceKitArt.LibraryRoot, "1.0", name);
 
     internal static Block[] Ground(bool oval)
     {

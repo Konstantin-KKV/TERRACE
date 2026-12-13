@@ -468,7 +468,7 @@ public partial class PresentationAudio : Node
         if (!OS.HasFeature("editor")) return null;
         foreach (var argument in OS.GetCmdlineUserArgs())
             if (argument == ProceduralArgument) return null;
-        var directory = Path.Combine(OS.GetDataDir(), "TERRACE Design Library", "1.0");
+        var directory = Path.Combine(TerraceKitArt.LibraryRoot, "1.0");
         return File.Exists(Path.Combine(directory, "selection.json")) ? directory : null;
 #else
         return null;

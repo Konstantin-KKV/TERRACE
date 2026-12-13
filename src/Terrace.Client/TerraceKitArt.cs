@@ -21,13 +21,31 @@ internal static class TerraceKitArt
 
     internal static bool Active => Index.Value.Count > 0;
 
+    /// <summary>Root directory of the local design library, optionally overridden by TERRACE_DEV_LIBRARY in editor or terrace_local_art builds.</summary>
+    internal static string LibraryRoot
+    {
+        get
+        {
+            if (OS.HasFeature("editor") || OS.HasFeature("terrace_local_art"))
+            {
+                var overridePath = System.Environment.GetEnvironmentVariable("TERRACE_DEV_LIBRARY");
+                if (!string.IsNullOrWhiteSpace(overridePath)
+                    && Path.IsPathFullyQualified(overridePath)
+                    && Directory.Exists(overridePath))
+                    return overridePath;
+            }
+            return Path.Combine(OS.GetDataDir(), "TERRACE Design Library");
+        }
+    }
+
     private static Dictionary<string, string> ReadIndex()
     {
         if ((!OS.HasFeature("editor") && !OS.HasFeature("terrace_local_art")) ||
             OS.GetCmdlineUserArgs().AsSpan().Contains("--without-local-kit")) return new();
+        var root = LibraryRoot;
         foreach (var (version, digest) in Catalogs)
         {
-            var folder = Path.Combine(OS.GetDataDir(), "TERRACE Design Library", version);
+            var folder = Path.Combine(root, version);
             try
             {
                 var path = Path.Combine(folder, "index.json");
