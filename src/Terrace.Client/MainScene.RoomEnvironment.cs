@@ -366,76 +366,54 @@ public partial class MainScene
     private void BuildRoomRecord(VBoxContainer parent, Organization group)
     {
         var band = new HBoxContainer { Name = "hq-room-record" };
-        band.AddThemeConstantOverride("separation", 18);
+        band.AddThemeConstantOverride("separation", 6);
         parent.AddChild(band);
         void Fact(string key, string label, string value, string detail)
         {
-            var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            cell.AddThemeConstantOverride("separation", 0);
-            var roll = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            band.AddChild(roll);
-            if (key == "members")
+            var picture = key switch
             {
-                var contacts = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-                contacts.AddThemeConstantOverride("separation", -8);
-                roll.AddChild(contacts);
-                foreach (var member in group.Members.Where(m => WorldState.IsCurrentMember(m.Value))
-                    .OrderBy(m => m.Key.Value).Take(2))
-                {
-                    var face = new TextureRect { Texture = DesignKitPreview.IdentityIcon(member.Key),
-                        CustomMinimumSize = new Vector2(54, 68), TooltipText = CharacterName(member.Key),
-                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
-                    contacts.AddChild(face);
-                    face.Rotation = contacts.GetChildCount() == 1 ? -.06f : .042f;
-                }
-            }
-            else if (PhaseSixArt.Environment(key == "objects" ? "gallery" : "print-workshop") is { } picture)
-            {
-                var photo = TerraceKitArt.Plate(picture, "hq-strip-" + key);
-                photo.CustomMinimumSize = new Vector2(96, 74);
-                photo.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-                photo.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                photo.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-                roll.AddChild(photo);
-            }
-            roll.AddChild(cell);
-            if (band.GetChildCount() > 1)
-            {
-                var divider = new ColorRect { Color = TerraceDesign.Rule, CustomMinimumSize = new Vector2(1, 0) };
-                band.AddChild(divider);
-                band.MoveChild(divider, band.GetChildCount() - 2);
-            }
-            OverviewLabel(cell, label, 16, TerraceDesign.Muted).Uppercase = true;
-            var line = EditorialLabel(cell, value, 26, TerraceDesign.Text);
-            line.Name = "hq-record-" + key;
-            line.AddThemeFontOverride("font", key == "objects" ? _labelFont : _figureFont);
-            line.AddThemeFontSizeOverride("font_size", key == "objects" ? 22 : 26);
-            var (caption, target) = key switch
-            {
-                "members" => (PremisesCopy("MEET THE GROUP", "К СОСТАВУ"), Workspace.Group),
-                "objects" => (PremisesCopy("OPEN MUSEUM", "В МУЗЕЙ"), Workspace.Museum),
-                _ => (PremisesCopy("VIEW RECORDS", "В АРХИВ"), Workspace.Records)
+                "objects" => PhaseSixArt.Environment("gallery"),
+                "members" => PhaseSixArt.Environment("meeting-room"),
+                _ => PhaseSixArt.Environment("print-workshop")
             };
-            var action = RoomLink(cell, caption, () => ShowWorkspace(target));
-            action.Flat = true;
-            action.AddThemeFontOverride("font", _labelFont);
-            action.AddThemeFontSizeOverride("font_size", 16);
-            action.AddThemeColorOverride("font_color", TerraceDesign.Focus);
-            action.AddThemeColorOverride("font_hover_color", Ink);
-            line.AutowrapMode = TextServer.AutowrapMode.Off;
-            line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            line.TooltipText = detail;
-            line.AccessibilityDescription = detail;
-            line.MouseFilter = MouseFilterEnum.Pass;
+            var target = key == "members" ? Workspace.Group : Workspace.Museum;
+            var open = PhotoLink(band, "hq-strip-" + key, picture, label, value, () => ShowWorkspace(target), 116);
+            var pair = open.GetChild<VBoxContainer>(0);
+            var number = pair.GetChild<Label>(1);
+            number.Name = "hq-record-" + key;
+            number.AddThemeFontOverride("font", key == "objects" ? _labelFont : _figureFont);
+            number.AddThemeFontSizeOverride("font_size", key == "objects" ? 22 : 28);
+            open.TooltipText = detail + "   →   " + _navigationButtons[target].Text;
+            if (key != "members") return;
+
+            var portraits = group.Members.Where(m => WorldState.IsCurrentMember(m.Value))
+                .OrderByDescending(m => m.Key == group.LeaderId).ThenBy(m => m.Key.Value).Take(2).ToArray();
+            foreach (var member in portraits)
+            {
+                var face = new Button { Icon = DesignKitPreview.IdentityIcon(member.Key), ExpandIcon = true,
+                    Name = "hq-face-" + member.Key.Value, TooltipText = CharacterName(member.Key),
+                    AccessibilityName = CharacterName(member.Key), IconAlignment = HorizontalAlignment.Center,
+                    MouseDefaultCursorShape = CursorShape.PointingHand };
+                open.AddChild(face);
+                int i = open.GetChildCount() - 2;
+                face.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
+                face.Position = open.Size - new Vector2(63 + i * 57, 57);
+                face.Size = new Vector2(51, 53);
+                foreach (var state in new[] { "normal", "hover", "pressed" })
+                    TerracePresentation.UseStyle(face, state, TerraceDesign.FlatStyle(
+                        state == "normal" ? Sheet : TerraceDesign.Focus, Ink, 2, 2, 0));
+                face.Rotation = i == 0 ? -.044f : .03f;
+                face.Pressed += () => OpenMemberProfile(member.Key);
+            }
         }
         var members = group.Members.Count(member => WorldState.IsCurrentMember(member.Value));
         var collection = MuseumEntries(group.Id);
         var exhibitions = _simulator.MuseumExhibitionsOf(group.Id).Count;
-        var membership = PremisesCopy("01  /  Current members", "01  /  Действующие участники");
+        var membership = PremisesCopy("Members", "Состав");
         Fact("members", membership, members.ToString(UiCulture), membership);
         var latest = collection.LastOrDefault()?.Name ?? PremisesCopy("No objects yet", "Пока нет предметов");
-        Fact("objects", PremisesCopy("02  /  Collection", "02  /  Коллекция"), $"{collection.Count}  ·  {latest}", latest);
-        var programme = PremisesCopy("03  /  Exhibitions", "03  /  Выставки");
+        Fact("objects", PremisesCopy("Collection", "Коллекция"), $"{collection.Count}  ·  {latest}", latest);
+        var programme = PremisesCopy("Exhibitions", "Выставки");
         Fact("exhibitions", programme, exhibitions.ToString(UiCulture), programme);
     }
 
