@@ -40,8 +40,9 @@ public partial class MainScene
         var table = DocumentSurface(spread, "panel_dark", new Color("1e201f"), 1.65f, 9, 8);
         table.AddThemeConstantOverride("separation", 0);
         // Keep the entire art-only band and put the campaign's own contact prints along its lower edge.
-        var photo = TerraceKitArt.Crop("ref05", new Rect2(209, 154, 1034, 277));
-        var art = (Texture2D)photo ?? GD.Load<Texture2D>("res://art/room-informal.jpg");
+        var art = OS.GetCmdlineUserArgs().Contains("--hq-shipped-art") ? null :
+            PhaseSixArt.Environment("meeting-room") ?? TerraceKitArt.Crop("ref05", new Rect2(209, 154, 1034, 277));
+        art ??= GD.Load<Texture2D>("res://art/room-informal.jpg");
         var stage = new Control { CustomMinimumSize = new Vector2(0, 272), MouseFilter = MouseFilterEnum.Ignore };
         table.AddChild(stage);
         var plate = TerraceKitArt.Plate(art, "council-meeting-photo");

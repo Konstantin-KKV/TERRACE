@@ -80,11 +80,17 @@ internal static class TerraceKitArt
     internal static Texture2D Photo(string key)
     {
         if (!Index.Value.TryGetValue(key, out var sha)) return null;
+        return VerifiedPng(key, Path.Combine(_folder, key + ".png"), sha);
+    }
+
+    internal static Texture2D VerifiedPng(string key, string path, string sha)
+    {
+        if (!Active) return null;
         if (Pictures.TryGetValue(key, out var cached)) return cached;
         Texture2D texture = null;
         try
         {
-            var file = new FileInfo(Path.Combine(_folder, key + ".png"));
+            var file = new FileInfo(path);
             if (file.Exists && file.Length is >= 24 and <= 12582912)
             {
                 var bytes = File.ReadAllBytes(file.FullName);
@@ -164,5 +170,28 @@ internal static class TerraceKitArt
             style.SetContentMargin(side, margin);
         }
         return style;
+    }
+}
+
+// The digest allowlist keeps external development plates out of production exports.
+internal static class PhaseSixArt
+{
+    internal static Texture2D Environment(string key)
+    {
+        var digest = key switch
+        {
+            "01-basement" => "B5DE6B45BB2E026D10F4F0998CA73CE1FCF0048BCEE2EF1233ECF9292D91E72F",
+            "02-established" => "85050256301874AB99E5961F3F181B5F5574BC27C378BBF0AD60ECF090393E23",
+            "03-center" => "207EF1DAC39AA201FB6B5815FA79CEB34D6FC88954D21424F9B70FA0F84394AD",
+            "04-historic" => "330AE835409015719D3C8237AE00A96D44529F1D15502A88D8436715CF9A4937",
+            "meeting-room" => "9986641C57E1B5FBDC326FB1E774664E1388142FF8FEDD184D27BCA1C8463A84",
+            "gallery" => "DB188971E3811446A8326E6CCCDBB4B45D34270CEF9F700BE2768EB01993E02D",
+            "workshop-threshold" => "5524F2D65860F55518D22A25461880CB688246462A7E84ED3199305283A03BFD",
+            "print-workshop" => "115E18D1654FA15DA734B0624ADCFF959BC363CEA9AFA3ECDE0DFA833063E7AD",
+            _ => null
+        };
+        if (digest is null || !TerraceKitArt.Active) return null;
+        return TerraceKitArt.VerifiedPng("environment/" + key,
+            Path.Combine(TerraceKitArt.LibraryRoot, "phase5", "05_ENVIRONMENT_ASSETS", key + ".png"), digest);
     }
 }

@@ -243,6 +243,10 @@ func run() -> void:
     var face := photo.texture if photo != null else null
     var expected_art := face != null and (face.resource_path == "res://art/room-informal.jpg" if without_kit else
         face is AtlasTexture and (face as AtlasTexture).region == Rect2(209,154,1034,277))
+    var room_path := OS.get_environment("TERRACE_DEV_LIBRARY").path_join("phase5/05_ENVIRONMENT_ASSETS/meeting-room.png")
+    if not without_kit and OS.get_environment("TERRACE_DEV_LIBRARY").is_absolute_path() and FileAccess.file_exists(room_path):
+        var reference := Image.load_from_file(room_path)
+        expected_art = face != null and reference != null and face.get_image().get_data() == reference.get_data()
     if not check(expected_art, "Meeting room source or crop wrong"):
         quit(1)
         return

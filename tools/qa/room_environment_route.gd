@@ -15,6 +15,14 @@ func expect(value: bool, message: String) -> bool:
     return value
 
 func capture(state: String) -> void:
+    if OS.get_cmdline_user_args().has("--require-phase5"):
+        var expected := {"informal": "01-basement", "rented": "02-established", "fit-out": "02-established", "fitted": "03-center", "cultural-centre": "04-historic", "council": "meeting-room"}
+        if expected.has(state):
+            var node := "council-meeting-photo" if state == "council" else "hq-room-photograph"
+            var plate := game.find_child(node, true, false) as TextureRect
+            var path := OS.get_environment("TERRACE_DEV_LIBRARY").path_join("phase5/05_ENVIRONMENT_ASSETS/%s.png" % expected[state])
+            var reference := Image.load_from_file(path)
+            expect(plate != null and plate.texture != null and reference != null and plate.texture.get_image().get_data() == reference.get_data(), "Wrong room texture for " + state)
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if not destination.is_empty() and DisplayServer.get_name() != "headless":
         await RenderingServer.frame_post_draw
@@ -70,7 +78,12 @@ func press(target: Button) -> bool:
 func record_centre() -> void:
     if not await press(named("hq-fit-out-room")):
         return
+    # Payment starts the work. The room changes only after the fit-out completes.
     await capture("fit-out")
+    if OS.get_cmdline_user_args().has("--fitted-only"):
+        if await press(button_named_text("+7 дней" if russian else "+7 days")):
+            await capture("fitted")
+        return
     for round_index in 2:
         if not await press(named("nav-culture")):
             return

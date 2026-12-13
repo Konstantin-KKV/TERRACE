@@ -125,10 +125,15 @@ public partial class MainScene
     private void BuildRoomStage(VBoxContainer parent, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<Fixture> upcoming, bool rented)
     {
-        bool useLibrary = !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art");
-        var staged = rented && useLibrary
-            ? TerraceKitArt.Photo("hq_native") ?? DesignKitPreview.Picture("hq_native.png") : null;
-        var informal = !rented && useLibrary ? TerraceKitArt.Crop("ref12", new Rect2(264, 80, 735, 320)) : null;
+        var programme = _simulator.InspectRoomProgramme(organization.Id);
+        var useLibrary = !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art")
+            && !OS.GetCmdlineUserArgs().Contains("--without-local-kit");
+        var roomKey = !rented ? "01-basement" : programme.IsCulturalCentre ? "04-historic"
+            : programme.Fitted ? "03-center" : "02-established";
+        var staged = useLibrary ? PhaseSixArt.Environment(roomKey) : null;
+        if (staged is null && rented && useLibrary)
+            staged = TerraceKitArt.Photo("hq_native") ?? DesignKitPreview.Picture("hq_native.png");
+        var informal = staged is null && !rented && useLibrary ? TerraceKitArt.Crop("ref12", new Rect2(264, 80, 735, 320)) : null;
         var texture = staged ?? (Texture2D)informal ?? GD.Load<Texture2D>(rented ? "res://art/room-rented.jpg" : "res://art/room-informal.jpg");
         var operations = _simulator.InspectHeadquartersOperations(organization.Id);
         var rentNotice = operations.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive;
@@ -158,7 +163,6 @@ public partial class MainScene
         foreach (var point in RoomPoints(organization, item, upcoming, rented, staged is not null))
             placed.Add(AddRoomPoint(stage, point));
 
-        var programme = _simulator.InspectRoomProgramme(organization.Id);
         var states = new VBoxContainer { Name = "hq-stage-states", MouseFilter = MouseFilterEnum.Ignore };
         states.AddThemeConstantOverride("separation", 4);
         stage.AddChild(states);
