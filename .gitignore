@@ -19,3 +19,6 @@ TestResults/
 # Local build artifacts
 .build/
 artifacts/
+
+# Local design library, reference archives, captures and transfer backups
+/Local-TERRACE/
