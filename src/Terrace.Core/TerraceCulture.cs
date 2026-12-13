@@ -5,7 +5,7 @@ namespace Terrace.Core;
 // ----------------------------------------------------------------------------------------------------------------------
 
 /// <summary>Artwork in millimetres. Bleed surrounds the printable area on all four edges.
-    /// The design grid maps to the print, never to a surveyed stadium distance.</summary>
+/// The design grid maps to the print, never to a surveyed stadium distance.</summary>
 public sealed record StandPrintFormat(int WidthMm, int HeightMm, int BleedMm)
 {
     public static readonly StandPrintFormat Workshop = new(34000, 12000, 300);
@@ -42,6 +42,9 @@ public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, 
     public Guid? LayerId { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Hidden { get; init; }
+    /// <summary>Origin of an editable built-in cut. This is never a file path or a texture dependency.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? StencilId { get; init; }
 
     /// <summary>Clockwise 90-degree turns. Width and height describe the placed bounding box.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -224,7 +227,7 @@ public static class StandDesignGeometry
 
     public static string? LayerIdentityProblem(IReadOnlyList<DesignElement> layers)
     {
-        if (layers.All(layer => layer.LayerId is null && !layer.Hidden)) return null;
+        if (layers.All(layer => layer.LayerId is null && !layer.Hidden && layer.StencilId is null)) return null;
         var ids = new HashSet<Guid>();
         foreach (var layer in layers)
             if (layer.LayerId is not { } id || id == Guid.Empty || !ids.Add(id))
@@ -234,6 +237,8 @@ public static class StandDesignGeometry
 
     public static string? ElementProblem(DesignElement element, int rows, int columns)
     {
+        if (element.StencilId is not (null or "stripes-v1" or "flags-v1" or "diamond-v1" or "disc-v1" or "pennant-v1" or "bar-v1"))
+            return "unknown artwork source.";
         if (!Enum.IsDefined(element.Kind) || !Enum.IsDefined(element.Colour) || !Enum.IsDefined(element.Material)
             || (element.SecondaryColour is { } secondary && !Enum.IsDefined(secondary)) || (element.Shape is { } shape && !Enum.IsDefined(shape)))
             return "it uses an unknown kind, colour, material, or shape.";

@@ -165,6 +165,7 @@ public partial class MainScene
         zoom.ItemSelected += index => _designCanvas.SetZoom(zoom.GetItemId((int)index) / 100f);
         header.AddChild(zoom);
         EditorialLabel(supplies, BiographyText("02   /   MATERIALS", "02   /   МАТЕРИАЛЫ"), 22, TerraceDesign.Text);
+        BuildSwatches(supplies);
         BuildStencilRack(supplies);
 
         BuildOppositeTerrace(projection);
@@ -409,7 +410,7 @@ public partial class MainScene
         if (add)
         {
             _selectedLayer = _draftLayers.Count;
-            _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false });
+            _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null });
         }
         else
             _draftLayers[_selectedLayer] = element;

@@ -22,7 +22,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | D01 | Audit and complete artwork persistence | UNDER REVIEW | B04 | A |
 | D02 | Define physical constraints | UNDER REVIEW | D01 | A |
 | D03 | Build workshop composition | UNDER REVIEW | D02 | A |
-| D04 | Integrate graphical library | IN PROGRESS | D03 A03 | A |
+| D04 | Integrate graphical library | UNDER REVIEW | D03 A03 | A |
 | D05 | Unify production funding | IN PROGRESS | D04 C05 | A |
 | D06 | Author venue geometry | REJECTED | B04 A03 | A |
 | D07 | Render attendance and atmosphere | NOT STARTED | D06 | A |

@@ -187,6 +187,12 @@ func exercise() -> void:
     await move_cut(6)
     if not await activate(named("design-cut-flags") as Button): return
     await move_cut(11)
+    var foil := named("design-material-foil") as Button
+    var price := named("workshop-cut-price") as Label
+    var old_price := price.text
+    if not need(not foil.disabled and named("design-material-heavyfabric").disabled, "Flags material eligibility"): return
+    if not await activate(foil) or not need(foil.button_pressed and price.text != old_price, "Foil requote"): return
+    if not await activate(named("design-layer-undo") as Button) or not need(price.text == old_price and named("design-material-cloth").button_pressed, "Material undo"): return
     var layers := named("design-layers") as ItemList
     if not need(layers.item_count == first_layers + 2, "The material composition lost a layer"): return
     var surface := named("design-canvas")
@@ -264,6 +270,7 @@ func exercise() -> void:
     var sheet: Dictionary = revs[-1].get("PrintFormat", {})
     if not need(sheet.get("WidthMm") == 34000 and sheet.get("HeightMm") == 12000 and sheet.get("BleedMm") == 300, "Saved print dimensions missing"): return
     var ids := {}
+    if not need(revs[-1]["Layers"][0].get("StencilId") == "stripes-v1", "Lost stencil source"): return
     for layer in revs[-1]["Layers"]:
         var key := str(layer.get("LayerId", ""))
         if not need(not key.is_empty() and not ids.has(key), "Layer identity missing or duplicated"): return

@@ -89,6 +89,12 @@ public partial class MainScene
 
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)
     {
+        foreach (var (material, swatch) in _swatches)
+        {
+            swatch.Disabled = !HasSelectedLayer || !StandDesignCatalog.MaterialsFor(_draftLayers[_selectedLayer].Kind).Contains(material);
+            swatch.SetPressedNoSignal(HasSelectedLayer && _draftLayers[_selectedLayer].Material == material);
+            swatch.TooltipText = WorkshopDesignMaterial(material) + (swatch.Disabled ? BiographyText(" · unavailable for selection", " · недоступно для выбора") : "");
+        }
         var fixture = WorkshopEstimateFixture(organization);
         _workshopTreasury.Text = BiographyText($"Treasury  ·  {Money(organization.Cash)}", $"Касса  ·  {Money(organization.Cash)}");
         _workshopCutPrice.Text = _draftLayers.Count == 0 ? BiographyText("No materials cut", "Материал не раскроен")
@@ -107,6 +113,44 @@ public partial class MainScene
         _workshopStocks.Visible = quote.MaterialCells.Count > 0;
     }
 
+    private readonly Dictionary<DesignMaterial, Button> _swatches = new();
+
+    private void BuildSwatches(VBoxContainer board)
+    {
+        _swatches.Clear();
+        var row = new HFlowContainer();
+        board.AddChild(row);
+        foreach (var material in Enum.GetValues<DesignMaterial>())
+        {
+            var art = material switch
+            {
+                DesignMaterial.Paper => "<path fill='#ddd9c7' d='M4 9h25l9 8v17H4z'/><path fill='#939898' d='M29 9v9h9z'/>",
+                DesignMaterial.Card => "<path fill='#b08b58' d='M2 19l24-9 15 10v7l-24 9L2 26z'/><path fill='#efcf92' d='M2 19l24-9 15 10-24 9z'/>",
+                DesignMaterial.Foil => "<path fill='#9cbbcb' d='M4 9h36v25H4z'/><path fill='#fff' d='M5 34L19 9h9L14 34zm14 0L33 9h3L22 34z'/>",
+                DesignMaterial.Cloth => "<path fill='#458bd5' d='M2 9q10 6 19 0t19 0v23q-10-6-19 0T2 32z'/><path stroke='#b3daff' stroke-dasharray='3 2' fill='none' d='M3 28q9 6 18 0t18 0'/>",
+                _ => "<path fill='#ad513f' d='M3 9h36l-5 24H1z'/><path stroke='#e2ad89' stroke-width='3' d='M10 9L6 33M19 9l-4 24M28 9l-4 24M37 9l-4 24'/>"
+            };
+            using var image = new Image();
+            if (image.LoadSvgFromString($"<svg xmlns='http://www.w3.org/2000/svg' width='44' height='40'>{art}</svg>") != Error.Ok)
+                throw new InvalidOperationException(material.ToString());
+            var button = new Button {
+                Name = "design-material-" + material.ToString().ToLowerInvariant(),
+                AccessibilityName = WorkshopDesignMaterial(material), ToggleMode = true,
+                Icon = ImageTexture.CreateFromImage(image), CustomMinimumSize = new Vector2(54, 46)
+            };
+            row.AddChild(button);
+            _swatches.Add(material, button);
+            button.Pressed += () =>
+            {
+                if (!HasSelectedLayer) return;
+                button.SetPressedNoSignal(true);
+                if (_draftLayers[_selectedLayer].Material == material) return;
+                SetDraftField(_elementMaterial, material.ToString());
+                ApplyLayerForm("material");
+            };
+        }
+    }
+
     private void BuildStencilRack(VBoxContainer board)
     {
         var row = new HFlowContainer { Name = "design-stencil-rack" };
@@ -114,11 +158,17 @@ public partial class MainScene
         var samples = new[]
         {
             (WorkshopUi("cut-stripe"), new DesignElement(DesignElementKind.Cards, 0, 0, 2, 5, DesignColour.White, DesignMaterial.Card)
-                { SecondaryColour = DesignColour.Red }),
+                { SecondaryColour = DesignColour.Red, StencilId = "stripes-v1" }),
             (WorkshopUi("cut-flags"), new DesignElement(DesignElementKind.Flags, 0, 0, 3, 5, DesignColour.Red, DesignMaterial.Cloth)
-                { SecondaryColour = DesignColour.White }),
+                { SecondaryColour = DesignColour.White, StencilId = "flags-v1" }),
             (WorkshopUi("cut-diamond"), new DesignElement(DesignElementKind.Shape, 0, 0, 3, 5, DesignColour.Yellow, DesignMaterial.Paper)
-                { Shape = DesignShape.Diamond })
+                { Shape = DesignShape.Diamond, StencilId = "diamond-v1" }),
+            (BiographyText("Disc", "Круг"), new DesignElement(DesignElementKind.Shape, 0, 0, 4, 4, DesignColour.Blue, DesignMaterial.Cloth)
+                { Shape = DesignShape.Ellipse, StencilId = "disc-v1" }),
+            (BiographyText("Pennant", "Вымпел"), new DesignElement(DesignElementKind.Shape, 0, 0, 4, 5, DesignColour.Green, DesignMaterial.Card)
+                { Shape = DesignShape.Triangle, StencilId = "pennant-v1" }),
+            (BiographyText("Bar", "Полоса"), new DesignElement(DesignElementKind.Shape, 0, 0, 1, 7, DesignColour.Red, DesignMaterial.Paper)
+                { Shape = DesignShape.Rectangle, StencilId = "bar-v1" })
         };
         foreach (var (title, cut) in samples)
         {
@@ -133,7 +183,13 @@ public partial class MainScene
                 ShowDesign();
                 _designCanvas.GrabFocus();
             });
-            choose.Name = "design-cut-" + cut.Kind.ToString().ToLowerInvariant();
+            choose.Name = "design-cut-" + (cut.StencilId switch
+            {
+                "disc-v1" => "disc", "pennant-v1" => "pennant", "bar-v1" => "bar",
+                _ => cut.Kind.ToString().ToLowerInvariant()
+            });
+            choose.SetMeta("stencil_id", cut.StencilId);
+            choose.CustomMinimumSize = new Vector2(0, 44);
             choose.TooltipText = WorkshopUi("cut-tip", title);
             choose.Icon = StencilSwatch(cut);
         }
@@ -218,6 +274,7 @@ public partial class MainScene
             (int)_elementHeight.Value, (int)_elementWidth.Value, DraftEnum<DesignColour>(_elementColour), DraftEnum<DesignMaterial>(_elementMaterial))
         {
             LayerId = HasSelectedLayer ? _draftLayers[_selectedLayer].LayerId : null,
+            StencilId = kept?.StencilId,
             Hidden = HasSelectedLayer && _draftLayers[_selectedLayer].Hidden,
             QuarterTurns = kept?.QuarterTurns ?? 0,
             TransparencyPercent = kept?.TransparencyPercent ?? 0,
@@ -291,7 +348,7 @@ public partial class MainScene
         var element = LayerFromForm() with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
         RecordLayerEdit("draw");
         _selectedLayer = _draftLayers.Count;
-        _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false });
+        _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null });
         ReadLayer(_selectedLayer);
         ShowDesign();
         // A text box is empty until it has letters; the field is the next thing to type into.

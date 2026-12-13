@@ -21,7 +21,7 @@ public sealed class TerraceCulturePersistenceTests
         var baseLayer = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card)
             { LayerId = Guid.NewGuid() };
         var flags = new DesignElement(DesignElementKind.Flags, 0, 0, 3, 4, DesignColour.Blue, DesignMaterial.Cloth)
-            { LayerId = Guid.NewGuid(), Hidden = true };
+            { LayerId = Guid.NewGuid(), Hidden = true, StencilId = "flags-v1" };
         var expected = simulator.EstimateStandDesign(NorthStand, StandDesignCatalog.LowerBlock, new[] { baseLayer });
         var actual = simulator.EstimateStandDesign(NorthStand, StandDesignCatalog.LowerBlock, new[] { baseLayer, flags });
         Assert.True(actual.IsValid);
@@ -89,7 +89,7 @@ public sealed class TerraceCulturePersistenceTests
         var simulator = new CampaignSimulator(world);
         var cut = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card)
             { LayerId = Guid.NewGuid() };
-        foreach (var layers in new[] { new[] { cut with { Hidden = true } }, new[] { cut, cut }, new[] { cut with { LayerId = Guid.Empty } } })
+        foreach (var layers in new[] { new[] { cut with { Hidden = true } }, new[] { cut, cut }, new[] { cut with { LayerId = Guid.Empty } }, new[] { cut with { StencilId = "../outside.png" } } })
             Assert.Throws<InvalidOperationException>(() => simulator.SaveStandDesign(NorthStand, null, "Invalid", StandDesignCatalog.LowerBlock, layers));
         Assert.Empty(world.StandDesigns);
     }
