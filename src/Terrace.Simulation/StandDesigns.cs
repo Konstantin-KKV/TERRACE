@@ -80,7 +80,7 @@ public static class StandDesignCatalog
     };
 
     public static string RulesSummary =>
-        "Budget: every filled cell costs its material's rate times its kind's factor, hidden or not. People: each person holds what is on top "
+        "Budget: hidden layers are excluded. Each filled cell on an enabled layer costs its material rate times the kind factor. People: each person holds what is on top "
         + "where they stand, so only visible cells need people. Preparation: the slowest kind used, plus a day for every two extra layers. "
         + "Quality estimate: coverage of the sector, variety of visible kinds, materials, a readable text, and members with cultural-work skill.";
 

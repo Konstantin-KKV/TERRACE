@@ -923,6 +923,7 @@ public partial class MainScene
                 CustomMinimumSize = new Vector2(0, 54),
                 TooltipText = RoomText("rail.tooltip", FixtureLabel(fixture), venue, MatchDate(fixture.Date), score)
             };
+            post.SetMeta("fixture_id", fixture.Id.Value.ToString("N"));
             post.SetPressedNoSignal(fixture.Id == current);
             post.AddThemeFontSizeOverride("font_size", compact ? 18 : 21);
             var idle = PaperStyle(TerracePlanView.Spread, TerracePlanView.Dim, 10, 5);

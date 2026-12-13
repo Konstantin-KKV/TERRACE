@@ -105,6 +105,55 @@ internal static class TerraceKitArt
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         if (texture is null) GD.PushWarning($"TERRACE local art unavailable: {key}");
+        if (texture is not null && OS.HasEnvironment("TERRACE_QA_TRACE_ART"))
+            GD.Print($"TERRACE QA ART {key}");
+        Pictures[key] = texture;
+        return texture;
+    }
+
+    // Only the two pinned, local production sources may enter the SVG rasterizer.
+    // The supplied sheet has a solid demonstration backdrop. Rasterize the five symbols
+    // individually so the alpha outside each person stays transparent on the terraces.
+    internal static Texture2D StandInk(string asset, int pose = -1)
+    {
+        if (!Active) return null;
+        var digest = asset switch
+        {
+            "supporter-sprites" when pose is >= 0 and < 5 => "76FC11BDF7D3F87770BE21519F3F809B74F24B1A9CC91211314962E2A2E43F8D",
+            "flag-overlay" when pose == -1 => "34BD2F5BE21FE5EBB3048762F29D9E3C5CE337D88FE38F7F12552635EE785B5B",
+            _ => null
+        };
+        if (digest is null) return null;
+        var key = $"stand-ink/{asset}/{pose}";
+        if (Pictures.TryGetValue(key, out var cached)) return cached;
+        Texture2D texture = null;
+        var path = Path.Combine(LibraryRoot, "phase5", "06_STADIUM_RENDERER", asset + ".svg");
+        try
+        {
+            if (new FileInfo(path) is { Exists: true, Length: > 0 and < 8192 })
+            {
+                var bytes = File.ReadAllBytes(path);
+                if (Matches(bytes, digest))
+                {
+                    var svg = System.Text.Encoding.UTF8.GetString(bytes);
+                    if (pose >= 0)
+                    {
+                        var body = svg.Split("<symbol ", StringSplitOptions.None)[pose + 1];
+                        body = body[(body.IndexOf('>') + 1)..body.IndexOf("</symbol>", StringComparison.Ordinal)];
+                        svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='50' height='70' viewBox='0 0 50 70'>{body}</svg>";
+                    }
+                    using var image = new Image();
+                    if (image.LoadSvgFromString(svg) == Error.Ok)
+                    {
+                        image.GenerateMipmaps();
+                        texture = ImageTexture.CreateFromImage(image);
+                    }
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        if (texture is not null && OS.HasEnvironment("TERRACE_QA_TRACE_ART"))
+            GD.Print($"TERRACE QA ART {key}");
         Pictures[key] = texture;
         return texture;
     }

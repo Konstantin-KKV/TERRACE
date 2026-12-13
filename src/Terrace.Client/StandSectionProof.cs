@@ -6,7 +6,19 @@ using Godot;
 public partial class StandSectionProof : Control
 {
     internal Func<char, Color> Palette { get; set; }
-    // Workshop sightlines only. A preview never assigns a venue to a fixture or historical report.
+    // Stable art direction for fictional sites. Never derive architecture from a translated name.
+    // An unassigned venue uses the labelled fallback, irrespective of the workshop preview.
+    internal static Sightline ForFixture(Guid? id) => id?.ToString("D") switch
+    {
+        "73000000-0000-0000-0000-000000000001" => Venues[0], // North Bank
+        "73000000-0000-0000-0000-000000000002" => Venues[4], // White Borough
+        "73000000-0000-0000-0000-000000000003" => Venues[2], // River Meadow
+        "73000000-0000-0000-0000-000000000004" => Venues[1], // Foundry Park
+        "73000000-0000-0000-0000-000000000006" => Venues[3], // Harbour Field
+        "73000000-0000-0000-0000-000000000007" => Venues[5], // Common Field
+        _ => null
+    };
+
     internal sealed record Sightline(string Key, string English, string Russian, string Digest,
         float LeftTop, float RightTop, float Top, float LeftBottom, float RightBottom, float Bottom, float Sag = 0);
 
@@ -71,41 +83,74 @@ public partial class StandSectionProof : Control
         const int rows = 18, seats = 56;
         var capacity = rows * seats;
         var count = _people < 0 ? capacity * 4 / 5 : Math.Min(capacity, _people);
-        SetMeta("rendered_people", count);
+
         if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
-        var inks = new Color[] { new("232935"), new("42689c"), new("cfc8b5"), new("804539"), new("182434") };
-        var deck = _night ? new Color("172030") : new Color("383d43");
+        var atlas = new Texture2D[5];
+        if (count > 0 && _view is not null)
+            for (int i = 0; i < atlas.Length; ++i) atlas[i] = TerraceKitArt.StandInk("supporter-sprites", i);
+        var flag = count > 0 && _view is not null ? TerraceKitArt.StandInk("flag-overlay") : null;
+        SetMeta("poses", Array.FindAll(atlas, texture => texture is not null).Length);
+        // The six delivered plates already contain empty seating, aisles and barriers.
+        // Leave the actual masonry and terraces visible through every unoccupied place.
+        // Only the fallback needs a drawn deck. A sparse group gathers just below the artwork.
+        int lastInk = -1;
+        if (_coverage > 0)
+            for (int row = 0; row < _pattern.Count; ++row)
+                for (int col = 0; col < _pattern[row].Length * _coverage; ++col)
+                    if (_pattern[row][col] != '.') lastInk = row;
+        var front = lastInk < 0 ? 16 : Math.Clamp((int)(rows * ((lastInk + 1f) / _pattern.Count + .22f) / 1.38f) + 2, 6, 16);
+        bool gathered = count <= 96;
+        int drawn = 0;
         for (int r = 0; r < rows; r++)
         {
             float y = (r + .5f) / rows;
             var pitch = at(.5f,y).DistanceTo(at(.5f,y + 1f / rows));
             var width = at(0,y).DistanceTo(at(1,y)) / seats;
-            var rail = new Vector2[17];
-            for (int i = 0; i <= 16; i++) rail[i] = at(i / 16f,y);
-            DrawPolyline(rail, deck, pitch + 1);
-            DrawPolyline(rail, new Color("535860"), 1);
+            if (_view is null)
+            {
+                var rail = new Vector2[17];
+                for (int i = 0; i <= 16; i++) rail[i] = at(i / 16f, y);
+                DrawPolyline(rail, new Color("252a2c"), pitch + 1);
+                DrawPolyline(rail, new Color(1, .95f, .8f, .14f), 1);
+            }
             for (int c = 0; c < seats; c++)
             {
                 var p = at((c + .5f) / seats, y);
-                int seed = (r * seats + c) * 617 % capacity;
-                if (seed >= count)
+                var index = r * seats + c;
+                var grain = (index * 7919 % 101) / 100f;
+                bool aisle = c is 8 or 9 or 46 or 47;
+                if (_view is null)
                 {
-                    DrawLine(p, p + Vector2.Down * pitch * .55f, new Color("202832"), width * .79f);
-                    continue;
+                    var seat = aisle ? new Color("807469") : new Color("414543").Lightened(.11f * grain);
+                    DrawLine(p, p + Vector2.Down * pitch * .53f, seat, width * (aisle ? 1.03f : .89f));
                 }
-                var head = p - Vector2.Down * pitch * (.38f + seed % 3 * .11f);
-                DrawLine(head, p + Vector2.Down * pitch * .42f, inks[seed % inks.Length], width * .86f);
-                DrawCircle(head, Math.Min(width, pitch) * .31f, seed % 3 == 0 ? new Color("b39177") : inks[0]);
-                if (seed % 19 == 0)
-                    DrawLine(head - new Vector2(width * .75f, pitch), head + new Vector2(width * .75f,-pitch), inks[2], 2);
-                if (seed % 23 == 0 && r < 3)
+                var distance = c < 28 ? (27 - c) * 2 : (c - 28) * 2 + 1;
+                // Keep aisles free in the workshop sample. A large known turnout can overflow
+                // this illustrative seating plan without changing the report's exact headcount.
+                var local = c - (c > 9 ? 2 : 0) - (c > 47 ? 2 : 0);
+                int rank = gathered ? (front - r) * 16 + distance :
+                    count <= rows*52 ? (r * 52 + local) * 617 % (rows * 52) : index * 617 % capacity;
+                if ((gathered && (distance >= 16 || r > front)) || (aisle && count <= rows * 52) || rank >= count) continue;
+                drawn++;
+                float height = Math.Max(4, Math.Min(width * 1.75f, pitch * (gathered ? 2.45f : 1.73f))) * (.92f + .15f*grain);
+                var feet = p + Vector2.Down * pitch * .53f;
+                DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
+                var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
+                if (atlas[(index * 7 + r) % 5] is { } fan)
+                    DrawTextureRect(fan, body, false, new Color(1f, .98f, .94f).Darkened(.23f * grain));
+                else
                 {
-                    var tip = p + new Vector2(width, -pitch * 5);
-                    DrawLine(p, tip, inks[2], 1);
-                    DrawColoredPolygon(new[] {tip, tip + new Vector2(width*3,-pitch), tip + new Vector2(width*3,pitch), tip + Vector2.Down*pitch*2}, inks[1]);
+                    DrawLine(feet, feet - Vector2.Down * height * .64f, new Color("385477"), height * .44f);
+                    DrawCircle(feet - Vector2.Down * height * .78f, height * .19f, new Color("bd9272"));
+                }
+                if (!gathered && rank % 67 == 0 && r < 5 && flag is not null)
+                {
+                    float edge = height * 3.2f;
+                    DrawTextureRect(flag, new Rect2(feet - new Vector2(edge*.13f, edge), Vector2.One * edge), false);
                 }
             }
         }
+        SetMeta("rendered_people", drawn);
         if (_night)
             for (int i = 1; i <= 6; i++)
                 for (int k = 4; k > 0; k--)
@@ -127,7 +172,7 @@ public partial class StandSectionProof : Control
             var left = Math.Min(camera.LeftTop, camera.LeftBottom);
             var right = Math.Max(camera.RightTop, camera.RightBottom);
             centreX = (left + right) * .5f;
-            float targetWidth = _people < 0 ? .68f : .78f;
+            float targetWidth = _people < 0 ? .68f : .73f;
             var fitWidth = Size.X * targetWidth / (source.X * (right - left));
             var fitHeight = Size.Y * .48f / (source.Y * (camera.Bottom - camera.Top + camera.Sag));
             scale = Math.Max(scale, Math.Min(fitWidth, fitHeight));
@@ -182,11 +227,25 @@ public partial class StandSectionProof : Control
             var x1 = Math.Min(_coverage, (col + .98f) / columns);
             var y0 = (float)row / rows;
             var y1 = (row + .96f) / rows;
-            var corners = new[] { PositionOnStand(x0, y0), PositionOnStand(x1, y0),
-                PositionOnStand(x1, y1), PositionOnStand(x0, y1) };
+            Vector2 Fold(float x, float y)
+            {
+                var slack = .008f * MathF.Sin(46*x + 1.7f*y) + .018f * MathF.Sin(x * MathF.PI);
+                return PositionOnStand(x, y + slack);
+            }
+            var corners = new[] { Fold(x0, y0), Fold(x1, y0), Fold(x1, y1), Fold(x0, y1) };
             var ink = Palette?.Invoke(glyph) ?? Colors.White;
             var shade = .94f + .06f * MathF.Cos(col * 2.2f + row * .27f);
-            DrawColoredPolygon(corners, new Color(ink.R * shade, ink.G * shade, ink.B * shade, .96f));
+            var cast = Vector2.Down * Math.Max(1f, Size.Y * .007f);
+            DrawColoredPolygon(new[] { corners[3], corners[2], corners[2]+cast, corners[3]+cast }, new Color(0,0,0,.32f));
+            DrawColoredPolygon(corners, new Color(ink.R * shade, ink.G * shade, ink.B * shade, .99f));
+            for (int pleat = 1; pleat < 4; pleat++)
+            {
+                var t = pleat * .24f;
+                var a = corners[0].Lerp(corners[1],t);
+                var b = corners[3].Lerp(corners[2],t + .035f * MathF.Sin(row+col));
+                DrawLine(a,b,new Color(0,0,0,.085f),2,true);
+                DrawLine(a+Vector2.Right,b+Vector2.Right,new Color(1,1,1,.13f),1,true);
+            }
             DrawLine(corners[0], corners[3], new Color(1,1,1,.13f), 1);
             DrawLine(corners[3], corners[2], new Color(0,0,0,.22f), 1);
             if ((col + .98f) / columns <= _coverage && _letter?.Invoke(row, col) is { } letter && font is not null)

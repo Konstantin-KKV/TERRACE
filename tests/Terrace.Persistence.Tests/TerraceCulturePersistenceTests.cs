@@ -14,6 +14,50 @@ public sealed class TerraceCulturePersistenceTests
     private static readonly FixtureId Away = new(Guid.Parse("40000000-0000-0000-0000-000000000002"));
 
     [Fact]
+    public void Paid_second_revision_and_receipt_survive_new_art_observer_and_season()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var layer = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card)
+            { LayerId = Guid.NewGuid(), StencilId = "stripes-v1" };
+        var first = sim.SaveStandDesign(NorthStand, null, "North end", StandDesignCatalog.LowerBlock, new[] { layer });
+        void Revise(DesignColour colour) => sim.SaveStandDesign(NorthStand, first.Id, first.Name,
+            StandDesignCatalog.LowerBlock, new[] { layer with { Colour = colour } });
+        Revise(DesignColour.Blue);
+        var layout = StandDesignCatalog.LayoutIdFor(first.Id, 2);
+        var paid = sim.ConfirmChoreography(NorthStand, Home, layout);
+        var balance = world.Organizations[NorthStand].Cash;
+        Assert.Throws<InvalidOperationException>(() => sim.ConfirmChoreography(NorthStand, Home, layout));
+        Revise(DesignColour.Red);
+        Assert.Equal(balance, world.Organizations[NorthStand].Cash);
+        sim.AdvanceTo(new DateOnly(2026, 7, 10));
+        var report = world.Choreographies.Single(c => c.Id == paid.Id).Outcome!;
+        world.SelectOrganization(new OrganizationId(Guid.Parse("20000000-0000-0000-0000-000000000002")));
+        sim.AdvanceTo(new DateOnly(2027, 7, 1));
+        WithSaves((path, _) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var restored = store.Load(path);
+            restored.SelectOrganization(NorthStand);
+            var design = restored.StandDesigns.Single(d => d.Id == first.Id);
+            var order = restored.Choreographies.Single(c => c.Id == paid.Id);
+            Assert.Equal(3, design.Latest.Number);
+            Assert.Equal(2, order.Design!.Revision);
+            Assert.Equal(DesignColour.Blue, design.Revisions[1].Layers.Single().Colour);
+            Assert.Equal(DesignColour.Red, design.Latest.Layers.Single().Colour);
+            Assert.Equal(layer.LayerId, design.Revisions[1].Layers.Single().LayerId);
+            Assert.Equal("stripes-v1", design.Revisions[1].Layers.Single().StencilId);
+            Assert.Equal(paid.Pattern, order.Pattern);
+            Assert.Equal(report.HistoryId, order.Outcome!.HistoryId);
+            Assert.Equal(report.OrganizerParticipants, order.Outcome.OrganizerParticipants);
+            Assert.Equal(report.Quality, order.Outcome.Quality);
+            Assert.Equal(-paid.Cost, restored.Transactions.Single(t => t.Id == paid.TransactionId).Amount);
+            Assert.Single(restored.History, h => h.Id == report.HistoryId);
+        });
+    }
+
+    [Fact]
     public void Hidden_artwork_preserves_identity_but_contributes_no_material_or_preparation()
     {
         var world = CampaignFactory.CreateNewCampaign();

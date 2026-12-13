@@ -171,7 +171,15 @@ func attendance() -> void:
             if not await open_filed_source(gid(shows[0].Outcome.HistoryId)): return
         elif not plans.is_empty() and plans[0].Outcome != null:
             if not await open_filed_source(gid(plans[0].Outcome.HistoryId)): return
-        elif not await activate(named("nav-matchday") as Button): return
+        else:
+            if not await activate(named("nav-matchday") as Button): return
+            var selected := false
+            for post in current_scene.find_children("*","Button",true,false):
+                if post.is_visible_in_tree() and post.get_meta("fixture_id","")==gid(state.Fixtures[0].Id):
+                    if not await activate(post as Button):return
+                    selected = true
+                    break
+            if not need(selected, "Home fixture missing from match rail"): return
         if not plans.is_empty() and plans[0].Outcome != null:
             known = true
             expected = plans[0].Outcome.AttendeeIds.size()
@@ -183,6 +191,10 @@ func attendance() -> void:
         print("ATTENDANCE expected=",expected," stage=",actual," reading=",stage.accessibility_name)
         if expected >= 0 and not need(expected == actual, "Attendance differs from saved record"): return
         if known and not need(stage.accessibility_name.contains(str(expected)), "Recorded attendance missing from caption"): return
+        if state.Fixtures[0].get("Result") != null and plans.is_empty() and shows.is_empty():
+            if not need(actual == 0 and stage.accessibility_name == local("No attendance recorded","Явка не учитывалась"), "Unknown turnout displayed as a fact"): return
+        if not shows.is_empty() and plans.is_empty() and shows[0].Outcome != null:
+            if not need(stage.accessibility_name.contains(local("unknown","неизвестна")), "Holders passed off as attendance"): return
     print("GODOT ATTENDANCE PASS")
 
 # E03 runs the ordinary booking route in the same campaign as the council decision.
@@ -413,12 +425,15 @@ func exercise() -> void:
                 crowd[person] = true
     var fraction := [0.0, float(result.OrganizerParticipantIds.size() + result.PartnerParticipantIds.size()) / float(displays[0].MinimumParticipants), 1.0]
     if not need(is_equal_approx(stage.get_meta("coverage"), fraction[int(result.Result)]) and stage.get_meta("rendered_people") == crowd.size(), "Outcome and stand differ"): return
-    if not await shot("04-played-sector"): return
+    if not need(named("stand-timeline") != null and named("stand-view-phase") != null, "Missing match chronology"): return
+    if OS.get_cmdline_user_args().has("--venues"):
+        if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==5, "Fixture art or supporter poses missing"):return
+    if not await shot("04-played-sector",stage,0.12): return
     if journey:
         if not await activate(named("nav-records") as Button):return
         if not await shot("23-ledger",named("archive-desk")):return
         if not await open_filed_source(gid(result.HistoryId)):return
-        if not await shot("24-filed",stage if is_instance_valid(stage) else named("matchday-stand-stage"),0.2):return
+        if not await shot("24-filed",named("matchday-stand-stage"),0.2):return
         var final := await snapshot()
         if not need(final.Transactions.filter(func(t):return t.Id==pay_id).size()==1 and final.PolicyDisputes==commitment.PolicyDisputes, "Payment or decision drift"):return
         var receipt := OS.get_environment("TERRACE_RECEIPT")

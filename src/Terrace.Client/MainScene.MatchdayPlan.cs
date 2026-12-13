@@ -74,9 +74,6 @@ public partial class MainScene
         BuildFixtureRail(fixtureStrip, organization, fixture.Id, ChoosePlanFixture, fixtures);
 
         var filedDisplay = _simulator.ChoreographyFor(organization.Id, fixture.Id);
-        if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
-            BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
-
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 10);
         _matchdayGround.AddChild(spread);
@@ -91,6 +88,8 @@ public partial class MainScene
         BuildMatchdaySectors(ground, organization, fixture);
         if (reading.CommittedSector is null) BuildGroundPlan(ground, reading);
         BuildTicket(ticket, organization, fixture);
+        if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
+            BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
     }
 
     /// <summary>
@@ -248,11 +247,19 @@ public partial class MainScene
             var stage = new StandSectionProof
             {
                 Name = "matchday-stand-stage", Palette = CultureCellColour, MouseFilter = MouseFilterEnum.Ignore,
-                CustomMinimumSize = new Vector2(0, 394), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(0, 482), SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 AccessibilityName = reading.PeopleCount
             };
             ground.AddChild(stage);
-            if (TerraceKitArt.Active) stage.Preview(StandSectionProof.Venues[OvalGroundPlan(groundName) ? 4 : 0]);
+            var profile = StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value);
+            bool illustrated = profile is not null && stage.Preview(profile);
+            stage.SetMeta("illustrative", !illustrated);
+            var viewStamp = illustrated ? BiographyText(profile.English, profile.Russian)
+                : BiographyText("Illustrative view", "Условный вид");
+            var phase = fixture.Result is not null ? BiographyText("MATCH RECORD", "ИТОГ МАТЧА")
+                : reading.Phase == GroundLocator.Phase.Planned ? BiographyText("PAID PLAN", "ОПЛАЧЕННЫЙ ПЛАН")
+                : BiographyText("FORECAST", "ПРОГНОЗ");
+            SpreadLabel(place, phase + "   /   " + viewStamp, 17, TerraceDesign.Focus, bold: true).Name = "stand-view-phase";
             int people = reading.People;
             float coverage = 0;
             if (fixture.Kind != FootballFixtureKind.NationalFriendly &&
@@ -286,6 +293,23 @@ public partial class MainScene
             stage.AccessibilityName = caption;
             stage.Stage(people, coverage);
             SpreadLabel(ground, caption, 20, TerracePlanView.Stock, bold: true).Name = "matchday-stand-count";
+            if (_simulator.ChoreographyFor(organization.Id, fixture.Id) is { } order)
+            {
+                var timeline = new HBoxContainer { Name = "stand-timeline" };
+                timeline.AddThemeConstantOverride("separation", 18);
+                ground.AddChild(timeline);
+                var paid = BiographyText("Paid", "Оплата") + "  " + OverviewDate(order.ConfirmedOn);
+                var match = BiographyText("Match", "Матч") + "  " + OverviewDate(fixture.Date);
+                var outcome = order.Outcome is { } execution ? ResultLabel(execution.Result)
+                    : BiographyText("Awaiting the match", "Ждём матча");
+                foreach (var (title, colour) in new[] { (paid, TerraceDesign.Muted), (match, TerraceDesign.Text), (outcome, TerraceDesign.Focus) })
+                {
+                    var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                    timeline.AddChild(column);
+                    Rule(column, colour, 2);
+                    BoldLabel(column, title, 18, colour);
+                }
+            }
         }
 
         var locator = new GroundLocator
@@ -592,7 +616,7 @@ public partial class MainScene
         if (displayFixture)
         {
             if (display?.Outcome is { } shown)
-                TicketChip(statusBand, BiographyText("Display", "Оформление") + $": {ResultLabel(shown.Result)}",
+                TicketChip(statusBand, ResultLabel(shown.Result),
                     shown.Result == ChoreographyResult.Complete ? TicketTone.Committed : TicketTone.Alert);
             else if (display is not null)
                 TicketChip(statusBand, BiographyText("Display paid", "Оформление оплачено"), TicketTone.Committed);
@@ -609,11 +633,11 @@ public partial class MainScene
         else if (booking is not null)
             TicketChip(statusBand, travel ? BiographyText("Travel paid", "Выезд оплачен") : BiographyText("Booking paid", "Бронь оплачена"),
                 TicketTone.Committed);
-        else if (played)
+        else if (played && display is null)
             TicketChip(statusBand, BiographyText("Not booked", "Без брони"), TicketTone.Quiet);
         else if (closedAway)
             TicketChip(statusBand, BiographyText("Booking closed", "Бронь закрыта"), TicketTone.Alert);
-        else if (quote.Count > 0)
+        else if (quote.Count > 0 && display is null)
             TicketChip(statusBand, travel ? BiographyText("Travel open", "Выезд не оплачен") : BiographyText("Booking open", "Бронь не оплачена"),
                 TicketTone.Open);
         if (booking is { Venue: MatchdayVenue.Away, Cancellation: null } && !played)
