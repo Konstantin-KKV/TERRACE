@@ -150,7 +150,7 @@ public partial class MainScene
                 Ui(played ? "matchday-withdrawal-played" : "matchday-withdrawal-upcoming"),
                 string.Empty, null, null);
 
-        if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } booking && !displayFixture)
+        if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } booking)
         {
             var option = OptionLabel(booking.OptionId);
             if (booking.Outcome is { } went)
@@ -168,7 +168,8 @@ public partial class MainScene
                 preview is null ? BiographyText("Paid", "Оплачено")
                     : BiographyText($"{preview.ProjectedAttendance} of {preview.EligibleRoster} expected",
                         $"Ожидаются {preview.ProjectedAttendance} из {preview.EligibleRoster}"),
-                Ui("matchday-travel-paid", option, booking.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit")),
+                displayFixture ? BiographyText($"{option}, paid {MatchDate(booking.ConfirmedOn)}.", $"{option}, оплачено {MatchDate(booking.ConfirmedOn)}.")
+                    : Ui("matchday-travel-paid", option, booking.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit")),
                 pending,
                 preview is null ? Ui("matchday-travel-unknown") : Ui("matchday-travel-projected", preview.ProjectedAttendance, preview.EligibleRoster),
                 new TerracePlanView.Sketch(Array.Empty<string>(), preview?.EligibleRoster ?? 0, preview?.ProjectedAttendance ?? 0,
@@ -275,7 +276,16 @@ public partial class MainScene
                 }
                 else stage.ShowPattern(filed.Pattern);
             }
+            // The number of holders is only evidence about the display, never the gate count.
+            var turnout = _simulator.MatchdayPlanFor(organization.Id, fixture.Id)?.Outcome;
+            var caption = reading.PeopleCount;
+            if (fixture.Result is not null && _simulator.ChoreographyFor(organization.Id, fixture.Id)?.Outcome is not null)
+                caption += "   /   " + (turnout is null
+                    ? BiographyText("Group attendance unknown", "Явка группы неизвестна")
+                    : BiographyText($"Group attendance {turnout.Attendance}", $"Пришли из группы: {turnout.Attendance}"));
+            stage.AccessibilityName = caption;
             stage.Stage(people, coverage);
+            SpreadLabel(ground, caption, 20, TerracePlanView.Stock, bold: true).Name = "matchday-stand-count";
         }
 
         var locator = new GroundLocator

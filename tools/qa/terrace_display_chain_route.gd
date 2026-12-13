@@ -148,11 +148,51 @@ func move_cut(steps: int) -> void:
             root.push_input(key)
     await process_frame
 
+# Import only into this process's fresh QA profile. Each invocation starts a new engine.
+func attendance() -> void:
+    var source := OS.get_environment("TERRACE_ATTENDANCE_SLOT")
+    var path := ProjectSettings.globalize_path("user://campaign-save.json")
+    if not need(source.is_absolute_path() and not FileAccess.file_exists(path), "Expected an isolated attendance slot"): return
+    DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+    if not need(DirAccess.copy_absolute(source, path) == OK, "Could not stage attendance case"): return
+    for cycle in 2:
+        if not await activate(button("Load","Загрузить")): return
+        for elapsed in 900:
+            await process_frame
+            if named("campaign-loading") == null: break
+        if not need((named("campaign-status") as Label).text == local("Campaign loaded.","Кампания загружена."), "Load failed"): return
+        var state := await snapshot()
+        var plans: Array = state.MatchdayPlans
+        var shows: Array = state.Choreographies
+        var expected := -1
+        var known := false
+        if not shows.is_empty() and shows[0].Outcome != null:
+            expected = shows[0].Outcome.OrganizerParticipantIds.size()
+            if not await open_filed_source(gid(shows[0].Outcome.HistoryId)): return
+        elif not plans.is_empty() and plans[0].Outcome != null:
+            if not await open_filed_source(gid(plans[0].Outcome.HistoryId)): return
+        elif not await activate(named("nav-matchday") as Button): return
+        if not plans.is_empty() and plans[0].Outcome != null:
+            known = true
+            expected = plans[0].Outcome.AttendeeIds.size()
+        var stage := named("matchday-stand-stage")
+        if not need(stage != null, "Missing stand"): return
+        if not await shot("attendance-"+str(cycle),stage,0.2):return
+        await RenderingServer.frame_post_draw
+        var actual := int(stage.get_meta("rendered_people",-1))
+        print("ATTENDANCE expected=",expected," stage=",actual," reading=",stage.accessibility_name)
+        if expected >= 0 and not need(expected == actual, "Attendance differs from saved record"): return
+        if known and not need(stage.accessibility_name.contains(str(expected)), "Recorded attendance missing from caption"): return
+    print("GODOT ATTENDANCE PASS")
+
 func exercise() -> void:
     var start := button("New campaign", "Новая кампания")
     if not need(start != null, "Missing launcher action"): return
     start.pressed.emit()
     await scene_changed
+    if OS.get_cmdline_user_args().has("--attendance"):
+        await attendance()
+        return
     if OS.get_cmdline_user_args().has("--large-ui"):
         root.content_scale_factor = 1.25
         await process_frame
@@ -340,7 +380,7 @@ func run() -> void:
     film = OS.get_cmdline_user_args().has("--film")
     shortfall = OS.get_cmdline_user_args().has("--shortfall")
     use_mouse = OS.get_cmdline_user_args().has("--mouse-review")
-    var isolated := "terrace-display-chain-" + str(OS.get_process_id())
+    var isolated := "terrace-display-chain-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     if not need(ProjectSettings.globalize_path("user://").trim_suffix("/").get_file() == isolated, "Unsafe save directory"):

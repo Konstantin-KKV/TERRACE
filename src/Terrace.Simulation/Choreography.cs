@@ -363,14 +363,19 @@ public sealed partial class CampaignSimulator
             .Where(entry => entry.Item.FixtureId == fixture.Id && entry.Item.Outcome is null)
             .OrderBy(entry => entry.Item.Id.Value)
             .ToList();
+        // Matchday plans have already settled. Where there was no separate booking,
+        // a home display still recruits from the fixture roster without an extra fee.
+        IEnumerable<CharacterId> Present(Organization group) =>
+            MatchdayPlanFor(group.Id, fixture.Id)?.Outcome?.Attendees ?? FixtureRoster(group, fixture);
+
         var counted = new HashSet<CharacterId>();
         foreach (var (choreography, index) in pending)
         {
             var organizer = GetOrganization(choreography.OrganizationId);
             var partner = choreography.Partner is { } terms ? GetOrganization(terms.OrganizationId) : null;
-            var organizerRoster = FixtureRoster(organizer, fixture).Where(id => !counted.Contains(id)).ToArray();
+            var organizerRoster = Present(organizer).Where(id => !counted.Contains(id)).ToArray();
             var partnerRoster = partner is null ? Array.Empty<CharacterId>()
-                : FixtureRoster(partner, fixture).Where(id => !counted.Contains(id) && !organizerRoster.Contains(id)).ToArray();
+                : Present(partner).Where(id => !counted.Contains(id) && !organizerRoster.Contains(id)).ToArray();
             var (organizerSeats, partnerSeats) = SectorPlaces(choreography.Design, organizerRoster.Length, partnerRoster.Length);
             var own = organizerRoster.Take(organizerSeats).ToArray();
             counted.UnionWith(own);

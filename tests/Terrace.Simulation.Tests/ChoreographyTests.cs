@@ -6,6 +6,31 @@ namespace Terrace.Simulation.Tests;
 
 public class ChoreographyTests
 {
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void Home_attendance_and_display_have_independent_receipts(bool book, bool display)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        if (book) sim.ConfirmMatchdayPlan(NorthStand, HomeFixture, MatchdayPlanCatalog.HomeBanner);
+        if (display) sim.ConfirmChoreography(NorthStand, HomeFixture, Flags);
+        var debits = world.Transactions.Where(t => t.Amount < 0).ToArray();
+        Assert.Equal((book ? 1 : 0) + (display ? 1 : 0), debits.Length);
+        sim.AdvanceTo(Matchday);
+        var trip = sim.MatchdayPlanFor(NorthStand, HomeFixture)?.Outcome;
+        var show = sim.ChoreographyFor(NorthStand, HomeFixture)?.Outcome;
+        Assert.Equal(book, trip is not null);
+        Assert.Equal(display, show is not null);
+        if (trip is not null) Assert.Equal(2, trip.Attendance);
+        if (show is not null) Assert.Equal(2, show.Participants);
+        if (trip is not null && show is not null)
+            Assert.Empty(show.OrganizerParticipants.Except(trip.Attendees));
+        Assert.All(debits, debit => Assert.Single(world.Transactions.Where(t => t.Id == debit.Id)));
+    }
+
     [Fact]
     public void Stand_projection_distinguishes_spectators_from_holders_and_withdrawals()
     {
