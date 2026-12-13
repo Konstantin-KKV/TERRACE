@@ -466,6 +466,11 @@ public partial class MainScene
             status = WorkshopUi("canvas-selected", _selectedLayer + 1, _draftLayers.Count, WorkshopKind(element.Kind),
                 element.Width, element.Height, element.Row + 1, element.Column + 1);
             if (WorkshopLayerProblem(element, sector) is { } problem) status += "\n" + problem;
+            else if (LayerSound(element, sector))
+            {
+                var size = StandPrintFormat.Workshop.SizeOf(element, sector.Columns, sector.Rows);
+                status += $"  ·  {size.WidthM:0.##} × {size.HeightM:0.##} " + (_russian ? "м" : "m");
+            }
         }
         else if (_draftLayers.Count >= StandDesignCatalog.MaximumLayers)
             status = WorkshopUi("canvas-full", StandDesignCatalog.MaximumLayers);

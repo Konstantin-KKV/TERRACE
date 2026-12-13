@@ -209,6 +209,7 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(organizationId);
         var sector = StandDesignCatalog.FindSector(sectorId)!;
         var copy = layers.ToArray();
+        var print = copy.Any(layer => layer.LayerId.HasValue) ? StandPrintFormat.Workshop : null;
         var estimate = Estimate(organization, sector.Rows, sector.Columns, sector.Capacity, copy);
         var terms = $"{sector.Label}, {copy.Length} layer(s); estimated budget {estimate.Budget:0.00} units, at least {estimate.MinimumParticipants} participants, "
             + $"{estimate.PreparationDays} day(s) of preparation, quality {estimate.EstimatedQuality} of 100";
@@ -221,7 +222,7 @@ public sealed partial class CampaignSimulator
                 $"{organization.Name} saved revision {number} of its stand design {design.Name} ({terms}). Earlier revisions and displays already confirmed keep their own terms.",
                 design.Id.Value, organization.Id.Value);
             return _world.AddDesignRevision(design.Id,
-                new StandDesignRevision(number, _world.CurrentDate, sector.Id, sector.Label, sector.Rows, sector.Columns, sector.Capacity, copy, history.Id));
+                new StandDesignRevision(number, _world.CurrentDate, sector.Id, sector.Label, sector.Rows, sector.Columns, sector.Capacity, copy, history.Id) { PrintFormat = print });
         }
 
         var id = new StandDesignId(_world.NextDeterministicGuid());
@@ -232,7 +233,7 @@ public sealed partial class CampaignSimulator
             designerId is { } author ? new[] { id.Value, organization.Id.Value, author.Value } : new[] { id.Value, organization.Id.Value });
         _world.AddStandDesign(new StandDesign(id, organization.Id, title, designerId, _world.CurrentDate)
         {
-            Revisions = new[] { new StandDesignRevision(1, _world.CurrentDate, sector.Id, sector.Label, sector.Rows, sector.Columns, sector.Capacity, copy, created.Id) }
+            Revisions = new[] { new StandDesignRevision(1, _world.CurrentDate, sector.Id, sector.Label, sector.Rows, sector.Columns, sector.Capacity, copy, created.Id) { PrintFormat = print } }
         });
         return GetStandDesign(id);
     }

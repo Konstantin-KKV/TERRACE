@@ -38,17 +38,34 @@ public sealed class TerraceCulturePersistenceTests
             var saved = JsonNode.Parse(File.ReadAllText(path))!;
             Assert.Equal(29, saved["FormatVersion"]!.GetValue<int>());
             var loaded = Assert.Single(store.Load(path).StandDesigns);
+            Assert.Equal(StandPrintFormat.Workshop, loaded.Latest.PrintFormat);
             Assert.Equal(flags, loaded.Revisions[0].Layers[1]);
             Assert.Equal(flags with { Hidden = false }, loaded.Latest.Layers[0]);
             saved["FormatVersion"] = 28;
             File.WriteAllText(path, saved.ToJsonString());
             Assert.Throws<InvalidDataException>(() => store.Load(path));
             saved["FormatVersion"] = 29;
+            var sheet = saved["StandDesigns"]![0]!["Revisions"]![0]!["PrintFormat"]!;
+            sheet["WidthMm"] = -1;
+            File.WriteAllText(path, saved.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+            sheet["WidthMm"] = 34000;
             var layers = saved["StandDesigns"]![0]!["Revisions"]![0]!["Layers"]!;
             layers[1]!["LayerId"] = baseLayer.LayerId!.Value.ToString();
             File.WriteAllText(path, saved.ToJsonString());
             Assert.Throws<InvalidDataException>(() => store.Load(path));
         });
+    }
+
+    [Fact]
+    public void Physical_print_bounds_are_independent_of_viewport_and_exclude_bleed()
+    {
+        var sheet = StandPrintFormat.Workshop;
+        var layer = new DesignElement(DesignElementKind.Cards, 0, 0, 3, 8, DesignColour.White, DesignMaterial.Card);
+        Assert.Equal((34.6m, 12.6m), (sheet.CanvasWidthM, sheet.CanvasHeightM));
+        Assert.Equal((17m, 6m), sheet.SizeOf(layer, 16, 6));
+        Assert.Equal((34m, 12m), sheet.SizeOf(layer with { Width = 12, Height = 4 }, 12, 4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.SizeOf(layer with { Column = int.MaxValue }, 16, 6));
     }
 
     [Fact]

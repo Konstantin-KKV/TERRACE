@@ -4,6 +4,24 @@ namespace Terrace.Core;
 // Stand designs
 // ----------------------------------------------------------------------------------------------------------------------
 
+/// <summary>Artwork in millimetres. Bleed surrounds the printable area on all four edges.
+    /// The design grid maps to the print, never to a surveyed stadium distance.</summary>
+public sealed record StandPrintFormat(int WidthMm, int HeightMm, int BleedMm)
+{
+    public static readonly StandPrintFormat Workshop = new(34000, 12000, 300);
+    [System.Text.Json.Serialization.JsonIgnore]
+    public decimal CanvasWidthM => (WidthMm + 2m * BleedMm) / 1000m;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public decimal CanvasHeightM => (HeightMm + 2m * BleedMm) / 1000m;
+    public (decimal WidthM, decimal HeightM) SizeOf(DesignElement layer, int columns, int rows)
+    {
+        if (columns <= 0 || rows <= 0 || layer.Width <= 0 || layer.Height <= 0 ||
+            layer.Column < 0 || layer.Row < 0 || layer.Column > columns - layer.Width || layer.Row > rows - layer.Height)
+            throw new ArgumentOutOfRangeException(nameof(layer));
+        return (WidthMm * (decimal)layer.Width / columns / 1000m, HeightMm * (decimal)layer.Height / rows / 1000m);
+    }
+}
+
 public enum DesignElementKind { Text, Flags, Cards, FabricBanner, Shape }
 
 public enum DesignMaterial { Paper, Card, Foil, Cloth, HeavyFabric }
@@ -53,7 +71,10 @@ public sealed record StandDesignRevision(
     int Columns,
     int Capacity,
     IReadOnlyList<DesignElement> Layers,
-    EventId HistoryId);
+    EventId HistoryId)
+{
+    public StandPrintFormat? PrintFormat { get; init; }
+}
 
 /// <summary>
 /// A named, reusable 2D stand design. It is an asset only: it holds no price, payment, participant, or fixture. Those belong to

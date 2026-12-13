@@ -116,6 +116,11 @@ public partial class MainScene
         _designSector.ItemSelected += _ => ShowDesign();
         _designBoardSector = OverviewLabel(header, string.Empty, 17, TerracePlanView.Pencil);
         _designBoardSector.AutowrapMode = TextServer.AutowrapMode.Off;
+        var format = StandPrintFormat.Workshop;
+        var measurements = OverviewLabel(board, BiographyText(
+            $"CANVAS  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} m     /     PRINT  {format.WidthMm / 1000} × {format.HeightMm / 1000} m     /     BLEED  {format.BleedMm / 10} cm",
+            $"ХОЛСТ  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} м     /     ПЕЧАТЬ  {format.WidthMm / 1000} × {format.HeightMm / 1000} м     /     ВЫЛЕТ  {format.BleedMm / 10} см"), 18, TerraceDesign.Text);
+        measurements.Name = "design-physical-size";
         BuildDesignCanvas(board);
         BuildStencilRack(board);
         BuildLayerAlignment(board);

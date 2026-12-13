@@ -8,7 +8,7 @@ public sealed partial class JsonCampaignStore
     private static StandDesignSnapshot ToDesignSnapshot(StandDesign design) => new(design.Id.Value,
         design.OwnerId.Value, design.Name, design.DesignerId?.Value, design.CreatedOn, design.Provenance,
         design.Revisions.Select(revision => new DesignRevisionSnapshot(revision.Number, revision.SavedOn, revision.SectorId,
-            revision.SectorLabel, revision.Rows, revision.Columns, revision.Capacity, revision.Layers, revision.HistoryId.Value)).ToList());
+            revision.SectorLabel, revision.Rows, revision.Columns, revision.Capacity, revision.Layers, revision.HistoryId.Value, revision.PrintFormat)).ToList());
 
     private static BannerSnapshot ToBannerSnapshot(BannerArtifact banner) => new(banner.Id.Value, banner.Name,
         banner.OwnerId.Value, banner.CreatorId.Value, banner.CreatedOn, banner.Slogan, banner.Material, banner.Colour, banner.TextColour,
@@ -42,6 +42,9 @@ public sealed partial class JsonCampaignStore
                 if (design.Revisions is null || design.Revisions.Any(revision => revision.Layers is null
                         || !world.History.Any(entry => entry.Id.Value == revision.HistoryId)))
                     throw new InvalidOperationException("The design has missing layers or an unrecorded revision.");
+                if (design.Revisions.Any(r => r.PrintFormat is not null && (snapshot.FormatVersion < LayerIdentityFormatVersion
+                        || r.PrintFormat != StandPrintFormat.Workshop || r.Layers.Any(layer => layer?.LayerId is null))))
+                    throw new InvalidOperationException("Unknown or incompatible artwork print format.");
                 if (snapshot.FormatVersion < LayerIdentityFormatVersion && design.Revisions.SelectMany(revision => revision.Layers)
                         .Any(layer => layer is null || layer.LayerId.HasValue || layer.Hidden))
                     throw new InvalidOperationException("Layer identity and visibility require campaign format 29.");
@@ -54,7 +57,7 @@ public sealed partial class JsonCampaignStore
                     Provenance = design.Provenance,
                     Revisions = design.Revisions.Select(revision => new StandDesignRevision(revision.Number, revision.SavedOn,
                         revision.SectorId, revision.SectorLabel, revision.Rows, revision.Columns, revision.Capacity,
-                        revision.Layers, new EventId(revision.HistoryId))).ToList()
+                        revision.Layers, new EventId(revision.HistoryId)) { PrintFormat = revision.PrintFormat }).ToList()
                 });
             }
             catch (InvalidOperationException exception)
@@ -179,7 +182,8 @@ public sealed partial class JsonCampaignStore
         DataProvenance Provenance, List<DesignRevisionSnapshot>? Revisions);
 
     private sealed record DesignRevisionSnapshot(int Number, DateOnly SavedOn, string SectorId, string SectorLabel, int Rows,
-        int Columns, int Capacity, IReadOnlyList<DesignElement> Layers, Guid HistoryId);
+        int Columns, int Capacity, IReadOnlyList<DesignElement> Layers, Guid HistoryId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StandPrintFormat? PrintFormat = null);
 
     private sealed record DesignTermsSnapshot(Guid DesignId, int Revision, string SectorId, int Capacity, int PreparationDays, int EstimatedQuality);
 
