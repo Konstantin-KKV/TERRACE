@@ -50,6 +50,13 @@ public partial class MuseumCloth : Control
             DrawTextureRect(cabinet, backing, true, new Color(.78f, .73f, .65f));
         if (_banner is null) return;
         var cloth = ClothBounds();
+        // Hang the cloth inside its own case. Keep the saved dimensions and inscription intact.
+        var rail = Math.Max(4f, cloth.Position.Y - 6);
+        DrawLine(new Vector2(0,rail), new Vector2(Size.X,rail), new Color("171715"), 7);
+        DrawLine(new Vector2(0,rail-2), new Vector2(Size.X,rail-2), new Color("c2b18c"), 2);
+        DrawRect(backing.Grow(-2), new Color("967950"), false, 3);
+        for (int i=0; i<10; i++)
+            DrawRect(new Rect2(0,Size.Y-3-i*2,Size.X,2), new Color(.05f,.04f,.03f,(10-i)*.048f));
         DrawRect(new Rect2(cloth.Position + new Vector2(3, 5), cloth.Size), new Color("232520"));
         DrawRect(cloth, _fabric);
         if (TerraceKitArt.Photo(_banner.Material == BannerMaterial.Vinyl ? "material_metal" : "material_cloth") is { } weave)

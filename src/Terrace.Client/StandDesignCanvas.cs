@@ -178,6 +178,15 @@ public partial class StandDesignCanvas : Control
         DrawRect(grid.Grow(bleed + 3), new Color("060a0d"));
         DrawRect(grid.Grow(bleed), new Color("879298"));
         DrawRect(grid, new Color("ecebe3"));
+        if (TerraceKitArt.Photo("material_cloth") is { } canvas)
+            DrawTextureRect(canvas, grid, false, new Color(1, .98f, .92f, .15f));
+        // Crop marks sit outside the printable area. They never enter the saved artwork.
+        foreach (var corner in new[] {grid.Position, grid.End, new Vector2(grid.Position.X,grid.End.Y), new Vector2(grid.End.X,grid.Position.Y)})
+        {
+            var side = (corner - grid.GetCenter()).Sign();
+            DrawLine(corner + side * new Vector2(3,0), corner + side * new Vector2(12,0), Paper, 1.6f);
+            DrawLine(corner + side * new Vector2(0,3), corner + side * new Vector2(0,12), Paper, 1.6f);
+        }
         var font = GetThemeDefaultFont();
         if (font is not null)
         {
@@ -218,6 +227,15 @@ public partial class StandDesignCanvas : Control
                             textureSize.X / _columns, textureSize.Y / _rows);
                         DrawTextureRectRegion(grain, cell, sample, Colors.White with { A = .18f });
                     }
+                }
+                if (top >= 0 && top < _layers.Count && _layers[top].Material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric)
+                {
+                    bool heavy = _layers[top].Material == DesignMaterial.HeavyFabric;
+                    var thread = new Color(1, .96f, .81f, heavy ? .69f : .45f);
+                    if (column == 0 || _top[row,column - 1] != top)
+                        DrawDashedLine(cell.Position + new Vector2(2,0), cell.Position + new Vector2(2,Pitch.Y), thread, heavy ? 2 : 1, 4);
+                    if (row == _rows-1 || _top[row+1,column] != top)
+                        DrawDashedLine(cell.End - new Vector2(Pitch.X,2), cell.End - new Vector2(0,2), thread, heavy ? 2 : 1, 4);
                 }
                 if (_letters[row, column] is { } glyph && font is not null)
                     DrawString(PrintFont ?? font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), glyph.ToString(),

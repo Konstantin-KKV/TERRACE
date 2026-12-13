@@ -44,6 +44,7 @@ public partial class MainScene
         public bool SingleColumn;
         public Button JacketTab;
         public VBoxContainer Jacket;
+        public Action BindJacket;
         public Control Columns;
     }
 
@@ -151,7 +152,8 @@ public partial class MainScene
         plate.Title.AddThemeFontSizeOverride("font_size", issue.Title.Length > 34 ? 36 : 44);
 
         plate.Body = issue.Text;
-        ComposeIssueJacket(plate, issue, number);
+        ClearChildren(plate.Jacket);
+        plate.BindJacket = () => ComposeIssueJacket(plate, issue, number);
         ShowIssueJacket(plate, false);
         SetReadingCopy(plate, false);
         plate.Signature.Text = "— " + EditionSignature(issue);
@@ -164,7 +166,10 @@ public partial class MainScene
         ClearChildren(plate.Jacket);
         var group = _world.Organizations[issue.OrganizationId];
         var club = _world.Clubs[group.ClubId];
-        var dye = TerraceDesign.ResolveClubTheme(club).Palette.Deep;
+        // Change the composition as well as the ink. The saved article is read independently.
+        var layout = number % 3;
+        var colours = TerraceDesign.ResolveClubTheme(club);
+        var dye = layout == 2 ? new Color("1d2020") : colours.Palette.Deep;
         var cover = Panel(plate.Jacket, PaperStyle(dye, Ink, 16, 11), 1);
         var top = new HBoxContainer();
         cover.AddChild(top);
@@ -180,13 +185,22 @@ public partial class MainScene
             2 => TerraceKitArt.Photo("world_station_platform"),
             _ => PhaseSixArt.Environment("print-workshop")
         };
+        Container spread = cover;
+        if (layout == 2)
+        {
+            var paste = new HBoxContainer { Name = "jacket-pasteup" };
+            paste.AddThemeConstantOverride("separation", 20);
+            cover.AddChild(paste);
+            spread = paste;
+        }
         if (picture != null && TerraceKitArt.Active)
         {
             var cut = TerraceKitArt.Plate(picture, "archive-cover-illustration");
-            cut.CustomMinimumSize = new Vector2(0, 204);
+            cut.CustomMinimumSize = new Vector2(0, layout == 2 ? 267 : 204);
+            cut.SizeFlagsStretchRatio = 1.38f;
             cut.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             cut.AccessibilityName = BiographyText("Archive cover illustration", "Иллюстрация архивной обложки");
-            cover.AddChild(cut);
+            spread.AddChild(cut);
             // Print the supplied plate in two inks. Keep type outside the halftone screen.
             var screen = new ShaderMaterial { Shader = new Shader { Code = """
                 shader_type canvas_item;
@@ -204,9 +218,18 @@ public partial class MainScene
             cut.Material = screen;
         }
         else Rule(cover, Sheet, 3);
-        var title = EditorialLabel(cover, issue.Title, issue.Title.Length > 34 ? 38 : 54, Sheet);
-        title.HorizontalAlignment = number % 2 == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        title.AddThemeFontOverride("font", number % 2 == 0 ? _displayFont : _editorialFont);
+        var title = EditorialLabel(spread, issue.Title, issue.Title.Length > 34 ? 38 : 54, Sheet);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        title.VerticalAlignment = VerticalAlignment.Center;
+        title.HorizontalAlignment = layout == 2 ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        title.AddThemeFontOverride("font", layout == 1 ? _editorialFont : _displayFont);
+        if (layout == 0) cover.MoveChild(title, 1);
+        if (layout == 2)
+        {
+            title.Uppercase = true;
+            Rule(cover, colours.Palette.Accent, 7);
+        }
         Rule(cover, Sheet, 1);
         var imprint = OverviewLabel(cover, BiographyText("ARCHIVE COVER", "АРХИВНАЯ ОБЛОЖКА") + "   /   "
             + EditionUi("ear-run", issue.Copies) + "   /   " + MatchDate(issue.PublishedOn), 16, Sheet);
@@ -215,6 +238,11 @@ public partial class MainScene
 
     private void ShowIssueJacket(EditionPlate plate, bool open)
     {
+        if (open && plate.BindJacket != null)
+        {
+            plate.BindJacket();
+            plate.BindJacket = null;
+        }
         plate.Jacket.Visible = open;
         plate.Columns.Visible = plate.Title.Visible = !open;
         plate.ReadingCopy.Disabled = open;
@@ -249,6 +277,7 @@ public partial class MainScene
     {
         plate.Root.Visible = false;
         plate.Body = null;
+        plate.BindJacket = null;
         ClearChildren(plate.Jacket);
         plate.Jacket.Visible = false;
         foreach (var label in new[] { plate.LeftEar, plate.RightEar, plate.Masthead, plate.Folio, plate.Stamp, plate.Title,

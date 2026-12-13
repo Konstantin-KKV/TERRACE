@@ -166,6 +166,11 @@ func exhibits(mature := false) -> void:
     await shot("12-latest-custody-record", named("archive-desk"))
     if not await press("archive-return-to-source"): return
     expect(str(named("museum-record").get_meta("object_id")) == item, "Mature object selection changed")
+    if OS.get_cmdline_user_args().has("--shelf"):
+        var shelf := named("museum-shelf")
+        if not expect(shelf != null and shelf.get_child_count() > 0, "Empty shelf after accession"): return
+        if not await press(str(shelf.get_child(0).name)): return
+        if not expect(str(named("museum-record").get_meta("object_id")) == item, "Shelf selected another accession"): return
 
 func working_day() -> void:
     if not await press("nav-records"): return

@@ -10,6 +10,7 @@ using Terrace.Simulation;
 /// </summary>
 public partial class MainScene
 {
+    private HBoxContainer _galleryRail;
     private enum MuseumShelf { All, Banners, Souvenirs }
 
     /// <summary>One object as it stands in the register. Exactly one of <see cref="Banner"/> and <see cref="Souvenir"/> is set.</summary>
@@ -87,6 +88,9 @@ public partial class MainScene
             var caption = OverviewLabel(gallery, _russian ? "Эскиз оформления зала" : "Gallery design study", 16, Sheet);
             caption.AddThemeColorOverride("font_shadow_color", Ink);
         }
+
+        _galleryRail = new HBoxContainer { Name = "museum-shelf", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        gallery.AddChild(_galleryRail);
 
         var display = DocumentSurface(parent, "panel_raised", new Color("252624"), 1, 16, 13);
         ((Control)display.GetParent()).Name = "museum-inspection";
@@ -257,6 +261,31 @@ public partial class MainScene
         {
             _museumList.Select(selectedRow);
             _museumList.EnsureCurrentIsVisible();
+        }
+
+        // The newest items in the filtered catalogue can be pulled directly from the shelf.
+        ClearChildren(_galleryRail);
+        _galleryRail.Visible = shown.Count > 0;
+        for (int i = shown.Count - 1; i >= Math.Max(0, shown.Count - 4); --i)
+        {
+            int row = i;
+            var entry = shown[row];
+            var tag = AddButton(_galleryRail, entry.Name, () =>
+            {
+                _museumList.Select(row);
+                _museumList.EnsureCurrentIsVisible();
+                SelectMuseumRow(row);
+                FocusIntakeTarget(_museumTitle);
+            });
+            tag.Name = $"museum-pull-{row}";
+            tag.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            tag.CustomMinimumSize = new Vector2(0, 52);
+            tag.ClipText = true;
+            tag.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            tag.TooltipText = MatchDate(entry.AccessionedOn) + "   /   " + entry.Name;
+            var edge = entry.Banner is { } banner ? CultureCellColour(StandDesignGeometry.Code(banner.Colour)) : Burgundy;
+            TerracePresentation.UseStyle(tag, "normal", TerraceDesign.WayfindingStyle(Sheet, edge, 12, 0, 18, 8));
+            tag.AddThemeColorOverride("font_color", Ink);
         }
 
         ShowMuseumObject(shown.SingleOrDefault(entry => entry.Id == _museumSelection), all.Count == 0);

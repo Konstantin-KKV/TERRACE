@@ -39,7 +39,10 @@ public partial class MainScene
         pages.AddChild(holder);
         var identity = new HBoxContainer { Name = "passport-identity" };
         holder.AddChild(identity);
-        AddCareerPortrait(identity, character, 138);
+        var mount = DocumentSurface(identity, "photo_mount", new Color("ddceb2"), .48f, 9, 9);
+        var print = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        mount.AddChild(print);
+        AddCareerPortrait(print, character, 169);
         var file = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         identity.AddChild(file);
         CareerKicker(file, BiographyText("Supporter passport", "Паспорт болельщика"), Burgundy);
@@ -47,8 +50,22 @@ public partial class MainScene
         var club = _world.Clubs[character.ClubAffinity];
         var theme = TerraceDesign.ResolveClubTheme(club);
         Rule(file, theme.Palette.Deep, 4);
-        BoldLabel(file, club.Name, 19, Ink);
-        OverviewLabel(file, LongDate(character.BirthDate), 17, Ink);
+        var affiliation = new HBoxContainer();
+        file.AddChild(affiliation);
+        ClubPrint(affiliation, club, 56);
+        var lines = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        affiliation.AddChild(lines);
+        BoldLabel(lines, club.Name, 20, Ink);
+        OverviewLabel(lines, LongDate(character.BirthDate) + "   /   " + AtlasCityLabel(character.Locality ?? club.City), 17, Ink);
+        var tape = new Control { CustomMinimumSize = new Vector2(0, 15), MouseFilter = MouseFilterEnum.Ignore };
+        file.AddChild(tape);
+        tape.Draw += () =>
+        {
+            var w = tape.Size.X;
+            tape.DrawRect(new Rect2(0, 0, w, 14), theme.Palette.Deep);
+            tape.DrawLine(new Vector2(0,7), new Vector2(w,7), theme.Palette.Accent, 4);
+            for (float x = 4; x < w; x += 9) tape.DrawCircle(new Vector2(x,2), 1, Sheet);
+        };
         Rule(holder, Ink, 1);
         var figures = new GridContainer { Name = "career-passport-figures", Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         figures.AddThemeConstantOverride("h_separation", 16);
@@ -221,7 +238,8 @@ public partial class MainScene
             ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 8, ContentMarginBottom = 8
         };
         border.SetBorderWidthAll(2);
-        border.SetCornerRadiusAll(6);
+        border.SetCornerRadiusAll(entry.Venue == MatchdayVenue.Away ? 15 : 2);
+        if (entry.Venue == MatchdayVenue.Away) border.BorderWidthLeft = 7;
         stamp.AddThemeStyleboxOverride("panel", border);
         sheet.AddChild(stamp);
         var body = new VBoxContainer();
