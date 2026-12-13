@@ -173,39 +173,15 @@ public partial class MainScene
     private Theme BuildCampaignFrame()
     {
         var frame = new Theme { DefaultFont = Theme.DefaultFont, DefaultFontSize = 21 };
-        foreach (var type in new[] { "Button", "OptionButton" })
-        {
-            frame.SetColor("font_color", type, TerracePresentation.Text);
-            frame.SetColor("font_pressed_color", type, TerracePresentation.Text);
-            frame.SetColor("font_hover_color", type, TerracePresentation.Text);
-            frame.SetColor("font_hover_pressed_color", type, TerracePresentation.Text);
-            frame.SetColor("font_focus_color", type, TerracePresentation.Text);
-            frame.SetColor("font_disabled_color", type, TerracePresentation.QuietText);
-            TerracePresentation.UseStyle(frame, "normal", type, PaperStyle(TerracePresentation.Panel, TerracePresentation.Rule, 10, 7));
-            TerracePresentation.UseStyle(frame, "hover", type, PaperStyle(TerracePresentation.Hover, TerracePresentation.QuietText, 10, 7));
-            TerracePresentation.UseStyle(frame, "pressed", type, PaperStyle(TerracePresentation.Hover, TerracePresentation.Rule, 10, 7));
-            TerracePresentation.UseStyle(frame, "disabled", type, PaperStyle(TerracePresentation.Graphite, TerracePresentation.Rule, 10, 7));
-            using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePresentation.Focus };
-            focus.SetBorderWidthAll(2);
-            frame.SetStylebox("focus", type, focus);
-        }
-        frame.SetColor("font_color", "Label", TerracePresentation.Text);
-        frame.SetColor("font_color", "PopupMenu", TerracePresentation.Text);
-        frame.SetColor("font_hover_color", "PopupMenu", TerracePresentation.Text);
-        TerracePresentation.UseStyle(frame, "panel", "PopupMenu", PaperStyle(TerracePresentation.Graphite, TerracePresentation.QuietText, 8, 6));
-        TerracePresentation.UseStyle(frame, "hover", "PopupMenu", PaperStyle(TerracePresentation.Hover, TerracePresentation.Rule, 8, 6));
-        if (TerraceKitArt.Active)
-            foreach (var type in new[] { "Button", "OptionButton" })
-                foreach (var state in new[] { "normal", "hover", "pressed", "disabled" })
-                    if (TerraceKitArt.Skin("tab_" + state, 6) is { } tab)
-                        TerracePresentation.UseStyle(frame, state, type, tab);
+        TerraceDesign.RegisterTokens(frame);
+        TerraceDesign.ApplyShellFrameTheme(frame);
         return frame;
     }
 
     private void RefreshCampaignFrame(FootballClub club)
     {
-        var accent = TerracePresentation.AccentFor(club.Id);
-        var fieldInk = Theme.GetColor(TerracePresentation.FieldInkFor(club.Id), "TerraceClub");
+        var style = TerraceDesign.ResolveClubTheme(club);
+        var accent = style.CustomInk;
         _campaignWordmark.AddThemeColorOverride("font_color", accent);
         _campaignClub.Text = club.Name;
         _campaignClub.TooltipText = club.Name;
@@ -213,25 +189,10 @@ public partial class MainScene
         _clubBadge.Texture = badge;
         _clubBadge.Visible = badge is not null;
         _campaignClub.AddThemeColorOverride("font_color", accent);
-        if (_navigationAccent is not null) _navigationAccent.Color = accent;
+        _navigationAccent?.SetClubTheme(style);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
-        {
-            if (TerraceKitArt.Skin("primary_normal", 6) is { } activeTab)
-            {
-                using (activeTab)
-                {
-                    button.AddThemeStyleboxOverride("pressed", activeTab);
-                    button.AddThemeStyleboxOverride("hover_pressed", activeTab);
-                }
-                continue;
-            }
-            using var selected = PaperStyle(TerracePresentation.Hover, fieldInk, 12, 8);
-            selected.SetBorderWidthAll(0);
-            selected.BorderWidthLeft = 4;
-            button.AddThemeStyleboxOverride("pressed", selected);
-            button.AddThemeStyleboxOverride("hover_pressed", selected);
-        }
+            TerraceDesign.ApplyNavButtonStyles(button, style);
     }
 
     /// <summary>
@@ -301,8 +262,8 @@ public partial class MainScene
     }
 
     private Control _campaignIdentity;
-    private ColorRect _campaignAccent;
-    private ColorRect _navigationAccent;
+    private TerraceDesign.AngularStripe _campaignAccent;
+    private TerraceDesign.AngularStripe _navigationAccent;
     private TextureRect _headerBadge;
     private Label _campaignPersonaKicker;
     private Label _campaignPersona;
@@ -319,9 +280,9 @@ public partial class MainScene
         identity.AddThemeConstantOverride("separation", 12);
         masthead.AddChild(identity);
         _campaignIdentity = identity;
-        _campaignAccent = new ColorRect
+        _campaignAccent = new TerraceDesign.AngularStripe()
         {
-            Color = TerracePresentation.NeutralAccent, CustomMinimumSize = new Vector2(4, 0), MouseFilter = MouseFilterEnum.Ignore
+            CustomMinimumSize = new Vector2(14, 0), MouseFilter = MouseFilterEnum.Ignore
         };
         identity.AddChild(_campaignAccent);
         _headerBadge = new TextureRect
@@ -372,7 +333,7 @@ public partial class MainScene
     /// <summary>The selector reads as the group's name in display type; its frame appears only on hover and focus.</summary>
     private void StyleHeadlineSelector(OptionButton selector)
     {
-        if (_displayFont is not null) selector.AddThemeFontOverride("font", _displayFont);
+        if (_displayFont is not null) selector.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         selector.AddThemeFontSizeOverride("font_size", 32);
         foreach (var slot in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
             selector.AddThemeColorOverride(slot, TerracePresentation.Text);
@@ -448,8 +409,7 @@ public partial class MainScene
         }
         _campaignAllegiance.Visible = _campaignAllegiance.Text.Length > 0;
         _campaignAllegiance.TooltipText = _campaignAllegiance.Text;
-        var accent = club is null ? TerracePresentation.NeutralAccent : TerracePresentation.AccentFor(club.Id);
-        _campaignAccent.Color = accent;
+        _campaignAccent.SetClubTheme(TerraceDesign.ResolveClubTheme(club));
         var badge = club is null ? null : ClubBadge(club.Id);
         _headerBadge.Texture = badge;
         _headerBadge.Visible = badge is not null;
@@ -484,9 +444,9 @@ public partial class MainScene
         _campaignClub.MaxLinesVisible = 2;
         _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         // The club's colour under its name ties the navigation to the same supporter organisation as the masthead stripe.
-        _navigationAccent = new ColorRect
+        _navigationAccent = new TerraceDesign.AngularStripe(TerraceDesign.AngularStripe.Orientation.Horizontal)
         {
-            Color = TerracePresentation.Rule, CustomMinimumSize = new Vector2(0, 2), MouseFilter = MouseFilterEnum.Ignore
+            CustomMinimumSize = new Vector2(0, 5), MouseFilter = MouseFilterEnum.Ignore
         };
         navigation.AddChild(_navigationAccent);
 
@@ -524,6 +484,7 @@ public partial class MainScene
         var menu = AddButton(navigation, Ui("main-menu") + "  →", ReturnToMainMenu);
         menu.Alignment = HorizontalAlignment.Left;
         menu.Name = "campaign-main-menu";
+        TerraceDesign.ApplyQuietNavExitStyles(menu);
     }
 
     private VBoxContainer CreateWorkspace(Workspace workspace)
