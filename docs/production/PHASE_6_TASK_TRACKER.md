@@ -1,6 +1,6 @@
 # Phase 6 task tracker
 
-Shared shell B04 accepted for continued implementation. C01 in progress. Screen approval remains separate.
+Shared shell B04 accepted for continued implementation. C01 and C02 verified. C03 and C04 in review. Screen approval remains separate.
 
 Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIED, BLOCKED. Only independent evidence permits VERIFIED. The initial rejection remains in the audit after rework begins.
 
@@ -17,7 +17,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | C01 | Make HQ spatial | VERIFIED | B04 | A |
 | C02 | Prove persistent progression | VERIFIED | C01 | A |
 | C03 | Unify persistent identities | UNDER REVIEW | B04 | A |
-| C04 | Compose the meeting | IN PROGRESS | C02 C03 | A |
+| C04 | Compose the meeting | UNDER REVIEW | C02 C03 | A |
 | C05 | Prove political consequences | IN PROGRESS | C04 | A |
 | D01 | Audit and complete artwork persistence | IN PROGRESS | B04 | A |
 | D02 | Define physical constraints | NOT STARTED | D01 | A |

@@ -66,7 +66,10 @@ func pointer(id: String) -> bool:
         event.global_position = where
         event.pressed = down
         root.push_input(event,true)
-        await process_frame
+        if down and not check(root.gui_get_hovered_control() == target, "Pointer hit another control"):
+            return false
+    await process_frame
+    await process_frame
     return true
 
 func press_text(en: String, russian: String) -> bool:
@@ -98,6 +101,18 @@ func duty(index: int) -> bool:
     await process_frame
     return check(not cover.folded,"Duties folder unavailable")
 
+func reload_decision() -> bool:
+    if not await press_text("Save", "Сохранить") or not await press_text("Load", "Загрузить"):
+        return false
+    var status := named("campaign-status") as Label
+    var loaded := "Кампания загружена." if ru else "Campaign loaded."
+    var deadline := Time.get_ticks_msec() + 20000
+    while status.text != loaded and Time.get_ticks_msec() < deadline:
+        await process_frame
+    if not check(status.text == loaded, "Decision failed to reload"): return false
+    if not await select_railway(): return false
+    return await activate("nav-group")
+
 func ballot_story() -> void:
     if not await select_railway() or not await activate("campaign-career-mode"): return
     var person := named("career-candidate") as OptionButton
@@ -118,8 +133,12 @@ func ballot_story() -> void:
         if position == "For":
             var tally := named("council-recorded-ballot") as Label
             if not check(tally.is_visible_in_tree() and ("За 1 · Против 1" if ru else "For 1 · Against 1") in tally.text, "Missing tied aggregate from the filed ballot: "+tally.text): return
+            var filed := tally.text
+            if not await reload_decision(): return
+            if not check((named("council-recorded-ballot") as Label).text == filed and named("council-recorded-ballot").is_visible_in_tree(), "Tie lost on reload"): return
             await shot("08-ballot-tied")
         else:
+            if not await reload_decision(): return
             var record := named("council-signed-record")
             if not check(record != null and record.is_visible_in_tree() and not named("council-recorded-ballot").is_visible_in_tree(), "Signed minutes did not replace the open question"): return
             (named("campaign-scroll") as ScrollContainer).ensure_control_visible(record)
@@ -200,6 +219,7 @@ func declared_undecided() -> void:
         "Consultation did not record an undecided position"):
         return
     check((named("council-declared-count") as Label).text.contains("3"), "Voting member projection changed")
+    check(named("council-public-undecided").get_meta("count") > 0, "Undecided missing in public summary")
     await shot("07-declared-undecided")
     print("GODOT ASSEMBLY TABLE PASS ", "RU" if ru else "EN", " declared undecided")
 
@@ -255,11 +275,30 @@ func run() -> void:
     first_view("assembly-raise-club-funded-materials")
     var people := named("assembly-front-people")
     check(people.get_child_count() == (3 if nonvoter else 2), "Wrong group roster size")
+    var boxes: Array[Rect2] = []
+    for participant in people.get_children():
+        var rect: Rect2 = participant.get_global_rect()
+        check(named("council-stage").get_global_rect().encloses(rect), "Seat outside meeting")
+        for previous in boxes:
+            check(not previous.intersects(rect), "Overlapping meeting seats")
+        boxes.append(rect)
+        var profile := named("council-member-" + str(participant.get_meta("seat_member"))) as Button
+        profile.grab_focus()
+        await process_frame
+        check((named("council-speaker-name") as Label).text == profile.text, "Speaker did not follow keyboard focus")
     var readers := named("assembly-participants") as FoldableContainer
     check(readers.folded, "Detailed participants sheet began open")
     await shot("03-candidate" if nonvoter else "01-no-question")
     await activate("assembly-raise-club-funded-materials")
     first_view("council-question")
+    var known := 0
+    for key in ["for", "against", "undecided", "silent"]:
+        var cell := named("council-public-" + key)
+        if not check(cell != null and cell.is_visible_in_tree(), "Missing declaration category " + key): return
+        known += int(cell.get_meta("count"))
+    check(known == 2, "Public positions should cover the two authority members")
+    if not nonvoter:
+        check(named("council-public-against").get_meta("count") == 1 and named("council-public-silent").get_meta("count") == 1, "Silence confused with opposition")
     first_view("council-next-actions")
     check(root.gui_get_focus_owner() == named("assembly-consult-action"), "The action replacing the raised question did not receive focus")
     if not nonvoter:

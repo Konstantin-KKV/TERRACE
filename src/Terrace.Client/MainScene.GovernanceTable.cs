@@ -10,7 +10,11 @@ public partial class MainScene
     private Label _assemblyDeciders, _assemblyPolicyTitle, _assemblyRecordDate;
     private Label _assemblyQuestionStatus, _assemblyBallot;
     private Button _assemblyRollLink;
-    private HBoxContainer _assemblyPortraits;
+    private Control _assemblyPortraits;
+    private HBoxContainer _positionKey;
+    private Control _receiptPaper;
+    private Label _speakerName, _speakerStanding;
+    private TextureRect _speakerImage;
     private Label _assemblyRollHeading, _assemblyAgendaCaption, _assemblyActionCaption;
     private VBoxContainer _assemblyRoll, _decisionReceipt;
     private FoldableContainer _assemblyParticipants, _assemblyAdministration;
@@ -37,40 +41,29 @@ public partial class MainScene
         var spread = new HBoxContainer { Name = "assembly-front", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 9);
         room.AddChild(spread);
-        var table = DocumentSurface(spread, "panel_dark", new Color("1e201f"), 1.65f, 9, 8);
+        var table = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 5, 5), 2.25f);
         table.AddThemeConstantOverride("separation", 0);
-        // Keep the entire art-only band and put the campaign's own contact prints along its lower edge.
+        // Keep the centre of the meeting table clear for the papers and sight lines.
         var art = OS.GetCmdlineUserArgs().Contains("--hq-shipped-art") ? null :
             PhaseSixArt.Environment("meeting-room") ?? TerraceKitArt.Crop("ref05", new Rect2(209, 154, 1034, 277));
         art ??= GD.Load<Texture2D>("res://art/room-informal.jpg");
-        var stage = new Control { CustomMinimumSize = new Vector2(0, 272), MouseFilter = MouseFilterEnum.Ignore };
+        var stage = new Control { Name = "council-stage", CustomMinimumSize = new Vector2(0, 656), SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         table.AddChild(stage);
         var plate = TerraceKitArt.Plate(art, "council-meeting-photo");
         stage.AddChild(plate);
         plate.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         plate.AccessibilityName = BiographyText("Illustration of the meeting table", "Иллюстрация стола собрания");
-        var sign = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(8, 8) };
-        TerracePresentation.UseStyle(sign, "panel", PaperStyle(new Color("22231f"), new Color("665f4e"), 10, 2));
-        stage.AddChild(sign);
-        var signTitle = EditorialLabel(sign, Ui("assembly-title").ToUpper(UiCulture), 31, Sheet);
-        signTitle.AutowrapMode = TextServer.AutowrapMode.Off;
-        var apron = new MarginContainer();
-        apron.AddThemeConstantOverride("margin_top", -24);
-        apron.AddThemeConstantOverride("margin_left", 9);
-        apron.AddThemeConstantOverride("margin_right", 9);
-        table.AddChild(apron);
-        var rail = new ScrollContainer
-        {
-            Name = "assembly-roster-rail", FollowFocus = true,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Auto, VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill
-        };
-        apron.AddChild(rail);
-        _assemblyPortraits = new HBoxContainer { Name = "assembly-front-people", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _assemblyPortraits.AddThemeConstantOverride("separation", 12);
-        rail.AddChild(_assemblyPortraits);
+        var heading = EditorialLabel(table, BiographyText("VOICES AND INFLUENCE", "ГОЛОСА И ВЛИЯНИЕ"), 38, TerraceDesign.Text);
+        if (_displayFont is not null) heading.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        table.MoveChild(heading, 0);
+        _assemblyPortraits = new Control { Name = "assembly-front-people", MouseFilter = MouseFilterEnum.Ignore };
+        stage.AddChild(_assemblyPortraits);
+        _assemblyPortraits.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _assemblyPortraits.Resized += ArrangeCouncilSeats;
 
-        var docket = DocumentSurface(spread, "document", new Color("e6decb"), 1f, 18, 12);
+        var journal = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 10, 10), 1f);
+        var docket = Panel(journal, PaperStyle(TerraceDesign.Paper, TerraceDesign.Rule, 16, 12), 1f);
+        docket.GetParent<Control>().SizeFlagsVertical = SizeFlags.ShrinkBegin;
         docket.Name = "council-agenda";
         docket.AddThemeConstantOverride("separation", 5);
         _assemblyAgendaCaption = BoldLabel(docket, string.Empty, 17, Burgundy);
@@ -90,19 +83,38 @@ public partial class MainScene
         _assemblyRollLink.Name = "council-open-roll";
         _assemblyRollLink.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
-        var strip = DocumentSurface(room, "document", Sheet, 1, 16, 8);
+        _positionKey = new HBoxContainer { Name = "council-position-key" };
+        _positionKey.AddThemeConstantOverride("separation", 3);
+        journal.AddChild(_positionKey);
+        var speaker = new HBoxContainer { Name = "council-speaker" };
+        journal.AddChild(speaker);
+        _speakerImage = new TextureRect
+        {
+            CustomMinimumSize = new Vector2(78, 78), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, SizeFlagsVertical = SizeFlags.ShrinkCenter
+        };
+        speaker.AddChild(_speakerImage);
+        var identity = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        speaker.AddChild(identity);
+        _speakerName = BoldLabel(identity, string.Empty, 22, TerraceDesign.Text);
+        _speakerName.Name = "council-speaker-name";
+        _speakerStanding = OverviewLabel(identity, string.Empty, 18, TerraceDesign.Muted);
+        var strip = new VBoxContainer();
+        journal.AddChild(strip);
         strip.Name = "assembly-decision-strip";
-        var actionLine = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        actionLine.AddThemeConstantOverride("separation", 14);
+        var actionLine = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        actionLine.AddThemeConstantOverride("separation", 6);
         strip.AddChild(actionLine);
-        _assemblyActionCaption = BoldLabel(actionLine, string.Empty, 18, Burgundy);
+        _assemblyActionCaption = BoldLabel(actionLine, string.Empty, 19, TerraceDesign.Focus);
         _assemblyActionCaption.CustomMinimumSize = new Vector2(128, 0);
         _assemblyActionCaption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _policyButtons = new VBoxContainer { Name = "council-next-actions", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         actionLine.AddChild(_policyButtons);
-        _consultReason = OverviewLabel(strip, string.Empty, 16, MutedInk);
+        _consultReason = OverviewLabel(strip, string.Empty, 17, TerraceDesign.Muted);
         _decisionReceipt = new VBoxContainer { Name = "council-last-decision" };
-        strip.AddChild(_decisionReceipt);
+        var paper = Panel(room, PaperStyle(TerraceDesign.Paper, TerraceDesign.Rule, 18, 8), 1f);
+        _receiptPaper = paper.GetParent<Control>();
+        paper.AddChild(_decisionReceipt);
 
         _assemblyParticipants = new FoldableContainer { Name = "assembly-participants", Title = string.Empty, Folded = true };
         StyleRegisterCover(_assemblyParticipants);
@@ -134,14 +146,14 @@ public partial class MainScene
     private void ShowLastCouncilDecision(Organization organization, bool show)
     {
         ClearChildren(_decisionReceipt);
-        _decisionReceipt.Visible = false;
+        _receiptPaper.Visible = false;
         if (!show) return;
         var settled = _world.PolicyDisputes.Where(q => q.OrganizationId == organization.Id
             && q.Status == PolicyDisputeStatus.Settled && q.SettledHistoryId.HasValue)
             .OrderByDescending(q => q.SettledOn).FirstOrDefault();
         if (settled?.SettledPosition is not { } position || settled.SettledOn is not { } day
             || settled.SettledHistoryId is not { } record || _simulator.HistoryTextFor(record, organization.Id) is null) return;
-        _decisionReceipt.Visible = true;
+        _receiptPaper.Visible = true;
         Rule(_decisionReceipt, Burgundy, 2);
         BoldLabel(_decisionReceipt, BiographyText("LAST SIGNED DECISION", "ПОСЛЕДНЕЕ РЕШЕНИЕ") + " · " + OverviewDate(day), 16, Burgundy);
         EditorialLabel(_decisionReceipt, PolicyPositionTitle(settled.PolicyId, position, settled.Label(position)), 23, Ink);
@@ -202,8 +214,8 @@ public partial class MainScene
         button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         button.Alignment = HorizontalAlignment.Left;
-        if (_policyButtons.GetChildCount() == 1) PrimaryStyle(button);
-        else button.Flat = true;
+        if (_policyButtons.GetChildCount() == 1) StylePrimaryAdvance(button);
+        else TerraceDesign.ApplyNavButtonStyles(button, TerraceDesign.ResolveClubTheme(_world.Clubs[GetSelectedOrganization().ClubId]));
         return button;
     }
 
@@ -240,6 +252,28 @@ public partial class MainScene
                 $"Голосование {MatchDate(filed.Day)} · За {ballot.For} · Против {ballot.Against} · Воздержались {ballot.Abstentions}");
         _assemblyParticipants.Title = BiographyText($"Participants and declared positions  ·  ballot seats: {view.BallotSeats.Count}",
             $"Участники и заявленные позиции  ·  с правом голоса: {view.BallotSeats.Count}");
+        ClearChildren(_positionKey);
+        _positionKey.Visible = dispute is not null;
+        if (dispute is not null)
+        {
+            // These are public declarations. A missing statement is neither an abstention nor a vote.
+            var known = view.Authority.Where(a => stances.ContainsKey(a.CharacterId))
+                .Select(a => stances[a.CharacterId].Position).ToArray();
+            void Column(string id, string title, int count, Color color)
+            {
+                var cell = new VBoxContainer { Name = "council-public-" + id, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                _positionKey.AddChild(cell);
+                cell.SetMeta("count", count);
+                Rule(cell, color, 4);
+                EditorialLabel(cell, count.ToString(UiCulture), 30, TerraceDesign.Text);
+                OverviewLabel(cell, title, 17, TerraceDesign.Muted);
+            }
+            Column("for", BiographyText("For", "За"), known.Count(p => p == PolicyPosition.For), TerraceDesign.Success);
+            Column("against", BiographyText("Against", "Против"), known.Count(p => p == PolicyPosition.Against), TerraceDesign.Warning);
+            Column("undecided", BiographyText("Undecided", "Не решили"), known.Count(p => p != PolicyPosition.For && p != PolicyPosition.Against), TerraceDesign.Focus);
+            Column("silent", BiographyText("No statement", "Без заявления"), view.Authority.Count - known.Length, TerraceDesign.Rule);
+        }
+        _speakerImage.GetParent<Control>().Visible = false;
         ClearChildren(_assemblyPortraits);
         var voters = view.Authority.ToDictionary(item => item.CharacterId);
         var people = view.Authority.Select(item => item.CharacterId)
@@ -247,26 +281,43 @@ public partial class MainScene
                 .OrderBy(entry => CharacterName(entry.Key), StringComparer.CurrentCulture).Select(entry => entry.Key));
         foreach (var id in people)
         {
-            var person = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
+            var person = new PanelContainer { MouseFilter = MouseFilterEnum.Pass };
+            var ink = view.BallotSeats.Contains(id) ? TerraceDesign.Focus : TerraceDesign.Muted;
+            var slip = TerraceDesign.WayfindingStyle(new Color("12191bf5"), ink, 0, 2, 10, 7);
+            slip.ShadowColor = new Color("00000099");
+            slip.ShadowSize = 5;
+            slip.ShadowOffset = new Vector2(3, 6);
+            slip.Skew = new Vector2(-0.07f, 0);
+            TerracePresentation.UseStyle(person, "panel", slip);
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 9);
+            person.AddChild(row);
             person.AccessibilityName = CharacterName(id);
             person.SetMeta("seat_member", id.Value.ToString());
             person.SetMeta("may_vote", view.BallotSeats.Contains(id));
-            person.AddThemeConstantOverride("separation", 7);
+
             _assemblyPortraits.AddChild(person);
             var frame = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
-            TerracePresentation.UseStyle(frame, "panel", (StyleBox)TerraceKitArt.Skin("photo_frame", 6) ?? PaperStyle(Sheet, RuleInk, 5, 5));
-            person.AddChild(frame);
-            AddCareerPortrait(frame, _world.Characters[id], 104);
+            TerracePresentation.UseStyle(frame, "panel", PaperStyle(TerraceDesign.Paper, TerraceDesign.Rule, 2, 2));
+            row.AddChild(frame);
+            AddCareerPortrait(frame, _world.Characters[id], 78);
+            frame.MouseDefaultCursorShape = CursorShape.PointingHand;
+            frame.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
+                    OpenMemberProfile(id);
+            };
             var longName = CharacterName(id).Length > 30;
-            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 300 : 165, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
-            person.AddChild(label);
+            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 300 : 204, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
+            row.AddChild(label);
             var name = AddButton(label, CharacterName(id), () => OpenMemberProfile(id));
             name.Name = $"council-member-{id.Value}";
             name.Flat = true;
+            name.CustomMinimumSize = new Vector2(0, 44);
             name.TooltipText = CharacterName(id);
             name.AccessibilityName = CharacterName(id);
-            name.AddThemeFontOverride("font", _editorialFont);
-            name.AddThemeFontSizeOverride("font_size", longName ? 21 : 23);
+            if (_displayFont is not null) name.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+            name.AddThemeFontSizeOverride("font_size", longName ? 21 : 25);
             name.AddThemeColorOverride("font_color", Sheet);
             name.AddThemeColorOverride("font_hover_color", Colors.White);
             name.AddThemeColorOverride("font_focus_color", Colors.White);
@@ -274,6 +325,25 @@ public partial class MainScene
             name.Alignment = HorizontalAlignment.Left;
             name.AccessibilityDescription = BiographyText("Open supporter profile", "Открыть личное дело");
             voters.TryGetValue(id, out var seat);
+            void ShowSpeaker()
+            {
+                if (person.IsQueuedForDeletion() || !person.IsInsideTree()) return;
+                _speakerImage.GetParent<Control>().Visible = true;
+                _speakerImage.Texture = DesignKitPreview.IdentityIcon(id);
+                _speakerImage.SetMeta("portrait_id", id.Value.ToString());
+                _speakerName.Text = CharacterName(id);
+                _speakerStanding.Text = seat is null ? MembershipStatusLabel(organization.Members[id])
+                    : BiographyText($"Authority {seat.Total}", $"Авторитет {seat.Total}");
+                if (stances.TryGetValue(id, out var declaration))
+                    _speakerStanding.Text += "  ·  " + MatchDate(declaration.DeclaredOn);
+                _speakerStanding.MouseFilter = MouseFilterEnum.Pass;
+                _speakerStanding.TooltipText = seat is null ? string.Empty : string.Join("\n",
+                    seat.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"));
+            }
+            name.FocusEntered += ShowSpeaker;
+            name.MouseEntered += ShowSpeaker;
+            frame.MouseEntered += ShowSpeaker;
+            if (_assemblyPortraits.GetChildCount() == 1) ShowSpeaker();
             var standing = seat?.HoldsOffice == true ? BiographyText("Group leader", "Руководитель") : MembershipStatusLabel(organization.Members[id]);
             standing += view.BallotSeats.Contains(id) ? BiographyText(" · voting seat", " · с голосом") :
                 organization.Governance == GovernanceKind.SingleLeader && organization.LeaderId == id
@@ -287,7 +357,13 @@ public partial class MainScene
                     PolicyPosition.Against => BiographyText("Declared against", "Позиция — против"),
                     _ => BiographyText("Declared undecided", "Позиция — пока не определена")
                 } : BiographyText("No declaration", "Нет заявления");
-                var note = OverviewLabel(label, response, 17, new Color("eccfa9"));
+                var note = BoldLabel(label, response, 17, stated?.Position switch
+                {
+                    PolicyPosition.For => TerraceDesign.Success,
+                    PolicyPosition.Against => new Color("FF9F8B"),
+                    null => TerraceDesign.Muted,
+                    _ => TerraceDesign.Focus
+                });
                 note.Name = "assembly-declared-position";
                 if (stated is not null)
                 {
@@ -295,6 +371,33 @@ public partial class MainScene
                     note.TooltipText = BiographyText("Declared on ", "Заявление от ") + MatchDate(stated.DeclaredOn);
                 }
             }
+        }
+        Callable.From(ArrangeCouncilSeats).CallDeferred();
+    }
+
+    private void ArrangeCouncilSeats()
+    {
+        if (!IsInstanceValid(_assemblyPortraits) || !_assemblyPortraits.IsInsideTree()) return;
+        var seats = _assemblyPortraits.GetChildren().OfType<Control>().ToArray();
+        var area = _assemblyPortraits.Size;
+        if (area.X < 1 || seats.Length == 0) return;
+        var widest = seats.Max(seat => seat.GetCombinedMinimumSize().X);
+        var height = seats.Max(seat => seat.GetCombinedMinimumSize().Y);
+        var columns = area.X >= widest * 2 + 72 ? 2 : 1;
+        var rows = (seats.Length + columns - 1) / columns;
+        var stage = _assemblyPortraits.GetParent<Control>();
+        stage.CustomMinimumSize = new Vector2(0, Math.Max(656, rows * (height + 32) + 64));
+        for (int i = 0; i < seats.Length; i++)
+        {
+            var seat = seats[i];
+            var size = seat.GetCombinedMinimumSize();
+            seat.Size = size;
+            var right = columns == 2 && i % 2 != 0;
+            var inset = Math.Min(94, area.X * 0.085f);
+            var fraction = rows == 1 ? (right ? 0.53f : 0.78f)
+                : (i / columns + (right ? 0.38f : 0.62f)) / rows;
+            seat.Position = new Vector2(right ? area.X - size.X - inset : inset,
+                Math.Clamp(area.Y * fraction - size.Y / 2, 8, Math.Max(8, area.Y - size.Y - 8)));
         }
     }
 }
