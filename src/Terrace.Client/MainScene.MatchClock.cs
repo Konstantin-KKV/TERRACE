@@ -57,7 +57,7 @@ public partial class MainScene
     private void BuildMatchClock(VBoxContainer rail)
     {
         _clockPanel = new PanelContainer { Name = "campaign-match-clock", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        TerracePresentation.UseStyle(_clockPanel, "panel", TerraceDesign.WayfindingStyle(TerraceDesign.Panel, TerraceDesign.Rule, 0, 1, 12, 3));
+        TerracePresentation.UseStyle(_clockPanel, "panel", TerraceDesign.WayfindingStyle(TerraceDesign.Panel, TerraceDesign.Rule, 0, 1, 12, 0));
         rail.AddChild(_clockPanel);
 
         var row = new HBoxContainer();
@@ -68,7 +68,7 @@ public partial class MainScene
         date.AddThemeConstantOverride("separation", 0);
         row.AddChild(date);
         _clockWeekday = ClockKicker(date, string.Empty);
-        _clockDate = OverviewLabel(date, string.Empty, 28, TerracePresentation.Text);
+        _clockDate = OverviewLabel(date, string.Empty, 23, TerracePresentation.Text);
         _clockDate.AutowrapMode = TextServer.AutowrapMode.Off;
         if (_displayFont is not null) _clockDate.AddThemeFontOverride("font", _displayFont);
         // The campaign keeps writing the record-format date into the legacy label; it stays in the tree but out of sight.
@@ -98,7 +98,7 @@ public partial class MainScene
         StylePrimaryAdvance(_nextFixtureButton);
     }
 
-    /// <summary>The red stock button marks the one control that jumps straight to a matchday; day and week steps stay quiet.</summary>
+    /// <summary>The amber button marks the one control that jumps straight to a matchday; day and week steps stay quiet.</summary>
     private static void StylePrimaryAdvance(Button button)
     {
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })

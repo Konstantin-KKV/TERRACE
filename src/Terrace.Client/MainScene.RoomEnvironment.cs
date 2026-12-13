@@ -116,22 +116,15 @@ public partial class MainScene
 
     private void BuildCompactMinutesHead(VBoxContainer minutes, Organization organization)
     {
-        var head = new VBoxContainer();
-        head.AddThemeConstantOverride("separation", 12);
-        minutes.AddChild(head);
-        var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
-        title.AddThemeConstantOverride("separation", 0);
-        head.AddChild(title);
-        BoldLabel(title, organization.Name, 20, Ink);
-        OverviewLabel(title, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 16, MutedInk);
-        var money = new VBoxContainer();
-        money.AddThemeConstantOverride("separation", 0);
-        head.AddChild(money);
+        var money = new HBoxContainer();
+        minutes.AddChild(money);
+        var caption = EditorialLabel(money, PremisesCopy("TODAY", "СЕГОДНЯ"), 32, Ink);
+        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var cash = EditorialLabel(money, Money(organization.Cash), 32, Ink);
         cash.Name = "hq-cash";
         cash.AutowrapMode = TextServer.AutowrapMode.Off;
         cash.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(money, RoomText("minutes.cash_unit"), 15, MutedInk);
+        var unit = OverviewLabel(minutes, RoomText("minutes.cash_unit"), 15, MutedInk);
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
         Rule(minutes, Ink, 2);
@@ -157,6 +150,24 @@ public partial class MainScene
         var operations = _simulator.InspectHeadquartersOperations(organization.Id);
         var rentNotice = operations.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive;
         if (rentNotice) BuildTenancyNotice(parent, organization, operations);
+        var title = programme.IsCulturalCentre ? PremisesCopy("Cultural centre", "Культурный центр")
+            : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
+            : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
+            : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
+        var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        parent.AddChild(heading);
+        var placeName = EditorialLabel(heading, title, 38, TerraceDesign.Text);
+        placeName.Uppercase = true;
+        if (_displayFont is not null) placeName.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont, 0.82f));
+        placeName.Name = "hq-stage-premises";
+        placeName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+
+        var tier = !rented ? 1 : programme.IsCulturalCentre ? 4 : programme.Fitted ? 3 : 2;
+        var level = EditorialLabel(heading, $"0{tier} / 04", 32, TerraceDesign.Text);
+        level.Name = "hq-infrastructure-level";
+        level.AutowrapMode = TextServer.AutowrapMode.Off;
+        level.AccessibilityName = PremisesCopy("Infrastructure", "Инфраструктура");
+        level.TooltipText = level.AccessibilityName;
         var stage = new Control
         {
             Name = "hq-room-environment", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore,
@@ -237,21 +248,17 @@ public partial class MainScene
         // What the photograph shows, in words: the premises and their terms from today's preview.
         var offer = _simulator.PreviewHeadquarters(organization.Id);
         string People(int count) => _russian ? RussianPeople(count) : count.ToString(UiCulture);
-        var title = programme.IsCulturalCentre ? PremisesCopy("Cultural centre", "Культурный центр")
-            : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
-            : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
-            : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
-        var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        parent.AddChild(heading);
-        var placeName = SpreadLabel(heading, title, 26, TerracePlanView.Stock, serif: true);
-        placeName.Name = "hq-stage-premises";
-        placeName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        RoomLink(heading, PremisesCopy("Week book", "Недельник"), OpenHeadquartersWeek).Name = "hq-open-week";
+        var footer = new HBoxContainer();
+        parent.AddChild(footer);
+        RoomLink(footer, PremisesCopy("Week book", "Недельник"), OpenHeadquartersWeek).Name = "hq-open-week";
         var terms = rented
             ? RoomEnvironmentUi("stage.rented_terms", People(offer.IndoorCapacity), Money(offer.WeeklyRent),
                 OverviewDate(offer.NextRentDueOn ?? _world.CurrentDate))
             : RoomEnvironmentUi("stage.informal_terms", People(offer.IndoorCapacityWithRoom), Money(offer.CostToRent));
-        SpreadLabel(parent, terms, 18, TerracePlanView.Pencil).Name = "hq-stage-terms";
+        var description = SpreadLabel(footer, terms, 19, TerraceDesign.Muted);
+        description.Name = "hq-stage-terms";
+        description.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        footer.MoveChild(description, 0);
         if (programme.Fitted) BuildRoomProgramme(parent, organization.Id, programme);
     }
 

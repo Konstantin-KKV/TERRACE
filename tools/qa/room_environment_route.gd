@@ -23,6 +23,10 @@ func capture(state: String) -> void:
             var path := OS.get_environment("TERRACE_DEV_LIBRARY").path_join("phase5/05_ENVIRONMENT_ASSETS/%s.png" % expected[state])
             var reference := Image.load_from_file(path)
             expect(plate != null and plate.texture != null and reference != null and plate.texture.get_image().get_data() == reference.get_data(), "Wrong room texture for " + state)
+    var tiers := {"informal": 1, "rented": 2, "fit-out": 2, "fitted": 3, "cultural-centre": 4}
+    if tiers.has(state):
+        var level := named("hq-infrastructure-level") as Label
+        expect(level != null and level.text == "0%d / 04" % tiers[state], "Unexpected infrastructure at " + state)
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if not destination.is_empty() and DisplayServer.get_name() != "headless":
         await RenderingServer.frame_post_draw
@@ -41,6 +45,14 @@ func inspect_room(rented: bool) -> void:
     var journal := named("hq-journal")
     expect(stage.size.x >= root.get_visible_rect().size.x * 0.67, "Decision panel dominates room")
     expect(journal != null and journal.get_global_rect().end.x <= root.get_visible_rect().end.x, "Journal clipped")
+    var tabs := named("hq-priority-tabs")
+    if tabs != null:
+        var edge := tabs.global_position.x
+        for tab in tabs.get_children():
+            var bounds: Rect2 = tab.get_global_rect()
+            expect(bounds.position.x >= edge - 1 and bounds.end.x <= journal.get_global_rect().end.x + 1, "Priority overflow or wrap")
+            expect(bounds.size.y >= 44 and tab.focus_mode != Control.FOCUS_NONE, "Small or unfocusable priority")
+            edge = bounds.end.x
     source = str(stage.get_meta("source"))
     if OS.get_cmdline_user_args().has("--hq-shipped-art"):
         expect(source == "shipped", "Export fallback was not selected")
@@ -185,6 +197,14 @@ func record_loss() -> void:
     var journal := named("hq-journal")
     expect(stage.size.x >= root.get_visible_rect().size.x * 0.67, "Decision panel dominates room")
     expect(journal != null and journal.get_global_rect().end.x <= root.get_visible_rect().end.x, "Journal clipped")
+    var tabs := named("hq-priority-tabs")
+    if tabs != null:
+        var edge := tabs.global_position.x
+        for tab in tabs.get_children():
+            var bounds: Rect2 = tab.get_global_rect()
+            expect(bounds.position.x >= edge - 1 and bounds.end.x <= journal.get_global_rect().end.x + 1, "Priority overflow or wrap")
+            expect(bounds.size.y >= 44 and tab.focus_mode != Control.FOCUS_NONE, "Small or unfocusable priority")
+            edge = bounds.end.x
     source = str(stage.get_meta("source"))
     await capture("lost")
 
@@ -216,6 +236,11 @@ func inspect_shell() -> void:
     expect(content.size.x >= viewport.size.x * 0.93, "Workspace lost width to a rail")
     expect(content.global_position.y >= nav.get_global_rect().end.y - 1, "Navigation overlaps workspace")
     expect(content.size.y >= viewport.size.y * 0.69, "Chrome consumes too much of the viewport")
+    if named("hq-journal") != null and named("hq-journal").is_visible_in_tree():
+        expect(content.global_position.y <= viewport.size.y * 0.18, "HQ header too tall")
+    for id in ["campaign-system", "campaign-identity", "campaign-advance", "campaign-department"]:
+        var control := named(id)
+        expect(control != null and viewport.encloses(control.get_global_rect()), "Header outside viewport: " + id)
     var edge := nav.global_position.x
     var selected := 0
     for key in ["overview", "group", "matchday", "relationships", "culture", "museum", "world", "records", "menu"]:
@@ -225,6 +250,14 @@ func inspect_shell() -> void:
         var bounds := target.get_global_rect()
         expect(bounds.position.x >= edge - 1 and bounds.end.x <= viewport.end.x + 1, "Clipped or overlapping destination: " + key)
         expect(bounds.size.y >= 44 and target.focus_mode != Control.FOCUS_NONE, "Small or unfocusable destination: " + key)
+        for state in ["normal", "hover", "pressed", "hover_pressed"]:
+            var style := target.get_theme_stylebox(state) as StyleBoxFlat
+            if style == null:
+                continue
+            var ink := target.get_theme_color("font_color" if state == "normal" else "font_" + state + "_color")
+            var fg := ink.srgb_to_linear().get_luminance()
+            var bg := style.bg_color.srgb_to_linear().get_luminance()
+            expect((maxf(fg, bg) + 0.05) / (minf(fg, bg) + 0.05) >= 4.5, "Low contrast: " + key + " " + state)
         edge = bounds.end.x
         if target.button_pressed: selected += 1
     expect(selected == 1, "Exactly one destination must be selected")

@@ -20,8 +20,10 @@ public partial class MainScene
         _roomLease = _simulator.PreviewHeadquarters(group.Id);
         _roomPriorityIsHome = item?.Display == true;
         _roomQuotedFixture = item?.Fixture;
-        var strip = new HFlowContainer { Name = "hq-priority-tabs" };
-        strip.AddThemeConstantOverride("h_separation", 3);
+        var journal = minutes == _roomFocusRoot && minutes.Name == "hq-journal";
+        Container strip = journal ? new HBoxContainer() : new HFlowContainer();
+        strip.Name = "hq-priority-tabs";
+        strip.AddThemeConstantOverride(journal ? "separation" : "h_separation", 3);
         minutes.AddChild(strip);
         void Tab(string key, string title, bool selected, Action choose)
         {
@@ -30,6 +32,14 @@ public partial class MainScene
             button.ToggleMode = true;
             button.SetPressedNoSignal(selected);
             button.AccessibilityName = title;
+            if (!journal) return;
+            button.Text = title.Replace(" · ", "\n");
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            button.Alignment = HorizontalAlignment.Center;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.CustomMinimumSize = new Vector2(0, 62);
+            button.AddThemeFontSizeOverride("font_size", 19);
+            TerraceDesign.ApplyNavButtonStyles(button, TerraceDesign.ResolveClubTheme(_world.Clubs[group.ClubId]));
         }
         void SelectFixture(Fixture fixture)
         {

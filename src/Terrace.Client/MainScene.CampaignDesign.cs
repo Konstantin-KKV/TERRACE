@@ -208,7 +208,7 @@ public partial class MainScene
         TerracePresentation.UseStyle(rail, "panel", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 4, 0, 0));
         page.AddChild(rail);
         var bands = new VBoxContainer();
-        bands.AddThemeConstantOverride("separation", 4);
+        bands.AddThemeConstantOverride("separation", 0);
         rail.AddChild(bands);
 
         // A flow, not a box: under the larger presentation scale the file controls wrap below the identity instead of clipping.
@@ -233,7 +233,7 @@ public partial class MainScene
             masthead.AddChild(brand);
         }
 
-        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(208, 60), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(208, 52), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         masthead.AddChild(_clubStrip);
         var clubMasthead = new HBoxContainer();
         _clubStrip.AddChild(clubMasthead);
@@ -317,11 +317,14 @@ public partial class MainScene
         var names = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         names.AddThemeConstantOverride("separation", 0);
         identity.AddChild(names);
+        var context = new HBoxContainer();
+        context.AddThemeConstantOverride("separation", 12);
+        names.AddChild(context);
         _organizationHeader = new Label { Text = Ui("organization"), Uppercase = true };
         _organizationHeader.AddThemeFontSizeOverride("font_size", 15);
         _organizationHeader.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
-        names.AddChild(_organizationHeader);
-        _campaignPersonaKicker = ClockKicker(names, CareerUi("diary-kicker"));
+        context.AddChild(_organizationHeader);
+        _campaignPersonaKicker = ClockKicker(context, CareerUi("diary-kicker"));
         _campaignPersonaKicker.Visible = false;
 
         _organizationSelector = new OptionButton
@@ -339,7 +342,8 @@ public partial class MainScene
         _campaignPersona.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _campaignPersona.Visible = false;
 
-        _campaignAllegiance = OverviewLabel(names, string.Empty, 17, TerracePresentation.QuietText);
+        _campaignAllegiance = OverviewLabel(context, string.Empty, 16, TerracePresentation.QuietText);
+        _campaignAllegiance.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _campaignAllegiance.Name = "campaign-allegiance";
         _campaignAllegiance.AutowrapMode = TextServer.AutowrapMode.Off;
         _campaignAllegiance.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -355,7 +359,7 @@ public partial class MainScene
     private void StyleHeadlineSelector(OptionButton selector)
     {
         if (_displayFont is not null) selector.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
-        selector.AddThemeFontSizeOverride("font_size", 32);
+        selector.AddThemeFontSizeOverride("font_size", 27);
         foreach (var slot in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
             selector.AddThemeColorOverride(slot, TerracePresentation.Text);
         StyleBoxFlat Flat(Color fill, Color border)
@@ -450,7 +454,7 @@ public partial class MainScene
             button.Name = "nav-" + workspace.ToString().ToLowerInvariant();
             button.Alignment = HorizontalAlignment.Center;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.CustomMinimumSize = new Vector2(0, 52);
+            button.CustomMinimumSize = new Vector2(0, 46);
             button.Text = workspace switch
             {
                 Workspace.Overview => _russian ? "ШТАБ" : "HQ",

@@ -12,7 +12,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | A04 | Define campaign order and authority | VERIFIED | A02 | C |
 | B01 | Correct shell hierarchy | UNDER REVIEW | A04 | A |
 | B02 | Set typography and surface system | UNDER REVIEW | B01 | A |
-| B03 | Complete interaction components | IN PROGRESS | B02 | A |
+| B03 | Complete interaction components | UNDER REVIEW | B02 | A |
 | B04 | Enforce shared visual gate | UNDER REVIEW | B03 | C |
 | C01 | Make HQ spatial | REJECTED | B04 | A |
 | C02 | Prove persistent progression | IMPLEMENTED | C01 | A |
