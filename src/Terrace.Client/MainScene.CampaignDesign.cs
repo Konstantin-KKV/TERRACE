@@ -21,6 +21,8 @@ public partial class MainScene
     private ScrollContainer _campaignScroll = null!;
     private bool? _paperSurface;
     private VBoxContainer _overview = null!;
+    private Font _figureFont;
+    private Font _labelFont;
     private Font _displayFont = null!;
     private Font _editorialFont = null!;
     private Label _campaignWordmark = null!;
@@ -49,6 +51,9 @@ public partial class MainScene
         _editorialFont = GD.Load<Font>("res://fonts/PT_Serif-Web-Regular.ttf");
         _displayFont = GD.Load<Font>("res://fonts/RobotoCondensed.ttf");
         var uiFont = GD.Load<Font>("res://fonts/IBMPlexSans.ttf");
+        _displayFont = TerraceKitArt.Typeface("oswald", _displayFont);
+        _figureFont = TerraceKitArt.Typeface("ibm-plex-mono", uiFont);
+        _labelFont = TerraceKitArt.Typeface("ibm-plex-sans", uiFont);
         var theme = new Theme { DefaultFont = uiFont, DefaultFontSize = 21 };
         TerracePresentation.RegisterInks(theme);
         theme.SetColor("font_color", "Label", Ink);
@@ -188,7 +193,10 @@ public partial class MainScene
         var badge = ClubBadge(club.Id);
         _clubBadge.Texture = badge;
         _clubBadge.Visible = badge is not null;
-        TerracePresentation.UseStyle(_clubStrip, "panel", TerraceDesign.WayfindingStyle(style.Palette.Deep, style.Palette.Accent, 5, 0, 12, 3));
+        var clubBand = TerraceDesign.WayfindingStyle(style.Palette.Deep, style.Palette.Accent, 5, 0, 16, 3);
+        clubBand.Skew = new Vector2(-.18f, 0);
+        TerracePresentation.UseStyle(_clubStrip, "panel", clubBand);
+        _campaignClub.AddThemeFontOverride("font", _labelFont);
         _campaignClub.AddThemeColorOverride("font_color", style.TextOnDeep);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
@@ -233,7 +241,7 @@ public partial class MainScene
             masthead.AddChild(brand);
         }
 
-        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(208, 52), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(220, 56), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         masthead.AddChild(_clubStrip);
         var clubMasthead = new HBoxContainer();
         _clubStrip.AddChild(clubMasthead);
@@ -296,7 +304,7 @@ public partial class MainScene
         var identity = new HBoxContainer
         {
             Name = "campaign-identity", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            CustomMinimumSize = new Vector2(420, 0)
+            CustomMinimumSize = new Vector2(360, 0)
         };
         identity.AddThemeConstantOverride("separation", 12);
         masthead.AddChild(identity);
@@ -359,7 +367,7 @@ public partial class MainScene
     private void StyleHeadlineSelector(OptionButton selector)
     {
         if (_displayFont is not null) selector.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
-        selector.AddThemeFontSizeOverride("font_size", 27);
+        selector.AddThemeFontSizeOverride("font_size", 23);
         foreach (var slot in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
             selector.AddThemeColorOverride(slot, TerracePresentation.Text);
         StyleBoxFlat Flat(Color fill, Color border)
@@ -379,7 +387,7 @@ public partial class MainScene
     /// <summary>File and display controls: smaller type and the darker stock skin, so they never compete with moving time.</summary>
     private static void QuietSystemControl(Control control)
     {
-        control.AddThemeFontSizeOverride("font_size", 20);
+        control.AddThemeFontSizeOverride("font_size", 17);
         control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         if (control is not Button button) return;
         button.CustomMinimumSize = new Vector2(0, 44);
@@ -463,8 +471,8 @@ public partial class MainScene
                 _ => label.ToUpperInvariant()
             };
             button.TooltipText = label;
-            button.AddThemeFontSizeOverride("font_size", 21);
-            if (_displayFont is not null) button.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+            button.AddThemeFontSizeOverride("font_size", 17);
+            button.AddThemeFontOverride("font", _labelFont);
             if (TerraceKitArt.Active)
             {
                 string icon = workspace switch
@@ -485,6 +493,19 @@ public partial class MainScene
         menu.AddThemeFontSizeOverride("font_size", 19);
         menu.Name = "campaign-main-menu";
         TerraceDesign.ApplyQuietNavExitStyles(menu);
+        menu.CustomMinimumSize = new Vector2(0, 46);
+        // Keep all destinations on one keyboard row, including at a 150% display scale.
+        var icons = _navigationButtons.Values.Select(button => (button, button.Icon)).ToArray();
+        var viewport = GetViewport();
+        void FitNavigation()
+        {
+            bool narrow = viewport.GetVisibleRect().Size.X < 1440;
+            foreach (var (button, icon) in icons) button.Icon = narrow ? null : icon;
+            menu.AddThemeFontSizeOverride("font_size", narrow ? 16 : 19);
+        }
+        viewport.SizeChanged += FitNavigation;
+        navigation.TreeExiting += () => viewport.SizeChanged -= FitNavigation;
+        FitNavigation();
     }
 
     private VBoxContainer CreateWorkspace(Workspace workspace)
@@ -530,6 +551,23 @@ public partial class MainScene
 
     /// <summary>The Overview workspace is the Group Room; see MainScene.GroupRoom.cs.</summary>
     private void RefreshCampaignOverview() => BuildGroupRoom();
+
+    // Numbered section bands repeat the reading order of the Phase 5 master.
+    private Label PressBand(Container parent, string text, bool production = false)
+    {
+        var club = TerraceDesign.ResolveClubTheme(_world is null || _world.SelectedOrganizationId is null
+            ? null : _world.Clubs[GetSelectedOrganization().ClubId]);
+        var baseInk = production ? TerraceDesign.Focus : club.Palette.Deep;
+        var holder = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+        parent.AddChild(holder);
+        TerracePresentation.UseStyle(holder, "panel", TerraceDesign.WayfindingStyle(baseInk,
+            production ? TerraceDesign.Base : club.Palette.Accent, 5, 0, 12, 4));
+        var label = OverviewLabel(holder, text, 19, TerraceDesign.ReadableTextOn(baseInk));
+        label.AddThemeFontOverride("font", _labelFont);
+        label.Uppercase = true;
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        return label;
+    }
 
     private Label EditorialLabel(Container parent, string text, int size, Color color)
     {

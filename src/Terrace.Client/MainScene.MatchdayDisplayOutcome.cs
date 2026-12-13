@@ -52,12 +52,13 @@ public partial class MainScene
         EditorialLabel(proof, design.Name, 33, Sheet).Name = "home-display-design";
         var edition = BiographyText($"Revision {terms.Revision}  ·  {sectorName}", $"Версия {terms.Revision}  ·  {sectorName}");
         OverviewLabel(proof, edition, 18, Sheet).Name = "home-display-revision";
-        var print = new StandSectionProof { Name = "home-display-approved-proof", Palette = CultureCellColour,
+        var print = new StandSectionProof { Name = "home-display-approved-proof", Palette = CultureCellColour, PrintFont = _displayFont,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         proof.AddChild(print);
         var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
         print.ShowPattern(display.Pattern, (r, c) => cells[r,c] < 0 ? null
-            : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c));
+            : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c),
+            (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material);
         OverviewLabel(proof, BiographyText($"{display.MinimumParticipants} holders needed · estimated quality {terms.EstimatedQuality}/100",
             $"По плану нужно держателей: {display.MinimumParticipants} · оценка качества {terms.EstimatedQuality}/100"), 16, Sheet)
             .Name = "home-display-plan";

@@ -241,6 +241,61 @@ func replay_journey() -> void:
     if not await shot("25-restarted",named("matchday-stand-stage"),0.15):return
     print("GODOT E03 RESTART PASS ", order.Outcome.HistoryId)
 
+func check_camera(proof: Control, expected: int) -> bool:
+    var camera := named(str(proof.name) + "-wide") as Button
+    var venue: String = proof.get_meta("preview_venue", "")
+    var coverage: float = proof.get_meta("coverage")
+    for wide in [true, false]:
+        if not await activate(camera): return false
+        if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+        if not need(proof.get_meta("wide_view") == wide and proof.get_meta("preview_venue") == venue
+            and proof.get_meta("coverage") == coverage and proof.get_meta("rendered_people") == expected,
+            "Changing view altered the stand"): return false
+        if wide and not await shot(str(proof.name)+"-wide"): return false
+    return true
+
+func club_print() -> void:
+    var list := named("design-layers") as ItemList
+    var proof := named("design-sector-proof")
+    var starter := named("design-club-print") as Button
+    var canvas := named("design-canvas")
+    var before := await snapshot()
+    if not await pointer_action(starter): return
+    if not need(list.item_count == 4 and not starter.is_visible_in_tree(), "Expected four editable layers"): return
+    if not await activate(named("design-layer-undo") as Button) or not need(list.item_count == 0, "Undo print"): return
+    if not await activate(named("design-layer-redo") as Button) or not need(list.item_count == 4, "Redo print"): return
+    if not need(proof.get_meta("wardrobe",0) == 30, "Missing local wardrobe"): return
+    if not await check_camera(proof,806): return
+    if not await activate(named("design-save") as Button):return
+    var saved := await snapshot()
+    var layers: Array = saved.StandDesigns[0].Revisions[0].Layers
+    if not need(saved.Transactions == before.Transactions and layers.size()==4 and
+        layers[2].Text == local("ONE CITY","ОДИН ГОРОД") and layers[3].Text == local("ONE STAND","ОДНА ТРИБУНА"),
+        "Changed stencil or charged for a draft"):return
+    var scroll := named("campaign-scroll") as ScrollContainer
+    scroll.scroll_vertical = 0
+    if not await shot("01-club-print"):return
+    if not need(scroll.get_global_rect().encloses(named("design-save").get_global_rect()) and
+        canvas.get_global_rect().size.x > proof.get_global_rect().size.x, "Canvas or action outside editor"):return
+    if not await activate(named("workshop-review-saved-design") as Button):return
+    if not await activate(named("matchday-choreography-commit") as Button):return
+    var ordered := await snapshot()
+    var order: Dictionary = ordered.Choreographies[0]
+    if not need(ordered.Transactions.size()==saved.Transactions.size()+1 and order.Design.Revision==1,
+        "Expected a single charge for the selected print"):return
+    scroll.scroll_vertical = 0
+    if not await shot("02-approved"): return
+    if not await activate(button("To next fixture", "К матчу")): return
+    var result := await snapshot()
+    var stage := named("matchday-stand-stage")
+    if not need(stage != null and stage.accessibility_description == proof.accessibility_description and
+        result.StandDesigns == saved.StandDesigns, "Different paid art at kickoff"):return
+    var count: int = result.Choreographies[0].Outcome.OrganizerParticipantIds.size()
+    if not await check_camera(stage,count):return
+    if not need(count > 0 and stage.get_meta("positioned_holders",0) == count, "Holders missing from deployed cloth edge"):return
+    if not await shot("03-match", stage,.18):return
+    print("GODOT CLUB PRINT PASS ", order.Cost, " paid, holders ",count, "/", order.MinimumParticipants)
+
 func exercise() -> void:
     var start := button("New campaign", "Новая кампания")
     if not need(start != null, "Missing launcher action"): return
@@ -253,8 +308,8 @@ func exercise() -> void:
     if OS.get_cmdline_user_args().has("--attendance"):
         await attendance()
         return
-    if OS.get_cmdline_user_args().has("--large-ui"):
-        root.content_scale_factor = 1.25
+    if OS.get_cmdline_user_args().has("--large-ui") or OS.get_cmdline_user_args().has("--extra-large"):
+        root.content_scale_factor = 1.5 if OS.get_cmdline_user_args().has("--extra-large") else 1.25
         await process_frame
     var order := named("hq-workshop-order") as Button
     if not need(order != null and order.is_visible_in_tree(), "Missing home stand plan on the headquarters table"): return
@@ -268,6 +323,11 @@ func exercise() -> void:
     sector.item_selected.emit(1)
     var selected_sector := str(sector.get_item_metadata(1))
     var name_input := named("design-name-input") as LineEdit
+    if OS.get_cmdline_user_args().has("--club-print"):
+        name_input.text = local("One city", "Один город")
+        name_input.text_changed.emit(name_input.text)
+        await club_print()
+        return
     name_input.text = local("Mill Gate Colours", "Цвета заводских ворот")
     if OS.get_cmdline_user_args().has("--long-name"):
         name_input.text = local("The old mill gates above the railway end","Полотнища железнодорожной трибуны у депо")
@@ -365,6 +425,7 @@ func exercise() -> void:
     if not need(summary != null and summary.is_visible_in_tree() and summary.text.contains(local("COST", "ЦЕНА")), "No visible production estimate"): return
     if not wave:
         var viewport := (named("campaign-scroll") as ScrollContainer).get_global_rect()
+        if not need(root.get_visible_rect().encloses(viewport), "Campaign extends beyond screen"): return
         for widget in [summary,review,named("design-save")]:
             if not need(viewport.encloses(widget.get_global_rect()), "Action below fold: "+str(widget.name)):return
     if not (await pointer_action(review) if use_mouse else await activate(review)): return
@@ -428,7 +489,7 @@ func exercise() -> void:
     if not need(named("stand-timeline") != null and named("stand-view-phase") != null, "Missing match chronology"): return
     if OS.get_cmdline_user_args().has("--venues"):
         if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==5, "Fixture art or supporter poses missing"):return
-    if not await shot("04-played-sector",stage,0.12): return
+    if not await shot("04-played-sector",stage,0.18): return
     if journey:
         if not await activate(named("nav-records") as Button):return
         if not await shot("23-ledger",named("archive-desk")):return

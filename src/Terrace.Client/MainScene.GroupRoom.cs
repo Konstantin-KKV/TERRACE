@@ -880,7 +880,7 @@ public partial class MainScene
     private Label BoldLabel(Container parent, string text, int size, Color colour)
     {
         var label = OverviewLabel(parent, text, size, colour);
-        label.AddThemeFontOverride("font", BoldFont);
+        label.AddThemeFontOverride("font", _labelFont ?? BoldFont);
         return label;
     }
 

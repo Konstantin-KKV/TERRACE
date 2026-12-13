@@ -77,6 +77,44 @@ internal static class TerraceKitArt
     private static bool Matches(byte[] bytes, string hex) =>
         Convert.ToHexString(SHA256.HashData(bytes)).Equals(hex, StringComparison.OrdinalIgnoreCase);
 
+    // Private Fontsource subsets from the same workshop prototype as the master frames.
+    // Both scripts must be present. Keep the shipped face for symbols outside either set.
+    internal static Font Typeface(string family, Font fallback)
+    {
+        if (!Active) return fallback;
+        var latin = ReadFace(family + "-latin");
+        var cyrillic = ReadFace(family + "-cyrillic");
+        if (latin is null || cyrillic is null) return fallback;
+        latin.Fallbacks = new Godot.Collections.Array<Font> { cyrillic, fallback };
+        return latin;
+    }
+
+    private static FontFile ReadFace(string key)
+    {
+        var digest = key switch
+        {
+            "oswald-latin" => "bf5a78b16ecac9a1de5318a663f215ea98e332a223e11e59252c3e8f699adc33",
+            "oswald-cyrillic" => "b80e140a0b8b5186905614373ee3a70f82999ddebea67fd5003270f61d8aaefb",
+            "ibm-plex-mono-latin" => "5a90daec44ba4c0fe4577115fcfcd480a4fee8c9f19945db8fca7d11217d9ce6",
+            "ibm-plex-mono-cyrillic" => "94ce8f2764f8a9fb2fb065b0c32f78652ec28e83ff4a47b2663d392103843235",
+            "ibm-plex-sans-latin" => "7861a349af1e925a80d56547c2c9e0b1e9f6a9002a9a6867351da2f05122ad21",
+            "ibm-plex-sans-cyrillic" => "dc111b4254f64561fe50a3645f75bb66e4daa6b026c40d9e55de27f2671b8de0",
+            _ => null
+        };
+        if (digest is null) return null;
+        try
+        {
+            var path = Path.Combine(LibraryRoot, "workshop-type", key + ".woff");
+            if (!File.Exists(path) || new FileInfo(path).Length > 262144) return null;
+            var bytes = File.ReadAllBytes(path);
+            if (!Matches(bytes, digest)) return null;
+            var face = new FontFile { Data = bytes };
+            if (OS.GetEnvironment("TERRACE_QA_TRACE_ART") == "yes") GD.Print($"TERRACE QA TYPE {key} {face.GetFontName()}");
+            return face;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     internal static Texture2D Photo(string key)
     {
         if (!Index.Value.TryGetValue(key, out var sha)) return null;
@@ -114,7 +152,7 @@ internal static class TerraceKitArt
     // Only the two pinned, local production sources may enter the SVG rasterizer.
     // The supplied sheet has a solid demonstration backdrop. Rasterize the five symbols
     // individually so the alpha outside each person stays transparent on the terraces.
-    internal static Texture2D StandInk(string asset, int pose = -1)
+    internal static Texture2D StandInk(string asset, int pose = -1, string jacket = null)
     {
         if (!Active) return null;
         var digest = asset switch
@@ -124,7 +162,7 @@ internal static class TerraceKitArt
             _ => null
         };
         if (digest is null) return null;
-        var key = $"stand-ink/{asset}/{pose}";
+        var key = $"stand-ink/{asset}/{pose}/{jacket}";
         if (Pictures.TryGetValue(key, out var cached)) return cached;
         Texture2D texture = null;
         var path = Path.Combine(LibraryRoot, "phase5", "06_STADIUM_RENDERER", asset + ".svg");
@@ -141,6 +179,12 @@ internal static class TerraceKitArt
                         var body = svg.Split("<symbol ", StringSplitOptions.None)[pose + 1];
                         body = body[(body.IndexOf('>') + 1)..body.IndexOf("</symbol>", StringComparison.Ordinal)];
                         svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='50' height='70' viewBox='0 0 50 70'>{body}</svg>";
+                    }
+                    if (jacket is not null)
+                    {
+                        // Only recolour garments and the stripe. Never tint the face or hair.
+                        foreach (var dye in new[] { "2d5a78", "2668ab", "41505c", "687f8c", "456784" })
+                            svg = svg.Replace("#" + dye, "#" + jacket, StringComparison.Ordinal);
                     }
                     using var image = new Image();
                     if (image.LoadSvgFromString(svg) == Error.Ok)

@@ -22,7 +22,7 @@ internal static partial class TerraceDesign
     internal static readonly Color Warning = new("D37864");
     internal static readonly Color Success = new("80B790");
     internal static readonly Color Paper = new("EEEDE5");
-    internal static readonly Color Rule = new("53646A");
+    internal static readonly Color Rule = new("526066");
 
     private const float MinimumTextContrast = 4.5f;
 
@@ -123,7 +123,7 @@ internal static partial class TerraceDesign
     }
 
     internal static Font BoldCondensed(Font condensedBase, float embolden = 0.6f) =>
-        condensedBase is null ? null : new FontVariation { BaseFont = condensedBase, VariationEmbolden = embolden };
+        condensedBase is null || condensedBase.GetFontName().StartsWith("Oswald", StringComparison.Ordinal) ? condensedBase : new FontVariation { BaseFont = condensedBase, VariationEmbolden = embolden };
 
     internal static float RelativeLuminance(Color color)
     {
@@ -227,9 +227,11 @@ internal static partial class TerraceDesign
     internal static void ApplyNavButtonStyles(Button button, ClubTheme club)
     {
         if (button is null || club is null) return;
+        bool workshop = button.Name == "nav-culture";
+        var selectedFill = workshop ? Focus : club.Palette.Deep;
         TerracePresentation.UseStyle(button, "normal", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
         TerracePresentation.UseStyle(button, "hover", WayfindingStyle(PanelHover, club.Palette.Accent, 0, 3, 9, 6));
-        TerracePresentation.UseStyle(button, "pressed", NavSelection(club.Palette.Deep, club.Palette.Accent));
+        TerracePresentation.UseStyle(button, "pressed", NavSelection(selectedFill, workshop ? Focus : club.Palette.Accent));
         TerracePresentation.UseStyle(button, "hover_pressed", NavSelection(club.SelectedHoverFill, club.Palette.Accent));
         TerracePresentation.UseStyle(button, "disabled", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
         TerracePresentation.UseStyle(button, "focus", FocusStyle(Focus, 2));
@@ -237,7 +239,7 @@ internal static partial class TerraceDesign
         button.AddThemeColorOverride("font_color", Muted);
         button.AddThemeColorOverride("font_hover_color", Text);
         button.AddThemeColorOverride("font_focus_color", Text);
-        button.AddThemeColorOverride("font_pressed_color", club.TextOnDeep);
+        button.AddThemeColorOverride("font_pressed_color", ReadableTextOn(selectedFill));
         button.AddThemeColorOverride("font_hover_pressed_color", club.TextOnDeep);
         button.AddThemeColorOverride("font_disabled_color", DisabledText);
     }

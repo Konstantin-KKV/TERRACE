@@ -41,7 +41,7 @@ public partial class MainScene
         var spread = new HBoxContainer { Name = "assembly-front", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 9);
         room.AddChild(spread);
-        var table = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 5, 5), 2.25f);
+        var table = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 3, 3), 2.5f);
         table.AddThemeConstantOverride("separation", 0);
         // Keep the centre of the meeting table clear for the papers and sight lines.
         var art = OS.GetCmdlineUserArgs().Contains("--hq-shipped-art") ? null :
@@ -55,19 +55,35 @@ public partial class MainScene
         plate.AccessibilityName = BiographyText("Illustration of the meeting table", "Иллюстрация стола собрания");
         var heading = EditorialLabel(table, BiographyText("VOICES AND INFLUENCE", "ГОЛОСА И ВЛИЯНИЕ"), 38, TerraceDesign.Text);
         if (_displayFont is not null) heading.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
-        table.MoveChild(heading, 0);
+        var mast = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        table.AddChild(mast);
+        table.MoveChild(mast, 0);
+        heading.Reparent(mast, false);
+        heading.AutowrapMode = TextServer.AutowrapMode.Off;
+        var section = OverviewLabel(mast, BiographyText("03  /  THE COUNCIL", "03  /  СОБРАНИЕ"), 16, TerraceDesign.Muted);
+        section.AddThemeFontOverride("font", _figureFont);
+        section.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        section.VerticalAlignment = VerticalAlignment.Center;
+        mast.MoveChild(section, 0);
+        var right = OverviewLabel(mast, BiographyText("MEETING ROOM", "КОМНАТА ПЕРЕГОВОРОВ"), 16, TerraceDesign.Muted);
+        right.HorizontalAlignment = HorizontalAlignment.Right;
+        right.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        right.VerticalAlignment = VerticalAlignment.Center;
+        Rule(table, TerraceDesign.Rule, 2);
         _assemblyPortraits = new Control { Name = "assembly-front-people", MouseFilter = MouseFilterEnum.Ignore };
         stage.AddChild(_assemblyPortraits);
         _assemblyPortraits.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _assemblyPortraits.Resized += ArrangeCouncilSeats;
 
         var journal = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 10, 10), 1f);
+        PressBand(journal, BiographyText("01   /   AGENDA", "01   /   ПОВЕСТКА"));
         var docket = Panel(journal, PaperStyle(TerraceDesign.Paper, TerraceDesign.Rule, 16, 12), 1f);
         docket.GetParent<Control>().SizeFlagsVertical = SizeFlags.ShrinkBegin;
         docket.Name = "council-agenda";
         docket.AddThemeConstantOverride("separation", 5);
         _assemblyAgendaCaption = BoldLabel(docket, string.Empty, 17, Burgundy);
-        _assemblyPolicyTitle = EditorialLabel(docket, string.Empty, 31, Ink);
+        _assemblyPolicyTitle = EditorialLabel(docket, string.Empty, 29, Ink);
+        _assemblyPolicyTitle.AddThemeFontOverride("font", _displayFont);
         _assemblyPolicyTitle.Name = "council-question";
         _assemblyRecordDate = OverviewLabel(docket, string.Empty, 16, MutedInk);
         Rule(docket, Ink, 2);
@@ -102,6 +118,14 @@ public partial class MainScene
         var strip = new VBoxContainer();
         journal.AddChild(strip);
         strip.Name = "assembly-decision-strip";
+        // Keep the entire decision immediately after the motion at large text scales.
+        void PlaceActions()
+        {
+            if (journal.IsInsideTree() && !journal.IsQueuedForDeletion())
+                journal.MoveChild(strip, GetViewportRect().Size.Y < 970 ? 2 : 4);
+        }
+        journal.Resized += PlaceActions;
+        Callable.From(PlaceActions).CallDeferred();
         var actionLine = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         actionLine.AddThemeConstantOverride("separation", 6);
         strip.AddChild(actionLine);
@@ -280,7 +304,7 @@ public partial class MainScene
                 _positionKey.AddChild(cell);
                 cell.SetMeta("count", count);
                 Rule(cell, color, 4);
-                EditorialLabel(cell, count.ToString(UiCulture), 30, TerraceDesign.Text);
+                EditorialLabel(cell, count.ToString(UiCulture), 24, TerraceDesign.Text).AddThemeFontOverride("font", _figureFont);
                 OverviewLabel(cell, title, 17, TerraceDesign.Muted);
             }
             Column("for", BiographyText("For", "За"), known.Count(p => p == PolicyPosition.For), TerraceDesign.Success);
@@ -299,7 +323,7 @@ public partial class MainScene
             var person = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass };
             person.AddThemeConstantOverride("separation", 0);
             var ink = view.BallotSeats.Contains(id) ? TerraceDesign.Focus : TerraceDesign.Muted;
-            var slip = TerraceDesign.WayfindingStyle(new Color("101619f7"), ink, 0, 3, 12, 6);
+            var slip = TerraceDesign.WayfindingStyle(new Color("101619f7"), ink, 0, 3, 9, 3);
 
             slip.ShadowColor = new Color("00000088");
             slip.ShadowSize = 4;
@@ -315,7 +339,7 @@ public partial class MainScene
                 Texture = DesignKitPreview.IdentityIcon(id),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                CustomMinimumSize = new Vector2(92, 96), SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                CustomMinimumSize = new Vector2(72, 76), SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 TooltipText = CharacterName(id), AccessibilityName = CharacterName(id)
             };
             frame.SetMeta("portrait_id", id.Value.ToString());
@@ -325,7 +349,7 @@ public partial class MainScene
             {
                 person.DrawRect(new Rect2(new Vector2(-4, -3), person.Size + new Vector2(7, 9)), new Color("08090aa8"));
                 person.DrawRect(new Rect2(new Vector2(-3, -2), person.Size + new Vector2(3, 4)), new Color("13191c"));
-                person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 100) / 2), new Vector2(96, 100)), new Color("c2b9a2"));
+                person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 80) / 2), new Vector2(76, 80)), new Color("c2b9a2"));
             };
             person.Resized += person.QueueRedraw;
             var plate = new PanelContainer();
@@ -338,7 +362,8 @@ public partial class MainScene
                     OpenMemberProfile(id);
             };
             var longName = CharacterName(id).Length > 30;
-            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 316 : 222, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
+            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 296 : 186, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
+            label.AddThemeConstantOverride("separation", 0);
             plate.AddChild(label);
             var name = AddButton(label, CharacterName(id), () => OpenMemberProfile(id));
             name.Name = $"council-member-{id.Value}";
@@ -347,7 +372,7 @@ public partial class MainScene
             name.TooltipText = CharacterName(id);
             name.AccessibilityName = CharacterName(id);
             if (_displayFont is not null) name.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
-            name.AddThemeFontSizeOverride("font_size", longName ? 21 : 25);
+            name.AddThemeFontSizeOverride("font_size", longName ? 20 : 22);
             name.AddThemeColorOverride("font_color", Sheet);
             name.AddThemeColorOverride("font_hover_color", Colors.White);
             name.AddThemeColorOverride("font_focus_color", Colors.White);
@@ -413,18 +438,35 @@ public partial class MainScene
         if (area.X < 1 || seats.Length == 0) return;
         var widest = seats.Max(seat => seat.GetCombinedMinimumSize().X);
         var height = seats.Max(seat => seat.GetCombinedMinimumSize().Y);
-        var columns = area.X >= widest * 2 + 72 ? 2 : 1;
+        var columns = seats.Length >= 7 && area.X >= widest * 3 + 72 ? 3 :
+            area.X >= widest * 2 + 72 ? 2 : 1;
         var rows = (seats.Length + columns - 1) / columns;
         var stage = _assemblyPortraits.GetParent<Control>();
-        stage.CustomMinimumSize = new Vector2(0, Math.Max(656, rows * (height + 32) + 64));
+        stage.CustomMinimumSize = new Vector2(0, Math.Max(704, rows * (height + 32) + 64));
         for (int i = 0; i < seats.Length; i++)
         {
             var seat = seats[i];
             var size = seat.GetCombinedMinimumSize();
             seat.Size = size;
+            if (columns == 3)
+            {
+                var slot = area.X / 3;
+                seat.Position = new Vector2((i % 3 + .5f) * slot - size.X / 2,
+                    (i / 3 + .5f) * area.Y / rows - size.Y / 2);
+                continue;
+            }
             var right = columns == 2 && i % 2 != 0;
             var inset = Math.Min(Math.Min(88, area.X * 0.075f), Math.Max(6, (area.X - columns * widest - 16) / 2));
-            var fraction = rows == 1 ? (right ? 0.48f : 0.70f)
+            if (columns == 2 && seats.Length >= 3 && seats.Length <= 5 && height * 5 + 60 < area.Y && widest * 2.7f < area.X)
+            {
+                Vector2[] anchors = { new(.20f,.61f), new(.81f,.42f), new(.41f,.21f),
+                    new(.29f,.85f), new(.79f,.84f) };
+                var desired = anchors[i] * area;
+                seat.Position = new Vector2(Math.Clamp(desired.X - size.X / 2, 8, area.X - size.X - 8),
+                    Math.Clamp(desired.Y - size.Y / 2, 8, area.Y - size.Y - 8));
+                continue;
+            }
+            var fraction = rows == 1 ? (right ? 0.43f : 0.67f)
                 : (i / columns + (right ? 0.52f : 0.68f)) / rows;
             seat.Position = new Vector2(right ? area.X - size.X - inset : inset,
                 Math.Clamp(area.Y * fraction - size.Y / 2, 8, Math.Max(8, area.Y - size.Y - 8)));

@@ -44,6 +44,26 @@ func first_view(id: String) -> bool:
     var target := named(id)
     return check(target != null and target.is_visible_in_tree() and root.get_visible_rect().has_point(target.get_global_rect().get_center()), "Outside first viewport: " + id)
 
+# Geometry-only stress. Duplicate visual controls inside a disposable scene, never edit membership.
+func seat_geometry() -> void:
+    var people := named("assembly-front-people")
+    for total in [2,4,6,8,12,16]:
+        while people.get_child_count() < total:
+            var sample := people.get_child(people.get_child_count()%2).duplicate(0) as Control
+            people.add_child(sample)
+        for i in 3: await process_frame
+        people.resized.emit()
+        for i in 4: await process_frame
+        var bounds: Array[Rect2] = []
+        for member in people.get_children():
+            var rect: Rect2 = member.get_global_rect()
+            if not check(people.get_global_rect().encloses(rect), "Seat outside table at "+str(total)):return
+            for other in bounds:
+                if not check(not other.intersects(rect.grow(3)), "Seat collision at "+str(total)):return
+            bounds.append(rect)
+        await shot("geometry-"+str(total))
+    print("GODOT SEATING GEOMETRY PASS 2 4 6 8 12 16")
+
 func set_scale() -> void:
     if OS.get_cmdline_user_args().has("--large-ui"):
         root.content_scale_factor = 1.25
@@ -248,6 +268,10 @@ func run() -> void:
         quit(1 if failed else 0)
         return
     await activate("nav-group")
+    if OS.get_cmdline_user_args().has("--seat-geometry"):
+        await seat_geometry()
+        quit(1 if failed else 0)
+        return
     if nonvoter:
         var admin := named("assembly-administration") as FoldableContainer
         admin.grab_focus()

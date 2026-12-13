@@ -17,6 +17,8 @@ using Terrace.Core;
 /// </summary>
 public partial class StandDesignCanvas : Control
 {
+    internal Font PrintFont { get; set; }
+
     public enum Command { Duplicate, Remove, Undo, Redo, Raise, Lower, SelectAbove, SelectBelow, Deselect, EditProperties }
 
     /// <summary>A layer's box in sector cells (position is column, row) and whether the estimator accepts the layer.</summary>
@@ -216,7 +218,7 @@ public partial class StandDesignCanvas : Control
                     }
                 }
                 if (_letters[row, column] is { } glyph && font is not null)
-                    DrawString(font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), glyph.ToString(),
+                    DrawString(PrintFont ?? font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), glyph.ToString(),
                         HorizontalAlignment.Center, cell.Size.X, glyphSize, code is 'W' or 'Y' ? Colors.Black : Colors.White);
             }
 

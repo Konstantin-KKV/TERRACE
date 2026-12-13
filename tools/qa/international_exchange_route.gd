@@ -63,7 +63,7 @@ func capture(filename: String) -> bool:
     return check(root.get_texture().get_image().save_png(destination.path_join(filename)) == OK, "Could not capture " + filename)
 
 func run() -> void:
-    var isolated := "terrace-codex-exchange-" + str(OS.get_process_id())
+    var isolated := "terrace-codex-exchange-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     snapshot_path = ProjectSettings.globalize_path("user://campaign-save.json")

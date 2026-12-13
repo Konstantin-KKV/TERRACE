@@ -36,7 +36,7 @@ public partial class MainScene
     {
         _designCanvas = new StandDesignCanvas
         {
-            Name = "design-canvas", Palette = CultureCellColour,
+            Name = "design-canvas", Palette = CultureCellColour, PrintFont = _displayFont,
             AccessibilityName = WorkshopUi("sector"),
             AccessibilityDescription = WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl")
         };
@@ -49,21 +49,30 @@ public partial class MainScene
         _designCanvas.CommandRequested += RunCanvasCommand;
         _designCanvasStatus = OverviewLabel(board, string.Empty, 18, BoardNote);
         _designCanvasStatus.Name = "design-canvas-status";
+        _designCanvasStatus.AddThemeFontOverride("font", _figureFont);
+        _designCanvasStatus.AddThemeFontSizeOverride("font_size", 16);
     }
 
     private void BuildOppositeTerrace(VBoxContainer board)
     {
-        var proofHeader = BoldLabel(board, BiographyText("SECTOR PROJECTION", "ПРОЕКЦИЯ НА СЕКТОР"), 23, TerraceDesign.Text);
+        var cameraRow = new HBoxContainer();
+        board.AddChild(cameraRow);
+        var proofHeader = BoldLabel(cameraRow, BiographyText("SECTOR PROJECTION", "ПРОЕКЦИЯ НА СЕКТОР"), 23, TerraceDesign.Text);
+        proofHeader.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        proofHeader.VerticalAlignment = VerticalAlignment.Center;
         proofHeader.Name = "design-sector-proof-title";
+        proofHeader.AddThemeFontOverride("font", _displayFont);
+        Rule(board, TerraceDesign.Focus, 2);
         _sectionProof = new StandSectionProof
         {
-            Name = "design-sector-proof", CustomMinimumSize = new Vector2(0, 348), SizeFlagsVertical = SizeFlags.ExpandFill, Palette = CultureCellColour, AccessibilityName = proofHeader.Text,
+            Name = "design-sector-proof", PrintFont = _displayFont, CustomMinimumSize = new Vector2(0, 348), SizeFlagsVertical = SizeFlags.ExpandFill, Palette = CultureCellColour, AccessibilityName = proofHeader.Text,
             MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         board.AddChild(_sectionProof);
         _sectionProof.Stage(-1, 1);
         if (!TerraceKitArt.Active || !_sectionProof.Preview(StandSectionProof.Venues[0])) return;
 
+        AddStandCamera(cameraRow, _sectionProof);
         var selector = new OptionButton
         {
             Name = "design-venue-preview",
@@ -92,6 +101,20 @@ public partial class MainScene
         var light = new Button { Name = "preview-night", Text = BiographyText("Floodlights", "Прожекторы"), ToggleMode = true };
         controls.AddChild(light);
         light.Toggled += active => proof.Stage(-1, 1, active);
+    }
+
+    private void AddStandCamera(Container parent, StandSectionProof proof)
+    {
+        var camera = new Button
+        {
+            ToggleMode = true, Name = proof.Name + "-wide", Text = BiographyText("Wide view", "Общий план"),
+            CustomMinimumSize = new Vector2(0, 44),
+            TooltipText = BiographyText("Show the full ground or focus on this end", "Показать всю арену или приблизить сектор")
+        };
+        camera.AddThemeFontOverride("font", _labelFont);
+        camera.AddThemeFontSizeOverride("font_size", 17);
+        parent.AddChild(camera);
+        camera.Toggled += wide => proof.SetWide(wide);
     }
 
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)
@@ -125,6 +148,16 @@ public partial class MainScene
             ? BiographyText($"Holders required: {quote.MinimumParticipants}", $"Нужно держателей: {quote.MinimumParticipants}")
             : BiographyText($"Holders: {roster.Count} available / {quote.MinimumParticipants} needed",
                 $"Держатели: есть {roster.Count} / нужно {quote.MinimumParticipants}");
+        _workshopMeter.Visible = roster is not null && quote.MinimumParticipants > 0;
+        _workshopMeter.MaxValue = Math.Max(1, quote.MinimumParticipants);
+        _workshopMeter.Value = roster?.Count ?? 0;
+        var missing = roster is null ? 0 : Math.Max(0, quote.MinimumParticipants - roster.Count);
+        _crewWarning.Visible = missing > 0;
+        _crewWarning.Text = BiographyText($"Short by {missing}. The display may be partial.",
+            $"Не хватает {missing}. Полотно могут развернуть частично.");
+        _workshopMeter.AddThemeStyleboxOverride("background", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 0, 0));
+        _workshopMeter.AddThemeStyleboxOverride("fill", TerraceDesign.FlatStyle(missing > 0 ? TerraceDesign.Focus :
+            TerraceDesign.Success, TerraceDesign.Rule, 0, 0, 0));
         var names = roster?.Select(id => _world.Characters[id].Name).ToArray() ?? Array.Empty<string>();
         _workshopHolderNames.Text = string.Join(", ", names.Take(2)) + (names.Length > 2 ? $" (+{names.Length - 2})" : string.Empty);
         _workshopHolderNames.Visible = names.Length > 0 && _draftLayers.Count > 0;
@@ -521,7 +554,9 @@ public partial class MainScene
             .ToArray();
         var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound);
         char? Letter(int row, int column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column);
-        _sectionProof.ShowPattern(pattern, Letter);
+        _sectionProof.ClubInk = TerraceDesign.ResolveClubTheme(_world.Clubs[GetSelectedOrganization().ClubId]).Palette.Accent;
+        _sectionProof.ShowPattern(pattern, Letter, (r, c) =>
+            composed[r,c] < 0 ? null : sound[composed[r,c]].Material);
         _designCanvas.Present(sector.Rows, sector.Columns, pattern,
             Letter,
             top, boxes, HasSelectedLayer ? _selectedLayer : -1, _draftLayers.Count < StandDesignCatalog.MaximumLayers);

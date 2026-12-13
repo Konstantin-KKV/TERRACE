@@ -69,7 +69,7 @@ public partial class MainScene
         _roomOptionShape = RoomOptionShape.Row;
         _roomTitleSize = 32;
         var spread = RoomBand();
-        var room = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 8, 8), 2.85f);
+        var room = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 3, 3), 2.66f);
         var decision = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 14, 12), 1f);
         decision.Name = "hq-journal";
         _roomFocusRoot = decision;
@@ -116,12 +116,15 @@ public partial class MainScene
 
     private void BuildCompactMinutesHead(VBoxContainer minutes, Organization organization)
     {
+        PressBand(minutes, PremisesCopy("05   /   GROUP JOURNAL", "05   /   ЖУРНАЛ ШТАБА"));
         var money = new HBoxContainer();
         minutes.AddChild(money);
         var caption = EditorialLabel(money, PremisesCopy("TODAY", "СЕГОДНЯ"), 32, Ink);
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var cash = EditorialLabel(money, Money(organization.Cash), 32, Ink);
         cash.Name = "hq-cash";
+        cash.AddThemeFontOverride("font", _figureFont);
+        cash.AddThemeFontSizeOverride("font_size", 26);
         cash.AutowrapMode = TextServer.AutowrapMode.Off;
         cash.HorizontalAlignment = HorizontalAlignment.Right;
         var unit = OverviewLabel(minutes, RoomText("minutes.cash_unit"), 15, MutedInk);
@@ -155,6 +158,14 @@ public partial class MainScene
             : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
             : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
             : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
+        var folio = new HBoxContainer();
+        parent.AddChild(folio);
+        var club = _world.Clubs[organization.ClubId];
+        var city = OverviewLabel(folio, PremisesCopy("01   /   HEADQUARTERS", "01   /   ШТАБ ГРУППЫ") +
+            "   ·   " + club.City.ToUpperInvariant(), 16, TerraceDesign.Muted);
+        city.AddThemeFontOverride("font", _figureFont);
+        city.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        OverviewLabel(folio, PremisesCopy("INFRASTRUCTURE", "ИНФРАСТРУКТУРА"), 15, TerraceDesign.Muted).AutowrapMode = TextServer.AutowrapMode.Off;
         var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         parent.AddChild(heading);
         var placeName = EditorialLabel(heading, title, 38, TerraceDesign.Text);
@@ -188,6 +199,21 @@ public partial class MainScene
             };
             photograph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             stage.AddChild(photograph);
+            // The darkroom vignette stays behind real interactive objects and follows the crop.
+            var shade = new ColorRect { Color = Colors.Transparent, MouseFilter = MouseFilterEnum.Ignore };
+            stage.AddChild(shade);
+            shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            shade.Draw += () =>
+            {
+                var bounds = shade.Size;
+                for (int i = 0; i < 36; ++i)
+                {
+                    float d = i / 36f;
+                    shade.DrawRect(new Rect2(0, bounds.Y * (.72f + d * .28f), bounds.X,
+                        bounds.Y * .28f / 36 + .3f), new Color(.02f, .04f, .06f, .58f * d * d));
+                }
+            };
+            shade.Resized += shade.QueueRedraw;
         }
 
         var placed = new List<(Button Button, Panel Dot, Vector2 At)>();
@@ -250,6 +276,7 @@ public partial class MainScene
         // What the photograph shows, in words: the premises and their terms from today's preview.
         var offer = _simulator.PreviewHeadquarters(organization.Id);
         string People(int count) => _russian ? RussianPeople(count) : count.ToString(UiCulture);
+        Rule(parent, TerraceDesign.ResolveClubTheme(club).Palette.Accent, 3);
         BuildRoomRecord(parent, organization);
         var footer = new HBoxContainer();
         parent.AddChild(footer);
@@ -275,10 +302,29 @@ public partial class MainScene
             var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             cell.AddThemeConstantOverride("separation", 0);
             band.AddChild(cell);
-            Rule(cell, TerraceDesign.Rule, 1);
+            if (band.GetChildCount() > 1)
+            {
+                var divider = new ColorRect { Color = TerraceDesign.Rule, CustomMinimumSize = new Vector2(1, 0) };
+                band.AddChild(divider);
+                band.MoveChild(divider, band.GetChildCount() - 2);
+            }
             OverviewLabel(cell, label, 16, TerraceDesign.Muted).Uppercase = true;
             var line = EditorialLabel(cell, value, 26, TerraceDesign.Text);
             line.Name = "hq-record-" + key;
+            line.AddThemeFontOverride("font", key == "objects" ? _labelFont : _figureFont);
+            line.AddThemeFontSizeOverride("font_size", key == "objects" ? 22 : 26);
+            var (caption, target) = key switch
+            {
+                "members" => (PremisesCopy("MEET THE GROUP", "К СОСТАВУ"), Workspace.Group),
+                "objects" => (PremisesCopy("OPEN MUSEUM", "В МУЗЕЙ"), Workspace.Museum),
+                _ => (PremisesCopy("VIEW RECORDS", "В АРХИВ"), Workspace.Records)
+            };
+            var action = RoomLink(cell, caption, () => ShowWorkspace(target));
+            action.Flat = true;
+            action.AddThemeFontOverride("font", _labelFont);
+            action.AddThemeFontSizeOverride("font_size", 16);
+            action.AddThemeColorOverride("font_color", TerraceDesign.Focus);
+            action.AddThemeColorOverride("font_hover_color", Ink);
             line.AutowrapMode = TextServer.AutowrapMode.Off;
             line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             line.TooltipText = detail;
@@ -477,7 +523,20 @@ public partial class MainScene
         TerracePresentation.UseStyle(dot, "panel", ring);
         stage.AddChild(dot);
 
-        var button = new Button { Text = point.Label, CustomMinimumSize = new Vector2(0, 44) };
+        var icon = point.Name switch
+        {
+            "hq-history" => "museum", "hq-cashbook" => "ledger", "hq-archive-cabinet" => "ledger",
+            "hq-travel-map" => "map", "hq-meeting-table" => "council", "hq-banner-shelf" => "banner",
+            "hq-workshop-order" => "banner", "hq-agenda" => "stadium", _ => null
+        };
+        bool primary = point.Name is "hq-meeting-table" or "hq-workshop-order" or "hq-agenda" or "hq-steward-profile";
+        var glyph = icon is null ? null : TerraceKitArt.Photo("icon_" + icon);
+        var button = new Button { Text = primary || glyph is null ? point.Label : "", Icon = glyph,
+            CustomMinimumSize = new Vector2(46, 44), MouseDefaultCursorShape = CursorShape.PointingHand };
+        button.AddThemeConstantOverride("icon_max_width", 24);
+        button.AddThemeConstantOverride("h_separation", 9);
+        button.AddThemeFontOverride("font", _labelFont);
+        dot.Visible = false;
         if (point.Name == "hq-steward-profile" && GetSelectedOrganization().LeaderId is { } leader)
         {
             button.Icon = DesignKitPreview.IdentityIcon(leader);
@@ -489,11 +548,11 @@ public partial class MainScene
         button.Name = point.Name;
         button.Disabled = !available;
         button.FocusMode = FocusModeEnum.All;
-        button.TooltipText = available ? point.Description : point.Reason;
+        button.TooltipText = point.Label + "\n" + (available ? point.Description : point.Reason);
         button.AccessibilityName = point.Label;
         button.AccessibilityDescription = available ? point.Description : $"{point.Description} {point.Reason}";
-        button.AddThemeFontSizeOverride("font_size", 19);
-        TerracePresentation.UseStyle(button, "normal", PointStyle(new Color(0.08f, 0.09f, 0.08f, 0.86f), TerracePresentation.Focus));
+        button.AddThemeFontSizeOverride("font_size", 17);
+        TerracePresentation.UseStyle(button, "normal", PointStyle(new Color("10161cef"), primary ? TerraceDesign.ResolveClubTheme(_world.Clubs[GetSelectedOrganization().ClubId]).Palette.Accent : TerraceDesign.Rule));
         TerracePresentation.UseStyle(button, "hover", PointStyle(new Color(0.2f, 0.22f, 0.23f, 0.95f), TerracePresentation.Focus));
         TerracePresentation.UseStyle(button, "pressed", PointStyle(new Color(0.2f, 0.22f, 0.23f, 0.95f), TerracePresentation.Focus));
         TerracePresentation.UseStyle(button, "disabled", PointStyle(new Color(0.08f, 0.09f, 0.08f, 0.72f), TerracePlanView.Dim));
@@ -513,7 +572,7 @@ public partial class MainScene
         var style = PaperStyle(fill, edge, 10, 5);
         style.SetBorderWidthAll(0);
         style.BorderWidthLeft = 4;
-        style.SetCornerRadiusAll(3);
+        style.SetCornerRadiusAll(0);
         return style;
     }
 
@@ -521,7 +580,7 @@ public partial class MainScene
     {
         var chip = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         var style = PaperStyle(urgent ? Burgundy : new Color(0.08f, 0.09f, 0.08f, 0.88f), urgent ? Burgundy : TerracePlanView.Dim, 10, 4);
-        style.SetCornerRadiusAll(3);
+        style.SetCornerRadiusAll(0);
         TerracePresentation.UseStyle(chip, "panel", style);
         states.AddChild(chip);
         var label = OverviewLabel(chip, text, 17, TerracePlanView.Stock);

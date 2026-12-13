@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Terrace.Core;
 
 /// <summary>Projects the workshop's actual coloured cells onto an illustrative stand print. The holder grid stays on the editor.</summary>
 public partial class StandSectionProof : Control
@@ -32,6 +33,30 @@ public partial class StandSectionProof : Control
         new("south-american", "South America", "Южная Америка", "1A73660C2B669FFE43F57DB201099F16C89D17729BA021971AC4917B35654D56", .33f,.67f,.505f,.28f,.713f,.685f)
     };
 
+    internal Font PrintFont { get; set; }
+    internal Color ClubInk { get; set; } = TerraceDesign.BluePalette.Accent;
+    private bool _wide;
+    private float _wind;
+    private double _elapsed;
+
+    internal void SetWide(bool wide)
+    {
+        _wide = wide;
+        SetMeta("wide_view", wide);
+        QueueRedraw();
+    }
+
+    public override void _Process(double delta)
+    {
+        // Only the illustrative workshop crowd moves. Archives are stable, including after reload.
+        if (_people >= 0 || !IsVisibleInTree() || PresentationSettingsDialog.ReducedMotion) return;
+        _elapsed += delta;
+        if (_elapsed < .10) return;
+        _wind = (_wind + (float)_elapsed * 2.4f) % (2 * MathF.PI);
+        _elapsed = 0;
+        QueueRedraw();
+    }
+
     private Sightline _view;
     private Texture2D _stand;
     internal bool Preview(Sightline view)
@@ -49,10 +74,13 @@ public partial class StandSectionProof : Control
 
     private Func<int, int, char?> _letter;
 
-    internal void ShowPattern(IReadOnlyList<string> pattern, Func<int, int, char?> letter = null)
+    private Func<int, int, DesignMaterial?> _material;
+    internal void ShowPattern(IReadOnlyList<string> pattern, Func<int, int, char?> letter = null,
+        Func<int, int, DesignMaterial?> material = null)
     {
         _pattern = pattern;
         _letter = letter;
+        _material = material;
         var inscription = new System.Text.StringBuilder();
         if (letter is not null)
             for (var row = 0; row < pattern.Count; row++)
@@ -67,9 +95,13 @@ public partial class StandSectionProof : Control
     private float _coverage = 1;
     private bool _night;
 
-    internal void Stage(int people, float coverage, bool night = false)
+    private int _holders;
+
+    internal void Stage(int people, float coverage, bool night = false, int holders = 0)
     {
         _people = people;
+        _holders = Math.Clamp(holders, 0, Math.Max(0, people));
+        SetProcess(people < 0);
         _coverage = Mathf.Clamp(coverage, 0, 1);
         _night = night;
         SetMeta("coverage", _coverage);
@@ -103,26 +135,42 @@ public partial class StandSectionProof : Control
     private static bool IsAisle(int column) => column is 8 or 9 or 46 or 47;
 
     // A seat is a location on the raked deck. Never feed illustrative occupancy back to the campaign.
-    private void DrawDeck(Func<float, float, Vector2> at)
+    private void DrawDeck(Func<float, float, Vector2> at, Func<float, float, Vector2> project)
     {
         const int rows = DeckRows, seats = SeatsPerRow;
         var capacity = rows * seats;
         var count = _people < 0 ? capacity * 4 / 5 : Math.Min(capacity, _people);
 
         if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
-        var atlas = new Texture2D[5];
+        var club = ClubInk.ToHtml(false);
+        string[] inks = { null, club, "292d31", "c7c2ae", "56473e", "404c54" };
+        var atlas = new Texture2D[5 * inks.Length];
         if (count > 0 && _view is not null)
-            for (int i = 0; i < atlas.Length; ++i) atlas[i] = TerraceKitArt.StandInk("supporter-sprites", i);
-        var flag = count > 0 && _view is not null ? TerraceKitArt.StandInk("flag-overlay") : null;
-        SetMeta("poses", Array.FindAll(atlas, texture => texture is not null).Length);
+            for (int i = 0; i < atlas.Length; ++i)
+                atlas[i] = TerraceKitArt.StandInk("supporter-sprites", i % 5, inks[i / 5]);
+        var flag = count > 96 && _view is not null ? TerraceKitArt.StandInk("flag-overlay", -1, club) : null;
+        SetMeta("poses", Array.FindAll(atlas[..5], texture => texture is not null).Length);
+        SetMeta("wardrobe", Array.FindAll(atlas, texture => texture is not null).Length);
         // The six delivered plates already contain empty seating, aisles and barriers.
         // Leave the actual masonry and terraces visible through every unoccupied place.
         // Only the fallback needs a drawn deck. A sparse group gathers just below the artwork.
         int lastInk = -1;
-        if (_coverage > 0)
-            for (int row = 0; row < _pattern.Count; ++row)
-                for (int col = 0; col < _pattern[row].Length * _coverage; ++col)
-                    if (_pattern[row][col] != '.') lastInk = row;
+        var hem = new List<(int Row, int Col, float Left, float Right)>();
+        if (_coverage > 0 && _pattern.Count > 0)
+        {
+            int columns = _pattern[0].Length;
+            for (int c = 0; c < columns && (float)c / columns < _coverage; c++)
+            for (int r = _pattern.Count - 1; r >= 0; r--)
+            {
+                if (_pattern[r][c] == '.') continue;
+                lastInk = Math.Max(lastInk, r);
+                hem.Add((r, c, (float)c / columns, Math.Min(_coverage, (c + 1f) / columns)));
+                break;
+            }
+        }
+        // Only reposition existing figures. A partial print can end between two seat columns.
+        int alongHem = count <= 96 && hem.Count > 0 ? Math.Min(16, _holders) : 0;
+        int positioned = 0;
         var front = lastInk < 0 ? 16 : Math.Clamp((int)(rows * ((lastInk + 1f) / _pattern.Count + .22f) / 1.38f) + 2, 6, 16);
         bool gathered = count <= 96;
         int drawn = 0;
@@ -160,9 +208,21 @@ public partial class StandSectionProof : Control
                 drawn++;
                 float height = Math.Max(4, Math.Min(width * 1.75f, pitch * (gathered ? 2.45f : 1.73f))) * (.92f + .15f*grain);
                 var feet = p + Vector2.Down * pitch * .53f;
+                if (rank < alongHem)
+                {
+                    float slot = (rank + .5f) * hem.Count / alongHem;
+                    var edge = hem[(int)slot];
+                    float x = Mathf.Lerp(edge.Left, edge.Right, slot - (int)slot);
+                    float bottom = (edge.Row + 1f) / _pattern.Count;
+                    float depth = FoldDepth(x, bottom, _material?.Invoke(edge.Row, edge.Col));
+                    feet = project(x, depth) + Vector2.Down * (height * .92f + Size.Y * .009f);
+                    positioned++;
+                }
                 DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
-                if (atlas[gathered ? (index * 7 + r) % 5 : rank % 5] is { } fan)
+                int jacket = (rank * 17 + r * 3 + c) % inks.Length;
+                int pose = gathered ? (index * 7 + r) % 5 : rank % 5;
+                if (atlas[5 * jacket + pose] is { } fan)
                     DrawTextureRect(fan, body, false, new Color(1f, .98f, .94f).Darkened(.23f * grain));
                 else
                 {
@@ -172,15 +232,44 @@ public partial class StandSectionProof : Control
                 if (!gathered && rank % 67 == 0 && r < 5 && flag is not null)
                 {
                     float edge = height * (2.1f + grain);
-                    DrawTextureRect(flag, new Rect2(feet - new Vector2(edge*.13f, edge), Vector2.One * edge), false);
+                    DrawFlag(flag, feet, edge, _wind + rank * .72f);
                 }
             }
         }
         SetMeta("rendered_people", drawn);
+        SetMeta("positioned_holders", positioned);
         if (_night)
             for (int i = 1; i <= 6; i++)
                 for (int k = 4; k > 0; k--)
                     DrawCircle(new Vector2(Size.X * i / 7, Size.Y * .1f), k * Size.Y * .019f, new Color(.85f,.91f,1, .65f/(k*k)));
+    }
+
+    // Anchor the pole at the supporter. Wind displacement grows towards the free edge.
+    private void DrawFlag(Texture2D flag, Vector2 feet, float edge, float phase)
+    {
+        Vector2 At(float u, float v)
+        {
+            float reach = Math.Max(0, u - .13f);
+            float wave = MathF.Sin(phase - 6 * reach);
+            return feet + new Vector2(u - .13f - reach * .09f * (wave + 1),
+                v - .93f + reach * .115f * wave) * edge;
+        }
+        for (int i = 0; i < 10; ++i)
+        {
+            float a = i / 10f, b = (i + 1) / 10f;
+            DrawColoredPolygon(new[] { At(a,0), At(b,0), At(b,1), At(a,1) },
+                Colors.White.Darkened(.08f + .07f * MathF.Sin(phase - 6*a)),
+                new[] { new Vector2(a,0), new Vector2(b,0), new Vector2(b,1), new Vector2(a,1) }, flag);
+        }
+    }
+
+    private float FoldDepth(float x, float y, DesignMaterial? material)
+    {
+        if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric)) return y;
+        float tension = material == DesignMaterial.HeavyFabric ? .035f : .024f;
+        float billow = MathF.Sin(MathF.PI * x / _coverage) * (tension + .043f * (1 - _coverage));
+        float curl = .010f * MathF.Sin(39*x + 1.8f*y) + .005f * MathF.Sin(83*x - 3*y);
+        return y + billow + curl;
     }
 
     public override void _Draw()
@@ -198,10 +287,10 @@ public partial class StandSectionProof : Control
             var left = Math.Min(camera.LeftTop, camera.LeftBottom);
             var right = Math.Max(camera.RightTop, camera.RightBottom);
             centreX = (left + right) * .5f;
-            float targetWidth = _people < 0 ? .68f : .73f;
+            float targetWidth = _people < 0 ? .78f : .81f;
             var fitWidth = Size.X * targetWidth / (source.X * (right - left));
-            var fitHeight = Size.Y * .48f / (source.Y * (camera.Bottom - camera.Top + camera.Sag));
-            scale = Math.Max(scale, Math.Min(fitWidth, fitHeight));
+            var fitHeight = Size.Y * .56f / (source.Y * (camera.Bottom - camera.Top + camera.Sag));
+            if (!_wide) scale = Math.Max(scale, Math.Min(fitWidth, fitHeight));
         }
         var visible = Size / scale;
         var centre = _view is null ? .73f : (_view.Top + _view.Bottom) * .5f;
@@ -229,7 +318,7 @@ public partial class StandSectionProof : Control
         }
         // Leave the rear courses and the front barrier visible around the printable area.
         Vector2 Seat(float x, float y) => PositionOnStand((x - .5f) * 1.13f + .5f, y * 1.38f - .22f);
-        DrawDeck(Seat);
+        DrawDeck(Seat, PositionOnStand);
         for (int i = 0; i < 16; i++)
         {
             var start = Seat(i / 16f, 1);
@@ -242,7 +331,7 @@ public partial class StandSectionProof : Control
         if (_pattern.Count == 0 || _pattern[0].Length == 0) return;
         var columns = _pattern[0].Length;
         var rows = _pattern.Count;
-        var font = GetThemeDefaultFont();
+        var font = PrintFont ?? GetThemeDefaultFont();
         for (var row = 0; row < rows; row++)
         for (var col = 0; col < _pattern[row].Length; col++)
         {
@@ -250,36 +339,38 @@ public partial class StandSectionProof : Control
             if (glyph == '.') continue;
             var x0 = (float)col / columns;
             if (x0 >= _coverage) continue;
-            var x1 = Math.Min(_coverage, (col + .98f) / columns);
-            var y0 = (float)row / rows;
-            var y1 = (row + .96f) / rows;
-            Vector2 Fold(float x, float y)
-            {
-                var slack = .008f * MathF.Sin(46*x + 1.7f*y) + .018f * MathF.Sin(x * MathF.PI);
-                return PositionOnStand(x, y + slack);
-            }
+            var material = _material?.Invoke(row, col);
+            var fabric = material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
+            float x1 = Math.Min(_coverage, (col + (fabric ? 1f : .98f)) / columns);
+            float y0 = (float)row / rows, y1 = (row + (fabric ? 1f : .96f)) / rows;
+            Vector2 Fold(float x, float y) => PositionOnStand(x, FoldDepth(x, y, material));
             var corners = new[] { Fold(x0, y0), Fold(x1, y0), Fold(x1, y1), Fold(x0, y1) };
             var ink = Palette?.Invoke(glyph) ?? Colors.White;
-            var shade = .94f + .06f * MathF.Cos(col * 2.2f + row * .27f);
-            var cast = Vector2.Down * Math.Max(1f, Size.Y * .007f);
-            DrawColoredPolygon(new[] { corners[3], corners[2], corners[2]+cast, corners[3]+cast }, new Color(0,0,0,.32f));
-            DrawColoredPolygon(corners, new Color(ink.R * shade, ink.G * shade, ink.B * shade, .99f));
-            for (int pleat = 1; pleat < 4; pleat++)
+            var cast = Vector2.Down * Math.Max(1f, Size.Y * .009f);
+            bool bottom = row + 1 == rows || _pattern[row + 1][col] == '.';
+            if (bottom)
+                DrawColoredPolygon(new[] { corners[3], corners[2], corners[2]+cast, corners[3]+cast }, new Color(0,0,0,.4f));
+            var texture = TerraceKitArt.Photo(fabric ? "material_cloth" :
+                material == DesignMaterial.Foil ? "material_metal" : "material_paper");
+            int slices = fabric ? 6 : 1;
+            for (int i = 0; i < slices; ++i)
             {
-                var t = pleat * .24f;
-                var a = corners[0].Lerp(corners[1],t);
-                var b = corners[3].Lerp(corners[2],t + .035f * MathF.Sin(row+col));
-                DrawLine(a,b,new Color(0,0,0,.085f),2,true);
-                DrawLine(a+Vector2.Right,b+Vector2.Right,new Color(1,1,1,.13f),1,true);
+                float a = Mathf.Lerp(x0, x1, (float)i / slices), b = Mathf.Lerp(x0, x1, (i + 1f) / slices);
+                var strip = new[] { Fold(a,y0), Fold(b,y0), Fold(b,y1), Fold(a,y1) };
+                float shade = fabric ? .89f + .084f * MathF.Cos(a * 78 + y0) + .05f * MathF.Cos(a * 151 - y0)
+                    : .92f + .055f * MathF.Cos(col * 2.2f + row * .27f);
+                DrawColoredPolygon(strip, new Color(ink.R * shade, ink.G * shade, ink.B * shade));
+                if (texture is not null)
+                    DrawColoredPolygon(strip, new Color(1,1,1,.13f),
+                        new[] { new Vector2(a,y0), new Vector2(b,y0), new Vector2(b,y1), new Vector2(a,y1) }, texture);
             }
-            DrawLine(corners[0], corners[3], new Color(1,1,1,.13f), 1);
-            DrawLine(corners[3], corners[2], new Color(0,0,0,.22f), 1);
+            if (bottom) DrawLine(corners[3], corners[2], new Color(0,0,0,.32f), 1.3f);
             if ((col + .98f) / columns <= _coverage && _letter?.Invoke(row, col) is { } letter && font is not null)
             {
                 var cellWidth = corners[0].DistanceTo(corners[1]);
                 var height = corners[0].DistanceTo(corners[3]);
-                var size = Math.Max(5, (int)Math.Min(cellWidth, height * 1.18f));
-                DrawString(font, new Vector2(corners[0].X, corners[0].Y + height * .85f), letter.ToString(),
+                var size = Math.Max(5, (int)Math.Min(cellWidth, height * 1.08f));
+                DrawString(font, new Vector2(corners[0].X, corners[0].Y + height * .88f), letter.ToString(),
                     HorizontalAlignment.Center, cellWidth, size, glyph is 'W' or 'Y' ? Colors.Black : Colors.White);
             }
         }
