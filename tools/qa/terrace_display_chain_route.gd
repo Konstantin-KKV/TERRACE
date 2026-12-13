@@ -189,6 +189,24 @@ func exercise() -> void:
     await move_cut(11)
     var layers := named("design-layers") as ItemList
     if not need(layers.item_count == first_layers + 2, "The material composition lost a layer"): return
+    var surface := named("design-canvas")
+    var bounds: Rect2 = surface.get_meta("print_rect")
+    if not need(absf(bounds.size.aspect() - 34.0 / 12.0) < 0.001 and Rect2(Vector2.ZERO, surface.size).encloses(bounds), "Metric print aspect or bounds"): return
+    var grid := named("design-grid") as Button
+    if not await activate(grid) or not need(grid.button_pressed, "Grid unavailable"): return
+    var zoom := named("design-zoom") as OptionButton
+    zoom.select(1)
+    zoom.item_selected.emit(1)
+    await process_frame
+    await process_frame
+    var smaller: Rect2 = surface.get_meta("print_rect")
+    if not need(smaller.size.x < bounds.size.x and absf(smaller.size.aspect() - bounds.size.aspect()) < 0.001, "Zoom lost metric aspect"): return
+    zoom.select(0)
+    zoom.item_selected.emit(0)
+    if not await activate(grid) or not need(not grid.button_pressed, "Grid remains visible"): return
+    for index in layers.item_count:
+        if not need(layers.get_item_icon(index) != null, "Layer thumbnail missing"): return
+    if not need(named("design-sector-proof").size.y >= 340, "Projection too small"): return
     var visibility := named("design-layer-visibility") as Button
     var top := layers.item_count - 1
     var original := layers.get_item_text(top)
@@ -243,6 +261,8 @@ func exercise() -> void:
     var displays: Array = commitment.get("Choreographies", [])
     if not need(designs.size() == 1 and displays.size() == 1, "The paid selection produced an unexpected display or revision count"): return
     var revs: Array = designs[0]["Revisions"]
+    var sheet: Dictionary = revs[-1].get("PrintFormat", {})
+    if not need(sheet.get("WidthMm") == 34000 and sheet.get("HeightMm") == 12000 and sheet.get("BleedMm") == 300, "Saved print dimensions missing"): return
     var ids := {}
     for layer in revs[-1]["Layers"]:
         var key := str(layer.get("LayerId", ""))

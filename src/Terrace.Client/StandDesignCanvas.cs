@@ -37,7 +37,7 @@ public partial class StandDesignCanvas : Control
     private static readonly Color Warning = new("e2b95f");
     private static readonly Color FocusRing = new("e3b66a");
 
-    private const float MinCell = 24f, MaxCell = 62f, GutterLeft = 28f, GutterTop = 24f, Pad = 12f;
+    private const float MinCell = 24f, MaxCell = 128f, GutterLeft = 48f, GutterTop = 40f, Pad = 24f;
     private const float HandleSize = 9f, HandleReach = 7f, DragSlop = 5f, EdgeHandleSpan = 44f;
 
     private IReadOnlyList<string> _pattern = Array.Empty<string>();
@@ -47,8 +47,12 @@ public partial class StandDesignCanvas : Control
     private int _rows = 1, _columns = 1, _selected = -1, _hover = -1;
     private bool _canDraw;
     private readonly Texture2D _bench = TerraceKitArt.Photo("material_graphite");
-    private readonly Texture2D _standPhoto = TerraceKitArt.Photo("stadium_mountain_ground");
-    private readonly StyleBoxTexture _registration = TerraceKitArt.Skin("frame_sector", 32);
+
+    private bool _showGrid;
+    private float _zoom = 1f;
+    private Vector2 Pitch => new(_cell, _cell * _columns * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm / _rows);
+    public void SetGrid(bool value) { _showGrid = value; QueueRedraw(); }
+    public void SetZoom(float factor) { CancelGesture(); _zoom = Mathf.Clamp(factor, .5f, 1f); Layout(); }
     private float _cell = MinCell;
 
     private Gesture _gesture;
@@ -161,45 +165,39 @@ public partial class StandDesignCanvas : Control
     public override void _Draw()
     {
         var origin = GridOrigin;
-        var grid = new Rect2(origin, new Vector2(_columns, _rows) * _cell);
+        var grid = new Rect2(origin, new Vector2(_columns, _rows) * Pitch);
         var surface = new Rect2(Vector2.Zero, Size);
         DrawRect(surface, Ink);
         if (_bench is not null) DrawTextureRect(_bench, surface, false, new Color(.86f, .86f, .82f));
-        if (_standPhoto is not null)
-        {
-            // The empty sector is the seat field of the *same* location shown in the opposite-stand proof.
-            var size = _standPhoto.GetSize();
-            DrawTextureRectRegion(_standPhoto, grid, new Rect2(size * new Vector2(.10f, .68f), size * new Vector2(.70f, .21f)),
-                new Color(.58f, .59f, .56f));
-        }
-        else DrawRect(grid, new Color("333733"));
+        var sheet = StandPrintFormat.Workshop;
+        var bleed = grid.Size.X * sheet.BleedMm / sheet.WidthMm;
+        DrawRect(grid.Grow(bleed + 3), new Color("060a0d"));
+        DrawRect(grid.Grow(bleed), new Color("879298"));
+        DrawRect(grid, new Color("ecebe3"));
         var font = GetThemeDefaultFont();
         if (font is not null)
         {
-            for (var column = 0; column < _columns; column++)
-                DrawString(font, origin + new Vector2(column * _cell, -8f), (column + 1).ToString(), HorizontalAlignment.Center, _cell, 14, Paper);
-            for (var row = 0; row < _rows; row++)
-                DrawString(font, new Vector2(origin.X - GutterLeft, origin.Y + row * _cell + _cell / 2f + 4f), (row + 1).ToString(),
-                    HorizontalAlignment.Right, GutterLeft - 7f, 14, Paper);
+            for (int metre = 0; metre <= sheet.WidthMm / 1000; metre++)
+            {
+                var tick = origin + new Vector2(metre * grid.Size.X * 1000 / sheet.WidthMm, -bleed);
+                DrawLine(tick, tick - new Vector2(0, metre % 2 == 0 ? 8 : 4), TerraceDesign.Muted);
+                if (metre % 2 == 0) DrawString(font, tick - new Vector2(16, 11), metre.ToString(), HorizontalAlignment.Center, 32, 15, Paper);
+            }
+            for (int metre = 0; metre <= sheet.HeightMm / 1000; metre += 2)
+            {
+                var tick = origin + new Vector2(-bleed, metre * grid.Size.Y * 1000 / sheet.HeightMm);
+                DrawLine(tick, tick - new Vector2(8, 0), TerraceDesign.Muted);
+                DrawString(font, tick + new Vector2(-40, 5), metre.ToString(), HorizontalAlignment.Right, 28, 15, Paper);
+            }
         }
-
-        var glyphSize = Mathf.RoundToInt(_cell * 0.6f);
+        var glyphSize = Mathf.RoundToInt(Mathf.Min(Pitch.X, Pitch.Y) * .70f);
         for (var row = 0; row < _rows; row++)
             for (var column = 0; column < _columns; column++)
             {
                 var code = row < _pattern.Count && column < _pattern[row].Length ? _pattern[row][column] : '.';
-                var cell = new Rect2(origin + new Vector2(column, row) * _cell + Vector2.One, Vector2.One * (_cell - 2f));
-                var colour = Palette?.Invoke(code) ?? Ink;
-                if (code == '.')
-                {
-                    var shade = new Color(.08f, .09f, .085f, .36f);
-                    DrawRect(cell, shade);
-                    var back = new Rect2(cell.Position + cell.Size * new Vector2(.16f, .25f), cell.Size * new Vector2(.68f, .46f));
-                    DrawRect(back, new Color(.22f, .25f, .24f, .79f));
-                    DrawLine(back.Position, new Vector2(back.End.X, back.Position.Y), new Color("a39d8b"), 1, true);
-                    DrawLine(new Vector2(back.Position.X, back.End.Y), back.End, new Color("1b211e"), 2, true);
-                }
-                else DrawRect(cell, colour);
+                var cell = new Rect2(origin + new Vector2(column, row) * Pitch, Pitch);
+                if (code == '.') continue;
+                DrawRect(cell, Palette?.Invoke(code) ?? Ink);
                 var top = _top[row, column];
                 if (top >= 0 && top < _layers.Count && code != '.')
                 {
@@ -222,7 +220,15 @@ public partial class StandDesignCanvas : Control
                         HorizontalAlignment.Center, cell.Size.X, glyphSize, code is 'W' or 'Y' ? Colors.Black : Colors.White);
             }
 
-        if (_registration is not null) DrawStyleBox(_registration, grid.Grow(3));
+        if (_showGrid)
+        {
+            var line = new Color("29343d66");
+            for (int x = 1; x < _columns; x++)
+                DrawLine(origin + new Vector2(x * Pitch.X, 0), origin + new Vector2(x * Pitch.X, grid.Size.Y), line);
+            for (int y = 1; y < _rows; y++)
+                DrawLine(origin + new Vector2(0, y * Pitch.Y), origin + new Vector2(grid.Size.X, y * Pitch.Y), line);
+        }
+        Dashed(grid, TerraceDesign.Focus, 1f);
         for (var index = 0; index < _layers.Count; index++)
         {
             if (index == _selected || _layers[index].Hidden) continue;
@@ -308,7 +314,7 @@ public partial class StandDesignCanvas : Control
         switch (_gesture)
         {
             case Gesture.Move or Gesture.Resize:
-                var step = ((position - _pressAt) / _cell).Round();
+                var step = ((position - _pressAt) / Pitch).Round();
                 var delta = new Vector2I((int)step.X, (int)step.Y);
                 var box = _gesture == Gesture.Move ? Moved(_startBox, delta) : ResizeBox(_startBox, delta, _grip);
                 MouseDefaultCursorShape = CursorFor(_grip);
@@ -404,12 +410,13 @@ public partial class StandDesignCanvas : Control
     // ---- geometry ----
 
     private static Vector2 MinimumFor(int rows, int columns, float cell) =>
-        new(GutterLeft + Pad + columns * MinCell, GutterTop + Pad + rows * cell);
+        new(GutterLeft + Pad + columns * MinCell, GutterTop + Pad + columns * cell * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm);
 
     // The cell follows the width it is given; the height then follows the cell. Width never depends on height, so this settles.
     private void Layout()
     {
-        _cell = Mathf.Clamp(Mathf.Floor((Size.X - GutterLeft - Pad) / _columns), MinCell, MaxCell);
+        _cell = Mathf.Clamp(Mathf.Floor((Size.X - GutterLeft - Pad) * _zoom / _columns), MinCell, MaxCell);
+        SetMeta("print_rect", new Rect2(GridOrigin, Pitch * new Vector2(_columns, _rows)));
         var minimum = MinimumFor(_rows, _columns, _cell);
         if (CustomMinimumSize != minimum) CustomMinimumSize = minimum;
         QueueRedraw();
@@ -418,20 +425,20 @@ public partial class StandDesignCanvas : Control
     private Vector2 GridOrigin => new(Mathf.Max(GutterLeft, Mathf.Floor((Size.X - _columns * _cell) / 2f)), GutterTop);
 
     private Rect2 CellsRect(Rect2I box) =>
-        new(GridOrigin + new Vector2(box.Position.X, box.Position.Y) * _cell, new Vector2(box.Size.X, box.Size.Y) * _cell);
+        new(GridOrigin + new Vector2(box.Position.X, box.Position.Y) * Pitch, new Vector2(box.Size.X, box.Size.Y) * Pitch);
 
     private Rect2 Frame(int index) => CellsRect(_layers[index].Box);
 
     private bool TryCell(Vector2 point, out Vector2I cell)
     {
-        var local = (point - GridOrigin) / _cell;
+        var local = (point - GridOrigin) / Pitch;
         cell = new Vector2I(Mathf.FloorToInt(local.X), Mathf.FloorToInt(local.Y));
         return cell.X >= 0 && cell.Y >= 0 && cell.X < _columns && cell.Y < _rows;
     }
 
     private Vector2I ClampedCell(Vector2 point)
     {
-        var local = (point - GridOrigin) / _cell;
+        var local = (point - GridOrigin) / Pitch;
         return new Vector2I(Math.Clamp(Mathf.FloorToInt(local.X), 0, _columns - 1), Math.Clamp(Mathf.FloorToInt(local.Y), 0, _rows - 1));
     }
 

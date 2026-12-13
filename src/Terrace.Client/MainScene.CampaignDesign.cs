@@ -518,6 +518,8 @@ public partial class MainScene
                 || _workspaces.GetValueOrDefault(Workspace.Records)?.Visible == true
                 || _workspaces.GetValueOrDefault(Workspace.Group)?.Visible == true))
             paper = false;
+        if (_workspaces.GetValueOrDefault(Workspace.Culture)?.Visible == true && _workshopTabs?.CurrentTab == 0
+            && !(_careerPanel?.Visible ?? false)) paper = false;
         if (_paperSurface == paper) return;
         _paperSurface = paper;
         var colour = paper ? CanvasPaper : TerracePresentation.Graphite;

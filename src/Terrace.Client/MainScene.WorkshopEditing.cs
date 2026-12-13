@@ -53,11 +53,11 @@ public partial class MainScene
 
     private void BuildOppositeTerrace(VBoxContainer board)
     {
-        var proofHeader = BoldLabel(board, BiographyText("From the opposite stand", "С противоположной трибуны"), 21, Ink);
+        var proofHeader = BoldLabel(board, BiographyText("SECTOR PROJECTION", "ПРОЕКЦИЯ НА СЕКТОР"), 23, TerraceDesign.Text);
         proofHeader.Name = "design-sector-proof-title";
         _sectionProof = new StandSectionProof
         {
-            Name = "design-sector-proof", Palette = CultureCellColour, AccessibilityName = proofHeader.Text,
+            Name = "design-sector-proof", CustomMinimumSize = new Vector2(0, 348), SizeFlagsVertical = SizeFlags.ExpandFill, Palette = CultureCellColour, AccessibilityName = proofHeader.Text,
             MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         board.AddChild(_sectionProof);
@@ -90,6 +90,7 @@ public partial class MainScene
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)
     {
         var fixture = WorkshopEstimateFixture(organization);
+        _workshopTreasury.Text = BiographyText($"Treasury  ·  {Money(organization.Cash)}", $"Касса  ·  {Money(organization.Cash)}");
         _workshopCutPrice.Text = _draftLayers.Count == 0 ? BiographyText("No materials cut", "Материал не раскроен")
             : BiographyText($"Materials · {Money(quote.Budget)}", $"На материалы · {Money(quote.Budget)}");
         var roster = fixture is null ? null : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
@@ -437,6 +438,8 @@ public partial class MainScene
     }
 
     /// <summary>Keeps the layer list in step with the draft without emptying it, so its keyboard position survives every edit.</summary>
+    private readonly DesignElement[] _swatchLayers = new DesignElement[StandDesignCatalog.MaximumLayers];
+
     private void SyncLayerList(StandSector sector)
     {
         while (_designLayerList.ItemCount > _draftLayers.Count) _designLayerList.RemoveItem(_designLayerList.ItemCount - 1);
@@ -447,6 +450,13 @@ public partial class MainScene
                 + (sector is not null && !LayerSound(element, sector) ? WorkshopUi("layer-unsound") : string.Empty);
             if (index >= _designLayerList.ItemCount) _designLayerList.AddItem(line);
             else if (_designLayerList.GetItemText(index) != line) _designLayerList.SetItemText(index, line);
+            if (index < _swatchLayers.Length && (_swatchLayers[index] != element || _designLayerList.GetItemIcon(index) is null))
+            {
+                _swatchLayers[index] = element;
+                _designLayerList.SetItemIcon(index, sector is not null && LayerSound(element, sector)
+                    ? StencilSwatch(element with { Row = 0, Column = 0, Hidden = false }) : null);
+                _designLayerList.SetItemIconModulate(index, element.Hidden ? new Color(1, 1, 1, .35f) : Colors.White);
+            }
         }
         if (!HasSelectedLayer) _designLayerList.DeselectAll();
         else if (!_designLayerList.IsSelected(_selectedLayer)) _designLayerList.Select(_selectedLayer);
@@ -476,7 +486,9 @@ public partial class MainScene
             status = WorkshopUi("canvas-full", StandDesignCatalog.MaximumLayers);
         else
             status = WorkshopUi(_draftLayers.Count == 0 ? "canvas-empty" : "canvas-idle", WorkshopKind(DraftEnum<DesignElementKind>(_elementKind)));
-        _designCanvasStatus.Text = status + "\n" + WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl");
+        _designCanvasStatus.Text = status;
+        _designCanvasStatus.TooltipText = WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl");
+        _designCanvasStatus.MouseFilter = MouseFilterEnum.Pass;
     }
 
     /// <summary>Why the estimator leaves the layer out, in the interface language; an unrecognised reason is shown as the domain words it.</summary>

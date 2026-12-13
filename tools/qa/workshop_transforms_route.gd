@@ -47,9 +47,10 @@ func draw_three_cards() -> bool:
     await process_frame
     await process_frame
     # In the pilot's lower block the ruler spans twelve supporter positions.
-    var cell := clampf(floorf((canvas.size.x - 40.0) / 12.0), 24, 62)
-    var origin := canvas.get_global_rect().position + Vector2(maxf(28, floorf((canvas.size.x - 12 * cell) / 2)), 24)
-    var initial := origin + Vector2(.5, .5) * cell
+    var bounds: Rect2 = canvas.get_meta("print_rect")
+    var cell := bounds.size.x / 12
+    var origin := canvas.get_global_rect().position + bounds.position
+    var initial := origin + Vector2(cell / 2.0, bounds.size.y / 8.0)
     var end := initial + Vector2(cell * 2, 0)
     var motion := InputEventMouseMotion.new()
     motion.position = initial
