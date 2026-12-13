@@ -1,0 +1,54 @@
+# Phase 6 task tracker
+
+Active gate B01 → B04. All native visuals remain unaccepted.
+
+Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIED, BLOCKED. Only independent evidence permits VERIFIED. The initial rejection remains in the audit after rework begins.
+
+| ID | Task | Status | Requires | Owner |
+|---|---|---|---|---|
+| A01 | Freeze rejected baseline and audit sources | VERIFIED | - | C |
+| A02 | Render controlling reference | VERIFIED | A01 | C |
+| A03 | Protect production inputs | IMPLEMENTED | A01 | A |
+| A04 | Define campaign order and authority | VERIFIED | A02 | C |
+| B01 | Correct shell hierarchy | REJECTED | A04 | A |
+| B02 | Set typography and surface system | REJECTED | B01 | A |
+| B03 | Complete interaction components | IN PROGRESS | B02 | A |
+| B04 | Enforce shared visual gate | NOT STARTED | B03 | C |
+| C01 | Make HQ spatial | REJECTED | B04 | A |
+| C02 | Prove persistent progression | IMPLEMENTED | C01 | A |
+| C03 | Unify persistent identities | IN PROGRESS | B04 | A |
+| C04 | Compose the meeting | REJECTED | C02 C03 | A |
+| C05 | Prove political consequences | IN PROGRESS | C04 | A |
+| D01 | Audit and complete artwork persistence | IN PROGRESS | B04 | A |
+| D02 | Define physical constraints | NOT STARTED | D01 | A |
+| D03 | Build workshop composition | REJECTED | D02 | A |
+| D04 | Integrate graphical library | NOT STARTED | D03 A03 | A |
+| D05 | Unify production funding | IN PROGRESS | D04 C05 | A |
+| D06 | Author venue geometry | REJECTED | B04 A03 | A |
+| D07 | Render attendance and atmosphere | NOT STARTED | D06 | A |
+| D08 | Project actual paid artwork | NOT STARTED | D05 D07 | A |
+| E01 | Integrate matchday timeline | IN PROGRESS | D08 | A |
+| E02 | Freeze historical outcomes | IN PROGRESS | E01 | A |
+| E03 | Exercise full 25-step slice | NOT STARTED | E02 | C |
+| F01 | Enforce observer projections | IN PROGRESS | E03 | A |
+| F02 | Compose iceberg graph | IN PROGRESS | F01 | A |
+| F03 | Verify geography | IN PROGRESS | F01 | A |
+| F04 | Implement map exploration | IN PROGRESS | F03 | A |
+| G01 | Present the player career | IN PROGRESS | F02 | A |
+| G02 | Support roster and recruitment | IN PROGRESS | G01 | A |
+| G03 | Connect travel and passport | IN PROGRESS | F04 G02 | A |
+| G04 | Reconcile organization finances | IN PROGRESS | G03 | A |
+| H01 | Curate heritage | IN PROGRESS | G04 A03 | A |
+| H02 | Publish supporter media | IN PROGRESS | H01 | A |
+| H03 | Make season calendar actionable | IN PROGRESS | G04 | A |
+| H04 | Complete entry and settings | IN PROGRESS | H03 | A |
+| H05 | Mix licensed audio | IN PROGRESS | H04 A03 | A |
+| I01 | Qualify persistence | IN PROGRESS | H02 H05 | A |
+| I02 | Profile actual workloads | NOT STARTED | I01 | A |
+| I03 | Prove long campaigns | UNDER REVIEW | I02 | C |
+| J01 | Run final regression | NOT STARTED | I03 | C |
+| J02 | Independently accept visual set | NOT STARTED | J01 | C |
+| J03 | Close defects and rerun | NOT STARTED | J02 | A |
+| K01 | Build internal Windows release candidate | NOT STARTED | J03 A03 | A |
+| K02 | Transfer and recover | NOT STARTED | K01 | C |
+| K03 | Publish authorized development refs when available | BLOCKED | K02 | C |
