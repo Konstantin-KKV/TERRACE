@@ -43,7 +43,8 @@ func snap(name: String) -> void:
 
 func navigate(title: String) -> bool:
     for button in current_scene.find_children("*", "Button", true, false):
-        if button.is_visible_in_tree() and button.text == title:
+        var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
+        if button.is_visible_in_tree() and action_text == title:
             button.grab_focus()
             await key(KEY_ENTER)
             return true

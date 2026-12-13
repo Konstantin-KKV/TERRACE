@@ -20,7 +20,8 @@ func fail(message: String) -> void:
 
 func press(label: String) -> bool:
     for button in scene.find_children("*", "Button", true, false):
-        if button.is_visible_in_tree() and (button.text == label or (label.ends_with("(") and button.text.begins_with(label))):
+        var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
+        if button.is_visible_in_tree() and (action_text == label or (label.ends_with("(") and button.text.begins_with(label))):
             if button.disabled:
                 fail("Disabled button: " + label)
                 return false
@@ -186,7 +187,7 @@ func verify_language_roundtrip() -> bool:
     if previous.is_empty() or not await switch_language(0, "EN"):
         return false
     russian = false
-    if not text_visible("Matchday") or snapshot() != previous:
+    if not text_visible("MATCHDAY") or snapshot() != previous:
         fail("Switching language changed the ongoing campaign.")
         return false
     if not await switch_language(1, "RU"):
@@ -197,7 +198,7 @@ func verify_language_roundtrip() -> bool:
     scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
     root.add_child(scene)
     await process_frame
-    if not text_visible("Касса и архив") or not press("Загрузить") or snapshot() != previous:
+    if not text_visible("КАССА И АРХИВ") or not press("Загрузить") or snapshot() != previous:
         fail("The saved language or campaign did not survive re-opening the game.")
         return false
     return true

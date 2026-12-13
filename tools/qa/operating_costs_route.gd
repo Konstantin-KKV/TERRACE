@@ -14,7 +14,8 @@ func check(condition: bool, message: String) -> bool:
 
 func press(en: String, ru: String) -> bool:
     for button in current_scene.find_children("*", "Button", true, false):
-        if button.is_visible_in_tree() and not button.disabled and button.text == (ru if russian else en):
+        var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
+        if button.is_visible_in_tree() and not button.disabled and action_text == (ru if russian else en):
             button.pressed.emit()
             return true
     return check(false, "Campaign action unavailable: " + en)

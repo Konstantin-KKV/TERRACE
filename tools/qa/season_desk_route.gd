@@ -70,7 +70,7 @@ func classic_archive() -> void:
                 season = closed[0]
                 break
     if not need(not season.is_empty(), "No closed pilot season was available"): return
-    if not await choose(button("World & calendar", "Мир и календарь")) or not await choose(named("season-open-archive") as Button): return
+    if not await choose(named("nav-world") as Button) or not await choose(named("season-open-archive") as Button): return
     var picker := named("table-season") as OptionButton
     if not need(picker != null and str(picker.get_item_metadata(picker.selected)) == str(season["Id"]), "Pilot archive lost its season identity"): return
     if not await choose(named("season-generic-return-week") as Button): return
@@ -158,7 +158,7 @@ func exercise() -> void:
         if not need(dialog != null and dialog.visible, "Cancellation preview did not open"): return
         dialog.get_ok_button().pressed.emit()
         await process_frame
-        if not await choose(button("World & calendar", "Мир и календарь")): return
+        if not await choose(named("nav-world") as Button): return
         var cancelled := await snapshot()
         var trip: Dictionary = cancelled["MatchdayPlans"].filter(func(p): return p["Id"] == tickets[0]["Id"])[0]
         if not need(trip.get("Cancellation") != null and local("Withdrawn", "Бронь снята") in (named("season-away-status") as Label).text
@@ -172,7 +172,7 @@ func exercise() -> void:
         if tick >= 10:
             history = await snapshot()
             if history["History"].any(func(e): return e["Type"] == "SerrandiaDivisionPlacesDecided"): break
-    if not await choose(button("World & calendar", "Мир и календарь")): return
+    if not await choose(named("nav-world") as Button): return
     if not await choose(named("season-open-archive") as Button): return
     var place := named("season-own-standing") as Label
     var change := named("serrandia-review-after-movement") as Label
@@ -216,7 +216,7 @@ func exercise() -> void:
         for tick in 1000:
             await process_frame
             if named("campaign-loading") == null: break
-        if not await choose(button("World & calendar", "Мир и календарь")) or not await choose(named("season-open-archive") as Button): return
+        if not await choose(named("nav-world") as Button) or not await choose(named("season-open-archive") as Button): return
         var promotion := named("season-own-consequence") as Label
         if not need(promotion != null and promotion.get_meta("division_changed",false) and "→" in promotion.text and "Paso Teja" in (named("season-own-standing") as Label).text,
             "The genuine promoted club did not receive a movement arrow and emphasis"): return

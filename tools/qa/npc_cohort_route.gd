@@ -14,7 +14,8 @@ func fail(message: String) -> void:
 func press(english: String, translated: String) -> bool:
     var caption := translated if russian else english
     for button in scene.find_children("*", "Button", true, false):
-        if button.is_visible_in_tree() and not button.disabled and button.text == caption:
+        var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
+        if button.is_visible_in_tree() and not button.disabled and action_text == caption:
             button.pressed.emit()
             return true
     fail("NPC cohort route button unavailable: " + caption)

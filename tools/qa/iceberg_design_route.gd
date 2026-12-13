@@ -73,7 +73,7 @@ func run() -> void:
     await process_frame
     var nav: Button = null
     for b in scene.find_children("*", "Button", true, false):
-        if b.is_visible_in_tree() and b.text == ("Отношения" if russian else "Relationships"): nav = b
+        if b.is_visible_in_tree() and b.name == &"nav-relationships": nav = b
     if not nav: fail("Cannot open relationships"); return
     await pointer(nav.get_global_rect().get_center())
     var chart := scene.find_child("relationship-network-chart", true, false) as Control

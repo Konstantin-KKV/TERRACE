@@ -62,7 +62,7 @@ func run() -> void:
     if not await click(local("Begin as Elena Sokolova", "Начать за: Elena Sokolova")): return
     if not await shot("02-career-journal", "career-journal-cover"): return
     if not await click(local("Organization mode", "Режим группы")): return
-    if not await click(local("Terrace Workshop", "Мастерская")): return
+    if not await click("nav-culture", true): return
     var tabs := scene.find_child("workshop-tabs", true, false) as TabContainer
     tabs.current_tab = 3
     await process_frame
@@ -75,7 +75,7 @@ func run() -> void:
     if not await shot("03-fanzine-proof", "fanzine-proof"): return
     if not await click("fanzine-print", true): return
     if not await shot("04-printed-issue", "fanzine-reader"): return
-    if not await click(local("Relationships", "Отношения")): return
+    if not await click("nav-relationships", true): return
     if not await shot("05-iceberg", "relationship-network"): return
     scene.queue_free()
     await process_frame

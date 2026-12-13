@@ -70,7 +70,7 @@ func cash(state: Dictionary) -> float:
     return float(state["Organizations"].filter(func(group): return group["Id"] == state["SelectedOrganizationId"])[0]["Cash"])
 
 func open_trip() -> bool:
-    if not await choose(button("World & calendar", "Мир и календарь")): return false
+    if not await choose(named("nav-world") as Button): return false
     if not await choose(named("serrandia-station-276") as Button): return false
     var target := named("world-atlas-own-trip") as Button
     if target == null or not target.is_visible_in_tree():
@@ -140,7 +140,7 @@ func exercise() -> void:
     var refunded := await save_state()
     var booked: Array = refunded["MatchdayPlans"].filter(func(plan): return plan["OrganizationId"] == refunded["SelectedOrganizationId"] and plan["OptionId"] == "away-rail")
     if not need(booked.size() == 1 and is_equal_approx(float(booked[0]["Cost"]), 81.84) and is_equal_approx(float(booked[0]["Cancellation"]["Refund"]), 40.92), "Unexpected paid amount or refund"): return
-    if not await choose(button("Ledger & archive", "Касса и архив")): return
+    if not await choose(named("nav-records") as Button): return
     var latest := named("cashbook-latest-posting") as Button
     var cancellation: Dictionary = booked[0]["Cancellation"]
     var refund_id := str(cancellation["RefundTransactionId"]).replace("-", "")
@@ -169,14 +169,14 @@ func exercise() -> void:
     if not need(amount != null, "Missing group expense amount"): return
     amount.value = cash(refunded) - 1
     purpose.text = local("Replace the torn travelling cloth", "Замена порванного выездного полотна")
-    if not await choose(button("Spend", "Оплатить")) or not await choose(button("Group Room", "Штаб")): return
+    if not await choose(button("Spend", "Оплатить")) or not await choose(named("nav-overview") as Button): return
     var notice := named("hq-tenancy-notice")
     if not need(notice != null and named("hq-rent-cashbook") != null and cash(await save_state()) < float(rented["HeadquartersDecisions"][-1]["WeeklyRent"]), "Ordinary rent shortfall was not shown"): return
     var short_balance := cash(await save_state())
     if not await shot("rent-shortfall", notice): return
     if not await choose(named("hq-rent-cashbook") as Button): return
     if not await shot("cashbook-short-week"): return
-    if not await choose(button("+7 days", "+7 дней")) or not await choose(button("Group Room", "Штаб")): return
+    if not await choose(button("+7 days", "+7 дней")) or not await choose(named("nav-overview") as Button): return
     var decision := named("hq-rent-record")
     if not need(decision != null and named("hq-rent-cashbook") == null, "Lost room remained an active tenancy"): return
     if not await shot("lost-room", named("hq-tenancy-notice")): return

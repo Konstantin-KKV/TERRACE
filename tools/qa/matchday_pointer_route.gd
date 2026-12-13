@@ -124,7 +124,7 @@ func capture(filename: String) -> bool:
     return check(root.get_texture().get_image().save_png(destination.path_join(filename)) == OK, "Screenshot failed: " + filename)
 
 func run() -> void:
-    var isolated := "terrace-codex-matchday-pointer-" + str(OS.get_process_id())
+    var isolated := "terrace-codex-matchday-pointer-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     save_path = ProjectSettings.globalize_path("user://campaign-save.json")
@@ -196,14 +196,14 @@ func run() -> void:
     if not await click(choose("New campaign", "Новая кампания")):
         return
     var details := choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")
-    if not await click(choose("Matchday", "День матча")) or not await click(details):
+    if not await click("nav-matchday", true) or not await click(details):
         return
     var display_payment := find_button("matchday-choreography-commit", true)
     if not check(display_payment != null and not display_payment.disabled
         and display_payment.text.contains(choose("Pay 60 · Coordinated flags · 10 July", "Оплатить 60 · Флаги по секторам · 10 июля")),
         "The detailed display payment did not name its localized layout, charge and fixture date."):
         return
-    if not await click(choose("Group Room", "Штаб")):
+    if not await click("nav-overview", true):
         return
     if not await click(choose("Coordinated flags", "Флаги по секторам")):
         return
@@ -267,7 +267,7 @@ func run() -> void:
     if not check(plans.size() == 2 and paid_home and paid_away,
         "The two payments were not recorded on the expected played and upcoming fixtures."):
         return
-    if not await click(choose("Load", "Загрузить")) or not await click(choose("Ledger & archive", "Касса и архив")):
+    if not await click(choose("Load", "Загрузить")) or not await click("nav-records", true):
         return
     var paid_fixture := find_button("ledger-open-paid-fixture", true)
     if not check(text_visible("770") and paid_fixture != null and paid_fixture.text.contains(choose("24 July", "24 июля"))
@@ -280,7 +280,7 @@ func run() -> void:
         "The cashbook did not reopen the booked away match."):
         return
     print("GODOT MATCHDAY POINTER PASS: inline quote, closed fixture, explicit next booking and reload.")
-    quit()
+    root.close_requested.emit()
 
 func low_budget_route() -> void:
     var format := current_scene.find_child("start-format", true, false) as OptionButton
@@ -291,7 +291,7 @@ func low_budget_route() -> void:
         return
     await process_frame
 
-    if not await click(choose("World & calendar", "Мир и календарь")) or not await click("world-open-exchange", true):
+    if not await click("nav-world", true) or not await click("world-open-exchange", true):
         return
     var visit: Button
     for button in current_scene.find_children("*", "Button", true, false):
@@ -314,7 +314,7 @@ func low_budget_route() -> void:
         and receipt.text.contains(choose("Arranged by Brow End", "Матч организовала группа «Brow End»"))
         and not receipt.text.contains("95"), "The visiting group's arrangement fee appeared on the receiving group's receipt."):
         return
-    if not select_group("Brow End") or not await click(choose("Ledger & archive", "Касса и архив")):
+    if not select_group("Brow End") or not await click("nav-records", true):
         return
     if not await click("ledger-open-paid-fixture", true) or not await click(choose("Compare options in the Group Room  →", "Сравнить варианты в штабе  →")):
         return
@@ -348,7 +348,7 @@ func low_budget_route() -> void:
         and saved.get("MatchdayPlans", []).all(func(plan: Dictionary) -> bool: return plan["OrganizationId"] != program["OrganizerId"]),
         "Skipping the exchange did not settle with zero attendance and no travel charge."):
         return
-    if not await click(choose("Matchday", "День матча")) or not await click(choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")):
+    if not await click("nav-matchday", true) or not await click(choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")):
         return
     var rail := find_button("matchday-book-in-details-away-rail", true)
     var banner := find_button("matchday-book-in-details-home-banner", true)
@@ -405,7 +405,7 @@ func low_budget_route() -> void:
         "Brow End did not finish its first three league rounds."):
         return
     print("GODOT LOW BUDGET PASS: unaffordable charter, missed four-day cutoff, no fare paid, attendance on the next affordable booking.")
-    quit()
+    root.close_requested.emit()
 
 func read_pointer_save() -> Dictionary:
     if not await click(choose("Save", "Сохранить")):
@@ -454,7 +454,7 @@ func assembly_route() -> void:
     var initial := await read_pointer_save()
     if not await click(choose("Raise: Should we accept the club's offer", "Вынести на обсуждение: Принять предложение клуба"), false, true):
         return
-    if not await click(choose("Group Room", "Штаб")) or not await click("hq-open-council", true):
+    if not await click("nav-overview", true) or not await click("hq-open-council", true):
         return
     var review := find_button(choose("Open a leadership review", "Обсудить руководство"))
     if review != null and not await click_button(review):
@@ -479,7 +479,7 @@ func assembly_route() -> void:
     var internal := current_scene.find_child("relationship-internal-policy", true, false) as Control
     if not check(internal != null and not internal.is_visible_in_tree(), "Another group could open North Stand's internal funding dispute."):
         return
-    if not select_group("North Stand Collective") or not await click(choose("Assembly", "Собрание")):
+    if not select_group("North Stand Collective") or not await click("nav-group", true):
         return
     if not await click("assembly-minutes-club-funded-materials", true):
         return
@@ -497,17 +497,17 @@ func assembly_route() -> void:
         and saved.get("Transactions", []).size() == initial.get("Transactions", []).size(),
         "The signed decision must be recorded without posting a payment."):
         return
-    if not await click(choose("Load", "Загрузить")) or not await click(choose("Assembly", "Собрание")):
+    if not await click(choose("Load", "Загрузить")) or not await click("nav-group", true):
         return
     if not await click("assembly-minutes-club-funded-materials", true) or not check(text_visible(decision), "The signed decision did not survive reloading."):
         return
     if not await council_to_tifo():
         return
     print("GODOT ASSEMBLY POINTER PASS: HQ, council, privacy, archive, dated workshop, undo/redo and recorded tifo outcome.")
-    quit()
+    root.close_requested.emit()
 
 func council_to_tifo() -> bool:
-    if not await click(choose("Assembly", "Собрание")) or not await click("assembly-next-home-plan", true):
+    if not await click("nav-group", true) or not await click("assembly-next-home-plan", true):
         return false
     var sectors := current_scene.find_child("stadium-sector-sheet", true, false) as FoldableContainer
     if not check(sectors != null and sectors.is_visible_in_tree(), "The home fixture had no sector sheet."):
@@ -621,7 +621,7 @@ func career_return_route() -> void:
     if not await click(choose("Take a workshop shift with the group", "Взять смену в мастерской")):
         return
     print("GODOT CAREER RETURN PASS: retirement, seven-day break, save reload and workshop duties with no office reinstatement.")
-    quit()
+    root.close_requested.emit()
 
 
 func capture_folio(filename: String, anchor: Control) -> bool:
@@ -777,7 +777,7 @@ func career_route() -> void:
         and personal.get("Keepsakes", []).size() == 1, "The personal particulars or recorded match scrapbook did not survive saving."):
         return
     print("GODOT CAREER BIOGRAPHY PASS: localized planner, own biography after reload and paginated personal history.")
-    quit()
+    root.close_requested.emit()
 
 
 func archive_route() -> void:
@@ -790,7 +790,7 @@ func archive_route() -> void:
     var records := current_scene.find_child("archive-records", true, false) as ItemList
     if not check(records != null and records.item_count == 0, "The closed archive did eager layout work while advancing time."):
         return
-    if not await click(choose("Ledger & archive", "Касса и архив")):
+    if not await click("nav-records", true):
         return
     if not check(records.item_count == 80, "The desktop archive did not cap visible rows."):
         return
@@ -813,13 +813,13 @@ func archive_route() -> void:
     if not await capture("archive-search-history.png"):
         return
     print("GODOT ARCHIVE PAGE PASS: lazy opening, 80-row view, page navigation and search beyond the visible page.")
-    quit()
+    root.close_requested.emit()
 
 
 func audio_accessibility_route() -> void:
-    if not await click(choose("New campaign", "Новая кампания")) or not await click(choose("Matchday", "День матча")):
+    if not await click(choose("New campaign", "Новая кампания")) or not await click("nav-matchday", true):
         return
-    if not await click("matchday-book-on-ticket-home-banner", true) or not await click(choose("Terrace Workshop", "Мастерская")):
+    if not await click("matchday-book-on-ticket-home-banner", true) or not await click("nav-culture", true):
         return
     var tabs := current_scene.find_child("workshop-tabs", true, false) as TabContainer
     var prepare := current_scene.find_child("chant-prepare", true, false) as Button
@@ -862,7 +862,7 @@ func audio_accessibility_route() -> void:
         "The mute preference was not saved."):
         return
     print("GODOT AUDIO ACCESS PASS: real match performance, readable muted record, language rebuild and replay stop.")
-    quit()
+    root.close_requested.emit()
 
 
 func headquarters_fit_out_route() -> void:
@@ -894,7 +894,7 @@ func headquarters_fit_out_route() -> void:
         "The fit-out did not open its expense record."):
         return
     print("GODOT HEADQUARTERS FIT-OUT PASS: dated work, capacity, payment, reload and archive receipt.")
-    quit()
+    root.close_requested.emit()
 
 
 func headquarters_route() -> void:
@@ -908,17 +908,17 @@ func headquarters_route() -> void:
         return
     var archive := current_scene.find_child("archive-search", true, false) as LineEdit
     if not check(archive.is_visible_in_tree() and archive.has_focus(), "The cabinet did not open the group's archive.") \
-        or not await click(choose("Group Room", "Штаб")) or not await click("hq-banner-shelf", true):
+        or not await click("nav-overview", true) or not await click("hq-banner-shelf", true):
         return
     var workshop := current_scene.find_child("workshop-tabs", true, false) as TabContainer
     if not check(workshop.is_visible_in_tree() and workshop.current_tab == 1, "The shelf did not open the banner inventory.") \
-        or not await click(choose("Group Room", "Штаб")) or not await click("hq-noticeboard", true):
+        or not await click("nav-overview", true) or not await click("hq-noticeboard", true):
         return
     var calendar := current_scene.find_child("world-fixture-calendar", true, false) as ItemList
     if not check(calendar != null and calendar.is_visible_in_tree() and calendar.has_focus(),
         "The noticeboard did not focus the fixture calendar."):
         return
-    if not await click(choose("Group Room", "Штаб")) or not await capture("hq-rented-room.png") \
+    if not await click("nav-overview", true) or not await capture("hq-rented-room.png") \
         or not await click("hq-meeting-table", true):
         return
     var agenda := current_scene.find_child("assembly-agenda-list", true, false) as ItemList
@@ -927,13 +927,13 @@ func headquarters_route() -> void:
         and (agenda.has_focus() if agenda.is_visible_in_tree() else governance.has_focus()),
         "The meeting table did not focus the assembly."):
         return
-    if not await click(choose("Group Room", "Штаб")) or not await click("hq-work-bench", true):
+    if not await click("nav-overview", true) or not await click("hq-work-bench", true):
         return
     var design := current_scene.find_child("design-name-input", true, false) as LineEdit
     if not check(design != null and design.is_visible_in_tree() and design.has_focus(),
         "The work bench did not open the stand design."):
         return
-    if not await click(choose("Group Room", "Штаб")) or not await click("hq-travel-map", true):
+    if not await click("nav-overview", true) or not await click("hq-travel-map", true):
         return
     var cities := current_scene.find_child("world-atlas-city-directory", true, false) as OptionButton
     var atlas := current_scene.find_child("world-atlas", true, false) as Control
@@ -942,7 +942,7 @@ func headquarters_route() -> void:
         and (cities.has_focus() if cities.is_visible_in_tree() else next_match.has_focus()),
         "The travel map did not open the atlas and focus an available route."):
         return
-    if not await click(choose("Group Room", "Штаб")) or not await click(choose("+7 days", "+7 дней")):
+    if not await click("nav-overview", true) or not await click(choose("+7 days", "+7 дней")):
         return
     var snapshot := await read_pointer_save()
     var charges: Array = snapshot.get("HeadquartersCharges", [])
@@ -964,13 +964,13 @@ func headquarters_route() -> void:
         "HQ did not release its room after the minimum term."):
         return
     print("GODOT HEADQUARTERS PASS: room links, weekly rent, save reload and deposit refund.")
-    quit()
+    root.close_requested.emit()
 
 
 func fanzine_route() -> void:
     if not await capture("01-launcher.png") or not await click(choose("New campaign", "Новая кампания")):
         return
-    if not await click(choose("Terrace Workshop", "Мастерская")):
+    if not await click("nav-culture", true):
         return
     var tabs := current_scene.find_child("workshop-tabs", true, false) as TabContainer
     tabs.current_tab = 3
@@ -1017,7 +1017,7 @@ func fanzine_route() -> void:
     var issues: Array = save.get("FanzineIssues", [])
     if not check(issues.size() == 1 and issues[0].get("Cost") == 30 and issues[0].get("EditorId") != null and save.get("FormatVersion") == 26, "The signed issue was absent from save v26."):
         return
-    if not await click(choose("Load", "Загрузить")) or not await click(choose("Ledger & archive", "Касса и архив")):
+    if not await click(choose("Load", "Загрузить")) or not await click("nav-records", true):
         return
     var search := current_scene.find_child("archive-search", true, false) as LineEdit
     search.text = issue_title
@@ -1032,7 +1032,7 @@ func fanzine_route() -> void:
     if not check(not text_visible(issue_text), "Another group could read the issue."):
         return
     print("GODOT FANZINE PASS: printed receipt, archive jump, save reload and group privacy.")
-    quit()
+    root.close_requested.emit()
 
 
 func settings_route() -> void:
@@ -1097,7 +1097,7 @@ func settings_route() -> void:
         return
     if not await capture("headquarters-larger-interface.png"):
         return
-    if not await click(choose("Matchday", "День матча")) or not await click("presentation-open", true):
+    if not await click("nav-matchday", true) or not await click("presentation-open", true):
         return
     dialog = current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
     volume = dialog.find_child("presentation-volume", true, false) as HSlider
@@ -1105,7 +1105,7 @@ func settings_route() -> void:
     if not check(volume.value == 25 and scale.selected == 1, "The campaign dialog lost the selected settings."):
         return
     print("GODOT SETTINGS PASS: cancel, stored sound and scale, and navigable enlarged campaign.")
-    quit()
+    root.close_requested.emit()
 
 # Capture displayed controls on a reproducible campaign; this route never touches a player's slots.
 func design_review() -> void:
@@ -1130,8 +1130,16 @@ func design_review() -> void:
     if require_art:
         var stage := current_scene.find_child("hq-room-environment", true, false)
         var room := current_scene.find_child("hq-room-photograph", true, false) as TextureRect
-        if not check(stage != null and stage.get_meta("source") == "local-library" and room != null and room.texture is AtlasTexture,
+        var basement := OS.get_environment("TERRACE_DEV_LIBRARY").path_join("phase5/05_ENVIRONMENT_ASSETS/01-basement.png")
+        if not check(stage != null and stage.get_meta("source") == "local-library" and room != null and room.texture != null,
             "The informal HQ must show the staged meeting room."):
+            return
+        if FileAccess.file_exists(basement):
+            var reference := Image.load_from_file(basement)
+            if not check(reference != null and room.texture.get_image().get_data() == reference.get_data(),
+                "The informal HQ must use the Phase 5 basement plate."):
+                return
+        elif not check(room.texture is AtlasTexture, "Missing informal HQ atlas fallback."):
             return
     var save := await read_pointer_save()
     if not check(save.get("CurrentDate") == "2026-07-01" and not save.get("Organizations", []).is_empty(), "Missing comparison campaign."):
@@ -1142,19 +1150,19 @@ func design_review() -> void:
     print("DESIGN COMPARISON ", JSON.stringify([save.CurrentDate, save.SelectedOrganizationId, finances, save.Fixtures.size()]))
     if not OS.get_cmdline_user_args().has("--room-only"):
         for page in [
-            ["Assembly", "Собрание", "02-assembly"], ["Terrace Workshop", "Мастерская", "03-workshop"],
-            ["Matchday", "День матча", "04-matchday"], ["Ledger & archive", "Касса и архив", "05-cashbook"],
-            ["Relationships", "Отношения", "06-relationships"], ["World & calendar", "Мир и календарь", "07-world"],
-            ["Museum", "Музей", "08-museum"], ["Group Room", "Штаб", "09-return"]]:
-            if not await click(choose(page[0], page[1])) or not await capture(page[2] + ".png"):
+            ["nav-group", "02-assembly"], ["nav-culture", "03-workshop"],
+            ["nav-matchday", "04-matchday"], ["nav-records", "05-cashbook"],
+            ["nav-relationships", "06-relationships"], ["nav-world", "07-world"],
+            ["nav-museum", "08-museum"], ["nav-overview", "09-return"]]:
+            if not await click(page[0], true) or not await capture(page[1] + ".png"):
                 return
     print("GODOT DESIGN REVIEW PASS")
-    quit(0)
+    root.close_requested.emit()
 
 func week_paper_route() -> void:
     if not await click(choose("New campaign", "Новая кампания")):
         return
-    if not await click(choose("World & calendar", "Мир и календарь")):
+    if not await click("nav-world", true):
         return
     var book := current_scene.find_child("dated-calendar", true, false) as FoldableContainer
     if not check(book != null and book.is_visible_in_tree(), "Missing group week book."):
@@ -1173,7 +1181,7 @@ func week_paper_route() -> void:
     await process_frame
     if not await capture("weekly-agenda.png"):
         return
-    if not await click(choose("Ledger & archive", "Касса и архив")):
+    if not await click("nav-records", true):
         return
     var journal := current_scene.find_child("news-desk", true, false) as FoldableContainer
     if not check(journal != null and journal.is_visible_in_tree(), "No newspaper in records."):
@@ -1197,4 +1205,4 @@ func week_paper_route() -> void:
         "An archive date wrapped one character per line."):
         return
     print("GODOT WEEK AND PAPER PASS")
-    quit()
+    root.close_requested.emit()

@@ -17,7 +17,8 @@ func fail(message: String) -> void:
 
 func action(label: String) -> bool:
     for button in scene.find_children("*", "Button", true, false):
-        if button.is_visible_in_tree() and button.text == label:
+        var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
+        if button.is_visible_in_tree() and action_text == label:
             if button.disabled:
                 fail("Disabled: " + label)
                 return false

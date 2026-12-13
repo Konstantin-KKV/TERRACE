@@ -19,7 +19,8 @@ func check(condition: bool, message: String) -> bool:
 
 func press(en: String, ru: String) -> bool:
     for button in current_scene.find_children("*", "Button", true, false):
-        if button.is_visible_in_tree() and not button.disabled and button.text == (ru if russian else en):
+        var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
+        if button.is_visible_in_tree() and not button.disabled and action_text == (ru if russian else en):
             button.pressed.emit()
             return true
     return check(false, "Missing enabled action: " + en)
@@ -187,7 +188,10 @@ func northern_circuit() -> void:
         "The opening Norhaven group did not set its club identity."):
         return
     var original := groups.selected
-    var northport_color := club.get_theme_color("font_color")
+    # The club accent is the strip border. Text colour is selected for contrast.
+    var strip := club.get_parent().get_parent() as PanelContainer
+    if not check(strip != null, "Missing club identity strip."): return
+    var northport_color := (strip.get_theme_stylebox("panel") as StyleBoxFlat).border_color
     var other := -1
     for index in groups.item_count:
         if groups.get_item_text(index) == "The Quayside Committee":
@@ -197,7 +201,7 @@ func northern_circuit() -> void:
         return
     groups.select(other)
     groups.item_selected.emit(other)
-    if not check(club.text == "Stonehaven Rovers" and club.get_theme_color("font_color") != northport_color,
+    if not check(club.text == "Stonehaven Rovers" and (strip.get_theme_stylebox("panel") as StyleBoxFlat).border_color != northport_color,
         "Changing group did not refresh its club name and accent."):
         return
     groups.select(original)

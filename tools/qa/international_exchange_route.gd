@@ -82,7 +82,7 @@ func run() -> void:
     if not press("New campaign", "Новая кампания"):
         return
     await scene_changed
-    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange"):
+    if not press_named("nav-world") or not press_named("world-open-exchange"):
         return
     var first := visit_button(NORTHPORT)
     var second := visit_button(BREAKWATER)
@@ -101,7 +101,7 @@ func run() -> void:
         return
     if not press_named("room-open-partner") or not selected_relationship_is(BREAKWATER):
         return
-    if not press("Group Room", "Штаб") or not press_named("room-open-fixture-plan"):
+    if not press_named("nav-overview") or not press_named("room-open-fixture-plan"):
         return
     if not check(label_contains("Exchange arrangement" if not russian else "Организация обмена"), "The dated exchange payment is missing from Matchday."):
         return
@@ -146,14 +146,14 @@ func run() -> void:
             changed = relation["Trust"] == 10
     if not check(changed, "The supported visit did not award the projected trust."):
         return
-    if not press("Matchday", "День матча") or not press_named("matchday-open-partner") or not selected_relationship_is(BREAKWATER):
+    if not press_named("nav-matchday") or not press_named("matchday-open-partner") or not selected_relationship_is(BREAKWATER):
         return
     if not check(label_contains("Обмен болельщиков на матче" if russian else "Supporter exchange at")
         and label_contains("доверие +10" if russian else "trust +10"), "The relationship dossier is missing the dated exchange or the group's own assessment."):
         return
     if not await capture("exchange-relationship.png"):
         return
-    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange"):
+    if not press_named("nav-world") or not press_named("world-open-exchange"):
         return
     var receipt := current_scene.find_child("exchange-receipt", true, false) as Label
     if not check(receipt != null and receipt.text.contains("Harbour Steps Ground") and receipt.text.contains("295")
@@ -178,7 +178,7 @@ func run() -> void:
 
 
 func cancel_visit(program: Dictionary) -> void:
-    if not press("World & calendar", "Мир и календарь") or not press_named("world-open-exchange") \
+    if not press_named("nav-world") or not press_named("world-open-exchange") \
         or not press_named("exchange-open-matchday") or not press_named("matchday-cancel-travel"):
         return
     var dialog := current_scene.find_child("cancel-away-travel-dialog", true, false) as ConfirmationDialog
@@ -218,7 +218,7 @@ func cancel_visit(program: Dictionary) -> void:
         and cancellation.has("RefundTransactionId") and plan.get("Cost") == 200 and saved["InternationalPrograms"][0].get("Cost") == 95,
         "Cancellation did not save the withdrawal, separate refund and both original payments."):
         return
-    if not press("Load", "Загрузить") or not press("World & calendar", "Мир и календарь") \
+    if not press("Load", "Загрузить") or not press_named("nav-world") \
         or not press_named("world-open-exchange") or not press_named("exchange-open-matchday") \
         or not press_named("matchday-cancellation-record"):
         return
@@ -269,7 +269,7 @@ func select_group(group_id: String) -> bool:
     return check(false, "The requested group is not selectable: " + group_id)
 
 func open_exchange_register(group_id: String) -> bool:
-    return select_group(group_id) and press("World & calendar", "Мир и календарь") \
+    return select_group(group_id) and press_named("nav-world") \
         and press_named("world-open-exchange") and press_named("exchange-open-register")
 
 func exchange_response_shows_withdrawal() -> bool:

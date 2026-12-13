@@ -62,7 +62,7 @@ func run() -> void:
     scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
     root.add_child(scene)
     await process_frame
-    if not await press(choose("Terrace Workshop", "Мастерская")):
+    if not await press("nav-culture", true):
         return
     var workshop := scene.find_child("workshop-tabs", true, false) as TabContainer
     workshop.current_tab = 3
@@ -81,7 +81,7 @@ func run() -> void:
         return
     if not await press("fanzine-print", true) or not await shot("printed-publication", scene.find_child("fanzine-reader", true, false)):
         return
-    if not await press(choose("Assembly", "Собрание")):
+    if not await press("nav-group", true):
         return
     var register := scene.find_child("group-register", true, false) as FoldableContainer
     register.folded = false
@@ -108,7 +108,7 @@ func run() -> void:
     for turn in range(3):
         if not await press(choose("To next fixture", "К матчу")):
             return
-    if not await press(choose("Terrace Workshop", "Мастерская")):
+    if not await press("nav-culture", true):
         return
     var board := scene.find_child("tier-board", true, false) as Control
     if board == null or not board.is_visible_in_tree():

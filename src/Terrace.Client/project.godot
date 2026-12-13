@@ -11,6 +11,8 @@ config_version=5
 [application]
 
 config/name="TERRACE"
+config/use_custom_user_dir.macos.editor=true
+config/custom_user_dir_name="TERRACE-Mac-981ab7f-Local"
 run/main_scene="res://StartScene.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 

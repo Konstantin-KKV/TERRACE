@@ -14,7 +14,8 @@ func require(condition: bool, message: String) -> bool:
 
 func press(english: String, translated: String) -> bool:
     for button in scene.find_children("*", "Button", true, false):
-        if button.is_visible_in_tree() and not button.disabled and button.text == (translated if russian else english):
+        var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
+        if button.is_visible_in_tree() and not button.disabled and action_text == (translated if russian else english):
             button.pressed.emit()
             return true
     return require(false, "Button unavailable: " + english)
