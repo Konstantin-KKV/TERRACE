@@ -357,6 +357,9 @@ public partial class MainScene
             person.SetMeta("may_vote", view.BallotSeats.Contains(id));
 
             _assemblyPortraits.AddChild(person);
+            var stance = stances.TryGetValue(id, out var publicPosition) ? publicPosition.Position : (PolicyPosition?)null;
+            var pencil = stance switch { PolicyPosition.For => new Color("2c624a"),
+                PolicyPosition.Against => Burgundy, _ => ink };
 
             var frame = new TextureRect
             {
@@ -372,7 +375,12 @@ public partial class MainScene
             person.Draw += () =>
             {
                 if (person == _speakingSeat)
-                    person.DrawRect(new Rect2(new Vector2(-7,-6), person.Size + new Vector2(13,15)), TerraceDesign.Focus, false, 3);
+                {
+                    person.DrawRect(new Rect2(new Vector2(-8,-8), person.Size + new Vector2(16,18)), TerraceDesign.Focus, true);
+                    person.DrawColoredPolygon(new Vector2[] { new(19,-8), new(30,-19), new(41,-8) }, TerraceDesign.Focus);
+                }
+                if (stance.HasValue)
+                    person.DrawRect(new Rect2(person.Size.X - 74, -12, 64, 12), pencil);
                 person.DrawRect(new Rect2(new Vector2(-4, -3), person.Size + new Vector2(7, 9)), new Color("08090aa8"));
                 person.DrawRect(new Rect2(new Vector2(-3, -2), person.Size + new Vector2(3, 4)), new Color("13191c"));
                 person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 80) / 2), new Vector2(76, 80)), new Color("c2b9a2"));
@@ -497,6 +505,9 @@ public partial class MainScene
             var seat = seats[i];
             var size = seat.GetCombinedMinimumSize();
             seat.Size = size;
+            seat.PivotOffset = size / 2;
+            seat.Rotation = seats.Length <= 5 && area.X > widest * 2.7f && area.Y > height * 3.2f
+                ? (i % 3 == 0 ? -.044f : i % 3 == 1 ? .033f : -.017f) : 0;
             if (columns == 3)
             {
                 var slot = area.X / 3;
@@ -513,6 +524,12 @@ public partial class MainScene
                 var desired = anchors[i] * area;
                 seat.Position = new Vector2(Math.Clamp(desired.X - size.X / 2, 8, area.X - size.X - 8),
                     Math.Clamp(desired.Y - size.Y / 2, 8, area.Y - size.Y - 8));
+                continue;
+            }
+            if (columns == 2 && seats.Length == 2 && area.X > widest * 2.9f)
+            {
+                var centre = area * (right ? new Vector2(.78f, .43f) : new Vector2(.22f, .66f));
+                seat.Position = centre - size / 2;
                 continue;
             }
             var fraction = rows == 1 ? (right ? 0.43f : 0.67f)

@@ -129,9 +129,30 @@ public partial class MainScene
             years.AddThemeFontOverride("font", _figureFont);
             var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             head.AddChild(text);
-            BoldLabel(text, MembershipStatusLabel(chosen.Value), 17, Burgundy);
+            var stamp = new HBoxContainer();
+            text.AddChild(stamp);
+            ClubPrint(stamp, _world.Clubs[person.ClubAffinity], 48);
+            var status = BoldLabel(stamp, MembershipStatusLabel(chosen.Value).ToUpper(UiCulture), 17, Burgundy);
+            status.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            status.VerticalAlignment = VerticalAlignment.Center;
+            Rule(text, RuleInk, 1);
             EditorialLabel(text, person.Name, 29, Ink);
             OverviewLabel(text, LongDate(person.BirthDate), 17, MutedInk);
+            if (person.Skills.Count > 0)
+            {
+                var work = person.Skills.OrderBy(skill => skill).Select(skill => skill switch
+                {
+                    CharacterSkill.Logistics => BiographyText("Logistics", "Логистика"),
+                    CharacterSkill.Finance => BiographyText("Finance", "Финансы"),
+                    CharacterSkill.Mentorship => BiographyText("Mentoring", "Наставничество"),
+                    CharacterSkill.Strategy => BiographyText("Strategy", "Стратегия"),
+                    CharacterSkill.CommunityWork => BiographyText("Community work", "Работа с людьми"),
+                    _ => BiographyText("Culture", "Культура")
+                });
+                OverviewLabel(text, string.Join("  /  ", work), 18, Ink).Name = "member-skills";
+            }
+            if (person.SteppedBackOn is { } retiredOn)
+                FieldLine(dossier, BiographyText("Stepped back", "Оставил должности"), MatchDate(retiredOn));
             FieldLine(dossier, CareerUi("supports"), _world.Clubs[person.ClubAffinity].Name);
             FieldLine(dossier, CareerUi("lives-in"), AtlasCityLabel(person.Locality ?? _world.Clubs[person.ClubAffinity].City));
             if (group.LeaderId == person.Id) BoldLabel(dossier, BiographyText("Holds office", "Занимает должность"), 17, Burgundy);
@@ -141,6 +162,21 @@ public partial class MainScene
                 FieldLine(dossier, BiographyText("Admitted", "Принятие"), LongDate(joined));
             var appearances = _world.PassportStamps.Where(s => s.CharacterId == person.Id && s.OrganizationId == group.Id)
                 .OrderByDescending(s => s.Date).ToArray();
+            var grounds = appearances.GroupBy(s => (s.Ground, s.City)).ToList();
+            if (grounds.Count > 0)
+            {
+                var marks = new HFlowContainer { Name = "member-ground-stubs" };
+                dossier.AddChild(marks);
+                foreach (var ground in grounds.Take(3))
+                {
+                    var mark = ground.First();
+                    var stub = AddButton(marks, $"{AtlasCityLabel(mark.City)}  /  {ground.Count()}", () => OpenMatchday(mark.FixtureId));
+                    stub.TooltipText = mark.Ground + "  ·  " + LongDate(mark.Date);
+                    stub.AddThemeFontOverride("font", _figureFont);
+                    TerracePresentation.UseStyle(stub, "normal", PaperStyle(new Color("e6d9bb"), RuleInk, 10, 4));
+                    stub.AddThemeColorOverride("font_color", Burgundy);
+                }
+            }
             var objects = _world.Banners.Where(b => b.OwnerId == group.Id && b.CreatorId == person.Id).ToArray();
             Rule(dossier, RuleInk, 1);
             BoldLabel(dossier, BiographyText($"Match stamps  {appearances.Length}    /    Banners made  {objects.Length}",

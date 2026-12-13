@@ -217,6 +217,8 @@ public partial class MainScene
             }
             if (rented && plate != null)
                 hanging = HangCurrentBanner(stage, organization);
+            if (plate != null)
+                PinRoomRecord(stage, organization, plate);
             var exposure = new ColorRect { Name = "hq-exposure", MouseFilter = MouseFilterEnum.Ignore };
             stage.AddChild(exposure);
             exposure.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -278,6 +280,8 @@ public partial class MainScene
             states.Position = new Vector2(12, Math.Max(12, area.Y - stack.Y - 12));
             var occupied = new List<Rect2>();
             if (stack.Y > 0) occupied.Add(states.GetRect());
+            if (stage.GetNodeOrNull<Control>("hq-pinned-record") is { Visible: true } clipping)
+                occupied.Add(clipping.GetRect().Grow(10));
             if (hanging is not null)
             {
                 // All object labels and the textile share the same photograph-space crop.
@@ -327,6 +331,17 @@ public partial class MainScene
         var description = SpreadLabel(footer, terms, 19, TerraceDesign.Muted);
         description.Name = "hq-stage-terms";
         AddRoomSouvenirs(parent, organization);
+        var due = rented ? offer.WeeklyRent : offer.CostToRent;
+        var remainder = organization.Cash - due;
+        var calculation = new HBoxContainer { Name = "hq-lease-proof" };
+        parent.AddChild(calculation);
+        var basis = rented ? PremisesCopy("Next rent", "Следующая аренда") : PremisesCopy("Move-in cost", "Залог и первая неделя");
+        var cashLine = OverviewLabel(calculation, basis + "     " + Money(organization.Cash) + " − " + Money(due)
+            + " = " + Money(remainder), 18, remainder < 0 ? new Color("ffa28b") : Sheet);
+        cashLine.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        cashLine.AddThemeFontOverride("font", _figureFont);
+        cashLine.TooltipText = PremisesCopy("Current funds less this payment only", "Текущая касса за вычетом только этого платежа");
+        RoomLink(calculation, PremisesCopy("Check ledger", "Сверить с кассой"), () => ShowWorkspace(Workspace.Records));
         description.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         footer.MoveChild(description, 0);
         if (programme.Fitted) BuildRoomProgramme(parent, organization.Id, programme);
@@ -550,6 +565,49 @@ public partial class MainScene
             RoomLink(note, PremisesCopy("Read the tenancy record", "Открыть запись об аренде"), () => OpenArchiveRecord(receipt)).Name = "hq-rent-record";
     }
 
+    // A real keepsake pinned to a different free part of each wall. No fixture is inferred from a date.
+    private void PinRoomRecord(Control stage, Organization group, string plate)
+    {
+        var edition = _simulator.FanzineIssuesOf(group.Id).LastOrDefault();
+        var journey = _world.PassportStamps.LastOrDefault(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away);
+        if (journey == null && edition == null) return;
+        bool ticket = journey != null && (edition == null || journey.Date >= edition.PublishedOn);
+        string title = ticket ? AtlasCityLabel(journey.City) : edition.Title;
+        var day = ticket ? journey.Date : edition.PublishedOn;
+        var slip = new Control { Name = "hq-pinned-record", MouseFilter = MouseFilterEnum.Ignore,
+            AccessibilityName = title + " · " + MatchDate(day), Size = new Vector2(150,90), Rotation = -.06f };
+        stage.AddChild(slip);
+        var dye = TerraceDesign.ResolveClubTheme(_world.Clubs[group.ClubId]).Palette.Deep;
+        var paper = TerraceKitArt.Photo(ticket ? "ticket" : "fanzine");
+        var logo = ClubBadge(group.ClubId);
+        slip.Draw += () =>
+        {
+            slip.DrawRect(new Rect2(3,5,150,90), new Color("0d0a07ae"));
+            slip.DrawRect(new Rect2(0,0,150,90), new Color("d7c8a9"));
+            if (paper != null) slip.DrawTextureRect(paper, new Rect2(0,0,150,90), false, new Color(1,1,1,.26f));
+            slip.DrawRect(new Rect2(0,0,150,26), dye);
+            slip.DrawString(_figureFont, new Vector2(7,19), day.ToString("dd.MM.yyyy"), HorizontalAlignment.Left,130,16,Sheet);
+            if (logo != null) slip.DrawTextureRect(logo, new Rect2(6,33,40,40), false);
+            var name = new TextLine();
+            name.AddString(title, _displayFont, 18);
+            name.Width = 94;
+            name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            name.Draw(slip.GetCanvasItem(), new Vector2(49,39), Ink);
+            name.Dispose();
+            slip.DrawLine(new Vector2(8,80), new Vector2(142,80), dye, 2);
+            slip.DrawCircle(new Vector2(74,3), 4, new Color("b18c51"));
+        };
+        void Place()
+        {
+            var anchor = plate switch { "02-established" => new Vector2(.48f,.18f), "03-center" => new Vector2(.58f,.30f),
+                "04-historic" => new Vector2(.38f,.37f), _ => new Vector2(.45f,.23f) };
+            slip.Visible = stage.Size.X >= 720 && stage.Size.Y >= 405;
+            slip.Position = anchor * stage.Size - slip.Size / 2;
+        }
+        stage.Resized += Place;
+        Place();
+    }
+
     private Control HangCurrentBanner(Control stage, Organization group)
     {
         var banner = _simulator.BannersOf(group.Id).LastOrDefault(b => b.OwnerId == group.Id && b.Status == BannerStatus.Active);
@@ -607,12 +665,19 @@ public partial class MainScene
         var souvenir = _simulator.CollectiblesOf(group.Id).LastOrDefault(s => s.OwnerId == group.Id);
         if (issue == null && lastTrip == null && souvenir == null) return;
         var shelf = new HBoxContainer { Name = "hq-clippings" };
+        shelf.AddThemeConstantOverride("separation", 9);
         room.AddChild(shelf);
         void Pin(string paper, string kind, string title, DateOnly on, Action read)
         {
             var card = DocumentSurface(shelf, paper, new Color("ded0b5"), 1, 15, 11);
-            var heading = BoldLabel(card, kind + "   /   " + MatchDate(on), 16, Burgundy);
+            var pin = new HBoxContainer();
+            card.AddChild(pin);
+            ClubPrint(pin, _world.Clubs[group.ClubId], 34);
+            var heading = BoldLabel(pin, kind + "   /   " + MatchDate(on), 16, Burgundy);
             heading.AddThemeFontOverride("font", _figureFont);
+            heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            heading.VerticalAlignment = VerticalAlignment.Center;
+            Rule(card, Burgundy, 1);
             var link = RoomLink(card, title, read);
             link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             link.SizeFlagsHorizontal = SizeFlags.ExpandFill;

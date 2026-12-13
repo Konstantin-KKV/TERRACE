@@ -253,6 +253,23 @@ public partial class MainScene
                 });
             }
             Rule(_networkIndex, RuleInk, 1);
+            if (nodes.Length > 0)
+            {
+                var book = DocumentSurface(_networkIndex, "archive_folder", new Color("e2d4b8"), 1, 10, 8);
+                book.Name = "iceberg-visible-index";
+                var heading = BoldLabel(book, BiographyText("Group files", "Дела групп").ToUpper(UiCulture), 16, Burgundy);
+                heading.AddThemeFontOverride("font", _figureFont);
+                foreach (var node in nodes.Take(4))
+                {
+                    var line = RoomLink(book, node.Grade + "   /   " + node.Title, () => ChooseRelationshipNetworkNode(node.Id));
+                    line.TooltipText = node.Title + " · " + node.TierLabel;
+                    line.Name = "iceberg-file-" + node.Id;
+                    line.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    line.ClipText = true;
+                    line.Alignment = HorizontalAlignment.Left;
+                    line.AddThemeFontSizeOverride("font_size", 17);
+                }
+            }
             OverviewLabel(_networkIndex, BiographyText(
                 "Depth shows the evidence available. The tier beside a name shows your relationship.",
                 "Глубина показывает, что вам известно. Тир у названия показывает характер отношений."), 17, TerraceDesign.Muted)
@@ -367,6 +384,29 @@ public partial class MainScene
             var mark = BoldLabel(tab, grade == RelationshipTier.Unknown ? "?" : grade.ToString(), 19, chosen ? Sheet : Ink);
             mark.HorizontalAlignment = HorizontalAlignment.Center;
             mark.AddThemeFontOverride("font", _figureFont);
+        }
+        // Preserve the difference between a report and a dated public observation.
+        var evidence = view.AboveSurface.Where(e => e.Date.HasValue).Select(e => (Day:e.Date.Value, Source:BiographyText("Public", "Открыто"), Text:IcebergEvidenceLine(e)))
+            .Concat(view.BelowSurface.Where(e => e.Date.HasValue).Select(e => (Day:e.Date.Value, Source:BiographyText("Confirmed", "Подтверждено"), Text:IcebergEvidenceLine(e))))
+            .Concat(view.Claims.Select(c => (Day:c.LearnedOn, Source:IcebergClaimLabel(c.Status), Text:IcebergClaimStatement(c.LeadId,c.Statement))))
+            .OrderByDescending(entry => entry.Day).Take(12).ToArray();
+        if (evidence.Length > 0)
+        {
+            Rule(paper, RuleInk, 1);
+            var dates = new OptionButton { Name = "iceberg-observed-on", FitToLongestItem = false, ClipText = true };
+            paper.AddChild(dates);
+            foreach (var item in evidence) dates.AddItem(OverviewDate(item.Day) + "  /  " + item.Source);
+            var quote = OverviewLabel(paper, evidence[0].Text, 17, Ink);
+            quote.AddThemeFontOverride("font", _editorialFont);
+            dates.ItemSelected += index => quote.Text = evidence[(int)index].Text;
+        }
+        var observed = view.Tier.Inputs;
+        if (observed.Partnerships > 0 || observed.OpenGrievances.Count > 0)
+        {
+            var state = BiographyText($"Partnerships  {observed.Partnerships}", $"Союзы  {observed.Partnerships}");
+            BoldLabel(paper, state, 17, Ink);
+            foreach (var grievance in observed.OpenGrievances.OrderBy(g => g.Since).Take(3))
+                OverviewLabel(paper, BiographyText("Dispute since ", "Спор с ") + MatchDate(grievance.Since), 17, Burgundy);
         }
         var observations = view.Observations;
         string certainty = Ui(view.Tier.Confidence switch { TierConfidence.High => "iceberg-confidence-high",
