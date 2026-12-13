@@ -107,6 +107,47 @@ public class JsonCampaignStoreTests
         }
     }
 
+    [Fact]
+    public void Failed_replacement_of_a_locked_save_preserves_the_original_and_recovers_after_unlock()
+    {
+        var directory = Directory.CreateTempSubdirectory("terrace-locked-save");
+        try
+        {
+            var store = new JsonCampaignStore();
+            if (OperatingSystem.IsWindows())
+            {
+                var path = Path.Combine(directory.FullName, "campaign.json");
+                store.Save(CampaignFactory.CreateNewCampaign(123), path);
+                var originalBytes = File.ReadAllBytes(path);
+
+                using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    var exception = Record.Exception(() => store.Save(CampaignFactory.CreateNewCampaign(456), path));
+                    Assert.True(exception is IOException or UnauthorizedAccessException);
+                    Assert.Equal(originalBytes, File.ReadAllBytes(path));
+                    Assert.Equal(123, store.Load(path).RandomSeed);
+                    Assert.Empty(directory.EnumerateFiles(".terrace-save-*.tmp"));
+                }
+
+                store.Save(CampaignFactory.CreateNewCampaign(456), path);
+                Assert.Equal(456, store.Load(path).RandomSeed);
+                Assert.Empty(directory.EnumerateFiles(".terrace-save-*.tmp"));
+            }
+            else
+            {
+                var path = Directory.CreateDirectory(Path.Combine(directory.FullName, "campaign.json")).FullName;
+                var exception = Record.Exception(() => store.Save(CampaignFactory.CreateNewCampaign(456), path));
+                Assert.True(exception is IOException or UnauthorizedAccessException);
+                Assert.True(Directory.Exists(path));
+                Assert.Empty(directory.EnumerateFiles(".terrace-save-*.tmp"));
+            }
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(65001)]
     [InlineData(1200)]

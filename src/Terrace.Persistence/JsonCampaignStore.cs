@@ -230,7 +230,11 @@ public sealed partial class JsonCampaignStore
             var stamp = writeSummary ? new FileInfo(temporary) : null;
             var length = stamp?.Length ?? 0;
             var lastWriteTicks = stamp?.LastWriteTimeUtc.Ticks ?? 0;
-            File.Move(temporary, target, overwrite: true);
+            // On Windows, File.Replace succeeds when an open reader holds FileShare.Delete, whereas File.Move overwrite can fail.
+            if (OperatingSystem.IsWindows() && File.Exists(target))
+                File.Replace(temporary, target, null);
+            else
+                File.Move(temporary, target, overwrite: true);
             if (writeSummary) TryWriteSummary(world, snapshot, target, length, lastWriteTicks);
         }
         catch
