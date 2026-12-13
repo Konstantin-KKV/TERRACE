@@ -101,6 +101,7 @@ internal static class PresentationSettingsDialog
         // Give the sound desk its own stock and explicit foreground colours.
         var face = body.Theme.DefaultFont;
         body.Theme.DefaultFontSize = 19;
+        TerraceDesign.PrintedControls(body.Theme, TerraceKitArt.Typeface("ibm-plex-sans", face), true);
         dialog.AddThemeStyleboxOverride("panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 22, 16));
         var heading = new Label { Text = T("01   /   SOUND MIX", "01   /   ЗВУК") };
         heading.AddThemeColorOverride("font_color", TerraceDesign.Focus);

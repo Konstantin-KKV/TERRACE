@@ -17,6 +17,31 @@ public partial class MainScene
         parent.AddChild(panel);
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 6);
+        if (key is "receipt" or "document" or "archive_folder" or "membership_card" or "fanzine" or "ticket" or "museum_label")
+        {
+            var surface = new Control { MouseFilter = MouseFilterEnum.Ignore, Name = "paper-grain" };
+            panel.AddChild(surface);
+            var paper = TerraceKitArt.Photo("material_paper");
+            surface.Draw += () =>
+            {
+                var area = surface.Size;
+                if (area.X < 20 || area.Y < 20) return;
+                if (paper is not null)
+                    surface.DrawTextureRect(paper, new Rect2(Vector2.Zero, area), false, new Color(1,1,1,.14f));
+                if (key is "ticket" or "receipt")
+                {
+                    for (int i = 0; i < area.Y; i += 11)
+                        surface.DrawCircle(new Vector2(area.X*.805f, i), 1.5f, new Color("54443080"));
+                }
+                if (key is "fanzine" or "archive_folder")
+                {
+                    var crease = Vector2.Right * area.X * .49f;
+                    surface.DrawLine(crease, crease + Vector2.Down*area.Y, new Color("604e3723"), 3);
+                    surface.DrawLine(crease+Vector2.Right*2, crease + Vector2.Down*area.Y + Vector2.Right*2, new Color("fff7ec57"));
+                }
+            };
+            surface.Resized += surface.QueueRedraw;
+        }
         panel.AddChild(body);
         return body;
     }

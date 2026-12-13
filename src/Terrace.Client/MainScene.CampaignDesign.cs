@@ -133,6 +133,7 @@ public partial class MainScene
         theme.SetColor("collapsed_font_color", "FoldableContainer", MutedInk);
         theme.SetConstant("separation", "VBoxContainer", 12);
         theme.SetConstant("separation", "HBoxContainer", 10);
+        TerraceDesign.PrintedControls(theme, _labelFont, false);
         return theme;
     }
 
@@ -180,6 +181,7 @@ public partial class MainScene
         var frame = new Theme { DefaultFont = Theme.DefaultFont, DefaultFontSize = 21 };
         TerraceDesign.RegisterTokens(frame);
         TerraceDesign.ApplyShellFrameTheme(frame);
+        TerraceDesign.PrintedControls(frame, _labelFont, true);
         return frame;
     }
 
@@ -544,7 +546,8 @@ public partial class MainScene
         if (_paperSurface == paper) return;
         _paperSurface = paper;
         var colour = paper ? CanvasPaper : TerracePresentation.Graphite;
-        TerracePresentation.UseStyle(_campaignScroll, "panel", PaperStyle(colour, colour, paper ? 12 : 0, paper ? 8 : 0));
+        StyleBox baseLayer = TerraceKitArt.Material(paper ? "material_paper" : "material_graphite", paper ? 12 : 0, paper ? 8 : 0);
+        TerracePresentation.UseStyle(_campaignScroll, "panel", baseLayer ?? PaperStyle(colour, colour, paper ? 12 : 0, paper ? 8 : 0));
     }
 
     private void BuildCampaignOverview(VBoxContainer container) => _overview = container;
@@ -580,7 +583,8 @@ public partial class MainScene
     private static Label OverviewLabel(Container parent, string text, int size, Color color)
     {
         var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", Math.Max(size, 15));
+        if (size >= 19 && size <= 26) label.AddThemeConstantOverride("line_spacing", 2);
         label.AddThemeColorOverride("font_color", color);
         parent.AddChild(label);
         return label;

@@ -189,6 +189,113 @@ internal static partial class TerraceDesign
         return style;
     }
 
+    // Keep platform controls and focus traversal. Only their printed surfaces change.
+    internal static void PrintedControls(Theme theme, Font label, bool dark)
+    {
+        var ink = new Color("24221e");
+        var secondary = new Color("554e42");
+        var stock = new Color("f5eddc");
+        var edge = new Color("857963");
+        var active = new Color("73362f");
+        var focus = dark ? Focus : new Color("035f78");
+        void Paint(string role, string state, StyleBox box) => TerracePresentation.UseStyle(theme, state, role, box);
+        foreach (var role in new[] { "Button", "OptionButton", "CheckButton", "CheckBox" })
+        {
+            theme.SetFont("font", role, label);
+            theme.SetFontSize("font_size", role, dark ? 19 : 20);
+            foreach (var item in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+            {
+                bool down = item is "pressed" or "hover_pressed";
+                bool hover = item is "hover" or "hover_pressed";
+                bool disabled = item == "disabled";
+                var fill = dark ? down ? PanelPressed : hover ? PanelHover : Panel
+                    : down ? active : disabled ? new Color("d6cfbf") : hover ? new Color("ecd3a1") : stock;
+                var text = dark || down ? disabled ? Muted : Text : disabled ? secondary : ink;
+                var rule = hover ? focus : dark ? Rule : down ? active : edge;
+                var flat = WayfindingStyle(fill, rule, role == "OptionButton" ? 3 : 0, down ? 3 : 2, 11, 7);
+                var slot = item == "hover_pressed" ? "pressed" : item;
+                StyleBox skin = dark && role is ("Button" or "OptionButton") ? TerraceKitArt.Skin("secondary_" + slot, 6) : null;
+                if (skin != null)
+                {
+                    skin.ContentMarginLeft = skin.ContentMarginRight = 10;
+                    skin.ContentMarginTop = skin.ContentMarginBottom = 7;
+                    flat.Dispose();
+                }
+                Paint(role, item, skin ?? flat);
+                theme.SetColor(item == "normal" ? "font_color" : "font_" + item + "_color", role, text);
+            }
+            theme.SetColor("font_focus_color", role, dark ? Text : ink);
+            Paint(role, "focus", FocusStyle(focus, 3));
+        }
+        foreach (var type in new[] { "VScrollBar", "HScrollBar" })
+        {
+            bool vertical = type == "VScrollBar";
+            foreach (var state in new[] { "scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed" })
+            {
+                var fill = state switch
+                {
+                    "grabber" => dark ? Muted : secondary,
+                    "grabber_highlight" => dark ? Focus : active,
+                    "grabber_pressed" => focus,
+                    _ => dark ? Panel : new Color("d0c4ae")
+                };
+                Paint(type, state, FlatStyle(fill, state == "scroll_focus" ? focus : fill,
+                    vertical ? 8 : 10, vertical ? 10 : 8, 1));
+            }
+        }
+        theme.SetFont("font", "PopupMenu", label);
+        theme.SetFontSize("font_size", "PopupMenu", 19);
+        theme.SetConstant("v_separation", "PopupMenu", 9);
+        Paint("PopupMenu", "panel", FlatStyle(dark ? Panel : stock, dark ? Rule : edge, 10, 7));
+        Paint("PopupMenu", "hover", WayfindingStyle(dark ? PanelHover : new Color("ecd3a1"), focus, 4, 0, 10, 7));
+        theme.SetColor("font_color", "PopupMenu", dark ? Text : ink);
+        theme.SetColor("font_hover_color", "PopupMenu", dark ? Text : ink);
+        Paint("TooltipPanel", "panel", (StyleBox)TerraceKitArt.Skin("tooltip", 12) ?? FlatStyle(Panel, Rule, 12, 9));
+        theme.SetColor("font_color", "TooltipLabel", Text);
+        theme.SetFontSize("font_size", "TooltipLabel", 18);
+        if (dark) return;
+        foreach (var type in new[] { "LineEdit", "TextEdit" })
+        {
+            Paint(type, "normal", WayfindingStyle(stock, edge, 0, 2, 12, 7));
+            Paint(type, "read_only", WayfindingStyle(new Color("ded6c4"), edge, 0, 1, 12, 7));
+            Paint(type, "focus", FocusStyle(focus, 3));
+            theme.SetColor("font_color", type, ink);
+            theme.SetColor("font_readonly_color", type, secondary);
+            theme.SetColor("selection_color", type, new Color("c3cfca"));
+            theme.SetColor("font_selected_color", type, ink);
+            theme.SetColor("caret_color", type, active);
+        }
+        foreach (var type in new[] { "TabContainer", "TabBar" })
+        {
+            theme.SetFont("font", type, label);
+            Paint(type, "tab_selected", WayfindingStyle(active, active, 0, 3, 14, 8));
+            Paint(type, "tab_unselected", WayfindingStyle(new Color("dfd5bf"), edge, 0, 2, 14, 8));
+            Paint(type, "tab_hovered", WayfindingStyle(stock, focus, 0, 3, 14, 8));
+            theme.SetColor("font_selected_color", type, Text);
+            theme.SetColor("font_unselected_color", type, secondary);
+            theme.SetColor("font_hovered_color", type, ink);
+        }
+        foreach (var state in new[] { "title_panel", "title_collapsed_panel", "title_hover_panel", "title_collapsed_hover_panel" })
+            Paint("FoldableContainer", state, WayfindingStyle(state.Contains("hover") ? PanelHover : Panel,
+                state.Contains("hover") ? Focus : Rule, state.Contains("collapsed") ? 0 : 4, 1, 12, 7));
+        foreach (var state in new[] { "font_color", "hover_font_color", "collapsed_font_color", "collapsed_hover_font_color" })
+            theme.SetColor(state, "FoldableContainer", Text);
+        theme.SetFont("font", "FoldableContainer", label);
+        Paint("FoldableContainer", "panel", FlatStyle(new Color("e9dfc9"), edge, 12, 8, 0));
+        Paint("ItemList", "panel", WayfindingStyle(stock, edge, 2, 1, 10, 7));
+        Paint("ItemList", "hovered", WayfindingStyle(new Color("b886452d"), active, 3, 0, 6, 2));
+        theme.SetColor("font_hovered_color", "ItemList", ink);
+        foreach (var variation in new[] { "TerracePrimary", "TerraceDestructive" })
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+        {
+            string key = (variation == "TerracePrimary" ? "primary_" : "danger_") + (state == "hover_pressed" ? "pressed" : state);
+            if (TerraceKitArt.Skin(key, 8) is not { } style) continue;
+            style.ContentMarginLeft = style.ContentMarginRight = 14;
+            Paint(variation, state, style);
+            theme.SetColor(state == "normal" ? "font_color" : "font_" + state + "_color", variation, Text);
+        }
+    }
+
     internal static void ApplyShellFrameTheme(Theme frame)
     {
         if (frame is null) return;
