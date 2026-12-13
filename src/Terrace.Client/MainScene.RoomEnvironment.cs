@@ -137,6 +137,8 @@ public partial class MainScene
     /// The photograph follows the actual tenancy on today's date. A rented room may use the locally staged high-resolution
     /// photograph from the local review library. Standard builds use the bundled room photograph.
     /// </summary>
+    private int _roomStudy = 1;
+
     private void BuildRoomStage(VBoxContainer parent, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<Fixture> upcoming, bool rented)
     {
@@ -175,6 +177,11 @@ public partial class MainScene
         placeName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
         var tier = !rented ? 1 : programme.IsCulturalCentre ? 4 : programme.Fitted ? 3 : 2;
+        var light = StudyOptions(heading, "hq-light-study", PremisesCopy("Room lighting preview", "Примерка освещения штаба"),
+            PremisesCopy("Morning", "Утро"), PremisesCopy("Day", "День"), PremisesCopy("Evening", "Вечер"));
+        light.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        light.CustomMinimumSize = new Vector2(148, 42);
+        light.Select(_roomStudy);
         var level = EditorialLabel(heading, $"0{tier} / 04", 32, TerraceDesign.Text);
         level.Name = "hq-infrastructure-level";
         level.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -207,6 +214,19 @@ public partial class MainScene
                 if (plate == "01-basement")
                     WallScarf(stage, texture.GetSize(), organization.Name, colours);
             }
+            if (rented && plate != null)
+                HangCurrentBanner(stage, texture.GetSize(), plate, organization);
+            var exposure = new ColorRect { Name = "hq-exposure", MouseFilter = MouseFilterEnum.Ignore };
+            stage.AddChild(exposure);
+            exposure.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            void Illuminate(long index)
+            {
+                _roomStudy = (int)index;
+                exposure.Color = index switch { 0 => new Color("90b7cb29"), 2 => new Color("471b1552"), _ => Colors.Transparent };
+                exposure.SetMeta("light", index);
+            }
+            light.ItemSelected += Illuminate;
+            Illuminate(_roomStudy);
             // The darkroom vignette stays behind real interactive objects and follows the crop.
             var shade = new ColorRect { Color = Colors.Transparent, MouseFilter = MouseFilterEnum.Ignore };
             stage.AddChild(shade);
@@ -295,6 +315,7 @@ public partial class MainScene
             : RoomEnvironmentUi("stage.informal_terms", People(offer.IndoorCapacityWithRoom), Money(offer.CostToRent));
         var description = SpreadLabel(footer, terms, 19, TerraceDesign.Muted);
         description.Name = "hq-stage-terms";
+        AddRoomSouvenirs(parent, organization);
         description.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         footer.MoveChild(description, 0);
         if (programme.Fitted) BuildRoomProgramme(parent, organization.Id, programme);
@@ -514,6 +535,73 @@ public partial class MainScene
             RoomLink(note, PremisesCopy("Open the cashbook", "Открыть кассовую книгу"), () => ShowWorkspace(Workspace.Records)).Name = "hq-rent-cashbook";
         else if (status.EvidenceHistoryId is { } receipt)
             RoomLink(note, PremisesCopy("Read the tenancy record", "Открыть запись об аренде"), () => OpenArchiveRecord(receipt)).Name = "hq-rent-record";
+    }
+
+    private void HangCurrentBanner(Control stage, Vector2 source, string room, Organization group)
+    {
+        var banner = _simulator.BannersOf(group.Id).LastOrDefault(b => b.OwnerId == group.Id && b.Status == BannerStatus.Active);
+        if (banner == null) return;
+        var panel = new Control { Name = "hq-current-banner", MouseFilter = MouseFilterEnum.Ignore,
+            AccessibilityName = banner.Name + " · " + banner.Slogan };
+        panel.SetMeta("banner_id", banner.Id.Value.ToString());
+        stage.AddChild(panel);
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var cloth = TerraceKitArt.Photo(banner.Material == BannerMaterial.Vinyl ? "material_metal" : "material_cloth");
+        var fabric = CultureCellColour(StandDesignGeometry.Code(banner.Colour));
+        var letters = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));
+        var face = _displayFont;
+        var advance = Math.Max(1f, face.GetStringSize(banner.Slogan, fontSize:32).X);
+        panel.Draw += () =>
+        {
+            var extent = source * Math.Max(panel.Size.X/source.X, panel.Size.Y/source.Y);
+            var centre = room switch { "02-established" => new Vector2(.164f,.30f),
+                "03-center" => new Vector2(.18f,.33f), _ => new Vector2(.70f,.33f) };
+            float unit = Math.Min(extent.X*.25f/banner.WidthMetres, extent.Y*.21f/banner.HeightMetres);
+            var size = new Vector2(banner.WidthMetres, banner.HeightMetres)*unit;
+            var at = (panel.Size-extent)/2 + extent*centre - size/2;
+            panel.DrawSetTransform(at, -.022f);
+            panel.DrawRect(new Rect2(new Vector2(3,5), size), new Color("0b0a097c"));
+            panel.DrawRect(new Rect2(Vector2.Zero, size), fabric.Darkened(.08f));
+            var scale = Math.Min(size.X*.9f/advance, size.Y*.5f/32);
+            panel.DrawSetTransform(at, -.022f, Vector2.One*scale);
+            panel.DrawString(face, new Vector2((size.X/scale-advance)/2, (size.Y/scale+face.GetAscent(32)-face.GetDescent(32))/2),
+                banner.Slogan, HorizontalAlignment.Left, -1, 32, letters);
+            panel.DrawSetTransform(at, -.022f);
+            if (cloth != null) panel.DrawTextureRect(cloth, new Rect2(Vector2.Zero,size), false, new Color(1,1,1,.17f));
+            for (int i = 0; i < 32; i++)
+                panel.DrawRect(new Rect2(size.X*i/32,0,size.X/32,size.Y),new Color(.06f,.04f,.04f,.10f+.085f*MathF.Cos(i*.84f)));
+            for (int i = 0; i < 100-banner.Condition; i++)
+            {
+                var point = new Vector2(i*71%97/97f, i*43%61/61f)*size;
+                panel.DrawLine(point, point + new Vector2(1,4), new Color("e4dab464"), 1);
+            }
+            panel.DrawSetTransform(Vector2.Zero);
+        };
+        panel.Resized += panel.QueueRedraw;
+    }
+
+    private void AddRoomSouvenirs(VBoxContainer room, Organization group)
+    {
+        var issue = _simulator.FanzineIssuesOf(group.Id).LastOrDefault();
+        var lastTrip = _world.PassportStamps.LastOrDefault(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away);
+        var souvenir = _simulator.CollectiblesOf(group.Id).LastOrDefault(s => s.OwnerId == group.Id);
+        if (issue == null && lastTrip == null && souvenir == null) return;
+        var shelf = new HBoxContainer { Name = "hq-clippings" };
+        room.AddChild(shelf);
+        void Pin(string paper, string kind, string title, DateOnly on, Action read)
+        {
+            var card = DocumentSurface(shelf, paper, new Color("ded0b5"), 1, 15, 11);
+            var heading = BoldLabel(card, kind + "   /   " + MatchDate(on), 16, Burgundy);
+            heading.AddThemeFontOverride("font", _figureFont);
+            var link = RoomLink(card, title, read);
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+        if (issue != null) Pin("fanzine", PremisesCopy("IN PRINT","ТИРАЖ"), issue.Title, issue.PublishedOn, () => OpenPrintedFanzine(issue.Id));
+        if (lastTrip != null) Pin("ticket", PremisesCopy("AWAY","ВЫЕЗД"), AtlasCityLabel(lastTrip.City) + " · " + lastTrip.Ground,
+            lastTrip.Date, () => OpenMatchday(lastTrip.FixtureId));
+        if (souvenir != null) Pin("museum_label", PremisesCopy("COLLECTION","ВИТРИНА"), souvenir.Name, souvenir.AcquiredOn,
+            () => OpenMuseumCollectible(souvenir.Id));
     }
 
     // Restrict the dye to blue fabric on each known plate. Keep daylight, skin, white stripes

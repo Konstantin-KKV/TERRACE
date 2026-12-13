@@ -37,6 +37,8 @@ public partial class MainScene
     private void OpenAssemblyAdministration() => _assemblyAdministration.Folded = false;
 
     private ShaderMaterial _assemblyFabric;
+    private Control _speakingSeat;
+    private Label _ballotPaper;
     private void BuildAssemblyFront(VBoxContainer room)
     {
         var spread = new HBoxContainer { Name = "assembly-front", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -73,6 +75,14 @@ public partial class MainScene
         right.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         right.VerticalAlignment = VerticalAlignment.Center;
         Rule(table, TerraceDesign.Rule, 2);
+        var minutes = new PanelContainer { Name = "council-table-paper", MouseFilter = MouseFilterEnum.Ignore };
+        TerracePresentation.UseStyle(minutes, "panel", (StyleBox)TerraceKitArt.Skin("document", 12)
+            ?? PaperStyle(new Color("dbceb4"), RuleInk, 12, 9));
+        stage.AddChild(minutes);
+        _ballotPaper = OverviewLabel(minutes, "", 17, Ink);
+        _ballotPaper.AddThemeFontOverride("font", _figureFont);
+        _ballotPaper.HorizontalAlignment = HorizontalAlignment.Center;
+        _ballotPaper.MouseFilter = MouseFilterEnum.Ignore;
         _assemblyPortraits = new Control { Name = "assembly-front-people", MouseFilter = MouseFilterEnum.Ignore };
         stage.AddChild(_assemblyPortraits);
         _assemblyPortraits.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -319,6 +329,14 @@ public partial class MainScene
         _speakerImage.GetParent<Control>().Visible = false;
         var colours = TerraceDesign.ResolveClubTheme(_world.Clubs[organization.ClubId]);
         _assemblyFabric?.SetShaderParameter("dye", colours.Palette.Accent);
+        _speakingSeat = null;
+        var forCount = stances.Values.Count(s => s.Position == PolicyPosition.For);
+        var against = stances.Values.Count(s => s.Position == PolicyPosition.Against);
+        _ballotPaper.Text = dispute is null
+            ? BiographyText("MEETING","СОБРАНИЕ") + "\n" + MatchDate(_world.CurrentDate) + "\n" +
+                BiographyText($"Voting seats  {view.BallotSeats.Count}", $"С голосом  {view.BallotSeats.Count}")
+            : BiographyText("DECLARATIONS", "ЗАЯВЛЕНИЯ") + "\n" + BiographyText($"For {forCount}  Against {against}", $"За {forCount}  Против {against}") +
+                "\n" + BiographyText($"Undecided {stances.Count-forCount-against}", $"Не решили {stances.Count-forCount-against}");
         ClearChildren(_assemblyPortraits);
         var voters = view.Authority.ToDictionary(item => item.CharacterId);
         var people = view.Authority.Select(item => item.CharacterId)
@@ -353,6 +371,8 @@ public partial class MainScene
             // A small mounted portrait on the desk. Keep the entire atlas cell and the hit target together.
             person.Draw += () =>
             {
+                if (person == _speakingSeat)
+                    person.DrawRect(new Rect2(new Vector2(-7,-6), person.Size + new Vector2(13,15)), TerraceDesign.Focus, false, 3);
                 person.DrawRect(new Rect2(new Vector2(-4, -3), person.Size + new Vector2(7, 9)), new Color("08090aa8"));
                 person.DrawRect(new Rect2(new Vector2(-3, -2), person.Size + new Vector2(3, 4)), new Color("13191c"));
                 person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 80) / 2), new Vector2(76, 80)), new Color("c2b9a2"));
@@ -391,6 +411,12 @@ public partial class MainScene
             void ShowSpeaker()
             {
                 if (person.IsQueuedForDeletion() || !person.IsInsideTree()) return;
+                if (_speakingSeat != person)
+                {
+                    if (IsInstanceValid(_speakingSeat)) _speakingSeat.QueueRedraw();
+                    _speakingSeat = person;
+                    person.QueueRedraw();
+                }
                 _speakerImage.GetParent<Control>().Visible = true;
                 _speakerImage.Texture = DesignKitPreview.IdentityIcon(id);
                 _speakerImage.SetMeta("portrait_id", id.Value.ToString());
@@ -426,10 +452,10 @@ public partial class MainScene
                 } : BiographyText("No declaration", "Нет заявления");
                 var note = BoldLabel(label, response, 17, stated?.Position switch
                 {
-                    PolicyPosition.For => TerraceDesign.Success,
-                    PolicyPosition.Against => new Color("FF9F8B"),
-                    null => TerraceDesign.Muted,
-                    _ => TerraceDesign.Focus
+                    PolicyPosition.For => new Color("205141"),
+                    PolicyPosition.Against => Burgundy,
+                    null => MutedInk,
+                    _ => new Color("53451e")
                 });
                 note.Name = "assembly-declared-position";
                 note.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 0);
@@ -448,12 +474,22 @@ public partial class MainScene
         if (!IsInstanceValid(_assemblyPortraits) || !_assemblyPortraits.IsInsideTree()) return;
         var seats = _assemblyPortraits.GetChildren().OfType<Control>().ToArray();
         var area = _assemblyPortraits.Size;
+        var minutes = _ballotPaper.GetParent<Control>();
+        minutes.Visible = false;
         if (area.X < 1 || seats.Length == 0) return;
         var widest = seats.Max(seat => seat.GetCombinedMinimumSize().X);
         var height = seats.Max(seat => seat.GetCombinedMinimumSize().Y);
         var columns = seats.Length >= 7 && area.X >= widest * 3 + 72 ? 3 :
             area.X >= widest * 2 + 72 ? 2 : 1;
         var rows = (seats.Length + columns - 1) / columns;
+        minutes.Visible = seats.Length <= 2 && columns == 2 && area.X >= 2*widest + 440;
+        if (minutes.Visible)
+        {
+            minutes.Size = new Vector2(221, Math.Max(106, minutes.GetCombinedMinimumSize().Y));
+            minutes.PivotOffset = minutes.Size / 2;
+            minutes.Position = area * new Vector2(.5f,.64f) - minutes.Size/2;
+            minutes.Rotation = -.086f;
+        }
         var stage = _assemblyPortraits.GetParent<Control>();
         stage.CustomMinimumSize = new Vector2(0, Math.Max(704, rows * (height + 32) + 64));
         for (int i = 0; i < seats.Length; i++)

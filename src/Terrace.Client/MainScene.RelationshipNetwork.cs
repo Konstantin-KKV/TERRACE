@@ -267,6 +267,7 @@ public partial class MainScene
         var view = _simulator.ViewIceberg(GetSelectedOrganization().Id, new OrganizationId(Guid.Parse(selected.Id)));
         EditorialLabel(_networkInspector, selected.Title, 32, Sheet);
         BoldLabel(_networkInspector, BiographyText("Relationship grade", "Тир отношений") + " · " + selected.TierLabel, 21, new Color("ead3a3"));
+        EvidenceStrip(_networkInspector, view);
         var focusedLayer = _networkChart.FocusedLayer(selected.Id);
         if (focusedLayer == RelationshipNetworkView.Depth.Confirmed) PrivateNote();
         if (focusedLayer == RelationshipNetworkView.Depth.Unverified) Report();
@@ -348,6 +349,50 @@ public partial class MainScene
         if (!_networkNodes.Any(node => node.Id == identity) || !Guid.TryParse(identity, out var id)) return;
         _disclosedNetworkSubject = _icebergSubjectId = new OrganizationId(id);
         RefreshIceberg();
+    }
+
+    // All five readings come from the observer projection. No private world queries.
+    private void EvidenceStrip(VBoxContainer parent, RelationshipIcebergView view)
+    {
+        var paper = DocumentSurface(parent, "archive_folder", new Color("dfd0b4"), 1, 13, 11);
+        paper.Name = "iceberg-evidence-strip";
+        var stamps = new HBoxContainer();
+        stamps.AddThemeConstantOverride("separation", 3);
+        paper.AddChild(stamps);
+        foreach (var grade in Enum.GetValues<RelationshipTier>())
+        {
+            var chosen = grade == view.Tier.Visible;
+            var fill = chosen ? Burgundy : new Color("e8deca");
+            var tab = Panel(stamps, PaperStyle(fill, chosen ? Burgundy : RuleInk, 2, 2), 1f);
+            var mark = BoldLabel(tab, grade == RelationshipTier.Unknown ? "?" : grade.ToString(), 19, chosen ? Sheet : Ink);
+            mark.HorizontalAlignment = HorizontalAlignment.Center;
+            mark.AddThemeFontOverride("font", _figureFont);
+        }
+        var observations = view.Observations;
+        string certainty = Ui(view.Tier.Confidence switch { TierConfidence.High => "iceberg-confidence-high",
+            TierConfidence.Moderate => "iceberg-confidence-moderate", _ => "iceberg-confidence-low" });
+        var confidence = view.Tier.Visible == RelationshipTier.Unknown ?
+            Ui("iceberg-insufficient", view.Tier.Inputs.Evidence, _simulator.TierPolicy.MinimumEvidence) :
+            Ui("iceberg-confidence", certainty, view.Tier.Inputs.Evidence);
+        OverviewLabel(paper, confidence, 17, Ink);
+        if (view.Tier.IfOpenClaimsHold is { } estimate && estimate != view.Tier.Visible)
+            BoldLabel(paper, BiographyText("If the reports hold", "Если сведения подтвердятся") + " · " + TierName(estimate), 17, Burgundy);
+        string[] labels = { BiographyText("Public", "Открыто"), BiographyText("Confirmed", "Подтверждено"),
+            BiographyText("Reports", "Сообщения"), BiographyText("Known disputes", "Известные обиды"), BiographyText("Uncharted","Неизвестно") };
+        int[] counts = { view.AboveSurface.Count, view.BelowSurface.Count, view.Claims.Count, view.Tier.Inputs.OpenGrievances.Count };
+        for (int i = 0; i < labels.Length; i++)
+        {
+            var row = new HBoxContainer();
+            paper.AddChild(row);
+            var caption = OverviewLabel(row, labels[i], 16, Ink);
+            caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var number = BoldLabel(row, i < counts.Length ? counts[i].ToString(UiCulture) : "?", 16, Burgundy);
+            number.AddThemeFontOverride("font", _figureFont);
+            number.AutowrapMode = TextServer.AutowrapMode.Off;
+        }
+        if (observations.Accepted + observations.Declined + observations.Repaid + observations.Missed > 0)
+            OverviewLabel(paper, BiographyText($"Accepted {observations.Accepted} · Declined {observations.Declined}\nRepaid {observations.Repaid} · Missed {observations.Missed}",
+                $"Принято {observations.Accepted} · Отказов {observations.Declined}\nВозвращено {observations.Repaid} · Просрочено {observations.Missed}"), 17, Ink);
     }
 
     private void BuildRelationshipTimeline(VBoxContainer parent)

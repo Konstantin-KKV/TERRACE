@@ -122,7 +122,11 @@ public partial class MainScene
             ClearChildren(dossier);
             var head = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             dossier.AddChild(head);
-            AddCareerPortrait(head, person, 122);
+            var file = DocumentSurface(head, "membership_card", new Color("e3d8c0"), .55f, 15, 12);
+            AddCareerPortrait(file, person, 132);
+            var age = person.Age(_world.CurrentDate);
+            var years = OverviewLabel(file, BiographyText($"Age  {age}", $"Возраст  {age}"), 17, Ink);
+            years.AddThemeFontOverride("font", _figureFont);
             var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             head.AddChild(text);
             BoldLabel(text, MembershipStatusLabel(chosen.Value), 17, Burgundy);
@@ -131,6 +135,28 @@ public partial class MainScene
             FieldLine(dossier, CareerUi("supports"), _world.Clubs[person.ClubAffinity].Name);
             FieldLine(dossier, CareerUi("lives-in"), AtlasCityLabel(person.Locality ?? _world.Clubs[person.ClubAffinity].City));
             if (group.LeaderId == person.Id) BoldLabel(dossier, BiographyText("Holds office", "Занимает должность"), 17, Burgundy);
+            var admission = _world.MembershipCandidacies.LastOrDefault(bid => bid.OrganizationId == group.Id &&
+                bid.CharacterId == person.Id && bid.AdmittedBy != null);
+            if (admission?.ResolvedOn is { } joined)
+                FieldLine(dossier, BiographyText("Admitted", "Принятие"), LongDate(joined));
+            var appearances = _world.PassportStamps.Where(s => s.CharacterId == person.Id && s.OrganizationId == group.Id)
+                .OrderByDescending(s => s.Date).ToArray();
+            var objects = _world.Banners.Where(b => b.OwnerId == group.Id && b.CreatorId == person.Id).ToArray();
+            Rule(dossier, RuleInk, 1);
+            BoldLabel(dossier, BiographyText($"Match stamps  {appearances.Length}    /    Banners made  {objects.Length}",
+                $"Отметок о матчах  {appearances.Length}    /    Создано баннеров  {objects.Length}"), 18, Ink).Name = "member-evidence";
+            var events = appearances.Select(s => (On: s.Date, Label: s.Ground + " · " + AtlasCityLabel(s.City), Id: s.HistoryId))
+                .Concat(objects.Select(b => (On: b.CreatedOn, Label: b.Name, Id: b.CreationHistoryId)))
+                .Concat(_world.LeadershipDecisions.Where(d => d.OrganizationId == group.Id && d.Outcome != null &&
+                    (d.Outcome.LeaderId == person.Id || d.IncumbentAtOpening == person.Id)).Select(d =>
+                    (On: d.Outcome.ConcludedOn, Label: d.Outcome.LeaderId == person.Id ? BiographyText("Leadership confirmed","Полномочия руководителя подтверждены") :
+                        BiographyText("Term ended","Смена руководителя"), Id: d.Outcome.HistoryId)));
+            foreach (var e in events.OrderByDescending(e => e.On).Take(5))
+            {
+                if (_simulator.HistoryTextFor(e.Id, group.Id) == null) continue;
+                var link = RoomLink(dossier, OverviewDate(e.On) + "   /   " + e.Label, () => OpenArchiveRecord(e.Id));
+                link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            }
         }
         list.ItemSelected += row => ShowMember((int)row);
         ShowMember(selected);
