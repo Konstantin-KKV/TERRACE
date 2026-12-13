@@ -13,7 +13,7 @@ public partial class MainScene
 
     private StandDesignCanvas _designCanvas = null!;
     private StandSectionProof _sectionProof = null!;
-    private Label _workshopCutPrice, _workshopHolders, _workshopHolderNames, _workshopStocks;
+    private Label _draftSummary, _workshopCutPrice, _workshopHolders, _workshopHolderNames, _workshopStocks;
     private Label _designCanvasStatus = null!;
     private Label _designInspectorTitle = null!;
     private Button _duplicateLayer = null!;
@@ -132,6 +132,18 @@ public partial class MainScene
         var materials = quote.MaterialCells.OrderBy(m => m.Key).Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}");
         _workshopStocks.Text = BiographyText("Cut places: ", "Мест в раскрое: ") + string.Join("  ·  ", materials);
         _workshopStocks.Visible = quote.MaterialCells.Count > 0;
+        var cut = HasSelectedLayer ? WorkshopDesignMaterial(_draftLayers[_selectedLayer].Material) : "—";
+        var sheet = HasSelectedLayer ? $"{_selectedLayer + 1}/{_draftLayers.Count}  {cut}" : "—";
+        var available = roster?.Count.ToString() ?? "—";
+        _draftSummary.Text = _draftLayers.Count == 0
+            ? BiographyText("Choose a material or draw your first layer", "Выберите материал или нарисуйте первый слой")
+            : quote.Problems.Count > 0 ? BiographyText("Check the layers before ordering", "Проверьте слои перед заказом")
+            : BiographyText(
+                $"LAYER {sheet}     /     HOLDERS {available} of {quote.MinimumParticipants}     /     COST {Money(quote.Budget)}     /     LEFT {Money(organization.Cash - quote.Budget)}",
+                $"СЛОЙ {sheet}     /     ДЕРЖАТЕЛИ {available} из {quote.MinimumParticipants}     /     ЦЕНА {Money(quote.Budget)}     /     ОСТАТОК {Money(organization.Cash - quote.Budget)}");
+        _draftSummary.TooltipText = _workshopTreasury.Text + "\n" + _workshopTreasury.TooltipText;
+        _draftSummary.AddThemeColorOverride("font_color", quote.Budget > organization.Cash || quote.Problems.Count > 0 && _draftLayers.Count > 0
+            ? new Color("ffa28b") : TerraceDesign.Text);
     }
 
     private readonly Dictionary<DesignMaterial, Button> _swatches = new();

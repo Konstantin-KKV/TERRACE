@@ -7,27 +7,6 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    // Allow the room to show around each shoulder and keep the label on the desk.
-    private ShaderMaterial _councilLamplight;
-    private static ShaderMaterial CouncilLamplight()
-    {
-        var shader = new Shader { Code = """
-            shader_type canvas_item;
-            varying vec2 local_uv;
-            void vertex() { local_uv = VERTEX / 134.0; }
-            void fragment() {
-                vec2 p = local_uv - vec2(0.5, 0.41);
-                float face = length(p / vec2(0.358, 0.416));
-                float coat = length((local_uv - vec2(0.5,1.05)) / vec2(0.53,0.36));
-                float edge = 1.0 - smoothstep(0.80, 1.04, min(face, coat));
-                float key = 1.12 - 0.33 * local_uv.y + 0.10 * local_uv.x;
-                COLOR.rgb *= vec3(1.06, 0.98, 0.88) * key;
-                COLOR.a *= edge;
-            }
-            """ };
-        return new ShaderMaterial { Shader = shader };
-    }
-
     private Label _assemblyDeciders, _assemblyPolicyTitle, _assemblyRecordDate;
     private Label _assemblyQuestionStatus, _assemblyBallot;
     private Button _assemblyRollLink;
@@ -178,6 +157,21 @@ public partial class MainScene
         Rule(_decisionReceipt, Burgundy, 2);
         BoldLabel(_decisionReceipt, BiographyText("LAST SIGNED DECISION", "ПОСЛЕДНЕЕ РЕШЕНИЕ") + " · " + OverviewDate(day), 16, Burgundy);
         EditorialLabel(_decisionReceipt, PolicyPositionTitle(settled.PolicyId, position, settled.Label(position)), 23, Ink);
+        if (settled.PolicyId == GovernancePolicy.ClubFundedMaterials)
+        {
+            var terms = position == PolicyPosition.For
+                ? BiographyText("Club help allowed. No funds received by this vote.", "Помощь клуба разрешена. Голосование не пополняет кассу.")
+                : BiographyText("Self-funded. The group pays when it orders.", "За свой счёт. Группа платит при заказе.");
+            var effect = OverviewLabel(_decisionReceipt, terms, 18, Ink);
+            effect.Name = "council-materials-terms";
+            effect.SetMeta("history_id", record.Value.ToString("N"));
+            var home = _simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(f =>
+                f.Kind == FootballFixtureKind.Club && f.HomeClubId == organization.ClubId
+                && _simulator.ChoreographyFor(organization.Id, f.Id) is null);
+            if (home is not null)
+                RoomLink(_decisionReceipt, BiographyText("Estimate materials", "Рассчитать материалы") +
+                    " · " + OverviewDate(home.Date) + "  →", () => OpenStandWorkshopForFixture(home.Id)).Name = "council-cost-stand";
+        }
         var career = _world.Career;
         if (career?.Duties?.Any(d => d.Kind == CareerDutyKind.TableQuestion && d.Group == organization.Id && d.Subject == settled.Id.Value) == true)
         {
@@ -302,11 +296,11 @@ public partial class MainScene
                 .OrderBy(entry => CharacterName(entry.Key), StringComparer.CurrentCulture).Select(entry => entry.Key));
         foreach (var id in people)
         {
-            var person = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
-            person.AddThemeConstantOverride("separation", -8);
+            var person = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass };
+            person.AddThemeConstantOverride("separation", 0);
             var ink = view.BallotSeats.Contains(id) ? TerraceDesign.Focus : TerraceDesign.Muted;
-            var slip = TerraceDesign.WayfindingStyle(new Color("111819eb"), ink, 0, 2, 12, 5);
-            slip.Skew = new Vector2(-.09f, 0);
+            var slip = TerraceDesign.WayfindingStyle(new Color("101619f7"), ink, 0, 3, 12, 6);
+
             slip.ShadowColor = new Color("00000088");
             slip.ShadowSize = 4;
             slip.ShadowOffset = new Vector2(2, 5);
@@ -315,17 +309,25 @@ public partial class MainScene
             person.SetMeta("may_vote", view.BallotSeats.Contains(id));
 
             _assemblyPortraits.AddChild(person);
-            _councilLamplight ??= CouncilLamplight();
+
             var frame = new TextureRect
             {
-                Texture = DesignKitPreview.IdentityIcon(id), Material = _councilLamplight,
+                Texture = DesignKitPreview.IdentityIcon(id),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                CustomMinimumSize = new Vector2(134, 134), SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+                CustomMinimumSize = new Vector2(92, 96), SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 TooltipText = CharacterName(id), AccessibilityName = CharacterName(id)
             };
             frame.SetMeta("portrait_id", id.Value.ToString());
             person.AddChild(frame);
+            // A small mounted portrait on the desk. Keep the entire atlas cell and the hit target together.
+            person.Draw += () =>
+            {
+                person.DrawRect(new Rect2(new Vector2(-4, -3), person.Size + new Vector2(7, 9)), new Color("08090aa8"));
+                person.DrawRect(new Rect2(new Vector2(-3, -2), person.Size + new Vector2(3, 4)), new Color("13191c"));
+                person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 100) / 2), new Vector2(96, 100)), new Color("c2b9a2"));
+            };
+            person.Resized += person.QueueRedraw;
             var plate = new PanelContainer();
             TerracePresentation.UseStyle(plate, "panel", slip);
             person.AddChild(plate);
@@ -336,7 +338,7 @@ public partial class MainScene
                     OpenMemberProfile(id);
             };
             var longName = CharacterName(id).Length > 30;
-            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 300 : 204, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
+            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 316 : 222, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
             plate.AddChild(label);
             var name = AddButton(label, CharacterName(id), () => OpenMemberProfile(id));
             name.Name = $"council-member-{id.Value}";
@@ -421,8 +423,8 @@ public partial class MainScene
             var size = seat.GetCombinedMinimumSize();
             seat.Size = size;
             var right = columns == 2 && i % 2 != 0;
-            var inset = Math.Min(94, area.X * 0.085f);
-            var fraction = rows == 1 ? (right ? 0.57f : 0.74f)
+            var inset = Math.Min(Math.Min(88, area.X * 0.075f), Math.Max(6, (area.X - columns * widest - 16) / 2));
+            var fraction = rows == 1 ? (right ? 0.48f : 0.70f)
                 : (i / columns + (right ? 0.52f : 0.68f)) / rows;
             seat.Position = new Vector2(right ? area.X - size.X - inset : inset,
                 Math.Clamp(area.Y * fraction - size.Y / 2, 8, Math.Max(8, area.Y - size.Y - 8)));

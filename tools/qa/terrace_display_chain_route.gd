@@ -185,11 +185,59 @@ func attendance() -> void:
         if known and not need(stage.accessibility_name.contains(str(expected)), "Recorded attendance missing from caption"): return
     print("GODOT ATTENDANCE PASS")
 
+# E03 runs the ordinary booking route in the same campaign as the council decision.
+# A second Godot process reads the exact bytes exported at the end of this run.
+func council_to_order() -> bool:
+    var initial := await snapshot()
+    if not await activate(named("nav-records") as Button) or not await shot("01a-cash", named("archive-desk")): return false
+    if not await activate(named("nav-matchday") as Button) or not await shot("01b-fixture"): return false
+    if not await activate(named("nav-group") as Button): return false
+    if not await activate(named("assembly-raise-club-funded-materials") as Button): return false
+    if not await shot("01c-motion", named("council-question")): return false
+    if not await activate(named("assembly-review-action") as Button): return false
+    var terms := named("assembly-policy-commitment") as OptionButton
+    if not need(terms != null and terms.is_visible_in_tree() and terms.item_count == 3, "Missing settlement terms"): return false
+    terms.select(1)
+    terms.item_selected.emit(1)
+    if not await activate(button("Put this settlement to those who decide", "Вынести условия соглашения на решение")): return false
+    var agreed := await snapshot()
+    if not need(agreed.PolicyDisputes.size() == 1 and agreed.Transactions == initial.Transactions, "A policy settlement charged cash"): return false
+    var motion: Dictionary = agreed.PolicyDisputes[0]
+    var effect := named("council-materials-terms")
+    if not need(effect != null and effect.is_visible_in_tree() and motion.SettledHistoryId != null and gid(effect.get_meta("history_id")) == gid(motion.SettledHistoryId), "Wrong decision receipt"): return false
+    if not await shot("01d-decision",effect): return false
+    print("E03 01-08 decision=",motion.SettledHistoryId," cash unchanged")
+    return await pointer_action(named("council-cost-stand") as Button)
+
+func replay_journey() -> void:
+    var source := OS.get_environment("TERRACE_RECEIPT")
+    var dest := ProjectSettings.globalize_path("user://campaign-save.json")
+    if not need(source.is_absolute_path() and not FileAccess.file_exists(dest), "Expected a new replay profile"): return
+    DirAccess.make_dir_recursive_absolute(dest.get_base_dir())
+    if not need(DirAccess.copy_absolute(source,dest) == OK, "Cannot stage the E03 receipt"): return
+    var before: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source))
+    if not await activate(button("Load","Загрузить")):return
+    for i in 900:
+        await process_frame
+        if named("campaign-loading") == null: break
+    if not need(named("campaign-status").text == local("Campaign loaded.","Кампания загружена."),"Restart failed"):return
+    var after := await snapshot()
+    for field in ["Choreographies","StandDesigns","PolicyDisputes","Transactions","Organizations","MatchdayPlans","History","CurrentDate"]:
+        if not need(before[field] == after[field], "Changed on restart: "+field):return
+    var order: Dictionary = after.Choreographies[0]
+    if not await open_filed_source(gid(order.Outcome.HistoryId)):return
+    if not await shot("25-restarted",named("matchday-stand-stage"),0.15):return
+    print("GODOT E03 RESTART PASS ", order.Outcome.HistoryId)
+
 func exercise() -> void:
     var start := button("New campaign", "Новая кампания")
     if not need(start != null, "Missing launcher action"): return
     start.pressed.emit()
     await scene_changed
+    if OS.get_cmdline_user_args().has("--replay-journey"):
+        await replay_journey()
+        return
+    var journey := OS.get_cmdline_user_args().has("--journey")
     if OS.get_cmdline_user_args().has("--attendance"):
         await attendance()
         return
@@ -198,7 +246,10 @@ func exercise() -> void:
         await process_frame
     var order := named("hq-workshop-order") as Button
     if not need(order != null and order.is_visible_in_tree(), "Missing home stand plan on the headquarters table"): return
-    if not await shot("01-headquarters") or not await activate(order): return
+    if not await shot("01-headquarters"): return
+    if journey:
+        if not await council_to_order(): return
+    elif not await activate(order): return
     var sector := named("design-sector") as OptionButton
     if not need(sector != null and sector.is_visible_in_tree() and sector.item_count >= 2, "Missing sector selector"): return
     sector.select(1)
@@ -298,6 +349,12 @@ func exercise() -> void:
     if not need(review != null and review.is_visible_in_tree() and not review.disabled, "Saved revision is unavailable for its fixture"): return
     (named("campaign-scroll") as ScrollContainer).scroll_vertical = 0
     if not await shot("02-sector-workshop",named("design-canvas") if wave else null): return
+    var summary := named("design-order-summary") as Label
+    if not need(summary != null and summary.is_visible_in_tree() and summary.text.contains(local("COST", "ЦЕНА")), "No visible production estimate"): return
+    if not wave:
+        var viewport := (named("campaign-scroll") as ScrollContainer).get_global_rect()
+        for widget in [summary,review,named("design-save")]:
+            if not need(viewport.encloses(widget.get_global_rect()), "Action below fold: "+str(widget.name)):return
     if not (await pointer_action(review) if use_mouse else await activate(review)): return
     var layout := named("matchday-layout-picker") as OptionButton
     if not need(layout != null and str(layout.get_item_metadata(layout.selected)).contains("@" + str(revision)), "The match did not select the saved design revision"): return
@@ -331,6 +388,13 @@ func exercise() -> void:
     if not need(receipts.size() == 1, "Missing the group's exact display payment"): return
     if not need(named("matchday-stand-stage").get_meta("coverage") == 1.0, "Paid preview missing"): return
     if not await shot("03-paid-matchday"): return
+    if journey:
+        print("E03 09-16 order=",displays[0].Id," debit=",pay_id," required=",displays[0].MinimumParticipants)
+        if not await activate(named("nav-overview") as Button) or not await activate(named("hq-priority-travel") as Button): return
+        if not await shot("17-travel",named("hq-priority-travel")):return
+        var check := await snapshot()
+        if not need(check.Transactions == commitment.Transactions, "Viewing travel moved funds"):return
+        if not await activate(named("nav-matchday") as Button):return
     if not await activate(button("To next fixture", "К матчу")): return
     var played := await snapshot()
     var result: Dictionary = played["Choreographies"][0]["Outcome"]
@@ -350,6 +414,16 @@ func exercise() -> void:
     var fraction := [0.0, float(result.OrganizerParticipantIds.size() + result.PartnerParticipantIds.size()) / float(displays[0].MinimumParticipants), 1.0]
     if not need(is_equal_approx(stage.get_meta("coverage"), fraction[int(result.Result)]) and stage.get_meta("rendered_people") == crowd.size(), "Outcome and stand differ"): return
     if not await shot("04-played-sector"): return
+    if journey:
+        if not await activate(named("nav-records") as Button):return
+        if not await shot("23-ledger",named("archive-desk")):return
+        if not await open_filed_source(gid(result.HistoryId)):return
+        if not await shot("24-filed",stage if is_instance_valid(stage) else named("matchday-stand-stage"),0.2):return
+        var final := await snapshot()
+        if not need(final.Transactions.filter(func(t):return t.Id==pay_id).size()==1 and final.PolicyDisputes==commitment.PolicyDisputes, "Payment or decision drift"):return
+        var receipt := OS.get_environment("TERRACE_RECEIPT")
+        if not need(receipt.is_absolute_path() and not FileAccess.file_exists(receipt) and DirAccess.copy_absolute(ProjectSettings.globalize_path("user://campaign-save.json"),receipt)==OK,"Expected a fresh receipt path"):return
+        print("E03 17-24 report=",result.HistoryId," matched payment=",pay_id)
     if wave:
         if not await check_sources(displays[0],result,designs[0],played,false): return
         if not await activate(button("+1 day","+1 день")): return

@@ -125,6 +125,15 @@ public partial class MainScene
 
     private void BuildStandEditor(VBoxContainer section)
     {
+        // Keep the quote and the two real commands above the drawing at every scale.
+        var order = new HBoxContainer { Name = "design-order-line", Theme = _campaignFrame };
+        order.AddThemeConstantOverride("separation", 16);
+        section.AddChild(order);
+        _draftSummary = BoldLabel(order, string.Empty, 20, TerraceDesign.Text);
+        _draftSummary.Name = "design-order-summary";
+        _draftSummary.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _draftSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _draftSummary.MouseFilter = MouseFilterEnum.Pass;
         var bench = new HBoxContainer { Name = "design-bench", SizeFlagsHorizontal = SizeFlags.ExpandFill, Theme = _campaignFrame };
         bench.AddThemeConstantOverride("separation", 14);
         section.AddChild(bench);
@@ -189,11 +198,14 @@ public partial class MainScene
         foreach (var style in new[] { "normal", "read_only" })
             TerracePresentation.UseStyle(_designName, style, TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 9, 6));
         _designName.AccessibilityName = WorkshopUi("design-name");
-        _saveDesign = AddButton(files, WorkshopUi("save-design"), SaveDesign);
+        _saveDesign = AddButton(order, WorkshopUi("save-design"), SaveDesign);
         _saveDesign.Name = "design-save";
         StylePrimaryAdvance(_saveDesign);
-        _designReview = AddButton(files, string.Empty, ReviewSavedStand);
+        _designReview = AddButton(order, string.Empty, ReviewSavedStand);
         _designReview.Name = "workshop-review-saved-design";
+        _designReview.CustomMinimumSize = new Vector2(262, 44);
+        _designReview.AddThemeColorOverride("font_color", TerraceDesign.Focus);
+        _saveDesign.SizeFlagsHorizontal = _designReview.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         _designReview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var calculation = new FoldableContainer { Title = BiographyText("Calculation and timing", "Расчёт и сроки"), Folded = true };
         job.AddChild(calculation);
