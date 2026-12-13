@@ -188,6 +188,24 @@ func record_loss() -> void:
     source = str(stage.get_meta("source"))
     await capture("lost")
 
+func check_tab_order() -> void:
+    var path := ["nav-overview", "nav-group", "nav-matchday", "nav-relationships", "nav-culture", "nav-museum", "nav-world", "nav-records", "campaign-main-menu"]
+    named(path.front()).grab_focus()
+    for backward in [false, true]:
+        if backward:
+            path.reverse()
+        for destination in path.slice(1):
+            for down in [true, false]:
+                var event := InputEventKey.new()
+                event.keycode = KEY_TAB
+                event.shift_pressed = backward
+                event.pressed = down
+                root.push_input(event, true)
+            await process_frame
+            if not expect(root.gui_get_focus_owner() == named(destination), "Tab sequence failed at " + destination):
+                return
+    expect((named("nav-overview") as Button).button_pressed, "Tab moved selection")
+
 func inspect_shell() -> void:
     var nav := named("campaign-navigation") as HBoxContainer
     var content := named("campaign-scroll") as ScrollContainer
@@ -237,6 +255,7 @@ func run() -> void:
         if OS.get_cmdline_user_args().has("--loss"):
             await record_loss()
     if OS.get_cmdline_user_args().has("--council"):
+        await check_tab_order()
         var point := named("nav-group").get_global_rect().get_center()
         for down in [true, false]:
             var click := InputEventMouseButton.new()
