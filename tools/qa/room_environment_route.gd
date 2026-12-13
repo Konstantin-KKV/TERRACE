@@ -275,6 +275,24 @@ func run() -> void:
     game = current_scene
     await inspect_room(false)
     inspect_shell()
+    if OS.get_cmdline_user_args().has("--resize-shell"):
+        var original := root.size
+        var balance := (named("hq-cash") as Label).text
+        for target in [Vector2i(1920, 1080), original]:
+            root.size = target
+            for frame in 8:
+                await process_frame
+            expect(root.size == target, "Window did not reach requested size")
+            inspect_shell()
+            await check_tab_order()
+            for destination in ["group", "matchday", "relationships", "culture", "museum", "world", "records", "overview"]:
+                var destination_id: String = "nav-" + destination
+                if not await press(named(destination_id)):
+                    quit(1)
+                    return
+                inspect_shell()
+                expect((named(destination_id) as Button).button_pressed, "Wrong destination after resize: " + destination)
+            expect((named("hq-cash") as Label).text == balance, "Resize changed cash")
     if OS.get_cmdline_user_args().has("--temporary"):
         await record_temporary_room()
     var rent := game.find_child("hq-rent-room", true, false) as Button

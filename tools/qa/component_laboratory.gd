@@ -219,6 +219,17 @@ func run() -> void:
     campaign = load("res://MainScene.tscn").instantiate()
     tabs.add_child(campaign)
     theme = campaign.theme
+    var nav := campaign.find_child("campaign-navigation", true, false) as Control
+    var frame := nav.theme
+    for palette in ["blue", "red", "chalk", "green"]:
+        for pair in [["on_deep", "deep"], ["on_deep", "selected_hover"], ["on_accent", "accent"], ["ink", "panel"]]:
+            var foreground: String = palette + "_" + pair[0]
+            var background: String = "panel" if pair[1] == "panel" else palette + "_" + pair[1]
+            var token_type := "TerraceDesign" if background == "panel" else "TerracePalette"
+            expect(frame.has_color(foreground, "TerracePalette") and frame.has_color(background, token_type), "Missing palette tokens")
+            var fg := frame.get_color(foreground, "TerracePalette").srgb_to_linear().get_luminance()
+            var bg := frame.get_color(background, token_type).srgb_to_linear().get_luminance()
+            expect((maxf(fg, bg) + 0.05) / (minf(fg, bg) + 0.05) >= 4.5, foreground + " on " + background)
     tabs.theme = theme
     tabs.set_tab_title(0, t("Printing bench", "Печатный стол"))
     tabs.set_tab_title(1, t("Pilot campaign", "Пилотная кампания"))
@@ -227,6 +238,8 @@ func run() -> void:
     await process_frame
     for i in STATES.size():
         apply_state(i)
+        await process_frame
+        expect(root.get_visible_rect().encloses(action.get_global_rect()), "Action outside viewport " + str(i))
         expect(state_text.text == STATES[i][2 if russian else 1], "State text " + str(i))
         expect(theme.has_color(STATES[i][3], "TerraceState"), "Missing semantic ink " + STATES[i][3])
         if STATES[i][0] == "focus":
@@ -235,6 +248,9 @@ func run() -> void:
             expect(reading.visible and action.disabled, "Loading action failed")
     for i in INKS.size():
         apply_ink(i)
+        var ink := theme.get_color(INKS[i][0], "TerraceClubText").srgb_to_linear().get_luminance()
+        var panel := frame.get_color("panel", "TerraceDesign").srgb_to_linear().get_luminance()
+        expect(theme.has_color(INKS[i][0], "TerraceClubText") and (ink + 0.05) / (panel + 0.05) >= 4.5, "Unreadable field ink " + INKS[i][0])
         expect(theme.has_color(INKS[i][0], "TerraceClub"), "Missing club ink " + INKS[i][0])
     for n in ["campaign-club-identity", "design-name-input", "world-atlas", "assembly-governance-kind", "workshop-tabs", "nav-matchday", "nav-museum", "nav-relationships", "nav-records"]:
         expect(campaign.find_child(n, true, false) != null, "Missing campaign specimen " + n)
@@ -249,6 +265,6 @@ func run() -> void:
         var target := capture_dir.path_join("component-laboratory-%s.png" % ("ru" if russian else "en"))
         expect(root.get_texture().get_image().save_png(target) == OK, "Could not capture laboratory")
     if not failure:
-        print("GODOT COMPONENT LAB PASS: 17 states, six field inks, nine live campaign controls, ", "RU" if russian else "EN")
+        print("GODOT COMPONENT LAB PASS: 17 bounded actions, four palettes, six field inks, nine live campaign controls, ", "RU" if russian else "EN")
     if not OS.get_cmdline_user_args().has("--interactive") or failure:
         quit(1 if failure else 0)

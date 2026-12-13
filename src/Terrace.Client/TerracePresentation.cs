@@ -25,7 +25,11 @@ internal static class TerracePresentation
     internal static void RegisterInks(Theme theme)
     {
         foreach (var (key, ink) in FieldInks)
-            theme.SetColor(key, "TerraceClub", new Color(ink));
+        {
+            var pigment = new Color(ink);
+            theme.SetColor(key, "TerraceClub", pigment);
+            theme.SetColor(key, "TerraceClubText", TerraceDesign.EnsureContrast(pigment, TerraceDesign.Panel));
+        }
         theme.SetColor("success", "TerraceState", new Color("75ad83"));
         theme.SetColor("warning", "TerraceState", new Color("e2b95f"));
         theme.SetColor("error", "TerraceState", new Color("ef8177"));

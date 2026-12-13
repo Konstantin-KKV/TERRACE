@@ -61,14 +61,17 @@ internal static partial class TerraceDesign
         theme.SetColor("paper", "TerraceDesign", Paper);
         theme.SetColor("rule", "TerraceDesign", Rule);
 
-        theme.SetColor("blue_accent", "TerracePalette", BluePalette.Accent);
-        theme.SetColor("blue_deep", "TerracePalette", BluePalette.Deep);
-        theme.SetColor("red_accent", "TerracePalette", RedPalette.Accent);
-        theme.SetColor("red_deep", "TerracePalette", RedPalette.Deep);
-        theme.SetColor("chalk_accent", "TerracePalette", ChalkPalette.Accent);
-        theme.SetColor("chalk_deep", "TerracePalette", ChalkPalette.Deep);
-        theme.SetColor("green_accent", "TerracePalette", GreenPalette.Accent);
-        theme.SetColor("green_deep", "TerracePalette", GreenPalette.Deep);
+        foreach (var palette in Palettes)
+        {
+            var key = palette.Kind.ToString().ToLowerInvariant();
+            var resolved = BuildTheme(palette, palette.Accent, false);
+            theme.SetColor(key + "_accent", "TerracePalette", palette.Accent);
+            theme.SetColor(key + "_deep", "TerracePalette", palette.Deep);
+            theme.SetColor(key + "_on_deep", "TerracePalette", resolved.TextOnDeep);
+            theme.SetColor(key + "_on_accent", "TerracePalette", resolved.TextOnAccent);
+            theme.SetColor(key + "_selected_hover", "TerracePalette", resolved.SelectedHoverFill);
+            theme.SetColor(key + "_ink", "TerracePalette", resolved.CustomInk);
+        }
 
         theme.SetColor("success", "TerraceState", Success);
         theme.SetColor("warning", "TerraceState", Warning);

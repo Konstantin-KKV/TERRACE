@@ -1,6 +1,6 @@
 # Phase 6 task tracker
 
-Active gate B01 → B04. All native visuals remain unaccepted.
+Shared shell B04 accepted for continued implementation. C01 in progress. Screen approval remains separate.
 
 Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIED, BLOCKED. Only independent evidence permits VERIFIED. The initial rejection remains in the audit after rework begins.
 
@@ -10,11 +10,11 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | A02 | Render controlling reference | VERIFIED | A01 | C |
 | A03 | Protect production inputs | IMPLEMENTED | A01 | A |
 | A04 | Define campaign order and authority | VERIFIED | A02 | C |
-| B01 | Correct shell hierarchy | UNDER REVIEW | A04 | A |
-| B02 | Set typography and surface system | UNDER REVIEW | B01 | A |
-| B03 | Complete interaction components | UNDER REVIEW | B02 | A |
-| B04 | Enforce shared visual gate | UNDER REVIEW | B03 | C |
-| C01 | Make HQ spatial | REJECTED | B04 | A |
+| B01 | Correct shell hierarchy | VERIFIED | A04 | A |
+| B02 | Set typography and surface system | VERIFIED | B01 | A |
+| B03 | Complete interaction components | VERIFIED | B02 | A |
+| B04 | Enforce shared visual gate | VERIFIED | B03 | C |
+| C01 | Make HQ spatial | IN PROGRESS | B04 | A |
 | C02 | Prove persistent progression | IMPLEMENTED | C01 | A |
 | C03 | Unify persistent identities | IN PROGRESS | B04 | A |
 | C04 | Compose the meeting | REJECTED | C02 C03 | A |
