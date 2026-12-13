@@ -57,12 +57,29 @@ public partial class MainScene
                 CustomMinimumSize = new Vector2(0, 213), MouseFilter = MouseFilterEnum.Pass,
                 SelfModulate = cancelled is null ? Colors.White : new Color(.73f, .75f, .74f),
                 TooltipText = BiographyText("Away travel illustration", "Иллюстрация к выезду") });
+            void Caption(Control frame, string caption)
+            {
+                var label = new Label { Text = caption, MouseFilter = MouseFilterEnum.Ignore, ClipText = true,
+                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center };
+                frame.AddChild(label);
+                label.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+                label.OffsetTop = -40;
+                label.AddThemeFontOverride("font", _displayFont);
+                label.AddThemeFontSizeOverride("font_size", 21);
+                label.AddThemeColorOverride("font_color", Sheet);
+                TerracePresentation.UseStyle(label, "normal", TerraceDesign.FlatStyle(new Color("101316d9"), Ink, 12, 3, 0));
+            }
+            var stamp = cancelled != null ? BiographyText("CANCELLED", "ОТМЕНА")
+                : booking == null ? BiographyText("NO BOOKING", "БЕЗ БРОНИ")
+                : OptionLabel(booking.OptionId).ToUpper(UiCulture) + "   /   " + MatchDate(booking.ConfirmedOn);
+            Caption(contact.GetChild<Control>(0), stamp);
             if (StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value)) is { } ground)
             {
                 var plate = TerraceKitArt.Plate(ground, "travel-arrival-print", 213);
                 plate.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
                 plate.AccessibilityName = _world.VenueOf(fixture).Ground;
                 contact.AddChild(plate);
+                Caption(plate, fixture.Date.ToString("dd.MM", UiCulture) + "   /   " + _world.VenueOf(fixture).Ground);
             }
         }
         string entry;
@@ -122,5 +139,17 @@ public partial class MainScene
         date.HorizontalAlignment = HorizontalAlignment.Center;
         var year = BoldLabel(stub, fixture.Date.Year.ToString(UiCulture), 16, Ink);
         year.HorizontalAlignment = HorizontalAlignment.Center;
+        var earlier = _world.PassportStamps.Where(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away
+            && s.Date < fixture.Date && s.City == destination.City && s.Ground == destination.Ground)
+            .OrderByDescending(s => s.Date).DistinctBy(s => s.FixtureId).Take(3).ToArray();
+        if (earlier.Length == 0) return;
+        var history = new HFlowContainer { Name = "travel-previous-visits" };
+        sheet.AddChild(history);
+        foreach (var visit in earlier)
+        {
+            var link = RoomLink(history, BiographyText("Visit  ", "Выезд  ") + MatchDate(visit.Date),
+                () => OpenMatchday(visit.FixtureId));
+            link.TooltipText = visit.Ground;
+        }
     }
 }

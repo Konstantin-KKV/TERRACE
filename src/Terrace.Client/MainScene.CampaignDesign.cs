@@ -634,7 +634,8 @@ public partial class MainScene
                 Workspace.Culture => _russian ? "МАСТЕРСКАЯ" : "WORKSHOP",
                 _ => label.ToUpperInvariant()
             };
-            button.TooltipText = $"{label}   ·   Alt + {number}";
+            button.TooltipText = label;
+            button.AccessibilityDescription = $"{label}   ·   Alt + {number}";
             button.AddThemeFontSizeOverride("font_size", 17);
             button.AddThemeFontOverride("font", _displayFont);
             if (TerraceKitArt.Active)

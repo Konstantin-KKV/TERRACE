@@ -29,6 +29,7 @@ public partial class PilotAtlasView : Control
         /// <summary>The group has a played matchday on record here: a ring around the point.</summary>
         public bool Visited { get; init; }
         public Texture2D Club { get; init; }
+        public int Visits { get; init; }
         /// <summary>A short, already localized second line under the label. Empty for none.</summary>
         public string Tag { get; init; } = string.Empty;
         /// <summary>Tooltip for the place button; <see cref="ChooseTip"/> is used when this is null.</summary>
@@ -243,9 +244,11 @@ public partial class PilotAtlasView : Control
                 else
                 {
                     var uv = Array.ConvertAll(polygon, point => point / Size);
-                    DrawPolygon(polygon, new[] { new Color("788681") }, uv, paper);
+                    DrawPolygon(polygon, new[] { new Color("465c64") }, uv, paper);
                 }
             }
+            DrawPolyline(points, new Color("81b9ba22"), 12f, true);
+            DrawPolyline(points, new Color("a6c8c629"), 5f, true);
             DrawPolyline(points, Coast, 1.25f, true);
         }
 
@@ -264,6 +267,8 @@ public partial class PilotAtlasView : Control
             var direction = span / length;
             var a = from + direction * LinkGap;
             var b = to - direction * LinkGap;
+            if (link.To == _selected)
+                DrawLine(a, b, new Color("e6ad433d"), 12, true);
             DrawLine(a, b, new Color("1520279c"), 6, true);
             StrokeLink(this, a, b, link.Kind);
             if (length > 132)
@@ -330,6 +335,12 @@ public partial class PilotAtlasView : Control
                     if (direction.X == 0 || Math.Abs(direction.Y) > .95f)
                         _markLayer.DrawLine(point + direction * 19, point + direction * 29, TerraceDesign.Focus, 2);
                 }
+            }
+            // Each notch is one dated match, capped at the space available on the ring.
+            for (int visit = 0; visit < Math.Min(8, place.Visits); visit++)
+            {
+                var radial = Vector2.Up.Rotated((visit - 3.5f) * .32f);
+                _markLayer.DrawLine(point + radial * 14, point + radial * 18, Paper, 2, true);
             }
             if (place.Visited) DrawVisited(_markLayer, point);
             if (place.Home) DrawHome(_markLayer, point, selected);

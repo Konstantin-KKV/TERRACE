@@ -91,6 +91,10 @@ public partial class MainScene
         var upcoming = _atlasLayer == AtlasLayer.Cities ? _world.Fixtures
             .Where(item => item.Result is null && item.Date >= _world.CurrentDate && _world.SupporterVenueOf(group, item) is not null)
             .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToArray() : [];
+        var visits = _atlasLayer == AtlasLayer.Cities
+            ? _world.PassportStamps.Where(s => s.OrganizationId == group.Id)
+                .Select(s => (s.City, s.FixtureId)).Distinct().ToLookup(s => s.City)
+            : null;
         foreach (var city in _atlasCities)
         {
             var next = Array.Find(upcoming, item => FixtureIsIn(item, city));
@@ -111,6 +115,7 @@ public partial class MainScene
             {
                 Club = residents.Length == 1 && _atlasLayer is AtlasLayer.Cities or AtlasLayer.Clubs ? ClubBadge(residents[0].Id) : null,
                 Home = city == home, Visited = _atlasLayer == AtlasLayer.Visited && active,
+                Visits = visits?[city.Name].Count() ?? 0,
                 Tag = next is not null ? next.Date.ToString("dd.MM", UiCulture) : !active ? "" : entries.Count.ToString(UiCulture),
                 Tip = next is not null ? $"{AtlasCityLabel(city.Name)} · {MatchDate(next.Date)}\n{FixtureLabel(next)}"
                     : _atlasLayer == AtlasLayer.Cities ? null : $"{AtlasCityLabel(city.Name)} · {AtlasLayerName(_atlasLayer)}: {entries.Count}"
@@ -131,7 +136,20 @@ public partial class MainScene
                     MatchDate(fixture.Date) + "     " + AtlasCityLabel(city.Name) + "   /   " + place.Ground,
                     () => ChooseAtlasCity(city.Name, fixture.Id));
                 go.Name = "atlas-departure-" + fixture.Id.Value.ToString("N");
-                go.TooltipText = FixtureLabel(fixture);
+                var paid = _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == group.Id
+                    && p.FixtureId == fixture.Id && p.Cancellation == null && p.Venue == MatchdayVenue.Away);
+                var trip = _simulator.RegionalJourneyFor(group.Id, fixture.Id);
+                var state = paid != null ? OptionLabel(paid.OptionId) + " · " + Money(paid.Cost)
+                    : BiographyText("Unbooked", "Без брони");
+                go.Text += "     ·     " + state;
+                go.ClipText = true;
+                go.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                go.Icon = ClubBadge(fixture.HomeClubId);
+                go.AddThemeConstantOverride("icon_max_width", 32);
+                go.TooltipText = go.Text + "\n" + FixtureLabel(fixture);
+                if (trip != null)
+                    go.TooltipText += BiographyText($" · {trip.Kilometres} km · {trip.Minutes} min each way",
+                        $" · {trip.Kilometres} км · {trip.Minutes} мин в одну сторону");
                 go.Alignment = HorizontalAlignment.Left;
                 go.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             }
