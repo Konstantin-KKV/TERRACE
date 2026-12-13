@@ -53,6 +53,8 @@ public partial class StandDesignCanvas : Control
     private bool _showGrid;
     private float _zoom = 1f;
     private Vector2 Pitch => new(_cell, _cell * _columns * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm / _rows);
+    private bool _registration;
+    public void SetRegistration(bool enabled) { _registration = enabled; QueueRedraw(); }
     public void SetGrid(bool value) { _showGrid = value; QueueRedraw(); }
     public void SetZoom(float factor) { CancelGesture(); _zoom = Mathf.Clamp(factor, .5f, 1f); Layout(); }
     private float _cell = MinCell;
@@ -229,6 +231,18 @@ public partial class StandDesignCanvas : Control
                 DrawLine(origin + new Vector2(x * Pitch.X, 0), origin + new Vector2(x * Pitch.X, grid.Size.Y), line);
             for (int y = 1; y < _rows; y++)
                 DrawLine(origin + new Vector2(0, y * Pitch.Y), origin + new Vector2(grid.Size.X, y * Pitch.Y), line);
+        }
+        if (_registration)
+        {
+            // Centre line and equal thirds refer to the untrimmed seat grid, including odd widths.
+            foreach (float f in new[] { 1f/3, .5f, 2f/3 })
+            {
+                var v = new Vector2(grid.Size.X*f, 0);
+                var h = new Vector2(0, grid.Size.Y*f);
+                var ink = f == .5f ? new Color("00757f") : new Color("217c88bc");
+                DrawDashedLine(grid.Position + v, grid.End - new Vector2(grid.Size.X-v.X, 0), ink, 2, 6);
+                DrawDashedLine(grid.Position + h, grid.End - new Vector2(0, grid.Size.Y-h.Y), ink, 2, 6);
+            }
         }
         Dashed(grid, TerraceDesign.Focus, 1f);
         for (var index = 0; index < _layers.Count; index++)

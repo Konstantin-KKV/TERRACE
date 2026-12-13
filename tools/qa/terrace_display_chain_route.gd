@@ -8,6 +8,14 @@ var shortfall := false
 var film := false
 var use_mouse := false
 
+# Some desktop compositors stop presenting a window hidden by another QA instance.
+# Draw into the real viewport in that case, without waiting for a window swap.
+func present_frame() -> void:
+    if OS.get_cmdline_user_args().has("--qa-draw"):
+        RenderingServer.force_draw(false)
+    else:
+        await RenderingServer.frame_post_draw
+
 func _initialize() -> void:
     run.call_deferred()
 
@@ -61,7 +69,7 @@ func shot(key: String, anchor: Control = null, offset := 0.1) -> bool:
             var clip := area.get_global_rect()
             if not need(anchor.get_global_rect().intersects(clip), "Stage outside the campaign page: "+key): return false
     if not folder.is_empty() and DisplayServer.get_name() != "headless":
-        await RenderingServer.frame_post_draw
+        await present_frame()
         if not need(root.get_texture().get_image().save_png(folder.path_join(key + ".png")) == OK, "Could not capture " + key): return false
     if film:
         for i in 30: await process_frame
@@ -186,7 +194,7 @@ func attendance() -> void:
         var stage := named("matchday-stand-stage")
         if not need(stage != null, "Missing stand"): return
         if not await shot("attendance-"+str(cycle),stage,0.2):return
-        await RenderingServer.frame_post_draw
+        await present_frame()
         var actual := int(stage.get_meta("rendered_people",-1))
         print("ATTENDANCE expected=",expected," stage=",actual," reading=",stage.accessibility_name)
         if expected >= 0 and not need(expected == actual, "Attendance differs from saved record"): return
@@ -247,12 +255,44 @@ func check_camera(proof: Control, expected: int) -> bool:
     var coverage: float = proof.get_meta("coverage")
     for wide in [true, false]:
         if not await activate(camera): return false
-        if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+        if DisplayServer.get_name() != "headless": await present_frame()
         if not need(proof.get_meta("wide_view") == wide and proof.get_meta("preview_venue", "") == venue
             and proof.get_meta("coverage") == coverage and proof.get_meta("rendered_people") == expected,
             "Changing view altered the stand"): return false
         if wide and not await shot(str(proof.name)+"-wide"): return false
     return true
+
+func inspect_stand(proof: Control, expected: int) -> bool:
+    var lens := named(str(proof.name) + "-lens") as OptionButton
+    if not need(lens != null and lens.item_count == 4, "Missing section lenses"): return false
+    var coverage: float = proof.get_meta("coverage")
+    for item in [1, 2, 3, 0]:
+        lens.select(item)
+        lens.item_selected.emit(item)
+        await process_frame
+        await present_frame()
+        if not need(proof.get_meta("lens") == item and proof.get_meta("rendered_people") == expected and proof.get_meta("coverage") == coverage, "Detail view changed attendance or cloth"): return false
+        if item > 0 and not await shot(str(proof.name)+"-detail-"+str(item), proof, .2): return false
+    return true
+
+func studies(proof: Control) -> bool:
+    var guides := named("design-guides") as Button
+    if not await activate(guides) or not need(guides.button_pressed, "Missing guides"): return false
+    var density := named("preview-crowd") as OptionButton
+    var sky := named("preview-weather") as OptionButton
+    if not need(density != null and sky != null and proof.get_meta("gesture_count") == 16, "Missing rehearsal controls or gestures"): return false
+    for i in [0, 1, 2, 4, 3]:
+        density.select(i)
+        density.item_selected.emit(i)
+        var weather: int = [0, 1, 2, 0, 1][i]
+        sky.select(weather)
+        sky.item_selected.emit(weather)
+        await process_frame
+        await present_frame()
+        if not need(proof.get_meta("rendered_people") == [0,252,504,806,1008][i] and proof.get_meta("weather_study") == weather, "Incorrect coverage in rehearsal"): return false
+        if not await shot("rehearsal-"+str(i),proof,.22): return false
+    if not await activate(guides) or not need(not guides.button_pressed, "Guides did not retract"): return false
+    return await inspect_stand(proof,806)
 
 func club_print() -> void:
     var list := named("design-layers") as ItemList
@@ -267,6 +307,7 @@ func club_print() -> void:
     var kit := not OS.get_cmdline_user_args().has("--without-local-kit")
     if not need(proof.get_meta("wardrobe",0) == (30 if kit else 0), "Unexpected wardrobe"): return
     if not await check_camera(proof,806): return
+    if OS.get_cmdline_user_args().has("--studies") and not await studies(proof): return
     if not await activate(named("design-save") as Button):return
     var saved := await snapshot()
     var layers: Array = saved.StandDesigns[0].Revisions[0].Layers
@@ -286,6 +327,11 @@ func club_print() -> void:
         "Expected a single charge for the selected print"):return
     scroll.scroll_vertical = 0
     if not await shot("02-approved"): return
+    if OS.get_cmdline_user_args().has("--studies"):
+        var writing := named("matchday-payment-writing")
+        if not need(writing != null, "Missing receipt field"): return
+        for line in writing.find_children("*","Label",true,false):
+            if line.is_visible_in_tree() and not need(line.size.x > 50 and line.get_line_count() <= 3, "Payment column collapsed: " + line.text): return
     if not await activate(button("To next fixture", "К матчу")): return
     var result := await snapshot()
     var stage := named("matchday-stand-stage")
@@ -293,6 +339,7 @@ func club_print() -> void:
         result.StandDesigns == saved.StandDesigns, "Different paid art at kickoff"):return
     var count: int = result.Choreographies[0].Outcome.OrganizerParticipantIds.size()
     if not await check_camera(stage,count):return
+    if OS.get_cmdline_user_args().has("--studies") and not await inspect_stand(stage,count):return
     if not need(count > 0 and stage.get_meta("positioned_holders",0) == count, "Holders missing from deployed cloth edge"):return
     if not await shot("03-match", stage,.18):return
     print("GODOT CLUB PRINT PASS ", order.Cost, " paid, holders ",count, "/", order.MinimumParticipants)

@@ -24,7 +24,9 @@ public partial class MainScene
         var cover = new PanelContainer { Name = "career-passport", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var style = PaperStyle(new Color("ece4d2"), Ink, 24, 18);
         style.BorderWidthLeft = 8;
-        TerracePresentation.UseStyle(cover, "panel", style);
+        var book = TerraceKitArt.Skin("passport", 24);
+        if (book != null) book.ContentMarginTop = book.ContentMarginBottom = 18;
+        TerracePresentation.UseStyle(cover, "panel", (StyleBox)book ?? style);
         _careerMode.AddChild(cover);
         var binding = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         cover.AddChild(binding);
@@ -35,9 +37,19 @@ public partial class MainScene
         var holder = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         holder.AddThemeConstantOverride("separation", 6);
         pages.AddChild(holder);
-        AddCareerPortrait(holder, character, 80);
-        CareerKicker(holder, BiographyText("Supporter passport", "Паспорт болельщика"), Burgundy);
-        EditorialLabel(holder, character.Name, 27, Ink);
+        var identity = new HBoxContainer { Name = "passport-identity" };
+        holder.AddChild(identity);
+        AddCareerPortrait(identity, character, 138);
+        var file = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        identity.AddChild(file);
+        CareerKicker(file, BiographyText("Supporter passport", "Паспорт болельщика"), Burgundy);
+        EditorialLabel(file, character.Name, 33, Ink);
+        var club = _world.Clubs[character.ClubAffinity];
+        var theme = TerraceDesign.ResolveClubTheme(club);
+        Rule(file, theme.Palette.Deep, 4);
+        BoldLabel(file, club.Name, 19, Ink);
+        OverviewLabel(file, LongDate(character.BirthDate), 17, Ink);
+        Rule(holder, Ink, 1);
         var figures = new GridContainer { Name = "career-passport-figures", Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         figures.AddThemeConstantOverride("h_separation", 16);
         holder.AddChild(figures);
@@ -65,12 +77,31 @@ public partial class MainScene
 
         pages.AddChild(new ColorRect { Color = RuleInk, CustomMinimumSize = new Vector2(1, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
 
-        var stamps = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f };
+        var stamps = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1f };
         stamps.AddThemeConstantOverride("separation", 8);
         pages.AddChild(stamps);
         CareerKicker(stamps, BiographyText("Match stamps", "Штампы о посещении"), MutedInk);
         if (passport.Entries.Count == 0)
         {
+            var leaves = new HBoxContainer { Name = "passport-blank-positions", MouseFilter = MouseFilterEnum.Ignore };
+            stamps.AddChild(leaves);
+            for (int i = 0; i < PassportStampLimit; i++)
+            {
+                var place = new Control { CustomMinimumSize = new Vector2(0, 93), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Ignore };
+                leaves.AddChild(place);
+                place.Draw += () =>
+                {
+                    var area = new Rect2(Vector2.One*3, place.Size - Vector2.One*6);
+                    if (!area.HasArea()) return;
+                    foreach (var v in new[]{Vector2.Right, Vector2.Down})
+                    {
+                        place.DrawDashedLine(area.Position, area.Position + v * area.Size, MutedInk with { A = .52f }, 1, 5);
+                        place.DrawDashedLine(area.End, area.End - v * area.Size, MutedInk with { A = .52f }, 1, 5);
+                    }
+                };
+                place.Resized += place.QueueRedraw;
+            }
             OverviewLabel(stamps, BiographyText("No stamps yet. A stamp is added when attendance at a match is recorded.",
                 "Штампов пока нет. Штамп ставится, когда записано посещение матча."), 19, MutedInk);
             return;

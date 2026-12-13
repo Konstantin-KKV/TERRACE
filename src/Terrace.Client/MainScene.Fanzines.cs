@@ -160,7 +160,9 @@ public partial class MainScene
         var side = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(290, 0) };
         side.AddThemeConstantOverride("separation", 12);
         bed.AddChild(side);
-        AddSupporterPhoto(side, "ref13", new Rect2(483, 205, 864, 328), 0, 150, expand: true);
+        if (PhaseSixArt.Environment("print-workshop") is { } press)
+            side.AddChild(TerraceKitArt.Plate(press, "fanzine-print-shop", 180));
+        else AddSupporterPhoto(side, "ref13", new Rect2(483, 205, 864, 328), 0, 150, expand: true);
         var order = DocumentSurface(side, "receipt", Sheet, 1f, 20, 16);
         ((Control)order.GetParent()).Name = "fanzine-print-order";
         order.AddThemeConstantOverride("separation", 9);

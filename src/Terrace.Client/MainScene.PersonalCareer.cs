@@ -345,6 +345,21 @@ public partial class MainScene
         CareerKicker(title, journal, TerraceDesign.Focus);
         EditorialLabel(title, character.Name, 47, Sheet);
         var club = _world.Clubs[character.ClubAffinity];
+        var colour = TerraceDesign.ResolveClubTheme(club);
+        Rule(title, colour.Palette.Accent, 5);
+        var woven = new Control { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(27,0) };
+        head.AddChild(woven);
+        head.MoveChild(woven, 0);
+        woven.Draw += () =>
+        {
+            woven.DrawRect(new Rect2(Vector2.Zero, woven.Size), colour.Palette.Deep);
+            for (float y = 9; y < woven.Size.Y - 19; y += 37)
+            {
+                woven.DrawLine(new Vector2(0,y+11), new Vector2(27,y), Sheet, 5);
+                woven.DrawLine(new Vector2(0,y+18), new Vector2(27,y+7), colour.Palette.Accent, 3);
+            }
+        };
+        woven.Resized += woven.QueueRedraw;
         OverviewLabel(title, CareerUi("diary-owner", club.Name,
             character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 19, new Color("d9d3c4"));
         var membership = _world.Organizations.Values.Where(g => g.Members.TryGetValue(character.Id, out var status) && WorldState.IsCurrentMember(status))
@@ -370,7 +385,15 @@ public partial class MainScene
                 if (target is FoldableContainer fold) fold.Folded = false;
                 target.FocusMode = FocusModeEnum.All;
                 target.GrabFocus();
-                _campaignScroll.EnsureControlVisible(target);
+                // Align to the top after the fold and keyboard focus have both completed.
+                // EnsureControlVisible alone can keep the previously focused link on a short page.
+                void ToPage()
+                {
+                    if (!IsInstanceValid(target) || !target.IsVisibleInTree() || !target.HasFocus()) return;
+                    _campaignScroll.ScrollVertical += (int)Math.Round(target.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
+                }
+                ToPage();
+                Callable.From(ToPage).CallDeferred();
             });
             link.Name = "jump-" + node;
         }

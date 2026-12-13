@@ -36,6 +36,60 @@ public partial class StandSectionProof : Control
     internal Font PrintFont { get; set; }
     internal Color ClubInk { get; set; } = TerraceDesign.BluePalette.Accent;
     private bool _wide;
+    private int _lens;
+    private int _density = 80;
+    private int _weather;
+    internal void SetLens(int lens)
+    {
+        _lens = Math.Clamp(lens, 0, 3);
+        SetMeta("lens", _lens);
+        QueueRedraw();
+    }
+
+    internal void Rehearse(int density, int weather)
+    {
+        if (_people >= 0) return;
+        _density = Math.Clamp(density, 0, 100);
+        _weather = Math.Clamp(weather, 0, 2);
+        SetMeta("preview_density", _density);
+        SetMeta("weather_study", _weather);
+        QueueRedraw();
+    }
+
+    // One small mipmapped sheet per club colour, shared by all the people in this view.
+    // Arms meet at shoulders, elbows and wrists. Hands anchor scarves above the heads.
+    private Texture2D _gestures;
+    private Color _dye;
+    private Texture2D Gestures()
+    {
+        if (_gestures != null && _dye == ClubInk) return _gestures;
+        _dye = ClubInk;
+        string club = "#" + ClubInk.ToHtml(false);
+        var svg = new System.Text.StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'>");
+        string[] coats = { "#222929", "#44474a", club, "#544941", "#ad9980", "#1a1e21" };
+        string[] skin = { "#c09172", "#bc8d69", "#875945", "#c89f87" };
+        for (int i = 0; i < 16; i++)
+        {
+            int x = 40 + (i % 3 - 1) * 3;
+            int left = 6 + i % 4 * 3, right = 74 - i / 4 * 3;
+            int a = 5 + i / 4 * 12, b = 5 + i % 4 * 12;
+            string jacket = coats[i % coats.Length], face = skin[i % 4];
+            svg.Append($"<g transform='translate({i%4*80} {i/4*80})'><path d='M25 79 L23 43 Q40 31 57 43 L55 79Z' fill='{jacket}'/>");
+            svg.Append($"<path d='M{left} {a} L{left+3} {a/2+24} L28 46 M52 46 L{right-3} {b/2+24} L{right} {b}' fill='none' stroke='{jacket}' stroke-width='9' stroke-linejoin='round'/>");
+            svg.Append($"<ellipse cx='{x}' cy='29' rx='10' ry='12' fill='{face}'/><path d='M{x-11} 28 Q{x-10} 11 {x+7} 19 L{x+11} 26 Z' fill='#271f1c'/>");
+            if (i%2 == 0) svg.Append($"<path d='M{x-11} 24h22' stroke='{club}' stroke-width='6'/>");
+            if (a+b <= 22)
+                svg.Append($"<path d='M{left-2} {a+12}V{a} Q40 11 {right+2} {b}v12' stroke='{club}' stroke-width='8' fill='none'/><path d='M{left} {a}Q40 11 {right} {b}' stroke='#eee4cc' stroke-width='2' fill='none'/>");
+            else svg.Append($"<path d='M26 39 Q40 50 53 39 L48 65' stroke='{club}' stroke-width='6' fill='none'/>");
+            svg.Append($"<circle cx='{left}' cy='{a}' r='4' fill='{face}'/><circle cx='{right}' cy='{b}' r='4' fill='{face}'/></g>");
+        }
+        using var image = new Image();
+        if (image.LoadSvgFromString(svg.Append("</svg>").ToString()) != Error.Ok) return null;
+        image.GenerateMipmaps();
+        _gestures = ImageTexture.CreateFromImage(image);
+        return _gestures;
+    }
+
     private float _wind;
     private double _elapsed;
 
@@ -139,9 +193,22 @@ public partial class StandSectionProof : Control
     {
         const int rows = DeckRows, seats = SeatsPerRow;
         var capacity = rows * seats;
-        var count = _people < 0 ? capacity * 4 / 5 : Math.Min(capacity, _people);
+        var count = _people < 0 ? capacity * _density / 100 : Math.Min(capacity, _people);
 
         if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
+        var gestures = count > 0 ? Gestures() : null;
+        SetMeta("gesture_count", gestures == null ? 0 : 16);
+        // The printed distant bank belongs only to a full illustrative rehearsal.
+        // Match records and partial studies never contain anonymous extras.
+        if (_people < 0 && _density == 100 && _view != null && TerraceKitArt.VerifiedPng("venue/distant-crowd",
+            System.IO.Path.Combine(TerraceKitArt.LibraryRoot, "phase5", "06_STADIUM_RENDERER", "distant-crowd.png"),
+            "c1b8b91047e9962e0109f35682e260918d6581882ab92c3d1a7a7a9182970fba") is { } bank)
+        {
+            var top = at(0, -.22f);
+            var extent = new Vector2(at(1, -.22f).X - top.X, at(0,.04f).Y - top.Y);
+            DrawTextureRectRegion(bank, new Rect2(top, extent), new Rect2(new Vector2(0, .80f) * bank.GetSize(),
+                new Vector2(1,.20f) * bank.GetSize()), new Color(.67f,.66f,.64f));
+        }
         var club = ClubInk.ToHtml(false);
         string[] inks = { null, club, "292d31", "c7c2ae", "56473e", "404c54" };
         var atlas = new Texture2D[5 * inks.Length];
@@ -222,7 +289,14 @@ public partial class StandSectionProof : Control
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
                 int jacket = (rank * 17 + r * 3 + c) % inks.Length;
                 int pose = gathered ? (index * 7 + r) % 5 : rank % 5;
-                if (atlas[5 * jacket + pose] is { } fan)
+                if (gestures != null && (rank % 3 == 1 || atlas[5*jacket + pose] == null))
+                {
+                    int gesture = (rank * 7 + r + c) % 16;
+                    var source = new Rect2(gesture % 4 * 80, gesture / 4 * 80, 80, 80);
+                    DrawTextureRectRegion(gestures, new Rect2(feet - new Vector2(height*.5f, height),
+                        new Vector2(height, height)), source, Colors.White.Darkened(.17f * grain));
+                }
+                else if (atlas[5 * jacket + pose] is { } fan)
                     DrawTextureRect(fan, body, false, new Color(1f, .98f, .94f).Darkened(.23f * grain));
                 else
                 {
@@ -268,7 +342,8 @@ public partial class StandSectionProof : Control
         if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric)) return y;
         float tension = material == DesignMaterial.HeavyFabric ? .035f : .024f;
         float billow = MathF.Sin(MathF.PI * x / _coverage) * (tension + .043f * (1 - _coverage));
-        float curl = .010f * MathF.Sin(39*x + 1.8f*y) + .005f * MathF.Sin(83*x - 3*y);
+        float breath = _people < 0 ? .006f * MathF.Sin(17*x + _wind - y*3) * MathF.Sin(MathF.PI*x) : 0;
+        float curl = breath + .010f * MathF.Sin(39*x + 1.8f*y) + .005f * MathF.Sin(83*x - 3*y);
         return y + billow + curl;
     }
 
@@ -300,6 +375,30 @@ public partial class StandSectionProof : Control
 
     public override void _Draw()
     {
+        ClipContents = true;
+        DrawStand();
+        DrawSetTransform(Vector2.Zero);
+        if (_people >= 0 || _weather == 0) return;
+        if (_weather == 1)
+        {
+            for (int i = 0; i < 48; i++)
+                DrawRect(new Rect2(i*Size.X/48, 0, Size.X/48+.1f, Size.Y),
+                    new Color(.96f,.49f,.24f,.27f*(1-i/48f)));
+            DrawRect(new Rect2(Vector2.Zero, Size), new Color(.14f,.08f,.22f,.13f));
+            return;
+        }
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(.12f,.21f,.31f,.29f));
+        if (Size.Y <= 0) return;
+        for (int i = 0; i < 230; i++)
+        {
+            float y = ((i*397 % 231) / 231f + _wind / Mathf.Tau * (2+i%3)) % 1;
+            var p = new Vector2(((i*73%229)/229f - y*.08f + 1)%1, y)*Size;
+            DrawLine(p, p+new Vector2(-1.6f, 6+i%9), new Color(.89f,.94f,1,.21f), 1);
+        }
+    }
+
+    private void DrawStand()
+    {
         var rect = new Rect2(Vector2.Zero, Size);
         DrawRect(rect, new Color("373b36"));
         _stand ??= TerraceKitArt.Photo("stadium_mountain_ground");
@@ -318,12 +417,24 @@ public partial class StandSectionProof : Control
             var fitHeight = Size.Y * .56f / (source.Y * (camera.Bottom - camera.Top + camera.Sag));
             if (!_wide) scale = Math.Max(scale, Math.Min(fitWidth, fitHeight));
         }
+        float focus = _lens switch { 1 => .25f, 3 => .75f, _ => .5f };
+        bool detail = !_wide && _lens > 0;
+        if (detail)
+        {
+            scale *= 1.84f;
+            if (_view is { } shot)
+                centreX += (focus - .5f) * (shot.RightBottom - shot.LeftBottom);
+        }
         var visible = Size / scale;
         var centre = _view is null ? .73f : (_view.Top + _view.Bottom) * .5f;
         var origin = new Vector2(Mathf.Clamp(source.X * centreX - visible.X / 2, 0, Math.Max(0, source.X - visible.X)), Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
         if (_stand is not null)
             DrawTextureRectRegion(_stand, rect, new Rect2(origin, visible), new Color(.88f, .89f, .86f));
-        else DrawSectionStudy();
+        else
+        {
+            if (detail) DrawSetTransform(Size * new Vector2(.5f - 1.84f*(.5f+(focus-.5f)*.8f), -.42f), 0, Vector2.One*1.84f);
+            DrawSectionStudy();
+        }
 
         Vector2 PositionOnStand(float x, float y)
         {

@@ -8,12 +8,12 @@ public partial class MainScene
 {
     private enum Workspace { Overview, Group, Matchday, Relationships, Culture, Museum, World, Records }
 
-    private static readonly Color CanvasPaper = new("D8DBD7");
+    private static readonly Color CanvasPaper = new("D5CCB9");
     private static readonly Color Sheet = TerraceDesign.Paper;
     private static readonly Color Ink = new("19262D");
     private static readonly Color MutedInk = new("47575D");
-    private static readonly Color RuleInk = new("A6B1B0");
-    private static readonly Color Burgundy = new("24495F");
+    private static readonly Color RuleInk = new("A89F8A");
+    private static readonly Color Burgundy = new("66302E");
 
     private readonly Dictionary<Workspace, VBoxContainer> _workspaces = new();
     private readonly Dictionary<Workspace, Button> _navigationButtons = new();
@@ -67,7 +67,7 @@ public partial class MainScene
             theme.SetColor("font_hover_pressed_color", type, Sheet);
             theme.SetColor("font_disabled_color", type, new Color("827b70"));
             TerracePresentation.UseStyle(theme, "normal", type, PaperStyle(Sheet, RuleInk, 12, 8));
-            TerracePresentation.UseStyle(theme, "hover", type, PaperStyle(new Color("D1DBD9"), RuleInk, 12, 8));
+            TerracePresentation.UseStyle(theme, "hover", type, PaperStyle(new Color("E0D4BA"), RuleInk, 12, 8));
             TerracePresentation.UseStyle(theme, "pressed", type, PaperStyle(Burgundy, Burgundy, 12, 8));
             TerracePresentation.UseStyle(theme, "disabled", type, PaperStyle(CanvasPaper, RuleInk, 12, 8));
             TerracePresentation.UseStyle(theme, "focus", type, FocusOutline());
@@ -122,8 +122,8 @@ public partial class MainScene
         theme.SetColor("font_selected_color", "TabContainer", Ink);
         theme.SetColor("font_unselected_color", "TabContainer", MutedInk);
         theme.SetColor("font_hovered_color", "TabContainer", Ink);
-        TerracePresentation.UseStyle(theme, "title_panel", "FoldableContainer", PaperStyle(Sheet, RuleInk, 12, 6));
-        TerracePresentation.UseStyle(theme, "title_collapsed_panel", "FoldableContainer", PaperStyle(Sheet, RuleInk, 12, 6));
+        TerracePresentation.UseStyle(theme, "title_panel", "FoldableContainer", PaperStyle(new Color("E7DDC8"), RuleInk, 12, 6));
+        TerracePresentation.UseStyle(theme, "title_collapsed_panel", "FoldableContainer", PaperStyle(new Color("E7DDC8"), RuleInk, 12, 6));
         TerracePresentation.UseStyle(theme, "title_hover_panel", "FoldableContainer", PaperStyle(CanvasPaper, RuleInk, 12, 6));
         TerracePresentation.UseStyle(theme, "title_collapsed_hover_panel", "FoldableContainer", PaperStyle(CanvasPaper, RuleInk, 12, 6));
         TerracePresentation.UseStyle(theme, "panel", "FoldableContainer", PaperStyle(Sheet, RuleInk, 12, 6));

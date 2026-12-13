@@ -38,7 +38,9 @@ public partial class MainScene
         _weekToday.Name = "week-book-today";
         AddButton(strip, FanzineCopy("Next week", "Следующая неделя"), () => StepCalendarWeek(7)).Name = "week-book-next";
         AddButton(strip, FanzineCopy("+ Month", "+ Месяц"), () => StepCalendarMonth(1)).Name = "week-book-month-forward";
-        _weekCaption = EditorialLabel(page, string.Empty, 25, Ink);
+        var mast = Panel(page, PaperStyle(TerraceDesign.Panel, Ink, 16, 8), 1f);
+        _weekCaption = EditorialLabel(mast, string.Empty, 33, Sheet);
+        _weekCaption.AddThemeFontOverride("font", _displayFont);
         _weekCaption.Name = "week-book-range";
 
         // The key printed under the range: the same two stocks the days below are filed on.
@@ -171,7 +173,30 @@ public partial class MainScene
             label.AddThemeFontOverride("font", _figureFont);
             label.AddThemeFontSizeOverride("font_size", 19);
             label.AddThemeColorOverride("font_color", TerraceDesign.ReadableTextOn(ink));
-            block.AddChild(label);
+            var column = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            column.AddThemeConstantOverride("separation", 2);
+            block.AddChild(column);
+            var tab = new Button
+            {
+                Name = $"week-tab-{date:yyyy-MM-dd}", Text = date.Day.ToString("00", UiCulture),
+                AccessibilityName = LongDate(date), TooltipText = LongDate(date), Flat = true,
+                CustomMinimumSize = new Vector2(0, 46)
+            };
+            tab.AddThemeFontOverride("font", _displayFont);
+            tab.AddThemeFontSizeOverride("font_size", 30);
+            tab.AddThemeColorOverride("font_color", TerraceDesign.ReadableTextOn(ink));
+            tab.AddThemeColorOverride("font_disabled_color", TerraceDesign.ReadableTextOn(ink));
+            tab.Disabled = count == 0;
+            tab.Pressed += () =>
+            {
+                if (_weekRows.FindChild($"week-book-day-{date:yyyy-MM-dd}", false, false) is not Control day) return;
+                day.FocusMode = FocusModeEnum.All;
+                day.GrabFocus();
+                _campaignScroll.EnsureControlVisible(day);
+            };
+            column.AddChild(tab);
+            label.Text = date.ToString("ddd", UiCulture).ToUpper(UiCulture) + (count > 0 ? $" · {count}" : "");
+            column.AddChild(label);
         }
         if (entries.Count == 0)
         {

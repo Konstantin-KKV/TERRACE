@@ -71,7 +71,22 @@ public partial class MainScene
         board.AddChild(_sectionProof);
         _sectionProof.Stage(-1, 1);
         AddStandCamera(cameraRow, _sectionProof);
-        if (!TerraceKitArt.Active || !_sectionProof.Preview(StandSectionProof.Venues[0])) return;
+        var proof = _sectionProof;
+        var studies = new HBoxContainer { Name = "design-rehearsal" };
+        board.AddChild(studies);
+        var fill = StudyOptions(studies, "preview-crowd", BiographyText("Illustrative occupancy", "Условная заполняемость"),
+            BiographyText("Empty", "Пусто"), "25 %", "50 %", "80 %", "100 %");
+        fill.Select(3);
+        var lightStudy = StudyOptions(studies, "preview-weather", BiographyText("Light study", "Проба освещения"),
+            BiographyText("Day", "День"), BiographyText("Sunset", "Закат"), BiographyText("Rain", "Дождь"));
+        void UpdateStudy(long _) => proof.Rehearse(new[] { 0, 25, 50, 80, 100 }[fill.Selected], lightStudy.Selected);
+        fill.ItemSelected += UpdateStudy;
+        lightStudy.ItemSelected += UpdateStudy;
+        UpdateStudy(0);
+        var light = new Button { Name = "preview-night", Text = BiographyText("Floodlights", "Прожекторы"), ToggleMode = true };
+        studies.AddChild(light);
+        light.Toggled += active => proof.Stage(-1, 1, active);
+        if (!TerraceKitArt.Active || !proof.Preview(StandSectionProof.Venues[0])) return;
         var selector = new OptionButton
         {
             Name = "design-venue-preview",
@@ -83,7 +98,6 @@ public partial class MainScene
         foreach (var venue in StandSectionProof.Venues)
             selector.AddItem(BiographyText("Preview · " + venue.English, "Примерка · " + venue.Russian));
         var current = 0;
-        var proof = _sectionProof;
         selector.ItemSelected += index =>
         {
             if (proof.Preview(StandSectionProof.Venues[(int)index])) current = (int)index;
@@ -97,9 +111,16 @@ public partial class MainScene
         board.AddChild(controls);
         selector.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         controls.AddChild(selector);
-        var light = new Button { Name = "preview-night", Text = BiographyText("Floodlights", "Прожекторы"), ToggleMode = true };
-        controls.AddChild(light);
-        light.Toggled += active => proof.Stage(-1, 1, active);
+    }
+
+    private static OptionButton StudyOptions(Container parent, string name, string label, params string[] entries)
+    {
+        var menu = new OptionButton { Name = name, FitToLongestItem = false, TooltipText = label,
+            AccessibilityName = label, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(112, 44) };
+        menu.AddThemeFontSizeOverride("font_size", 17);
+        foreach (var entry in entries) menu.AddItem(entry);
+        parent.AddChild(menu);
+        return menu;
     }
 
     private void AddStandCamera(Container parent, StandSectionProof proof)
@@ -112,8 +133,17 @@ public partial class MainScene
         };
         camera.AddThemeFontOverride("font", _labelFont);
         camera.AddThemeFontSizeOverride("font_size", 17);
+        var lens = StudyOptions(parent, proof.Name + "-lens", BiographyText("Inspect section", "Рассмотреть сектор"),
+            BiographyText("End", "Сектор"), BiographyText("Left", "Слева"), BiographyText("Centre", "Центр"), BiographyText("Right", "Справа"));
+        lens.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        lens.CustomMinimumSize = new Vector2(131, 44);
         parent.AddChild(camera);
-        camera.Toggled += wide => proof.SetWide(wide);
+        camera.Toggled += wide =>
+        {
+            proof.SetWide(wide);
+            lens.Disabled = wide;
+        };
+        lens.ItemSelected += index => proof.SetLens((int)index);
     }
 
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)

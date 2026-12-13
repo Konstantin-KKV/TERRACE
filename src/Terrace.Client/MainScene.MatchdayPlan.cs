@@ -611,9 +611,10 @@ public partial class MainScene
         total.AutowrapMode = TextServer.AutowrapMode.Off;
         foreach (var (label, cost, on) in payments)
         {
-            var line = new HBoxContainer();
-            line.AddThemeConstantOverride("separation", 12);
+            var line = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            line.AddThemeConstantOverride("separation", 4);
             voucher.AddChild(line);
+            Rule(line, RuleInk, 1);
             OverviewLabel(line, label, 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddStamp(line, Ui("matchday-stamp", Money(cost), MatchDate(on)));
         }

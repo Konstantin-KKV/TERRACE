@@ -37,9 +37,9 @@ public partial class PilotAtlasView : Control
     /// <summary>A straight segment between two plotted places, by place key. Links to a key that is not plotted are not drawn.</summary>
     public sealed record Link(string From, string To, LinkKind Kind);
 
-    public static readonly Color Sea = new("192326");
-    public static readonly Color LandFill = new("424942");
-    public static readonly Color Coast = new("5b5950");
+    public static readonly Color Sea = new("122831");
+    public static readonly Color LandFill = new("51594F");
+    public static readonly Color Coast = new("ACAB95");
     public static readonly Color Paper = new("e6dfd0");
     public static readonly Color DimPaper = new("c5bdae");
     public static readonly Color Selection = new("8a3d35");
@@ -225,7 +225,6 @@ public partial class PilotAtlasView : Control
         var paper = TerraceKitArt.Photo("material_paper");
         if (!TryFit(out var scale, out var offset)) return;
 
-        DrawGrid(scale, offset);
         foreach (var (outline, fillable) in _land)
         {
             var points = new Vector2[outline.Length + 1];
@@ -238,12 +237,26 @@ public partial class PilotAtlasView : Control
                 else
                 {
                     var uv = Array.ConvertAll(polygon, point => point / Size);
-                    DrawPolygon(polygon, new[] { new Color("73776c") }, uv, paper);
+                    DrawPolygon(polygon, new[] { new Color("788681") }, uv, paper);
                 }
             }
             DrawPolyline(points, Coast, 1.25f, true);
         }
 
+        // The printer's grid belongs above both water and land. It has no geographic scale.
+        DrawGrid(scale, offset);
+        for (int x = 1; x < 6; x++)
+        {
+            float fold = Size.X * x / 6;
+            DrawLine(new Vector2(fold-1, 0), new Vector2(fold-1, Size.Y), new Color("10141438"), 2);
+            DrawLine(new Vector2(fold+1, 0), new Vector2(fold+1, Size.Y), new Color("f6ead421"));
+        }
+        for (int x = 0; x < Size.X; x += 16)
+        {
+            float tick = x%80 == 0 ? 13 : 6;
+            DrawLine(new Vector2(x, 0), new Vector2(x, tick), Paper with { A = .68f }, 1.4f);
+            DrawLine(new Vector2(x, Size.Y - tick), new Vector2(x, Size.Y), Paper with { A = .68f }, 1.4f);
+        }
         var frame = new Rect2(Vector2.One * 0.5f, Size - Vector2.One);
         DrawRect(frame, Paper with { A = 0.16f }, false, 1f);
         if (GetThemeDefaultFont() is { } font && ScopeCaption.Length > 0)
@@ -254,7 +267,7 @@ public partial class PilotAtlasView : Control
     {
         var step = NiceStep(110f / scale);
         if (step <= 0f) return;
-        var colour = Paper with { A = 0.055f };
+        var colour = Paper with { A = 0.13f };
         var from = (Vector2.Zero - offset) / scale + _bounds.Position;
         var to = (Size - offset) / scale + _bounds.Position;
         var lines = 0;
@@ -291,6 +304,16 @@ public partial class PilotAtlasView : Control
         {
             var point = points[place.Key];
             var selected = place.Key == _selected;
+            if (selected)
+            {
+                _markLayer.DrawArc(point, 19, 0, Mathf.Tau, 48, TerraceDesign.Focus, 2, true);
+                for (int i = 0; i < 4; i++)
+                {
+                    var direction = Vector2.Up.Rotated(Mathf.Pi * .5f * i);
+                    if (direction.X == 0 || Math.Abs(direction.Y) > .95f)
+                        _markLayer.DrawLine(point + direction * 19, point + direction * 29, TerraceDesign.Focus, 2);
+                }
+            }
             if (place.Visited) DrawVisited(_markLayer, point);
             if (place.Home) DrawHome(_markLayer, point, selected);
             else DrawPoint(_markLayer, point, selected);
@@ -464,8 +487,8 @@ public partial class PilotAtlasView : Control
             return box;
         }
 
-        var rest = selected ? Box(Selection, Paper with { A = 0.55f }, 1) : Box(Sea with { A = 0f }, Sea with { A = 0f }, 0);
-        var hover = selected ? rest : Box(Paper with { A = 0.09f }, Paper with { A = 0.25f }, 1);
+        var rest = selected ? Box(Selection, Paper, 2) : Box(Sea with { A = .92f }, Coast, 1);
+        var hover = selected ? rest : Box(new Color("2a4145"), TerraceDesign.Focus, 2);
         button.AddThemeStyleboxOverride("normal", rest);
         button.AddThemeStyleboxOverride("hover", hover);
         button.AddThemeStyleboxOverride("pressed", selected ? rest : hover);
@@ -475,7 +498,7 @@ public partial class PilotAtlasView : Control
         focus.SetCornerRadiusAll(3);
         focus.SetExpandMarginAll(3);
         button.AddThemeStyleboxOverride("focus", focus);
-        var text = selected ? Paper : DimPaper;
+        var text = selected ? Colors.White : Paper;
         foreach (var name in new[] { "font_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color" })
             button.AddThemeColorOverride(name, text);
         button.AddThemeColorOverride("font_hover_color", Paper);

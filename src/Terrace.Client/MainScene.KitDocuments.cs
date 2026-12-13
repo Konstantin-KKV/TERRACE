@@ -42,14 +42,15 @@ public partial class MainScene
         StyleBox frame = TerraceKitArt.Skin("photo_frame", 4);
         TerracePresentation.UseStyle(mount, "panel", frame ?? PaperStyle(new Color("222522"), Ink, 3, 3));
         parent.AddChild(mount);
-        if (TerraceKitArt.Crop(key, crop) is { } photograph)
+        var room = name == "museum-gallery" ? PhaseSixArt.Environment("gallery") : null;
+        if ((room ?? TerraceKitArt.Crop(key, crop)) is { } photograph)
         {
             mount.AddChild(new TextureRect
             {
                 Name = "source-photograph", Texture = photograph, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore
             });
-            if (glassCaseDetail is { } detail && TerraceKitArt.Crop(key, detail) is { } detailPhoto)
+            if (room is null && glassCaseDetail is { } detail && TerraceKitArt.Crop(key, detail) is { } detailPhoto)
             {
                 var overlay = new Control { MouseFilter = MouseFilterEnum.Ignore };
                 mount.AddChild(overlay);

@@ -18,8 +18,9 @@ PRINT = {"workshop": "01-club-print", "paid": "02-approved",
          "stadium": "matchday-stand-stage-wide", "outcome": "03-match"}
 
 
-def capture(args, mode, size, lang, route):
-    folder = args.output / f"{mode}-{size}-{lang}" / route
+def capture(args, mode, size, lang, route, scale):
+    suffix = "" if scale == 100 else f"-{scale}"
+    folder = args.output / f"{mode}-{size}-{lang}{suffix}" / route
     folder.mkdir(parents=True, exist_ok=False)
     if route == "ui":
         script, option, marker = "screen_catalogue", "--primary", "GODOT SCREEN CATALOGUE PASS"
@@ -30,6 +31,10 @@ def capture(args, mode, size, lang, route):
                "--audio-driver", "Dummy", "--max-fps", "100", "--script",
                str(ROOT / "tools/qa" / (script + ".gd")), "--quit-after", "9000",
                "--", "--language=" + lang, option]
+    if args.jobs > 1:
+        command.append("--qa-draw")
+    if scale == 125:
+        command.append("--large-ui")
     if mode == "base":
         command.append("--without-local-kit")
     log = folder / "run.log"
@@ -40,7 +45,7 @@ def capture(args, mode, size, lang, route):
     output = log.read_text(encoding="utf-8", errors="replace")
     if (result.returncode or marker not in output or re.search(r"ERROR:|Unhandled exception|Missing interface key:", output)
             or ("TERRACE local art catalog ready" in output) != (mode == "kit")):
-        raise RuntimeError(f"Check Godot log {log}")
+        raise RuntimeError(f"Check Godot log {log} (exit {result.returncode})")
     if route == "ui":
         screens = dict(zip(UI, sorted(folder.glob("*.png")), strict=True))
     else:
@@ -49,7 +54,8 @@ def capture(args, mode, size, lang, route):
         data = png.read_bytes()
         if data[:8] != b"\x89PNG\r\n\x1a\n" or "%dx%d" % struct.unpack(">II", data[16:24]) != size:
             raise RuntimeError(f"Invalid frame or resolution in {png}")
-        yield mode, lang, size, key, png.relative_to(args.output), hashlib.sha256(data).hexdigest()
+        frame = mode, lang, size, key, png.relative_to(args.output), hashlib.sha256(data).hexdigest()
+        yield (*frame, scale) if args.extended else frame
 
 
 def main():
@@ -57,13 +63,16 @@ def main():
     parser.add_argument("output", type=Path, help="New directory for the original PNGs, logs and CSV")
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN", "godot"))
     parser.add_argument("--jobs", type=int, default=1, choices=range(1, 5))
+    parser.add_argument("--extended", action="store_true", help="Five desktop sizes at 100 and 125 percent")
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
-    cases = itertools.product(("kit", "base"), SIZES, ("ru", "en"), ("ui", "print"))
+    sizes = ("1280x720", "1366x768", "1600x900", *SIZES[1:]) if args.extended else SIZES
+    cases = itertools.product(("kit", "base"), sizes, ("ru", "en"), ("ui", "print"),
+                              (125, 100) if args.extended else (100,))
     with ThreadPoolExecutor(max_workers=args.jobs) as pool, (args.output / "frames.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["mode", "language", "size", "screen", "file", "sha256"])
+        writer.writerow(["mode", "language", "size", "screen", "file", "sha256"] + (["scale"] if args.extended else []))
         total = 0
         for group in pool.map(lambda case: list(capture(args, *case)), cases):
             writer.writerows(group)

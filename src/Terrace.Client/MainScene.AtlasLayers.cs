@@ -87,8 +87,13 @@ public partial class MainScene
             : _world.Clubs.TryGetValue(group.ClubId, out var club) && ClubIsIn(club, city));
         var links = new List<PilotAtlasView.Link>();
         var places = new List<PilotAtlasView.Place>();
+        // Use the group's public fixture book, never the other groups' private travel plans.
+        var upcoming = _atlasLayer == AtlasLayer.Cities ? _world.Fixtures
+            .Where(item => item.Result is null && item.Date >= _world.CurrentDate && _world.SupporterVenueOf(group, item) is not null)
+            .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToArray() : [];
         foreach (var city in _atlasCities)
         {
+            var next = Array.Find(upcoming, item => FixtureIsIn(item, city));
             var entries = AtlasLayerItems(city, group);
             var active = entries.Count > 0;
             if (home is not null && home != city && active && _atlasLayer is AtlasLayer.Planned or AtlasLayer.Visited)
@@ -97,15 +102,16 @@ public partial class MainScene
             places.Add(new PilotAtlasView.Place(city.Name, AtlasCityLabel(city.Name), city.Point)
             {
                 Home = city == home, Visited = _atlasLayer == AtlasLayer.Visited && active,
-                Tag = _atlasLayer == AtlasLayer.Cities || !active ? "" : entries.Count.ToString(UiCulture),
-                Tip = _atlasLayer == AtlasLayer.Cities ? null : $"{AtlasCityLabel(city.Name)} · {AtlasLayerName(_atlasLayer)}: {entries.Count}"
+                Tag = next is not null ? next.Date.ToString("dd.MM", UiCulture) : !active ? "" : entries.Count.ToString(UiCulture),
+                Tip = next is not null ? $"{AtlasCityLabel(city.Name)} · {MatchDate(next.Date)}\n{FixtureLabel(next)}"
+                    : _atlasLayer == AtlasLayer.Cities ? null : $"{AtlasCityLabel(city.Name)} · {AtlasLayerName(_atlasLayer)}: {entries.Count}"
             });
         }
         _atlasView.SetPlaces(places, _atlasCity);
         _atlasView.SetLinks(links);
         _atlasLayerLegend.Text = _atlasLayer switch
         {
-            AtlasLayer.Cities => BiographyText("Square · home base", "Квадрат · база группы"),
+            AtlasLayer.Cities => BiographyText("Square · home base    /    Date · next group match here", "Квадрат · база группы    /    Дата · ближайший матч группы в городе"),
             AtlasLayer.Planned or AtlasLayer.Visited => BiographyText("Lines join matchday cities · square marks home", "Линии связывают города матчей · квадрат обозначает базу"),
             _ => BiographyText("Figures count records in each city", "Числа показывают количество записей в городе")
         };

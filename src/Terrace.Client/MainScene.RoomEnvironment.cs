@@ -199,6 +199,14 @@ public partial class MainScene
             };
             photograph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             stage.AddChild(photograph);
+            if (plate is not null)
+            {
+                var colours = TerraceDesign.ResolveClubTheme(club);
+                var ink = RoomTextiles(photograph, plate);
+                ink.SetShaderParameter("dye", colours.Palette.Accent);
+                if (plate == "01-basement")
+                    WallScarf(stage, texture.GetSize(), organization.Name, colours);
+            }
             // The darkroom vignette stays behind real interactive objects and follows the crop.
             var shade = new ColorRect { Color = Colors.Transparent, MouseFilter = MouseFilterEnum.Ignore };
             stage.AddChild(shade);
@@ -506,6 +514,85 @@ public partial class MainScene
             RoomLink(note, PremisesCopy("Open the cashbook", "Открыть кассовую книгу"), () => ShowWorkspace(Workspace.Records)).Name = "hq-rent-cashbook";
         else if (status.EvidenceHistoryId is { } receipt)
             RoomLink(note, PremisesCopy("Read the tenancy record", "Открыть запись об аренде"), () => OpenArchiveRecord(receipt)).Name = "hq-rent-record";
+    }
+
+    // Restrict the dye to blue fabric on each known plate. Keep daylight, skin, white stripes
+    // and the painted lower wall intact. UV is in the uncropped source photograph.
+    private static ShaderMaterial RoomTextiles(TextureRect photo, string room)
+    {
+        var mask = room switch
+        {
+            "01-basement" => "uv.y > .72 || (uv.x < .12 && uv.y < .51) || (uv.x > .68 && uv.x < .74 && uv.y > .31)",
+            "meeting-room" => "uv.y > .63 || (uv.x < .13 && uv.y > .32) || (uv.x > .69 && uv.x < .80 && uv.y < .44)",
+            "02-established" => "uv.x < .32 || uv.y > .61 || (uv.x > .56 && uv.x < .68)",
+            _ => "uv.y > .62 || uv.x < .23"
+        };
+        var shader = new Shader { Code = @"
+shader_type canvas_item;
+uniform vec4 dye : source_color;
+void fragment() {
+    vec2 uv = UV;
+    vec3 src = COLOR.rgb;
+    if (" + mask + @") {
+        float blue = smoothstep(.024, .085, src.b - max(src.r, src.g));
+        float value = dot(src, vec3(.24, .62, .14));
+        vec3 dyed = dye.rgb * value / max(.3, dot(dye.rgb, vec3(.24,.62,.14)));
+        COLOR.rgb = mix(src, min(vec3(1.), dyed), blue * .91);
+    }
+}" };
+        var material = new ShaderMaterial { Shader = shader };
+        photo.Material = material;
+        return material;
+    }
+
+    // A removable strip of group colours, not a saved banner or an improvement to the tenancy.
+    private void WallScarf(Control stage, Vector2 source, string title, TerraceDesign.ClubTheme club)
+    {
+        var scarf = new Control { Name = "hq-wall-scarf", MouseFilter = MouseFilterEnum.Ignore };
+        stage.AddChild(scarf);
+        scarf.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        // Measure once at a shared size. Probing successively smaller sizes creates a font
+        // atlas for each trial, including transient layouts while the campaign is loading.
+        var face = _displayFont;
+        const int pts = 32;
+        var name = title.ToUpperInvariant();
+        float advance = Math.Max(1f, face.GetStringSize(name, fontSize: pts).X);
+        var cloth = TerraceKitArt.Photo("material_cloth");
+        scarf.Draw += () =>
+        {
+            var extent = source * Math.Max(scarf.Size.X / source.X, scarf.Size.Y / source.Y);
+            var anchor = (scarf.Size - extent) / 2 + extent * new Vector2(.137f, .396f);
+            var w = extent.X * .326f;
+            var h = w * .18f;
+            if (h < 8) return;
+            scarf.DrawSetTransform(anchor, -.026f);
+            var paper = new Color("d9cdb6");
+            scarf.DrawRect(new Rect2(-2, 4, w + 6, h + 5), new Color("0806058b"));
+            scarf.DrawRect(new Rect2(0, 0, w, h), club.Palette.Deep);
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? 0 : w - h * .62f;
+                scarf.DrawRect(new Rect2(x, 0, h * .62f, h), club.Palette.Accent);
+                foreach (float k in new[]{.1f, .37f})
+                    scarf.DrawRect(new Rect2(x + k*h, 0, h*.14f, h), paper);
+                scarf.DrawLine(new Vector2(0, h * (.073f + .85f*i)), new Vector2(w, h * (.073f + .85f*i)), paper, 1.8f);
+                for (int j = 0; j < 20; j++)
+                {
+                    var p = new Vector2(i*w, (j+.3f)*h/20);
+                    scarf.DrawLine(p, p + new Vector2((i*2-1)*(5+j%4), 1+j%2), paper.Darkened((j%3)*.1f), 1.7f);
+                }
+            }
+            float scale = Math.Min(h * .53f / pts, (w - 1.5f*h) / advance);
+            scarf.DrawSetTransform(anchor, -.026f, Vector2.One * scale);
+            var baseline = new Vector2((w/scale - advance)*.5f, (h/scale + face.GetAscent(pts) - face.GetDescent(pts))*.5f);
+            scarf.DrawString(face, baseline, name, HorizontalAlignment.Left, -1, pts, club.TextOnDeep);
+            scarf.DrawSetTransform(anchor, -.026f);
+            if (cloth != null) scarf.DrawTextureRect(cloth, new Rect2(0, 0, w, h), false, new Color(.65f,.58f,.52f,.18f));
+            for (int i = 0; i < 72; i++)
+                scarf.DrawRect(new Rect2(i*w/72, 0, w/72, h), new Color(.05f,.03f,.02f,.13f+.07f*MathF.Sin(i*.73f)));
+            scarf.DrawSetTransform(Vector2.Zero);
+        };
+        scarf.Resized += scarf.QueueRedraw;
     }
 
     private void OpenHeadquartersWeek()

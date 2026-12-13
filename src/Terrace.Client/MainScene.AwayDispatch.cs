@@ -42,12 +42,10 @@ public partial class MainScene
                 TooltipText = BiographyText("Away travel illustration", "Иллюстрация к выезду") });
         }
         string entry;
-        var color = TerracePlanView.Stock;
         if (cancelled is not null)
         {
             entry = BiographyText($"WITHDRAWN · {MatchDate(cancelled.CancelledOn)} · {Money(cancelled.Refund)} returned",
                 $"БРОНЬ СНЯТА · {MatchDate(cancelled.CancelledOn)} · возвращено {Money(cancelled.Refund)}");
-            color = new Color("e6ad99");
         }
         else if (booking?.Outcome is { } actual)
             entry = BiographyText($"ARRIVALS · {actual.Attendance} of {actual.EligibleRoster} · {MatchDate(fixture.Date)}",
@@ -67,6 +65,20 @@ public partial class MainScene
             entry = BiographyText($"{journey.Kilometres} km · {journey.Minutes} min each way", $"{journey.Kilometres} км · {journey.Minutes} мин в одну сторону")
                 + " · " + bookingLine;
         }
-        SpreadLabel(sheet, entry, 19, color, bold: true).Name = "travel-manifest-state";
+        var manifest = new HBoxContainer { Name = "travel-manifest" };
+        sheet.AddChild(manifest);
+        var ticket = DocumentSurface(manifest, "ticket", new Color("dbceb4"), 1, 20, 12);
+        var line = new HBoxContainer();
+        ticket.AddChild(line);
+        var terms = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 4 };
+        line.AddChild(terms);
+        BoldLabel(terms, BiographyText("GROUP TRAVEL", "ВЕДОМОСТЬ ВЫЕЗДА") + "   /   " + group.Name, 16, MutedInk);
+        SpreadLabel(terms, entry, 21, cancelled == null ? Ink : Burgundy, bold: true).Name = "travel-manifest-state";
+        var stub = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        line.AddChild(stub);
+        var date = EditorialLabel(stub, fixture.Date.ToString("dd.MM", UiCulture), 30, Burgundy);
+        date.HorizontalAlignment = HorizontalAlignment.Center;
+        var year = BoldLabel(stub, fixture.Date.Year.ToString(UiCulture), 16, Ink);
+        year.HorizontalAlignment = HorizontalAlignment.Center;
     }
 }

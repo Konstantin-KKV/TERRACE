@@ -13,6 +13,9 @@ public partial class MainScene
     private Button _cashbookLatest;
     private HFlowContainer _cashbookMonth;
     private VBoxContainer _cashbookMovements;
+    private Control _cashbookPlot;
+    private decimal[] _cashDays = Array.Empty<decimal>();
+    private int _postedThrough;
     private Guid? _cashbookLatestTransaction;
 
     private void BuildCashbookOpening(VBoxContainer records)
@@ -40,6 +43,11 @@ public partial class MainScene
         _cashbookMonth = new HFlowContainer { Name = "cashbook-month" };
         _cashbookMonth.AddThemeConstantOverride("h_separation", 15);
         records.AddChild(_cashbookMonth);
+        _cashbookPlot = new Control { Name = "cashbook-daily-balance", CustomMinimumSize = new Vector2(0, 76),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
+        records.AddChild(_cashbookPlot);
+        _cashbookPlot.Resized += _cashbookPlot.QueueRedraw;
+        _cashbookPlot.Draw += DrawDailyPostings;
         _cashbookMovements = new VBoxContainer { Name = "cashbook-breakdown", Visible = false };
         records.AddChild(_cashbookMovements);
         var bookmarks = new HFlowContainer { Name = "cashbook-bookmarks" };
@@ -54,6 +62,28 @@ public partial class MainScene
         _cashbookLatest.Name = "cashbook-latest-posting";
     }
 
+    private void DrawDailyPostings()
+    {
+        if (_cashDays.Length == 0) return;
+        var paper = _cashbookPlot;
+        float mid = paper.Size.Y * .43f;
+        float pitch = paper.Size.X / _cashDays.Length;
+        var peak = Math.Max(1m, _cashDays.Max(value => Math.Abs(value)));
+        paper.DrawRect(new Rect2(Vector2.Zero, paper.Size), new Color("e4dbc6"));
+        paper.DrawRect(new Rect2(_postedThrough*pitch, 0, (_cashDays.Length-_postedThrough)*pitch, paper.Size.Y),
+            new Color("c9beab"));
+        paper.DrawLine(new Vector2(0,mid), new Vector2(paper.Size.X,mid), MutedInk, 1);
+        for (int i = 0; i < _cashDays.Length; i++)
+        {
+            float x = pitch*i, h = (float)(_cashDays[i]/peak) * (mid - 4);
+            paper.DrawLine(new Vector2(x,0), new Vector2(x,paper.Size.Y), RuleInk);
+            if (h != 0) paper.DrawRect(new Rect2(x + pitch*.23f, mid - Math.Max(0,h), pitch*.54f, Math.Abs(h)),
+                h > 0 ? new Color("28564c") : Burgundy);
+            paper.DrawString(_figureFont, new Vector2(x,paper.Size.Y-3), (i+1).ToString("00", UiCulture),
+                HorizontalAlignment.Center, pitch, 15, Ink);
+        }
+    }
+
     private void RefreshCashbookOpening(Organization organization)
     {
         _cashbookDate.Text = organization.Name + "    /    " + MatchDate(_world.CurrentDate);
@@ -63,6 +93,16 @@ public partial class MainScene
         var today = _world.CurrentDate;
         var postings = _ledgerEntries.Where(e => e.Date.Year == today.Year && e.Date.Month == today.Month && e.Date <= today)
             .Where(e => LedgerCashEffect(e) != 0m).ToArray();
+        _cashDays = new decimal[DateTime.DaysInMonth(today.Year, today.Month)];
+        _postedThrough = today.Day;
+        foreach (var posting in postings) _cashDays[posting.Date.Day-1] += LedgerCashEffect(posting);
+        _cashbookPlot.Visible = postings.Length > 0;
+        var heading = BiographyText("Net daily movement in spendable cash · above zero is income", "Изменение свободной кассы за день · выше нуля прирост");
+        var days = postings.Select(p => p.Date).Distinct().Order().Select(date =>
+            $"{MatchDate(date)}   {Signed(_cashDays[date.Day-1])}");
+        _cashbookPlot.TooltipText = _cashbookPlot.AccessibilityDescription = heading + "\n" + string.Join("\n", days);
+        _cashbookPlot.AccessibilityName = heading;
+        _cashbookPlot.QueueRedraw();
         // Fund deposits and spending have no impact on the ordinary cash account.
         var refunds = _world.MatchdayPlans.Where(p => p.OrganizationId == organization.Id)
             .Select(p => p.Cancellation?.RefundTransactionId).OfType<Guid>().ToHashSet();

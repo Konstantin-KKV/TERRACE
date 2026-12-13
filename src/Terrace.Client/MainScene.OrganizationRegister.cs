@@ -41,7 +41,7 @@ public partial class MainScene
             tab.SetPressedNoSignal(page == _registerPage);
             actions.Add(tab);
         }
-        _registerSheet = Panel(leaf, PaperStyle(new Color("e9e2d2"), RuleInk, 20, 15), 1f);
+        _registerSheet = DocumentSurface(leaf, "material_paper", new Color("e9e2d2"), 1f, 20, 15);
         _registerSheet.Name = "group-register-sheet";
         _organizationRegister.FoldingChanged += folded =>
         {
@@ -109,7 +109,8 @@ public partial class MainScene
         list.CustomMinimumSize = new Vector2(220, 175);
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         spread.AddChild(list);
-        foreach (var entry in current) list.AddItem(_world.Characters[entry.Key].Name);
+        list.FixedIconSize = new Vector2I(40, 42);
+        foreach (var entry in current) list.AddItem(_world.Characters[entry.Key].Name, DesignKitPreview.IdentityIcon(entry.Key));
         list.Select(selected);
         var dossier = new VBoxContainer { Name = "group-register-profile", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 };
         spread.AddChild(dossier);
@@ -121,7 +122,7 @@ public partial class MainScene
             ClearChildren(dossier);
             var head = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             dossier.AddChild(head);
-            AddCareerPortrait(head, person, 88);
+            AddCareerPortrait(head, person, 122);
             var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             head.AddChild(text);
             BoldLabel(text, MembershipStatusLabel(chosen.Value), 17, Burgundy);

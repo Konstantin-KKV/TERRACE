@@ -10,6 +10,14 @@ var entries: Array = []
 var failed := false
 var ru := false
 
+# Some desktop compositors stop presenting a window hidden by another QA instance.
+# Draw into the real viewport in that case, without waiting for a window swap.
+func present_frame() -> void:
+    if OS.get_cmdline_user_args().has("--qa-draw"):
+        RenderingServer.force_draw(false)
+    else:
+        await RenderingServer.frame_post_draw
+
 func _initialize() -> void:
     run.call_deferred()
 
@@ -25,7 +33,7 @@ func local(en: String, russian: String) -> String:
 func settle() -> void:
     await process_frame
     await process_frame
-    await RenderingServer.frame_post_draw
+    await present_frame()
 
 func named(id: String) -> Node:
     return current_scene.find_child(id, true, false)
@@ -127,12 +135,19 @@ func explore(node: Node) -> void:
 # Four further states (workshop, paid plan, wide stand, outcome) come from --club-print.
 func primary() -> bool:
     if not await press(named("start-new") as Button): return false
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor = 1.25
+        await settle()
     body = named("campaign-scroll") as ScrollContainer
     if not need(body != null, "Missing workspace"): return false
     for area in ["overview", "group", "relationships", "world", "records", "museum", "culture", "matchday"]:
         section = area
         if not await press(named("nav-" + area) as Button): return false
         body.scroll_vertical = 0
+        if OS.get_cmdline_user_args().has("--field-notes") and area == "overview":
+            var scarf := named("hq-wall-scarf") as Control
+            var kit := not OS.get_cmdline_user_args().has("--without-local-kit")
+            if not need((scarf != null and scarf.is_visible_in_tree()) == kit, "Wrong room textile for this plate"): return false
         if area == "culture":
             section = "media"
             var tabs := named("workshop-tabs") as TabContainer
@@ -184,6 +199,13 @@ func primary() -> bool:
             var start := dates.text
             if not await press(named("week-book-month-forward") as Button) or not need(start != dates.text,"Month did not change"): return false
             if not await press(named("week-book-month-back") as Button) or not need(start == dates.text,"Month did not return"): return false
+            if OS.get_cmdline_user_args().has("--field-notes"):
+                if not await press(named("week-book-next") as Button): return false
+                var date := named("week-tab-2026-07-10") as Button
+                if not await press(date): return false
+                var day := named("week-book-day-2026-07-10") as Control
+                if not need(day != null and day.has_focus() and day.get_global_rect().intersects(body.get_global_rect()), "Date tab missed its match"): return false
+                if not await press(named("week-book-today") as Button) or not need(dates.text == start, "Failed to return to this week"): return false
             await align(named("dated-calendar"))
             await photograph(section)
     section = "career"
@@ -205,7 +227,7 @@ func primary() -> bool:
     section = "passport"
     if not await press(named("jump-career-passport") as Button): return false
     var passport := named("career-passport") as Control
-    if not need(body.get_global_rect().intersects(passport.get_global_rect()),"Passport shortcut missed"): return false
+    if not need(body.get_global_rect().intersects(passport.get_global_rect()),"Passport shortcut missed: %s vs %s" % [body.get_global_rect(), passport.get_global_rect()]): return false
     await align(passport)
     await photograph(section)
     return need(entries.size() == 14 and not failed,"Incomplete primary views")
@@ -222,6 +244,9 @@ func run() -> void:
     root.gui_embed_subwindows = true
     change_scene_to_file("res://StartScene.tscn")
     await scene_changed
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor = 1.25
+        await settle()
     title = local("Start menu", "Главное меню")
     await photograph(title)
     if not await press(named("presentation-open") as Button): quit(1); return

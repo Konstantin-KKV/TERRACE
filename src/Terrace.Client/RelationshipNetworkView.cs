@@ -290,12 +290,21 @@ public partial class RelationshipNetworkView : Control
         for (var band = 0; band < 3; band++)
         {
             float top = ScreenY(_bandTop[band]);
+            var floor = ScreenY(_bandTop[band+1]);
+            for (int mark = 0; mark < 10; mark++)
+            {
+                float y = Mathf.Lerp(top, floor, mark/10f);
+                DrawLine(new Vector2(0, y), new Vector2(mark%5 == 0 ? 17 : 8, y),
+                    new Color("b4c6c7aa"), mark == 0 ? 2 : 1);
+            }
             if (band == 2) DrawDashedLine(new Vector2(0,top), new Vector2(Size.X,top), new Color(.42f,.56f,.62f,.24f),1f,10f);
             var label = band < _layerLabels.Length ? _layerLabels[band] ?? string.Empty : string.Empty;
             if (font is not null && label.Length > 0)
             {
                 var stampFont = PlateFont ?? font;
                 var width = Math.Min(Size.X - 2 * Margin, stampFont.GetStringSize(label, fontSize: 21).X + 16);
+                DrawLine(new Vector2(Margin - 4, top+37), new Vector2(Margin+width-4, top+37),
+                    band == 0 ? new Color("b1cdc9") : band == 1 ? new Color("7ca6b7") : new Color("a45a4a"), 3);
                 DrawRect(new Rect2(Margin - 4, top + 8, width, 28), new Color("c9c1aa"));
                 DrawString(stampFont, new Vector2(Margin + 3, top + 29), label, HorizontalAlignment.Left, width - 10, 21, Ink);
             }
@@ -342,7 +351,10 @@ public partial class RelationshipNetworkView : Control
             var id = placed.Source.Id;
             var selected = SelectedMark(placed);
             var fill = selected ? Selection : id == _hoverId ? new Color("3b3a35") : Ink;
+            DrawRect(placed.Box.Grow(3), new Color("0d0e0fc4"));
             DrawRect(placed.Box, fill);
+            if (selected)
+                DrawLine(placed.Box.Position, placed.Box.Position + Vector2.Right * placed.Box.Size.X, TerraceDesign.Focus, 4);
             var edge = selected ? Paper : Paper with { A = id == _hoverId ? 0.75f : 0.45f };
             switch (placed.Source.Layer)
             {

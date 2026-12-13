@@ -230,6 +230,11 @@ public partial class MainScene
         foreach (var percent in new[] { 100, 80, 60 }) zoom.AddItem($"{percent}%", percent);
         zoom.ItemSelected += index => _designCanvas.SetZoom(zoom.GetItemId((int)index) / 100f);
         header.AddChild(zoom);
+        var marks = AddButton(header, BiographyText("Guides", "Оси"), () => { });
+        marks.Name = "design-guides";
+        marks.ToggleMode = true;
+        marks.TooltipText = BiographyText("Centre and thirds · excluded from the print", "Центр и трети · не печатаются");
+        marks.Toggled += value => _designCanvas.SetRegistration(value);
         BenchHeading(supplies, "02", BiographyText("Materials","Материалы"));
         BuildSwatches(supplies);
         BuildStencilRack(supplies);

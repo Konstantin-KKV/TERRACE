@@ -63,6 +63,12 @@ func verify_kit_photo(stage: String, expected_region: Rect2) -> bool:
         return true
     var surface := named(stage)
     var picture := surface.get_node_or_null("source-photograph") as TextureRect if surface != null else null
+    if stage == "museum-gallery" and picture != null and picture.texture is ImageTexture:
+        var source := OS.get_environment("TERRACE_DEV_LIBRARY").path_join("phase5/05_ENVIRONMENT_ASSETS/gallery.png")
+        var reference := Image.load_from_file(source)
+        return verify(reference != null and FileAccess.get_sha256(source) == "db188971e3811446a8326e6cccdbb4b45d34270cef9f700be2768eb01993e02d" and
+            picture.texture.get_size() == Vector2(1672,941) and reference.get_data() == picture.texture.get_image().get_data() and
+            surface.find_child("cabinet-detail", true, false) == null, "Full gallery plate or its contents changed")
     if not verify(picture != null and picture.texture is AtlasTexture, "Original art missing in " + stage):
         return false
     if stage == "museum-gallery":
@@ -132,12 +138,16 @@ func books(low: bool) -> void:
         return
     if not await shot("cashbook-opening", named("cashbook-no-payment")):
         return
+    var plot := named("cashbook-daily-balance") as Control
+    if not verify(plot != null and not plot.is_visible_in_tree(), "Opening cash was plotted as income"): return
     var start := (named("cashbook-spendable") as Label).text
     if not await activate(named("nav-overview")) or not await activate(named("hq-rent-room")) or not await activate(named("nav-records")):
         return
     var agreement := named("cashbook-agreement-*") as Button
     if not verify(agreement != null and (named("cashbook-spendable") as Label).text != start, "Rent did not change ordinary cash and create a due date"):
         return
+    plot = named("cashbook-daily-balance") as Control
+    if not verify(plot != null and plot.is_visible_in_tree() and "135" in plot.accessibility_description, "Daily plot missed rent and deposit"): return
     named("cashbook-opening").grab_focus()
     await key(KEY_TAB)
     if not verify(root.gui_get_focus_owner() == agreement, "Tab did not reach the next payment from spendable cash"):

@@ -36,6 +36,7 @@ public partial class MainScene
 
     private void OpenAssemblyAdministration() => _assemblyAdministration.Folded = false;
 
+    private ShaderMaterial _assemblyFabric;
     private void BuildAssemblyFront(VBoxContainer room)
     {
         var spread = new HBoxContainer { Name = "assembly-front", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -51,6 +52,8 @@ public partial class MainScene
         table.AddChild(stage);
         var plate = TerraceKitArt.Plate(art, "council-meeting-photo");
         stage.AddChild(plate);
+        _assemblyFabric = !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art") &&
+            art == PhaseSixArt.Environment("meeting-room") ? RoomTextiles(plate, "meeting-room") : null;
         plate.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         plate.AccessibilityName = BiographyText("Illustration of the meeting table", "Иллюстрация стола собрания");
         var heading = EditorialLabel(table, BiographyText("VOICES AND INFLUENCE", "ГОЛОСА И ВЛИЯНИЕ"), 38, TerraceDesign.Text);
@@ -314,6 +317,8 @@ public partial class MainScene
             Column("silent", BiographyText("No statement", "Без заявления"), view.Authority.Count - known.Length, TerraceDesign.Rule);
         }
         _speakerImage.GetParent<Control>().Visible = false;
+        var colours = TerraceDesign.ResolveClubTheme(_world.Clubs[organization.ClubId]);
+        _assemblyFabric?.SetShaderParameter("dye", colours.Palette.Accent);
         ClearChildren(_assemblyPortraits);
         var voters = view.Authority.ToDictionary(item => item.CharacterId);
         var people = view.Authority.Select(item => item.CharacterId)
@@ -323,8 +328,8 @@ public partial class MainScene
         {
             var person = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass };
             person.AddThemeConstantOverride("separation", 0);
-            var ink = view.BallotSeats.Contains(id) ? TerraceDesign.Focus : TerraceDesign.Muted;
-            var slip = TerraceDesign.WayfindingStyle(new Color("101619f7"), ink, 0, 3, 9, 3);
+            var ink = view.BallotSeats.Contains(id) ? colours.Palette.Deep : MutedInk;
+            var slip = TerraceDesign.WayfindingStyle(new Color("e9dfc9fa"), ink, 0, 3, 9, 3);
 
             slip.ShadowColor = new Color("00000088");
             slip.ShadowSize = 4;
@@ -374,7 +379,9 @@ public partial class MainScene
             name.AccessibilityName = CharacterName(id);
             if (_displayFont is not null) name.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             name.AddThemeFontSizeOverride("font_size", longName ? 20 : 22);
-            name.AddThemeColorOverride("font_color", Sheet);
+            name.AddThemeColorOverride("font_color", Ink);
+            foreach (var state in new[] { "hover", "pressed", "hover_pressed", "focus" })
+                TerracePresentation.UseStyle(name, state, PaperStyle(colours.Palette.Deep, TerraceDesign.Focus, 8, 3));
             name.AddThemeColorOverride("font_hover_color", Colors.White);
             name.AddThemeColorOverride("font_focus_color", Colors.White);
             name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -404,7 +411,7 @@ public partial class MainScene
             standing += view.BallotSeats.Contains(id) ? BiographyText(" · voting seat", " · с голосом") :
                 organization.Governance == GovernanceKind.SingleLeader && organization.LeaderId == id
                     ? BiographyText(" · decides by office", " · решает по должности") : BiographyText(" · no ballot seat", " · без права голоса");
-            var office = OverviewLabel(label, standing, 16, new Color("d3cbbb"));
+            var office = OverviewLabel(label, standing, 16, MutedInk);
             office.Name = "assembly-standing";
             // Avoid measuring an autowrapped control at zero width on a freshly rebuilt agenda.
             office.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 0);
