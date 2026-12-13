@@ -77,10 +77,35 @@ public partial class StandSectionProof : Control
         QueueRedraw();
     }
 
+    // A single shuffled ordering keeps empty places from forming diagonal lines.
+    // Allocate regular seats first. Extra people may stand in aisles after that.
+    private const int DeckRows = 18, SeatsPerRow = 56;
+    private static readonly int[] ArrivalOrder = CreateArrivalOrder();
+
+    private static int[] CreateArrivalOrder()
+    {
+        var ranks = new int[DeckRows * SeatsPerRow];
+        var random = new System.Random(614);
+        var regular = new List<int>();
+        var aisles = new List<int>();
+        for (int i = 0; i < ranks.Length; ++i)
+            (IsAisle(i % SeatsPerRow) ? aisles : regular).Add(i);
+        int next = 0;
+        foreach (var group in new[] { regular, aisles })
+        {
+            var indices = group.ToArray();
+            random.Shuffle(indices);
+            foreach (int i in indices) ranks[i] = next++;
+        }
+        return ranks;
+    }
+
+    private static bool IsAisle(int column) => column is 8 or 9 or 46 or 47;
+
     // A seat is a location on the raked deck. Never feed illustrative occupancy back to the campaign.
     private void DrawDeck(Func<float, float, Vector2> at)
     {
-        const int rows = 18, seats = 56;
+        const int rows = DeckRows, seats = SeatsPerRow;
         var capacity = rows * seats;
         var count = _people < 0 ? capacity * 4 / 5 : Math.Min(capacity, _people);
 
@@ -118,25 +143,26 @@ public partial class StandSectionProof : Control
                 var p = at((c + .5f) / seats, y);
                 var index = r * seats + c;
                 var grain = (index * 7919 % 101) / 100f;
-                bool aisle = c is 8 or 9 or 46 or 47;
+                bool aisle = IsAisle(c);
                 if (_view is null)
                 {
                     var seat = aisle ? new Color("807469") : new Color("414543").Lightened(.11f * grain);
                     DrawLine(p, p + Vector2.Down * pitch * .53f, seat, width * (aisle ? 1.03f : .89f));
                 }
                 var distance = c < 28 ? (27 - c) * 2 : (c - 28) * 2 + 1;
-                // Keep aisles free in the workshop sample. A large known turnout can overflow
-                // this illustrative seating plan without changing the report's exact headcount.
-                var local = c - (c > 9 ? 2 : 0) - (c > 47 ? 2 : 0);
-                int rank = gathered ? (front - r) * 16 + distance :
-                    count <= rows*52 ? (r * 52 + local) * 617 % (rows * 52) : index * 617 % capacity;
-                if ((gathered && (distance >= 16 || r > front)) || (aisle && count <= rows * 52) || rank >= count) continue;
+                int rank = gathered ? (front - r) * 16 + distance : ArrivalOrder[index];
+                if ((gathered && (distance >= 16 || r > front)) || rank >= count) continue;
+                if (!gathered)
+                {
+                    grain = rank % 101 / 100f;
+                    p += new Vector2((grain - .5f) * width * .35f, (rank % 13 - 6) * pitch * .035f);
+                }
                 drawn++;
                 float height = Math.Max(4, Math.Min(width * 1.75f, pitch * (gathered ? 2.45f : 1.73f))) * (.92f + .15f*grain);
                 var feet = p + Vector2.Down * pitch * .53f;
                 DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
-                if (atlas[(index * 7 + r) % 5] is { } fan)
+                if (atlas[gathered ? (index * 7 + r) % 5 : rank % 5] is { } fan)
                     DrawTextureRect(fan, body, false, new Color(1f, .98f, .94f).Darkened(.23f * grain));
                 else
                 {
@@ -145,7 +171,7 @@ public partial class StandSectionProof : Control
                 }
                 if (!gathered && rank % 67 == 0 && r < 5 && flag is not null)
                 {
-                    float edge = height * 3.2f;
+                    float edge = height * (2.1f + grain);
                     DrawTextureRect(flag, new Rect2(feet - new Vector2(edge*.13f, edge), Vector2.One * edge), false);
                 }
             }
