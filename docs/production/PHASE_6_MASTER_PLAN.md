@@ -424,3 +424,13 @@ Continue from the tested code at 14ef0bc. All original 46 work items retain thei
 3. For C03, G01–02 and H01–03, extend photography beyond reserved intake slots, preserve keyed identities and check old/new articles, aged tickets and earned memorabilia in a longer active career. Keep missing portraits distinct and recorded spending authoritative.
 4. For G03–04, compare price and adoption across domestic and regional campaigns before changing provisional fleet rates. Maintain the single-booking rule until a separate split-party model proves capacity, reimbursement and archive consistency.
 5. For H05 and J01–03, obtain a listening review, native OS pointer path, independent editorial review and platform evidence. The internal Mac gate P6M01 closes only export, asset isolation, rendering and cross-process persistence. Windows K01 needs an actual Windows runtime. Confirm commercial rights separately. Keep Steam and public distribution out of scope.
+
+## 15 December 2026 · full gallery addendum
+
+This adds checks to the original 89 sections. Preserve the existing gates, save compatibility and observer boundaries. Start from mac/phase-6 at 15df0eb. The [121-frame inventory](GALLERY_121_REVIEW.md) records the inspected baseline. Keep the existing renderer, order service, full preview, council and network pages, fleet, ledger, passport and geographic catalogue.
+
+1. D06–D08 and E01–E03. Improve depth, seasonal dress, posture and photographed stand masks. Test empty, sparse, full, blocked, failed, partially raised and withdrawn displays. Check material-dependent supports and motion against the actual frozen pattern.
+2. D03–D05. Make layer selection, editing and cost accessible at minimum size, including after scrolling and undo. Capture eight live layers.
+3. G01–G02. Make the individual identifiable throughout career transitions. F01–F04. Keep hidden relationships private while making the filtered 200-contact index usable. Test marker selection and location accuracy at multiple zoom levels.
+4. C01–C05, G03–G04, H01–H05. Preserve roster and finance scaling. Review repeated pages, dated artefacts, character variation, uncomfortable scroll lengths and remaining game actions against the earlier briefs.
+5. I01–K03 and P6M01. Exercise saved campaigns and version migration, rerun native paths and inspect changed states in both languages. Continue tracking external asset clearance, platform checks and independent sign-off separately. No public release.

@@ -82,3 +82,18 @@ The original acceptance criteria above still apply. The last column separates co
 | J01–03 | 474 .NET tests, 4 boundary tests, 107 independent engine routes, targeted regressions. 31 comparisons and 75 current frames. | buildz.log, all3.log, dependent.log, strategy.log, gallery-test-final.log | Mechanical checks pass. No external editorial acceptance or host-level pointer claim. |
 | K01–03 | Source branch pushed and hash verified. Fresh bare restore matches commit and tree. | verify-14ef0bc.log, RECOVERY.txt | Windows runtime blocked on another host. Published only mac/phase-6. |
 | Mac gate P6M01 | Universal app and matching assemblies, ad-hoc signature, isolated new campaign, day advance, save, exit, reload and art-disabled repeat. | mac.MGfEWQ/check.i8QlNB, verifyapp-z.log | VERIFIED on Intel macOS. ARM architecture checked statically. Fallback intentionally simpler. |
+
+## 15 December · baseline and additional gates
+
+The [121-frame review](GALLERY_121_REVIEW.md) supplements the existing ID rows. A capture documents appearance only. Cross-check a functional claim with an independent route, then retain it on the changed build. Existing gates and unresolved findings still apply.
+
+| Related IDs | Added check | At 15df0eb |
+|---|---|---|
+| D06 D07 E01 | Vary visible poses and depth in occupied ranks without manufacturing attendance or hiding a failed order | Six views and group totals passed, visible repetition remains |
+| D08 E02 E03 | Distinguish paper, foil, cloth weight and pole motion. Preserve holes and frozen artwork during re-entry | Replay and rehearsal routes passed, physical contact needs review |
+| D03 D04 D05 | Eight real visible layers, undo, persistent controls and readable deltas | Editing passed, 064 shows an earlier revision, 067 lacks contrast |
+| C02 G01 G02 | Reach a named member in the 200-person register. Preserve the identity of the human player across related views | Large register and portrait checks passed, career presentation open |
+| F01 F02 | Layer totals match authorized filtered organizations across all pages. Navigate by pointer and keyboard | 200 contacts passed, 048 shows a page subtotal |
+| F03 F04 | Geographic selection survives zoom and filters, labels remain legible on local detail | Directory passed, 090 loses geographic context |
+| G03 G04 H01 | Keep whole-party transport, monthly accounting and date-filtered historical retrieval usable with long histories | Fleet, cash and passport checks passed, review layouts separately |
+| I01 I02 I03 J01 J02 J03 P6M01 | Repeat on integrated build, verify reload and inspect changed screen states at target resolutions | Prior evidence only |
