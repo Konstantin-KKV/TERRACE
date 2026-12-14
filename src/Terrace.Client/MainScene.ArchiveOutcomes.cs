@@ -36,6 +36,60 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case "MembershipIncome":
+                const string ending = " in membership dues.";
+                if (!entry.Text.EndsWith(ending, System.StringComparison.Ordinal)) break;
+                var dues = entry.Text[..^ending.Length].Split(" received ", 2);
+                if (dues.Length == 2) return $"Группа «{dues[0]}» получила членские взносы на сумму {dues[1]}.";
+                break;
+            case "CommunityEventResolved":
+                var meeting = _world.CommunityEvents.FirstOrDefault(e => e.Outcome?.HistoryId == entry.Id);
+                if (meeting?.Outcome is not { } meetingResult) break;
+                var template = CommunityEventCatalog.Find(meeting.Kind);
+                var titleLine = template.Name == meeting.Name ? CommunityEventName(meeting.Kind) : meeting.Name;
+                // Keep the published host and venue. Never disclose participant names or private notes.
+                var headline = entry.Text.Split($": {meeting.Name} at {meeting.Venue} ", 2);
+                if (headline.Length != 2) break;
+                var venue = meeting.Venue switch
+                {
+                    "the meeting room by Millbridge Park" => "зал у стадиона Millbridge Park",
+                    "the netmakers' workroom" => "мастерская вязальщиков сетей",
+                    "the upstairs room above the ferry office" => "комната над кассой парома",
+                    _ => meeting.Venue
+                };
+                var outcomeLine = meetingResult.Result == CommunityEventResult.Completed
+                    ? $"Участников — {meetingResult.Participants.Count}. {CommunityImpact(meeting.Kind, meetingResult.Impact)}"
+                        + (meetingResult.TournamentPlace is { } rank ? CommunityUi("place", rank) : "")
+                    : $"Не хватило участников. Пришло {meetingResult.Participants.Count} из {meeting.RequiredParticipants}.";
+                return $"{headline[0]} · {titleLine} · {venue}. {outcomeLine}";
+            case "LeadershipSuccession":
+                // Use only the published wording, never a later appointment or a private voter list.
+                var report = entry.Text.TrimEnd('.');
+                var change = report.Split(" succeeded to leadership of ", 2);
+                if (change.Length == 2)
+                {
+                    var club = change[1];
+                    var method = "";
+                    foreach (var (suffix, translation) in new[]
+                    {
+                        (" by the outgoing leader's own decision", " по решению прежнего руководителя"),
+                        (" by a negotiated settlement", " по итогам переговоров"),
+                        (" after a members' vote", " по итогам голосования участников"),
+                        (" after a council vote", " по итогам голосования совета"),
+                        (" after a vote of senior members", " по итогам голосования старших участников")
+                    })
+                    {
+                        if (!club.EndsWith(suffix, System.StringComparison.Ordinal)) continue;
+                        club = club[..^suffix.Length];
+                        method = translation;
+                        break;
+                    }
+                    if (_world.Organizations.Values.Any(item => item.Name == club))
+                        return $"Новый руководитель группы «{club}»{method} — {change[0]}.";
+                }
+                var founding = report.Split(" became the first leader of ", 2);
+                if (founding.Length == 2) return $"Первый руководитель группы «{founding[1]}» — {founding[0]}.";
+                break;
             case "StandDesignCreated":
             case "StandDesignRevised":
                 foreach (var design in _simulator.StandDesignsOf(group))

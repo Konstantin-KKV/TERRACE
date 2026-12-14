@@ -110,6 +110,7 @@ func explore(node: Node) -> void:
         var fold := node as FoldableContainer
         var was_folded := fold.folded
         fold.folded = false
+        if was_folded: fold.folding_changed.emit(false)
         await settle()
         await chapter(fold.title, fold, fold)
         for child in fold.get_children(): await explore(child)
@@ -244,6 +245,94 @@ func primary() -> bool:
     await photograph(section)
     return need(entries.size() == 14 and not failed,"Incomplete primary views")
 
+# Review the same isolated, pre-generated campaign at several ages.
+# No assignment or passage of time is performed by this route.
+func season_photo(key: String, anchor: Control = null) -> void:
+    section = key
+    title = key
+    if anchor != null:
+        await align(anchor)
+    await photograph(key)
+
+func season_review() -> bool:
+    var setup := named("start-setup") as FoldableContainer
+    setup.folded = false
+    setup.folding_changed.emit(false)
+    await season_photo("formats")
+    setup.folded = true
+    setup.folding_changed.emit(true)
+    await settle()
+    var resume := named("start-continue") as Button
+    if not need(resume != null and resume.visible, "Missing saved season"): return false
+    resume.pressed.emit()
+    await scene_changed
+    var deadline := Time.get_ticks_msec() + 120000
+    while current_scene.has_node("campaign-loading") and Time.get_ticks_msec() < deadline:
+        await process_frame
+    var status := named("campaign-status") as Label
+    if not need(status != null and status.text == local("Campaign loaded.", "Кампания загружена."), "Season not loaded"): return false
+    root.content_scale_factor = 1.25 if OS.get_cmdline_user_args().has("--large-ui") else 1.0
+    await settle()
+    body = named("campaign-scroll") as ScrollContainer
+    var news_only := OS.get_cmdline_user_args().has("--news-only")
+    for area in NAV:
+        if news_only and area != "records": continue
+        if not await press(named("nav-" + area) as Button): return false
+        body.scroll_vertical = 0
+        await season_photo(area)
+        if area == "group":
+            var register := named("group-register") as FoldableContainer
+            register.folded = false
+            await settle()
+            for i in 3:
+                if not await press(named("group-register-page-" + str(i)) as Button): return false
+                await season_photo(["charter","members","inventory"][i], register)
+        elif area == "relationships":
+            var listing := named("relationship-network-list-mode") as CheckButton
+            listing.button_pressed = true
+            await season_photo("contacts", named("relationship-network") as Control)
+        elif area == "culture":
+            var tabs := named("workshop-tabs") as TabContainer
+            for i in range(1,5):
+                tabs.current_tab = i
+                await settle()
+                await season_photo(["","banners","group-passport","fanzines","chants"][i], tabs)
+        elif area == "museum":
+            for page in ["register","display"]:
+                if not await press(named("museum-tab-" + page) as Button): return false
+                await season_photo("museum-" + page)
+        elif area == "world":
+            await season_photo("atlas", named("world-atlas") as Control)
+            var week := named("dated-calendar") as FoldableContainer
+            week.folded = false
+            week.folding_changed.emit(false)
+            await settle()
+            if not need(named("week-book-strip") != null, "The week is blank"): return false
+            await season_photo("week", week)
+        elif area == "records":
+            await season_photo("archive", named("archive-desk") as Control)
+            var newspaper := named("news-desk") as FoldableContainer
+            newspaper.folded = false
+            newspaper.folding_changed.emit(false)
+            await settle()
+            if not need(named("news-masthead") != null, "Missing news headings"): return false
+            var dateline := named("news-date") as Label
+            if not need(dateline != null and dateline.get_line_count() == 1, "Newspaper date wrapped"): return false
+            print("SEASON DOCUMENTS READY")
+            await season_photo("news", newspaper)
+            if news_only: return not failed
+    if not await press(named("campaign-career-mode") as Button): return false
+    body.scroll_vertical = 0
+    await season_photo("career")
+    for key in ["career-duties", "career-identity", "career-cashbook", "career-passport", "career-diary-pages"]:
+        var target := named(key) as Control
+        if not need(target != null and target.is_visible_in_tree(), "Missing page " + key): return false
+        if target is FoldableContainer:
+            target.folded = false
+            await settle()
+        await season_photo(key, target)
+    return need(entries.size() == 31 and not failed, "Incomplete season review")
+
 func run() -> void:
     folder = OS.get_environment("TERRACE_CAPTURE_DIR")
     ru = OS.get_cmdline_user_args().has("--language=ru")
@@ -253,6 +342,14 @@ func run() -> void:
     if not need(DisplayServer.get_name() != "headless" and folder.is_absolute_path() and DirAccess.dir_exists_absolute(folder) and ProjectSettings.globalize_path("user://campaign-save.json").get_base_dir().get_file() == dir, "Need a native viewport and a destination for an isolated campaign"):
         quit(1)
         return
+    var review := OS.get_cmdline_user_args().has("--season-review")
+    if review:
+        var source := OS.get_environment("TERRACE_QA_SEASON")
+        var copy := ProjectSettings.globalize_path("user://campaign-save.json")
+        DirAccess.make_dir_recursive_absolute(copy.get_base_dir())
+        if not need(source.is_absolute_path() and not FileAccess.file_exists(copy) and DirAccess.copy_absolute(source, copy) == OK, "Could not isolate season"):
+            quit(1)
+            return
     root.gui_embed_subwindows = true
     change_scene_to_file("res://StartScene.tscn")
     await scene_changed
@@ -269,6 +366,10 @@ func run() -> void:
     await settle()
     if not need(not is_instance_valid(dialog) or not dialog.visible, "Display dialog still covers the format selector"):
         quit(1)
+        return
+    if review:
+        if not await season_review(): quit(1); return
+        finish()
         return
     if OS.get_cmdline_user_args().has("--primary"):
         if not await primary(): quit(1); return

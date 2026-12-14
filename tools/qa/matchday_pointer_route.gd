@@ -79,7 +79,7 @@ func click_button(button: Button) -> bool:
         if not check(viewport.has_point(button.get_global_rect().get_center()), "Control outside the scroll area: " + button.text):
             return false
     var point := button.get_global_rect().get_center()
-    if not check(root.get_visible_rect().has_point(point), "Control outside the viewport: " + button.text):
+    if not check(root.get_visible_rect().has_point(point), "Control outside the viewport: %s %s %s" % [button.name, button.text, button.get_global_rect()]):
         return false
     var motion := InputEventMouseMotion.new()
     motion.position = point
@@ -160,6 +160,33 @@ func run() -> void:
             "Native pointer window did not match %s; observed %s." % [target, size]):
             return
         print("GODOT POINTER WINDOW: %d×%d" % [size.x, size.y])
+    if OS.get_cmdline_user_args().has("--field-print"):
+        if not await click(choose("New campaign", "Новая кампания")): return
+        await process_frame
+        await process_frame
+        if not await click("clock-open-week", true): return
+        var week := current_scene.find_child("dated-calendar", true, false) as FoldableContainer
+        if not check(week.is_visible_in_tree() and not week.folded, "Clock did not open the week"): return
+        if not await click("week-match-", true, true): return
+        if not check(find_button("nav-matchday", true).button_pressed, "Weekly print missed matchday"): return
+        if not await click("nav-overview", true) or not await click("hq-face-", true, true): return
+        if not check(find_button("nav-group", true).button_pressed, "Portrait missed the council"): return
+        if not await click("clock-open-match", true): return
+        for down in [true, false]:
+            var shortcut := InputEventKey.new()
+            shortcut.keycode = KEY_6
+            shortcut.alt_pressed = true
+            shortcut.pressed = down
+            root.push_input(shortcut)
+            await process_frame
+        if not check(find_button("nav-museum", true).button_pressed, "Alt+6 missed the museum"): return
+        if not await click("museum-empty-editions", true): return
+        var tabs := current_scene.find_child("workshop-tabs", true, false) as TabContainer
+        if not check(tabs.is_visible_in_tree() and tabs.current_tab == 3, "Missing first issue editor, visible=%s tab=%s" % [tabs.is_visible_in_tree(), tabs.current_tab]): return
+        if not await capture("first-issue.png"): return
+        print("GODOT FIELD PRINT PASS")
+        quit()
+        return
     if OS.get_cmdline_user_args().has("--observer-file"):
         if not await click(choose("New campaign", "Новая кампания")): return
         await process_frame

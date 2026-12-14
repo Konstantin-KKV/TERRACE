@@ -516,6 +516,7 @@ public partial class MainScene
     {
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
         if (!_russian) return counterparty;
+        if (transaction.Category == "Membership dues" && counterparty == "Members") return "Участники группы";
         if (transaction.Category == HeadquartersCatalog.LedgerCategory && _world.HeadquartersCharges.FirstOrDefault(item =>
                 item.OrganizationId == organization && item.TransactionId == transaction.Id) is { } charge)
             return charge.Kind switch
@@ -654,6 +655,9 @@ public partial class MainScene
     private string ArchiveKind(string type) => type switch
     {
         "EventTriggered" => BiographyText("Event triggered", "Событие кампании"),
+        "MembershipIncome" => LedgerUi("category-dues"),
+        "CommunityEventResolved" => BiographyText("Community event result", "Итоги встречи болельщиков"),
+        "LeadershipSuccession" => BiographyText("Leadership succession", "Смена руководства"),
         "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
         "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
         "ChoreographyOutcome" => BiographyText("Stand display result", "Итог оформления трибуны"),

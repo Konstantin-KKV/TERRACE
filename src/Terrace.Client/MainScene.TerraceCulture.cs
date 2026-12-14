@@ -120,6 +120,7 @@ public partial class MainScene
         {
             TerracePresentation.UseStyle(tabs, "panel", PaperStyle(index == 0 ? TerraceDesign.Base : Sheet, TerraceDesign.Rule, 7, 7));
             _designBoardName.Visible = index == 0;
+            if (index == 2 && _passportEntries != null && _world != null) ShowPassport();
             title.SizeFlagsHorizontal = index == 0 ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
             title.AddThemeColorOverride("font_color", index == 0 ? TerraceDesign.Muted : Ink);
             if (_workspaces.GetValueOrDefault(Workspace.Culture)?.Visible == true) ApplyWorkspaceSurface(index != 0);
@@ -536,7 +537,7 @@ public partial class MainScene
             .OrderBy(id => CharacterName(id), StringComparer.Ordinal).Select(id => (WorkshopUi("person-passport", CharacterName(id)), id.Value.ToString()))),
             DraftField(_passportHolder));
         EnsureDraftSelection(_passportHolder);
-        ShowPassport();
+        if (_workshopTabs.CurrentTab == 2) ShowPassport();
     }
 
     private void ResetCultureDraft()
@@ -833,8 +834,11 @@ public partial class MainScene
         foreach (var stamp in passport.Entries.OrderByDescending(x => x.Date).Take(2))
             PassportStamp(_workshopStamps, stamp, stampIndex++, "workshop");
         _passportEntries.Clear();
+        var fixtures = _russian && passport.Entries.Count > 10 ? _world.Fixtures.ToDictionary(f => f.Id) : null;
+        string Match(PassportEntry entry) => fixtures != null && fixtures.TryGetValue(entry.FixtureId, out var item)
+            ? FixtureLabel(item) : WorkshopMatch(entry.FixtureId, entry.Match);
         foreach (var entry in passport.Entries)
-            _passportEntries.AddItem($"{FormatDate(entry.Date)} | {WorkshopVenue(entry.Venue)} | {WorkshopMatch(entry.FixtureId, entry.Match)} | {entry.Ground}, {entry.City}"
+            _passportEntries.AddItem($"{FormatDate(entry.Date)} | {WorkshopVenue(entry.Venue)} | {Match(entry)} | {entry.Ground}, {entry.City}"
                 + (entry.Country is null ? string.Empty : $", {entry.Country}"));
         foreach (var visit in _simulator.CommunityVisits(organizationId, supporter))
             _passportEntries.AddItem($"{FormatDate(visit.Date)} | {WorkshopUi("passport-event")} | {visit.Name} | {visit.Venue}, {visit.Locality}");

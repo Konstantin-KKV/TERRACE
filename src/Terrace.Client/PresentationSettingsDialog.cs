@@ -143,6 +143,16 @@ internal static class PresentationSettingsDialog
         body.AddChild(new HSeparator());
         body.AddChild(grid);
 
+        void StyleFader(HSlider fader, Label reading)
+        {
+            fader.AddThemeStyleboxOverride("slider", TerraceDesign.FlatStyle(TerraceDesign.PanelPressed, TerraceDesign.Rule, 1, 4, 0));
+            foreach (var item in new[] { "grabber_area", "grabber_area_highlight" })
+                fader.AddThemeStyleboxOverride(item, TerraceDesign.FlatStyle(TerraceDesign.Focus, TerraceDesign.Focus, 1, 4, 0));
+            reading.AddThemeFontOverride("font", TerraceKitArt.Typeface("ibm-plex-mono", face));
+            reading.AddThemeFontSizeOverride("font_size", 17);
+            reading.HorizontalAlignment = HorizontalAlignment.Right;
+        }
+        StyleFader(volume, volumeValue);
         var gains = new Dictionary<PresentationAudio.Channel, HSlider>();
         foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
         {
@@ -167,6 +177,7 @@ internal static class PresentationSettingsDialog
             var level = new Label { Text = $"{(int)slider.Value}%", CustomMinimumSize = new Vector2(48, 0) };
             row.AddChild(level);
             slider.ValueChanged += amount => level.Text = $"{(int)amount}%";
+            StyleFader(slider, level);
             gains.Add(channel, slider);
         }
         var display = new Label { Text = T("02   /   DISPLAY", "02   /   ЭКРАН") };

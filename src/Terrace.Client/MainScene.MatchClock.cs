@@ -155,7 +155,10 @@ public partial class MainScene
             AccessibilityName = hint + " · " + caption.Text, MouseDefaultCursorShape = CursorShape.PointingHand };
         caption.AddChild(open);
         open.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        open.OffsetTop = -segment.GetChild<Label>(0).GetCombinedMinimumSize().Y;
+        // Read the arranged offset. The kicker can still have a cached, wrapped height here.
+        void AlignLink() => open.OffsetTop = -caption.Position.Y;
+        caption.ItemRectChanged += AlignLink;
+        AlignLink();
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
             TerracePresentation.UseStyle(open, state, TerraceDesign.WayfindingStyle(Colors.Transparent,
                 TerraceDesign.Focus, 0, state == "normal" ? 0 : 2, 0, 0));

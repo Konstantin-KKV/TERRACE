@@ -39,9 +39,16 @@ public partial class MainScene
     {
         if (_newsFold is null || _newsFold.Folded) return;
         ClearChildren(_newsColumns);
-        EditorialLabel(_newsColumns, _russian ? "С трибун" : "From the stands", 36, Ink);
-        OverviewLabel(_newsColumns, MatchDate(_world.CurrentDate), 17, MutedInk);
-        Rule(_newsColumns, Ink, 2);
+        var mast = new HBoxContainer { Name = "news-masthead" };
+        _newsColumns.AddChild(mast);
+        var name = EditorialLabel(mast, _russian ? "С ТРИБУН" : "FROM THE STANDS", 43, Ink);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var dateLine = OverviewLabel(mast, MatchDate(_world.CurrentDate), 18, Burgundy);
+        dateLine.Name = "news-date";
+        dateLine.AutowrapMode = TextServer.AutowrapMode.Off;
+        dateLine.AddThemeFontOverride("font", _figureFont);
+        dateLine.VerticalAlignment = VerticalAlignment.Center;
+        Rule(_newsColumns, Ink, 3);
         var observer = GetSelectedOrganization().Id;
         var news = _simulator.PublicNews(observer).ToList();
         if (_newsPinned is { } id && news.All(article => article.Id != id)
@@ -49,11 +56,15 @@ public partial class MainScene
             news.Insert(0, pinned);
         if (news.Count == 0)
             OverviewLabel(_newsColumns, _russian ? "Публичных сообщений пока нет." : "No public dispatches yet.", 19, MutedInk);
+        bool lead = true;
         foreach (var article in news)
         {
             var date = FormatDate(article.Date);
             OverviewLabel(_newsColumns, date + "   " + ArchiveKind(article.Type), 17, MutedInk);
             var headline = RoomLink(_newsColumns, ArchiveText(article), () => OpenArchiveRecord(article.Id));
+            headline.AddThemeFontOverride("font", _editorialFont);
+            headline.AddThemeFontSizeOverride("font_size", lead ? 28 : 21);
+            lead = false;
             headline.Name = $"news-record-{article.Id.Value:N}";
             headline.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             headline.Alignment = HorizontalAlignment.Left;

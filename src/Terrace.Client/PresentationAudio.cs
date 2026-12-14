@@ -31,7 +31,7 @@ public partial class PresentationAudio : Node
 
     internal enum Context { Silence, Headquarters, Stadium, Travel }
 
-    internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth }
+    internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp }
 
     internal const string NodeName = "presentation-audio";
     internal const float DefaultIntensity = 0.5f;
@@ -296,7 +296,9 @@ public partial class PresentationAudio : Node
             || key.EndsWith("-reading-copy", StringComparison.Ordinal) || key.EndsWith("-cover", StringComparison.Ordinal);
         bool cloth = key.StartsWith("design-material-", StringComparison.Ordinal)
             || key.StartsWith("design-layer-", StringComparison.Ordinal) || key == "matchday-replay";
-        Play(button.Disabled ? Cue.Unavailable : cloth ? Cue.Cloth : paper || key.StartsWith("museum-pull-", StringComparison.Ordinal)
+        bool stamp = key.StartsWith("cash-day-", StringComparison.Ordinal)
+            || key.StartsWith("week-tab-", StringComparison.Ordinal) || key.StartsWith("career-passport-", StringComparison.Ordinal);
+        Play(button.Disabled ? Cue.Unavailable : stamp ? Cue.Stamp : cloth ? Cue.Cloth : paper || key.StartsWith("museum-pull-", StringComparison.Ordinal)
             ? Cue.Page : button.ToggleMode ? Cue.Toggle : Cue.Press);
     }
 
@@ -747,6 +749,15 @@ public partial class PresentationAudio : Node
                 previous += .065 * (band - previous);
                 return (band - previous) * Math.Sin(Math.PI * stroke) * (time < .09 ? .26 : .4);
             },
+            // Brief rubber stamp impact followed by the spring returning.
+            Cue.Stamp => time =>
+            {
+                double t = time < .09 ? time : time - .09;
+                band += .19 * (noise.Next() - band);
+                double thump = Math.Sin(2 * Math.PI * (time < .09 ? 143 : 318) * t);
+                return (.13 * thump + .24 * band) * Math.Exp(-t * 64) * Math.Min(t * 900, 1)
+                    * (time < .09 ? 1 : .35);
+            },
             // Pencil tap on card.
             Cue.Press => time =>
             {
@@ -789,7 +800,7 @@ public partial class PresentationAudio : Node
                 return band * Math.Sin(Math.PI * Math.Min(1, time / 0.24)) * 0.12;
             }
         };
-        var seconds = cue switch { Cue.Confirm => 0.20, Cue.Cancel => 0.12, Cue.Page or Cue.Cloth => 0.25, Cue.Toggle => 0.12, _ => 0.08 };
+        var seconds = cue switch { Cue.Confirm => 0.20, Cue.Cancel => 0.12, Cue.Page or Cue.Cloth or Cue.Stamp => 0.25, Cue.Toggle => 0.12, _ => 0.08 };
         var frames = (int)(MixRate * seconds);
         var samples = new float[frames];
         for (var index = 0; index < frames; index++)

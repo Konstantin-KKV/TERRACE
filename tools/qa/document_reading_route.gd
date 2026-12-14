@@ -177,6 +177,21 @@ func working_day() -> void:
     await shot("01-cash-at-opening", named("cashbook-opening"))
     if not await press("nav-overview") or not await press("hq-rent-room") or not await press("nav-records"): return
     await shot("02-rent-due", named("cashbook-opening"))
+    if OS.get_cmdline_user_args().has("--daily"):
+        var opened := named("cashbook-receipt")
+        var previous := str(opened.get_meta("transaction_id", ""))
+        if not await press("cash-day-2026-07-01"): return
+        var breakdown := named("cashbook-breakdown")
+        if not expect(breakdown.is_visible_in_tree() and breakdown.get_child_count() == 2, "Expected rent and deposit"): return
+        var choice := breakdown.get_child(0) as Button
+        if str(choice.get_meta("transaction_id")) == previous:
+            choice = breakdown.get_child(1) as Button
+        var posting := str(choice.get_meta("transaction_id"))
+        choice.grab_focus()
+        await key(KEY_SPACE)
+        await process_frame
+        if not expect(named("cashbook-movements").has_focus() and previous != posting and str(opened.get_meta("transaction_id")) == posting, "Wrong daily receipt"): return
+        await shot("02-daily", opened)
     var search := named("archive-search") as LineEdit
     search.text = local("Campaign started", "Начало кампании")
     search.text_changed.emit(search.text)

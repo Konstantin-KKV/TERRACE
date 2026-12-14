@@ -273,7 +273,17 @@ public partial class MainScene
                 BiographyText("See the available options", "Как пополнить коллекцию"), () => FocusIntakeTarget(_museumTitle));
             PhotoLink(_galleryRail, "museum-empty-editions", TerraceKitArt.Photo("world_ground_gate"),
                 BiographyText("Bound issues", "Подшивка"),
-                BiographyText("Read or print a fanzine", "Читать или напечатать выпуск"), () => FocusIntakeTarget(_editionList));
+                BiographyText("Read or print a fanzine", "Читать или напечатать выпуск"), () =>
+                {
+                    if (_editionTab.IsVisibleInTree())
+                    {
+                        FocusIntakeTarget(_editionList);
+                        return;
+                    }
+                    ShowWorkspace(Workspace.Culture);
+                    _workshopTabs.CurrentTab = _workshopTabs.GetTabIdxFromControl(_fanzinePage);
+                    FocusIntakeTarget(_fanzineTitle);
+                });
         }
         for (int i = shown.Count - 1; i >= Math.Max(0, shown.Count - 4); --i)
         {

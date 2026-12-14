@@ -197,7 +197,7 @@ public partial class MainScene
         var badge = ClubBadge(club.Id);
         _clubBadge.Texture = badge;
         _clubBadge.Visible = badge is not null;
-        var clubBand = TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 9, 1, 0);
+        var clubBand = TerraceDesign.WayfindingStyle(TerraceDesign.Panel, style.Palette.Accent, 4, 0, 9, 1);
         TerracePresentation.UseStyle(_clubStrip, "panel", clubBand);
         _campaignClub.AddThemeFontOverride("font", _displayFont);
         _campaignClub.AddThemeColorOverride("font_color", TerraceDesign.Text);
