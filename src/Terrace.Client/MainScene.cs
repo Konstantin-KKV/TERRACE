@@ -157,8 +157,12 @@ public partial class MainScene : Control
         BuildInterface();
         RefreshAll();
         _confirmBeforeReplacingSave = _launchRussian.HasValue;
+        // The throwaway start world has finished binding. Only prepare the
+        // saved club's preview, even when it uses a different palette.
+        var resume = _launchResume;
+        _launchResume = false;
         if (_pendingCampaign is not null) ShowLoadingOverlay();
-        else if (_launchResume) LoadCampaign();
+        else if (resume) LoadCampaign();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
     }
 

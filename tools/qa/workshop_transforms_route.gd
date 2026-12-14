@@ -69,6 +69,15 @@ func inspect_job_strip() -> bool:
     for id in ["design-view-sketch", "design-order-summary", "design-save", "workshop-cut-price", "workshop-holder-roll"]:
         var rect := named(id).get_global_rect()
         if not expect(window.encloses(rect), id + " off-screen in work order " + str(rect) + " vs " + str(window)): return false
+    # Returning to the keyboard from a deep estimate must reveal the actual
+    # editing control under the pinned order without moving the local rack.
+    var add := named("design-layer-add")
+    add.grab_focus()
+    for frame in 4: await process_frame
+    var bar := named("design-job-strip").get_global_rect()
+    if not expect(add.has_focus() and window.encloses(add.get_global_rect()) and
+        not bar.intersects(add.get_global_rect()), "Job strip hides the keyboard target"): return false
+    if not await click_command("design-view-estimate"): return false
     if not await click_command("design-view-sketch"): return false
     rack.scroll_vertical = 0
     print("EDIT quote return ",bounds, " to ",canvas.get_global_rect(), " scroll ",before," to ",scroller.scroll_vertical, " selection ",layers.get_selected_items())

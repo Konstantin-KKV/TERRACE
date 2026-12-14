@@ -965,6 +965,7 @@ public partial class MainScene
         var club = _world.Clubs[GetSelectedOrganization().ClubId];
         var livery = TerraceDesign.ResolveClubTheme(club);
         _sectionProof.ClubInk = livery.Palette.Accent;
+        if (!_launchResume) StandSectionProof.PrepareWorkshopPrint(_sectionProof.ClubInk);
         _sectionProof.ClubTrim = livery.TextOnAccent;
         _sectionProof.ClubMark = ClubBadge(club.Id);
         _sectionProof.EndName = SectorShortName(sector).ToUpper(UiCulture);

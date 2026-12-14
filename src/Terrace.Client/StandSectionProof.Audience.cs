@@ -1,63 +1,9 @@
 using System;
-using System.IO;
 using Godot;
 using Terrace.Application;
 
 public partial class StandSectionProof
 {
-    // Transparent leisurewear studies live only in the authorised local art path.
-    // These are not member portraits. Cache a single dye job per recently used livery.
-    private const string EndDigest = "F5C7DFAA8902DDA93280CB1AB8DFC0B9DBAD0837396A093CEEC3D3150D97C34C";
-    private const string ExtraDigest = "E73405CFE9322D3DAF98DC8656B1DEF02297E3EA6C0D93B5C25016E07A9DDFB5";
-    private static Texture2D Study(string version, string digest)
-    {
-        var file = $"terrace-end-{version}.png";
-        var path = Path.Combine(TerraceKitArt.LibraryRoot, "stadium", file);
-        if (!File.Exists(path) && OS.HasFeature("editor"))
-            path = ProjectSettings.GlobalizePath("res://../../assets/illustrations/" + file);
-        return File.Exists(path) ? TerraceKitArt.VerifiedPng("stadium/end-" + version, path, digest) : null;
-    }
-
-    private static readonly System.Collections.Generic.Dictionary<uint,Texture2D> EndLibrary = new();
-    private static Texture2D EndPrint(Color ink)
-    {
-        if (!TerraceKitArt.Active) return null;
-        var dye = ink.ToRgba32();
-        if (EndLibrary.TryGetValue(dye, out var cached)) return cached;
-        if (Study("v1", EndDigest) is not { } raw) return null;
-        using var source = raw.GetImage();
-        source.Convert(Image.Format.Rgba8);
-        var rgba = source.GetData();
-        if (Study("v2", ExtraDigest) is { } seasonal)
-        {
-            using var sheet = seasonal.GetImage();
-            sheet.Convert(Image.Format.Rgba8);
-            int start = rgba.Length;
-            Array.Resize(ref rgba, start * 2);
-            sheet.GetData().CopyTo(rgba, start);
-            // Remove the residual matte on this sheet before generating the
-            // mip chain. A single texture permits interleaving both ranks.
-            for (int i = start + 3; i < rgba.Length; i += 4)
-                rgba[i] = (byte)(255f * Mathf.SmoothStep(114f, 207f, rgba[i]));
-        }
-        for (int i = 0; i < rgba.Length; i += 4)
-        {
-            if (rgba[i + 3] < 2) continue;
-            float r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
-            if (g > r * .60f || b < g * .9f) continue;
-            float mask = Math.Clamp((r - Math.Max(g,b) - 22f) / 42f, 0, 1);
-            // Preserve knit highlights, folds and cream stripes. No skin-tone mapping.
-            rgba[i] = (byte)Mathf.Lerp(r, Math.Min(255f,r * ink.R * 1.28f + g * .48f),mask);
-            rgba[i+1] = (byte)Mathf.Lerp(g, Math.Min(255f,r * ink.G * 1.28f + g * .48f),mask);
-            rgba[i+2] = (byte)Mathf.Lerp(b, Math.Min(255f,r * ink.B * 1.28f + g * .48f),mask);
-        }
-        using var print = Image.CreateFromData(1536, rgba.Length / (1536 * 4), false, Image.Format.Rgba8, rgba);
-        print.FixAlphaEdges();
-        print.GenerateMipmaps();
-        if (EndLibrary.Count >= 4) EndLibrary.Clear();
-        return EndLibrary[dye] = ImageTexture.CreateFromImage(print);
-    }
-
     private Texture2D _cutouts;
     private int _cutoutCount;
     private ulong _seenPoses;

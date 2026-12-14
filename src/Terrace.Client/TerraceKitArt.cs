@@ -128,11 +128,8 @@ internal static class TerraceKitArt
         return VerifiedPng(key, Path.Combine(_folder, key + ".png"), sha);
     }
 
-    internal static Texture2D VerifiedPng(string key, string path, string sha)
+    internal static byte[] VerifiedBytes(string path, string sha)
     {
-        if (!Active) return null;
-        if (Pictures.TryGetValue(key, out var cached)) return cached;
-        Texture2D texture = null;
         try
         {
             var file = new FileInfo(path);
@@ -142,13 +139,23 @@ internal static class TerraceKitArt
                 if (bytes.Length >= 24 && BinaryPrimitives.ReadUInt64BigEndian(bytes) == 0x89504E470D0A1A0Aul
                     && (ulong)BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(16)) * BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(20)) <= 4194304
                     && Matches(bytes, sha))
-                {
-                    using var image = new Image();
-                    if (image.LoadPngFromBuffer(bytes) == Error.Ok) texture = ImageTexture.CreateFromImage(image);
-                }
+                    return bytes;
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return null;
+    }
+
+    internal static Texture2D VerifiedPng(string key, string path, string sha)
+    {
+        if (!Active) return null;
+        if (Pictures.TryGetValue(key, out var cached)) return cached;
+        Texture2D texture = null;
+        if (VerifiedBytes(path, sha) is { } bytes)
+        {
+            using var image = new Image();
+            if (image.LoadPngFromBuffer(bytes) == Error.Ok) texture = ImageTexture.CreateFromImage(image);
+        }
         if (texture is null) GD.PushWarning($"TERRACE local art unavailable: {key}");
         if (texture is not null && OS.HasEnvironment("TERRACE_QA_TRACE_ART"))
             GD.Print($"TERRACE QA ART {key}");
