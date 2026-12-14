@@ -1010,6 +1010,7 @@ public partial class MainScene
                     CareerCommitmentKind.Promote => BiographyText(choice.Label, choice.Label == "Take an active member role"
                         ? "Стать активным участником" : "Стать организатором"),
                     CareerCommitmentKind.HelpGroup => BiographyText(choice.Label, "Взять смену в мастерской"),
+                    CareerCommitmentKind.StandForOffice => BiographyText("Stand for leadership · 2h", "Выдвинуться в лидеры · 2 ч"),
                     CareerCommitmentKind.Resign => BiographyText(choice.Label, $"Выйти из группы «{organization.Name}»"),
                     _ => choice.Label
                 };
@@ -1453,6 +1454,10 @@ public partial class MainScene
             "You have already done this today." => "Сегодня это занятие уже было.",
             "This is already on today's record." => "Сегодня это уже записано в дневнике.",
             "The logistics course is complete." => "Курс логистики пройден.",
+            "The sitting leader alone decides. A challenge needs an election or a vacancy." =>
+                "Решает действующий лидер. Для выдвижения нужны выборы или свободная должность.",
+            "Your last challenge lost. Gain visible support or a stronger tie-break, or wait for a change of voters or leader." =>
+                "Вы проиграли выборы. Для повторного выдвижения нужна новая поддержка, перевес при равенстве голосов или смена избирателей либо лидера.",
             "Attend another home match or take part in a completed community event first." =>
                 "Сначала сходите на следующий домашний матч или поучаствуйте в мероприятии группы.",
             "Give the newcomer a day after the lesson." => "Поручиться можно со следующего дня после занятия.",

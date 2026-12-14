@@ -216,9 +216,10 @@ public sealed partial class CampaignSimulator
 
     private string? CareerLeadershipBlockedReason(PersonalCareer career, Organization organization, MembershipStatus status)
     {
-        if (HasSteppedBack(career) || status != MembershipStatus.Organizer || organization.LeaderId == career.CharacterId)
+        if (HasSteppedBack(career) || status != MembershipStatus.Organizer || organization.LeaderId == career.CharacterId
+            || !IsEligibleLeader(organization, career.CharacterId))
             return "An organizer who does not hold office can ask for a decision.";
-        return LeadershipReviewBlockedReason(organization);
+        return LeadershipReviewBlockedReason(organization) ?? PersonalRematchBlock(career, organization);
     }
 
     public DateOnly? PersonalReturnAvailableOn()
@@ -281,6 +282,7 @@ public sealed partial class CampaignSimulator
     {
         var decision = OpenLeadership(organization, LeadershipDecisionCause.CalledByOrganization, supporter,
             $"{Name(supporter)} stood for leadership of {organization.Name} and requested a decision.");
+        RecordPersonalBacking(organization, supporter, decision);
         subject = decision.Id.Value;
         return $"{organization.Name} will decide who holds office under its current governance.";
     }

@@ -1296,18 +1296,24 @@ public sealed partial class CampaignSimulator
         return Vote(GetOrganization(organizationId), ballot);
     }
 
+    private static CharacterId VoteWinner(PoliticalContext context, IReadOnlyList<CharacterId> ballot,
+        IReadOnlyList<LeadershipBallot> ballots) =>
+        ballot.OrderByDescending(candidate => ballots.Where(cast => cast.ChoiceId == candidate).Sum(cast => cast.Weight))
+            .ThenByDescending(candidate => ballots.Where(cast => cast.ChoiceId == candidate).Sum(cast => context.Weights[cast.VoterId]))
+            .ThenByDescending(candidate => candidate == context.Organization.LeaderId)
+            .ThenBy(candidate => candidate.Value)
+            .First();
+
+    private static List<CharacterId> ChallengerBallot(IReadOnlyList<CharacterId> candidates, CharacterId challenger) =>
+        new[] { challenger }.Concat(candidates.Where(id => id != challenger)).Take(3).ToList();
+
     private LeadershipDecision Vote(Organization organization, IReadOnlyList<CharacterId> ballot)
     {
         var decision = OpenLeadershipDecision(organization.Id)!;
         var context = Politics(organization);
         var electorate = Electorate(context);
         var ballots = electorate.Select(entry => new LeadershipBallot(entry.Id, VoteOf(context, entry.Id, ballot, knownOnly: false), entry.Weight)).ToList();
-        var winner = ballot
-            .OrderByDescending(candidate => ballots.Where(cast => cast.ChoiceId == candidate).Sum(cast => cast.Weight))
-            .ThenByDescending(candidate => ballots.Where(cast => cast.ChoiceId == candidate).Sum(cast => context.Weights[cast.VoterId]))
-            .ThenByDescending(candidate => candidate == organization.LeaderId)
-            .ThenBy(candidate => candidate.Value)
-            .First();
+        var winner = VoteWinner(context, ballot, ballots);
         var voted = ballots.ToDictionary(cast => cast.VoterId, cast => cast.ChoiceId);
         var stands = context.Voting.ToDictionary(id => id, id => voted.TryGetValue(id, out var choice)
             ? (Backs: choice == winner, Voiced: choice != winner)
@@ -1452,7 +1458,7 @@ public sealed partial class CampaignSimulator
                 var careerRun = _world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.StandForOffice
                     && item.Subject == decision.Id.Value) == true;
                 var ballot = careerRun && decision.ChallengerId is { } challenger && candidates.Contains(challenger)
-                    ? new[] { challenger }.Concat(candidates.Where(id => id != challenger)).Take(3).ToList()
+                    ? ChallengerBallot(candidates, challenger)
                     : candidates.Take(3).ToList();
                 Vote(organization, ballot);
             }
