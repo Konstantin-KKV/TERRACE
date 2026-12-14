@@ -882,7 +882,12 @@ func career_route() -> void:
         return
     var scrapbook_save := await read_pointer_save()
     var personal: Dictionary = scrapbook_save.get("PersonalCareer", {})
-    if not check(scrapbook_save.get("FormatVersion") == 26 and personal.get("Identity", {}).get("Citizenships", []).size() == 2 \
+    # This route crosses twelve weeks. The first household settlement upgrades
+    # the same slot that already contains the identity and the ticket scrapbook.
+    var bills: Array = scrapbook_save.get("Transactions", []).filter(func(t): return t.Category == "Personal: Household essentials")
+    if not check(scrapbook_save.get("FormatVersion") == 33 and personal.get("FirstHouseholdBill") == "2026-08-03" and bills.size() == 8,
+        "Expected eight private settlements in the twelve-week biography."): return
+    if not check(personal.get("Identity", {}).get("Citizenships", []) == ["Argentina", "Poland"] \
         and personal.get("Keepsakes", []).size() == 1, "The personal particulars or recorded match scrapbook did not survive saving."):
         return
     print("GODOT CAREER BIOGRAPHY PASS: localized planner, own biography after reload and paginated personal history.")
