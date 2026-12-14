@@ -69,13 +69,27 @@ public sealed partial class CampaignSimulator
         return backing * 2 > otherVoters.Count ? renew : elect;
     }
 
+    // A personal retirement leaves the office to the group. Do not freeze
+    // senior NPCs in that office for the rest of the veteran's career. This
+    // exception is narrow: the ordinary successor must have trained with
+    // this sponsor, earned responsibilities and still be first in line.
+    private bool ContinuesAfterHandover(Organization group, Character leader, DateOnly date)
+    {
+        if (_world.Career is not { IsPersonalMode: true } career || career.CharacterId == leader.Id
+            || career.CurrentRetirement()?.OrganizationId != group.Id
+            || group.Members.GetValueOrDefault(career.CharacterId) != MembershipStatus.Veteran
+            || PreparedSuccessor(group, date) is not { } successor) return false;
+        return career.Commitments.Count(c => c.Kind == CareerCommitmentKind.MatchDebrief
+            && c.Counterpart == successor && c.OrganizationId == group.Id) >= DutiesPerRole;
+    }
+
     /// <summary>Step back if the normal vacancy process already has a prepared member first in line.</summary>
     private bool TryStepBackNpcLeader(Organization organization, Character leader, DateOnly date)
     {
         if (!_autonomousSuccession || date.Year < SupporterIntake.FirstIntakeYear
             || leader.Age(date) < RetirementCrisisAge
             || organization.Members[leader.Id] is not (MembershipStatus.ActiveMember or MembershipStatus.Organizer)
-            || !CanSimulateMembershipFor(organization))
+            || (!CanSimulateMembershipFor(organization) && !ContinuesAfterHandover(organization, leader, date)))
             return false;
 
         // Use the same enrolment and generated-season checks as recruitment,

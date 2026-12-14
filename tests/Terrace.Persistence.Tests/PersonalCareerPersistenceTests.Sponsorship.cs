@@ -124,6 +124,28 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Equal(i < 2 ? MembershipStatus.RegularMember : i < 4 ? MembershipStatus.ActiveMember : MembershipStatus.Organizer,
                 world.Organizations[group].Members[guest]);
         }
+        // While directly managing the group, no one may retire the incumbent
+        // for the player. In a veteran's personal diary, the office stays alive.
+        var incumbent = new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000004"));
+        game.DoCareerChoice(CareerCommitmentKind.Retire, group);
+        game.SetPersonalMode(false);
+        game.SetLeader(group, incumbent);
+        world.Characters[incumbent] = world.Characters[incumbent] with { BirthDate = world.CurrentDate.AddYears(-66) };
+        store.Save(world, path);
+        game.AdvanceTo(world.CurrentDate.AddDays(1));
+        Assert.Equal(incumbent, world.Organizations[group].LeaderId);
+        Assert.Null(world.Characters[incumbent].SteppedBackOn);
+        // Compare from the same day. The organization branch can already
+        // have opened a confidence question, which must take precedence.
+        world = store.Load(path);
+        game = CampaignSimulator.ForLivePilot(world);
+        game.SetPersonalMode(true);
+        game.AdvanceTo(world.CurrentDate.AddDays(2));
+        Assert.Equal(guest, world.Organizations[group].LeaderId);
+        Assert.NotNull(world.Characters[incumbent].SteppedBackOn);
+        store.Save(world, path);
+        world = store.Load(path);
+        Assert.Equal(guest, world.Organizations[group].LeaderId);
         var entries = world.Career!.Commitments.Where(c => c.Kind == review).ToList();
         var last = entries.Last();
         world.Career.Commitments[world.Career.Commitments.IndexOf(last)] = last with { Subject = entries[0].Subject };
