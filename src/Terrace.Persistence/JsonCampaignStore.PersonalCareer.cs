@@ -122,6 +122,9 @@ public sealed partial class JsonCampaignStore
         if (world.Career is not { } career) return;
         if (career.Commitments is null || (snapshot.FormatVersion < 16 && career.Commitments.Count > 0))
             throw new InvalidDataException("A personal career has commitments in an incompatible or incomplete save.");
+        if (career.Commitments.Any(c => c?.Kind == CareerCommitmentKind.VouchForTrainee)
+            != (snapshot.FormatVersion >= SponsorshipFormatVersion))
+            throw new InvalidDataException("A trainee sponsorship needs a matching save format.");
         var ids = new HashSet<EventId>();
         DateOnly? retirement = null;
         DateOnly? lastDate = null;
@@ -133,7 +136,7 @@ public sealed partial class JsonCampaignStore
                     || organization.ClubId != world.Characters[career.CharacterId].ClubAffinity))
                 || (item.OrganizationId is null) != (item.Kind == CareerCommitmentKind.Register)
                 || (item.Counterpart is { } other && (other == career.CharacterId || !world.Characters.ContainsKey(other)))
-                || (item.Counterpart is not null) != (item.Kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor)
+                || (item.Counterpart is not null) != (item.Kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee)
                 || !CareerSubjectMatches(world, career, item))
                 throw new InvalidDataException("A career commitment has an invalid date, participant or decision reference.");
 
@@ -161,8 +164,28 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("A retired supporter cannot still hold office.");
     }
 
+    private static bool ValidSponsorship(WorldState world, PersonalCareer career, CareerCommitment item)
+    {
+        if (item.Hours != 1 || item.Counterpart is not { } guest || item.OrganizationId is not { } group
+            || !world.Characters[guest].Skills.Contains(CharacterSkill.Logistics)
+            || !world.MembershipCandidacies.Any(bid => bid.Id.Value == item.Subject && bid.CharacterId == guest
+                && bid.OrganizationId == group && bid.NominatedOn == item.On && !bid.NominatedByNpc
+                && bid.Recommendation is { } recommendation && recommendation.RecommenderId == career.CharacterId
+                && recommendation.RecordedOn == item.On)) return false;
+        var lesson = career.Commitments.FirstOrDefault(c => c?.Kind == CareerCommitmentKind.Mentor
+            && c.Counterpart == guest && c.OrganizationId == group && c.On < item.On);
+        return lesson is not null && item.On.DayNumber - lesson.On.DayNumber <= PersonalCareer.SponsorWindowDays
+            && career.Commitments.Count(c => c?.Kind == CareerCommitmentKind.VouchForTrainee && c.Subject == item.Subject) == 1
+            && career.Commitments.Where(c => c?.Kind == CareerCommitmentKind.MeetSupporter && c.Counterpart == guest
+                && c.OrganizationId == group && c.On < lesson.On).Select(c => c.On).Distinct().Count() >= 2
+            && world.History.Any(record => record.Type == "NewcomerLearnedLogistics" && record.Date == lesson.On
+                && record.RelatedEntityIds.Contains(career.CharacterId.Value) && record.RelatedEntityIds.Contains(group.Value)
+                && record.RelatedEntityIds.Contains(guest.Value));
+    }
+
     private static bool CareerSubjectMatches(WorldState world, PersonalCareer career, CareerCommitment item) => item.Kind switch
     {
+        CareerCommitmentKind.VouchForTrainee => ValidSponsorship(world, career, item),
         CareerCommitmentKind.Apply => world.MembershipCandidacies.Any(bid => bid.Id.Value == item.Subject
             && bid.CharacterId == career.CharacterId && bid.OrganizationId == item.OrganizationId && bid.NominatedOn == item.On),
         CareerCommitmentKind.StandForOffice => world.LeadershipDecisions.Any(decision => decision.Id.Value == item.Subject

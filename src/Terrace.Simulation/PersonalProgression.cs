@@ -3,7 +3,10 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 public sealed record CareerChoice(string Label, string? UnavailableReason, CareerCommitmentKind Kind,
-    CharacterId? Counterpart = null, PolicyPosition? Position = null);
+    CharacterId? Counterpart = null, PolicyPosition? Position = null)
+{
+    public CareerOutreach? Outreach { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -61,6 +64,16 @@ public sealed partial class CampaignSimulator
             foreach (var newcomer in organization.Members.Where(item => item.Value is MembershipStatus.NewMember or MembershipStatus.RegularMember)
                          .Select(item => item.Key).OrderBy(item => item.Value))
                 Add(CareerCommitmentKind.Mentor, $"Mentor {Name(newcomer)}", newcomer);
+        if (PersonalOutreach(career, organization) is { } outreach)
+        {
+            var label = outreach.Kind == CareerCommitmentKind.Mentor
+                ? $"Teach travel planning to {Name(outreach.Guest)}"
+                : $"Meet {Name(outreach.Guest)} after the gathering";
+            choices.Add(new CareerChoice(label, CareerChoiceBlockedReason(career, outreach.Kind, organization,
+                outreach.Guest, null, outreach), outreach.Kind, outreach.Guest) { Outreach = outreach });
+        }
+        foreach (var learner in RecentTrainees(career, organization))
+            Add(CareerCommitmentKind.VouchForTrainee, $"Vouch for {Name(learner)}", learner);
         return choices;
     }
 
@@ -76,6 +89,7 @@ public sealed partial class CampaignSimulator
         var summary = kind switch
         {
             CareerCommitmentKind.MeetSupporter => MeetCareerSupporter(supporter, counterpart!.Value),
+            CareerCommitmentKind.VouchForTrainee => ProposeTrainee(career, organization, counterpart!.Value, out subject),
             CareerCommitmentKind.Apply => ApplyForPersonalMembership(organization, supporter, out subject),
             CareerCommitmentKind.SeekSponsor => SeekRecommendation(id, supporter, counterpart!.Value, allowed: true)
                 ? $"{Name(counterpart.Value)} vouched for you." : $"{Name(counterpart.Value)} declined to vouch.",
@@ -86,6 +100,8 @@ public sealed partial class CampaignSimulator
             CareerCommitmentKind.SpeakAtAssembly => SpeakAsCareerSupporter(organization, supporter, position!.Value, out subject),
             CareerCommitmentKind.Retire => RetireCareerSupporter(organization, supporter),
             CareerCommitmentKind.ReturnToActivity => "You returned to active supporter life. Previous offices remain vacant or with their current holders.",
+            CareerCommitmentKind.Mentor when !organization.Members.ContainsKey(counterpart!.Value) =>
+                TeachNewcomer(organization, supporter, counterpart.Value),
             CareerCommitmentKind.Mentor => MentorCareerSupporter(organization, supporter, counterpart!.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
@@ -133,11 +149,11 @@ public sealed partial class CampaignSimulator
         GetCharacter(career.CharacterId).ClubAffinity == organization.ClubId;
 
     private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
-        CharacterId? other, PolicyPosition? position)
+        CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null)
     {
         if (_world.IsDissolved(organization.Id)) return "This association has dissolved.";
         if (!SameCareerClub(career, organization)) return "This group backs a different club.";
-        if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor)
+        if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee)
             || (position is not null) != (kind == CareerCommitmentKind.SpeakAtAssembly))
             return "This action needs its corresponding participant or position.";
         var hours = CareerCommitmentHours(kind);
@@ -150,9 +166,14 @@ public sealed partial class CampaignSimulator
         var member = VotingMembers(organization).Contains(id);
         var status = organization.Members.GetValueOrDefault(id, MembershipStatus.FormerMember);
         var otherIsMember = other is { } target && target != id && VotingMembers(organization).Contains(target);
+        if (!otherIsMember && kind is (CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Mentor)
+            && (knownOutreach ?? PersonalOutreach(career, organization)) is { } outreach
+            && outreach.Guest == other && outreach.Kind == kind)
+            return outreach.Blocked;
         return kind switch
         {
             CareerCommitmentKind.MeetSupporter => otherIsMember ? null : "Choose another current supporter.",
+            CareerCommitmentKind.VouchForTrainee => TraineeSponsorBlock(career, organization, other!.Value),
             CareerCommitmentKind.Apply => PersonalApplicationBlockedReason(career, organization),
             CareerCommitmentKind.SeekSponsor => otherIsMember
                 ? RecommendationUnavailableReason(organization.Id, id, other!.Value, allowed: true) : "Choose an eligible sponsor.",
@@ -298,17 +319,23 @@ public sealed partial class CampaignSimulator
 
     private void ReviewPersonalApplications(PersonalCareer career, DateOnly date)
     {
-        foreach (var application in career.Commitments.Where(item => item.Kind == CareerCommitmentKind.Apply))
+        // The sponsor supplies a recommendation, never the verdict. Recheck the
+        // live rules even when the sponsor has resigned since making the pledge.
+        for (int i = career.Commitments.Count - 1; i >= 0; --i)
         {
-            var id = application.OrganizationId!.Value;
-            var bid = OpenCandidacy(id, career.CharacterId);
-            if (bid is null || bid.Id.Value != application.Subject) continue;
+            var application = career.Commitments[i];
             var elapsed = date.DayNumber - application.On.DayNumber;
-            if (elapsed < EarliestCareerReview) continue;
-            if (AdmissionUnavailableReason(id, career.CharacterId, allowed: true) is null)
-                AdmitCandidate(id, career.CharacterId, allowed: true);
+            if (elapsed > CareerReviewDeadline) break;
+            if (elapsed < EarliestCareerReview || application.Kind is not
+                (CareerCommitmentKind.Apply or CareerCommitmentKind.VouchForTrainee)) continue;
+            var id = application.OrganizationId!.Value;
+            var applicant = application.Counterpart ?? career.CharacterId;
+            var bid = OpenCandidacy(id, applicant);
+            if (bid is null || bid.Id.Value != application.Subject) continue;
+            if (AdmissionUnavailableReason(id, applicant, allowed: true) is null)
+                AdmitCandidate(id, applicant, allowed: true);
             else if (elapsed >= CareerReviewDeadline)
-                DeclineCandidate(id, career.CharacterId, allowed: true);
+                DeclineCandidate(id, applicant, allowed: true);
         }
     }
 }

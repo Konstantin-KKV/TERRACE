@@ -83,6 +83,20 @@ internal static class CareerHorizon
             decimal spent = -payments.Where(t => t.Amount < 0).Sum(t => t.Amount);
             if (samples.Opening + income - spent != world.PersonalBalance(Actor))
                 throw new InvalidDataException($"Personal ledger mismatch at {key}.");
+            var bills = payments.Where(t => t.Category == "Personal: " + PersonalCareer.HouseholdCategory)
+                .ToDictionary(t => t.Date, t => -t.Amount);
+            int due = 0, underpaid = 0;
+            decimal missed = 0;
+            if (career.FirstHouseholdBill is { } first)
+                for (var monday = PersonalCareer.NextPayDay(start.AddYears(prior)); monday <= end; monday = monday.AddDays(7))
+                {
+                    if (monday < first) continue;
+                    due++;
+                    var shortfall = PersonalCareer.HouseholdBill(career.HasHousework(monday)) - bills.GetValueOrDefault(monday);
+                    if (shortfall < 0) throw new InvalidDataException($"Household overpayment on {monday:yyyy-MM-dd}.");
+                    if (shortfall > 0) { underpaid++; missed += shortfall; }
+                }
+            Console.WriteLine($"{key} | billsDue={due} essentialsPaid={bills.Values.Sum()} shortWeeks={underpaid} unmet={missed}");
             Console.WriteLine($"{key} | {end:yyyy-MM-dd} age={actor.Age(end)} job={career.Employment} savings={world.PersonalBalance(Actor)}"
                 + $" health={career.Health} family={career.FamilySupport} reputation={career.Reputation}"
                 + $" study={career.EducationSessions} contactsTotal={contacts}");
@@ -143,16 +157,20 @@ internal static class CareerHorizon
         bool travel = path == "travel";
         decimal cash = world.PersonalBalance(Actor);
         var job = cash < 100 || !travel && cash < 400 ? PersonalEmployment.FullTime : PersonalEmployment.PartTime;
-        if (job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null)
+        if (job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null
+            && game.PreviewPersonalEmployment(job).ConflictDay == null)
         {
             game.ChangePersonalEmployment(job);
             s.Actions.Add(job.ToString());
         }
         var options = new Dictionary<string, Action>();
         var possible = game.PersonalProgressionChoices(Group).Where(c => c.UnavailableReason == null).ToArray();
+        foreach (var c in possible.Where(c => c.Outreach != null))
+            options.TryAdd(c.Kind == CareerCommitmentKind.Mentor ? "Teach" : "Introduce",
+                () => game.DoCareerChoice(c.Kind, Group, c.Counterpart));
         foreach (var c in possible.Where(c => c.Kind is CareerCommitmentKind.Promote or CareerCommitmentKind.Apply or
                      CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor or
-                     CareerCommitmentKind.SpeakAtAssembly))
+                     CareerCommitmentKind.SpeakAtAssembly or CareerCommitmentKind.VouchForTrainee).Where(c => c.Outreach == null))
             options.TryAdd(c.Kind.ToString(), () => game.DoCareerChoice(c.Kind, Group, c.Counterpart, c.Position));
         if (game.PersonalActivityUnavailableReason(PersonalActionKind.Study) == null)
             options.Add("Study", () => game.DoPersonalActivity(PersonalActionKind.Study));
@@ -181,18 +199,22 @@ internal static class CareerHorizon
         }
         var policy = GovernancePolicy.PilotPolicies.FirstOrDefault(p => game.PersonalAgendaBlock(Group, p.Id) == null);
         if (policy != null) options.Add("Motion", () => game.TablePersonalQuestion(Group, policy.Id));
-        var priority = travel ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Mentor" }
-            : new[] { "Promote", "StandForOffice", "Apply", "SeekSponsor", "Vote", "SpeakAtAssembly", "Study", "Motion", "Mentor", "Issue", "Register", "Ticket" };
+        var priority = travel
+            ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Teach", "Introduce", "Mentor" }
+            : new[] { "Promote", "StandForOffice", "Apply", "SeekSponsor", "VouchForTrainee", "Vote", "SpeakAtAssembly", "Study", "Teach",
+                "Introduce", "Motion", "Mentor", "Issue", "Register", "Ticket" };
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind) && (kind != "Issue" || tick % 3 == 0));
         s.Record(options.Keys, selected);
         if (selected != null) { options[selected](); s.Actions.Add(selected); }
-        else if (tick % 4 == 0 && possible.FirstOrDefault(c => c.Kind == CareerCommitmentKind.MeetSupporter) is { } meet)
+        else if (tick % 4 == 0 && possible.FirstOrDefault(c => c.Kind == CareerCommitmentKind.MeetSupporter && c.Outreach == null) is { } meet)
         {
             game.DoCareerChoice(meet.Kind, Group, meet.Counterpart, meet.Position);
             s.Actions.Add("Meet");
         }
-        var care = career.Health < 75 ? PersonalActionKind.Rest : PersonalActionKind.Family;
-        if ((career.Health < 75 || career.FamilySupport < 55) && game.PersonalActivityUnavailableReason(care) == null)
+        var housework = (travel && cash < 200 || game.PreviewHousehold() is { Shortfall: > 0 })
+            && game.PersonalActivityUnavailableReason(PersonalActionKind.Housework) == null;
+        var care = career.Health < 75 ? PersonalActionKind.Rest : housework ? PersonalActionKind.Housework : PersonalActionKind.Family;
+        if ((career.Health < 75 || career.FamilySupport < 55 || housework) && game.PersonalActivityUnavailableReason(care) == null)
         {
             game.DoPersonalActivity(care);
             s.Actions.Add(care.ToString());
@@ -251,7 +273,8 @@ internal static class CareerHorizon
                 + $" veterans={o.Members.Count(e => e.Value == MembershipStatus.Veteran)} leadersInstalled={_changes}"
                 + $" vacancies={_vacancies} newGenerationLeader={_leader is { } leader && !original.Contains(leader)}"
                 + $" cashOpenMinEnd={_opening}/{_minimum}/{o.Cash} matchOutcomes={visits.Count}"
-                + $" attendees={visits.Sum(p => p.Outcome!.Attendance)} outgoingTies={ties.Length} trustSum={ties.Sum(t => t.Trust)}");
+                + $" attendees={visits.Sum(p => p.Outcome!.Attendance)} outgoingTies={ties.Length} trustSum={ties.Sum(t => t.Trust)}"
+                + $" affinitySum={ties.Sum(t => t.Affinity)}");
         }
     }
 

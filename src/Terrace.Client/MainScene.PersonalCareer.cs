@@ -1044,10 +1044,17 @@ public partial class MainScene
     private void BuildCareerPeople(VBoxContainer column, PersonalCareer career, Organization organization, IReadOnlyList<CareerChoice> choices)
     {
         var id = career.CharacterId;
-        var ties = _world.Relationships.Where(item => item.From == id && item.IsKnown && organization.Members.ContainsKey(item.To))
+        var introductions = career.Commitments.Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
+            && c.OrganizationId == organization.Id && c.Counterpart.HasValue).Select(c => c.Counterpart!.Value).ToHashSet();
+        var ties = _world.Relationships.Where(item => item.From == id && item.IsKnown
+                && (organization.Members.ContainsKey(item.To) || introductions.Contains(item.To)))
             .GroupBy(item => item.To).ToDictionary(item => item.Key, item => item.Last());
+        var current = choices.Where(c => c.Outreach != null || !organization.Members.ContainsKey(c.Counterpart!.Value))
+            .Select(c => c.Counterpart!.Value).ToHashSet();
         var people = choices.Select(item => item.Counterpart!.Value).Concat(ties.Keys).Distinct()
-            .OrderByDescending(person => ties.TryGetValue(person, out var tie) ? tie.Trust : int.MinValue)
+            .OrderByDescending(current.Contains)
+            .ThenByDescending(person => organization.Members.ContainsKey(person))
+            .ThenByDescending(person => ties.TryGetValue(person, out var tie) ? tie.Trust : int.MinValue)
             .ThenBy(person => CharacterName(person), StringComparer.Ordinal).ToList();
         if (people.Count == 0) return;
 
@@ -1108,6 +1115,11 @@ public partial class MainScene
                 : BiographyText("Not yet acquainted", "Пока не знакомы");
             var status = organization.Members.TryGetValue(person, out var their) ? $"{MembershipStatusLabel(their)} · " : string.Empty;
             OverviewLabel(contact, status + tie, 18, Ink);
+            if (_simulator.OpenCandidacy(organization.Id, person) is { } bid && bid.Recommendation?.RecommenderId == id)
+            {
+                var review = OverviewDate(bid.NominatedOn.AddDays(2));
+                OverviewLabel(contact, BiographyText($"You vouched · review from {review}", $"Вы поручились · рассмотрение с {review}"), 17, Burgundy);
+            }
             var controls = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
             grid.AddChild(controls);
             var actions = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -1117,10 +1129,29 @@ public partial class MainScene
             foreach (var choice in personChoices)
             {
                 var key = $"person-{choice.Kind}-{person.Value}";
-                var button = AddButton(actions, PersonActionLabel(choice.Kind), () => RunCareerAction(() =>
+                var caption = PersonActionLabel(choice.Kind);
+                if (choice.Outreach is { } outreach)
+                {
+                    caption = choice.Kind == CareerCommitmentKind.Mentor
+                        ? BiographyText("Teach travel planning · 2h", "Научить планировать выезд · 2 ч")
+                        : outreach.Meetings == 0 ? BiographyText("Introduce yourself · 2h", "Познакомиться · 2 ч")
+                        : BiographyText("Meet again · 2h", "Встретиться снова · 2 ч");
+                    string until = OverviewDate(outreach.Occasion.AddDays(CampaignSimulator.OutreachDays));
+                    OverviewLabel(contact, BiographyText($"Until {until} · meetings {outreach.Meetings}/2",
+                        $"До {until} · встреч {outreach.Meetings}/2"), 17, Burgundy);
+                }
+                else if (choice.Kind == CareerCommitmentKind.VouchForTrainee)
+                {
+                    var lesson = career.Commitments.Last(c => c.Kind == CareerCommitmentKind.Mentor
+                        && c.OrganizationId == organization.Id && c.Counterpart == person);
+                    string until = OverviewDate(lesson.On.AddDays(PersonalCareer.SponsorWindowDays));
+                    OverviewLabel(contact, BiographyText($"Until {until} · group review in 2 days",
+                        $"До {until} · группа рассмотрит через 2 дня"), 17, Burgundy);
+                }
+                var button = AddButton(actions, caption, () => RunCareerAction(() =>
                     _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position), key));
                 button.Name = key;
-                button.TooltipText = PersonActionLabel(choice.Kind) + "   ·   " + CharacterName(person);
+                button.TooltipText = caption + "   ·   " + CharacterName(person);
                 SetAvailability(button, CareerRestrictionText(choice.UnavailableReason));
             }
             if (shared is null)
@@ -1422,12 +1453,22 @@ public partial class MainScene
             "You have already done this today." => "Сегодня это занятие уже было.",
             "This is already on today's record." => "Сегодня это уже записано в дневнике.",
             "The logistics course is complete." => "Курс логистики пройден.",
+            "Attend another home match or take part in a completed community event first." =>
+                "Сначала сходите на следующий домашний матч или поучаствуйте в мероприятии группы.",
+            "Give the newcomer a day after the lesson." => "Поручиться можно со следующего дня после занятия.",
+            "Your position does not carry a recommendation under these rules." => "По правилам группы ваша роль не даёт права поручиться.",
+            "Both supporters must trust each other before sponsorship." => "Для поручительства нужно взаимное доверие.",
+            "Start the lesson on a later day." => "Проведите занятие в другой день.",
+            "Only an organizer or veteran trained in logistics can teach this lesson." =>
+                "Проводить занятие может организатор или ветеран со знанием логистики.",
             "Take one group shift and attend a match during this career first." => "Сначала отработайте смену в группе и посетите матч за время этой карьеры.",
             "Organizer requirements: two group shifts, two matches, 15 reputation and the completed logistics course." =>
                 "Для организатора нужны две смены, два матча, 15 очков репутации и пройденный курс логистики.",
             "That work schedule is already in effect." => "Этот график уже действует.",
             "You can change your work schedule once a day." => "График работы можно менять раз в день.",
             "Today's commitments leave too little time for this shift." => "На эту смену уже не хватает времени из-за сегодняшних дел.",
+            "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",
+            "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",
             "This ticket does not serve the upcoming fixture." => "Этот билет не подходит для выбранного матча.",
@@ -1467,8 +1508,6 @@ public partial class MainScene
         label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
 
-            "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",
-            "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
     /// <summary>The supporter's own record of a commitment, without the leading name the history line carries.</summary>
     private string OwnRecordText(CareerCommitment commitment, CharacterId owner) =>
         CareerRecordText(commitment, owner, _simulator.PersonalCommitmentText(commitment.RecordId, owner));
@@ -1492,6 +1531,7 @@ public partial class MainScene
     private string PersonActionLabel(CareerCommitmentKind kind) => kind switch
     {
         CareerCommitmentKind.MeetSupporter => BiographyText("Spend time", "Пообщаться"),
+        CareerCommitmentKind.VouchForTrainee => BiographyText("Vouch for admission · 1h", "Поручиться за новичка · 1 ч"),
         CareerCommitmentKind.SeekSponsor => BiographyText("Ask to vouch", "Просить рекомендацию"),
         CareerCommitmentKind.Mentor => BiographyText("Mentor", "Помочь освоиться"),
         _ => kind.ToString()
@@ -1504,6 +1544,7 @@ public partial class MainScene
         {
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),
             "Home ticket" => CareerUi("travel-HomeTicket"),
             "Away rail ticket" => CareerUi("travel-AwayRail"),
             "Away express ticket" => CareerUi("travel-AwayExpress"),
@@ -1544,7 +1585,6 @@ public partial class MainScene
             _statusLabel.Text = $"Not done: {exception.Message}";
         }
         FocusCareer(focusKey);
-            PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),
     }
 
     /// <summary>
