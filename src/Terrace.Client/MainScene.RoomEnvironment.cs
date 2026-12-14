@@ -228,8 +228,17 @@ public partial class MainScene
             {
                 _roomStudy = (int)index;
                 exposure.Color = index switch { 0 => new Color("90b7cb29"), 2 => new Color("471b1552"), _ => Colors.Transparent };
+                exposure.QueueRedraw();
                 exposure.SetMeta("light", index);
             }
+            exposure.Draw += () =>
+            {
+                if (_roomStudy != 2) return;
+                // Reflected tungsten light over the table in the evening study.
+                var centre = exposure.Size * new Vector2(.56f, .8f);
+                for (int i = 30; i > 0; i--)
+                    exposure.DrawCircle(centre, exposure.Size.Y * i / 43, new Color(1f, .66f, .32f, .009f));
+            };
             light.ItemSelected += Illuminate;
             Illuminate(_roomStudy);
             // The darkroom vignette stays behind real interactive objects and follows the crop.
@@ -347,6 +356,7 @@ public partial class MainScene
         var description = SpreadLabel(footer, terms, 19, TerraceDesign.Muted);
         description.Name = "hq-stage-terms";
         AddRoomSouvenirs(parent, organization);
+        BuildRoomHistory(parent, organization);
         var due = rented ? offer.WeeklyRent : offer.CostToRent;
         var remainder = organization.Cash - due;
         var calculation = new HBoxContainer { Name = "hq-lease-proof" };
@@ -415,6 +425,7 @@ public partial class MainScene
         Fact("objects", PremisesCopy("Collection", "Коллекция"), $"{collection.Count}  ·  {latest}", latest);
         var programme = PremisesCopy("Exhibitions", "Выставки");
         Fact("exhibitions", programme, exhibitions.ToString(UiCulture), programme);
+        BuildRoomAccount(band, group);
     }
 
     private void BuildRoomProgramme(VBoxContainer board, OrganizationId owner, HeadquartersCultureProgramme programme)
@@ -597,6 +608,11 @@ public partial class MainScene
         var slip = new Control { Name = "hq-pinned-record", MouseFilter = MouseFilterEnum.Ignore,
             AccessibilityName = title + " · " + MatchDate(day), Size = new Vector2(150,90), Rotation = -.06f };
         stage.AddChild(slip);
+        BindRoomObject(slip, "hq-open-pin", slip.AccessibilityName, () =>
+        {
+            if (ticket) OpenMatchday(journey.FixtureId);
+            else OpenPrintedFanzine(edition.Id);
+        });
         var dye = TerraceDesign.ResolveClubTheme(_world.Clubs[group.ClubId]).Palette.Deep;
         var paper = TerraceKitArt.Photo(ticket ? "ticket" : "fanzine");
         var logo = ClubBadge(group.ClubId);
@@ -623,6 +639,7 @@ public partial class MainScene
                 "04-historic" => new Vector2(.38f,.37f), _ => new Vector2(.45f,.23f) };
             slip.Visible = stage.Size.X >= 720 && stage.Size.Y >= 405;
             slip.Position = anchor * stage.Size - slip.Size / 2;
+            slip.Position = new Vector2(slip.Position.X, Math.Max(slip.Position.Y, 142));
         }
         stage.Resized += Place;
         Place();
@@ -637,6 +654,14 @@ public partial class MainScene
         panel.SetMeta("banner_id", banner.Id.Value.ToString());
         panel.SetMeta("metres", new Vector2(banner.WidthMetres, banner.HeightMetres));
         stage.AddChild(panel);
+        BindRoomObject(panel, "hq-open-cloth", banner.Name, () =>
+        {
+            _museumOwner = group.Id;
+            _accessionYear = 0;
+            _museumShelf = MuseumShelf.All;
+            _museumSelection = banner.Id.Value;
+            ShowWorkspace(Workspace.Museum);
+        });
         var cloth = TerraceKitArt.Photo(banner.Material == BannerMaterial.Vinyl ? "material_metal" : "material_cloth");
         var fabric = CultureCellColour(StandDesignGeometry.Code(banner.Colour));
         var letters = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));

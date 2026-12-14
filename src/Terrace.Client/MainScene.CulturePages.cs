@@ -54,7 +54,7 @@ public partial class MainScene
 
     private void MuseumPages(VBoxContainer room, Control display)
     {
-        var desk = NewDesk(room, "collection", Ui("nav-museum"));
+        var desk = _collectionBook = NewDesk(room, "collection", Ui("nav-museum"));
         var exhibition = _exhibitionCaption.GetParent().GetParent<Control>();
         var inspect = PaperLink(desk, "display", "Display case", "Витрина", page =>
         {
@@ -89,5 +89,15 @@ public partial class MainScene
             FocusIntakeTarget(_editionList);
         });
         _editionTab.Name = "museum-tab-editions";
+        PaperLink(desk, "visits", "Tickets and photos", "Билеты и фото", page =>
+        {
+            void UpdateAlbum()
+            {
+                ClearChildren(page);
+                BuildVisitAlbum(page);
+            }
+            _refreshFront = UpdateAlbum;
+            UpdateAlbum();
+        });
     }
 }

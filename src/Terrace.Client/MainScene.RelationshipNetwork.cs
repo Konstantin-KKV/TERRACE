@@ -470,6 +470,8 @@ public partial class MainScene
         parent.AddChild(panel);
         var body = new VBoxContainer();
         panel.AddChild(body);
+        _contactsRecord = ColumnBody(body);
+        _contactsRecord.Name = "contact-record";
         _relationshipTimeline = NewList(98);
         _relationshipTimeline.Name = "relationship-timeline";
         StyleRegisterIndex(_relationshipTimeline);
@@ -480,6 +482,9 @@ public partial class MainScene
 
     private void RefreshRelationshipTimeline(RelationshipIcebergView view)
     {
+        PrintContacts(view);
+        var selected = _relationshipTimeline.GetSelectedItems();
+        var last = selected.Length == 0 ? null : _relationshipTimeline.GetItemMetadata(selected[0]).AsString();
         _relationshipTimeline.Clear();
         _timelineDetail.Text = string.Empty;
         if (view is null) return;
@@ -495,8 +500,11 @@ public partial class MainScene
         }
         if (_relationshipTimeline.ItemCount > 0)
         {
-            _relationshipTimeline.Select(0);
-            _timelineDetail.Text = _relationshipTimeline.GetItemMetadata(0).AsString();
+            int row = Enumerable.Range(0, _relationshipTimeline.ItemCount).FirstOrDefault(i =>
+                _relationshipTimeline.GetItemMetadata(i).AsString() == last);
+            _relationshipTimeline.Select(row);
+            _relationshipTimeline.EnsureCurrentIsVisible();
+            _timelineDetail.Text = _relationshipTimeline.GetItemMetadata(row).AsString();
         }
         else
             _relationshipTimeline.SetItemSelectable(_relationshipTimeline.AddItem(RelationshipUi("network.no-history")), false);

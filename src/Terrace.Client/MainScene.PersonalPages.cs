@@ -83,6 +83,9 @@ public partial class MainScene
         {
             var club = _world.Clubs[supporter.ClubAffinity];
             Frontispiece(page, "world_ground_gate", club.Name, supporter.Name);
+            if (_careerGroup is { } id && _world.Organizations.TryGetValue(id, out var group)
+                && group.Members.TryGetValue(supporter.Id, out var status) && WorldState.IsCurrentMember(status))
+                GroupColours(page, group, "journal-knit", _world.Clubs[group.ClubId].Name);
             PlacePaper(page, position);
         });
         PaperLink(desk, "personal-log", "Diary", "Дневник", page =>

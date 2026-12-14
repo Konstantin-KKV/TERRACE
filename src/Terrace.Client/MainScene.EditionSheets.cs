@@ -101,6 +101,7 @@ public partial class MainScene
         {
             if (plate.Body is null) return;
             ShowIssueJacket(plate, !plate.Jacket.Visible);
+            TurnSheet(plate.Jacket.Visible ? plate.Jacket : plate.Title);
         });
         plate.JacketTab.Name = prefix + "-cover";
         plate.JacketTab.TooltipText = BiographyText("View the archive cover", "Открыть архивную обложку");
@@ -240,6 +241,7 @@ public partial class MainScene
             title.Uppercase = true;
             Rule(cover, colours.Palette.Accent, 7);
         }
+        GroupColours(cover, group, "issue-knit", EditionSignature(issue) + "   /   " + MatchDate(issue.PublishedOn));
         Rule(cover, Sheet, 1);
         var imprint = OverviewLabel(cover, BiographyText("ARCHIVE COVER", "АРХИВНАЯ ОБЛОЖКА") + "   /   "
             + EditionUi("ear-run", issue.Copies) + "   /   " + MatchDate(issue.PublishedOn), 16, Sheet);

@@ -12,6 +12,8 @@ public partial class MainScene
         if (_workspaces.Count == 0 || !_organizationMode.Visible)
             return (PresentationAudio.Context.Silence, 0);
         if (_workspaces[Workspace.Overview].Visible) return (PresentationAudio.Context.Headquarters, 0.35f);
+        if (_journeyRail && _journeyPrint?.IsVisibleInTree() == true)
+            return (PresentationAudio.Context.Travel, 0.35f);
         if (_workspaces[Workspace.Matchday].Visible)
             return (_matchdayAudioContext, _matchdayAudioIntensity);
         if (_workspaces[Workspace.World].Visible && _atlasAwayFixture.HasValue)

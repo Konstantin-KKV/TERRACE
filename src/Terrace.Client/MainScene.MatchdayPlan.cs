@@ -55,6 +55,8 @@ public partial class MainScene
     private void RefreshMatchdayGround()
     {
         if (_matchdayGround is null) return;
+        _journeyPrint = null;
+        _journeySwitch = null;
         ClearChildren(_matchdayGround);
         var organization = GetSelectedOrganization();
         var fixtures = MatchdayFixtures(organization);
@@ -69,8 +71,8 @@ public partial class MainScene
         var rail = new PanelContainer();
         TerracePresentation.UseStyle(rail, "panel", PaperStyle(TerracePlanView.Spread, TerracePlanView.Spread, 18, 8));
         _matchdayGround.AddChild(rail);
-        var fixtureStrip = new VBoxContainer();
-        rail.AddChild(fixtureStrip);
+        var header = Columns(rail, 10);
+        var fixtureStrip = ColumnBody(header);
         BuildFixtureRail(fixtureStrip, organization, fixture.Id, ChoosePlanFixture, fixtures);
 
         var filedDisplay = _simulator.ChoreographyFor(organization.Id, fixture.Id);
@@ -115,6 +117,7 @@ public partial class MainScene
         BuildTicket(ticket, organization, fixture);
         if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
             BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
+        BindProgramme(header, organization, fixture, reading);
     }
 
     /// <summary>

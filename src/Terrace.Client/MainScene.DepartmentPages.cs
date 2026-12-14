@@ -85,6 +85,7 @@ public partial class MainScene
         PaperLink(desk, "chronicle", "History and sources", "История и источники", page =>
         {
             PlacePaper(page, subject);
+            PlacePaper(page, _contactsRecord);
             var row = Columns(page);
             var publicSide = ColumnBody(row);
             PlacePaper(publicSide, publication);
@@ -112,9 +113,17 @@ public partial class MainScene
         });
     }
 
+    private ReadingDesk _accounts;
+
+    private void OpenAccounts(string key)
+    {
+        ShowWorkspace(Workspace.Records);
+        ReadPaper(_accounts, key);
+    }
+
     private void RecordPages(VBoxContainer room, Control expenses, Control budget)
     {
-        var desk = NewDesk(room, "accounts", Ui("nav-ledger"));
+        var desk = _accounts = NewDesk(room, "accounts", Ui("nav-ledger"));
         PaperLink(desk, "receipts", "Receipts", "Проводки", page =>
         {
             PlacePaper(page, _cashbookOpening);
@@ -138,6 +147,11 @@ public partial class MainScene
             PlacePaper(page, _cashbookOpening);
             PlacePaper(page, expenses);
             PlacePaper(page, budget);
+        });
+        PaperLink(desk, "comparison", "Season book", "Книга сезонов", page =>
+        {
+            _refreshFront = () => ComparisonBook(page);
+            _refreshFront();
         });
         PaperLink(desk, "archive", "Archive", "Архив", page =>
         {

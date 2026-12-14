@@ -135,6 +135,12 @@ public partial class MainScene
     public override void _UnhandledKeyInput(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return;
+        if (_journeyPrint?.IsVisibleInTree() == true)
+        {
+            _journeySwitch.ButtonPressed = false;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_reading != null)
         {
             CloseReading(true);

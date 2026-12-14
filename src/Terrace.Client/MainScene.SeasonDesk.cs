@@ -95,6 +95,7 @@ public partial class MainScene
         if (lastSeason is not null)
             SeasonLink(binding, FanzineCopy($"Final table · {lastSeason.Name}", $"Итоговая таблица · {lastSeason.Name}"),
                 "season-open-archive", () => OpenArchivedClubSeason(club, lastSeason));
+        SeasonLink(binding, BiographyText("Season book", "Книга сезонов"), "season-compare", () => OpenAccounts("comparison"));
         SeasonLink(binding, FanzineCopy("Match cities", "Города матчей"), "season-open-atlas", OpenSeasonCities);
         var current = _world.Seasons.LastOrDefault(s => s.Participants.Contains(club.Id) && !s.IsComplete);
         if (current is not null)
