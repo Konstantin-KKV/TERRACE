@@ -413,8 +413,11 @@ public partial class StartScene : Control
             var label = slot.ToString(UiCulture);
             var file = MainScene.SavePathFor(slot);
             var occupied = FileAccess.FileExists(file);
-            _slotPicker.SetItemText(index, occupied ? T("slot-item", label) : T("slot-item-empty", label));
             var changed = occupied ? FileAccess.GetModifiedTime(file) : 0;
+            var caption = occupied ? T("slot-item", label) : T("slot-item-empty", label);
+            if (changed > 0) caption += "   /   " + DateTimeOffset.FromUnixTimeSeconds((long)changed)
+                .LocalDateTime.ToString("dd.MM.yy HH:mm", UiCulture);
+            _slotPicker.SetItemText(index, caption);
             _slotPicker.GetPopup().SetItemTooltip(index, changed > 0
                 ? T("saved", DateTimeOffset.FromUnixTimeSeconds((long)changed).LocalDateTime.ToString("d MMMM yyyy, HH:mm", UiCulture))
                 : T("slot-item-empty", label));

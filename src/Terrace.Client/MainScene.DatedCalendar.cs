@@ -223,7 +223,7 @@ public partial class MainScene
                 else if (away && plans[match.Id].FirstOrDefault(p => p.Cancellation == null) is { } reservation)
                     detail += "   /   " + OptionLabel(reservation.OptionId);
                 var go = PhotoLink(films, "week-match-" + match.Id.Value.ToString("N"), art, heading, detail,
-                    () => OpenMatchday(match.Id), 128);
+                    () => OpenMatchday(match.Id), _worldInsert == _weekBook ? 232 : 128);
                 go.AccessibilityDescription = BiographyText("Open matchday", "Открыть день матча");
             }
         }

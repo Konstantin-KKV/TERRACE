@@ -182,6 +182,7 @@ public partial class MainScene
         var recorded = _simulator.ChantsOf(organization.Id).Where(plan => plan.Outcome is not null)
             .OrderByDescending(plan => plan.Outcome!.PerformedOn).ThenBy(plan => plan.Id.Value).ToList();
         _chantArchive.Clear();
+        _chantArchive.CustomMinimumSize = new Vector2(0, recorded.Count == 0 ? 50 : _readingKey == "bench" ? 205 : 90);
         if (recorded.Count == 0)
         {
             _recordedChant = null;

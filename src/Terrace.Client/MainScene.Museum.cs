@@ -51,28 +51,6 @@ public partial class MainScene
 
     private void BuildMuseum(VBoxContainer parent)
     {
-        var tabs = new HFlowContainer { Theme = _campaignFrame };
-        tabs.AddThemeConstantOverride("h_separation", 3);
-        parent.AddChild(tabs);
-        var sectionGroup = new ButtonGroup();
-        Button SectionTab(string name, string label, Action show)
-        {
-            var tab = AddButton(tabs, label, show);
-            tab.Name = name;
-            tab.ToggleMode = true;
-            tab.ButtonGroup = sectionGroup;
-            foreach (var state in new[] { "normal", "pressed", "hover", "focus" })
-                if (TerraceKitArt.Skin($"tab_{state}", 8) is { } skin) TerracePresentation.UseStyle(tab, state, skin);
-            return tab;
-        }
-        SectionTab("museum-tab-display", _russian ? "Витрина" : "Display case", () => FocusIntakeTarget(_museumTitle))
-            .SetPressedNoSignal(true);
-        SectionTab("museum-tab-register", _russian ? "Опись" : "Register", () =>
-            FocusIntakeTarget(_museumList.Visible ? _museumList : _museumRegister));
-        _museumExhibitionsTab = SectionTab("museum-tab-exhibitions", _russian ? "Выставки" : "Exhibitions", () => FocusIntakeTarget(
-            _exhibitionPick.Visible ? _exhibitionPick : _exhibitionCaption));
-
-        _editionTab = SectionTab("museum-tab-editions", EditionUi("tab"), () => FocusIntakeTarget(_editionList));
         var overlook = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         overlook.AddThemeConstantOverride("separation", 8);
         parent.AddChild(overlook);
@@ -172,6 +150,7 @@ public partial class MainScene
         _museumList.ItemSelected += index => SelectMuseumRow((int)index);
         register.AddChild(_museumList);
         BuildEditionArchive(parent);
+        MuseumPages(parent, display.GetParent<Control>());
     }
 
     /// <summary>One captioned line of the record card: a small bold caption over the value it names.</summary>

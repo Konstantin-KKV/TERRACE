@@ -52,6 +52,8 @@ public partial class MainScene
         var printRun = _fanzineCopies.GetSelectedId();
         _russian = russian;
 
+        CloseReading();
+        ResetWorldPages();
         ClearChildren(this);
         _workspaces.Clear();
         _navigationButtons.Clear();

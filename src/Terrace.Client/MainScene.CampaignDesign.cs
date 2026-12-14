@@ -707,6 +707,7 @@ public partial class MainScene
 
     private void ShowWorkspace(Workspace workspace)
     {
+        CloseReading();
         ResetWorldPages();
         bool changed = !_workspaces[workspace].Visible;
         _departmentTurn?.Kill();

@@ -107,7 +107,10 @@ internal static class PresentationSettingsDialog
         heading.AddThemeColorOverride("font_color", TerraceDesign.Focus);
         heading.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald", face));
         heading.AddThemeFontSizeOverride("font_size", 25);
-        body.AddChild(heading);
+        var mixer = new HBoxContainer { Name = "presentation-mix-header" };
+        heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        mixer.AddChild(heading);
+        body.AddChild(mixer);
         dialog.GetOkButton().AddThemeStyleboxOverride("normal", TerraceDesign.FlatStyle(TerraceDesign.Focus, TerraceDesign.Focus, 20, 7));
         dialog.GetOkButton().AddThemeColorOverride("font_color", TerraceDesign.Base);
 
@@ -140,6 +143,20 @@ internal static class PresentationSettingsDialog
         volumeRow.AddChild(volume);
         volumeRow.AddChild(volumeValue);
         sound.AddChild(volumeRow);
+        var meter = new Control { CustomMinimumSize = new Vector2(188, 21), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore };
+        mixer.AddChild(meter);
+        meter.Draw += () =>
+        {
+            var step = meter.Size.X / 20;
+            for (int i = 0; i < 20; i++)
+            {
+                var height = 6 + i * .72f;
+                meter.DrawRect(new Rect2(i * step, meter.Size.Y - height, step - 2, height),
+                    i * VolumeStep < volume.Value ? TerraceDesign.Focus : TerraceDesign.Rule);
+            }
+        };
+        volume.ValueChanged += _ => meter.QueueRedraw();
         body.AddChild(new HSeparator());
         body.AddChild(grid);
 
@@ -185,7 +202,10 @@ internal static class PresentationSettingsDialog
         display.AddThemeFontOverride("font", heading.GetThemeFont("font"));
         display.AddThemeFontSizeOverride("font_size", 25);
         grid.AddChild(display);
-        grid.AddChild(new HSeparator { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
+        var displayPreview = new Label { Name = "presentation-selection", HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center };
+        displayPreview.AddThemeFontSizeOverride("font_size", 17);
+        grid.AddChild(displayPreview);
         grid.AddChild(new Label { Text = T("Motion", "Движение") });
         var reducedMotion = new CheckButton
         {
@@ -251,6 +271,15 @@ internal static class PresentationSettingsDialog
         scale.AddItem(T("Larger", "Крупнее"), 1);
         scale.Select(initial.Larger ? 1 : 0);
         grid.AddChild(scale);
+        void ShowSelection()
+        {
+            var window = mode.Selected == 1 ? mode.Text : size.Selected == 0 ? mode.Text : size.Text;
+            displayPreview.Text = window + "   /   " + (scale.Selected == 1 ? "125%" : "100%");
+        }
+        mode.ItemSelected += _ => ShowSelection();
+        size.ItemSelected += _ => ShowSelection();
+        scale.ItemSelected += _ => ShowSelection();
+        ShowSelection();
 
         var status = new Label
         {

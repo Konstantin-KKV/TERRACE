@@ -161,6 +161,9 @@ public partial class MainScene
     {
         var career = _world.Career;
         var active = career?.IsPersonalMode ?? _choosingCareer;
+        var reopen = _reading != null && _reading == _journalDesk ? _readingKey : null;
+        if (reopen != null) CloseReading();
+        if (active && !_careerPanel.Visible) CloseReading();
         _organizationMode.Visible = !active;
         _workspaceNavigation.Visible = !active;
         _organizationHeader.Visible = !active;
@@ -239,6 +242,7 @@ public partial class MainScene
         RecordCost("PersonalRecords");
         BuildCareerBiography(register, career, character);
         RecordCost("CareerBiography");
+        JournalPages(career, character, spread, group, record, reopen);
     }
 
     /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>

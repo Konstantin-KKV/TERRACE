@@ -91,6 +91,7 @@ public partial class MainScene
 
     private void FocusPayment(Guid id)
     {
+        if (_readingKey == "archive") CloseReading();
         var row = _ledgerEntries.FindIndex(item => item.Id == id);
         if (row < 0) return;
         _transactionList.Select(row);
@@ -102,6 +103,7 @@ public partial class MainScene
 
     private void FocusArchiveIndex()
     {
+        if (_readingKey is "receipts" or "newspaper" or "audit") CloseReading();
         var target = _archiveMatches.Count > 0 ? (Control)_historyList : _archiveSearch;
         target.GrabFocus();
         _campaignScroll.ScrollVertical += Mathf.RoundToInt(_archiveDesk.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
@@ -151,6 +153,7 @@ public partial class MainScene
 
     private void RestoreArchivePlace(ArchivePlace place)
     {
+        if (_readingKey is "receipts" or "newspaper" or "audit") CloseReading();
         if (place is null || place.Owner != GetSelectedOrganization().Id) return;
         _archiveReturnPlace = _paymentBookmark = null;
         _archiveSource = null;

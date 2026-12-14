@@ -11,6 +11,7 @@ public partial class MainScene
     private void ShowInNewsDesk(EventId id)
     {
         if (_simulator.PublishedNewsItem(GetSelectedOrganization().Id, id) is null) return;
+        if (_readingKey == "archive") CloseReading();
         _newsPinned = id;
         _newsFold.Folded = false;
         RefreshNewsDesk();

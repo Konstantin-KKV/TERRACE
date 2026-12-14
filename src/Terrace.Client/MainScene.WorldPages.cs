@@ -8,7 +8,7 @@ public partial class MainScene
     private VBoxContainer _worldMapPage = null!;
     private TabContainer _worldPapers = null!;
     private Button _worldReturn = null!;
-    private readonly Button[] _worldLinks = new Button[4];
+    private readonly Button[] _worldLinks = new Button[6];
     private int _mapScroll;
     private Control _mapOrigin;
     private VBoxContainer _leaguePrint = null!;
@@ -39,12 +39,37 @@ public partial class MainScene
         Link(1, "exchange", "Exchanges", "Обмены");
         Link(2, "rules", "Club access", "Правила клуба");
         Link(3, "economy", "Regional economy", "Экономика региона");
+        Link(4, "week", "Week book", "Недельник");
+        Link(5, "grounds", "Grounds", "Стадионы");
         _worldMapPage = ColumnBody(world);
         _worldMapPage.Name = "world-map-page";
         _worldPapers = new TabContainer { Name = "world-supplement", Visible = false, TabsVisible = false };
         _worldPapers.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         world.AddChild(_worldPapers);
         return _worldMapPage;
+    }
+
+    private FoldableContainer _worldInsert;
+    private int _insertPosition;
+    private bool _insertClosed;
+
+    private void ReplaceMapInsert()
+    {
+        if (_worldInsert is not { } sheet) return;
+        _worldInsert = null;
+        SetDirectorySize(false);
+        sheet.Reparent(_worldMapPage, false);
+        _worldMapPage.MoveChild(sheet, _insertPosition);
+        sheet.Folded = _insertClosed;
+        if (sheet == _weekBook && !_insertClosed) RefreshDatedCalendar();
+    }
+
+    private void SetDirectorySize(bool enlarged)
+    {
+        if (_groundBook.FindChild("ground-directory-map", true, false) is Control map)
+            map.CustomMinimumSize = new Vector2(0, enlarged ? 565 : 365);
+        if (_groundBook.FindChild("ground-directory-list", true, false) is ItemList list)
+            list.CustomMinimumSize = new Vector2(220, enlarged ? 303 : 125);
     }
 
     private void OpenWorldPage(int page)
@@ -55,12 +80,23 @@ public partial class MainScene
             _mapScroll = _campaignScroll.ScrollVertical;
             _mapOrigin = GetViewport().GuiGetFocusOwner();
         }
+        ReplaceMapInsert();
         _worldMapPage.Hide();
         _worldReturn.Show();
         _worldPapers.CurrentTab = page;
         _worldPapers.Show();
         for (int i = 0; i < _worldLinks.Length; i++) _worldLinks[i].SetPressedNoSignal(i == page);
         if (page == 1) RefreshInternationalSection();
+        if (page is 4 or 5)
+        {
+            _worldInsert = page == 4 ? _weekBook : _groundBook;
+            _insertPosition = _worldInsert.GetIndex();
+            _insertClosed = _worldInsert.Folded;
+            _worldInsert.Reparent(_worldPapers.GetTabControl(page), false);
+            _worldInsert.Folded = false;
+            if (page == 4) RefreshDatedCalendar();
+            else SetDirectorySize(true);
+        }
         _worldLinks[page].GrabFocus();
         _campaignScroll.ScrollVertical = 0;
     }
@@ -68,6 +104,7 @@ public partial class MainScene
     private void ResetWorldPages()
     {
         if (_worldPapers is null || !_worldPapers.Visible) return;
+        ReplaceMapInsert();
         _worldPapers.Hide();
         _worldReturn.Hide();
         _worldMapPage.Show();
@@ -97,8 +134,14 @@ public partial class MainScene
 
     public override void _UnhandledKeyInput(InputEvent input)
     {
-        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } &&
-            _worldPapers?.IsVisibleInTree() == true && GetViewport().GuiGetFocusOwner() is not LineEdit)
+        if (input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return;
+        if (_reading != null)
+        {
+            CloseReading(true);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_worldPapers?.IsVisibleInTree() == true && GetViewport().GuiGetFocusOwner() is not LineEdit)
         {
             ReturnToWorldMap();
             GetViewport().SetInputAsHandled();

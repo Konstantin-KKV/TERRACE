@@ -228,7 +228,7 @@ public partial class MainScene
         }
         groupPicker.ItemSelected += _ => DrawDuty();
         selector.ItemSelected += row => { _careerDuty = kinds[(int)row]; DrawDuty(); };
-        fold.FoldingChanged += folded => { _careerDutiesOpen = !folded; if (!folded) DrawDuty(); };
+        fold.FoldingChanged += folded => { _careerDutiesOpen = !folded; if (!folded && file.GetChildCount() == 0) DrawDuty(); };
         if (_careerDutiesOpen) DrawDuty();
     }
 }

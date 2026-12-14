@@ -1,0 +1,93 @@
+using Godot;
+
+public partial class MainScene
+{
+    private void WorkshopPages(VBoxContainer room, Control programme, Control ranks)
+    {
+        var heading = _designBoardName.GetParent<Control>();
+        var desk = NewDesk(room, "workshop", Ui("nav-workshop"));
+        PaperLink(desk, "bench", "Open workbench", "Развернуть верстак", page =>
+        {
+            PlacePaper(page, heading);
+            PlacePaper(page, _workshopTabs);
+            PlacePaper(page, _cultureError);
+            var original = _fanzineText.CustomMinimumSize;
+            _fanzineText.CustomMinimumSize = new Vector2(original.X, 425);
+            _putBack.Push(() => _fanzineText.CustomMinimumSize = original);
+            ExtendList(_passportEntries, 314);
+            ExtendList(_chantArchive, _recordedChant == null ? 50 : 205);
+            var notes = ColumnBody(page);
+            var rehearsal = WorldPhotograph(notes, "bench-rehearsal", "stadium_mountain_ground", 1, 202,
+                BiographyText("Matchday", "День матча"), GetSelectedOrganization().Name);
+            SeasonLink(rehearsal, Ui("nav-matchday"), "rehearsal-plan", () => OpenMatchday(null));
+            void Tab(long idx) => notes.Visible = idx == 4;
+            _workshopTabs.TabChanged += Tab;
+            _putBack.Push(() => _workshopTabs.TabChanged -= Tab);
+            Tab(_workshopTabs.CurrentTab);
+            ShowBannerQuote();
+            _putBack.Push(ShowBannerQuote);
+        });
+        PaperLink(desk, "programme", "Events and collection", "Афиша и коллекция", page =>
+        {
+            var sheet = Columns(page);
+            PlacePaper(sheet, programme, 1.7f);
+            PlacePaper(sheet, _collectionSection);
+            ExtendList(_communityArchive, 276);
+            ExtendList(_collectibleArchive, 260);
+            PlacePaper(page, _cultureError);
+        });
+        PaperLink(desk, "ranking", "Tier board", "Доска рейтинга", page =>
+        {
+            Frontispiece(page, "stadium_mountain_ground", Ui("nav-workshop"), GetSelectedOrganization().Name, 182);
+            var row = Columns(page);
+            PlacePaper(row, ranks, 1.15f);
+            var ballot = DocumentSurface(row, "receipt", Sheet);
+            EditorialLabel(ballot, BiographyText("Our verdict", "Наша оценка"), 26, Burgundy);
+            Rule(ballot, Ink, 2);
+            PlacePaper(ballot, _rankingList);
+            ExtendList(_rankingList, 162);
+            PlacePaper(ballot, _rankingEvidence);
+            PlacePaper(ballot, _applyTier.GetParent<Control>());
+            PlacePaper(page, _cultureError);
+        });
+    }
+
+    private void MuseumPages(VBoxContainer room, Control display)
+    {
+        var desk = NewDesk(room, "collection", Ui("nav-museum"));
+        var exhibition = _exhibitionCaption.GetParent().GetParent<Control>();
+        var inspect = PaperLink(desk, "display", "Display case", "Витрина", page =>
+        {
+            PlacePaper(page, display);
+            FocusIntakeTarget(_museumTitle);
+        });
+        inspect.Name = "museum-tab-display";
+        var register = PaperLink(desk, "register", "Register", "Опись", page =>
+        {
+            var row = Columns(page, 10);
+            PlacePaper(row, _museumRegister, .76f);
+            PlacePaper(row, display, 2.05f);
+            ExtendList(_museumList, 382);
+            FocusIntakeTarget(_museumList.Visible ? _museumList : _museumRegister);
+        });
+        register.Name = "museum-tab-register";
+        _museumExhibitionsTab = PaperLink(desk, "exhibitions", "Exhibitions", "Выставки", page =>
+        {
+            var row = Columns(page);
+            var left = ColumnBody(row, .86f);
+            PlacePaper(left, exhibition);
+            PlacePaper(left, _museumRegister);
+            ExtendList(_museumList, 158);
+            PlacePaper(row, display, 1.55f);
+            FocusIntakeTarget(_exhibitionPick.Visible ? _exhibitionPick : _exhibitionCaption);
+        });
+        _museumExhibitionsTab.Name = "museum-tab-exhibitions";
+        _editionTab = PaperLink(desk, "editions", EditionUi("tab"), EditionUi("tab"), page =>
+        {
+            PlacePaper(page, _editionArchive);
+            ExtendList(_editionList, 320);
+            FocusIntakeTarget(_editionList);
+        });
+        _editionTab.Name = "museum-tab-editions";
+    }
+}

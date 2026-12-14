@@ -204,7 +204,7 @@ public partial class MainScene : Control
         BuildCampaignOverview(CreateWorkspace(Workspace.Overview));
         var group = CreateWorkspace(Workspace.Group);
         var matchday = CreateWorkspace(Workspace.Matchday);
-        var people = CreateWorkspace(Workspace.Relationships);
+        var contacts = NewDesk(CreateWorkspace(Workspace.Relationships), "evidence", Ui("nav-relationships"));
         var culture = CreateWorkspace(Workspace.Culture);
         var museum = CreateWorkspace(Workspace.Museum);
         var world = BuildWorldPages(CreateWorkspace(Workspace.World));
@@ -258,10 +258,13 @@ public partial class MainScene : Control
         _memberProfile = new Label { Name = "assembly-member-profile", Text = "Select a member to inspect their profile.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         membersSection.AddChild(_memberProfile);
 
-        BuildRecruitmentSection(AddSection(assemblyFiles, Ui("assembly-recruitment")));
-        BuildGovernanceSection(AddSection(minutes, Ui("assembly-authority")));
+        var admissions = AddSection(assemblyFiles, Ui("assembly-recruitment"));
+        var votes = AddSection(minutes, Ui("assembly-authority"));
+        var branches = AddSection(assemblyFiles, Ui("assembly-branches"));
+        BuildRecruitmentSection(admissions);
+        BuildGovernanceSection(votes);
         BuildLeadershipSection(AddSection(minutes, Ui("assembly-leadership")));
-        BuildBranchSection(AddSection(assemblyFiles, Ui("assembly-branches")));
+        BuildBranchSection(branches);
 
         var decisionsSection = AddSection(minutes, Ui("assembly-agenda"));
         _assemblyAgenda = (Control)decisionsSection.GetParent();
@@ -390,7 +393,9 @@ public partial class MainScene : Control
         BuildInternationalSection(AddDetailTab(worldDetails, Ui("calendar-supporter-exchange")));
         BuildInstitutions(AddDetailTab(worldDetails, Ui("calendar-club-rules")));
         BuildRegionalEconomy(AddDetailTab(worldDetails, Ui("calendar-regional-economy")));
-        BuildRelationshipEdition(people);
+        AddDetailTab(worldDetails, _weekBook.Title);
+        AddDetailTab(worldDetails, _groundBook.Title);
+        BuildRelationshipEdition(contacts);
 
         var financeSection = BuildLedgerSheet(records);
         var spendingRow = new HBoxContainer();
@@ -400,7 +405,11 @@ public partial class MainScene : Control
         _spendingPurpose = new LineEdit { PlaceholderText = Ui("expense-purpose"), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spendingRow.AddChild(_spendingPurpose);
         AddButton(spendingRow, Ui("spend"), SpendFunds);
-        BuildBudgetSection(AddSection(records, Ui("budget")));
+        var budget = AddSection(records, Ui("budget"));
+        BuildBudgetSection(budget);
+        CouncilPages(group, SectionFrame(organizationSection), SectionFrame(membersSection),
+            SectionFrame(admissions), SectionFrame(votes), SectionFrame(branches));
+        RecordPages(records, SectionFrame(financeSection), SectionFrame(budget));
 
         _statusLabel = new Label { Name = "campaign-status", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _statusLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
@@ -446,6 +455,7 @@ public partial class MainScene : Control
         RefreshPersonalCareer();
         ShowIcebergError(string.Empty);
         RefreshIceberg();
+        _refreshFront?.Invoke();
         _pendingWorkspaceRedraw.UnionWith(new[] { Workspace.Overview, Workspace.Matchday, Workspace.World });
         if (_organizationMode.Visible)
             foreach (var (workspace, panel) in _workspaces)
@@ -1400,6 +1410,7 @@ public partial class MainScene : Control
 
     private void OnOrganizationSelected(long index)
     {
+        CloseReading();
         var id = Guid.Parse(_organizationSelector.GetItemMetadata((int)index).AsString());
         _world.SelectOrganization(new OrganizationId(id));
         _workshopFixture = null;
@@ -1657,6 +1668,13 @@ public partial class MainScene : Control
     public override void _Input(InputEvent input)
     {
         if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();
+        else if (_readingKey == "archive" && _archiveSearch.HasFocus() && _archiveSearch.Text.Length == 0 &&
+            input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            // A focused LineEdit consumes Escape even with no query to dismiss.
+            GetViewport().SetInputAsHandled();
+            CloseReading(true);
+        }
     }
 
     public override void _Process(double delta)
@@ -1699,6 +1717,8 @@ public partial class MainScene : Control
         _careerRejection = null;
         _careerAllPeople = false;
         _careerRecordPage = 0;
+        CloseReading();
+        ResetWorldPages();
         _world = campaign.World;
         _pinnedWeek = null;
         _newsPinned = null;

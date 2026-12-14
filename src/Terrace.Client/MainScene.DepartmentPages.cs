@@ -1,0 +1,158 @@
+using Godot;
+using System.Linq;
+
+public partial class MainScene
+{
+    private static Control SectionFrame(Control section) => section.GetParent<Control>();
+
+    private void CouncilPages(VBoxContainer room, Control rules, Control roster, Control recruitment, Control authority, Control branches)
+    {
+        var desk = NewDesk(room, "council", Ui("nav-assembly"));
+        var votes = (FoldableContainer)authority.FindChild("assembly-franchise", true, false);
+        PaperLink(desk, "constitution", "Charter and roll", "Устав и состав", page =>
+        {
+            var row = Columns(page);
+            var cover = ColumnBody(row, .81f);
+            Frontispiece(cover, "hq_native", Ui("assembly-constitution"), GetSelectedOrganization().Name, 230);
+            PlacePaper(cover, rules);
+            PlacePaper(row, roster, 1.4f);
+            ExtendList(_memberList, 228);
+            if (_memberList.ItemCount > 0 && _memberList.IsItemSelectable(0) && _memberList.GetSelectedItems().Length == 0)
+            {
+                _memberList.Select(0);
+                OnMemberSelected(0);
+            }
+        });
+        PaperLink(desk, "leadership", "Leadership and ballot", "Руководство и выборы", page =>
+        {
+            var row = Columns(page, 10);
+            var protocol = ColumnBody(row, 1.35f);
+            Frontispiece(protocol, "hq_native", Ui("assembly-leadership"), GetSelectedOrganization().Name, 212);
+            PlacePaper(protocol, _leadershipSheet);
+            PlacePaper(protocol, _assemblyAgenda);
+            var electorate = ColumnBody(row);
+            PlacePaper(electorate, authority);
+            bool closed = votes.Folded;
+            votes.Folded = false;
+            _putBack.Push(() => votes.Folded = closed);
+        });
+        PaperLink(desk, "admissions", "Applications", "Заявки", page =>
+        {
+            Frontispiece(page, "world_ground_gate", Ui("assembly-recruitment"), GetSelectedOrganization().Name);
+            PlacePaper(page, recruitment);
+            ExtendList(_candidateList, 312);
+        });
+        PaperLink(desk, "branches", "Branches", "Отделения", page =>
+        {
+            var spread = Columns(page);
+            PlacePaper(spread, branches, 2.45f);
+            var list = ColumnBody(spread);
+            Frontispiece(list, "world_station_hall", BiographyText("Parent group", "Головная группа"), GetSelectedOrganization().Name, 214);
+            PlacePaper(list, rules);
+        });
+    }
+
+    private void EvidencePages(ReadingDesk desk, Control subject, Control standing, Control publication,
+        Control privateFile, FoldableContainer chronology)
+    {
+        PaperLink(desk, "iceberg", "Iceberg", "Айсберг", page =>
+        {
+            // The chart owns its text shaper for its entire lifetime. Keep it in the scene tree.
+            var hidden = desk.Home.GetChildren().OfType<Control>().Where(c => c != _networkPanel && c.Visible).ToArray();
+            foreach (var control in hidden) control.Hide();
+            desk.Home.Show();
+            var closed = _networkPanel.Folded;
+            _networkPanel.Folded = false;
+            _putBack.Push(() =>
+            {
+                foreach (var control in hidden) control.Show();
+                _networkPanel.Folded = closed;
+            });
+            RefreshRelationshipNetwork();
+        });
+        PaperLink(desk, "dossier", "Dossier and tiers", "Досье и тиры", page =>
+        {
+            PlacePaper(page, subject);
+            var spread = Columns(page);
+            PlacePaper(spread, standing, .82f);
+            var notes = ColumnBody(spread, 1.5f);
+            PlacePaper(notes, publication);
+            PlacePaper(notes, privateFile);
+            var closed = _relationshipTierReasonsPanel.Folded;
+            _relationshipTierReasonsPanel.Folded = false;
+            _putBack.Push(() => _relationshipTierReasonsPanel.Folded = closed);
+        });
+        PaperLink(desk, "chronicle", "History and sources", "История и источники", page =>
+        {
+            PlacePaper(page, subject);
+            var row = Columns(page);
+            var publicSide = ColumnBody(row);
+            PlacePaper(publicSide, publication);
+            UnfoldPaper(publicSide, chronology);
+            ExtendList(_relationshipTimeline, 245);
+            PlacePaper(row, privateFile, 1.25f);
+            ExtendList(_icebergClaimList, 179);
+        });
+        PaperLink(desk, "internal", "Internal decisions", "Решения группы", page =>
+        {
+            Frontispiece(page, "hq_native", Ui("relationship-internal-policy"), GetSelectedOrganization().Name);
+            var columns = Columns(page);
+            var file = DocumentSurface(columns, "document", Sheet, 1.55f);
+            if (_internalPolicyPanel.Visible) UnfoldPaper(file, _internalPolicyPanel);
+            else
+            {
+                EditorialLabel(file, BiographyText("No decisions on file", "Решений в деле пока нет"), 26, Ink);
+                OverviewLabel(file, BiographyText("Open the council to propose a motion. The group's decisions will appear here.",
+                    "Вынесите вопрос в совете. Здесь появятся решения группы."), 19, Ink);
+            }
+            RoomLink(file, Ui("nav-assembly"), () => ShowWorkspace(Workspace.Group)).Name = "internal-go-council";
+            var notes = DocumentSurface(columns, "archive_folder", Sheet);
+            PlacePaper(notes, subject);
+            PlacePaper(notes, publication);
+        });
+    }
+
+    private void RecordPages(VBoxContainer room, Control expenses, Control budget)
+    {
+        var desk = NewDesk(room, "accounts", Ui("nav-ledger"));
+        PaperLink(desk, "receipts", "Receipts", "Проводки", page =>
+        {
+            PlacePaper(page, _cashbookOpening);
+            PlacePaper(page, _cashMovementsBinding);
+            ExtendList(_transactionList, 325);
+            var blank = DocumentSurface(page, "receipt", Sheet);
+            EditorialLabel(blank, BiographyText("No payments on file", "Проводок пока нет"), 28, Ink);
+            OverviewLabel(blank, BiographyText("When the group pays for travel, printing or a room, select a line to read the receipt.",
+                "После оплаты поездки, тиража или помещения выберите строку, чтобы увидеть квитанцию."), 20, Ink);
+            var links = Columns(blank);
+            RoomLink(links, Ui("budget"), () => ReadPaper(desk, "audit")).Name = "cash-go-budget";
+            RoomLink(links, Ui("nav-room"), () => ShowWorkspace(Workspace.Overview));
+            RoomLink(links, Ui("nav-world"), () => ShowWorkspace(Workspace.World));
+            blank.GetParent<Control>().Visible = !_cashMovementsBinding.Visible;
+            void Update() => blank.GetParent<Control>().Visible = !_cashMovementsBinding.Visible;
+            _cashMovementsBinding.VisibilityChanged += Update;
+            _putBack.Push(() => _cashMovementsBinding.VisibilityChanged -= Update);
+        });
+        PaperLink(desk, "audit", "Budget and expenses", "Бюджет и расходы", page =>
+        {
+            PlacePaper(page, _cashbookOpening);
+            PlacePaper(page, expenses);
+            PlacePaper(page, budget);
+        });
+        PaperLink(desk, "archive", "Archive", "Архив", page =>
+        {
+            PlacePaper(page, _archiveDesk);
+            ExtendList(_historyList, 450);
+        });
+        PaperLink(desk, "newspaper", "Terrace paper", "Газета трибуны", page =>
+        {
+            var spread = Columns(page);
+            var paper = DocumentSurface(spread, "fanzine", Sheet, 1.75f, 28, 19);
+            var press = ColumnBody(spread);
+            Frontispiece(press, "world_ground_gate", BiographyText("Local edition", "Местный выпуск"), GetSelectedOrganization().Name, 275);
+            SeasonLink(press, Ui("archive-title"), "news-open-index", () => ReadPaper(desk, "archive"));
+            UnfoldPaper(paper, _newsFold);
+            RefreshNewsDesk();
+        });
+    }
+}

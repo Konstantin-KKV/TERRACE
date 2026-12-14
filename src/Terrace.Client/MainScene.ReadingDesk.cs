@@ -1,0 +1,154 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public partial class MainScene
+{
+    // A paper temporarily borrows the actual controls. Drafts, keyboard selection and
+    // observer permissions stay with the same nodes as on the department's long view.
+    private sealed class ReadingDesk
+    {
+        public VBoxContainer Home;
+        public VBoxContainer Open;
+        public HFlowContainer Index;
+        public Button Back;
+        public readonly Dictionary<string, (Button Button, Action<VBoxContainer> Layout)> Pages = new();
+    }
+
+    private ReadingDesk _reading;
+    private string _readingKey;
+    private int _readingScroll;
+    private Control _readingOrigin;
+    private readonly Stack<Action> _putBack = new();
+    private Action _refreshFront;
+
+    private ReadingDesk NewDesk(VBoxContainer department, string name, string back)
+    {
+        var desk = new ReadingDesk();
+        var children = department.GetChildren().OfType<Control>().ToArray();
+        desk.Index = new HFlowContainer { Name = name + "-index", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        desk.Index.AddThemeConstantOverride("h_separation", 3);
+        department.AddChild(desk.Index);
+        desk.Home = ColumnBody(department);
+        desk.Home.Name = name + "-summary";
+        desk.Home.AddThemeConstantOverride("separation", department.GetThemeConstant("separation"));
+        foreach (var child in children) child.Reparent(desk.Home, false);
+        desk.Open = ColumnBody(department);
+        desk.Open.Name = name + "-page";
+        desk.Open.AddThemeConstantOverride("separation", 10);
+        desk.Open.Hide();
+        desk.Back = RoomLink(desk.Index, "← " + back, () => CloseReading(true), arrow: false);
+        desk.Back.Name = name + "-back";
+        desk.Back.TooltipText = back + "   Esc";
+        desk.Back.Hide();
+        return desk;
+    }
+
+    private Button PaperLink(ReadingDesk desk, string key, string en, string ru, Action<VBoxContainer> layout)
+    {
+        var entry = RoomLink(desk.Index, BiographyText(en, ru), () => ReadPaper(desk, key), arrow: false);
+        entry.Name = "read-" + key;
+        entry.ToggleMode = true;
+        entry.AddThemeStyleboxOverride("pressed", PaperStyle(Burgundy, Burgundy, 10, 5));
+        entry.AddThemeStyleboxOverride("hover_pressed", PaperStyle(Burgundy.Lightened(.11f), Burgundy, 10, 5));
+        entry.AddThemeColorOverride("font_pressed_color", Sheet);
+        entry.AddThemeColorOverride("font_hover_pressed_color", Sheet);
+        desk.Pages.Add(key, (entry, layout));
+        return entry;
+    }
+
+    private void ReadPaper(ReadingDesk desk, string key)
+    {
+        if (!desk.Pages.TryGetValue(key, out var item) || !item.Button.IsVisibleInTree()) return;
+        bool switching = _reading == desk;
+        CloseReading();
+        if (!switching)
+        {
+            _readingScroll = _campaignScroll.ScrollVertical;
+            _readingOrigin = GetViewport().GuiGetFocusOwner();
+        }
+        _reading = desk;
+        _readingKey = key;
+        desk.Home.Hide();
+        desk.Open.Show();
+        desk.Back.Show();
+        item.Button.SetPressedNoSignal(true);
+        item.Button.GrabFocus();
+        item.Layout(desk.Open);
+        _campaignScroll.ScrollVertical = 0;
+    }
+
+    private void CloseReading(bool restore = false)
+    {
+        if (_reading is not { } desk) return;
+        var link = desk.Pages[_readingKey].Button;
+        _reading = null;
+        _readingKey = null;
+        _refreshFront = null;
+        while (_putBack.TryPop(out var undo)) undo();
+        ClearChildren(desk.Open);
+        desk.Open.Hide();
+        desk.Home.Show();
+        desk.Back.Hide();
+        link.SetPressedNoSignal(false);
+        if (!restore) return;
+        var target = IsInstanceValid(_readingOrigin) && _readingOrigin.IsVisibleInTree() ? _readingOrigin : link;
+        RestoreReadingFocus(target, _readingScroll);
+    }
+
+    private async void RestoreReadingFocus(Control target, int scroll)
+    {
+        target.GrabFocus();
+        var tree = GetTree();
+        for (int i = 0; i < 3; i++)
+        {
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(target) || !target.IsVisibleInTree() || !target.HasFocus() || _reading != null) return;
+            _campaignScroll.ScrollVertical = scroll;
+            if (_campaignScroll.ScrollVertical == scroll) return;
+        }
+    }
+
+    private void PlacePaper(Container to, Control content, float ratio = 1)
+    {
+        var parent = content.GetParent();
+        var index = content.GetIndex();
+        var width = content.SizeFlagsStretchRatio;
+        var flags = content.SizeFlagsHorizontal;
+        content.Reparent(to, false);
+        content.SizeFlagsStretchRatio = ratio;
+        content.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _putBack.Push(() =>
+        {
+            content.Reparent(parent, false);
+            parent.MoveChild(content, index);
+            content.SizeFlagsStretchRatio = width;
+            content.SizeFlagsHorizontal = flags;
+        });
+    }
+
+    private void UnfoldPaper(Container to, FoldableContainer cover)
+    {
+        bool closed = cover.Folded;
+        PlacePaper(to, cover);
+        cover.Folded = false;
+        _putBack.Push(() => cover.Folded = closed);
+    }
+
+    private void ExtendList(ItemList list, int height)
+    {
+        var size = list.CustomMinimumSize;
+        list.CustomMinimumSize = new Vector2(size.X, height);
+        _putBack.Push(() => list.CustomMinimumSize = size);
+    }
+
+    private VBoxContainer Frontispiece(Container page, string key, string heading, string subject, int height = 172)
+    {
+        var cover = WorldPhotograph(page, "paper-front", key, 1, height, heading, subject);
+        var date = cover.GetChild<Label>(0);
+        _refreshFront = () => date.Text = MatchDate(_world.CurrentDate) + "   /   " + heading.ToUpper(UiCulture);
+        _refreshFront();
+        return cover;
+    }
+}

@@ -31,8 +31,9 @@ public partial class MainScene
     //   relationship-private-record, relationship-claims, relationship-claim-evidence, relationship-claim-checks,
     //   relationship-actions, relationship-request, relationship-inquiry, relationship-meeting,
     //   relationship-evidence-ledger, relationship-ledger-{public|private|checks}, relationship-decision, relationship-next-check.
-    private void BuildRelationshipEdition(VBoxContainer workspace)
+    private void BuildRelationshipEdition(ReadingDesk contacts)
     {
+        var workspace = contacts.Home;
         // One top line: whose standing we are reading. Wraps under the lead when Russian copy runs long.
         var top = new HFlowContainer { Name = "relationship-top", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         top.AddThemeConstantOverride("h_separation", 14);
@@ -226,6 +227,8 @@ public partial class MainScene
         workspace.AddChild(_internalPolicyPanel);
         _internalPolicyRecords = new VBoxContainer { Name = "relationship-internal-policy" };
         _internalPolicyPanel.AddChild(_internalPolicyRecords);
+        EvidencePages(contacts, top, dossierCover, publicSheet, privateSheet,
+            (FoldableContainer)privateEvidence.FindChild("dossier-chronology", true, false));
     }
 
     private Label _dossierCount;

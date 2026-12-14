@@ -74,6 +74,7 @@ public partial class MainScene
     private ItemList _passportEntries = null!;
     private HFlowContainer _workshopStamps;
     private Label _passportBlank;
+    private VBoxContainer _passportPlans;
     private Label _cultureError = null!;
 
     private void BuildTerraceCulture(VBoxContainer right)
@@ -146,6 +147,8 @@ public partial class MainScene
         _passportEntries = NewList(142);
         _passportEntries.Name = "passport-journeys";
         passports.AddChild(_passportEntries);
+        _passportPlans = ColumnBody(passports);
+        _passportPlans.Name = "workshop-upcoming";
         BuildFanzineTab(tabs);
         var chants = AddDetailTab(tabs, "Atmosphere");
         tabs.SetTabTitle(tabs.GetTabIdxFromControl(chants), ChantUi("heading"));
@@ -805,7 +808,9 @@ public partial class MainScene
 
     private void DrawBannerCloth(DesignColour fabric, DesignColour ink, int width, int height, string lettering, int carriers)
     {
-        var scale = Math.Min(96, 352 / Math.Max(1, width));
+        var scale = _readingKey == "bench"
+            ? Math.Min(Math.Min(165, 570 / Math.Max(1, width)), 395 / Math.Max(1, height))
+            : Math.Min(96, 352 / Math.Max(1, width));
         _bannerCloth.Color = CultureCellColour(StandDesignGeometry.Code(fabric));
         _bannerCloth.CustomMinimumSize = new Vector2(width * scale, height * scale);
         _bannerCloth.TooltipText = lettering;
@@ -870,6 +875,11 @@ public partial class MainScene
                 + (entry.Country is null ? string.Empty : $", {entry.Country}"));
         foreach (var visit in _simulator.CommunityVisits(organizationId, supporter))
             _passportEntries.AddItem($"{FormatDate(visit.Date)} | {WorkshopUi("passport-event")} | {visit.Name} | {visit.Venue}, {visit.Locality}");
+        _passportEntries.Visible = _passportEntries.ItemCount > 0;
+        ClearChildren(_passportPlans);
+        _passportPlans.Visible = !_passportEntries.Visible;
+        if (_passportPlans.Visible)
+            FixtureSlips(_passportPlans, _simulator.UpcomingMatchdays(organizationId), "group-plan-", id => OpenMatchday(id));
     }
 
     private void RunCultureAction(Func<string> action)

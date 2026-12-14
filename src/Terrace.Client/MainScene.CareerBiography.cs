@@ -106,6 +106,7 @@ public partial class MainScene
                 PhotoLink(stamps, "passport-next-fixture", preview, BiographyText("Next fixture", "Ближайший матч"),
                     MatchDate(upcoming.Date) + "   /   " + FixtureLabel(upcoming), () =>
                     {
+                        if (_readingKey == "travel-book") CloseReading();
                         _personalFixture = upcoming.Id;
                         RefreshPersonalCareer();
                         if (_careerMode.FindChild("career-fixture-page", true, false) is Control page)

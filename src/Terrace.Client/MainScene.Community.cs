@@ -105,6 +105,7 @@ public partial class MainScene
         _rankingTier.ItemSelected += _ => _applyTier.Disabled = string.IsNullOrEmpty(_rankingTarget);
         _applyTier = AddButton(rankControls, BiographyText("Save tier", "Сохранить оценку"), ApplyPlayerTier);
         _applyTier.Name = "tier-board-save";
+        WorkshopPages(right, SectionFrame(calendar), SectionFrame(ranks));
     }
 
     private CommunityEventPreview CurrentCommunityPreview()
@@ -173,6 +174,7 @@ public partial class MainScene
             var index = _collectibleArchive.AddItem($"{item.Name} | {FormatDate(item.AcquiredOn)}");
             _collectibleArchive.SetItemMetadata(index, item.Id.Value.ToString());
         }
+        _collectibleArchive.Visible = _collectibleArchive.ItemCount > 0;
         if (_collectibleArchive.ItemCount == 0)
         {
             _collectibleDescription.Text = CommunityUi("no-artifacts");
@@ -289,6 +291,7 @@ public partial class MainScene
             _rankingList.SetItemMetadata(index, candidate.Id);
             if (candidate.Id == _rankingTarget) _rankingList.Select(index);
         }
+        _rankingList.Visible = _rankingList.ItemCount > 0;
         ClearChildren(_tierBoard);
         foreach (var tier in Enum.GetValues<PlayerTier>())
         {
