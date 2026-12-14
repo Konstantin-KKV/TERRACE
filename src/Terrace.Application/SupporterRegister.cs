@@ -44,10 +44,12 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
             NumberStyles.None, CultureInfo.InvariantCulture, out var year)) return null;
         if (year == 2027 || year == 2028 && slot <= 11)
             return new(2, 37 + (year - 2027) * 16 + (int)slot - 1);
-        // The three later sheets cover four league entrants for 48 seasons.
-        // Never wrap a contact sheet or give a new recruit a veteran's portrait.
-        if (year is < 2029 or > 2076 || slot > 4) return null;
-        var index = (year - 2029) * 4 + (int)slot - 1;
-        return new(3 + index / 64, index % 64);
+        // Preserve the published positions for 2029–2076. Each further
+        // four-person intake gets its own three sheets over the same period.
+        if (year == 2028) return new(15, (int)slot - 12);
+        if (year is < 2029 or > 2076) return null;
+        var entrant = (int)slot - 1;
+        var index = (year - 2029) * 4 + entrant % 4;
+        return new(3 + 3 * (entrant / 4) + index / 64, index % 64);
     }
 }

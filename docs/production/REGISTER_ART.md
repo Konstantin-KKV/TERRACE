@@ -28,3 +28,54 @@ Original fictional football supporters for TERRACE, a European football supporte
 ### register-v5.png
 
 Original fictional football supporters for TERRACE, a European football supporters simulation. Create ONE professional game texture, a square black-and-white photographic contact sheet of SIXTY-FOUR distinct individuals. Strict square 8 x 8 uniform atlas. Exactly 8 columns wide and 8 rows tall. Cells touch edge to edge, no gaps, no padding, no borders, no white or black lines, no captions or numbers or type. Every cell is a perfectly square, distinct full-bleed head-and-shoulders photo of ONE different adult amateur volunteer looking at the lens, face exactly centered in its own square, full top of hair and chin visible with a little room to spare above, neck and top of coat visible below. Strict neutral black and white analog 35mm film with fine visible grain. Identical slightly stained pale gray flaking concrete wall, flat cloudy daylight in all photos. Accurate individual faces, lots of variations, candid, anonymous, unretouched, subtle real-world asymmetries and a natural small smile here and there, no glamour, no dramatic lighting. Different hairstyles, age, body build, skin tone and clothing across individuals. Everyday urban jackets, knitted jumpers, work coats, dark tees, shirts or hoodie shoulders. Some glasses, hats, very few football scarves. No logos. No famous or real individuals. Issue E, high contrast with a few bright tops, supporters in pullovers and parkas. Some hats or snow scarves or plain white open-neck shirts. Many different natural complexions and asymmetrical faces. Everyone is a fictional young adult aged 18 to 23, distinct and unrecognizable. Mixed crowd of men and women, including androgynous young adults. Natural hair of varied lengths, distinct cuts, allow for varying stances, very few beards. Eight faces per row, eight rows of portraits, no type at all, regular grid of squares with NO SEAMS, neutral concrete wall. All photos shot during the same hour. Strict square 8 x 8 grid. No repeated faces. Faces must be visible. No white or black gutters or borders.
+
+
+## 15 December 2026 · remaining annual intake
+
+Ten additional built-in ImageGen sheets, register-v6.png through register-v15.png. Each unmodified 1254 × 1254 PNG contains eight rows of eight monochrome membership photographs. Stage these optional files alongside the previous sheets under portraits. No files are added to the public content path. License and likeness review remain pending. A cell is a fixed registration photo. It does not encode present age or other current attributes. Some subjects may resemble one another.
+
+Sheets 6–8, 9–11 and 12–14 respectively cover the three remaining blocks of four intake slots per year from 2029 through 2076. The first five positions of sheet 15 fill the final five gaps from 2028. The remaining 59 have no assignment. No mapping from the previous 264 positions changed. The resulting 845 reserved positions cover 45 original IDs and 16 slots in each of 50 intake years. Unrecognized or later IDs retain individual ink marks.
+
+### Shared generation prompt for sheets 6–15
+
+Original fictional football supporters for TERRACE, a European football supporters simulation. Create ONE professional game texture, a square black-and-white photographic contact sheet of SIXTY-FOUR distinct individuals. Strict square 8 x 8 uniform atlas. Exactly 8 columns wide and 8 rows tall. Cells touch edge to edge, no gaps, no padding, no borders, no white or black lines, no captions or numbers or type. Every cell is a perfectly square, distinct full-bleed head-and-shoulders photo of ONE different adult amateur volunteer looking at the lens, face exactly centered in its own square, full top of hair and chin visible with a little room to spare above, neck and top of coat visible below. Strict neutral black and white analog 35mm film with fine visible grain. Identical slightly stained pale gray flaking concrete wall, flat cloudy daylight in all photos. Accurate individual faces, lots of variations, candid, anonymous, unretouched, subtle real-world asymmetries and a natural small smile here and there, no glamour, no dramatic lighting. Different hairstyles, age, body build, skin tone and clothing across individuals. Everyday urban jackets, knitted jumpers, work coats, dark tees, shirts or hoodie shoulders. Some glasses, hats, very few football scarves. No logos. No famous or real individuals.
+
+### register-v6.png · appended direction
+
+Volunteer intake F, late afternoon side-light under a concrete stand, silver gelatin photographic grain, summer casual cotton shirts and polo tops, mostly uncovered hair. Everyone a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous, varied natural complexions, interesting faces, ordinary expressions. Repeat the same passport framing precisely. Square photo texture, 8 by 8 exactly, no gutters, no text, centered eyes within each cell. 64 separate adults in all, exactly EIGHT rows of EIGHT.
+
+### register-v7.png · appended direction
+
+Volunteer intake G, overcast light outside the ground's entrance on a cool autumn morning, mid-gray background, work jackets, wide collars, a few wool beanies, windswept hair, mixed textures. Everyone a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous, varied natural complexions, interesting faces, ordinary expressions. Repeat the same passport framing precisely. Square photo texture, 8 by 8 exactly, no gutters, no text, centered eyes within each cell. 64 separate adults in all, exactly EIGHT rows of EIGHT.
+
+### register-v8.png · appended direction
+
+Volunteer intake H, flash on black-and-white film inside a small club office, plain light wall. Distinct haircuts, some round glasses. A mixture of crewnecks, sports track tops, hoodies and open collars. Everyone a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous, varied natural complexions, interesting faces, ordinary expressions. Repeat the same passport framing precisely. Square photo texture, 8 by 8 exactly, no gutters, no text, centered eyes within each cell. 64 separate adults in all, exactly EIGHT rows of EIGHT.
+
+### register-v9.png · appended direction
+
+At the entrance of a supporters' club in a coastal city, pale concrete wall. Short hair, crew cuts, longer wavy hair, braided hair, very little facial hair. Muted summer athletic clothes. Each face is a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous. Natural varied skin tones. Square grayscale photo texture for member IDs. Regular square 8 x 8 grid with no text. Center the face in every cell. 64 separate adults in all, exactly EIGHT rows of EIGHT. No gutters, no captions.
+
+### register-v10.png · appended direction
+
+Young adults at a supporters' club in a big city. Hand-processed film, deep shadow, even grey background, heavy bomber jackets and denim. Diverse hairstyles, from very short to waist length. Few glasses. Each face is a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous. Natural varied skin tones. Square grayscale photo texture for member IDs. Regular square 8 x 8 grid with no text. Center the face in every cell. 64 separate adults in all, exactly EIGHT rows of EIGHT. No gutters, no captions.
+
+### register-v11.png · appended direction
+
+At an amateur clubhouse against a whitewashed wall, overcast light, a few striped scarves and jerseys, a mix of very different faces ranging from sharply angular to full and round. Each face is a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous. Natural varied skin tones. Square grayscale photo texture for member IDs. Regular square 8 x 8 grid with no text. Center the face in every cell. 64 separate adults in all, exactly EIGHT rows of EIGHT. No gutters, no captions.
+
+### register-v12.png · appended direction
+
+Unretouched, soft side light on textured film. A dark admissions booth, dark backgrounds, pale hoodies, a couple of bucket hats, pullovers. Distinct asymmetry and varying face shapes. Each face is a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous. Natural varied skin tones. Square grayscale photo texture for member IDs. Regular square 8 x 8 grid with no text. Center the face in every cell. 64 separate adults in all, exactly EIGHT rows of EIGHT. No gutters, no captions.
+
+### register-v13.png · appended direction
+
+Black-and-white film in daylight at a community hall, medium-grey plaster wall. Volunteer portrait day with track jackets and plain dark fleece. Very diverse bone structure and skin tones, a few in thin metal-frame glasses. Each face is a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous. Natural varied skin tones. Square grayscale photo texture for member IDs. Regular square 8 x 8 grid with no text. Center the face in every cell. 64 separate adults in all, exactly EIGHT rows of EIGHT. No gutters, no captions.
+
+### register-v14.png · appended direction
+
+Hard on-camera flash, faded paper texture, ordinary young adults attending their first away game in an industrial town, pale wall. Parkas, fleeces, hats and plain scarves. Each face is a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous. Natural varied skin tones. Square grayscale photo texture for member IDs. Regular square 8 x 8 grid with no text. Center the face in every cell. 64 separate adults in all, exactly EIGHT rows of EIGHT. No gutters, no captions.
+
+### register-v15.png · appended direction
+
+Soft winter daylight, unremarkable crew-room wall, city football fan volunteers wearing flannel shirts, knits, denim jackets or polos. Some buzz cuts, natural curly hair, hair tucked behind the ears, a few caps. Each face is a different fictional adult supporter from 20 to 24, half men, half women. Non-glamorous. Natural varied skin tones. Square grayscale photo texture for member IDs. Regular square 8 x 8 grid with no text. Center the face in every cell. 64 separate adults in all, exactly EIGHT rows of EIGHT. No gutters, no captions.

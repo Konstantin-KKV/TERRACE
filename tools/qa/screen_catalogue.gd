@@ -415,6 +415,8 @@ func check_register() -> bool:
         if term == first and not need(list.item_count == 1 and list.get_item_text(0) == first, "Member filter lost match"): return false
         if term == "__absent_member__" and not need(list.item_count == 0 and not named("group-register-profile").find_children("*","TextureRect",true,false).size(), "Leaked stale profile"): return false
     if not need(list.item_count == members.size(), "Clearing search lost members"): return false
+    if OS.get_cmdline_user_args().has("--all-register-photos"):
+        if not need(count == members.size() and portraits.size() == count, "Long register includes a missing photograph"): return false
     if not need(count > 8, "Additional portraits missing from the long register"): return false
     print("REGISTER photographed=",count," distinct=",portraits.size()," members=",members.size())
     return true
