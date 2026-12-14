@@ -15,7 +15,6 @@ public partial class MainScene
     private Label _calendarFixtureDetail = null!;
     private Button _calendarMatchday = null!;
     private Button _calendarAccess = null!;
-    private VBoxContainer _worldClubRules = null!;
 
     private List<FinancialTransaction> _ledgerEntries = [];
     private List<VisibleHistoryEntry> _archiveEntries = [];
@@ -89,13 +88,8 @@ public partial class MainScene
         var actions = new HFlowContainer();
         summary.AddChild(actions);
         _calendarMatchday = AddButton(actions, Ui("calendar-matchday"), () => OpenMatchday(_calendarFixtureId));
-        _calendarAccess = AddButton(actions, Ui("calendar-rules"), () =>
-        {
-            var tabs = (TabContainer)_worldClubRules.GetParent();
-            tabs.CurrentTab = tabs.GetTabIdxFromControl(_worldClubRules);
-            tabs.GetTabBar().GrabFocus();
-            _campaignScroll.EnsureControlVisible(tabs);
-        });
+        _calendarAccess = AddButton(actions, Ui("calendar-rules"), () => OpenWorldPage(2));
+        _calendarAccess.Name = "calendar-access-rules";
         return world;
     }
 

@@ -77,7 +77,8 @@ func run() -> void:
     if first.get("Seasons", []).size() != 2 or first.get("Fixtures", []).size() != 24:
         fail("The home calendar did not expose a following season.")
         return
-    if not action(local("World & calendar", "Мир и календарь")) or not visible_label(local("FINAL RESULT", "ИТОГ СЕЗОНА")) or not visible_label("Pilot League 2027"):
+    if not action(local("World & calendar", "Мир и календарь")) or not action(local("League table", "Таблица лиги")): return
+    if not visible_label(local("FINAL RESULT", "ИТОГ СЕЗОНА")) or not visible_label("Pilot League 2027"):
         fail("The league table must show the finished season and the next season's opening together.")
         return
     destination = OS.get_environment("TERRACE_CAPTURE_DIR")
@@ -138,11 +139,11 @@ func run() -> void:
     quit()
 
 func verify_archive_standings(first: Dictionary, second: Dictionary) -> bool:
-    if not action(local("World & calendar", "Мир и календарь")):
+    if not action(local("World & calendar", "Мир и календарь")) or not action(local("League table", "Таблица лиги")):
         return false
     var picker := scene.find_child("table-season", true, false) as OptionButton
     var report := scene.find_child("table-season-report", true, false) as Label
-    if picker == null or report == null or picker.item_count != 4:
+    if picker == null or report == null or not report.is_visible_in_tree() or not picker.is_visible_in_tree() or picker.item_count != 4:
         fail("The table did not offer the latest season and all three dated seasons.")
         return false
     if not report.text.contains(second["Seasons"][1]["CompletedOn"]):

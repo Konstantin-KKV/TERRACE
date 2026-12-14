@@ -814,9 +814,9 @@ public partial class MainScene
     private static void PrimaryStyle(Button button) => button.ThemeTypeVariation = "TerracePrimary";
 
     /// <summary>A secondary action that reads as a link on paper.</summary>
-    private Button RoomLink(Container parent, string text, Action action)
+    private Button RoomLink(Container parent, string text, Action action, bool arrow = true)
     {
-        var button = AddButton(parent, text + "  →", action);
+        var button = AddButton(parent, arrow ? text + "  →" : text, action);
         button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         var plain = PaperStyle(Sheet, Ink, 10, 5);
         plain.SetBorderWidthAll(0);

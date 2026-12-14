@@ -106,10 +106,10 @@ public partial class MainScene
         }
     }
 
-    private void BuildSeasonAway(Container paper, Organization group, Fixture fixture)
+    private void BuildSeasonAway(Container paper, Organization group, Fixture fixture, string prefix = "season-away")
     {
         var venue = _world.VenueOf(fixture);
-        EditorialLabel(paper, AtlasCityLabel(venue.City), 29, Ink).Name = "season-away-city";
+        EditorialLabel(paper, AtlasCityLabel(venue.City), 29, Ink).Name = prefix + "-city";
         OverviewLabel(paper, MatchDate(fixture.Date) + "   ·   " + _world.Clubs[fixture.HomeClubId].Name, 19, Ink);
         Rule(paper, Burgundy, 1);
         var payment = _simulator.MatchdayPlanFor(group.Id, fixture.Id);
@@ -132,10 +132,10 @@ public partial class MainScene
             if (!open && deadline >= _world.CurrentDate) status += "   ·   " + FanzineCopy("Unavailable", "Недоступно");
         }
         else status = FanzineCopy("No travel option for this fixture.", "Для этого матча нет вариантов выезда.");
-        var writing = TicketWritingField(paper, "season-away-writing");
-        OverviewLabel(writing, status, 19, Ink).Name = "season-away-status";
+        var writing = TicketWritingField(paper, prefix + "-writing");
+        OverviewLabel(writing, status, 19, Ink).Name = prefix + "-status";
         var action = SeasonLink(paper, open ? FanzineCopy("Compare travel and reserve", "Сравнить и заказать выезд")
-            : FanzineCopy("Open travel record", "Открыть ведомость выезда"), "season-away-action",
+            : FanzineCopy("Open travel record", "Открыть ведомость выезда"), prefix + "-action",
             () => { if (open) OpenRoomFor(fixture.Id); else OpenMatchday(fixture.Id); });
         action.SetMeta("fixture_id", fixture.Id.Value.ToString());
         action.SetMeta("booking_open", open);
@@ -189,10 +189,8 @@ public partial class MainScene
         _tableCompetition = season.CompetitionId;
         _tableSeason = season.Id;
         RefreshSeason();
-        var tabs = (TabContainer)_seasonPanel.GetParent();
-        tabs.CurrentTab = tabs.GetTabIdxFromControl(_seasonPanel);
-        _campaignScroll.ScrollVertical += (int)Math.Ceiling(_seasonPanel.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
-        _seasonPicker.GrabFocus();
+        OpenWorldPage(0);
+        if (_seasonPicker.Visible) _seasonPicker.GrabFocus();
     }
 
     private async void OpenCurrentSeasonDesk()

@@ -395,6 +395,14 @@ func run() -> void:
         title = button.text
         await overview_pages()
         await explore(body)
+        if key == "world":
+            var papers := named("world-supplement") as TabContainer
+            for id in ["world-open-table", "world-open-exchange", "world-open-rules", "world-open-economy"]:
+                var link := named(id) as Button
+                if not link.is_visible_in_tree(): continue
+                if not await press(link): quit(1); return
+                await chapter(papers.get_tab_title(papers.current_tab), named("world-back-map"), papers.get_current_tab_control())
+            if not await press(named("world-back-map") as Button): quit(1); return
         print("CATALOGUED ", key, " ", entries.size())
     section = "museum"
     var museum := named("nav-museum") as Button

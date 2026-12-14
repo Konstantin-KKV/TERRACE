@@ -414,7 +414,7 @@ public partial class MainScene
                 "Взносы первых восьми плательщиков остаются в кассе. Из дополнительных взносов 90% уходит на содержание группы."),
             ["calendar"] = ("Football calendar", "Календарь матчей"),
             ["calendar-matchday"] = ("Open matchday →", "Открыть день матча →"),
-            ["calendar-rules"] = ("Read club rules ↓", "Условия допуска ↓"),
+            ["calendar-rules"] = ("Read club rules →", "Условия допуска →"),
             ["calendar-empty"] = ("No fixtures on the calendar", "В календаре нет матчей"),
             ["calendar-no-scheduled"] = ("No scheduled fixtures.", "Матчи пока не назначены."),
             ["calendar-fan-id"] = ("Fan ID required at the ground", "На стадионе нужен Fan ID"),

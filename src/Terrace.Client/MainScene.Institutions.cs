@@ -18,17 +18,46 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var id = organization.Id;
         var policy = _simulator.DomesticInstitutionOf(id);
-        InnerMast(_institutions, "club-notice", "world_ground_gate",
-            BiographyText("Club notice", "Объявление клуба") + "   /   " + MatchDate(_world.CurrentDate),
-            _world.Clubs[organization.ClubId].Name);
-        var notice = DocumentSurface(_institutions, "document", Sheet);
+        var home = _world.Clubs[organization.ClubId];
+        var spread = Columns(_institutions, 9);
+        var gate = WorldPhotograph(spread, "club-notice", "world_ground_gate", .88f, 468,
+            BiographyText("Club notice", "Объявление клуба") + "   /   " + MatchDate(_world.CurrentDate), home.Name);
+        OverviewLabel(gate, string.Join("   ·   ", new[] { AtlasCityLabel(home.City), home.Ground }
+            .Where(item => !string.IsNullOrWhiteSpace(item))), 19, Sheet);
+        var homeGames = _simulator.UpcomingMatchdays(id).Where(item => item.HomeClubId == home.Id)
+            .OrderBy(item => item.Date).Take(4).ToList();
+        var next = homeGames.FirstOrDefault();
+        if (next != null)
+        {
+            Rule(gate, TerracePlanView.Pencil, 1);
+            BoldLabel(gate, BiographyText("Next home game", "Ближайший домашний матч") + "   /   " + MatchDate(next.Date), 18, Sheet);
+            SeasonLink(gate, FixtureLabel(next), "club-home-plan", () => OpenMatchday(next.Id));
+        }
+        if (homeGames.Count > 1)
+        {
+            var dates = DocumentSurface(_institutions, "ticket", Sheet);
+            BoldLabel(dates, BiographyText("LATER HOME GAMES", "СЛЕДУЮЩИЕ ДОМАШНИЕ МАТЧИ"), 17, Burgundy);
+            var row = Columns(dates);
+            foreach (var date in homeGames.Skip(1))
+            {
+                var slip = ColumnBody(row);
+                BoldLabel(slip, MatchDate(date.Date), 18, Ink);
+                SeasonLink(slip, FixtureLabel(date), "club-home-" + date.Id.Value, () => OpenMatchday(date.Id));
+            }
+        }
+        var notice = DocumentSurface(spread, "document", Sheet, 1.12f, 21, 18);
         var desk = Columns(notice);
         ClubPrint(desk, _world.Clubs[organization.ClubId], 52);
         var statusPage = ColumnBody(desk);
         EditorialLabel(statusPage, BiographyText("Ownership, access and licensing", "Владелец, пропуск и лицензия"), 25, Ink);
         if (policy is null)
         {
-            OverviewLabel(statusPage, BiographyText("Follow the transfer to see the date, admission conditions and federation decision.",
+            Rule(notice, Ink, 2);
+            PrintLine(notice, BiographyText("Standing with the club", "Отношения с администрацией"),
+                _world.AdministrationStanding(id, home.Id).ToString("+0;-0;0"));
+            Rule(notice, RuleInk, 1);
+            EditorialLabel(notice, BiographyText("Ownership file", "Дело о смене владельца"), 27, Burgundy);
+            OverviewLabel(notice, BiographyText("Follow the transfer to see the date, admission conditions and federation decision.",
                 "Откройте дело о смене владельца. Здесь появятся сроки, условия прохода и решение федерации."), 19, MutedInk);
             var follow = AddButton(notice, BiographyText("Follow the club ownership transfer", "Следить за сменой владельца клуба"), () => RunCultureAction(() =>
             {
@@ -40,7 +69,6 @@ public partial class MainScene
             return;
         }
 
-        var club = _world.Clubs[policy.ClubId];
         var owner = policy.TransferId is null ? policy.PreviousOwner : policy.IncomingOwner;
         OverviewLabel(statusPage, BiographyText("Owner · ", "Владелец · ") + owner, 19, Ink);
         if (policy.TransferId is null)
@@ -57,33 +85,50 @@ public partial class MainScene
         OverviewLabel(notice, BiographyText("Federation", "Федерация") + "   /   " + international, 19, Ink);
         PrintLine(notice, BiographyText("Standing with the club", "Отношения с администрацией"),
             _world.AdministrationStanding(id, policy.ClubId).ToString("+0;-0;0"));
+        var orders = Columns(_institutions, 8);
+        _institutions.MoveChild(orders, 1);
+        Button Decision(string label, System.Action action)
+        {
+            var button = AddButton(orders, label, action);
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            return button;
+        }
         var pending = _simulator.PendingCredentials(id).Count;
-        SetAvailability(AddButton(_institutions, BiographyText($"Sponsor Fan ID registration ({pending * ClubTransition.CredentialPrice:0.00} units)", $"Оплатить паспорта болельщиков · {pending} шт. · {Money(pending * ClubTransition.CredentialPrice)}"), () =>
-            RunCultureAction(() => $"{_simulator.RequestSupporterCredentials(id)} Fan ID registrations approved.")),
+        SetAvailability(Decision(BiographyText($"Sponsor Fan ID registration ({pending * ClubTransition.CredentialPrice:0.00} units)", $"Оплатить паспорта болельщиков · {pending} шт. · {Money(pending * ClubTransition.CredentialPrice)}"), () =>
+            RunCultureAction(() =>
+            {
+                var count = _simulator.RequestSupporterCredentials(id);
+                return BiographyText($"{count} Fan ID registrations approved.", $"Оформлено паспортов болельщика · {count}.");
+            })),
             _simulator.RequestCredentialsUnavailableReason(id));
-        SetAvailability(AddButton(_institutions, BiographyText($"Request federation licensing review ({ClubTransition.ClearanceFee:0.00} units)", $"Подать документы в федерацию · {Money(ClubTransition.ClearanceFee)}"), () =>
+        SetAvailability(Decision(BiographyText($"Request federation licensing review ({ClubTransition.ClearanceFee:0.00} units)", $"Подать документы в федерацию · {Money(ClubTransition.ClearanceFee)}"), () =>
             RunCultureAction(() =>
             {
                 _simulator.RequestFederationReview(id);
-                return "The federation accepted the licensing documents for review.";
+                return BiographyText("The federation accepted the licensing documents for review.", "Федерация приняла документы на рассмотрение.");
             })), _simulator.FederationReviewUnavailableReason(id));
         var fixture = _simulator.NextBoycottFixture(id);
-        SetAvailability(AddButton(_institutions,
+        SetAvailability(Decision(
             BiographyText("Put a peaceful boycott to a vote", "Голосовать за мирный бойкот") + (fixture is null ? "" : " · " + MatchDate(fixture.Date)), () =>
             RunCultureAction(() =>
             {
                 var vote = _simulator.ProposeBoycott(id);
-                return vote.Approved ? $"Boycott approved. {vote.Pledged.Count} supporters pledged to stay away."
-                    : $"Boycott declined. Consent {vote.Consent}, required {vote.Required}.";
+                return vote.Approved
+                    ? BiographyText($"Boycott approved. {vote.Pledged.Count} supporters pledged to stay away.", $"Бойкот одобрен. Отказались от посещения матча · {vote.Pledged.Count}.")
+                    : BiographyText($"Boycott declined. Consent {vote.Consent}, required {vote.Required}.", $"Бойкот отклонён. За · {vote.Consent}, требуется · {vote.Required}.");
             })), _simulator.BoycottUnavailableReason(id));
         foreach (var vote in policy.Boycotts.Where(item => item.OrganizationId == id))
         {
             var match = _world.Fixtures.Single(item => item.Id == vote.FixtureId);
             var status = vote.Result is { } result
-                ? $"{result.Participation.Count} took part | {result.Influence} influence | "
-                    + (result.AccessSimplified ? "Club suspended the trial" : "Club retained Fan ID")
-                : vote.Approved ? $"{vote.Pledged.Count} pledged" : $"Declined ({vote.Consent} of {vote.Required} needed)";
-            CultureLabel(_institutions).Text = $"Boycott | {FormatDate(match.Date)} | {status}";
+                ? BiographyText($"{result.Participation.Count} took part | {result.Influence} influence | ",
+                    $"Участников · {result.Participation.Count} | Влияние · {result.Influence} | ")
+                    + (result.AccessSimplified ? BiographyText("Club suspended the trial", "Пробный режим приостановлен")
+                        : BiographyText("Club retained Fan ID", "Паспорта болельщика сохранены"))
+                : vote.Approved ? BiographyText($"{vote.Pledged.Count} pledged", $"Заявлено участников · {vote.Pledged.Count}")
+                    : BiographyText($"Declined ({vote.Consent} of {vote.Required} needed)", $"Отклонено · {vote.Consent} из {vote.Required}");
+            CultureLabel(_institutions).Text = BiographyText("Boycott", "Бойкот") + $" | {MatchDate(match.Date)} | {status}";
         }
     }
 }

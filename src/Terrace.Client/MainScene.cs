@@ -207,7 +207,7 @@ public partial class MainScene : Control
         var people = CreateWorkspace(Workspace.Relationships);
         var culture = CreateWorkspace(Workspace.Culture);
         var museum = CreateWorkspace(Workspace.Museum);
-        var world = CreateWorkspace(Workspace.World);
+        var world = BuildWorldPages(CreateWorkspace(Workspace.World));
         var records = CreateWorkspace(Workspace.Records);
 
         _careerMode = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -281,7 +281,7 @@ public partial class MainScene : Control
         BuildWorldAtlas(world);
         BuildVerifiedGroundDirectory(world);
         BuildDatedCalendar(world);
-        RoomLink(world, ExchangeUi("open-dossier"), OpenExchangeDossier).Name = "world-open-exchange";
+        RoomLink(world, ExchangeUi("open-dossier"), () => OpenWorldPage(1)).Name = "calendar-open-exchange";
         var calendarSection = BuildWorldFixtureSheet(world);
         _calendarList = NewList(168);
         _calendarList.Name = "world-fixture-calendar";
@@ -293,8 +293,7 @@ public partial class MainScene : Control
             _calendarList.GrabFocus();
         });
 
-        var worldDetails = new TabContainer { Name = "world-supplement" };
-        world.AddChild(worldDetails);
+        var worldDetails = _worldPapers;
         var seasonSection = AddDetailTab(worldDetails, Ui("calendar-table"));
         // Older saves can have no league season.
         _seasonPanel = seasonSection;
@@ -317,10 +316,16 @@ public partial class MainScene : Control
         seasonNavigation.AddChild(_seasonPicker);
         _seasonStatus = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _seasonStatus.Name = "table-season-report";
-        seasonSection.AddChild(_seasonStatus);
+        var league = Columns(seasonSection, 10);
+        _leaguePrint = ColumnBody(league, 1.65f);
+        var report = DocumentSurface(league, "fanzine", Sheet);
+        BoldLabel(report, BiographyText("SEASON REPORT", "СВОДКА СЕЗОНА"), 17, Burgundy);
+        Rule(report, Ink, 2);
+        report.AddChild(_seasonStatus);
         _standingsList = new VBoxContainer { Name = "season-results-table" };
         _standingsList.AddThemeConstantOverride("separation", 1);
         seasonSection.AddChild(_standingsList);
+        _leagueFixtures = ColumnBody(seasonSection);
 
         var matchdaySection = AddSection(matchday, Ui("matchday-bookings-title"));
         matchday.MoveChild(matchdaySection.GetParent(), 0);
@@ -383,9 +388,7 @@ public partial class MainScene : Control
         BuildCommunitySections(culture);
         BuildMuseum(museum);
         BuildInternationalSection(AddDetailTab(worldDetails, Ui("calendar-supporter-exchange")));
-        worldDetails.TabChanged += _ => RefreshInternationalSection();
-        _worldClubRules = AddDetailTab(worldDetails, Ui("calendar-club-rules"));
-        BuildInstitutions(_worldClubRules);
+        BuildInstitutions(AddDetailTab(worldDetails, Ui("calendar-club-rules")));
         BuildRegionalEconomy(AddDetailTab(worldDetails, Ui("calendar-regional-economy")));
         BuildRelationshipEdition(people);
 
@@ -1248,6 +1251,7 @@ public partial class MainScene : Control
         ClearChildren(_standingsList);
         var worldDetails = (TabContainer)_seasonPanel.GetParent();
         worldDetails.SetTabHidden(worldDetails.GetTabIdxFromControl(_seasonPanel), _world.Seasons.Count == 0);
+        _worldLinks[0].Visible = _world.Seasons.Count > 0;
         if (_world.Seasons.Count == 0)
         {
             _seasonStatus.Text = string.Empty;
@@ -1306,6 +1310,7 @@ public partial class MainScene : Control
                 status.NextRoundDate is { } next ? FormatDate(next) : "—", FormatDate(status.FinalRoundDate));
         }
 
+        RefreshLeaguePrint(season);
         void TableLine(ClubId? id, string place, string name, string description, params string[] stats)
         {
             bool ours = id == club;

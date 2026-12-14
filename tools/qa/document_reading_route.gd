@@ -198,10 +198,25 @@ func inner_pages() -> void:
     await shot("03-branches", named("branch-office"))
     if not await press("nav-world"): return
     var world := named("world-supplement") as TabContainer
+    var back := named("world-back-map")
+    var links := ["world-open-table", "world-open-exchange", "world-open-rules", "world-open-economy"]
     for i in 4:
-        world.current_tab = i
-        await process_frame
-        await shot(["04-standings","05-exchange","06-club","07-economy"][i], world)
+        if not await press(links[i]): return
+        if not expect(world.is_visible_in_tree() and world.current_tab == i and not named("world-atlas").is_visible_in_tree(), "World paper did not replace atlas"): return
+        await shot(["04-standings","05-exchange","06-club","07-economy"][i], back)
+    if not await press("world-back-map"): return
+    if not expect(named("world-atlas").is_visible_in_tree() and not world.is_visible_in_tree(), "Map return failed"): return
+    var scroll := named("campaign-scroll") as ScrollContainer
+    var origin := named("calendar-open-exchange")
+    origin.grab_focus()
+    scroll.ensure_control_visible(origin)
+    await process_frame
+    var from := scroll.scroll_vertical
+    if not await press("calendar-open-exchange"): return
+    await key(KEY_ESCAPE)
+    for frame in 3: await process_frame
+    if not expect(origin.has_focus() and from > 0 and abs(scroll.scroll_vertical - from) <= 2,
+        "Back from exchange lost calendar focus or scroll position %d to %d" % [from, scroll.scroll_vertical]): return
     if not await press("nav-culture"): return
     var tabs := named("workshop-tabs") as TabContainer
     tabs.current_tab = 4
@@ -237,14 +252,18 @@ func inner_pages() -> void:
     await shot("19-ballot", named("assembly-policy-commitment"))
     if not await press("nav-world"): return
     for i in [2,3]:
-        world.current_tab = i
-        await process_frame
+        if not await press(links[i]): return
         var control := "ownership-follow" if i == 2 else "depot-follow"
         var choice := named(control) as Button
         if not expect(choice != null and not choice.disabled, "Missing notice " + control): return
         if not await press(control): return
         if not expect(named(control) == null, "Notice was not opened"): return
-        await shot("20-ownership" if i == 2 else "21-depot", world)
+        await shot("20-ownership" if i == 2 else "21-depot", back)
+    if not expect(named("depot-away-action").get_meta("fixture_id") == named("season-away-action").get_meta("fixture_id"), "Depot and map disagree on away game"): return
+    if not await press("world-open-rules"): return
+    var home := (named("club-home-plan") as Button).text.trim_suffix("  →")
+    if not await press("club-home-plan"): return
+    if not expect((named("matchday-ticket-title") as Label).text == home, "Club notice opened a different game"): return
 
 func working_day() -> void:
     if not await press("nav-records"): return

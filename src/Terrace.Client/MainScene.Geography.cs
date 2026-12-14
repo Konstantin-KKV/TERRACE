@@ -8,7 +8,6 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private VBoxContainer _exchangeSection = null!;
-    private HBoxContainer _exchangeHeading = null!;
     private Label _exchangeCash = null!;
     private Button _exchangeRegisterLink = null!;
     private VBoxContainer _exchangeLead = null!;
@@ -29,16 +28,18 @@ public partial class MainScene
     private void BuildInternationalSection(VBoxContainer section)
     {
         _exchangeSection = section;
-        InnerMast(section, "exchange-platform", "world_station_hall",
+        var spread = Columns(section, 9);
+        WorldPhotograph(spread, "exchange-platform", "world_station_hall", .85f, 285,
             BiographyText("International desk", "Международный отдел"), ExchangeUi("heading"));
-        _exchangeHeading = new HBoxContainer();
-        _exchangeHeading.AddThemeConstantOverride("separation", 14);
-        section.AddChild(_exchangeHeading);
-        BoldLabel(_exchangeHeading, BiographyText("Travel account", "Касса выездов"), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _exchangeCash = OverviewLabel(_exchangeHeading, string.Empty, 20, Ink);
+        var desk = ColumnBody(spread, 1.15f);
+        var heading = new HBoxContainer();
+        heading.AddThemeConstantOverride("separation", 14);
+        desk.AddChild(heading);
+        BoldLabel(heading, BiographyText("Travel account", "Касса выездов"), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _exchangeCash = OverviewLabel(heading, string.Empty, 20, Ink);
         _exchangeCash.AutowrapMode = TextServer.AutowrapMode.Off;
         _exchangeCash.VerticalAlignment = VerticalAlignment.Center;
-        _exchangeRegisterLink = RoomLink(_exchangeHeading, ExchangeUi("open-register"), ShowExchangeReceipts);
+        _exchangeRegisterLink = RoomLink(heading, ExchangeUi("open-register"), ShowExchangeReceipts);
         _exchangeRegisterLink.Name = "exchange-open-register";
 
         // The lead sheet states the one decision the desk is waiting for, with its date and both prices.
@@ -46,7 +47,7 @@ public partial class MainScene
         var leadStyle = PaperStyle(Sheet, Ink, 24, 18);
         leadStyle.BorderWidthLeft = 6;
         TerracePresentation.UseStyle(leadSheet, "panel", leadStyle);
-        section.AddChild(leadSheet);
+        desk.AddChild(leadSheet);
         _exchangeLead = new VBoxContainer();
         _exchangeLead.AddThemeConstantOverride("separation", 8);
         leadSheet.AddChild(_exchangeLead);
@@ -94,16 +95,6 @@ public partial class MainScene
         _programFixture.Name = "exchange-open-matchday";
     }
 
-    private async void OpenExchangeDossier()
-    {
-        ShowWorkspace(Workspace.World);
-        var tabs = (TabContainer)_exchangeSection.GetParent();
-        tabs.CurrentTab = tabs.GetTabIdxFromControl(_exchangeSection);
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (IsInsideTree() && _exchangeSection.IsVisibleInTree())
-            _campaignScroll.ScrollVertical += (int)Math.Ceiling(_exchangeHeading.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
-    }
-
     private void ShowExchangeReceipts()
     {
         _campaignScroll.EnsureControlVisible(_exchangeReceiptSheet);
@@ -123,15 +114,18 @@ public partial class MainScene
 
         ClearChildren(_exchangeComparison);
         var offers = new List<ExchangeOffer>();
-        foreach (var partner in _simulator.InternationalExchangePartners(owner.Id))
+        var partners = _simulator.InternationalExchangePartners(owner.Id).ToList();
+        foreach (var partner in partners)
         {
             var sheet = Panel(_exchangeComparison, PaperStyle(new Color("e4e2d6"), RuleInk, 24, 21), 1f);
             EditorialLabel(sheet, partner.Name, 28, Ink);
             OverviewLabel(sheet, $"{partner.City} · {partner.Country}", 20, Burgundy);
             Rule(sheet, Ink, 1);
-            offers.Add(BuildExchangeAction(sheet, owner, InternationalProgramKind.VisitAbroad, partner));
-            Rule(sheet, RuleInk, 1);
-            offers.Add(BuildExchangeAction(sheet, owner, InternationalProgramKind.HostExchange, partner));
+            var split = partners.Count == 1 ? Columns(sheet, 22) : null;
+            offers.Add(BuildExchangeAction(split is null ? sheet : ColumnBody(split), owner, InternationalProgramKind.VisitAbroad, partner));
+            if (split is null) Rule(sheet, RuleInk, 1);
+            else split.AddChild(new VSeparator());
+            offers.Add(BuildExchangeAction(split is null ? sheet : ColumnBody(split), owner, InternationalProgramKind.HostExchange, partner));
         }
         if (_exchangeComparison.GetChildCount() == 0)
             OverviewLabel(_exchangeComparison, ExchangeUi("no-partners"), 19, MutedInk).SizeFlagsHorizontal = SizeFlags.ExpandFill;

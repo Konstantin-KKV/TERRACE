@@ -51,9 +51,10 @@ func run() -> void:
             return
     if not press("Save", "Сохранить") or not press("Load", "Загрузить") or not press("World & calendar", "Мир и календарь"):
         return
+    if not press("League table", "Таблица лиги"): return
     var report := current_scene.find_child("table-season-report", true, false) as Label
     var division := current_scene.find_child("table-competition", true, false) as OptionButton
-    if not check(report != null and division != null and division.item_count == 2
+    if not check(report != null and report.is_visible_in_tree() and division != null and division.is_visible_in_tree() and division.item_count == 2
         and report.text.contains("Red Stars"), "The player did not see the movement between the two divisions."):
         return
 

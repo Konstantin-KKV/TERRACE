@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 using Terrace.Core;
 
 public partial class MainScene
@@ -18,9 +19,15 @@ public partial class MainScene
         var id = organization.Id;
         var current = _world.EconomyAt(organization.ClubId, _world.CurrentDate, id);
         var region = _world.CountryOf(organization.ClubId)?.Name ?? organization.Name;
-        InnerMast(_regionalEconomy, "depot-notice", "world_station_platform",
+        var itinerary = Columns(_regionalEconomy, 9);
+        WorldPhotograph(itinerary, "depot-notice", "world_station_platform", 1.42f, 308,
             BiographyText("Transport bulletin", "Транспортный бюллетень") + "   /   " + MatchDate(_world.CurrentDate),
             _russian && region == "Russia" ? "Россия" : region);
+        var ticket = DocumentSurface(itinerary, "ticket", Sheet);
+        BoldLabel(ticket, BiographyText("NEXT AWAY DATE", "БЛИЖАЙШИЙ ВЫЕЗД"), 17, Burgundy);
+        var trip = _simulator.UpcomingMatchdays(id).Where(f => f.AwayClubId == organization.ClubId).OrderBy(f => f.Date).FirstOrDefault();
+        if (trip != null) BuildSeasonAway(ticket, organization, trip, "depot-away");
+        else OverviewLabel(ticket, BiographyText("No away date scheduled.", "Выезды пока не назначены."), 19, Ink);
         var columns = Columns(_regionalEconomy);
         var tariffs = DocumentSurface(columns, "receipt", Sheet);
         var notices = DocumentSurface(columns, "archive_folder", Sheet, 1.25f);
@@ -67,14 +74,14 @@ public partial class MainScene
         if (crisis.Response is { } response && (crisis.OrganizerId == id || response.PartnerId == id))
         {
             CultureLabel(_regionalEconomy).Text = response.Kind == CrisisResponseKind.MutualAid
-                ? "Shared transport contract secured. Participating groups can book at ordinary rates."
-                : $"Regional hearing requested for {FormatDate(crisis.HearingOn)}.";
+                ? BiographyText("Shared transport contract secured. Participating groups can book at ordinary rates.", "Договор подписан. Группам доступны обычные тарифы.")
+                : BiographyText($"Regional hearing requested for {FormatDate(crisis.HearingOn)}.", $"Запрошены слушания на {MatchDate(crisis.HearingOn)}.");
         }
         if (crisis.Hearing is { } hearing)
         {
             CultureLabel(_regionalEconomy).Text = hearing.Accepted
-                ? $"The authority accelerated recovery after receiving {hearing.Endorsements} endorsements."
-                : "The authority kept the original timetable.";
+                ? BiographyText($"The authority accelerated recovery after receiving {hearing.Endorsements} endorsements.", $"Срок восстановления сокращён. Получено подтверждений · {hearing.Endorsements}.")
+                : BiographyText("The authority kept the original timetable.", "Сроки восстановления оставлены без изменений.");
         }
         if (crisis.OrganizerId != id || crisis.Response is not null || stage is EconomicStage.Recovering or EconomicStage.Stable) return;
 
