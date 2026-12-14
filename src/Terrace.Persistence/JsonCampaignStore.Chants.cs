@@ -17,12 +17,22 @@ public sealed partial class JsonCampaignStore
         foreach (var plan in snapshot.ChantPlans ?? [])
             world.ChantPlans.Add(FromChantSnapshot(plan, world));
 
-        var traditions = world.ChantPlans.Where(plan => plan.Outcome?.TraditionHistoryId is not null)
-            .GroupBy(plan => (plan.OrganizationId, plan.MotifId)).ToList();
-        if (traditions.Any(group => group.Count() > 1 || world.ChantPlans.Count(candidate => candidate.OrganizationId == group.Key.OrganizationId
-                && candidate.MotifId == group.Key.MotifId && candidate.Outcome?.Performance == ChantPerformance.Coordinated
-                && candidate.Outcome.PerformedOn <= group.First().Outcome!.PerformedOn) < 2))
-            throw new InvalidDataException("A chant tradition has duplicate records or lacks the performances that established it.");
+        // Journal order disambiguates two fixtures on the same day. Never
+        // silently forget an established tradition if its link was removed.
+        var order = world.History.Select((item, index) => (item, index))
+            .Where(x => x.item.Type == "ChantPerformance").ToDictionary(x => x.item.Id, x => x.index);
+        var coordinated = world.ChantPlans.Where(plan => plan.Outcome?.Performance == ChantPerformance.Coordinated)
+            .GroupBy(plan => (plan.OrganizationId, plan.MotifId));
+        foreach (var group in coordinated)
+        {
+            int number = 0;
+            foreach (var plan in group.OrderBy(item => order[item.Outcome!.HistoryId]))
+            {
+                number++;
+                if ((number == 2) != plan.Outcome!.TraditionHistoryId.HasValue)
+                    throw new InvalidDataException("A chant tradition must be recorded once at its second coordinated performance.");
+            }
+        }
         foreach (var plan in world.ChantPlans.Where(plan => plan.EstablishedTradition))
             if (!world.ChantPlans.Any(other => other.OrganizationId == plan.OrganizationId && other.MotifId == plan.MotifId
                 && other.Outcome is { TraditionHistoryId: not null } origin && origin.PerformedOn <= plan.ConfirmedOn))
@@ -30,8 +40,9 @@ public sealed partial class JsonCampaignStore
         var revivals = new HashSet<ChantPlanId>();
         foreach (var record in world.History.Where(item => item.Type == "ChantTraditionRevived"))
         {
-            var revived = world.ChantPlans.SingleOrDefault(item => item.Outcome is { Performance: ChantPerformance.Coordinated } performance
-                && record.RelatedEntityIds.Contains(item.Id.Value) && record.RelatedEntityIds.Contains(performance.HistoryId.Value));
+            var matches = world.ChantPlans.Where(item => item.Outcome is { Performance: ChantPerformance.Coordinated } performance
+                && record.RelatedEntityIds.Contains(item.Id.Value) && record.RelatedEntityIds.Contains(performance.HistoryId.Value)).Take(2).ToList();
+            var revived = matches.Count == 1 ? matches[0] : null;
             if (revived is null || revived.EstablishedTradition || !revivals.Add(revived.Id)
                 || record.Date != revived.Outcome!.PerformedOn || !record.RelatedEntityIds.Contains(revived.OrganizationId.Value)
                 || !record.RelatedEntityIds.Contains(revived.FixtureId.Value)

@@ -193,6 +193,11 @@ public sealed class ChantPersistenceTests
             resumed.AdvanceTo(games[1].Date);
             Assert.Single(loaded.History.Where(h => h.Type == "ChantTraditionRevived"));
             Assert.Single(loaded.History.Where(h => h.Type == "ChantTraditionEstablished"));
+            var founder = loaded.ChantPlans.Single(p => p.Outcome?.TraditionHistoryId != null);
+            loaded.ChantPlans[loaded.ChantPlans.IndexOf(founder)] = founder with
+                { Outcome = founder.Outcome! with { TraditionHistoryId = null } };
+            store.Save(loaded, path);
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
         });
     }
 
