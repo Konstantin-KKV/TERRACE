@@ -575,22 +575,32 @@ public partial class MainScene
         var pay = payments.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
         OverviewLabel(shifts, $"{CareerUi($"job-{career.Employment}")}. "
             + (pay is null ? CareerUi("no-pay") : CareerUi("last-pay", Money(pay.Amount), OverviewDate(pay.Date))), 19, Ink);
+        var due = OverviewDate(PersonalCareer.NextPayDay(today));
+        OverviewLabel(shifts, BiographyText($"Estimated pay on {due}  /  weekday hours free  /  health change",
+            $"Прогноз на {due}  /  свободно в будни  /  здоровье"), 17, Burgundy).Name = "career-pay-legend";
         // A flow, so the three schedules wrap rather than widen the page in Russian or on a narrow window.
         var work = new HFlowContainer();
         work.AddThemeConstantOverride("h_separation", 8);
         work.AddThemeConstantOverride("v_separation", 8);
         shifts.AddChild(work);
         string blockedChange = null;
+        var conflicts = new List<string>();
         foreach (var employment in Enum.GetValues<PersonalEmployment>())
         {
             var label = CareerUi($"job-{employment}");
             var key = $"work-{employment}";
-            var shift = AddButton(work, label, () => RunCareerAction(() =>
+            var offer = _simulator.PreviewPersonalEmployment(employment);
+            var week = offer.NextPay;
+            var details = $"{Money(week.Amount)}  /  {CareerUi("hours-short", offer.WeekdayHours)}  /  {week.HealthChange:+0;-0;0}";
+            var shift = AddButton(work, label + "\n" + details, () => RunCareerAction(() =>
             {
                 _simulator.ChangePersonalEmployment(employment);
                 return CareerUi("work-changed", label);
             }, key));
             shift.Name = key;
+            shift.SetMeta("pay_cents", (long)(week.Amount * 100));
+            shift.SetMeta("weekday_hours", offer.WeekdayHours);
+            shift.SetMeta("health_delta", week.HealthChange);
             var current = employment == career.Employment;
             if (current)
             {
@@ -602,8 +612,14 @@ public partial class MainScene
             }
             var reason = CareerRestrictionText(_simulator.PersonalEmploymentUnavailableReason(employment));
             SetAvailability(shift, reason);
+            var breakdown = BiographyText($"This week · full shifts {week.FullDays}, part shifts {week.PartDays} of {week.Weekdays} weekdays",
+                $"На этой неделе · полных смен {week.FullDays}, неполных {week.PartDays}. Будних дней {week.Weekdays}");
+            shift.TooltipText = reason is null ? breakdown : reason + "\n" + breakdown;
+            if (offer.ConflictDay is { } conflict && (current || reason is null))
+                conflicts.Add($"{label} · {OverviewDate(conflict)} · {CareerUi("short-hours", offer.Shortfall)}");
             if (!current && reason is not null) blockedChange = reason;
         }
+        if (conflicts.Count > 0) OverviewLabel(shifts, string.Join("\n", conflicts), 18, Burgundy).Name = "career-pay-conflict";
         if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
 
         Rule(page, RuleInk, 1);
@@ -1198,6 +1214,8 @@ public partial class MainScene
             }
             lines.Add((activity.On, CareerUi($"activity-{activity.Kind}"), activity.Hours, amount, false));
         }
+        foreach (var change in career.WorkChanges ?? [])
+            lines.Add((change.Day, $"{CareerUi("work")} · {CareerUi($"job-{change.Before}")} → {CareerUi($"job-{change.After}")}", 0, null, false));
         if (career.Commitments.Count > 0)
         {
             var authorized = _simulator.PersonalHistory(career.CharacterId).ToLookup(record => record.Id);
@@ -1368,6 +1386,7 @@ public partial class MainScene
                 "Для организатора нужны две смены, два матча, 15 очков репутации и пройденный курс логистики.",
             "That work schedule is already in effect." => "Этот график уже действует.",
             "You can change your work schedule once a day." => "График работы можно менять раз в день.",
+            "Today's commitments leave too little time for this shift." => "На эту смену уже не хватает времени из-за сегодняшних дел.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",
             "This ticket does not serve the upcoming fixture." => "Этот билет не подходит для выбранного матча.",

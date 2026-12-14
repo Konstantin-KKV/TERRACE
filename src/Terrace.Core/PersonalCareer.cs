@@ -1,6 +1,9 @@
 namespace Terrace.Core;
 
 public enum PersonalEmployment { Unemployed, PartTime, FullTime }
+public sealed record WorkScheduleChange(DateOnly Day, PersonalEmployment Before, PersonalEmployment After, EventId RecordId);
+public readonly record struct PersonalPayWeek(DateOnly PayDay, int Weekdays, int FullDays, int PartDays,
+    decimal Amount, int HealthChange);
 public enum PersonalActionKind { Rest, Family, Study, Volunteer }
 public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity }
 public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
@@ -42,6 +45,50 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
     public List<CareerDuty>? Duties { get; set; }
     public bool IsPersonalMode { get; set; }
     public PersonalEmployment Employment { get; set; } = PersonalEmployment.PartTime;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<WorkScheduleChange>? WorkChanges { get; set; }
+
+    // Older careers only saved the active contract. Use that contract for the open
+    // week until the first structured change. Previously settled pay remains final.
+    public PersonalEmployment EmploymentOn(DateOnly date)
+    {
+        if (WorkChanges is not { Count: > 0 } changes || date >= changes[^1].Day) return Employment;
+        var lo = 0;
+        var hi = changes.Count;
+        while (lo < hi)
+        {
+            var mid = lo + (hi - lo) / 2;
+            if (changes[mid].Day <= date) lo = mid + 1;
+            else hi = mid;
+        }
+        return changes[lo].Before;
+    }
+
+    public static DateOnly NextPayDay(DateOnly day) => day.AddDays(7 - day.DayNumber % 7);
+
+    // The payroll period ends on Friday. The existing opening-week allowance
+    // pays the full rate for an unchanged partial week, apportioned across only
+    // those weekdays that fall in the career. Weekend-only starts earn nothing.
+    public PersonalPayWeek PayWeek(DateOnly monday, decimal householdIncome,
+        (DateOnly Day, PersonalEmployment Schedule)? proposed = null)
+    {
+        if (monday.DayOfWeek != DayOfWeek.Monday || monday <= StartedOn)
+            throw new ArgumentOutOfRangeException(nameof(monday));
+        int weekdays = 0, full = 0, part = 0;
+        for (int i = 7; i >= 3; i--)
+        {
+            var day = monday.AddDays(-i);
+            if (day < StartedOn) continue;
+            weekdays++;
+            var job = proposed is { } change && day >= change.Day ? change.Schedule : EmploymentOn(day);
+            if (job == PersonalEmployment.FullTime) full++;
+            else if (job == PersonalEmployment.PartTime) part++;
+        }
+        if (weekdays == 0) return new(monday, 0, 0, 0, 0, 0);
+        var pay = decimal.Round(householdIncome * (52m * full + 30m * part) / weekdays, 2);
+        var health = (int)decimal.Round((3m * (weekdays - full) - 8m * full) / weekdays, 0, MidpointRounding.AwayFromZero);
+        return new(monday, weekdays, full, part, pay, health);
+    }
     public int Health { get; set; } = 80;
     public int FamilySupport { get; set; } = 55;
     public int Reputation { get; set; }

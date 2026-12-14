@@ -6,7 +6,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class PersonalCareerPersistenceTests
+public sealed partial class PersonalCareerPersistenceTests
 {
     private static readonly CharacterId Nikita = new(Guid.Parse("30000000-0000-0000-0000-000000000005"));
     private static readonly CharacterId Mikhail = new(Guid.Parse("30000000-0000-0000-0000-000000000001"));

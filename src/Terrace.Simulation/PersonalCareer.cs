@@ -3,6 +3,7 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason);
+public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
 
 public sealed record PersonalPractice(int CompletedAwayTrips, int WorkshopWeeks)
 {
@@ -91,6 +92,7 @@ public sealed partial class CampaignSimulator
     private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var shift in career.WorkChanges ?? []) yield return shift.RecordId;
         foreach (var duty in career.Duties ?? []) yield return duty.Record;
         foreach (var keepsake in career.Keepsakes ?? []) yield return keepsake.HistoryId;
         foreach (var activity in career.Activities) yield return activity.RecordId;
@@ -121,18 +123,41 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         if (!Enum.IsDefined(employment)) throw new ArgumentOutOfRangeException(nameof(employment));
         if (career.Employment == employment) return "That work schedule is already in effect.";
-        return _world.History.Any(item => item.Type == "PersonalEmploymentChanged" && item.Date == _world.CurrentDate
-                && item.RelatedEntityIds.Contains(career.CharacterId.Value))
-            ? "You can change your work schedule once a day." : null;
+        if (career.WorkChanges?.LastOrDefault()?.Day == _world.CurrentDate ||
+            (career.WorkChanges is null && _world.History.Any(item => item.Type == "PersonalEmploymentChanged"
+                && item.Date == _world.CurrentDate && item.RelatedEntityIds.Contains(career.CharacterId.Value))))
+            return "You can change your work schedule once a day.";
+        var today = _world.CurrentDate;
+        return PersonalHoursBalance(today) + PersonalDayHours(career, today, employment) - PersonalDayHours(career, today) < 0
+            ? "Today's commitments leave too little time for this shift." : null;
+    }
+
+    public WorkScheduleOffer PreviewPersonalEmployment(PersonalEmployment employment)
+    {
+        var career = ActiveCareer();
+        if (!Enum.IsDefined(employment)) throw new ArgumentOutOfRangeException(nameof(employment));
+        var today = _world.CurrentDate;
+        var monday = PersonalCareer.NextPayDay(today);
+        var rate = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
+        var pay = career.PayWeek(monday, rate, (today, employment));
+        var hours = PersonalDayHours(career, monday, employment);
+        foreach (var day in career.Trips.Where(trip => trip.Result is null)
+            .Select(trip => GetFixture(trip.FixtureId).Date).Distinct().Order())
+        {
+            var balance = PersonalHoursBalance(day) + PersonalDayHours(career, day, employment) - PersonalDayHours(career, day);
+            if (balance < 0) return new(pay, hours, day, -balance);
+        }
+        return new(pay, hours, null, 0);
     }
 
     public void ChangePersonalEmployment(PersonalEmployment employment)
     {
         var career = ActiveCareer();
         if (PersonalEmploymentUnavailableReason(employment) is { } reason) throw new InvalidOperationException(reason);
-        career.Employment = employment;
-        AddPersonalHistory("PersonalEmploymentChanged",
+        var history = AddPersonalHistory("PersonalShiftChanged",
             $"{Name(career.CharacterId)} changed employment to {EmploymentLabel(employment)}.", career.CharacterId.Value);
+        (career.WorkChanges ??= []).Add(new(_world.CurrentDate, career.Employment, employment, history.Id));
+        career.Employment = employment;
     }
 
     public static string EmploymentLabel(PersonalEmployment employment) => employment switch
@@ -142,13 +167,13 @@ public sealed partial class CampaignSimulator
         _ => "Between jobs"
     };
 
-    private static int PersonalDayHours(PersonalCareer career, DateOnly day)
+    private static int PersonalDayHours(PersonalCareer career, DateOnly day, PersonalEmployment? proposed = null)
     {
         var baseHours = day.DayOfWeek switch
         {
             DayOfWeek.Saturday => 10,
             DayOfWeek.Sunday => 8,
-            _ => career.Employment switch { PersonalEmployment.FullTime => 4, PersonalEmployment.PartTime => 7, _ => 10 }
+            _ => (proposed ?? career.EmploymentOn(day)) switch { PersonalEmployment.FullTime => 4, PersonalEmployment.PartTime => 7, _ => 10 }
         };
         // Weekend household responsibilities and low family support both take time out of the plan.
         if (day.DayOfWeek == DayOfWeek.Sunday) baseHours -= career.FamilySupport >= 50 ? 2 : 4;
@@ -161,14 +186,16 @@ public sealed partial class CampaignSimulator
     public int PersonalHoursBalance(DateOnly day)
     {
         if (_world.Career is not { } career) return 0;
-        return PersonalDayHours(career, day)
-            - (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
-            - (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
-            - career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
-            - career.Commitments.Where(item => item.On == day).Sum(item => item.Hours)
+        return PersonalDayHours(career, day) - PersonalNonTripHours(career, day)
             - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
                 && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
     }
+
+    private static int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
+        (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
+        + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
+        + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
+        + career.Commitments.Where(item => item.On == day).Sum(item => item.Hours);
 
     public string? PersonalActivityUnavailableReason(PersonalActionKind kind)
     {
@@ -312,8 +339,7 @@ public sealed partial class CampaignSimulator
         if (index < 0) return;
         var id = career.CharacterId;
         var trip = career.Trips[index];
-        var otherHours = career.Activities.Where(item => item.On == fixture.Date).Sum(item => item.Hours)
-            + career.Commitments.Where(item => item.On == fixture.Date).Sum(item => item.Hours)
+        var otherHours = PersonalNonTripHours(career, fixture.Date)
             + career.Trips.Where(item => item.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup
                 && GetFixture(item.FixtureId).Date == fixture.Date).Sum(item => item.Hours);
         var result = HasAttended(id, fixture.Id) ? PersonalTripResult.AttendedWithGroup
@@ -347,14 +373,10 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career) return;
         ReviewPersonalApplications(career, date);
         if (date.DayOfWeek != DayOfWeek.Monday) return;
-        var earnings = career.Employment switch { PersonalEmployment.FullTime => 52m, PersonalEmployment.PartTime => 30m, _ => 0m };
         var character = GetCharacter(career.CharacterId);
-        if (earnings > 0)
-        {
-            var weeklyPay = decimal.Round(_world.EconomyAt(character.ClubAffinity, date).HouseholdIncome * earnings, 2);
-            PersonalPayment(character.Id, weeklyPay, "Weekly pay");
-        }
-        career.Health = Math.Clamp(career.Health + (career.Employment == PersonalEmployment.FullTime ? -8 : 3), 0, 100);
+        var week = career.PayWeek(date, _world.EconomyAt(character.ClubAffinity, date).HouseholdIncome);
+        if (week.Amount > 0) PersonalPayment(character.Id, week.Amount, "Weekly pay");
+        career.Health = Math.Clamp(career.Health + week.HealthChange, 0, 100);
         if (!career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
             career.FamilySupport = Math.Max(0, career.FamilySupport - 8);
     }
