@@ -39,6 +39,10 @@ func capture(state: String) -> void:
         expect(level != null and level.text == "0%d / 04" % tiers[state], "Unexpected infrastructure at " + state)
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        if state != "council" and named("front-room") != null and named("front-room").is_visible_in_tree():
+            if not await press(named("front-room")):
+                return
+            expect(named("campaign-scroll").get_global_rect().intersects(named("hq-room-environment").get_global_rect()), "Stage not visible in " + state)
         if OS.get_cmdline_user_args().has("--qa-draw"):
             RenderingServer.force_draw(false)
         else:
@@ -334,6 +338,8 @@ func check_room_objects() -> void:
         var scroll := named("campaign-scroll") as ScrollContainer
         scroll.scroll_vertical = 0
         await process_frame
+        if not await press(named("front-room")):
+            return
         var point := target.get_global_rect().get_center()
         if not expect(scroll.get_global_rect().has_point(point), "Offscreen room target " + id):
             return

@@ -6,10 +6,8 @@ using Terrace.Core;
 using Terrace.Simulation;
 
 /// <summary>
-/// Concept 09, the default Group Room: environment first. The documentary photograph of the place the group actually meets on
-/// today's date is the central object, with labelled object points that are ordinary focusable buttons. The open fixture decision,
-/// its prices, balances and deadline, stays on the right in the first screen at 1280×720. Every figure and every state shown on
-/// the photograph is read from the campaign and the simulator previews; the scene stores nothing.
+/// The default HQ opens on a front page with quick links and quotes. The journal below it shows
+/// the actual premises, interactive objects and full decision details for the current campaign.
 /// </summary>
 public partial class MainScene
 {
@@ -94,6 +92,7 @@ public partial class MainScene
         var house = RoomBand();
         var premises = Panel(house, PlanSpreadStyle(), 1f);
         BuildPremisesDecision(premises, organization, leadingRule: false, stagedFurniture: true);
+        BuildHqFront(organization, item, options, upcoming, rented, spread);
     }
 
     /// <summary>The group and its cash in one line, so the question and its options start high in the column.</summary>

@@ -1,0 +1,314 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private sealed partial class HqPage
+    {
+        private void ClubPage()
+        {
+            Fill(0,0,Width,692,Soot);
+            Photo(Art("material_graphite"),0,0,Width,692,.78f);
+            // The kit photograph is a masthead. The actual leased premises are shown in the journal.
+            Photo(Cut("prod_hq",264,190,1025,477) ?? Art("hq_native") ?? Room, 264,0,928,478);
+            Fade(264,0,928,170,.94f,0);
+            Fade(264,340,928,138,0,.92f);
+            Text(T("HEADQUARTERS","ШТАБ-КВАРТИРА"),289,82,847,78,Chalk);
+            Text(group.Name + "   /   " + (group.Locality ?? club.City),291,123,869,27,Chalk,Body);
+            Text(T("Open the room   →","Зайти в комнату   →"),293,452,560,27,Chalk);
+            Hit("room",T("Room and decisions","Комната и решения"),264,0,928,478,() => read(null));
+
+            Badge(club.Id,10,14,89);
+            Text(club.Name.ToUpperInvariant(),104,53,145,35,Chalk);
+            Text(club.City,104,86,145,24,Dust,Body);
+            Rule(16,111,232,Dust);
+            Meter(151,T("Confidence","Доверие"),group.LeadershipConfidence);
+            Meter(222,T("Community","Репутация"),game._simulator.CommunityStanding(group.Id));
+            Text(T("Members","Состав"),18,298,140,26,Chalk);
+            Text(Members.ToString(),145,298,101,28,Chalk,Mono,true);
+            Text(T("Funds","Касса"),18,343,94,26,Chalk);
+            Text(Cash,109,343,137,28,Brass,Mono,true);
+            Hit("group",group.Name,0,0,260,310,() => game.ShowWorkspace(Workspace.Group));
+            Hit("cash",T("Accounts","Касса"),0,310,260,50,() => game.OpenAccounts("audit"));
+            Fill(5,365,254,51,Red);
+            Edge(6,365,252,new Color("e0533e"),4);
+            Photo(Art("icon_council"),15,374,32,32);
+            Text(T("Council","Совет группы"),60,400,186,25,Chalk);
+            Hit("council",T("Council","Перейти в совет"),4,363,254,55,game.OpenMeetingTable);
+            Photo(Art("icon_ledger"),15,432,32,32);
+            Text(T("Season book","Недельник"),60,458,186,25,Chalk);
+            Hit("week",T("Week book","Недельник"),4,420,254,57,game.OpenHeadquartersWeek);
+
+            Text(T("FIXTURES","БЛИЖАЙШИЕ МАТЧИ"),1212,42,368,34,Chalk);
+            Edge(1210,57,372,Dust);
+            int i = 0;
+            foreach (var f in dates.Take(3))
+            {
+                int y = 62 + i++ * 67;
+                var home = game._simulator.MatchdayVenueFor(group.Id,f.Id) == MatchdayVenue.Home;
+                Badge(f.HomeClubId == group.ClubId ? f.AwayClubId : f.HomeClubId,1211,y+7,51);
+                Text(Opponent(f),1276,y+28,284,25,Chalk);
+                Text(Date(f) + "   /   " + (home ? T("Home","Дома") : City(f)),1276,y+54,300,20,Dust,Body);
+                Text("›",1569,y+42,22,32,Brass);
+                Rule(1212,y+65,370,new Color("635e55"));
+                Hit("date"+i,FixtureName(f),1200,y,397,66,() => Inspect(f));
+            }
+            if (next == null) Text(T("No fixtures","Матчей нет"),1212,112,360,26,Dust);
+            Text(Topic.ToUpperInvariant(),1212,315,367,32,Chalk);
+            Text(Limit + (decision == null ? "" : "   /   " + Opponent(decision)),1212,349,364,22,Brass,Body);
+            Quotes(1209,363,377,55,Chalk,Dust,Brass);
+            ClubStrip();
+            Edge(0,480,1600,Chalk,5);
+            Edge(0,2,1600,Dust,4);
+        }
+
+        private void Meter(int y, string title, int value)
+        {
+            Text(title,17,y,149,25,Chalk);
+            Text(value.ToString()+"/100",158,y,89,20,Dust,Mono,true);
+            Fill(18,y+13,228,15,new Color("383937"));
+            Fill(18,y+13,228*Math.Clamp(value,0,100)/100f,15,Grass);
+            Frame(18,y+13,228,15,new Color("9b9b8e"));
+        }
+
+        private void Quotes(int x, int y, int width, int height, Color ink, Color line, Color figure, bool balance = false)
+        {
+            if (options.Count == 0)
+            {
+                Text(T("Season book  →","Книга сезона  →"),x+10,y+38,width-20,25,ink);
+                Hit("week-book",Topic,x,y,width,height,game.OpenHeadquartersWeek);
+                return;
+            }
+            int i = 0;
+            foreach (var quote in options.Take(2))
+            {
+                var top = y + height*i++;
+                Rule(x,top,width,line);
+                var amount = game.Money(quote.Price);
+                var cost = quote.Reason != null ? "×  " + amount : amount;
+                Text(quote.Label,x+6,top+height/2+9,width-(balance ? 224 : 95),26,ink);
+                Text(cost,x+width-(balance ? 211 : 90),top+height/2+9,82,25,figure,Mono,true);
+                if (balance) Text(game.Money(quote.After),x+width-117,top+height/2+9,105,25,ink,Mono,true);
+                Hit("quote"+i,quote.Reason ?? quote.Label+"   /   "+amount,x,top,width,height,() => read(quote));
+            }
+        }
+
+        private void ClubStrip()
+        {
+            Photo(Cut("ref16",269,207,904,320) ?? Art("world_ground_gate")
+                ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"),0,486,362,202);
+            if ((Cut("prod_hq",477,724,292,109) ?? Art("world_station_platform")) is { } train)
+                Photo(train,369,486,319,202);
+            else
+                RailPrint();
+            if ((Cut("ref07",558,239,753,261) ?? PhaseSixArt.Environment("print-workshop")) is { } tifo)
+                Photo(tifo,695,486,319,202);
+            else
+            {
+                var palette = TerraceDesign.ResolveClubTheme(club).Palette;
+                Fill(695,486,319,202,palette.Deep);
+                for (var stripe = 0; stripe < 7; stripe++) Fill(704+stripe*45,486,19,202,palette.Accent);
+                Badge(club.Id,805,534,100);
+            }
+            Fade(0,486,1014,63,.95f,.04f);
+            Fade(0,576,1014,112,0,.99f);
+            Text(T("NEXT MATCH","СЛЕДУЮЩИЙ МАТЧ"),16,522,330,30,Chalk);
+            if (next != null)
+            {
+                Badge(next.HomeClubId,93,538,78);
+                Badge(next.AwayClubId,186,538,78);
+            }
+            Text(FixtureName(next),17,648,327,26,Chalk);
+            Text(Date(next)+"   /   "+City(next),17,677,330,22,Dust,Body);
+            Hit("match",FixtureName(next),0,486,362,202,() => Inspect(next));
+            Text(T("AWAY","ВЫЕЗД"),386,522,280,30,Chalk);
+            Text(City(away),386,645,285,31,Chalk);
+            Text(Date(away),386,676,285,22,Dust,Body);
+            Hit("away",FixtureName(away),369,486,319,202,() => Inspect(away));
+            Text(T("TIFO","ПЕРФОРМАНС"),711,522,285,30,Chalk);
+            Text(T("Open workshop  →","В мастерскую  →"),711,668,285,26,Chalk);
+            Hit("workshop",T("Workshop","Мастерская"),695,486,319,202,game.OpenWorkBench);
+
+            Text(T("CONTACTS","ОТНОШЕНИЯ"),1036,522,296,30,Chalk);
+            int i = 0;
+            foreach (var org in World.Organizations.Values.Where(o => o.Id != group.Id).Take(3))
+            {
+                var contact = game._simulator.ViewIceberg(group.Id,org.Id);
+                var y = 535 + 50*i++;
+                Rule(1036,y,299,new Color("787569"));
+                Badge(org.ClubId,1035,y+5,41);
+                Text(org.Name,1084,y+23,244,20,Chalk);
+                Text(game.TierName(contact.Tier.Visible),1084,y+46,244,19,Dust,Body);
+            }
+            if (i < 3) Text(T("Open iceberg  →","К айсбергу  →"),1036,668,285,23,Dust);
+            Hit("contacts",T("Contacts","Отношения"),1021,486,328,202,() => game.ShowWorkspace(Workspace.Relationships));
+            MiniMap();
+            foreach (var (x,w) in new[] { (1,360),(369,319),(695,319),(1021,328),(1356,242) })
+                Frame(x,486,w,202,new Color("a69d88"),1.5f);
+        }
+
+        private void RailPrint()
+        {
+            Fill(369,486,319,202,new Color("312f30"));
+            for (int i = 0; i < 10; i++)
+            {
+                var x = 373 + i*32;
+                Fill(x,486,16,202,new Color("39373a"));
+            }
+            Rule(382,559,292,Chalk,3);
+            Rule(382,571,292,Chalk,3);
+            for (int i = 0; i < 3; i++)
+            {
+                var x = 384 + i*100;
+                Fill(x,541,88,49,Red);
+                Frame(x,541,88,49,Chalk,2);
+                for (int j = 0; j < 4; j++) Fill(x+7+j*20,548,13,16,Chalk);
+                layers.Add(() => {
+                    page.DrawCircle(new Vector2(x+15,592),7,Chalk);
+                    page.DrawCircle(new Vector2(x+72,592),7,Chalk);
+                });
+            }
+        }
+
+        private void MiniMap()
+        {
+            Fill(1356,486,242,202,new Color("111619"));
+            Vector2 Point(Vector2 p) => new Vector2(1358,523) + p*7.7f;
+            if (PilotAtlasData.Cities.ContainsKey(club.City))
+            {
+                foreach (var shape in PilotAtlasData.Land)
+                {
+                    var path = shape.Select(Point).ToArray();
+                    layers.Add(() => page.DrawColoredPolygon(path,new Color("625e56")));
+                }
+                for (var x = 1371; x < 1593; x += 31) Fill(x,525,1,160,new Color("ffffff23"));
+                for (var y = 535; y < 688; y += 28) Rule(1358,y,238,new Color("ffffff23"));
+                var origin = Point(PilotAtlasData.Cities[club.City]);
+                if (away != null && PilotAtlasData.Cities.TryGetValue(City(away),out var destination))
+                    layers.Add(() => page.DrawDashedLine(origin,Point(destination),Chalk,3,6));
+                foreach (var city in PilotAtlasData.Cities.Where(c => World.Clubs.Values.Any(t => t.City == c.Key)))
+                {
+                    var p = Point(city.Value);
+                    layers.Add(() => {
+                        page.DrawCircle(p,7,Chalk);
+                        page.DrawCircle(p,5,city.Key == club.City ? Brass : Red);
+                    });
+                }
+            }
+            else Photo(Art("world_station_hall") ?? GD.Load<Texture2D>("res://art/world-land.svg"),1356,486,242,202,.65f);
+            Fade(1357,612,240,74,0,.92f);
+            Text(T("Routes  →","Маршруты  →"),1371,667,210,23,Chalk);
+            Text(T("ATLAS","КАРТА"),1370,522,210,30,Chalk);
+            Hit("atlas",T("Travel map","Карта выездов"),1356,486,242,202,game.OpenTravelMap);
+        }
+
+        private void PressPage()
+        {
+            var black = new Color("201f1a");
+            var vermilion = new Color("902219");
+            var stock = new Color("e1d3b8");
+            Fill(0,0,Width,692,stock);
+            if (Art("material_paper") is { } grain)
+                layers.Add(() => page.DrawTextureRect(grain,new Rect2(0,0,1600,692),true,new Color(1,1,1,.51f)));
+            Edge(17,11,1565,black,4);
+            Text(T("THE STAND","ТРИБУНА"),20,132,650,138,black,Serif);
+            Fill(681,26,6,115,black);
+            Text(group.Name.ToUpperInvariant(),712,67,563,43,black);
+            Text((group.Locality ?? club.City) + "   /   " + World.CurrentDate.ToString("dd.MM.yyyy"),713,110,550,27,vermilion,Mono);
+            Hit("council",group.Name,689,17,583,131,game.OpenMeetingTable);
+            Frame(1295,26,274,112,vermilion,4);
+            Text(T("GROUP FUNDS","КАССА ГРУППЫ"),1313,62,236,23,vermilion,Mono);
+            Text(Cash,1310,119,237,53,vermilion,null,true);
+            Hit("cash",T("Accounts","Касса"),1292,21,283,122,() => game.OpenAccounts("audit"));
+            Rule(19,155,1560,black,7);
+            Rule(19,168,1560,black,2);
+
+            Photo(Cut("ref13",496,180,839,341) ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"),22,186,939,365);
+            Fade(22,400,939,151,0,.98f);
+            Fill(22,186,258,47,vermilion);
+            Text(T("NEXT MATCH","БЛИЖАЙШИЙ МАТЧ"),36,220,229,26,Chalk);
+            Text(FixtureName(next),43,525,895,61,Chalk,Serif);
+            Hit("match",FixtureName(next),22,186,939,365,() => Inspect(next));
+            Text(Date(next) + "   /   " + City(next),25,599,484,34,black);
+            Text(next == null ? "" : game.GroundName(next),495,598,464,26,black,Serif,true);
+            Rule(22,618,939,black,2);
+            Text(T("IN THE GROUP","В СОСТАВЕ") + "   "+Members,24,664,328,25,vermilion,Mono);
+            var names = group.Members.Where(m => WorldState.IsCurrentMember(m.Value))
+                .Select(m => World.Characters[m.Key].Name);
+            Text(string.Join("   /   ",names),321,665,634,27,black,Serif,true);
+            Hit("roster",T("Members","Участники"),22,620,939,64,() => game.ShowWorkspace(Workspace.Group));
+
+            Fill(984,185,2,493,black);
+            Text(Topic.ToUpperInvariant(),1011,240,554,52,black);
+            Text(Limit+"   "+(decision == null ? "" : " /   " + Opponent(decision)),1012,285,547,26,vermilion,Serif);
+            Text(T("PROPOSAL","ВАРИАНТ"),1014,332,281,21,black,Mono);
+            Text(T("PRICE","ЦЕНА"),1310,332,120,21,black,Mono,true);
+            Text(T("LEFT","ОСТАТОК"),1438,332,124,21,black,Mono,true);
+            Quotes(1008,346,565,62,black,black,vermilion,true);
+            Rule(1008,474,565,black,5);
+            Text(T("ON THE ROAD","ВЫЕЗД"),1011,537,272,45,vermilion);
+            Text(Date(away),1268,532,296,29,black,Serif,true);
+            Text(City(away),1011,597,552,43,black,Serif);
+            Hit("away",FixtureName(away),1008,482,563,132,() => Inspect(away));
+            Fill(1008,620,565,58,black);
+            Text(T("Read the season book   →","Книга сезона   →"),1025,661,517,30,Chalk);
+            Hit("week",T("Season book","Книга сезона"),1008,620,565,58,game.OpenHeadquartersWeek);
+        }
+
+        private void MatchPage()
+        {
+            var stock = new Color("efd8a4");
+            var dark = new Color("111923");
+            Fill(0,0,Width,692,dark);
+            Photo(Cut("ref02",570,3,683,756) ?? Art("world_ground_gate") ?? Room,0,0,1054,692);
+            Fade(0,0,1054,256,.88f,0);
+            Fade(0,262,1054,430,0,.98f);
+            Fill(0,0,12,692,Red);
+            Text(group.Name.ToUpperInvariant(),49,61,760,36,Chalk);
+            Text((group.Locality ?? club.City).ToUpperInvariant(),49,103,620,24,Brass,Mono);
+            Hit("group",group.Name,25,5,755,119,game.OpenMeetingTable);
+            if (next != null)
+            {
+                Badge(next.HomeClubId,809,22,94);
+                Badge(next.AwayClubId,916,22,94);
+            }
+            Text((next == null ? T("Calendar","Календарь") : FixtureName(next)).ToUpperInvariant(),45,510,970,92,Chalk);
+            Text(Date(next) + "    /    " + City(next) + (next == null ? "" : "    /    " + game.GroundName(next)),
+                51,567,949,33,Chalk,Body);
+            Hit("match",FixtureName(next),20,125,1011,461,() => Inspect(next));
+            Rule(49,593,957,Chalk,2);
+            Text(next == null ? T("CALENDAR   →","КАЛЕНДАРЬ   →") : T("MATCH CENTRE   →","К МАТЧУ   →"),49,661,373,38,Brass);
+            Hit("stadium",FixtureName(next),33,600,390,84,() => Inspect(next));
+            Text(T("Away","Выезд")+"   /   "+City(away)+"   "+ Date(away),437,658,572,26,Chalk,Body,true);
+            Hit("away",FixtureName(away),434,600,597,84,() => Inspect(away));
+
+            Fill(1054,0,546,692,stock);
+            if (Art("material_paper") is { } grain)
+                layers.Add(() => page.DrawTextureRect(grain,new Rect2(1054,0,546,692),true,new Color(1,1,1,.48f)));
+            for (int j=0;j<23;j++)
+            {
+                int y = j*31;
+                layers.Add(() => page.DrawCircle(new Vector2(1054,y),7,dark));
+            }
+            Fill(1079,19,500,78,dark);
+            Text(options.Count == 0 ? T("WEEK","НЕДЕЛЯ") : T("ORDER FORM","ЗАЯВКА"),1098,74,327,43,stock);
+            Text(decision?.Date.ToString("dd.MM") ?? "—",1406,73,154,37,stock,Mono,true);
+            Text(Topic.ToUpperInvariant(),1084,171,486,49,dark);
+            Text(decision == null ? group.Name : Opponent(decision),1086,227,486,36,dark,Serif);
+            Text(Limit.ToUpperInvariant(),1086,278,474,26,Red,Mono);
+            Text(T("COST","ЦЕНА"),1313,324,124,20,dark,Mono,true);
+            Text(T("LEFT","ОСТАТОК"),1446,324,124,20,dark,Mono,true);
+            Quotes(1080,338,497,60,dark,dark,Red,true);
+            Rule(1081,460,496,dark,3);
+            Text(T("FUNDS","КАССА"),1087,512,206,27,dark,Mono);
+            Text(Cash,1310,516,254,39,dark,Mono,true);
+            Hit("cash",T("Accounts","Касса"),1079,464,498,69,() => game.OpenAccounts("audit"));
+            layers.Add(() => page.DrawDashedLine(new Vector2(1055,548),new Vector2(1600,548),dark,2,9));
+            Fill(1081,571,494,92,Red);
+            Text(options.Count == 0 ? T("JOURNAL  →","ЖУРНАЛ  →") : T("COMPARE OPTIONS  →","СРАВНИТЬ ВАРИАНТЫ  →"),1105,633,452,38,Chalk);
+            Hit("compare",T("Read the journal","Открыть журнал"),1081,571,494,92,() => read(null));
+        }
+    }
+}
