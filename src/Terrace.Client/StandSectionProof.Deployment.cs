@@ -1,0 +1,243 @@
+using Godot;
+using System;
+using Terrace.Core;
+using Terrace.Application;
+
+public partial class StandSectionProof
+{
+    private StandDeployment _sheet;
+    private readonly Color[] _tones = new Color[4];
+    private readonly float[] _gripHeights = new float[16];
+    private float _openedLeft, _openedRight;
+    private int _drawnPieces = -1;
+
+    private int CollectHem()
+    {
+        _hem.Clear();
+        Array.Clear(_gripHeights);
+        if (_coverage <= 0 || _pattern.Count == 0) return -1;
+        int last = -1, columns = _pattern[0].Length;
+        for (int c = 0; c < columns; c++)
+            for (int r = _pattern.Count - 1; r >= 0; r--)
+            {
+                var portion = _sheet.Fraction(r, c, _coverage);
+                if (portion < .0001f) continue;
+                last = Math.Max(last, r);
+                _hem.Add((r, c, (float)c / columns, (c + portion) / columns));
+                break;
+            }
+        if (_hem.Count > 0) (_openedLeft, _openedRight) = (_hem[0].Left, _hem[^1].Right);
+        return last;
+    }
+
+    private float FoldDepth(float x, float y, DesignMaterial? material)
+    {
+        if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric)) return y;
+        float u = Mathf.Clamp((x - _openedLeft) / Math.Max(.001f, _openedRight - _openedLeft), 0, 1);
+        float free = MathF.Sin(MathF.PI * u);
+        float weight = material == DesignMaterial.HeavyFabric ? 1.25f : 1f;
+        float breath = _people < 0 || _replayTime >= 0 ? MathF.Sin(17 * x + _wind - y * 3) * .013f / weight : 0;
+        float lift = _replayTime >= 0 ? MathF.Sin(Mathf.Clamp((float)_replayTime / UnfurlSeconds, 0, 1) * MathF.PI) * u * u * .052f : 0;
+        float sag = weight * (.027f + .06f * (1 - _coverage)) + breath;
+        return y + free * (sag + .011f * MathF.Sin(36 * x + y) + .005f * MathF.Sin(83 * x - 3 * y)) - lift;
+    }
+
+    private void PaintDeployment(Func<float, float, Vector2> project)
+    {
+        if (_coverage <= 0 || _pattern.Count == 0 || _pattern[0].Length == 0)
+        {
+            if (_drawnPieces != 0) SetMeta("deployed_cells", _drawnPieces = 0);
+            return;
+        }
+        int columns = _pattern[0].Length, rows = _pattern.Count, pieces = 0;
+        var font = PrintFont ?? GetThemeDefaultFont();
+        var linen = TerraceKitArt.Photo("material_cloth");
+        var foil = TerraceKitArt.Photo("material_metal");
+        var paper = TerraceKitArt.Photo("material_paper");
+        float light = _night ? .84f : 1f;
+        float wind = PresentationSettingsDialog.ReducedMotion ? 0 : _wind;
+        bool Open(int r, int c) => r >= 0 && c >= 0 && r < rows && c < columns && _sheet.Fraction(r, c, _coverage) > .0001f;
+        // Cards clip to narrow vertical lines, which stay visible through the gaps.
+        // The support is part of the rig, never an extra spectator.
+        for (int col = 0; col < columns; col++)
+        {
+            int first = rows, last = -1;
+            for (int row = 0; row < rows; row++)
+            {
+                if (!Open(row, col) || _element?.Invoke(row, col) == DesignElementKind.Flags ||
+                    _material?.Invoke(row, col) is DesignMaterial.Cloth or DesignMaterial.HeavyFabric) continue;
+                first = Math.Min(first, row);
+                last = row;
+            }
+            if (last < 0) continue;
+            float x = (col + .46f) / columns;
+            var start = project(x, (first - .38f) / rows);
+            DrawLine(start, project(x, (last + 1f) / rows), new Color("bda47b"), 1.15f);
+            DrawCircle(start, 1.8f, new Color("32281f"));
+        }
+        for (int row = 0; row < rows; row++)
+            for (int col = 0; col < columns; col++)
+            {
+                float portion = _sheet.Fraction(row, col, _coverage);
+                if (portion <= .0001f) continue;
+                pieces++;
+                var material = _material?.Invoke(row, col);
+                bool flag = _element?.Invoke(row, col) == DesignElementKind.Flags;
+                bool cloth = !flag && material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
+                float u = (float)col / columns, v = (float)row / rows;
+                float end = (col + portion) / columns, foot = (row + 1f) / rows;
+                var colour = _pattern[row][col];
+                var ink = Palette?.Invoke(colour) ?? Colors.White;
+                var texture = material == DesignMaterial.Foil ? foil : cloth || flag ? linen : paper;
+                float phase = col * 2.7f + row * 1.17f;
+                float wave = MathF.Sin(wind + phase);
+                Vector2 At(float x, float y)
+                {
+                    if (cloth) return project(x, FoldDepth(x, y, material));
+                    if (flag)
+                    {
+                        float reach = (x - u) * columns;
+                        float flutter = MathF.Sin(phase + wind * 1.8f - 4 * reach);
+                        return project(u + reach * (.88f + .055f * wave) / columns, y + reach * (.15f * flutter - .06f) / rows);
+                    }
+                    return project(x, y + (.065f * wave + .05f * (x - u) * columns * MathF.Sin(phase)) / rows);
+                }
+                if (!cloth)
+                {
+                    end -= .09f / columns;
+                    foot -= (flag ? .25f : .115f) / rows;
+                    u += .035f / columns;
+                    v += .018f / rows;
+                }
+                var corners = _corners;
+                corners[0] = At(u, v); corners[1] = At(end, v);
+                corners[2] = At(end, foot); corners[3] = At(u, foot);
+                bool bottom = !cloth || !Open(row + 1, col);
+                if (bottom)
+                {
+                    var shade = new Vector2(.8f, Math.Max(1f, Size.Y * (cloth ? .016f : .008f)));
+                    _shadow[0] = corners[3]; _shadow[1] = corners[2]; _shadow[2] = corners[2] + shade; _shadow[3] = corners[3] + shade;
+                    DrawColoredPolygon(_shadow, new Color(0, 0, 0, .42f));
+                }
+                if (flag)
+                    DrawLine(corners[0], project(u, (row + 1.22f) / rows), new Color("d8c099"), 1.3f);
+                int steps = cloth ? Math.Clamp((int)(corners[0].DistanceTo(corners[1]) / 4), 2, 12) : flag ? 4 : 1;
+                float Reflect(float x, float y)
+                {
+                    if (material == DesignMaterial.Foil)
+                    {
+                        float glint = MathF.Max(0, MathF.Cos(39 * x + 7 * y + 1.3f * phase + wind + (_night ? 1.3f : 0)));
+                        return .73f + .54f * glint * glint * glint;
+                    }
+                    if (flag) return .85f + .15f * MathF.Cos(wind + phase - (x - u) * columns * 6);
+                    if (!cloth) return .87f + .09f * MathF.Cos(phase);
+                    return .85f + .11f * MathF.Cos(x * 72 + y * 4) + .10f * MathF.Cos(x * 148 - y * 3 + wind * .3f)
+                        + .05f * MathF.Sin(x * 269 + y * 4);
+                }
+                for (int i = 0; i < steps; i++)
+                {
+                    float a = Mathf.Lerp(u, end, (float)i / steps), b = Mathf.Lerp(u, end, (i + 1f) / steps);
+                    _strip[0] = i == 0 ? corners[0] : _strip[1]; _strip[3] = i == 0 ? corners[3] : _strip[2];
+                    _strip[1] = i == steps - 1 ? corners[1] : At(b, v); _strip[2] = i == steps - 1 ? corners[2] : At(b, foot);
+                    _uv[0] = new(a, v); _uv[1] = new(b, v); _uv[2] = new(b, foot); _uv[3] = new(a, foot);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float reflect = Reflect(_uv[k].X, _uv[k].Y) * light;
+                        _tones[k] = new Color(ink.R * reflect, ink.G * reflect, ink.B * reflect);
+                    }
+                    DrawPolygon(_strip, _tones);
+                    if (texture != null) DrawColoredPolygon(_strip, new Color(1, 1, 1, .10f), _uv, texture);
+                }
+                if (cloth && !Open(row - 1, col))
+                {
+                    DrawLine(corners[0], corners[1], new Color(1, 1, 1, .57f), 1.2f);
+                    if (!Open(row, col - 1) || col % 4 == 0)
+                        DrawTie(corners[0], project(u - .016f, v - .11f));
+                    if (!Open(row, col + 1))
+                        DrawTie(corners[1], project(end + .016f, v - .11f));
+                }
+                if (bottom) DrawLine(corners[3], corners[2], new Color(0, 0, 0, .37f), 1.2f);
+                if (_letter?.Invoke(row, col) is { } letter && font != null)
+                    PrintProjectedGlyph(font, letter, colour);
+                if (cloth && _coverage < 1 && !Open(row, col + 1) && (portion < 1 || col + 1 < columns && _pattern[row][col + 1] != '.'))
+                    DrawRoll(corners[1], corners[2], ink);
+            }
+        if (_drawnPieces != pieces) SetMeta("deployed_cells", _drawnPieces = pieces);
+        if (_holders > 0 && _hem.Count > 0)
+        {
+            int ties = Math.Min(16, _holders);
+            for (int i = 0; i < ties; i++)
+            {
+                if (_gripHeights[i] <= 0) continue;
+                var edge = HemPoint(i, ties, project);
+                var grip = Vector2.Right * (_gripHeights[i] * .16f);
+                var centre = edge + Vector2.Down * (Size.Y * .009f);
+                DrawTie(edge, centre - grip);
+                DrawTie(edge, centre + grip);
+            }
+        }
+    }
+
+    private void DrawTie(Vector2 eye, Vector2 anchor)
+    {
+        float radius = Mathf.Clamp(Size.Y * .0045f, 1.1f, 3.8f);
+        DrawLine(eye, anchor, new Color("302723"), radius * 1.7f, true);
+        DrawLine(eye, anchor, new Color("d8c099"), radius * .85f, true);
+        DrawCircle(eye, radius * 1.52f, new Color("40352c"));
+        DrawCircle(eye, radius, new Color("ebd5ae"));
+        DrawCircle(eye, radius * .48f, new Color("332f29"));
+    }
+
+    private Vector2 HemPoint(int rank, int holders, Func<float, float, Vector2> project)
+    {
+        float slot = (rank + .5f) * _hem.Count / holders;
+        var edge = _hem[(int)slot];
+        float x = Mathf.Lerp(edge.Left, edge.Right, slot - (int)slot);
+        float bottom = (edge.Row + 1f) / _pattern.Count;
+        if (_element?.Invoke(edge.Row, edge.Col) == DesignElementKind.Flags)
+            return project(edge.Left + (edge.Right - edge.Left) * .035f, bottom + .22f / _pattern.Count);
+        return project(x, FoldDepth(x, bottom, _material?.Invoke(edge.Row, edge.Col)));
+    }
+
+    // Conform the baseline to the same folded surface as the cell. A glyph entering
+    // the roll is foreshortened instead of extending into undeployed material.
+    private void PrintProjectedGlyph(Font font, char glyph, char colour)
+    {
+        var right = (_corners[1] - _corners[0] + _corners[2] - _corners[3]) * .5f;
+        var down = (_corners[3] - _corners[0] + _corners[2] - _corners[1]) * .5f;
+        int size = Math.Max(6, (int)Math.Min(right.Length() * 1.4f, down.Length() * 1.08f));
+        if (right.Length() < 2 || down.Length() < 3) return;
+        var text = glyph.ToString();
+        float length = Math.Max(1, font.GetStringSize(text, fontSize: size).X);
+        var ink = colour is 'W' or 'Y' ? Colors.Black : Colors.White;
+        bool detail = _stand == null && !_wide && _lens > 0;
+        if (detail)
+        {
+            DrawString(font, _corners[0] + down * .86f, text, HorizontalAlignment.Center, right.Length(), size, ink);
+            return;
+        }
+        var origin = (_corners[0] + _corners[1] + _corners[2] + _corners[3]) * .25f;
+        DrawSetTransformMatrix(new Transform2D(right.Normalized() * Math.Min(1, right.Length() * .93f / length), down.Normalized(), origin));
+        DrawString(font, new Vector2(-length * .5f, size * .36f), text, HorizontalAlignment.Left, -1, size, ink);
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    private void DrawRoll(Vector2 a, Vector2 b, Color ink)
+    {
+        var turn = Vector2.Right * Mathf.Clamp(Size.Y * (.012f + .038f * (1 - _coverage)), 2.6f, 19f);
+        DrawLine(a + turn * .42f, b + turn * .42f, new Color("141318ae"), turn.X * 1.17f);
+        for (int k = 0; k < 5; k++)
+        {
+            float offset = k * .2f;
+            var fold = k switch
+            {
+                0 => ink.Darkened(.53f),
+                1 => ink.Lightened(.11f),
+                2 => ink.Lightened(.38f),
+                3 => ink.Darkened(.12f),
+                _ => ink.Darkened(.44f)
+            };
+            DrawLine(a + turn * offset, b + turn * offset, fold, turn.X * .22f);
+        }
+    }
+}

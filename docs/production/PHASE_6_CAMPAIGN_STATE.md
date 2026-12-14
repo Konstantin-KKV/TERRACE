@@ -123,3 +123,7 @@ bash tools/qa/verify_phase6_journey.sh
 ```
 
 The launcher prints the fresh evidence directory. Exact replay compares designs including layer IDs, orders, decisions, transactions, organizations, matchday plans, history and date. See `runs.csv`, `visual/pairs.json`, `verify-journey.log` and `test-seats.log`. There were 417 passing .NET cases and 58 headless route checks. No J03 acceptance or release decision.
+
+### Production continuation · 14 December 2026
+
+Active mac/phase-6 at e5e958d, clean baseline. Read the migration and subsequent native work including WAVES_26_34.md. Reviewed all 36 captures against the rendered prototype and Phase 5 plates. First action is P0 A–D on existing projections and editor contracts. Other pending gates remain in PHASE_6_TASK_TRACKER.md. No real save, public distribution, external purchase or release clearance is part of this campaign.

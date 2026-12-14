@@ -50,3 +50,11 @@ All criteria are cumulative. Scope numbers refer to the original directive. Evid
 | K01 | Fresh-folder launch, play, save and reload without developer paths. Prohibited content excluded | Inspect actual exported visuals and unavailable-art fallback | Hash manifest, tampered pack rejection and isolated first run | Pending |
 | K02 | Restore in a fresh directory and compare hashes. Keep failed GitHub separate from local acceptance | Readable comparison index and small archives | Bundle verify, restore, inspect ZIP sizes and exclusion of credentials | Pending |
 | K03 | No force or unrelated history replacement. Verify exact remote hashes | — | ls-remote and compare full manifest | HTTP 403, no publication |
+
+## Continuation gate
+
+| ID | Functional checkpoint | Visual checkpoint | Required automated and runtime evidence | Independent finding |
+|---|---|---|---|---|
+| P6M01 | Launch exported macOS application in an isolated profile, check content boundary and reload | Review actual native screens with fallback materials | Record hardware, runtime and export logs separately from editor and Windows tests | Pending |
+
+D07/D08 visual rejection at e5e958d covers isolated cartoon figures on photographic stands, empty back rows and hard-cut partial lettering. D03 is reopened for persistent tools and grid clarity. Preserve the underlying recorded outcome. Review dense agenda, network, travel and ledger cases separately from two-member controls.

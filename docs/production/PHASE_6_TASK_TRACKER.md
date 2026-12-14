@@ -52,3 +52,11 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | K01 | Build internal Windows release candidate | NOT STARTED | J03 A03 | A |
 | K02 | Transfer and recover | NOT STARTED | K01 | C |
 | K03 | Publish authorized development refs when available | BLOCKED | K02 | C |
+
+## Continuation from e5e958d · mac/phase-6
+
+Production lead C assumes the inherited A assignments. The new priority order and review dependencies are in the master plan. D07 and D08 visual acceptance is reopened by the 36-frame review. Existing functional outcomes remain recorded. K03 network limitation is historical for this branch. Publishing the full development ref set remains outside this checkpoint.
+
+| ID | Task | Status | Requires | Owner |
+|---|---|---|---|---|
+| P6M01 | Assemble and verify isolated internal macOS build | NOT STARTED | A03 I01 J01 | C |

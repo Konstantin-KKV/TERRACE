@@ -157,6 +157,56 @@ public partial class MainScene
         _cultureError = NewErrorLabel(right);
     }
 
+    private Label _printPitch;
+    private static VBoxContainer DraftWell(VBoxContainer parent, string name, int minHeight)
+    {
+        var scroll = new ScrollContainer
+        {
+            Name = name, FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, minHeight),
+            MouseForcePassScrollEvents = false
+        };
+        parent.AddChild(scroll);
+        return ColumnBody(scroll);
+    }
+
+    // Godot follows a focus target in every ancestor scroll before the innermost
+    // drawer can reveal it. While editing, follow the drawer as a unit on the page.
+    private void RouteWorkbenchFocus(Control bench, params VBoxContainer[] drawers)
+    {
+        var viewport = GetViewport();
+        var following = false;
+        void Follow(Control field)
+        {
+            if (!following || !_campaignScroll.IsAncestorOf(field)) return;
+            foreach (var drawer in drawers)
+            {
+                if (!drawer.IsAncestorOf(field)) continue;
+                _campaignScroll.EnsureControlVisible(drawer.GetParent<ScrollContainer>());
+                return;
+            }
+            _campaignScroll.EnsureControlVisible(field);
+        }
+        var onFocus = Callable.From<Control>(Follow);
+        void Sync()
+        {
+            if (following == bench.IsVisibleInTree()) return;
+            if (!following && !_campaignScroll.FollowFocus) return;
+            following = !following;
+            _campaignScroll.FollowFocus = !following;
+        }
+        viewport.Connect(Viewport.SignalName.GuiFocusChanged, onFocus);
+        bench.VisibilityChanged += Sync;
+        bench.TreeExiting += () =>
+        {
+            if (viewport.IsConnected(Viewport.SignalName.GuiFocusChanged, onFocus))
+                viewport.Disconnect(Viewport.SignalName.GuiFocusChanged, onFocus);
+            if (following) _campaignScroll.FollowFocus = true;
+            following = false;
+        };
+        Sync();
+    }
+
     private void BuildStandEditor(VBoxContainer section)
     {
         // A print shop has one job strip shared between the drawing and its stage.
@@ -213,8 +263,7 @@ public partial class MainScene
         tools.AddThemeConstantOverride("h_separation", 3);
         var extras = new FoldableContainer { Name = "design-technical-drawer", Folded = true,
             Title = BiographyText("Registration and print size", "Оси и размеры печати") };
-        var registration = new HFlowContainer();
-        extras.AddChild(registration);
+        var registration = ColumnBody(extras);
         var job = DocumentSurface(production, "panel_dark", TerraceDesign.Panel, 1, 12, 9);
         var files = DocumentSurface(production, "panel_raised", TerraceDesign.Panel, 1, 12, 9);
         var groupTools = DocumentSurface(production, "panel_dark", TerraceDesign.Panel, 1.15f, 12, 9);
@@ -239,7 +288,9 @@ public partial class MainScene
             $"CANVAS  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} m     /     PRINT  {format.WidthMm / 1000} × {format.HeightMm / 1000} m     /     BLEED  {format.BleedMm / 10} cm",
             $"ХОЛСТ  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} м     /     ПЕЧАТЬ  {format.WidthMm / 1000} × {format.HeightMm / 1000} м     /     ВЫЛЕТ  {format.BleedMm / 10} см"), 18, TerraceDesign.Text);
         measurements.Name = "design-physical-size";
-        measurements.AutowrapMode = TextServer.AutowrapMode.Off;
+        measurements.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _printPitch = OverviewLabel(registration, "", 18, TerracePlanView.Stock);
+        _printPitch.Name = "design-print-pitch";
         measurements.AddThemeFontOverride("font", _figureFont);
         measurements.AddThemeFontSizeOverride("font_size", 16);
         BuildDesignCanvas(board);
@@ -253,7 +304,21 @@ public partial class MainScene
         grid.ToggleMode = true;
         grid.Toggled += value => _designCanvas.SetGrid(value);
         var zoom = new OptionButton { Name = "design-zoom", AccessibilityName = BiographyText("Canvas zoom", "Масштаб холста") };
-        foreach (var percent in new[] { 100, 80, 60 }) zoom.AddItem($"{percent}%", percent);
+        var zoomStops = new[] { 100, 80, 60, 125, 150, 200, 300 };
+        foreach (var percent in zoomStops) zoom.AddItem($"{percent}%", percent);
+        zoom.TooltipText = BiographyText(
+            "Zoom with + and − or Ctrl / Cmd + wheel. Pan with the middle button or Alt + arrows. 0 fits the sheet.",
+            "Масштаб — клавиши + и − или Ctrl / Cmd и колесо. Сдвиг — средняя кнопка или Alt и стрелки. 0 — весь лист.");
+        _designCanvas.TooltipText = zoom.TooltipText;
+        _designCanvas.Metres = BiographyText("m","м");
+        _designCanvas.ZoomStep = step =>
+        {
+            var current = zoom.GetSelectedId();
+            var value = step == 0 ? 100 : step > 0 ? zoomStops.Where(z => z > current).DefaultIfEmpty(current).Min()
+                : zoomStops.Where(z => z < current).DefaultIfEmpty(current).Max();
+            zoom.Select(zoom.GetItemIndex(value));
+            _designCanvas.SetZoom(value / 100f);
+        };
         zoom.ItemSelected += index => _designCanvas.SetZoom(zoom.GetItemId((int)index) / 100f);
         header.AddChild(zoom);
         var marks = AddButton(registration, BiographyText("Guides", "Оси"), () => { });
@@ -262,7 +327,7 @@ public partial class MainScene
         marks.TooltipText = BiographyText("Centre and thirds · excluded from the print", "Центр и трети · не печатаются");
         marks.Toggled += value => _designCanvas.SetRegistration(value);
         var proofExtras = BuildOppositeTerrace(projection);
-        var supplies = ColumnBody(projection);
+        var supplies = DraftWell(projection, "design-supply-scroll", 130);
         supplies.AddThemeConstantOverride("separation", 5);
         var materialHead = Columns(supplies);
         var swatchTitle = BoldLabel(materialHead, BiographyText("MATERIAL", "МАТЕРИАЛ"), 21, TerraceDesign.Text);
@@ -272,9 +337,10 @@ public partial class MainScene
         BuildSwatches(supplies);
         live.Toggled += opened =>
         {
+            supplies.GetParent<Control>().CustomMinimumSize = new Vector2(0, opened ? 106 : 130);
             board.GetParent<Control>().Visible = !opened;
             stack.GetParent<Control>().SizeFlagsHorizontal = opened ? SizeFlags.Fill : SizeFlags.ExpandFill;
-            _sectionProof.CustomMinimumSize = new Vector2(0, opened ? 445 : 340);
+            _sectionProof.CustomMinimumSize = new Vector2(0, opened ? 385 : 340);
             proofExtras.Folded = !opened;
             _campaignScroll.ScrollVertical = 0;
         };
@@ -293,7 +359,7 @@ public partial class MainScene
         _workshopStocks = OverviewLabel(files, string.Empty, 18, TerraceDesign.Text);
         _workshopStocks.Name = "workshop-materials";
         BuildMaterialComparison(supplies);
-        projection.AddChild(proofExtras);
+        supplies.AddChild(proofExtras);
         BenchHeading(files, "04", BiographyText("Project funds","Смета проекта"));
         files.MoveChild(_workshopStocks, files.GetChildCount() - 1);
         _workshopCutPrice.Reparent(files, false);
@@ -356,7 +422,7 @@ public partial class MainScene
         _designPicker.GetParent<Control>().GetChild<Label>(0).Hide();
         _designPicker.TooltipText = WorkshopUi("saved-design");
         _designLayerList = NewList(162);
-        _designLayerList.FixedIconSize = new Vector2I(49, 28);
+        _designLayerList.FixedIconSize = new Vector2I(74, 32);
         _designLayerList.Name = "design-layers";
         TerracePresentation.UseStyle(_designLayerList, "panel", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 5, 4));
         _designLayerList.AddThemeColorOverride("font_color", TerraceDesign.Text);
@@ -366,8 +432,9 @@ public partial class MainScene
             TerracePresentation.UseStyle(_designLayerList, state, TerraceDesign.FlatStyle(TerraceDesign.Focus, TerraceDesign.Focus, 2, 2));
         stack.AddChild(_designLayerList);
         stack.AddChild(tools);
-        BenchHeading(stack, "02", BiographyText("Stencils", "Трафареты"));
-        BuildStencilRack(stack);
+        var rack = DraftWell(stack, "design-rack-scroll", 164);
+        BenchHeading(rack, "02", BiographyText("Stencils", "Трафареты"));
+        BuildStencilRack(rack);
         BenchHeading(groupTools, "05", BiographyText("Arrange a set", "Набор и выравнивание"));
         BuildLayerAlignment(groupTools);
         BuildLinkedCuts(groupTools);
@@ -375,7 +442,7 @@ public partial class MainScene
         _revisionComparisonHost = new VBoxContainer { Name = "workshop-print-comparison" };
         section.AddChild(_revisionComparisonHost);
         section.AddChild(production);
-        var detail = ColumnBody(board);
+        var detail = DraftWell(board, "design-detail-scroll", 150);
         detail.Theme = _campaignFrame;
         var settings = Columns(detail, 8);
         _designInspectorTitle = EditorialLabel(settings, WorkshopUi("inspector-new"), 25, TerraceDesign.Focus);
@@ -431,8 +498,9 @@ public partial class MainScene
             field.ValueChanged += _ => ApplyLayerForm(field.Name.ToString());
         _elementLetters.TextChanged += _ => ApplyLayerForm("text");
         var actions = new HFlowContainer();
-        stack.AddChild(actions);
+        rack.AddChild(actions);
         BuildStandTransforms(actions);
+        rack.MoveChild(actions, 0);
         _addLayer = AddButton(settings, WorkshopUi("add-layer"), () => EditLayer(add: true));
         _addLayer.Name = "design-layer-add";
         PrimaryStyle(_addLayer);
@@ -469,6 +537,19 @@ public partial class MainScene
         Mount(_raiseLayer, "M5 10L12 3 19 10M12 3V20");
         Mount(_lowerLayer, "M5 14L12 21 19 14M12 21V4");
         Mount(_removeLayer, "M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17");
+        void FitWorkbench()
+        {
+            // Reserve room for the shell, binding, tabs and job line in logical pixels.
+            // Every drawer scrolls independently without changing the printable area.
+            var space = Mathf.Clamp(GetViewportRect().Size.Y - 323f, 541f, 745f);
+            bench.CustomMinimumSize = new Vector2(0, space);
+            worktop.CustomMinimumSize = new Vector2(0, Mathf.Round(space * .53f));
+            _designCanvas.SizeFlagsVertical = SizeFlags.Fill;
+            _designLayerList.CustomMinimumSize = new Vector2(0, Mathf.Round(space * .30f));
+        }
+        FitWorkbench();
+        section.Resized += FitWorkbench;
+        RouteWorkbenchFocus(bench, rack, detail, supplies);
         SelectMaterials(string.Empty);
     }
 
@@ -808,6 +889,17 @@ public partial class MainScene
         _stencilLanguage.Visible = _printStarter.Visible = _draftLayers.Count == 0;
         var sector = StandDesignCatalog.FindSector(sectorId);
         _designBoardSector.Text = sector is null ? string.Empty : BiographyText($"{sector.Columns} places × {sector.Rows} rows", $"{sector.Columns} мест × {sector.Rows} рядов");
+        if (sector != null)
+        {
+            var format = StandPrintFormat.Workshop;
+            var w = format.WidthMm / 1000m / sector.Columns;
+            var h = format.HeightMm / 1000m / sector.Rows;
+            _printPitch.Text = BiographyText(
+                $"Rulers in metres. The {sector.Columns} × {sector.Rows} grid divides the print into {w:0.##} × {h:0.##} m cells. It does not measure seats.",
+                $"Линейки в метрах. Сетка {sector.Columns} × {sector.Rows} делит оттиск на ячейки {w:0.##} × {h:0.##} м. Это размеры на оттиске, а не размеры кресла.");
+            _designBoardSector.MouseFilter = MouseFilterEnum.Pass;
+            _designBoardSector.TooltipText = _printPitch.Text;
+        }
         var fixture = WorkshopEstimateFixture(organization, upcoming);
         var roster = fixture == null ? null : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
         RefreshCutOrder(organization, quote, fixture, roster);

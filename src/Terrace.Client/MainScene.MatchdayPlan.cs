@@ -387,7 +387,11 @@ public partial class MainScene
                 CustomMinimumSize = new Vector2(0, 494), SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 AccessibilityName = reading.PeopleCount
             };
-            ground.AddChild(stage);
+            // Godot clips descendants, not custom drawing by the clipping Control itself.
+            var aperture = new MarginContainer { Name = "end-aperture", ClipContents = true,
+                MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            ground.AddChild(aperture);
+            aperture.AddChild(stage);
             var supporters = _world.Clubs[organization.ClubId];
             var clubTheme = TerraceDesign.ResolveClubTheme(supporters);
             stage.ClubMark = ClubBadge(organization.ClubId);
@@ -403,7 +407,7 @@ public partial class MainScene
                 : BiographyText("FORECAST", "ПРОГНОЗ");
             var broadcast = new HBoxContainer { Name = "stand-camera-bar", Theme = _campaignFrame };
             ground.AddChild(broadcast);
-            ground.MoveChild(broadcast, stage.GetIndex());
+            ground.MoveChild(broadcast, aperture.GetIndex());
             PressBand(broadcast, BiographyText("STAND", "ТРИБУНА"), true);
             var view = BoldLabel(broadcast, phase + "   /   " + viewStamp, 18, TerraceDesign.Text);
             view.Name = "stand-view-phase";
@@ -432,7 +436,8 @@ public partial class MainScene
                     var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
                     stage.ShowPattern(filed.Pattern, (r, c) => cells[r,c] < 0 ? null
                         : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c),
-                        (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material);
+                        (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
+                        (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
                 }
                 else stage.ShowPattern(filed.Pattern);
             }
@@ -444,6 +449,20 @@ public partial class MainScene
             stage.SetMeta("banner_order", stage.GroupBanner);
             stage.GroupLetters = string.Concat(organization.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Take(4).Select(word => word[0])).ToUpper(UiCulture);
+            var railWorks = Terrace.Application.EndAtmosphere.ClothAt(_world.Banners, organization.Id, fixture.Id, fixture.Result != null);
+            if (railWorks.FirstOrDefault() is { } cloth && people > 0)
+            {
+                stage.GroupBanner = true;
+                stage.RailColour = CultureCellColour(StandDesignGeometry.Code(cloth.Colour));
+                stage.RailType = CultureCellColour(StandDesignGeometry.Code(cloth.TextColour));
+                stage.RailAspect = (float)cloth.WidthMetres / cloth.HeightMetres;
+                stage.GroupLetters = cloth.Slogan;
+                stage.SetMeta("rail_artifact", cloth.Id.Value.ToString("N"));
+            }
+            var ordered = _simulator.ChoreographyFor(organization.Id, fixture.Id);
+            stage.MatchEnvironment(Terrace.Application.EndAtmosphere.ForFixture(fixture.Id, turnout,
+                ordered?.Outcome, ordered?.Partner?.OrganizationId == organization.Id), fixture.Date.Month,
+                BiographyText("Illustrative crowd", "Зрители показаны условно"));
             var caption = reading.PeopleCount;
             if (fixture.Result is not null && _simulator.ChoreographyFor(organization.Id, fixture.Id)?.Outcome is not null)
                 caption += "   /   " + (turnout is null
@@ -465,6 +484,10 @@ public partial class MainScene
             var report = new HBoxContainer();
             ground.AddChild(report);
             var headcount = BoldLabel(report, caption, 20, TerraceDesign.Text);
+            if (railWorks.Count > 0)
+                OverviewLabel(ground, BiographyText(stage.IsResult ? "Raised · " : "Booked · ",
+                    stage.IsResult ? "Подняли · " : "Заявлены · ") + string.Join("  /  ", railWorks.Select(item=>item.Name)),18,TerraceDesign.Text)
+                    .Name = "stand-personal-banners";
             var chant = fixture.Result == null ? null : _simulator.ChantsOf(organization.Id).FirstOrDefault(c =>
                 c.FixtureId == fixture.Id && c.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 });
             if (chant?.Outcome is { } song)
@@ -552,6 +575,7 @@ public partial class MainScene
             Name = "matchday-ground-locator",
             Away = away,
             Oval = OvalGroundPlan(groundName),
+            Archetype = StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value)?.Key,
             State = reading.Phase,
             People = reading.People,
             Expected = reading.Expected,
@@ -710,7 +734,7 @@ public partial class MainScene
         var name = CharacterName(id);
         var face = new TextureRect { CustomMinimumSize = new Vector2(48, 56),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            Texture = DesignKitPreview.IdentityIcon(id), TooltipText = name, AccessibilityName = name,
+            Texture = SupporterMark(id), TooltipText = name, AccessibilityName = name,
             MouseFilter = MouseFilterEnum.Pass };
         face.SetMeta("member", id.Value.ToString());
         parent.AddChild(face);

@@ -49,6 +49,7 @@ public partial class GroundLocator : Control
     public bool Away { get; set; }
     /// <summary>Which of the two fictional plan shapes is drawn: open corners, or a bowl with a running track.</summary>
     public bool Oval { get; set; }
+    public string Archetype { get; set; }
     public Phase State { get; set; }
     /// <summary>People counted for the state: projected while open, expected once paid, present once played.</summary>
     public int People { get; set; }
@@ -156,10 +157,17 @@ public partial class GroundLocator : Control
         DrawSetTransform(offset, 0, Vector2.One * scale);
         var font = GetThemeDefaultFont();
 
-        if (Oval) DrawBowl();
+        bool curved = Archetype switch
+        {
+            "compact-english" or "balkan-terrace" => false,
+            "italian-curved" or "modern-arena" or "eastern-europe" or "south-american" => true,
+            _ => Oval
+        };
+        if (curved) DrawBowl();
         foreach (var stand in new[] { NorthEnd, SouthEnd, WestSide, EastSide }) DrawRect(stand, Concrete);
         DrawSteps();
-        DrawReferenceTerraces();
+        if (Archetype == null) DrawReferenceTerraces();
+        else DrawDecks(curved);
         DrawPitch();
         DrawState();
         foreach (var (region, _) in _regions)
@@ -237,9 +245,87 @@ public partial class GroundLocator : Control
                 DrawLine(new Vector2(x, side.Position.Y), new Vector2(x, side.End.Y), Step, 1f);
     }
 
+    // Illustrated construction, independent of capacity and of the interactive area IDs.
+    // The opening into each access lane ends short of the front rows.
+    private void DrawDecks(bool curved)
+    {
+        int decks = Archetype switch { "modern-arena" => 2, "south-american" => 3, _ => 1 };
+        int bays = Archetype switch { "compact-english" => 3, "balkan-terrace" => 4,
+            "italian-curved" => 6, "modern-arena" => 7, _ => 5 };
+        var cut = Shade.Darkened(.27f);
+        foreach (var side in new[] { WestSide, EastSide })
+        {
+            float outer = side == WestSide ? side.Position.X : side.End.X;
+            float inward = side == WestSide ? 1 : -1;
+            for (int d = 0; d < decks; d++)
+            {
+                float x = outer + inward * d * side.Size.X / decks;
+                var lip = new Vector2(x, side.Position.Y);
+                DrawLine(lip,lip + Vector2.Down*side.Size.Y, d==0 ? Pencil : cut, d==0 ? 2 : 4);
+                for (int b = 1; b < bays; b++)
+                {
+                    var p = lip + Vector2.Down * (b*side.Size.Y/bays);
+                    DrawLine(p,p+Vector2.Right*(inward*42/decks),cut,2);
+                    DrawRect(new Rect2(p + new Vector2(inward*13/decks-3,-4),new Vector2(6,8)),Ground);
+                }
+            }
+        }
+        foreach (var end in new[] { NorthEnd, SouthEnd })
+        {
+            float y = end==NorthEnd ? end.Position.Y : end.End.Y;
+            if (Archetype != "balkan-terrace" || end==SouthEnd)
+                DrawLine(new Vector2(222,y),new Vector2(378,y),Pencil,3);
+            float sign = end==NorthEnd ? 1 : -1;
+            for (int d = 1; d < decks; d++)
+            {
+                float aisle = y + sign * d * end.Size.Y / decks;
+                DrawLine(new Vector2(222,aisle),new Vector2(378,aisle),cut,4);
+            }
+            if (!curved)
+            {
+                // Detached ends, with the smaller Balkan return on the west side.
+                if (Archetype == "balkan-terrace")
+                    DrawLine(new Vector2(194,y+sign*24),new Vector2(194,y+sign*78),Step,24);
+                continue;
+            }
+            foreach (float s in new[]{-1f, 1f})
+            {
+                var origin = new Vector2(300+78*s, y+sign*96);
+                for (int b = 1; b < bays-1; b++)
+                {
+                    float angle = b*Mathf.Pi*.5f/(bays-1);
+                    var spoke = new Vector2(s*Mathf.Sin(angle)*62, -sign*Mathf.Cos(angle)*96);
+                    DrawLine(origin+spoke*.23f,origin+spoke,cut,2,true);
+                }
+                for (int j=1; j<=decks;j++)
+                {
+                    var reach = new Vector2(62,96)-(new Vector2(50,84)*(j-1)/decks);
+                    var prev = origin - new Vector2(0,sign*reach.Y);
+                    for (int i=1;i<=16;i++)
+                    {
+                        float a = i*Mathf.Pi/32;
+                        var p = origin + new Vector2(s*Mathf.Sin(a),-sign*Mathf.Cos(a))*reach;
+                        DrawLine(prev,p,j==1 ? Pencil : cut,j==1 ? 2 : 4,true);
+                        prev = p;
+                    }
+                }
+            }
+        }
+    }
+
     private void DrawPitch()
     {
         DrawRect(Pitch, Turf);
+        for (int i=0; i<12; i+=2) DrawRect(new Rect2(222,104+16*i,156,16),Turf.Lightened(.06f));
+        DrawCircle(Pitch.GetCenter(),1.7f,Chalk);
+        foreach (int side in new[] {-1,1})
+        {
+            float y = 200 + side*96;
+            var spot = new Vector2(300,y-side*20);
+            DrawCircle(spot,1.4f,Chalk);
+            DrawArc(spot,17,-side*Mathf.Pi*.5f-.92f,-side*Mathf.Pi*.5f+.92f,18,Chalk,1.2f,true);
+            DrawRect(new Rect2(291,y+(side<0 ? -6 : 0),18,6),Chalk,false,1.2f);
+        }
         DrawRect(Pitch, Chalk, false, 1.5f);
         var middle = Pitch.Position.Y + Pitch.Size.Y / 2f;
         DrawLine(new Vector2(Pitch.Position.X, middle), new Vector2(Pitch.End.X, middle), Chalk, 1.2f);

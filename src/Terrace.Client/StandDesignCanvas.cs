@@ -54,11 +54,28 @@ public partial class StandDesignCanvas : Control
     private readonly StyleBoxTexture _cutFrame = TerraceKitArt.Skin("frame_canvas", 23);
     private bool _showGrid;
     private float _zoom = 1f;
+    private Vector2 _pan;
+    private Vector2? _zoomAnchor;
+    private bool _panning;
+    public Action<int> ZoomStep { get; set; }
+    internal string Metres { get; set; } = "m";
     private Vector2 Pitch => new(_cell, _cell * _columns * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm / _rows);
     private bool _registration;
     public void SetRegistration(bool enabled) { _registration = enabled; QueueRedraw(); }
     public void SetGrid(bool value) { _showGrid = value; QueueRedraw(); }
-    public void SetZoom(float factor) { CancelGesture(); _zoom = Mathf.Clamp(factor, .5f, 1f); Layout(); }
+    public void SetZoom(float factor)
+    {
+        CancelGesture();
+        // Preserve the point under the wheel or centre a selected cut on keyboard zoom.
+        var centre = new Vector2(GutterLeft, GutterTop) + VisiblePaper * .5f;
+        var anchor = _zoomAnchor ?? centre;
+        var target = _zoomAnchor ?? (_selected >= 0 && _selected < _layers.Count ? Frame(_selected).GetCenter() : centre);
+        var cell = (target - GridOrigin) / Pitch;
+        _zoom = Mathf.Clamp(factor, .5f, 3f);
+        _pan = Vector2.Zero;
+        Layout();
+        if (_zoom > 1f) Pan(anchor - GridOrigin - cell * Pitch);
+    }
     private float _cell = MinCell;
 
     private Gesture _gesture;
@@ -133,6 +150,7 @@ public partial class StandDesignCanvas : Control
     {
         var changing = (_gesture is Gesture.Move or Gesture.Resize) && _moved;
         _gesture = Gesture.None;
+        _panning = false;
         if (changing) GestureFinished?.Invoke(false);
         QueueRedraw();
     }
@@ -151,6 +169,22 @@ public partial class StandDesignCanvas : Control
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Middle } pan:
+                if (pan.Pressed && _gesture != Gesture.None) CancelGesture();
+                _panning = pan.Pressed;
+                MouseDefaultCursorShape = _panning ? CursorShape.Drag : CursorShape.Arrow;
+                GrabFocus();
+                break;
+            case InputEventMouseMotion move when _panning:
+                if (move.ButtonMask.HasFlag(MouseButtonMask.Middle)) Pan(move.Relative);
+                else _panning = false;
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
+                when wheel.CtrlPressed || wheel.MetaPressed:
+                _zoomAnchor = wheel.Position;
+                ZoomStep?.Invoke(wheel.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
+                _zoomAnchor = null;
+                break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press:
                 Press(press);
                 break;
@@ -198,6 +232,7 @@ public partial class StandDesignCanvas : Control
         var font = GetThemeDefaultFont();
         if (font is not null)
         {
+            DrawString(font, new Vector2(6, 25), Metres, HorizontalAlignment.Center, 26, 17, FocusRing);
             for (int metre = 0; metre <= sheet.WidthMm / 1000; metre++)
             {
                 var tick = origin + new Vector2(metre * grid.Size.X * 1000 / sheet.WidthMm, -bleed);
@@ -325,7 +360,7 @@ public partial class StandDesignCanvas : Control
                 if (font != null && grid.Size.X >= 195)
                 {
                     var mm = new Vector2(sheet.WidthMm, sheet.HeightMm) * box.Size / grid.Size;
-                    string tag = $"{Mathf.RoundToInt(mm.X)} × {Mathf.RoundToInt(mm.Y)} mm";
+                    string tag = $"{Mathf.RoundToInt(mm.X)} × {Mathf.RoundToInt(mm.Y)} {Metres}{Metres}";
                     float length = Math.Min(grid.Size.X, font.GetStringSize(tag, fontSize: 15).X + 16);
                     float left = Mathf.Clamp(frame.GetCenter().X - length/2, grid.Position.X, grid.End.X - length);
                     DrawRect(new Rect2(left, grid.End.Y + 3, length, 21), accent);
@@ -478,6 +513,13 @@ public partial class StandDesignCanvas : Control
         var modified = key.IsCommandOrControlPressed();
         switch (key.Keycode)
         {
+            case Key.Equal or Key.Plus or Key.KpAdd: ZoomStep?.Invoke(1); return true;
+            case Key.Minus or Key.KpSubtract: ZoomStep?.Invoke(-1); return true;
+            case Key.Key0: ZoomStep?.Invoke(0); return true;
+            case Key.Left when key.AltPressed: Pan(new Vector2(Pitch.X, 0)); return true;
+            case Key.Right when key.AltPressed: Pan(new Vector2(-Pitch.X, 0)); return true;
+            case Key.Up when key.AltPressed: Pan(new Vector2(0, Pitch.Y)); return true;
+            case Key.Down when key.AltPressed: Pan(new Vector2(0, -Pitch.Y)); return true;
             case Key.Left when _selected >= 0: Nudged?.Invoke(new Vector2I(-1, 0), key.ShiftPressed); return true;
             case Key.Right when _selected >= 0: Nudged?.Invoke(new Vector2I(1, 0), key.ShiftPressed); return true;
             case Key.Up when _selected >= 0: Nudged?.Invoke(new Vector2I(0, -1), key.ShiftPressed); return true;
@@ -502,14 +544,29 @@ public partial class StandDesignCanvas : Control
     // The cell follows the width it is given; the height then follows the cell. Width never depends on height, so this settles.
     private void Layout()
     {
-        _cell = Mathf.Clamp(Mathf.Floor((Size.X - GutterLeft - Pad) * _zoom / _columns), MinCell, MaxCell);
-        SetMeta("print_rect", new Rect2(GridOrigin, Pitch * new Vector2(_columns, _rows)));
-        var minimum = MinimumFor(_rows, _columns, _cell);
+        // Keep the viewport footprint independent of zoom. Resizing the paper itself
+        // would push the material inspector and save controls off a compact screen.
+        var fit = Mathf.Clamp(Mathf.Floor((Size.X - GutterLeft - Pad) / _columns), MinCell, MaxCell);
+        if (Size.Y > 0) fit = Mathf.Max(MinCell, Mathf.Min(fit, Mathf.Floor((Size.Y - GutterTop - Pad)
+            * StandPrintFormat.Workshop.WidthMm / StandPrintFormat.Workshop.HeightMm / _columns)));
+        _cell = fit * _zoom;
+        var minimum = MinimumFor(_rows, _columns, MinCell);
         if (CustomMinimumSize != minimum) CustomMinimumSize = minimum;
-        QueueRedraw();
+        Pan(Vector2.Zero);
     }
 
-    private Vector2 GridOrigin => new(Mathf.Max(GutterLeft, Mathf.Floor((Size.X - _columns * _cell) / 2f)), GutterTop);
+    private Vector2 VisiblePaper => Size - new Vector2(GutterLeft + Pad, GutterTop + Pad);
+    private Vector2 GridOrigin => new Vector2(GutterLeft, GutterTop)
+        + (VisiblePaper - new Vector2(_columns, _rows) * Pitch) * .5f + _pan;
+
+    private void Pan(Vector2 delta)
+    {
+        var excess = new Vector2(_columns, _rows) * Pitch - VisiblePaper;
+        var bounds = new Vector2(Mathf.Max(0, excess.X), Mathf.Max(0, excess.Y)) * .5f;
+        _pan = (_pan + delta).Clamp(-bounds, bounds);
+        SetMeta("print_rect", new Rect2(GridOrigin, Pitch * new Vector2(_columns, _rows)));
+        QueueRedraw();
+    }
 
     private Rect2 CellsRect(Rect2I box) =>
         new(GridOrigin + new Vector2(box.Position.X, box.Position.Y) * Pitch, new Vector2(box.Size.X, box.Size.Y) * Pitch);

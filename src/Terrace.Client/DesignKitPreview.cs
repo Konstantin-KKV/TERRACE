@@ -47,24 +47,68 @@ internal static class DesignKitPreview
 
     // The shipped register has eight explicitly keyed identities. Never assign
     // a stranger a face from its name, nationality or recruitment order.
-    private static Texture2D _unfiled;
-    internal static Texture2D IdentityIcon(CharacterId id)
+    // A letterpress mark is a fallback, not an invented photograph. The folded edge
+    // and ink are derived from the permanent ID. The letters use only the public name.
+    private static readonly Dictionary<(Guid Id, string Letters), Texture2D> Marks = new();
+    private static readonly Dictionary<char, Image> LetterInk = new();
+    private static readonly Color[] MarkInks = [new("87313a"), new("22465a"), new("35554a"), new("4b414e"), new("584330")];
+    private static FontFile _stampFace;
+
+    internal static Texture2D IdentityIcon(CharacterId id, string name)
     {
         if (Portrait(id) is { } portrait) return portrait;
-        if (_unfiled is not null) return _unfiled;
-        var image = Image.CreateEmpty(96, 96, false, Image.Format.Rgba8);
-        image.Fill(TerraceDesign.PanelHover);
-        for (var y = 0; y < 96; y++)
-        for (var x = 0; x < 96; x++)
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string letters = words.Length switch
         {
-            var offset = (x - 48) * (x - 48);
-            if (offset + (y - 34) * (y - 34) <= 17 * 17 ||
-                offset + 2 * (y - 87) * (y - 87) <= 38 * 38)
-                image.SetPixel(x, y, TerraceDesign.Muted);
+            0 => "?", 1 => words[0][..1], _ => words[0][..1] + words[^1][..1]
+        };
+        letters = letters.ToUpperInvariant();
+        if (Marks.TryGetValue((id.Value, letters), out var cached)) return cached;
+        uint print = 2166136261;
+        foreach (byte value in id.Value.ToByteArray()) print = unchecked((print ^ value) * 16777619);
+        var stock = new Color("dcceae");
+        using var image = Image.CreateEmpty(96, 96, false, Image.Format.Rgba8);
+        image.Fill(stock);
+        image.FillRect(new Rect2I(3, 3, 90, 90), MarkInks[print % MarkInks.Length]);
+        image.FillRect(new Rect2I(9, 10, 78, 2), stock);
+        for (int i = 0; i < 13; i++)
+        {
+            int height = 3 + (int)(print >> (i * 2) & 3);
+            image.FillRect(new Rect2I(10 + i * 6, 86 - height, 4, height), stock);
         }
-        _unfiled = ImageTexture.CreateFromImage(image);
-        image.Dispose();
-        return _unfiled;
+
+        var cells = letters.Select(LetterMask).Where(mask => mask != null).ToArray();
+        int x = (96 - cells.Sum(mask => mask.GetWidth()) - 3 * (cells.Length - 1)) / 2;
+        foreach (var mask in cells)
+        {
+            image.BlendRect(mask, new Rect2I(Vector2I.Zero, mask.GetSize()), new Vector2I(x, (92 - mask.GetHeight()) / 2));
+            x += mask.GetWidth() + 3;
+        }
+        image.GenerateMipmaps();
+        if (Marks.Count >= 512) Marks.Remove(Marks.Keys.First());
+        return Marks[(id.Value, letters)] = ImageTexture.CreateFromImage(image);
+    }
+
+    // Cached and shared by portraits and workshop thumbnails. Treat the returned image as read-only.
+    internal static Image LetterMask(char letter)
+    {
+        // Reuse a single rasterized glyph per initial instead of keeping a viewport per card.
+        _stampFace ??= GD.Load<FontFile>("res://fonts/RobotoCondensed.ttf");
+        if (LetterInk.TryGetValue(letter, out var existing)) return existing;
+        var size = new Vector2I(49, 0);
+        var glyph = _stampFace.GetGlyphIndex(size.X, letter, 0);
+        if (glyph == 0) glyph = _stampFace.GetGlyphIndex(size.X, '?', 0);
+        _stampFace.RenderGlyph(0, size, glyph);
+        var bounds = (Rect2I)_stampFace.GetGlyphUVRect(0, size, glyph);
+        var index = _stampFace.GetGlyphTextureIdx(0, size, glyph);
+        if (index < 0 || !bounds.HasArea()) return null;
+        var atlas = _stampFace.GetTextureImage(0, size, index);
+        var shape = atlas.GetRegion(bounds);
+        shape.Convert(Image.Format.Rgba8);
+        if (shape.GetWidth() > 39 || shape.GetHeight() > 58)
+            shape.Resize(Math.Min(39, shape.GetWidth()), Math.Min(58, shape.GetHeight()), Image.Interpolation.Lanczos);
+        LetterInk[letter] = shape;
+        return shape;
     }
 
     internal static Texture2D Portrait(CharacterId id)
@@ -84,20 +128,6 @@ internal static class DesignKitPreview
         };
         Pictures[key] = portrait;
         return portrait;
-    }
-
-    internal static void AddPortrait(Container holder, CharacterId id, int edge)
-    {
-        var photo = IdentityIcon(id);
-        var view = new TextureRect
-        {
-            Texture = photo, CustomMinimumSize = new Vector2(edge, edge),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        view.SetMeta("portrait_id", id.Value.ToString());
-        holder.AddChild(view);
     }
 
     internal static Texture2D Picture(string name)

@@ -61,7 +61,8 @@ public partial class MainScene
         var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
         print.ShowPattern(display.Pattern, (r, c) => cells[r,c] < 0 ? null
             : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c),
-            (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material);
+            (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
+            (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
         OverviewLabel(proof, BiographyText($"{display.MinimumParticipants} holders needed · estimated quality {terms.EstimatedQuality}/100",
             $"По плану нужно держателей: {display.MinimumParticipants} · оценка качества {terms.EstimatedQuality}/100"), 16, Sheet)
             .Name = "home-display-plan";
@@ -80,7 +81,7 @@ public partial class MainScene
             {
                 if (!_world.Characters.TryGetValue(member, out var participant)) continue;
                 var face = new TextureRect { CustomMinimumSize = new Vector2(55, 62),
-                    Texture = DesignKitPreview.IdentityIcon(member), TooltipText = participant.Name,
+                    Texture = SupporterMark(member), TooltipText = participant.Name,
                     AccessibilityName = participant.Name, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                     StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
                 crew.AddChild(face);

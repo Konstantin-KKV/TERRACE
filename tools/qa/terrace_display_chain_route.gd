@@ -286,7 +286,7 @@ func studies(proof: Control) -> bool:
     if not await activate(guides) or not need(guides.button_pressed, "Missing guides"): return false
     var density := named("preview-crowd") as OptionButton
     var sky := named("preview-weather") as OptionButton
-    if not need(density != null and sky != null and proof.get_meta("gesture_count") == 16, "Missing rehearsal controls or gestures"): return false
+    if not need(density != null and sky != null and proof.get_meta("gesture_count") == (12 if proof.get_meta("cutout_count",0) == 12 else 16), "Missing rehearsal controls or gestures"): return false
     for i in [0, 1, 2, 4, 3]:
         density.select(i)
         density.item_selected.emit(i)
@@ -301,6 +301,7 @@ func studies(proof: Control) -> bool:
         var chorus := named("preview-chant") as OptionButton
         var fabric := named("preview-unroll") as OptionButton
         if not need(chorus != null and fabric != null, "Rehearsal controls unavailable"): return false
+        var earlier_pieces := -1
         for i in [0,1,2,3,4]:
             var pose := int([0,2,1,2,0][i])
             chorus.select(pose)
@@ -310,6 +311,9 @@ func studies(proof: Control) -> bool:
             await process_frame
             await present_frame()
             if not need(proof.get_meta("rendered_people") == 806 and proof.get_meta("chant") == pose and is_equal_approx(proof.get_meta("coverage"),i/4.0), "Rehearsal changed attendance or spread"): return false
+            var pieces := int(proof.get_meta("deployed_cells", -1))
+            if not need((pieces == 0 if i == 0 else pieces > earlier_pieces), "The raised artwork does not follow the rehearsal fraction"): return false
+            earlier_pieces = pieces
             if not await shot("unroll-"+str(i),proof,.22): return false
     if not await activate(guides) or not need(not guides.button_pressed, "Guides did not retract"): return false
     registration.folded = true
@@ -346,7 +350,7 @@ func club_print() -> void:
     if not await activate(named("design-layer-undo") as Button) or not need(list.item_count == 0, "Undo print"): return
     if not await activate(named("design-layer-redo") as Button) or not need(list.item_count == 4, "Redo print"): return
     var kit := not OS.get_cmdline_user_args().has("--without-local-kit")
-    if not need(proof.get_meta("wardrobe",0) == (30 if kit else 0), "Unexpected wardrobe"): return
+    if not need(proof.get_meta("wardrobe",0) == ((12 if proof.get_meta("cutout_count",0)==12 else 30) if kit else 0), "Unexpected wardrobe"): return
     if not await check_camera(proof,806): return
     if OS.get_cmdline_user_args().has("--linked") and not await check_batch(list): return
     if OS.get_cmdline_user_args().has("--studies") and not await studies(proof): return
@@ -386,6 +390,8 @@ func club_print() -> void:
     if not await shot("03-match", stage,.18):return
     if OS.get_cmdline_user_args().has("--unfurl"):
         var fixed: float = stage.get_meta("coverage")
+        var original_cells := int(stage.get_meta("deployed_cells", -1))
+        if not need(original_cells > 0, "Paid cells missing from the recorded display"): return
         if not await activate(named("matchday-replay") as Button): return
         await create_timer(0.9).timeout
         await present_frame()
@@ -395,7 +401,7 @@ func club_print() -> void:
         await create_timer(3.0).timeout
         await present_frame()
         if not need(not stage.get_meta("playing") and is_equal_approx(stage.get_meta("visible_extent"), fixed)
-            and stage.get_meta("positioned_holders") == count, "Replay did not restore the recorded display"): return
+            and stage.get_meta("deployed_cells") == original_cells and stage.get_meta("positioned_holders") == count, "Replay did not restore the recorded display"): return
         var after := await snapshot()
         if not need(after == result, "The replay modified the save"): return
     print("GODOT CLUB PRINT PASS ", order.Cost, " paid, holders ",count, "/", order.MinimumParticipants)
@@ -594,7 +600,7 @@ func exercise() -> void:
     if not need(is_equal_approx(stage.get_meta("coverage"), fraction[int(result.Result)]) and stage.get_meta("rendered_people") == crowd.size(), "Outcome and stand differ"): return
     if not need(named("stand-timeline") != null and named("stand-view-phase") != null, "Missing match chronology"): return
     if OS.get_cmdline_user_args().has("--venues"):
-        if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==5, "Fixture art or supporter poses missing"):return
+        if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==(12 if stage.get_meta("cutout_count",0)==12 else 5), "Fixture art or supporter poses missing"):return
     if not await shot("04-played-sector",stage,0.18): return
     if not await activate(named("match-programme") as Button): return
     var imprint := named("programme-design")

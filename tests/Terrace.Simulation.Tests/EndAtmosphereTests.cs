@@ -1,0 +1,64 @@
+using Terrace.Application;
+using Terrace.Core;
+
+namespace Terrace.Simulation.Tests;
+
+public class EndAtmosphereTests
+{
+    private static readonly FixtureId Game = new(Guid.Parse("0a81132b-1580-44bb-8c3f-7a201661e38a"));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(10)]
+    [InlineData(50)]
+    [InlineData(200)]
+    public void BackgroundDoesNotManufactureAttendanceOrDependOnGroupSize(int n)
+    {
+        var group = Enumerable.Range(0,n).Select(_ => new CharacterId(Guid.NewGuid())).ToArray();
+        var unknown = EndAtmosphere.ForFixture(Game, null, null, false);
+        var recorded = EndAtmosphere.ForFixture(Game, new MatchdayOutcome(default, n, group, [], default), null, false);
+        Assert.Null(unknown.GroupPresent);
+        Assert.Equal(n, recorded.GroupPresent);
+        Assert.Null(recorded.GroundAttendance);
+        Assert.Null(recorded.OtherGroups);
+        Assert.Null(recorded.Holders);
+        foreach (var away in new[] { false, true })
+        {
+            var match = recorded.Density(EndPhase.Match, away);
+            Assert.Equal(0f, recorded.Density(EndPhase.Closed, away));
+            Assert.InRange(match, .01f, .99f);
+            Assert.True(recorded.Density(EndPhase.Arrival, away) < match);
+            Assert.True(recorded.Density(EndPhase.Departure, away) < match);
+            Assert.Equal(unknown.Density(EndPhase.Match, away), match);
+        }
+    }
+
+    [Fact]
+    public void HistoricalClothRequiresAnAppearanceByThatGroupAtThatMatch()
+    {
+        var group = new OrganizationId(Guid.NewGuid());
+        var flag = new BannerArtifact(new BannerId(Guid.NewGuid()), "End", group, default, default, "STAND",
+            default, default, default, 5, 1, 0, Guid.NewGuid(), default)
+            { Bookings = [new BannerBooking(Game, default, default)] };
+        Assert.Same(flag, Assert.Single(EndAtmosphere.ClothAt([flag], group, Game, false)));
+        Assert.Empty(EndAtmosphere.ClothAt([flag], group, Game, true));
+        var raised = flag with { Appearances = [new BannerAppearance(Game, default, MatchdayVenue.Away,
+            "Park", "City", 2, 0, 100, null, default)] };
+        Assert.Empty(EndAtmosphere.ClothAt([raised], group, new FixtureId(Guid.NewGuid()), true));
+        Assert.Empty(EndAtmosphere.ClothAt([raised], new OrganizationId(Guid.NewGuid()), Game, true));
+        Assert.Same(raised, Assert.Single(EndAtmosphere.ClothAt([raised], group, Game, true)));
+    }
+
+    [Fact]
+    public void JointDeploymentIsNotAVisit()
+    {
+        var result = new ChoreographyOutcome(default, ChoreographyResult.Partial,
+            [new(Guid.NewGuid()), new(Guid.NewGuid())], [new(Guid.NewGuid())], default, null);
+        var partner = EndAtmosphere.ForFixture(Game, null, result, true);
+        Assert.Equal(1, partner.Holders);
+        Assert.Equal(2, partner.PartnerHolders);
+        Assert.Null(partner.GroupPresent);
+        Assert.Null(partner.EligibleForVisit);
+    }
+}

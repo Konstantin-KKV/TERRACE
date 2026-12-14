@@ -59,7 +59,7 @@ public partial class MainScene
     {
         var cameraRow = new HBoxContainer();
         board.AddChild(cameraRow);
-        var proofHeader = BoldLabel(cameraRow, BiographyText("PREVIEW", "ПРИМЕРКА"), 21, TerraceDesign.Text);
+        var proofHeader = BoldLabel(cameraRow, BiographyText("VIEW", "ВИД"), 21, TerraceDesign.Text);
         proofHeader.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         proofHeader.VerticalAlignment = VerticalAlignment.Center;
         proofHeader.Name = "design-sector-proof-title";
@@ -73,6 +73,7 @@ public partial class MainScene
         board.AddChild(_sectionProof);
         _sectionProof.Stage(-1, 1);
         AddStandCamera(cameraRow, _sectionProof);
+        AddProofInspection(board, cameraRow, _sectionProof);
         var proof = _sectionProof;
         var captionBar = new PanelContainer
         {
@@ -92,7 +93,8 @@ public partial class MainScene
             BiographyText("Empty", "Пусто"), "25 %", "50 %", "80 %", "100 %");
         fill.Select(0);
         var lightStudy = StudyOptions(studies, "preview-weather", BiographyText("Light study", "Проба освещения"),
-            BiographyText("Day", "День"), BiographyText("Sunset", "Закат"), BiographyText("Rain", "Дождь"));
+            BiographyText("Day", "День"), BiographyText("Sunset", "Закат"), BiographyText("Rain", "Дождь"),
+            BiographyText("Overcast", "Пасмурно"), BiographyText("Night", "Ночь"));
         void UpdateStudy(long _)
         {
             int density = new[] { 0, 25, 50, 80, 100 }[fill.Selected];
@@ -152,6 +154,63 @@ public partial class MainScene
         selector.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         controls.AddChild(selector);
         return drawer;
+    }
+
+    // The full-window view borrows the same proof (including the current venue,
+    // draft, camera and rollout). No saved or speculative second copy is needed.
+    private void AddProofInspection(VBoxContainer board, HBoxContainer commands, StandSectionProof proof)
+    {
+        var title = BiographyText("Inspect full screen", "Примерка во весь экран");
+        var inspect = new Button { Name = "design-inspect", Text = "⤢", TooltipText = title, AccessibilityName = title,
+            CustomMinimumSize = new Vector2(43, 42), MouseDefaultCursorShape = CursorShape.PointingHand };
+        using var icon = new Image();
+        if (icon.LoadSvgFromString("<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><path stroke='#f3dfb2' stroke-width='2' fill='none' d='M2 9V2H9M13 2H20V9M20 13V20H13M9 20H2V13'/></svg>") == Error.Ok)
+        {
+            inspect.Text = "";
+            inspect.Icon = ImageTexture.CreateFromImage(icon);
+        }
+        commands.AddChild(inspect);
+        var index = proof.GetIndex();
+        inspect.Pressed += () =>
+        {
+            var window = new Window { Name = "design-inspection", Title = title, Transient = true, Exclusive = true,
+                Borderless = true, Visible = false, Theme = _campaignFrame };
+            board.AddChild(window);
+            var sheet = new PanelContainer();
+            window.AddChild(sheet);
+            sheet.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            TerracePresentation.UseStyle(sheet, "panel", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 9, 8));
+            var body = ColumnBody(sheet);
+            var row = Columns(body, 9);
+            var legend = BoldLabel(row, title + "   /   " + proof.EndName, 20, TerraceDesign.Text);
+            legend.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            legend.VerticalAlignment = VerticalAlignment.Center;
+            proof.Reparent(body, false);
+            proof.SizeFlagsVertical = SizeFlags.ExpandFill;
+            void Back()
+            {
+                if (window.IsQueuedForDeletion()) return;
+                proof.Reparent(board, false);
+                board.MoveChild(proof, index);
+                proof.SizeFlagsVertical = SizeFlags.Fill;
+                window.Hide();
+                window.QueueFree();
+                inspect.GrabFocus();
+            }
+            var back = AddButton(row, BiographyText("Return to bench", "К эскизу") + "   Esc", Back);
+            back.Name = "design-inspect-back";
+            window.CloseRequested += Back;
+            window.WindowInput += e =>
+            {
+                if (e is InputEventKey { Keycode: Key.Escape, Pressed: true })
+                {
+                    window.SetInputAsHandled();
+                    Back();
+                }
+            };
+            window.PopupCenteredRatio(1f);
+            back.GrabFocus();
+        };
     }
 
     private static OptionButton StudyOptions(Container parent, string name, string label, params string[] entries)
@@ -345,7 +404,9 @@ public partial class MainScene
         _crewFaces.Visible = preview.Length > 0;
         _workshopHolderNames.TooltipText = string.Join(", ", names);
         var materials = quote.MaterialCells.OrderBy(m => m.Key).Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}");
-        _workshopStocks.Text = BiographyText("Cut places: ", "Мест в раскрое: ") + string.Join("  ·  ", materials);
+        _workshopStocks.Text = BiographyText("Cut places: ", "Мест в раскрое: ") + string.Join("  ·  ", materials)
+            + "\n" + BiographyText("Materials are included in the quote. No separate stock is tracked.",
+                "Материалы входят в смету. Отдельный склад не ведётся.");
         _workshopStocks.Visible = quote.MaterialCells.Count > 0;
         _cutRolls = quote.MaterialCells.OrderBy(m => m.Key).Select(m => (m.Key, m.Value)).ToArray();
         _cutStrip.Visible = _cutRolls.Length > 0;
@@ -548,7 +609,7 @@ public partial class MainScene
                 Control field = _draftLayers[_selectedLayer].Kind == DesignElementKind.Text ? _elementLetters : _elementKind;
                 field.GrabFocus();
                 if (field == _elementLetters) _elementLetters.CaretColumn = _elementLetters.Text.Length;
-                _campaignScroll.EnsureControlVisible(field);
+                // Focus enters the property drawer without moving the sheet.
                 break;
         }
     }
@@ -791,7 +852,8 @@ public partial class MainScene
         _sectionProof.EndName = SectorShortName(sector).ToUpper(UiCulture);
         _syncRehearsalAudience?.Invoke(sound.Length > 0);
         _sectionProof.ShowPattern(pattern, Letter, (r, c) =>
-            composed[r,c] < 0 ? null : sound[composed[r,c]].Material);
+            composed[r,c] < 0 ? null : sound[composed[r,c]].Material, (r, c) =>
+            composed[r,c] < 0 ? null : sound[composed[r,c]].Kind);
         _designCanvas.Present(sector.Rows, sector.Columns, pattern,
             Letter,
             top, boxes, HasSelectedLayer ? _selectedLayer : -1, _draftLayers.Count < StandDesignCatalog.MaximumLayers);
@@ -800,8 +862,63 @@ public partial class MainScene
     /// <summary>Keeps the layer list in step with the draft without emptying it, so its keyboard position survives every edit.</summary>
     private readonly DesignElement[] _swatchLayers = new DesignElement[StandDesignCatalog.MaximumLayers];
 
+    private string _swatchSector;
+
+    // Show each cut at its location on the whole print. A layer of flags must
+    // have a different proof from a solid red sheet over the same cells.
+    private static Texture2D LayerImpression(DesignElement source, StandSector sector)
+    {
+        const int width = 148, height = 64;
+        using var sample = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        var cut = source with { Hidden = false };
+        sample.Fill(new Color("626564"));
+        sample.FillRect(new Rect2I(2, 2, width - 4, height - 4), new Color("292f33"));
+        int X(int col) => 4 + col * (width - 8) / sector.Columns;
+        int Y(int row) => 6 + row * (height - 12) / sector.Rows;
+        for (int r = cut.Row; r < cut.Row + cut.Height; r++)
+        for (int c = cut.Column; c < cut.Column + cut.Width; c++)
+        {
+            if (StandDesignGeometry.CellColour(cut, r, c) is not { } dye) continue;
+            int x = X(c), y = Y(r), w = X(c + 1) - x, h = Y(r + 1) - y;
+            var ink = CultureCellColour(StandDesignGeometry.Code(dye));
+            var light = ink.Lightened(.3f);
+            switch (cut.Kind)
+            {
+                case DesignElementKind.Flags:
+                    sample.FillRect(new Rect2I(x, y, 2, h), TerraceDesign.Muted);
+                    sample.FillRect(new Rect2I(x + 2, y, w - 3, h * 2 / 3), ink);
+                    break;
+                case DesignElementKind.Text:
+                    sample.FillRect(new Rect2I(x, y, w, h), ink);
+                    if (StandDesignGeometry.Letter(cut, r, c) is char letter && !char.IsWhiteSpace(letter)
+                        && DesignKitPreview.LetterMask(letter) is { } mask && w > 2 && h > 2)
+                    {
+                        using var print = mask.GetRegion(new Rect2I(Vector2I.Zero, mask.GetSize()));
+                        print.Resize(w - 2, h - 2, Image.Interpolation.Lanczos);
+                        var mark = TerraceDesign.ReadableTextOn(ink);
+                        for (int j = 0; j < h - 2; j++)
+                        for (int i = 0; i < w - 2; i++)
+                            sample.SetPixel(x + i + 1, y + j + 1, ink.Lerp(mark, print.GetPixel(i, j).A));
+                    }
+                    break;
+                case DesignElementKind.Cards:
+                    sample.FillRect(new Rect2I(x, y, w - 2, h - 2), ink);
+                    sample.FillRect(new Rect2I(x, y, w - 2, 1), light);
+                    break;
+                default:
+                    sample.FillRect(new Rect2I(x, y, w, h), ink);
+                    if (cut.Kind == DesignElementKind.FabricBanner)
+                        sample.FillRect(new Rect2I(x, y, 2, h), ink.Darkened(.13f));
+                    break;
+            }
+        }
+        return ImageTexture.CreateFromImage(sample);
+    }
+
     private void SyncLayerList(StandSector sector)
     {
+        bool sectorChanged = _swatchSector != sector?.Id;
+        _swatchSector = sector?.Id;
         while (_designLayerList.ItemCount > _draftLayers.Count) _designLayerList.RemoveItem(_designLayerList.ItemCount - 1);
         for (var index = 0; index < _draftLayers.Count; index++)
         {
@@ -810,25 +927,34 @@ public partial class MainScene
                 + (element.LayerId is Guid id && _linkedCuts.Contains(id) ? "[+] " : "")
                 + (element.Mirrored ? "[R] " : "") + (element.Hidden ? (_russian ? "[Скрыт] " : "[Hidden] ") : "") + WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1)
                 + (sector is not null && !LayerSound(element, sector) ? WorkshopUi("layer-unsound") : string.Empty);
-            var tip = line;
+            var tip = line + " · " + WorkshopDesignMaterial(element.Material);
             var shortName = element.Kind == DesignElementKind.FabricBanner
                 ? BiographyText("Cloth", "Полотно") : WorkshopKind(element.Kind);
+            if (element.Kind == DesignElementKind.Text && !string.IsNullOrEmpty(element.Text))
+            {
+                tip += " · " + element.Text;
+                shortName = "“" + (element.Text.Length <= 9 ? element.Text : element.Text[..8] + "…") + "”";
+            }
             line = (CutLocked(index) ? BiographyText("Fix ", "Фикс ") : "") + (element.LayerId is Guid marker && _linkedCuts.Contains(marker) ? "[+] " : "")
                 + (element.Mirrored ? "[R] " : "") + (element.Hidden ? (_russian ? "Скрыт " : "Hidden ") : "") +
                 $"{index + 1}. {shortName}  {element.Width}×{element.Height}";
             if (index >= _designLayerList.ItemCount) _designLayerList.AddItem(line);
             else if (_designLayerList.GetItemText(index) != line) _designLayerList.SetItemText(index, line);
             _designLayerList.SetItemTooltip(index, tip);
-            if (index < _swatchLayers.Length && (_swatchLayers[index] != element || _designLayerList.GetItemIcon(index) is null))
+            if (index < _swatchLayers.Length && (sectorChanged || _swatchLayers[index] != element || _designLayerList.GetItemIcon(index) is null))
             {
                 _swatchLayers[index] = element;
                 _designLayerList.SetItemIcon(index, sector is not null && LayerSound(element, sector)
-                    ? StencilSwatch(element with { Row = 0, Column = 0, Hidden = false }) : null);
+                    ? LayerImpression(element, sector) : null);
                 _designLayerList.SetItemIconModulate(index, element.Hidden ? new Color(1, 1, 1, .35f) : Colors.White);
             }
         }
         if (!HasSelectedLayer) _designLayerList.DeselectAll();
-        else if (!_designLayerList.IsSelected(_selectedLayer)) _designLayerList.Select(_selectedLayer);
+        else if (!_designLayerList.IsSelected(_selectedLayer))
+        {
+            _designLayerList.Select(_selectedLayer);
+            _designLayerList.EnsureCurrentIsVisible();
+        }
     }
 
     private void ShowCanvasStatus(StandSector sector)

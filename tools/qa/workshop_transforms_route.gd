@@ -93,7 +93,7 @@ func try_materials() -> bool:
         and deadline != null and deadline.text.contains("2026"), "Selected layer has no comparisons or dated estimate"): return false
     var original := cost.text
     var scroll := named("campaign-scroll") as ScrollContainer
-    scroll.ensure_control_visible(offer)
+    (named("design-supply-scroll") as ScrollContainer).ensure_control_visible(offer)
     await process_frame
     var tab := offer.get_global_rect().get_center()
     var motion := InputEventMouseMotion.new()
@@ -113,7 +113,7 @@ func try_materials() -> bool:
     if not expect(foil != null and foil.is_visible_in_tree() and foil.text.contains("/100")
         and cost.text == original and swatch != null and not swatch.button_pressed,
         "Quotation changed the draft or omitted the alternative quality: " + (foil.text if foil != null else "missing foil") + " / " + original + " -> " + cost.text): return false
-    scroll.ensure_control_visible(foil)
+    (named("design-supply-scroll") as ScrollContainer).ensure_control_visible(foil)
     await process_frame
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if not destination.is_empty() and DisplayServer.get_name() != "headless":
@@ -125,6 +125,155 @@ func try_materials() -> bool:
     if not await activate(named("design-layer-undo")): return false
     offer.folded = true
     return expect(cost.text == original and not swatch.button_pressed, "Undo failed to restore the previous material and cost")
+
+func key_input(key: Key) -> void:
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = key
+        event.pressed = down
+        root.push_input(event)
+        await process_frame
+
+func inspect_sheet() -> bool:
+    var canvas := named("design-canvas")
+    var rack := named("design-detail-scroll") as ScrollContainer
+    for frame in 6: await process_frame
+    var bounds := canvas.get_global_rect()
+    var scroll := named("campaign-scroll") as ScrollContainer
+    var before := scroll.scroll_vertical
+    var pitch := named("design-print-pitch") as Label
+    if not expect("12 × 4" in pitch.text and "2.83" in pitch.text.replace(",",".") and "3 " in pitch.text,
+        "Grid and metre dimensions disagree: " + pitch.text): return false
+    var technical := named("design-technical-drawer") as FoldableContainer
+    technical.folded = false
+    for i in 4: await process_frame
+    var guide := named("design-guides") as Button
+    guide.grab_focus()
+    for i in 3: await process_frame
+    if not expect(guide.has_focus() and rack.get_global_rect().encloses(guide.get_global_rect()) and
+        bounds == canvas.get_global_rect() and before == scroll.scroll_vertical,
+        "Editing print dimensions displaced the work surface"): return false
+    technical.folded = true
+    rack.scroll_vertical = 0
+    canvas.grab_focus()
+    var initial: Rect2 = canvas.get_meta("print_rect")
+    for step in 3: await key_input(KEY_EQUAL)
+    var magnified: Rect2 = canvas.get_meta("print_rect")
+    if not expect(magnified.size.x > initial.size.x * 1.8 and canvas.get_global_rect() == bounds,
+        "Zoom should magnify the print, not enlarge the page"): return false
+    var start := bounds.get_center()
+    var delta := Vector2(-60, -35)
+    for down in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_MIDDLE
+        event.button_mask = MOUSE_BUTTON_MASK_MIDDLE if down else 0
+        event.position = start if down else start + delta
+        event.pressed = down
+        root.push_input(event,true)
+        await process_frame
+        if down:
+            var pan := InputEventMouseMotion.new()
+            pan.position = start + delta
+            pan.relative = delta
+            pan.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+            root.push_input(pan,true)
+            await process_frame
+    var shifted: Rect2 = canvas.get_meta("print_rect")
+    if not expect(shifted.position.x < magnified.position.x - 20 and shifted.size == magnified.size,
+        "Middle drag did not pan a magnified print"): return false
+    await key_input(KEY_0)
+    return expect(initial == canvas.get_meta("print_rect") and (named("design-layers") as ItemList).item_count == 1,
+        "Resetting the view changed a layer or shifted the artwork")
+
+func pull(start: Vector2, delta: Vector2) -> void:
+    for down in [true,false]:
+        var pointer := InputEventMouseButton.new()
+        pointer.button_index = MOUSE_BUTTON_LEFT
+        pointer.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+        pointer.position = start if down else start + delta
+        pointer.pressed = down
+        root.push_input(pointer,true)
+        await process_frame
+        if down:
+            var motion := InputEventMouseMotion.new()
+            motion.position = start + delta
+            motion.relative = delta
+            motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+            root.push_input(motion,true)
+            await process_frame
+
+func inspect_cuts() -> bool:
+    var canvas := named("design-canvas")
+    var layers := named("design-layers") as ItemList
+    var fields := named("design-cut-measures").find_children("*", "SpinBox", true, false)
+    var grid := named("design-grid") as Button
+    var was_grid := grid.button_pressed
+    if not await activate(grid) or not expect(grid.button_pressed != was_grid, "Grid did not toggle"): return false
+    if not await activate(grid): return false
+    canvas.grab_focus()
+    await key_input(KEY_ESCAPE)
+    if not expect(layers.get_selected_items().is_empty(), "Esc left a cut selected"): return false
+    var area: Rect2 = canvas.get_meta("print_rect")
+    var origin := canvas.get_global_rect().position + area.position
+    var pitch := area.size / Vector2(12,4)
+    await pull(origin + pitch * Vector2(1.5, 0.5), pitch * Vector2(2.2,1.2))
+    if not expect(layers.get_selected_items() == PackedInt32Array([0]) and fields[0].value == 2 and fields[1].value == 3,
+        "Click and drag did not select and snap to row 2 seat 3"): return false
+    await pull(origin + pitch * Vector2(5,2), pitch * Vector2(1.85, 0.85))
+    if not expect(fields[2].value == 5 and fields[3].value == 2, "Corner handle did not resize to 5 × 2"): return false
+    if not await activate(named("design-align-right")): return false
+    if not expect(fields[1].value == 8, "Alignment missed the right edge"): return false
+    var undo := named("design-layer-undo") as Button
+    for move in 3:
+        if not await activate(undo): return false
+    if not expect(fields[0].value == 1 and fields[1].value == 1 and fields[2].value == 3 and fields[3].value == 1,
+        "Undo of alignment, resize and drag did not restore original cut"): return false
+    var show := named("design-layer-visibility") as Button
+    if not await activate(show) or not expect(layers.get_item_icon_modulate(0).a < 0.5,"Hidden thumbnail was not dimmed"): return false
+    if not await activate(show): return false
+    for layer in 7:
+        if not await activate(named("design-layer-duplicate")): return false
+    if not expect(layers.item_count == 8 and layers.get_selected_items() == PackedInt32Array([7])
+        and layers.get_item_icon(7) != null, "Unable to inspect the eighth layer"): return false
+    canvas.grab_focus()
+    var order := InputEventKey.new()
+    order.keycode = KEY_PAGEDOWN
+    order.pressed = true
+    if OS.get_name() == "macOS": order.meta_pressed = true
+    else: order.ctrl_pressed = true
+    root.push_input(order)
+    await process_frame
+    order.pressed = false
+    root.push_input(order)
+    if not expect(layers.get_selected_items() == PackedInt32Array([6]), "Layer order unchanged"): return false
+    await key_input(KEY_DELETE)
+    if not expect(layers.item_count == 7, "Delete did not remove the selected layer"): return false
+    for change in 9:
+        if not await activate(undo): return false
+    return expect(layers.item_count == 1 and layers.is_selected(0), "Undo stack lost the original layer")
+
+func inspect_stand() -> bool:
+    var inspector := named("design-inspect") as Button
+    var proof := named("design-sector-proof")
+    var initial := proof.get_global_rect()
+    var venue: String = proof.get_meta("preview_venue", "")
+    if not await activate(inspector): return false
+    for i in 3: await process_frame
+    var panel := game.find_child("design-inspection", true, false) as Window
+    if not expect(panel != null and panel.visible and proof.get_window() == panel and proof.size.y > initial.size.y,
+        "Full-screen preview did not reuse the working stand"): return false
+    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        RenderingServer.force_draw(false)
+        if not expect(root.get_texture().get_image().save_png(destination.path_join("full-window-proof.png")) == OK,
+            "Could not capture preview"): return false
+    var escape := InputEventKey.new()
+    escape.keycode = KEY_ESCAPE
+    escape.pressed = true
+    root.push_input(escape)
+    for i in 4: await process_frame
+    return expect(proof.get_window() == root and inspector.has_focus() and proof.get_global_rect() == initial
+        and proof.get_meta("preview_venue","") == venue, "Esc failed to restore the previous camera and focus")
 
 func exercise() -> void:
     if not await activate(named("nav-culture")):
@@ -138,7 +287,7 @@ func exercise() -> void:
             kind.select(index)
             kind.item_selected.emit(index)
             break
-    if not await draw_three_cards() or not await try_materials() or not await activate(named("design-layer-rotate")):
+    if not await draw_three_cards() or not await inspect_sheet() or not await inspect_cuts() or not await try_materials() or not await activate(named("design-layer-rotate")):
         return
     if not await activate(named("design-layer-duplicate")):
         return
@@ -180,6 +329,7 @@ func exercise() -> void:
         await RenderingServer.frame_post_draw
         var live := "sector-expanded-%s.png" % ("ru" if russian else "en")
         expect(root.get_texture().get_image().save_png(destination.path_join(live)) == OK, "Could not capture projection")
+    if not await inspect_stand(): return
     if not await activate(named("design-view-sketch")): return
     await process_frame
     if not expect(canvas.is_visible_in_tree() and zoom.selected == 1 and opacity.get_selected_id() == 50
@@ -201,7 +351,7 @@ func exercise() -> void:
         return
     if not await activate(find_button("Загрузить" if russian else "Load")):
         return
-    print("GODOT WORKSHOP TRANSFORM PASS: pointer draws three seats, material quotation and undo, keyboard rotation, duplication, half coverage, undo/redo, native save and reload, ", "RU" if russian else "EN")
+    print("GODOT WORKSHOP TRANSFORM PASS: draw, zoom, pan, drag, snap, resize, align, eight layers, order, delete, visibility, rotate, compare and undo, coverage, full screen, save/load, ", "RU" if russian else "EN")
 
 func lettering() -> void:
     if not await activate(named("nav-culture")): return

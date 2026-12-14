@@ -394,3 +394,21 @@ Systems named without extensions refer to matching MainScene partials or classes
 The first six pairs expose a dominant paper column in the shared shell specimen. Calibrate the dark decision journal and workspace ratio on the existing HQ route before B04. Preserve inner choice states, focus and financial actions. This pilot does not accept C01 or authorize spreading the design to other screens.
 ### Workshop dependency clarification
 Layer identity and visibility can be tested before the print extension. D02 and D03 use that tested subset of D01. Complete D01 acceptance requires a provenance round trip with D04. This avoids accepting external artwork before validating its source. Prototype GODOT_HANDOFF.md defines the 34 by 12 metre artwork, App.jsx defines the 30 cm bleed. Treat the latter as an outer allowance on each edge, separate from seat counts and material inventory.
+
+## Mac continuation · 14 December 2026 · baseline e5e958d
+
+The 104-section continuation extends all 46 briefs above. The verified migration at 981ab7f remains historical. Current authority is the rendered Product Design prototype followed by this audit, the Phase 5 handoff and the asset register. Sections 1–9 and 100–104 govern every row. The original task dependencies remain release gates. UI work and stress probes may run in parallel on established data contracts. A new review of a specific defect does not withdraw unrelated evidence.
+
+| Sequence | Existing work | Continuation and dependencies |
+|---|---|---|
+| P0 A · §10–15 | B01–04 | Keep the two bands. Validate live resize, focus, RU/EN, disabled reasons and local scrolling on each following workspace. |
+| P0 B · §16–25 | D06–07, A03 | Six surfaces, crowd separation, new figures, calibrated distance, lighting, cameras and plans before final judgement on the stand. |
+| P0 C · §26–31 | D01–02, D05, D08, E01–03 | Use immutable revision and outcome. Project cloth, cards, flags, reflective surfaces and personal banners. Compare full, partial, missing and cancelled states and reload. Requires B for visual review. |
+| P0 D · §32–39 | D01–05 | Editor layout and tools can proceed on B04. Check units, stock, holder and payment constraints. Final inspection shares B and C. |
+| P1 E/F · §40–53,77 | C01–05, G01–02 | Keep the room, scale the roll, validate person continuity, mandates, eligibility and work time. |
+| P1 G · §54–61 | F01–04, H03 | Scope knowledge before rendering. Prove dense navigation, aggregation, map and calendar return. |
+| P1 H/I · §62–70 | E01–03, G03–04 | Match history, capacity constraints and travel settlement before financial filters and reconciliation. |
+| P2 J/K · §71–82 | H01–05 | Filter the album, vary illustrative prints reproducibly, follow a real issue and recording, inspect slots, settings and audio. |
+| P2 L · §83–99 | A03, I01–03, J01–03, K01–03 | Profile workloads early. Review provenance, long campaigns, input, rendered comparisons and export at integration. Native macOS build P6M01 supplements K01. Windows execution remains separate. |
+
+The shared evidence set is the 36 reviewed frames, four rendered prototype routes, Phase 5 contact sheet and staged inventory. No local reference is release evidence. Revalidate visual differences at equal viewport and data. A successful export is not permission to distribute it.
