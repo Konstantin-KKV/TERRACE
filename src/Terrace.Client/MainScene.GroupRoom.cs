@@ -283,7 +283,7 @@ public partial class MainScene
         {
             var steward = AddButton(actions, RoomText("desk.steward", CharacterName(leader)), () => OpenStewardProfile(leader));
             steward.Name = "hq-open-steward";
-            steward.Icon = DesignKitPreview.IdentityIcon(leader);
+            steward.Icon = SupporterMark(leader);
             steward.AddThemeConstantOverride("icon_max_width", 35);
         }
 
@@ -1234,7 +1234,7 @@ public partial class MainScene
     {
         var button = AddButton(parent, text, () => OpenMemberProfile(id));
         button.Name = $"hq-person-{id.Value}";
-        button.Icon = DesignKitPreview.IdentityIcon(id);
+        button.Icon = SupporterMark(id);
         button.AddThemeConstantOverride("icon_max_width", 34);
         button.Alignment = HorizontalAlignment.Left;
         button.SizeFlagsHorizontal = dark ? SizeFlags.Fill : SizeFlags.ShrinkBegin;

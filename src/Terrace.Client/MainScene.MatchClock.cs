@@ -18,6 +18,8 @@ public partial class MainScene
     private Label _clockWeekday;
     private Label _clockDate;
     private HBoxContainer _clockStrip;
+    private Button _advanceDay, _advanceWeek;
+    private readonly List<Action<int>> _fitClockCaptions = new();
 
     private string ClockUi(string key, params object[] args) => LocalText(ClockText, key, args);
 
@@ -99,12 +101,14 @@ public partial class MainScene
         var advance = new HBoxContainer { Name = "campaign-advance", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         advance.AddThemeConstantOverride("separation", 6);
         row.AddChild(advance);
-        var day = AddButton(advance, Ui("one-day"), () => AdvanceTime(1));
-        var week = AddButton(advance, Ui("one-week"), () => AdvanceTime(7));
+        var day = _advanceDay = AddButton(advance, Ui("one-day"), () => AdvanceTime(1));
+        var week = _advanceWeek = AddButton(advance, Ui("one-week"), () => AdvanceTime(7));
         day.Name = "campaign-advance-day";
         week.Name = "campaign-advance-week";
         QuietSystemControl(day);
         QuietSystemControl(week);
+        day.AccessibilityDescription = day.TooltipText = BiographyText("Advance the campaign by one day.", "Перейти на следующий день.");
+        week.AccessibilityDescription = week.TooltipText = BiographyText("Advance the campaign by seven days.", "Перейти на семь дней вперёд.");
         _nextFixtureButton = AddButton(advance, Ui("next-fixture"), AdvanceToNextFixture);
         _nextFixtureButton.Name = "campaign-advance-fixture";
         StylePrimaryAdvance(_nextFixtureButton);
@@ -146,8 +150,15 @@ public partial class MainScene
     // remains in the accessible calendar summary when its column cannot fit.
     private void FitMatchClock()
     {
+        if (_clockStrip == null || !_clockStrip.IsInsideTree()) return;
+        var caption = MastheadType();
+        FitType(_clockWeekday, caption);
+        FitType(_clockDate, caption + 7);
+        if (_advanceDay != null) FitType(_advanceDay, caption + 1);
+        if (_advanceWeek != null) FitType(_advanceWeek, caption + 1);
         if (_clockStrip.GetNodeOrNull<Control>("clock-competition") is { } tournament)
-            tournament.Visible = _clockStrip.Size.X >= 850;
+            tournament.Visible = _clockStrip.Size.X >= 850 + 15 * (caption - 16);
+        foreach (var fit in _fitClockCaptions) fit(caption);
     }
 
     private void ClockSegment(string name, string kicker, string value, Color? ink = null,
@@ -159,8 +170,8 @@ public partial class MainScene
         segment.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         segment.SizeFlagsStretchRatio = name switch
         {
-            "clock-next-match" => 1.16f, "clock-fixture" => 2.26f, "clock-competition" => 1.65f,
-            "clock-agenda" => .75f, "clock-arrangement" => 1.56f, _ => 1.12f
+            "clock-next-match" => 1.22f, "clock-fixture" => 2.33f, "clock-competition" => 1.62f,
+            "clock-agenda" => .87f, "clock-arrangement" => 1.5f, _ => 1.2f
         };
         LimitClockLabel(ClockKicker(segment, kicker), shortKicker);
         var line = OverviewLabel(segment, value, 18, ink ?? TerracePresentation.Text);
@@ -189,20 +200,36 @@ public partial class MainScene
         open.Pressed += action;
     }
 
-    private static void LimitClockLabel(Label line, string shortText)
+    private void LimitClockLabel(Label line, string shortText)
     {
         line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         line.ClipText = true;
         line.TooltipText = line.Text;
         line.AccessibilityName = line.Text;
         line.MouseFilter = Control.MouseFilterEnum.Pass;
-        if (string.IsNullOrEmpty(shortText)) return;
         var full = line.Text;
-        var width = line.GetThemeFont("font").GetStringSize(line.Uppercase ? full.ToUpperInvariant() : full,
-            fontSize: line.GetThemeFontSize("font_size")).X;
-        // The labels have no horizontal minimum, so changing to the short form
-        // does not change the allocation or start another layout pass.
-        line.Resized += () => line.Text = line.Size.X < width + 2 ? shortText : full;
+        int target = line.GetThemeFontSize("font_size");
+        void Fit()
+        {
+            if (line.Size.X < 1) return;
+            var face = line.GetThemeFont("font");
+            bool Fits(string text, int size) =>
+                face.GetStringSize(line.Uppercase ? text.ToUpper(UiCulture) : text, fontSize: size).X + 3 <= line.Size.X;
+            // Keep the full wording in the tooltip. Use a short form only if
+            // it actually saves space, then trim the type one step at a time.
+            string shown = full;
+            int size = target;
+            if (!Fits(full, size) && !string.IsNullOrEmpty(shortText) && Fits(shortText, size))
+                shown = shortText;
+            int floor = line.Uppercase ? 15 : 17;
+            while (size > floor && !Fits(shown, size)) size--;
+            if (!Fits(shown, size) && !string.IsNullOrEmpty(shortText) && Fits(shortText, size))
+                shown = shortText;
+            FitType(line, size);
+            if (line.Text != shown) line.Text = shown;
+        }
+        line.Resized += Fit;
+        _fitClockCaptions.Add(caption => { target = caption + (line.Uppercase ? 0 : 3); Fit(); });
     }
 
     private string DaysAway(DateOnly date)
@@ -246,6 +273,7 @@ public partial class MainScene
         var nextWorldMatch = _simulator.NextFixtureDate();
         _nextFixtureButton.TooltipText = nextWorldMatch.HasValue ? ClockUi("advance-league", ClockFixtureDate(nextWorldMatch.Value)) : Ui("no-next-fixture");
         _nextFixtureButton.AccessibilityDescription = _nextFixtureButton.TooltipText;
+        _fitClockCaptions.Clear();
         ClearChildren(_clockStrip);
 
         var personal = _world.Career?.IsPersonalMode ?? _choosingCareer;
@@ -358,7 +386,8 @@ public partial class MainScene
         // A cancelled booking cannot be replaced, so no deadline is offered for that fixture.
         if (_simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id) is not null)
         {
-            ClockSegment("clock-arrangement", ClockUi("closed"), ClockUi("cancelled"), TerracePresentation.QuietText);
+            ClockSegment("clock-arrangement", ClockUi("closed"), ClockUi("cancelled"), TerracePresentation.QuietText,
+                shortValue: BiographyText("Cancelled", "Отменена"));
             return $"{ClockUi("closed")}: {ClockUi("cancelled")}.";
         }
 
@@ -373,7 +402,8 @@ public partial class MainScene
                 shortKicker: BiographyText("Book by", "Бронь до"));
             return $"{ClockUi("book-by")}: {value}.";
         }
-        ClockSegment("clock-deadline", ClockUi("closed"), ClockUi("closed-value"), TerracePresentation.QuietText);
+        ClockSegment("clock-deadline", ClockUi("closed"), ClockUi("closed-value"), TerracePresentation.QuietText,
+            shortValue: BiographyText("Closed", "Закрыто"));
         return $"{ClockUi("closed")}: {ClockUi("closed-value")}.";
     }
 }

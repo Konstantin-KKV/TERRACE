@@ -371,8 +371,8 @@ public partial class RelationshipNetworkView : Control
                 if (count > 0) label = $"{label}   /   {count}";
                 var width = Math.Min(Size.X - 2 * Margin, stampFont.GetStringSize(label, fontSize: 21).X + 16);
                 DrawLine(new Vector2(Margin - 4, top+37), new Vector2(Margin+width-4, top+37),
-                    band == 0 ? new Color("b1cdc9") : band == 1 ? new Color("7ca6b7") : new Color("a45a4a"), 3);
-                var tab = band == 0 ? new Color("ded4b9") : band == 1 ? new Color("264859") : new Color("672d2c");
+                    band == 0 ? new Color("b1cdc9") : band == 1 ? new Color("7ca6b7") : new Color("9ab6be"), 3);
+                var tab = band == 0 ? new Color("ded4b9") : band == 1 ? new Color("264859") : new Color("2c404e");
                 DrawRect(new Rect2(Margin - 4, top + 8, width, 28), tab);
                 DrawString(stampFont, new Vector2(Margin + 3, top + 29), label, HorizontalAlignment.Left, width - 10, 21, band == 0 ? Ink : Paper);
             }

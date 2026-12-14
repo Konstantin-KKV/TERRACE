@@ -208,7 +208,29 @@ public partial class MainScene
                     Back();
                 }
             };
+            // The embedded window uses logical canvas coordinates. DisplayServer's
+            // usable monitor area can be unrelated to the game, including 1×1 in
+            // off-screen renders. Keep the proof flush with the live viewport.
+            var viewport = board.GetViewport();
             window.PopupCenteredRatio(1f);
+            if (window.IsEmbedded())
+            {
+                void FitProof()
+                {
+                    if (!window.Visible) return;
+                    var bounds = (Rect2I)viewport.GetVisibleRect();
+                    window.Position = bounds.Position;
+                    window.Size = bounds.Size;
+                }
+                var resized = Callable.From(FitProof);
+                viewport.Connect(Viewport.SignalName.SizeChanged, resized);
+                window.TreeExiting += () =>
+                {
+                    if (viewport.IsConnected(Viewport.SignalName.SizeChanged, resized))
+                        viewport.Disconnect(Viewport.SignalName.SizeChanged, resized);
+                };
+                FitProof();
+            }
             back.GrabFocus();
         };
     }

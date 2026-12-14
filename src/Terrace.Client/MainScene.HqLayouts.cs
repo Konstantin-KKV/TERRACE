@@ -213,7 +213,7 @@ public partial class MainScene
             if (group.LeaderId is { } leader && World.Characters.TryGetValue(leader, out var person))
             {
                 kind = T("GROUP LEADER", "РУКОВОДИТЕЛЬ ГРУППЫ");
-                portrait = DesignKitPreview.IdentityIcon(leader);
+                portrait = game.SupporterMark(leader);
                 description = person.Name;
                 action = T("Profile", "Личное дело");
                 open = () => game.OpenMemberProfile(leader);

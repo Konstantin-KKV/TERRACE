@@ -66,8 +66,8 @@ func run() -> void:
     var scale := scene.find_child("ground-directory-scale", true, false) as OptionButton
     var view := scene.find_child("ground-directory-map", true, false) as Control
     var campaign_scroll := scene.find_child("campaign-scroll", true, false) as ScrollContainer
-    if open_book == null or scale == null or scale.item_count != 3 or view == null or campaign_scroll == null:
-        fail("The indexed atlas has no accessible world, region and city scale.")
+    if open_book == null or scale == null or scale.item_count != 4 or view == null or campaign_scroll == null:
+        fail("The indexed atlas has no accessible world, region, country and city scale.")
         return
     open_book.pressed.emit()
     for i in 3: await process_frame
@@ -76,6 +76,29 @@ func run() -> void:
         return
     campaign_scroll.scroll_vertical += roundi(scale.global_position.y - campaign_scroll.global_position.y) - 5
     if not await capture("atlas-world-scale"): return
+    var zoom := scene.find_child("ground-directory-in", true, false) as Button
+    var reset := scene.find_child("ground-directory-reset", true, false) as Button
+    var search := scene.find_child("ground-directory-search", true, false) as LineEdit
+    var countries := scene.find_child("ground-directory-country", true, false) as OptionButton
+    if not zoom or not reset or not search or not countries or countries.item_count < 2:
+        fail("Missing ground map controls."); return
+    zoom.pressed.emit()
+    if float(view.call("Magnification")) < 1.4:
+        fail("Zoom did not update the ground map."); return
+    reset.pressed.emit()
+    if not is_equal_approx(float(view.call("Magnification")), 1.0):
+        fail("Reset did not restore the world."); return
+    var original_count := registered.item_count
+    if DisplayServer.get_name() != "headless" and (int(view.call("MarkCount")) < 1 or int(view.call("MarkCount")) >= original_count):
+        fail("World view did not merge nearby cities."); return
+    search.text = "no such place zzz"
+    search.text_changed.emit(search.text)
+    if registered.item_count != 0 or not official.uri.is_empty():
+        fail("Empty geographic search retained a stale location."); return
+    search.text = ""
+    search.text_changed.emit("")
+    if registered.item_count != original_count:
+        fail("Clearing the place filter lost grounds."); return
     scope.select(2)
     scope.item_selected.emit(2)
     await process_frame
@@ -104,6 +127,13 @@ func run() -> void:
         fail("Choosing a region did not move to regional scale.")
         return
     var selected_source := official.uri
+    scale.select(3)
+    scale.item_selected.emit(3)
+    if official.uri != selected_source or countries.selected == 0:
+        fail("Country view lost the sourced ground."); return
+    for frame in 2: await process_frame
+    campaign_scroll.scroll_vertical += roundi(scale.global_position.y - campaign_scroll.global_position.y) - 5
+    if not await capture("atlas-country-scale"): return
     scale.select(2)
     scale.item_selected.emit(2)
     for i in 2: await process_frame
@@ -123,6 +153,17 @@ func run() -> void:
     if layer == null or layer.item_count != 9 or layer_record == null:
         fail("The atlas did not expose its city, known-tie, competition and travel layers.")
         return
+    var plot := scene.find_child("world-atlas-map", true, false) as Control
+    var plus := scene.find_child("atlas-zoom-in", true, false) as Button
+    var restore := scene.find_child("atlas-zoom-reset", true, false) as Button
+    if not plot or not plus or not restore:
+        fail("Missing playable map zoom controls."); return
+    plus.pressed.emit()
+    if float(plot.call("Magnification")) < 1.4:
+        fail("Could not zoom into the playable map."); return
+    restore.pressed.emit()
+    if not is_equal_approx(float(plot.call("Magnification")), 1.0):
+        fail("Playable map did not reset."); return
     for layer_index in [1, 4, 5, 6, 8, 0]:
         layer.select(layer_index)
         layer.item_selected.emit(layer_index)

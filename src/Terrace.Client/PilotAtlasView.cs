@@ -71,6 +71,9 @@ public partial class PilotAtlasView : Control
     private readonly List<Link> _links = [];
     private readonly List<(Vector2[] Outline, bool Fillable)> _land = [];
     private Rect2 _bounds;
+    private float _zoom = 1;
+    private Vector2 _pan, _grab, _grabOrigin;
+    private bool _moving;
     private string _selected;
     private Color _accent = Paper;
 
@@ -188,8 +191,61 @@ public partial class PilotAtlasView : Control
     public void Select(string key)
     {
         _selected = key;
+        if (_zoom > 1 && _places.Find(item => item.Key == key) is { } place &&
+            TryFit(out var scale, out var offset))
+        {
+            var point = offset + (place.Point - _bounds.Position) * scale;
+            if (!new Rect2(Vector2.Zero, Size).Grow(-Padding).HasPoint(point))
+            {
+                _pan += Size / 2 - point;
+                QueueRedraw();
+            }
+        }
         LayoutButtons();
         _markLayer.QueueRedraw();
+    }
+
+    public float Magnification() => _zoom;
+    internal void Zoom(float ratio, Vector2? cursor = null)
+    {
+        if (!TryFit(out var before, out var offset)) return;
+        var target = cursor ?? (_places.Find(p => p.Key == _selected) is { } selected
+            ? offset + (selected.Point - _bounds.Position) * before : Size * .5f);
+        if (!new Rect2(Vector2.Zero, Size).HasPoint(target)) target = Size * .5f;
+        var point = (target - offset) / before;
+        _zoom = Mathf.Clamp(_zoom * ratio, 1, 8);
+        if (_zoom == 1) _pan = Vector2.Zero;
+        else if (TryFit(out var after, out var moved)) _pan += target - (moved + point * after);
+        RefreshViewport();
+    }
+
+    private void RefreshViewport()
+    {
+        LayoutButtons();
+        _markLayer.QueueRedraw();
+        QueueRedraw();
+    }
+
+    public override void _GuiInput(InputEvent input)
+    {
+        if (input is InputEventMouseButton { Pressed: true, CtrlPressed: true, ButtonIndex: MouseButton.WheelDown or MouseButton.WheelUp } wheel)
+        {
+            Zoom(wheel.ButtonIndex == MouseButton.WheelUp ? 1.35f : 1 / 1.35f, wheel.Position);
+            AcceptEvent();
+        }
+        else if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Middle } mouse && _zoom > 1)
+        {
+            _moving = mouse.Pressed;
+            _grab = mouse.Position;
+            _grabOrigin = _pan;
+            AcceptEvent();
+        }
+        else if (_moving && input is InputEventMouseMotion motion)
+        {
+            _pan = _grabOrigin + motion.Position - _grab;
+            RefreshViewport();
+            AcceptEvent();
+        }
     }
 
     /// <summary>A small sample of one map mark, drawn with the same strokes and colours, for a legend beside the canvas.</summary>
@@ -487,10 +543,11 @@ public partial class PilotAtlasView : Control
         foreach (var place in order)
         {
             if (!_buttons.TryGetValue(place.Key, out var button)) continue;
-            button.Visible = true;
             var selected = place.Key == _selected;
             var tagged = place.Tag.Length > 0;
             var point = offset + (place.Point - _bounds.Position) * scale;
+            button.Visible = new Rect2(Vector2.Zero, Size).HasPoint(point);
+            if (!button.Visible) continue;
 
             // Both sides use the same total margin, so one measurement serves every position tried below.
             ApplyStyle(button, selected, flip: false, tagged);
@@ -599,6 +656,14 @@ public partial class PilotAtlasView : Control
         var wantedY = (Size.Y - (top + bottom - 2f * _bounds.Position.Y) * scale) / 2f;
         var y = height >= Size.Y ? Mathf.Clamp(wantedY, Size.Y - height, 0f) : (Size.Y - height) / 2f;
         offset = new Vector2((Size.X - _bounds.Size.X * scale) / 2f, y);
+        if (_zoom > 1)
+        {
+            scale *= _zoom;
+            var natural = Size / 2 + (offset - Size / 2) * _zoom;
+            var limit = Size - _bounds.Size * scale;
+            offset = (natural + _pan).Clamp(limit.Min(Vector2.Zero), limit.Max(Vector2.Zero));
+            _pan = offset - natural;
+        }
         return scale > 0f && float.IsFinite(scale);
     }
 

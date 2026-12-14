@@ -34,6 +34,11 @@ public partial class MainScene
         _atlasLayerLegend = OverviewLabel(tools, string.Empty, 17, MutedInk);
         _atlasLayerLegend.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _atlasLayerLegend.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var zoom = new HBoxContainer { Name = "atlas-zoom" };
+        tools.AddChild(zoom);
+        AddButton(zoom, "−", () => _atlasView.Zoom(1 / 1.5f)).Name = "atlas-zoom-out";
+        AddButton(zoom, "+", () => _atlasView.Zoom(1.5f)).Name = "atlas-zoom-in";
+        AddButton(zoom, "1:1", () => _atlasView.Zoom(0)).Name = "atlas-zoom-reset";
         selector.ItemSelected += index =>
         {
             _atlasLayer = (AtlasLayer)selector.GetItemId((int)index);
@@ -123,8 +128,8 @@ public partial class MainScene
                 Club = residents.Length == 1 && _atlasLayer is AtlasLayer.Cities or AtlasLayer.Clubs ? ClubBadge(residents[0].Id) : null,
                 Home = city == home, Visited = _atlasLayer == AtlasLayer.Visited && active,
                 Visits = visits?[city.Name].Count() ?? 0,
-                Tag = next is not null ? next.Date.ToString("dd.MM", UiCulture) : !active ? "" : entries.Count.ToString(UiCulture),
-                Tip = next is not null ? $"{AtlasCityLabel(city.Name)} · {MatchDate(next.Date)}\n{FixtureLabel(next)}"
+                Tag = _atlasLayer == AtlasLayer.Cities && next is not null ? next.Date.ToString("dd.MM", UiCulture) : !active ? "" : entries.Count.ToString(UiCulture),
+                Tip = _atlasLayer == AtlasLayer.Cities && next is not null ? $"{AtlasCityLabel(city.Name)} · {MatchDate(next.Date)}\n{FixtureLabel(next)}"
                     : _atlasLayer == AtlasLayer.Cities ? null : $"{AtlasCityLabel(city.Name)} · {AtlasLayerName(_atlasLayer)}: {entries.Count}"
             });
         }

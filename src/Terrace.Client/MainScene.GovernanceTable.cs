@@ -132,9 +132,12 @@ public partial class MainScene
         _assemblyRollLink.Name = "council-open-roll";
         _findParticipant = RoomLink(rollLinks, BiographyText("Find by role or name", "Найти по роли или имени"), () =>
         {
-            ReadPaper(_councilDesk, "constitution");
-            _memberNameFilter.GrabFocus();
-            _campaignScroll.EnsureControlVisible(_memberNameFilter);
+            ReadAssemblyRoll();
+            if (_assemblyRoll.FindChild("council-roll-search", true, false) is LineEdit search)
+            {
+                search.GrabFocus();
+                _campaignScroll.EnsureControlVisible(search);
+            }
         });
         _findParticipant.Name = "council-find-person";
 
@@ -346,7 +349,15 @@ public partial class MainScene
         ShowCouncilMargin(organization, view, policy);
         _assemblyHeading.Text = organization.Name.ToUpper(UiCulture);
         _assemblyHeading.TooltipText = organization.Name;
-        _assemblyAgendaCaption.Text = BiographyText("GENERAL MEETING", "ОБЩЕЕ СОБРАНИЕ") + " · " + OverviewDate(_world.CurrentDate);
+        int count = organization.Members.Count(entry => WorldState.IsCurrentMember(entry.Value));
+        var heading = organization.Governance switch
+        {
+            GovernanceKind.SingleLeader => BiographyText("LEADERSHIP", "РУКОВОДСТВО"),
+            GovernanceKind.CollectiveCouncil => BiographyText("COUNCIL SESSION", "ЗАСЕДАНИЕ СОВЕТА"),
+            _ when count <= 6 => BiographyText("GROUP MEETING", "ВСТРЕЧА ГРУППЫ"),
+            _ => BiographyText("GENERAL ASSEMBLY", "ОБЩЕЕ СОБРАНИЕ")
+        };
+        _assemblyAgendaCaption.Text = heading + " · " + OverviewDate(_world.CurrentDate);
         _assemblyActionCaption.Text = dispute is null ? BiographyText("New business", "Внести вопрос") : BiographyText("On this question", "По этому вопросу");
         _assemblyPolicyTitle.Text = dispute is null ? BiographyText("No open question", "Открытых вопросов нет") : PolicyTitle(policy.PolicyId, dispute.Title);
         _assemblyRecordDate.Visible = dispute is not null;
@@ -433,11 +444,22 @@ public partial class MainScene
         var people = view.Authority.Select(item => item.CharacterId)
             .Concat(organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value) && !voters.ContainsKey(entry.Key))
                 .OrderBy(entry => CharacterName(entry.Key), StringComparer.CurrentCulture).Select(entry => entry.Key));
-        const int seatsOnDesk = 6;
-        var count = organization.Members.Count(entry => WorldState.IsCurrentMember(entry.Value));
-        _findParticipant.Visible = count > seatsOnDesk;
+        // Small meetings seat everyone. Larger assemblies keep the chair and one
+        // further participant in view. The complete electorate is on the roll.
+        bool assembly = count > 6;
+        _findParticipant.Visible = assembly;
         _assemblyRollLink.Text = BiographyText($"All participants ({count})  →", $"Все участники ({count})  →");
-        foreach (var id in people.Take(seatsOnDesk))
+        if (assembly)
+        {
+            var votingSeats = view.BallotSeats.ToHashSet();
+            people = people.OrderByDescending(id => id == organization.LeaderId)
+                .ThenByDescending(votingSeats.Contains).ThenByDescending(stances.ContainsKey).Take(2);
+            if (dispute is null)
+                _ballotPaper.Text = BiographyText("REGISTER", "СПИСОК ГРУППЫ") + "\n" +
+                    BiographyText($"Members  {count}", $"В составе  {count}") + "\n" +
+                    BiographyText($"Voting seats  {votingSeats.Count}", $"С голосом  {votingSeats.Count}");
+        }
+        foreach (var id in people)
         {
             var person = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass };
             person.AddThemeConstantOverride("separation", 0);
@@ -458,7 +480,7 @@ public partial class MainScene
 
             var frame = new TextureRect
             {
-                Texture = DesignKitPreview.IdentityIcon(id),
+                Texture = SupporterMark(id),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                 CustomMinimumSize = new Vector2(96, 104), SizeFlagsVertical = SizeFlags.ShrinkCenter,
@@ -529,7 +551,7 @@ public partial class MainScene
                     person.QueueRedraw();
                 }
                 _speakerImage.GetParent<Control>().Visible = true;
-                _speakerImage.Texture = DesignKitPreview.IdentityIcon(id);
+                _speakerImage.Texture = SupporterMark(id);
                 _speakerImage.SetMeta("portrait_id", id.Value.ToString());
                 _speakerName.Text = CharacterName(id);
                 _speakerStanding.Text = seat is null ? MembershipStatusLabel(organization.Members[id])

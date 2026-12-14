@@ -165,6 +165,8 @@ public partial class MainScene
         }
         ReadPaper(_relationshipDesk, page);
         if (_reading != _relationshipDesk || _readingKey != page) return;
+        // A direct jump to a dated source should expose its text immediately.
+        EndSheetTurn();
         // A meeting or inquiry may change the projection while the chart is hidden.
         var chart = _networkChart;
         _putBack.Push(() => Callable.From(() =>
@@ -174,6 +176,11 @@ public partial class MainScene
         Control focus = action;
         if (page == "chronicle")
         {
+            if (_timelineFilter.Text.Length > 0)
+            {
+                _timelineFilter.Text = "";
+                FillTimeline(_relationshipDossier);
+            }
             focus = claim != null ? _icebergClaimList : _relationshipTimeline;
             if (claim == null && record?.Date is { } date)
             {
@@ -181,7 +188,7 @@ public partial class MainScene
                 var target = LongDate(date) + "   /   " + wording;
                 var row = Enumerable.Range(0, _relationshipTimeline.ItemCount).FirstOrDefault(index =>
                     _relationshipTimeline.GetItemMetadata(index).AsString() == target, -1);
-                // The public source can predate the most recent hundred private checks.
+                // Include a dated source whose translated wording differs from the index.
                 if (row < 0)
                 {
                     row = _relationshipTimeline.AddItem($"{FormatDate(date)}    /    {wording}");

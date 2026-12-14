@@ -7,6 +7,7 @@ using Terrace.Application;
 public partial class MainScene
 {
     private string _groundRegion = string.Empty;
+    private string _groundCountry = string.Empty;
     private string _directoryGround;
     private bool _groundDirectoryOpen;
     private GroundDirectoryMap.MapScale _groundScale;
@@ -44,6 +45,7 @@ public partial class MainScene
         scale.AddItem(FanzineCopy("World", "Мир"));
         scale.AddItem(FanzineCopy("Region", "Регион"));
         scale.AddItem(FanzineCopy("City", "Город"));
+        scale.AddItem(FanzineCopy("Country", "Страна"));
         scale.Select((int)_groundScale);
         scales.AddChild(scale);
         var region = new OptionButton { Name = "ground-directory-region", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
@@ -59,6 +61,25 @@ public partial class MainScene
         };
         foreach (var key in regions) region.AddItem(RegionLabel(key));
         region.Select(Math.Max(0, regions.IndexOf(_groundRegion)));
+        var country = new OptionButton { Name = "ground-directory-country" };
+        scales.AddChild(country);
+        var countries = new List<string>();
+        void SetCountries()
+        {
+            country.Clear();
+            countries = all.Where(item => _groundRegion.Length == 0 || item.Region == _groundRegion)
+                .Select(item => item.Country).Distinct().OrderBy(item => item, StringComparer.Ordinal).Prepend("").ToList();
+            foreach (var name in countries) country.AddItem(name.Length > 0 ? name : FanzineCopy("All countries", "Все страны"));
+            country.Select(Math.Max(0, countries.IndexOf(_groundCountry)));
+        }
+        SetCountries();
+        var find = new LineEdit
+        {
+            Name = "ground-directory-search", PlaceholderText = FanzineCopy("City, ground, club", "Город, стадион, клуб"),
+            ClearButtonEnabled = true, CustomMinimumSize = new Vector2(214, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        find.AccessibilityName = find.PlaceholderText;
+        scales.AddChild(find);
 
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 14);
@@ -71,6 +92,13 @@ public partial class MainScene
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop
         };
         mapColumn.AddChild(atlas);
+        atlas.TooltipText = FanzineCopy("Wheel to zoom. Drag to move. Select a number to see its grounds.",
+            "Колесо меняет масштаб. Перетащите карту. Нажмите на число для просмотра стадионов.");
+        var tools = new HBoxContainer();
+        scales.AddChild(tools);
+        AddButton(tools, "−", () => atlas.Zoom(1 / 1.5f)).Name = "ground-directory-out";
+        AddButton(tools, "+", () => atlas.Zoom(1.5f)).Name = "ground-directory-in";
+        AddButton(tools, "1:1", atlas.ResetView).Name = "ground-directory-reset";
         var legend = OverviewLabel(mapColumn, FanzineCopy("City centres · Natural Earth land outlines",
             "Отметки центров городов · контуры суши Natural Earth"), 16, Sheet);
         var register = DocumentSurface(spread, "document", Sheet, 1, 16, 11);
@@ -118,7 +146,10 @@ public partial class MainScene
 
         void Rebuild()
         {
+            string query = find.Text.Trim();
             shown = all.Where(item => _groundRegion.Length == 0 || item.Region == _groundRegion)
+                .Where(item => _groundCountry.Length == 0 || item.Country == _groundCountry)
+                .Where(item => query.Length == 0 || $"{item.Country} {item.City} {item.Ground} {item.Club}".Contains(query, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(item => item.Country, StringComparer.Ordinal).ThenBy(item => item.City, StringComparer.Ordinal)
                 .ThenBy(item => item.Ground, StringComparer.Ordinal).ToList();
             total.Text = BiographyText($"GROUNDS   /   {shown.Count}", $"СТАДИОНЫ   /   {shown.Count}");
@@ -126,12 +157,30 @@ public partial class MainScene
             foreach (var ground in shown) list.AddItem($"{ground.City} · {ground.Ground}");
             var index = shown.FindIndex(item => item.Source + "|" + item.Ground == _directoryGround);
             detail.Visible = shown.Count > 0;
-            legend.Visible = shown.Count > 0;
+            if (shown.Count == 0)
+            {
+                legend.Text = FanzineCopy("No matching grounds", "Стадионы не найдены");
+                atlas.SetPlaces(shown, -1, _groundScale);
+                source.Uri = source.TooltipText = title.Text = place.Text = location.Text = club.Text = string.Empty;
+                return;
+            }
             SelectGround(Math.Max(0, index));
         }
+        find.TextChanged += _ => Rebuild();
+        find.TextSubmitted += _ => { if (shown.Count > 0) list.GrabFocus(); };
+        country.ItemSelected += index =>
+        {
+            _groundCountry = countries[(int)index];
+            _groundScale = _groundCountry.Length > 0 ? GroundDirectoryMap.MapScale.Country :
+                _groundRegion.Length == 0 ? GroundDirectoryMap.MapScale.World : GroundDirectoryMap.MapScale.Region;
+            scale.Select((int)_groundScale);
+            Rebuild();
+        };
         region.ItemSelected += index =>
         {
             _groundRegion = regions[(int)index];
+            _groundCountry = string.Empty;
+            SetCountries();
             _groundScale = _groundRegion.Length == 0 ? GroundDirectoryMap.MapScale.World : GroundDirectoryMap.MapScale.Region;
             scale.Select((int)_groundScale);
             Rebuild();
@@ -141,6 +190,8 @@ public partial class MainScene
             _groundScale = (GroundDirectoryMap.MapScale)index;
             var anchor = shown.FirstOrDefault(item => item.Source + "|" + item.Ground == _directoryGround);
             _groundRegion = _groundScale == GroundDirectoryMap.MapScale.World ? string.Empty : anchor?.Region ?? string.Empty;
+            _groundCountry = _groundScale == GroundDirectoryMap.MapScale.Country ? anchor?.Country ?? string.Empty : string.Empty;
+            SetCountries();
             region.Select(Math.Max(0, regions.IndexOf(_groundRegion)));
             Rebuild();
         };

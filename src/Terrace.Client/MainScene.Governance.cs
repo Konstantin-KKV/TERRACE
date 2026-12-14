@@ -115,7 +115,7 @@ public partial class MainScene
         for (var index = 0; index < listed.Count; index++)
         {
             var (character, candidate) = listed[index];
-            _candidateList.AddItem(candidate ? $"[{Ui("member-candidate")}] {character.Name}" : character.Name, DesignKitPreview.IdentityIcon(character.Id));
+            _candidateList.AddItem(candidate ? $"[{Ui("member-candidate")}] {character.Name}" : character.Name, SupporterMark(character.Id));
             _candidateList.SetItemMetadata(index, character.Id.Value.ToString());
             if (character.Id == _selectedSupporterId)
                 selectedIndex = index;
@@ -138,7 +138,7 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewCandidacy(organization.Id, characterId);
         var character = _world.Characters[characterId];
-        _admissionPortrait.Texture = DesignKitPreview.IdentityIcon(characterId);
+        _admissionPortrait.Texture = SupporterMark(characterId);
         _admissionPortrait.AccessibilityName = view.Name;
         _candidateName.Text = view.Name + "    /    " + character.Age(_world.CurrentDate);
         var lines = new List<string>
@@ -282,6 +282,12 @@ public partial class MainScene
             }
         }
 
+        if (organization.Members.Count(entry => WorldState.IsCurrentMember(entry.Value)) > 6)
+        {
+            BuildAssemblyRegister(table, organization, view, stances, dispute is not null);
+            return;
+        }
+
         // One column per declared position while a question is open; otherwise the whole table in authority order.
         var groups = new List<(string Name, string Title, string Weight, Color Edge, List<AuthorityAssessment> People)>();
         if (dispute is not null)
@@ -323,7 +329,7 @@ public partial class MainScene
             if (weight.Length > 0) OverviewLabel(column, weight, 16, MutedInk);
             if (people.Count == 0)
                 OverviewLabel(column, BiographyText("Nobody", "Никого"), 17, MutedInk);
-            var seats = dispute is null ? (Container)new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill } : new VBoxContainer();
+            var seats = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             column.AddChild(seats);
             foreach (var seat in people)
                 CouncilSeat(seats, seat, stances.TryGetValue(seat.CharacterId, out var said) ? said : null, policy, edge, view.BallotSeats.Contains(seat.CharacterId));
@@ -358,7 +364,7 @@ public partial class MainScene
             Name = $"council-seat-{seat.CharacterId.Value}", CustomMinimumSize = new Vector2(policy is null ? 340 : 225, 0),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
-        var style = PaperStyle(new Color("e9e1d1"), RuleInk, 12, 12);
+        var style = PaperStyle(new Color("e9e1d1"), RuleInk, 9, 4);
         style.SetBorderWidthAll(0);
         style.BorderWidthBottom = 2;
         style.BorderColor = edge;
@@ -367,9 +373,9 @@ public partial class MainScene
         var spread = new HBoxContainer();
         spread.AddThemeConstantOverride("separation", 12);
         card.AddChild(spread);
-        AddCareerPortrait(spread, _world.Characters[seat.CharacterId], policy is null ? 98 : 65);
-        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 2);
+        AddCareerPortrait(spread, _world.Characters[seat.CharacterId], 49);
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.3f };
+        body.AddThemeConstantOverride("separation", 0);
         spread.AddChild(body);
         var name = AddButton(body, seat.Name, () => OpenCouncilMember(seat.CharacterId));
         name.Name = $"council-profile-member-{seat.CharacterId.Value}";
@@ -383,11 +389,13 @@ public partial class MainScene
         name.TooltipText = seat.Name;
         name.Alignment = HorizontalAlignment.Left;
         name.AddThemeFontOverride("font", _editorialFont);
-        name.AddThemeFontSizeOverride("font_size", policy is null ? 25 : 21);
+        name.AddThemeFontSizeOverride("font_size", 20);
         name.AccessibilityDescription = BiographyText("Open supporter profile", "Открыть личное дело");
         OverviewLabel(body, MembershipStatusLabel(seat.Status)
             + (seat.HoldsOffice ? BiographyText(" · leader in office", " · действующий руководитель") : string.Empty), 16, MutedInk);
-        var authority = OverviewLabel(body, BiographyText($"Authority {seat.Total}", $"Авторитет {seat.Total}"), 16, Ink);
+        var authority = OverviewLabel(spread, BiographyText($"Authority {seat.Total}", $"Авторитет {seat.Total}"), 17, Ink);
+        authority.CustomMinimumSize = new Vector2(151, 0);
+        authority.VerticalAlignment = VerticalAlignment.Center;
         authority.Name = "council-authority";
         authority.MouseFilter = MouseFilterEnum.Pass;
         authority.TooltipText = string.Join("\n", seat.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"));
@@ -399,10 +407,14 @@ public partial class MainScene
                     ? BiographyText($"Declared undecided · {MatchDate(stance.DeclaredOn)}", $"Заявил(а), что не определился(ась) · {MatchDate(stance.DeclaredOn)}")
                     : BiographyText($"Declared: {PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position))} · {MatchDate(stance.DeclaredOn)}",
                         $"Заявил(а): {PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position))} · {MatchDate(stance.DeclaredOn)}");
-            OverviewLabel(body, said, 17, stance is null ? MutedInk : Ink).Name = "council-declared";
+            var declaration = OverviewLabel(spread, said, 17, stance is null ? MutedInk : Ink);
+            declaration.Name = "council-declared";
+            declaration.VerticalAlignment = VerticalAlignment.Center;
+            declaration.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         }
-        var vote = BoldLabel(body, ballotSeat ? BiographyText("VOTING SEAT", "С ПРАВОМ ГОЛОСА") : BiographyText("NO BALLOT SEAT", "БЕЗ ПРАВА ГОЛОСА"), 14, Ink);
+        var vote = BoldLabel(spread, ballotSeat ? BiographyText("VOTING SEAT", "С ПРАВОМ ГОЛОСА") : BiographyText("NO BALLOT SEAT", "БЕЗ ПРАВА ГОЛОСА"), 14, Ink);
         vote.Name = "council-vote";
+        vote.VerticalAlignment = VerticalAlignment.Center;
         vote.AutowrapMode = TextServer.AutowrapMode.Off;
     }
 
@@ -450,7 +462,7 @@ public partial class MainScene
         {
             Rule(_authorityRows, RuleInk, 1);
             var row = Columns(_authorityRows, 10);
-            DesignKitPreview.AddPortrait(row, voter.CharacterId, 48);
+            AddSupporterMark(row, voter.CharacterId, 48);
             var details = ColumnBody(row);
             var nameplate = Columns(details);
             var profile = RoomLink(nameplate, voter.Name, () => OpenMemberProfile(voter.CharacterId));
@@ -746,7 +758,7 @@ public partial class MainScene
                 var candidateSheet = new VBoxContainer { CustomMinimumSize = new Vector2(280, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
                 candidatesRow.AddChild(candidateSheet);
                 var head = Columns(candidateSheet);
-                DesignKitPreview.AddPortrait(head, candidate.Id, 58);
+                AddSupporterMark(head, candidate.Id, 58);
                 var identity = ColumnBody(head);
                 EditorialLabel(identity, candidate.Name, 23, candidate.IsIncumbent ? Burgundy : Ink);
                 Rule(candidateSheet, RuleInk, 1);

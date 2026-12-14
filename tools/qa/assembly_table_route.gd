@@ -220,6 +220,128 @@ func council_stress() -> void:
     await shot("12-council-seats")
     print("GODOT ASSEMBLY TABLE PASS ", "RU" if ru else "EN", " long name and unseated full member")
 
+# Exercise the real governance view after loading isolated campaign fixtures, not a duplicated UI.
+func participant_id(n: int) -> String:
+    return "34000000-0000-0000-0000-%012d" % n
+
+func participant_name(n: int) -> String:
+    return ("Участник %03d Петров" if ru else "Member %03d Peters") % n
+
+func roster_fixture(baseline: String,total: int) -> String:
+    var voter := "30000000-0000-0000-0000-000000000004"
+    var key_pattern := RegEx.new()
+    key_pattern.compile('"'+voter+'"\\s*:\\s*3(?=\\s*})')
+    var record_pattern := RegEx.new()
+    record_pattern.compile('\\{\\s*"Id"\\s*:\\s*"'+voter+'"\\s*,\\s*"Name"\\s*:\\s*"Elena Sokolova"[^{}]*\\}')
+    if not check(key_pattern.search_all(baseline).size()==1 and record_pattern.search_all(baseline).size()==1, "Pilot roster fixture changed"): return ""
+    var roster_key := key_pattern.search(baseline).get_string()
+    var record := record_pattern.search(baseline).get_string()
+    # Keep stored numeric precision intact while cloning the public member record.
+    var roster := roster_key
+    var members := record
+    for i in range(3,total+1):
+        var subject := participant_id(i)
+        roster += ',"' + subject + '":2'
+        members += "," + record.replace(voter,subject).replace("Elena Sokolova",participant_name(i))
+    return baseline.replace(roster_key,roster).replace(record,members)
+
+func size_roll() -> void:
+    if not await select_railway() or not await press_text("Save","Сохранить"): return
+    var path := "user://campaign-save.json"
+    var baseline := FileAccess.get_file_as_string(path)
+    var initials := 0
+    for total in [10,50,200]:
+        var fixture := roster_fixture(baseline,total)
+        if fixture.is_empty(): return
+        var subject := participant_id(total)
+        var term := participant_name(total)
+        var file := FileAccess.open(path,FileAccess.WRITE)
+        file.store_string(fixture)
+        file.close()
+        if not await press_text("Load","Загрузить"): return
+        var status := named("campaign-status") as Label
+        var deadline := Time.get_ticks_msec()+15000
+        var loaded := "Кампания загружена." if ru else "Campaign loaded."
+        while status.text != loaded and Time.get_ticks_msec()<deadline: await process_frame
+        if not check(status.text == loaded,"Invalid isolated group: "+status.text): return
+        if not await select_railway() or not await activate("nav-group"): return
+        await shot("18-desk-%03d" % total)
+        if not await activate("council-find-person"): return
+        if not check(root.gui_get_focus_owner()==named("council-roll-search"),"Find did not focus the live roll"):return
+        var tally := named("council-roll-count") as Label
+        var rows := named("council-roll-rows")
+        if not check(tally != null and tally.get_meta("members") == total and rows.find_children("council-row-*","HBoxContainer",true,false).size()==6,
+            "Register did not load exactly "+str(total)+" members on bounded pages"): return
+        var scroll := named("campaign-scroll") as ScrollContainer
+        scroll.ensure_control_visible(named("council-roll-search"))
+        scroll.scroll_vertical += roundi(named("council-roll-search").global_position.y - scroll.global_position.y) - 5
+        await shot("19-roll-%03d" % total)
+        if not await pointer("council-roll-next") or not check(tally.get_meta("page")==1, "Cannot reach second page"): return
+        var vote := named("council-roll-vote") as OptionButton
+        for index in [1,2]:
+            vote.select(index)
+            vote.item_selected.emit(index)
+            await process_frame
+            if not check(tally.get_meta("matches") == (2 if index==1 else total-2) and tally.get_meta("page")==0,"Incorrect formal voters"): return
+            for row in rows.find_children("council-row-*","HBoxContainer",true,false):
+                if not check(row.get_meta("may_vote")== (index==1), "Incorrect seat"): return
+        var sort := named("council-roll-sort") as OptionButton
+        sort.select(1)
+        sort.item_selected.emit(1)
+        var first := named("council-row-"+participant_id(3))
+        if not check(first!=null and first.get_index()==0,"Name sort lost the first unseated member"):return
+        var portrait := first.find_children("*","TextureRect",true,false)[0] as TextureRect
+        if not check(portrait.get_meta("portrait_kind")=="initials","A generated member borrowed another person's photo"):return
+        var ink := hash(portrait.texture.get_image().get_data())
+        if not check(initials==0 or ink==initials,"An existing member changed identity after loading"):return
+        initials = ink
+        var search := named("council-roll-search") as LineEdit
+        search.grab_focus()
+        search.text = term.to_lower()
+        search.text_changed.emit(search.text)
+        await process_frame
+        var target := "council-profile-member-" + subject
+        if not check(tally.get_meta("matches")==1 and named(target)!=null,"Unable to locate the last member"): return
+        if not await activate(target): return
+        var profile := named("assembly-member-list") as ItemList
+        if not check(profile.is_visible_in_tree() and profile.get_selected_items().size()==1 and profile.get_item_metadata(profile.get_selected_items()[0])==subject,"Wrong member dossier"): return
+        await key(KEY_ESCAPE)
+        if not check(root.gui_get_focus_owner()==named(target) and search.text==term.to_lower(), "Lost filter and seat after reading profile"): return
+        if not await activate("council-return-to-question"):return
+        if total==200:
+            if not await activate("read-constitution"):return
+            var rule := named("assembly-governance-kind") as OptionButton
+            rule.select(2)
+            rule.item_selected.emit(2)
+            if not await press_text("Adopt governance", "Изменить порядок управления"):return
+            if named("council-back").is_visible_in_tree() and not await activate("council-back"):return
+        if not await activate("assembly-raise-club-funded-materials"):return
+        if not await activate("council-open-roll"):return
+        var position := named("council-roll-position") as OptionButton
+        if not check(position!=null and position.is_visible_in_tree(),"Public stance filter unavailable on an open motion"):return
+        if total==200:
+            vote = named("council-roll-vote") as OptionButton
+            vote.select(1)
+            vote.item_selected.emit(1)
+            if not check(named("council-roll-count").get_meta("matches")==200,"Democratic assembly lost eligible voters"):return
+            await shot("21-ballot-200")
+        position.select(4)
+        position.item_selected.emit(4)
+        await process_frame
+        if not check(named("council-roll-count").get_meta("matches")>=total-2,"Unstated members lost on election filter"):return
+        for chapter in ["overview","culture","records","museum","matchday"]:
+            if not await activate("nav-"+chapter):return
+            if not check((named("nav-"+chapter) as Button).button_pressed, "Large membership broke "+chapter):return
+            if chapter=="matchday":
+                var fixtures := named("fixture-binding").find_children("*","Button",true,false).filter(func(b):return b.has_meta("fixture_id"))
+                if not check(fixtures.size()>=2,"Missing away fixture"):return
+                fixtures[1].grab_focus()
+                await key(KEY_SPACE)
+                await process_frame
+            await shot("20-%s-%03d" % [chapter,total])
+        print("GODOT REGISTER SIZE ",total," OK")
+    print("GODOT REGISTER PASS ", "RU" if ru else "EN", " 10 50 200")
+
 func council_pages() -> void:
     var seat := named("assembly-front-people").get_child(1)
     var member := "council-member-" + str(seat.get_meta("seat_member"))
@@ -324,6 +446,10 @@ func run() -> void:
     await set_scale()
     if OS.get_cmdline_user_args().has("--ballots"):
         await ballot_story()
+        quit(1 if failed else 0)
+        return
+    if OS.get_cmdline_user_args().has("--size-roll"):
+        await size_roll()
         quit(1 if failed else 0)
         return
     if OS.get_cmdline_user_args().has("--council-stress"):

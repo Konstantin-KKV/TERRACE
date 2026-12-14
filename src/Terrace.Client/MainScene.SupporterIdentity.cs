@@ -5,17 +5,25 @@ using Terrace.Core;
 
 public partial class MainScene
 {
-    private void AddCareerPortrait(Container page, Character character, int size)
+    private Texture2D SupporterMark(CharacterId id) => DesignKitPreview.IdentityIcon(id,
+        _world.Characters.TryGetValue(id, out var person) ? person.Name : string.Empty);
+
+    private void AddSupporterMark(Container parent, CharacterId id, int edge)
     {
-        if (DesignKitPreview.Portrait(character.Id) is not null)
+        var view = new TextureRect
         {
-            DesignKitPreview.AddPortrait(page, character.Id, size);
-            return;
-        }
-        var missing = new VBoxContainer { TooltipText = BiographyText("No photograph on file", "Фотографии в деле нет") };
-        page.AddChild(missing);
-        DesignKitPreview.AddPortrait(missing, character.Id, size);
+            Texture = SupporterMark(id), CustomMinimumSize = new Vector2(edge, edge),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter, SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+            MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = CharacterName(id)
+        };
+        view.SetMeta("portrait_id", id.Value.ToString());
+        view.SetMeta("portrait_kind", DesignKitPreview.Portrait(id) != null ? "photograph" : "initials");
+        parent.AddChild(view);
     }
+
+    private void AddCareerPortrait(Container page, Character character, int size) =>
+        AddSupporterMark(page, character.Id, size);
 
     private void BuildPersonalCashbook(VBoxContainer journal, PersonalCareer career)
     {

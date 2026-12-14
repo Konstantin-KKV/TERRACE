@@ -122,7 +122,7 @@ public partial class MainScene
                     foreach (var member in governance.Authority.Take(6))
                     {
                         var receipt = Columns(register, 10);
-                        DesignKitPreview.AddPortrait(receipt, member.CharacterId, 48);
+                        AddSupporterMark(receipt, member.CharacterId, 48);
                         var copy = ColumnBody(receipt);
                         BoldLabel(copy, member.Name, 19, Ink);
                         var text = declarations.TryGetValue(member.CharacterId, out var item)

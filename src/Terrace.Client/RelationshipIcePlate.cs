@@ -158,6 +158,17 @@ internal static class RelationshipIcePlate
                 pixels[i*4+c] = (byte)Math.Clamp(light + sums[i*4+c] / (float)sums[i*4+3], 0, 255);
             }
         }
+        // The reference has a red cast below the waterline. Reserve warm inks
+        // for the tier marks. Keep the ridges and tonal variation in the ice.
+        for (int i = (int)(WaterFraction * h) * w * 4; i < pixels.Length; i += 4)
+        {
+            if (pixels[i + 3] == 0) continue;
+            int red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
+            int warmth = Math.Max(0, red - Math.Max(green, blue));
+            pixels[i] = (byte)(red - warmth * .83f);
+            pixels[i + 1] = (byte)(green + warmth * .46f);
+            pixels[i + 2] = (byte)(blue + warmth * .61f);
+        }
         using var clean = Image.CreateFromData(w, h, false, Image.Format.Rgba8, pixels);
         return ImageTexture.CreateFromImage(clean);
     }

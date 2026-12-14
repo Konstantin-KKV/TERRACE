@@ -221,13 +221,6 @@ public partial class MainScene
         var passport = _simulator.IndividualPassport(career.CharacterId);
         BuildCareerHead(career, character, passport);
         RecordCost("CareerHead");
-        BuildPersonalDuties(_careerMode, career);
-        RecordCost("PersonalDuties");
-        BuildSupporterIdentity(_careerMode, career);
-        RecordCost("SupporterIdentity");
-        BuildPersonalCashbook(_careerMode, career);
-        RecordCost("PersonalCashbook");
-
         // Keep the day's commitments beside the match they affect.
         var pages = Columns(_careerMode, 10);
         var day = DocumentSurface(pages, "document", Sheet, 1f, 20, 16);
@@ -239,6 +232,13 @@ public partial class MainScene
         RecordCost("PersonalSchedule");
         BuildPersonalFixtures(match, career);
         RecordCost("PersonalFixtures");
+
+        BuildPersonalDuties(_careerMode, career);
+        RecordCost("PersonalDuties");
+        BuildSupporterIdentity(_careerMode, career);
+        RecordCost("SupporterIdentity");
+        BuildPersonalCashbook(_careerMode, career);
+        RecordCost("PersonalCashbook");
 
         // The passport is its own document: stamped attendance, never the diary's plans.
         BuildCareerPassport(career, character, passport);
@@ -394,7 +394,7 @@ public partial class MainScene
             });
             face.Name = "candidate-face-" + choice.Id.Value;
             face.TooltipText = face.AccessibilityName = choice.Name + " · " + _world.Clubs[choice.ClubAffinity].Name;
-            face.Icon = DesignKitPreview.IdentityIcon(choice.Id);
+            face.Icon = SupporterMark(choice.Id);
             face.IconAlignment = HorizontalAlignment.Center;
             face.ExpandIcon = true;
             face.CustomMinimumSize = new Vector2(0, 92);
@@ -446,7 +446,7 @@ public partial class MainScene
             SizeFlagsVertical = SizeFlags.ShrinkCenter };
         title.AddThemeConstantOverride("separation", 4);
         head.AddChild(title);
-        var journal = CareerUi("diary-kicker").ToUpper(UiCulture) + "   /   " + MatchDate(_world.CurrentDate);
+        var journal = CareerUi("diary-kicker").ToUpper(UiCulture);
         CareerKicker(title, journal, TerraceDesign.Focus);
         EditorialLabel(title, character.Name, 47, Sheet);
         var club = _world.Clubs[character.ClubAffinity];
@@ -614,7 +614,7 @@ public partial class MainScene
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
                     : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
                 PersonalActionKind.Study => BiographyText("Logistics", "Логистика")
-                    + $" {career.EducationSessions + 1}/{PersonalCareer.EducationTarget}",
+                    + $" {Math.Min(career.EducationSessions + 1, PersonalCareer.EducationTarget)}/{PersonalCareer.EducationTarget}",
                 _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")
             };
             var balance = blocked is not null ? null : BiographyText(

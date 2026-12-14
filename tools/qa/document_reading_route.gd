@@ -248,6 +248,16 @@ func page_tour() -> void:
             break
     await process_frame
     if not await press_caption("Begin as Elena Sokolova", "Начать за: Elena Sokolova"): return
+    var balance := named("career-day-balance") as Label
+    if not expect(balance != null and balance.is_visible_in_tree() and not balance.text.is_empty(),"Missing personal free time"): return
+    await shot("24-diary", named("journal-summary"))
+    if not await press("career-plan-day") or not await press("read-duties"): return
+    var requirements := named("career-duty-progress") as Label
+    if not expect(requirements != null and requirements.is_visible_in_tree() and requirements.text.count("/") >= 2,"Missing study and travel thresholds"): return
+    if not await press("career-duty-next-step"): return
+    if not expect(named("act-Study").is_visible_in_tree() and root.gui_get_focus_owner()==named("act-Study"),"Study route lost the requested activity"): return
+    if not await press("read-duties") or not await press("career-duty-away-fixtures"): return
+    if not expect(named("journal-page").find_children("passport-plan-*","Button",true,false).size()>0,"Travel requirement lost passport"): return
     for file in ["day","duties","personal-money","travel-book","membership","personal-log"]:
         if not await press("read-" + file): return
         number += 1

@@ -115,6 +115,43 @@ func run() -> void:
     var search := current_scene.find_child("relationship-network-search", true, false) as LineEdit
     var chart := current_scene.find_child("relationship-network-chart", true, false) as Control
     var list := current_scene.find_child("relationship-network-known-list", true, false) as ItemList
+    for arg in args:
+        if not arg.begins_with("--known="): continue
+        var known := int(arg.trim_prefix("--known="))
+        var width := maxi(2, str(known + 1).length())
+        var first_name := "Archive terrace " + str(1).pad_zeros(width)
+        var last_name := "Archive terrace " + str(known).pad_zeros(width)
+        var hidden_name := "Archive terrace " + str(known + 1).pad_zeros(width)
+        await type_into(search, "Archive terrace")
+        var ranges := current_scene.find_child("relationship-contact-range", true, false) as OptionButton
+        if list.item_count != known or not list.get_item_text(0).begins_with(first_name) or not list.get_item_text(known-1).begins_with(last_name):
+            fail("Filtered cohort size, first or last group differs: " + str(list.item_count)); return
+        if ranges == null or ranges.visible != (known > 12):
+            fail("Alphabetic range selector did not match contact count."); return
+        for i in list.item_count:
+            if hidden_name in list.get_item_text(i) or hidden_name in list.get_item_tooltip(i) or hidden_name in str(list.get_item_metadata(i)):
+                fail("Unrelated cohort member in list, tooltip or metadata."); return
+        if known > 12:
+            var end := ranges.item_count - 1
+            ranges.select(end)
+            ranges.item_selected.emit(end)
+            await process_frame
+            if list.item_count != (known - 1) % 12 + 1:
+                fail("Last range dropped a contact or counted a hidden member."); return
+        chart.grab_focus()
+        await key(KEY_END)
+        await key(KEY_ENTER)
+        var selected := list.get_selected_items()
+        if selected.is_empty() or not list.get_item_text(selected[0]).begins_with(last_name):
+            fail("End failed to focus the final eligible contact."); return
+        await snap("01-network-last")
+        await type_into(search, hidden_name)
+        if list.item_count or ranges.visible or current_scene.find_child("iceberg-file-*", true, false):
+            fail("An unknown contact survived text filtering."); return
+        await snap("02-unknown")
+        print("GODOT OBSERVER NETWORK PASS ", known)
+        root.close_requested.emit()
+        return
     if args.has("--empty-contacts"):
         var blank := current_scene.find_child("network-register-photo", true, false) as Control
         if not chart.is_visible_in_tree() or not blank or not blank.is_visible_in_tree() or list.item_count != 0:

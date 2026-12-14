@@ -38,6 +38,50 @@ public partial class MainScene
         };
     }
 
+    private void ShowDutyRequirement(VBoxContainer details, PersonalCareer career, string block)
+    {
+        if (block is not ("Learn logistics or complete two away trips first."
+            or "Gain cultural work experience or volunteer in three different weeks first.")) return;
+        bool travel = _careerDuty == CareerDutyKind.ArrangeTravel;
+        var practice = _simulator.CareerPractice();
+        var action = travel ? PersonalActionKind.Study : PersonalActionKind.Volunteer;
+        var (hours, cost) = CampaignSimulator.ActivityTerms(action);
+        Rule(details, RuleInk, 1);
+        var progress = travel
+            ? BiographyText($"Logistics · {career.EducationSessions}/{PersonalCareer.EducationTarget} sessions",
+                $"Логистика · занятий {career.EducationSessions}/{PersonalCareer.EducationTarget}")
+            : BiographyText($"Workshop weeks · {practice.WorkshopWeeks}/{PersonalPractice.WorkshopWeekTarget}",
+                $"Практика · недель {practice.WorkshopWeeks}/{PersonalPractice.WorkshopWeekTarget}");
+        var conditions = OverviewLabel(details, progress, 19, Ink);
+        conditions.Name = "career-duty-progress";
+        if (travel) conditions.Text += BiographyText($"   /   Away trips · {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}",
+            $"   /   Посещено выездов · {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}");
+        var review = RoomLink(details, CareerUi($"activity-{action}") + "   /   " + CareerUi("hours-short", hours)
+            + (cost > 0 ? BiographyText($" · {Money(cost)} personal", $" · из личных средств {Money(cost)}") : ""), () =>
+        {
+            ReadPaper(_journalDesk, "day");
+            if (_careerMode.FindChild("act-" + action, true, false) is not Button button) return;
+            if (!button.Disabled) button.GrabFocus();
+            Callable.From(() =>
+            {
+                if (IsInstanceValid(button) && button.IsVisibleInTree()) _campaignScroll.EnsureControlVisible(button);
+            }).CallDeferred();
+        });
+        review.Name = "career-duty-next-step";
+        review.ThemeTypeVariation = TerraceDesign.PaperLink;
+        if (_simulator.PersonalActivityUnavailableReason(action) is { } reason)
+            OverviewLabel(details, CareerRestrictionText(reason), 17, Burgundy);
+        if (travel)
+        {
+            var trips = RoomLink(details, BiographyText("Check upcoming fixtures", "Посмотреть ближайшие матчи"), () =>
+            {
+                ReadPaper(_journalDesk, "travel-book");
+            });
+            trips.Name = "career-duty-away-fixtures";
+            trips.ThemeTypeVariation = TerraceDesign.PaperLink;
+        }
+    }
+
     private void BuildPersonalDuties(VBoxContainer journal, PersonalCareer career)
     {
         var groups = _simulator.CareerOrganizations().Where(group => group.Members.TryGetValue(career.CharacterId, out var status)
@@ -96,6 +140,7 @@ public partial class MainScene
             {
                 EditorialLabel(details, BiographyText("Before taking this duty", "Что нужно для поручения"), 25, Ink);
                 OverviewLabel(details, DutyReason(block), 19, Burgundy);
+                ShowDutyRequirement(details, career, block);
                 return;
             }
             if (kind == CareerDutyKind.ArrangeTravel)

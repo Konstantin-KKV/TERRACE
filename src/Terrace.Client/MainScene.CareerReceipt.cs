@@ -17,16 +17,25 @@ public partial class MainScene
             group.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status)).ToList();
         if (duties.Count == 0)
         {
-            BoldLabel(paper, BiographyText("PERSONAL RECORD", "ЛИЧНАЯ ЗАПИСЬ"), 17, Burgundy);
-            var entry = _simulator.PersonalHistory(career.CharacterId).FirstOrDefault();
-            if (entry is null) return;
-            OverviewLabel(paper, LongDate(entry.Date), 18, MutedInk);
-            if (entry.Id == career.StartedId)
-            {
-                EditorialLabel(paper, BiographyText("Opened the personal account", "Открыт личный счёт"), 27, Ink);
-                OverviewLabel(paper, BiographyText("Opening savings", "Стартовые накопления") + " · " + Money(PersonalCareer.OpeningSavings), 19, Ink);
-            }
-            else EditorialLabel(paper, BiographyRecordText(entry, career), 23, Ink);
+            // The cover tells the player what the day permits. The complete dated
+            // opening entry and transactions are already in the diary and personal book.
+            int available = _simulator.PersonalFreeHours(_world.CurrentDate);
+            var practice = _simulator.CareerPractice();
+            BoldLabel(paper, CareerUi($"job-{career.Employment}").ToUpper(UiCulture), 18, Burgundy);
+            EditorialLabel(paper, BiographyText($"{available} h free today", $"Свободно сегодня · {available} ч"), 29, Ink)
+                .Name = "career-day-balance";
+            Rule(paper, Burgundy, 2);
+            PrintLine(paper, BiographyText("Reputation", "Репутация"), career.Reputation.ToString(UiCulture));
+            PrintLine(paper, BiographyText("Away trips", "Посещено выездов"), practice.CompletedAwayTrips.ToString(UiCulture));
+            PrintLine(paper, BiographyText("Workshop weeks", "Недель практики"), practice.WorkshopWeeks.ToString(UiCulture));
+            var recent = _simulator.PersonalHistory(career.CharacterId).FirstOrDefault();
+            if (recent != null && recent.Id != career.StartedId)
+                OverviewLabel(paper, OverviewDate(recent.Date) + "   /   " + BiographyRecordText(recent, career), 18, Ink);
+            else if (_simulator.UpcomingPersonalFixtures().FirstOrDefault() is { } match)
+                OverviewLabel(paper, OverviewDate(match.Date) + "   /   " + FixtureLabel(match), 18, Ink);
+            var action = RoomLink(paper, BiographyText("Plan my day", "Распланировать день"), () => ReadPaper(_journalDesk, "day"));
+            action.ThemeTypeVariation = TerraceDesign.PaperLink;
+            action.Name = "career-plan-day";
             return;
         }
 

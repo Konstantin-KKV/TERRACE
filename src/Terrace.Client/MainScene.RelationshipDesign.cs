@@ -16,6 +16,7 @@ public partial class MainScene
     private FoldableContainer _relationshipTierReasonsPanel = null!;
     private Label _relationshipTierReasons = null!;
     private Button _relationshipRequest = null!;
+    private Label _relationshipCommitments;
     private FoldableContainer _internalPolicyPanel = null!;
     private VBoxContainer _internalPolicyRecords = null!;
     private HBoxContainer _relationshipLedger = null!;
@@ -155,6 +156,8 @@ public partial class MainScene
         actions.AddThemeConstantOverride("separation", 6);
         decision.AddChild(actions);
         BoldLabel(actions, StandingUi("decision.title"), 18, Burgundy);
+        _relationshipCommitments = OverviewLabel(actions, "", 17, Ink);
+        _relationshipCommitments.Name = "relationship-commitments";
         _relationshipRequest = RelationshipButton(actions, "relationship-request", string.Empty, OpenRelationshipRequest);
         _relationshipRequest.Visible = false;
         PrimaryStyle(_relationshipRequest);
@@ -343,7 +346,7 @@ public partial class MainScene
                 var position = PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position));
                 var statement = new HBoxContainer();
                 subject.AddChild(statement);
-                DesignKitPreview.AddPortrait(statement, stance.CharacterId, 44);
+                AddSupporterMark(statement, stance.CharacterId, 44);
                 var words = RelationshipBody(statement);
                 words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 words.Text = Ui("relationship-policy-member-stance", name, position);
@@ -520,6 +523,16 @@ public partial class MainScene
 
     private void RefreshRelationshipRequest(OrganizationId? subject)
     {
+        var observer = GetSelectedOrganization().Id;
+        var terms = subject is { } partner ? _world.Choreographies
+            .Where(item => item.Outcome is null && item.Partner is not null && item.Involves(observer) && item.Involves(partner))
+            .Join(_world.Fixtures, item => item.FixtureId, fixture => fixture.Id, (item, fixture) => (item, fixture))
+            .OrderBy(row => row.fixture.Date)
+            .Select(row => $"{FormatDate(row.fixture.Date)} · {row.item.LayoutLabel} · " +
+                Money(row.item.OrganizationId == observer ? row.item.Cost : row.item.Partner.Cost)).ToArray() : [];
+        _relationshipCommitments.Visible = terms.Length > 0;
+        _relationshipCommitments.Text = terms.Length == 0 ? "" : BiographyText("Joint displays · our payment", "Совместные показы · наш взнос") +
+            "\n" + string.Join("\n", terms);
         var request = subject is { } id
             ? _simulator.PendingPlayerEvents().FirstOrDefault(item => item.CounterpartOrganizationId == id)
             : null;

@@ -97,6 +97,8 @@ public partial class MainScene
             ScopeCaption = AtlasUi("canvas-scope"),
             ChooseTip = label => AtlasUi("select-tip", label)
         };
+        _atlasView.TooltipText = BiographyText("Ctrl + wheel to zoom. Drag to move the map.",
+            "Ctrl + колесо меняет масштаб. Перетащите карту для перемещения.");
         _atlasView.PlaceChosen += ChooseAtlasCity;
         // The size of the map is independent of the number of records in the inspector.
         _atlasPlot = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2.8f };

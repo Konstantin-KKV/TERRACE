@@ -130,6 +130,19 @@ func run() -> void:
     if "2026" not in item_text or "Railway Terrace Group" not in item_text:
         fail("Source did not match the first dated public statement"); return
     if not await capture("02-source"): return
+    var history := scene.find_child("relationship-history-search", true, false) as LineEdit
+    if not history or not history.is_visible_in_tree():
+        fail("No searchable history in the dossier."); return
+    history.text = "quietly committed"
+    history.text_changed.emit(history.text)
+    if timeline.item_count != 1 or timeline.is_item_selectable(0) or timeline.get_item_metadata(0) != null:
+        fail("Hidden motive returned a record in the history index."); return
+    history.text = "Railway Terrace Group"
+    history.text_changed.emit(history.text)
+    if timeline.get_selected_items().is_empty() or "Railway Terrace Group" not in str(timeline.get_item_metadata(timeline.get_selected_items()[0])):
+        fail("History could not recover the visible statement."); return
+    history.text = ""
+    history.text_changed.emit("")
     await key(KEY_ESCAPE)
     for frame in 4: await process_frame
     if not inspector.is_visible_in_tree() or not chart.has_focus() or not has_label(inspector, "Railway Terrace Group"):

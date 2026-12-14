@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -28,6 +29,11 @@ public partial class MainScene
     private Button _networkPrevious, _networkNext;
     private Button _returnToIceberg;
     private ItemList _relationshipTimeline = null!;
+    private LineEdit _timelineFilter;
+    private OptionButton _contactRange;
+    private int _rangeStart = -1;
+    private const int ContactsPerRange = 12;
+    private OrganizationId? _timelineObserver, _timelineSubject;
     private Label _timelineDetail = null!;
     private IReadOnlyList<RelationshipNetworkView.Node> _networkNodes = Array.Empty<RelationshipNetworkView.Node>();
     private string[] _networkDepthLabels = Array.Empty<string>();
@@ -90,6 +96,19 @@ public partial class MainScene
         dock.AddThemeConstantOverride("separation", 6);
         _networkSheetTools = new HBoxContainer { Name = "relationship-network-sheet-tools" };
         dock.AddChild(_networkSheetTools);
+        _contactRange = new OptionButton
+        {
+            Name = "relationship-contact-range", FitToLongestItem = false, ClipText = true,
+            CustomMinimumSize = new Vector2(122, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            AccessibilityName = BiographyText("Known groups by name", "Известные группы по алфавиту")
+        };
+        _contactRange.ItemSelected += index =>
+        {
+            _rangeStart = ((int)index - 1) * ContactsPerRange;
+            _networkChart.ResetCamera();
+            ShowRelationshipNetwork();
+        };
+        _networkSheetTools.AddChild(_contactRange);
         _networkPrevious = AddButton(_networkSheetTools, "‹", () => _networkChart.TurnSheet(-1));
         _networkPrevious.Name = "relationship-sheet-previous";
         _networkPrevious.TooltipText = BiographyText("Previous map sheet (Page Up)", "Предыдущий лист (Page Up)");
@@ -197,7 +216,9 @@ public partial class MainScene
 
     private void RefreshIcebergSheet()
     {
-        _networkSheetTools.Visible = _networkChart.Visible && _networkChart.SheetCount > 1;
+        var pages = _networkChart.Visible && _networkChart.SheetCount > 1;
+        _networkSheetTools.Visible = _contactRange.Visible || pages;
+        _networkPrevious.Visible = _networkNext.Visible = _networkSheetNumber.Visible = pages;
         _networkPrevious.Disabled = _networkChart.SheetNumber == 1;
         _networkNext.Disabled = _networkChart.SheetNumber == _networkChart.SheetCount;
         _networkSheetNumber.Text = BiographyText("Sheet", "Лист") + $" {_networkChart.SheetNumber} / {_networkChart.SheetCount}";
@@ -205,6 +226,7 @@ public partial class MainScene
 
     private void ApplyNetworkFilters()
     {
+        _rangeStart = -1;
         _networkChart.ResetCamera();
         ShowRelationshipNetwork();
     }
@@ -217,6 +239,7 @@ public partial class MainScene
         if (_networkObserver != observer)
         {
             _networkObserver = observer;
+            _rangeStart = -1;
             _disclosedNetworkSubject = null;
             _mapCursor = null;
             _mapLayer = null;
@@ -234,14 +257,12 @@ public partial class MainScene
 
     private RelationshipNetworkView.Node RelationshipMapNode(RelationshipIcebergView dossier)
     {
-        var knownPublicly = dossier.AboveSurface.Any(entry => entry.WordingKey is "shared-club" or "exchange"
-            || entry.Basis is "Public partnership" or "Visible disagreement" or "Public meeting");
-        var knownPrivately = dossier.BelowSurface.Count > 0 || dossier.Claims.Any(claim => claim.Status == ClaimStatus.Confirmed);
-        if (!knownPublicly && !knownPrivately && dossier.Claims.Count == 0) return null;
+        var knowledge = ContactKnowledge.For(GetSelectedOrganization().Id, dossier);
+        if (!knowledge.Known) return null;
         var depths = new List<RelationshipNetworkView.Depth>();
-        if (knownPublicly) depths.Add(RelationshipNetworkView.Depth.Public);
-        if (knownPrivately) depths.Add(RelationshipNetworkView.Depth.Confirmed);
-        if (dossier.Claims.Any(claim => claim.Status != ClaimStatus.Confirmed)) depths.Add(RelationshipNetworkView.Depth.Unverified);
+        if (knowledge.Public) depths.Add(RelationshipNetworkView.Depth.Public);
+        if (knowledge.Confirmed) depths.Add(RelationshipNetworkView.Depth.Confirmed);
+        if (knowledge.Unverified) depths.Add(RelationshipNetworkView.Depth.Unverified);
         return new RelationshipNetworkView.Node(dossier.SubjectId.Value.ToString(), dossier.SubjectName,
             TierName(dossier.Tier.Visible), depths[0]) { KnownDepths = depths, Grade = TierMark(dossier.Tier.Visible),
                 Badge = ClubBadge(_world.Organizations[dossier.SubjectId].ClubId),
@@ -286,6 +307,23 @@ public partial class MainScene
             };
             TerracePresentation.UseStyle(button, "normal", PaperStyle(active ? TerraceDesign.Focus : tint, Ink, 5, 3));
         }
+        // The alphabetic index is built after observer, query, tier and evidence filtering.
+        // A contact with three sources still occupies one place in its range.
+        _contactRange.Clear();
+        _contactRange.Visible = nodes.Length > ContactsPerRange;
+        if (!_contactRange.Visible || _rangeStart >= nodes.Length) _rangeStart = -1;
+        _contactRange.AddItem(BiographyText($"All · {nodes.Length}", $"Все · {nodes.Length}"));
+        for (int first = 0; first < nodes.Length; first += ContactsPerRange)
+        {
+            int last = Math.Min(nodes.Length, first + ContactsPerRange) - 1;
+            _contactRange.AddItem($"{first + 1}–{last + 1}   {nodes[first].Title} … {nodes[last].Title}");
+        }
+        _contactRange.Select(_rangeStart < 0 ? 0 : _rangeStart / ContactsPerRange + 1);
+        _contactRange.TooltipText = _contactRange.Text;
+        if (_rangeStart >= 0)
+            _contactRange.Text = $"{_rangeStart + 1}–{Math.Min(nodes.Length, _rangeStart + ContactsPerRange)} / {nodes.Length}";
+        if (_rangeStart >= 0) nodes = nodes.Skip(_rangeStart).Take(ContactsPerRange).ToArray();
+        RefreshIcebergSheet();
         _filteredContacts = nodes;
         var current = _disclosedNetworkSubject?.Value.ToString();
         if (current != null && (!nodes.Any(n => n.Id == current) || _disclosedNetworkSubject != _icebergSubjectId))
@@ -366,6 +404,15 @@ public partial class MainScene
         panel.AddChild(body);
         _contactsRecord = ColumnBody(body);
         _contactsRecord.Name = "contact-record";
+        _timelineFilter = new LineEdit
+        {
+            Name = "relationship-history-search", ClearButtonEnabled = true,
+            PlaceholderText = BiographyText("Find a date, source or statement", "Дата, источник или содержание записи")
+        };
+        _timelineFilter.AccessibilityName = _timelineFilter.PlaceholderText;
+        body.AddChild(_timelineFilter);
+        _timelineFilter.TextChanged += _ => FillTimeline(_relationshipDossier);
+        _timelineFilter.TextSubmitted += _ => _relationshipTimeline.GrabFocus();
         _relationshipTimeline = NewList(98);
         _relationshipTimeline.Name = "relationship-timeline";
         StyleRegisterIndex(_relationshipTimeline);
@@ -378,6 +425,17 @@ public partial class MainScene
     private void RefreshRelationshipTimeline(RelationshipIcebergView view)
     {
         PrintContacts(view);
+        if (_timelineObserver != view?.ObserverId || _timelineSubject != view?.SubjectId)
+        {
+            _timelineObserver = view?.ObserverId;
+            _timelineSubject = view?.SubjectId;
+            _timelineFilter.Text = "";
+        }
+        FillTimeline(view);
+    }
+
+    private void FillTimeline(RelationshipIcebergView view)
+    {
         var selected = _relationshipTimeline.GetSelectedItems();
         var last = selected.Length == 0 ? null : _relationshipTimeline.GetItemMetadata(selected[0]).AsString();
         _relationshipTimeline.Clear();
@@ -387,8 +445,11 @@ public partial class MainScene
             .Select(entry => (Date: entry.Date!.Value, Wording: IcebergEvidenceWording(entry) + " · " + IcebergEvidenceBasis(entry)));
         var claims = view.Claims.Select(claim => (Date: claim.LearnedOn,
             Wording: $"[{IcebergClaimLabel(claim.Status)}] {IcebergClaimStatement(claim.LeadId, claim.Statement)}"));
-        foreach (var (date, wording) in recorded.Concat(claims).OrderByDescending(entry => entry.Date).Take(100))
+        var query = _timelineFilter.Text.Trim();
+        foreach (var (date, wording) in recorded.Concat(claims).OrderByDescending(entry => entry.Date))
         {
+            if (query.Length > 0 && !$"{date:yyyy-MM-dd} {LongDate(date)} {FormatDate(date)} {wording}"
+                .Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             var row = _relationshipTimeline.AddItem($"{FormatDate(date)}    /    {wording}");
             _relationshipTimeline.SetItemMetadata(row, LongDate(date) + "   /   " + wording);
             _relationshipTimeline.SetItemTooltip(row, wording);
@@ -402,7 +463,8 @@ public partial class MainScene
             _timelineDetail.Text = _relationshipTimeline.GetItemMetadata(row).AsString();
         }
         else
-            _relationshipTimeline.SetItemSelectable(_relationshipTimeline.AddItem(RelationshipUi("network.no-history")), false);
+            _relationshipTimeline.SetItemSelectable(_relationshipTimeline.AddItem(query.Length == 0
+                ? RelationshipUi("network.no-history") : BiographyText("No matching records", "Записей не найдено")), false);
         FitRegisterRows(_relationshipTimeline, 245);
     }
 }

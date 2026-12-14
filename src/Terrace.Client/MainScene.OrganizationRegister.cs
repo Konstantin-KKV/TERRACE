@@ -116,7 +116,7 @@ public partial class MainScene
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         spread.AddChild(list);
         list.FixedIconSize = new Vector2I(60, 66);
-        foreach (var entry in current) list.AddItem(_world.Characters[entry.Key].Name, DesignKitPreview.IdentityIcon(entry.Key));
+        foreach (var entry in current) list.AddItem(_world.Characters[entry.Key].Name, SupporterMark(entry.Key));
         list.Select(selected);
         var dossier = new VBoxContainer { Name = "group-register-profile", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 };
         spread.AddChild(dossier);

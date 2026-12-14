@@ -279,6 +279,21 @@ public partial class MainScene
         _organizationSelector.Resized += FitGroupNames;
     }
 
+    // The logical canvas can be 1920 wide at both 720p and 1080p. Use the
+    // real window width as well, so small windows get readable captions
+    // without magnifying the entire game or overriding the player's UI scale.
+    private int MastheadType()
+    {
+        var actual = GetWindow().Size.X;
+        var logical = GetViewport().GetVisibleRect().Size.X;
+        return actual > 0 ? Math.Clamp(Mathf.CeilToInt(12 * logical / actual), 16, 18) : 16;
+    }
+
+    private static void FitType(Control control, int size)
+    {
+        if (control.GetThemeFontSize("font_size") != size) control.AddThemeFontSizeOverride("font_size", size);
+    }
+
     private void FitGroupNames()
     {
         if (!_organizationSelector.Visible || !_organizationSelector.IsInsideTree() || _organizationSelector.Size.X < 1) return;
@@ -286,7 +301,8 @@ public partial class MainScene
         var face = _organizationSelector.GetThemeFont("font");
         var room = width - _organizationSelector.GetThemeStylebox("normal").GetMinimumSize().X
             - _organizationSelector.GetThemeIcon("arrow").GetWidth() - _organizationSelector.GetThemeConstant("h_separation");
-        var size = GetViewport().GetVisibleRect().Size.X < 1700 ? 19 : 21;
+        int captionSize = MastheadType();
+        var size = captionSize + (GetViewport().GetVisibleRect().Size.X < 1700 ? 4 : 6);
         while (size > 16 && face.GetStringSize(_organizationSelector.Text, fontSize: size).X > room - 3) size--;
         if (size != _organizationSelector.GetThemeFontSize("font_size"))
             _organizationSelector.AddThemeFontSizeOverride("font_size", size);
@@ -294,10 +310,15 @@ public partial class MainScene
         // A city can be read in the selector tooltip. Give a long club the
         // whole line first, then show its city when both labels fit.
         var caption = _organizationHeader.GetThemeFont("font");
-        var team = caption.GetStringSize(_organizationHeader.Text.ToUpper(UiCulture), fontSize: 15).X;
-        var city = caption.GetStringSize(_campaignAllegiance.Text.ToUpper(UiCulture), fontSize: 15).X;
-        _campaignAllegiance.Visible = city > 0 && team + city + 16 <= width;
-        _organizationHeader.SizeFlagsStretchRatio = team > (width - 10) / 2 ? Math.Max(1f, (team + 3) / Math.Max(1, width - team - 13)) : 1f;
+        float Measure(Label label) => caption.GetStringSize(label.Text.ToUpper(UiCulture), fontSize: captionSize).X;
+        while (captionSize > 15 && Measure(_organizationHeader) + 4 > width) captionSize--;
+        FitType(_organizationHeader, captionSize);
+        FitType(_campaignAllegiance, captionSize);
+        var team = Measure(_organizationHeader);
+        var city = Measure(_campaignAllegiance);
+        _campaignAllegiance.Visible = city > 0 && team + city + 18 <= width;
+        // Splitting the line evenly used to truncate a long city despite free room beside the club.
+        _organizationHeader.SizeFlagsStretchRatio = (team + 4) / Math.Max(4f, city + 4);
     }
 
     /// <summary>The selector reads as the group's name in display type; its frame appears only on hover and focus.</summary>
@@ -318,7 +339,8 @@ public partial class MainScene
         TerracePresentation.UseStyle(selector, "normal", Flat(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0)));
         TerracePresentation.UseStyle(selector, "hover", Flat(TerracePresentation.Hover, TerracePresentation.QuietText));
         TerracePresentation.UseStyle(selector, "pressed", Flat(TerracePresentation.Hover, TerracePresentation.QuietText));
-        TerracePresentation.UseStyle(selector, "hover_pressed", Flat(TerracePresentation.Hover, TerracePresentation.QuietText));
+        TerracePresentation.UseStyle(selector, "hover_pressed", Flat(TerraceDesign.PanelPressed, TerraceDesign.Focus));
+        TerracePresentation.UseStyle(selector, "focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 2));
     }
 
     private void QuietSystemControl(Button button)
@@ -333,7 +355,11 @@ public partial class MainScene
             var fill = slot == "normal" ? Colors.Transparent : slot == "hover" ? TerraceDesign.PanelHover : TerraceDesign.PanelPressed;
             TerracePresentation.UseStyle(button, slot, TerraceDesign.WayfindingStyle(fill, TerraceDesign.Rule, 1, 0, 11, 3));
         }
-        button.AddThemeColorOverride("font_color", new Color("c6c5bc"));
+        button.AddThemeColorOverride("font_color", new Color("d8d6ca"));
+        button.AddThemeColorOverride("font_hover_color", TerraceDesign.Text);
+        button.AddThemeColorOverride("font_pressed_color", TerraceDesign.Focus);
+        button.AddThemeColorOverride("font_hover_pressed_color", TerraceDesign.Focus);
+        button.AddThemeColorOverride("font_disabled_color", new Color("969d9e"));
         TerracePresentation.UseStyle(button, "focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 2));
     }
 
@@ -612,9 +638,13 @@ public partial class MainScene
             bool narrow = width < 1700;
             heading.Visible = width >= 1460;
             heading.CustomMinimumSize = new Vector2(narrow ? 108 : 144, 46);
-            _campaignIdentity.CustomMinimumSize = new Vector2(narrow ? 470 : 520, 0);
+            int caption = MastheadType();
+            _campaignIdentity.CustomMinimumSize = new Vector2(narrow ? 470 : 520 + (caption - 16) * 10, 0);
+            FitType(_careerModeButton, narrow ? 16 : caption + 1);
+            foreach (var command in files.GetChildren().OfType<Button>())
+                FitType(command, narrow ? 17 : caption + 1);
             FitGroupNames();
-            _careerModeButton.AddThemeFontSizeOverride("font_size", narrow ? 16 : 17);
+            FitMatchClock();
             foreach (var (button, icon) in icons)
             {
                 button.Icon = width < 1770 ? null : icon;
@@ -622,7 +652,7 @@ public partial class MainScene
                 button.AddThemeConstantOverride("h_separation", narrow ? 2 : 7);
                 button.AddThemeFontSizeOverride("font_size", narrow ? 18 : width < 1900 ? 19 : 22);
             }
-            menu.AddThemeFontSizeOverride("font_size", narrow ? 16 : 17);
+            FitType(menu, narrow ? 16 : caption + 1);
         }
         viewport.SizeChanged += FitNavigation;
         navigation.TreeExiting += () => viewport.SizeChanged -= FitNavigation;

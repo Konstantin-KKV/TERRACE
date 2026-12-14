@@ -445,7 +445,7 @@ public partial class MainScene
                 .OrderByDescending(m => m.Key == group.LeaderId).ThenBy(m => m.Key.Value).Take(2).ToArray();
             foreach (var member in portraits)
             {
-                var face = new Button { Icon = DesignKitPreview.IdentityIcon(member.Key), ExpandIcon = true,
+                var face = new Button { Icon = SupporterMark(member.Key), ExpandIcon = true,
                     Name = "hq-face-" + member.Key.Value, TooltipText = CharacterName(member.Key),
                     AccessibilityName = CharacterName(member.Key), IconAlignment = HorizontalAlignment.Center,
                     MouseDefaultCursorShape = CursorShape.PointingHand };
@@ -889,7 +889,7 @@ void fragment() {
         dot.Visible = false;
         if (point.Name == "hq-steward-profile" && GetSelectedOrganization().LeaderId is { } leader)
         {
-            button.Icon = DesignKitPreview.IdentityIcon(leader);
+            button.Icon = SupporterMark(leader);
             button.AddThemeConstantOverride("icon_max_width", 48);
             button.AddThemeConstantOverride("h_separation", 10);
         }
