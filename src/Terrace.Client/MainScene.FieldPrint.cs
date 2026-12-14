@@ -45,7 +45,8 @@ public partial class MainScene
         {
             var label = OverviewLabel(labels, line, size, TerraceDesign.Text);
             label.MouseFilter = MouseFilterEnum.Ignore;
-            label.AutowrapMode = TextServer.AutowrapMode.Off;
+            // The diary stamp has a date above the ground. Other photo links use one-line captions.
+            label.AutowrapMode = line.Contains('\n') ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
             label.ClipText = true;
             label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             label.SizeFlagsVertical = SizeFlags.ExpandFill;

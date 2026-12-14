@@ -655,16 +655,28 @@ public partial class MainScene
         _leadershipControls.AddChild(new HSeparator());
         _leadershipControls.AddChild(new Label { Text = BiographyText("01   /   Settlement terms", "01   /   Условия соглашения") });
         var terms = new HFlowContainer();
+        terms.AddThemeConstantOverride("h_separation", 14);
+        terms.AddThemeConstantOverride("v_separation", 8);
         _leadershipControls.AddChild(terms);
-        terms.AddChild(new Label { Text = BiographyText("Leader", "Руководитель") });
+
+        // Wrap each caption with its selector as a unit at larger interface scales.
+        void AddTerm(string caption, OptionButton selector)
+        {
+            var field = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            terms.AddChild(field);
+            field.AddChild(new Label { Text = caption });
+            selector.AccessibilityName = caption;
+            field.AddChild(selector);
+        }
+
+
         _termsLeaderSelector = new OptionButton();
         _termsLeaderSelector.ItemSelected += index =>
         {
             _termsLeaderId = new CharacterId(Guid.Parse(_termsLeaderSelector.GetItemMetadata((int)index).AsString()));
             RefreshLeadershipPreviews();
         };
-        terms.AddChild(_termsLeaderSelector);
-        terms.AddChild(new Label { Text = BiographyText("Policy commitment", "Обязательство") });
+        AddTerm(BiographyText("Leader", "Руководитель"), _termsLeaderSelector);
         _termsPolicySelector = new OptionButton { Name = "assembly-policy-commitment" };
         _termsPolicySelector.ItemSelected += index =>
         {
@@ -672,8 +684,7 @@ public partial class MainScene
             _termsPolicy = value.Length == 0 ? null : Enum.Parse<PolicyPosition>(value);
             RefreshLeadershipPreviews();
         };
-        terms.AddChild(_termsPolicySelector);
-        terms.AddChild(new Label { Text = BiographyText("Organizer's role for", "Организатор") });
+        AddTerm(BiographyText("Policy commitment", "Обязательство"), _termsPolicySelector);
         _termsRoleSelector = new OptionButton();
         _termsRoleSelector.ItemSelected += index =>
         {
@@ -681,7 +692,7 @@ public partial class MainScene
             _termsRoleId = value.Length == 0 ? null : new CharacterId(Guid.Parse(value));
             RefreshLeadershipPreviews();
         };
-        terms.AddChild(_termsRoleSelector);
+        AddTerm(BiographyText("Organizer's role for", "Организатор"), _termsRoleSelector);
         _settlementPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _leadershipControls.AddChild(_settlementPreview);
         var settle = new HFlowContainer();

@@ -422,9 +422,13 @@ func season_review() -> bool:
     for key in ["career-duties", "career-identity", "career-cashbook", "career-passport", "career-diary-pages"]:
         var target := named(key) as Control
         if not need(target != null and target.is_visible_in_tree(), "Missing page " + key): return false
-        if target is FoldableContainer:
+        if target is FoldableContainer and target.folded:
             target.folded = false
+            target.folding_changed.emit(false)
             await settle()
+        if key == "career-duties":
+            var paper := named("career-duty-paper")
+            if paper != null and not need(paper.get_child_count() > 0, "Empty duty details in the diary"): return false
         await season_photo(key, target)
     return need(entries.size() == 31 and not failed, "Incomplete season review")
 

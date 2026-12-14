@@ -21,9 +21,8 @@ public partial class MainScene
 
     private void BuildMuseumExhibition(VBoxContainer parent)
     {
-        var caseFile = AddSection(parent, ExhibitionUi("heading"));
-        _exhibitionState = InnerMast(caseFile, "exhibition-door", "material_wood",
-            BiographyText("Exhibitions", "Выставки"), "", 78);
+        var caseFile = DocumentSurface(parent, "museum_label", Sheet);
+        _exhibitionState = InnerMast(caseFile, "exhibition-door", "material_wood", ExhibitionUi("heading"), "", 94);
         _exhibitionCaption = OverviewLabel(caseFile, string.Empty, 20, Ink);
         _exhibitionCaption.Name = "museum-exhibition-record";
         _exhibitionLabels = new VBoxContainer { Name = "exhibition-accessions" };
@@ -44,13 +43,13 @@ public partial class MainScene
         _exhibitionClose.Name = "museum-exhibition-close";
 
         _exhibitionRegister = new OptionButton { Name = "museum-exhibition-register", FitToLongestItem = false,
-            ClipText = true, CustomMinimumSize = new Vector2(295, 0) };
+            AccessibilityName = ExhibitionUi("register"), ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _exhibitionRegister.ItemSelected += _ =>
         {
             _shownExhibitionId = Guid.TryParse(DraftField(_exhibitionRegister), out var id) ? new EventId(id) : null;
             RefreshMuseum();
         };
-        actions.AddChild(_exhibitionRegister);
+        caseFile.AddChild(_exhibitionRegister);
     }
 
     private void ResetMuseumExhibitionDraft()
@@ -86,10 +85,17 @@ public partial class MainScene
         _exhibitionDraft.RemoveAll(id => !entries.ContainsKey(id));
         if (active is not null) _exhibitionDraft.Clear();
 
+        string RegisterDate(DateOnly first, DateOnly last)
+        {
+            if (first == last) return MatchDate(first);
+            var format = _russian ? "dd.MM.yyyy" : "dd MMM yyyy";
+            return ExhibitionUi("register-date", first.ToString(format, UiCulture), last.ToString(format, UiCulture));
+        }
+
         Fill(_exhibitionRegister, new[] { (ExhibitionUi("current"), string.Empty) }
             .Concat(exhibitions.Where(entry => entry.ClosedOn is not null)
                 .OrderByDescending(entry => entry.OpenedOn)
-                .Select(entry => (ExhibitionUi("register-date", MatchDate(entry.OpenedOn), MatchDate(entry.ClosedOn!.Value)),
+                .Select(entry => (RegisterDate(entry.OpenedOn, entry.ClosedOn!.Value),
                     entry.Id.Value.ToString()))), shown?.Id.Value.ToString() ?? string.Empty);
         _exhibitionRegister.Visible = _exhibitionRegister.ItemCount > 1;
         shown ??= active;
@@ -105,7 +111,8 @@ public partial class MainScene
         _exhibitionCaption.Text = shown is null ? ExhibitionUi(collection.Count == 0 ? "empty" : "draft", _exhibitionDraft.Count,
                 CampaignSimulator.MaximumExhibitionArtifacts)
             : shown.ClosedOn is { } closed
-                ? ExhibitionUi("closed-date", MatchDate(shown.OpenedOn), MatchDate(closed))
+                ? shown.OpenedOn == closed ? ExhibitionUi("one-day", MatchDate(closed))
+                    : ExhibitionUi("closed-date", MatchDate(shown.OpenedOn), MatchDate(closed))
                 : ExhibitionUi("open-date", MatchDate(shown.OpenedOn));
         _exhibitionObjects.Text = string.Join("\n", (shown?.ArtifactIds ?? _exhibitionDraft)
             .Select(id => entries.TryGetValue(id, out var item)
@@ -193,6 +200,8 @@ public partial class MainScene
             ["open"] = ("Open exhibition", "Открыть выставку"),
             ["close"] = ("Close exhibition", "Закрыть выставку"),
             ["current"] = ("Current exhibition", "Текущая выставка"),
+            ["register"] = ("Exhibition register", "Реестр выставок"),
+            ["one-day"] = ("Displayed on {0}", "Прошла {0}"),
             ["register-date"] = ("{0} – {1}", "{0} – {1}"),
             ["empty"] = ("Add to your collection to put on an exhibition.", "Пополните коллекцию, чтобы устроить выставку."),
             ["draft"] = ("Objects selected · {0} of {1}", "Выбрано предметов · {0} из {1}"),

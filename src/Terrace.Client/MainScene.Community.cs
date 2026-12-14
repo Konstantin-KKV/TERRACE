@@ -161,7 +161,7 @@ public partial class MainScene
         var impact = CommunityImpact(preview.Template.Kind, preview.EstimatedImpact);
         _eventTitle.Text = CommunityEventName(preview.Template.Kind);
         _eventDate.Text = LongDate(preview.Date);
-        _eventPlace.Text = MeetingPlaceText(preview.Venue);
+        _eventPlace.Text = FiledPlace(preview.Venue);
         _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
@@ -258,7 +258,7 @@ public partial class MainScene
         var item = _simulator.CollectiblesOf(organizationId).SingleOrDefault(asset => asset.Id.Value == id);
         var source = item is null ? null : _simulator.CommunityEventsOf(organizationId).SingleOrDefault(record => record.Id == item.SourceEventId);
         _collectibleDescription.Text = source is null ? item?.Description ?? string.Empty
-            : CommunityUi("artifact-source", item.Description, source.Name, MeetingPlaceText(source.Venue), MatchDate(source.EventDate));
+            : CommunityUi("artifact-source", item.Description, source.Name, FiledPlace(source.Venue), MatchDate(source.EventDate));
         _collectibleMuseum.Visible = item is not null;
     }
 

@@ -486,7 +486,7 @@ public partial class MainScene
         {
             var titleLine = lastMatch == null ? BiographyText("Home ground", "Домашняя арена")
                 : BiographyText("Last stamp", "Последняя отметка");
-            var dateLine = lastMatch == null ? club.Name : MatchDate(last.Date) + "  ·  " + last.Ground;
+            var dateLine = lastMatch == null ? club.Name : MatchDate(last.Date) + "\n" + last.Ground;
             var plate = PhotoLink(head, "career-ground-print", photo, titleLine, dateLine, () =>
             {
                 if (_careerMode.FindChild("jump-career-passport", true, false) is Button button)

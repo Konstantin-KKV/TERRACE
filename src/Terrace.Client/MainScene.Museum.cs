@@ -137,7 +137,7 @@ public partial class MainScene
         record.AddThemeConstantOverride("separation", 12);
         display.AddChild(record);
         _museumRecord = record;
-        _museumPlate = DocumentSurface(record, "material_wood", new Color("534638"), 2.35f, 14, 14);
+        _museumPlate = DocumentSurface(record, "material_wood", new Color("534638"), 1.55f, 14, 14);
         var card = DocumentSurface(record, "museum_label", Sheet, 1f, 19, 13);
         _museumAccessioned = MuseumField(card, MuseumUi("field-accessioned"), 21);
         _museumAccessioned.Name = "museum-accessioned";
@@ -153,6 +153,11 @@ public partial class MainScene
                 OpenArchiveRecord(record, museumObject: item);
         });
         _museumRecentPaper.Name = "museum-recent-paper";
+        // The narrow exhibition view shares this row with the cloth. Long
+        // accession links should wrap inside the card and leave the cloth legible.
+        _museumRecentPaper.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _museumRecentPaper.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _museumRecentPaper.Alignment = HorizontalAlignment.Left;
 
         BuildMuseumExhibition(display);
         _exhibitionCaption.FocusMode = FocusModeEnum.All;
@@ -480,12 +485,16 @@ public partial class MainScene
         ClubPrint(seal, _world.Clubs[_world.Organizations[banner.OwnerId].ClubId], 49);
         var label = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         seal.AddChild(label);
-        BoldLabel(label, CharacterName(banner.CreatorId) + "    /    " + MatchDate(banner.CreatedOn), 18, Ink);
+        label.AddThemeConstantOverride("separation", 1);
+        BoldLabel(label, CharacterName(banner.CreatorId), 20, Ink);
+        OverviewLabel(label, MatchDate(banner.CreatedOn), 17, Ink);
         var history = BiographyText($"Displays  {banner.Appearances.Count}    /    Restorations  {banner.Restorations.Count}",
             $"Показов  {banner.Appearances.Count}    /    Реставраций  {banner.Restorations.Count}");
-        OverviewLabel(label, history, 16, MutedInk);
+        Rule(caption, RuleInk, 1);
+        OverviewLabel(caption, history, 17, Ink);
         var condition = EditorialLabel(seal, banner.Condition.ToString(UiCulture) + " %", 28, Burgundy);
         condition.AutowrapMode = TextServer.AutowrapMode.Off;
+        condition.VerticalAlignment = VerticalAlignment.Center;
         condition.TooltipText = MuseumConditionLabel(banner.Condition);
         RoomLink(_museumBody, FanzineCopy("Open the maker's record", "Открыть запись о создании"), () => OpenArchiveRecord(banner.CreationHistoryId, museumObject: banner.Id.Value))
             .Name = "museum-creation-record";
@@ -540,13 +549,12 @@ public partial class MainScene
             var fixture = _world.Fixtures.FirstOrDefault(item => item.Id == appearance.FixtureId);
             var match = fixture is not null && _world.Clubs.ContainsKey(fixture.HomeClubId) && _world.Clubs.ContainsKey(fixture.AwayClubId)
                 ? FixtureLabel(fixture) : appearance.Ground;
-            var line = MuseumUi("appearance", MatchDate(appearance.Date), match, appearance.Ground, appearance.City,
+            var line = MuseumUi("appearance", MatchDate(appearance.Date), match, appearance.Ground, AtlasCityLabel(appearance.City),
                 MuseumUi(appearance.Venue == MatchdayVenue.Home ? "home" : "away"), appearance.Carriers, appearance.Wear, appearance.ConditionAfter);
             OverviewLabel(_museumBody, line, 19, Ink);
             RoomLink(_museumBody, FanzineCopy("Open the matchday record", "Открыть запись дня матча"), () => OpenArchiveRecord(appearance.HistoryId, museumObject: banner.Id.Value));
-            // The simulation writes what made an appearance notable; it has no translation, so it keeps its own wording.
-            if (appearance.NotableFor is { } notable)
-                OverviewLabel(_museumBody, MuseumUi("notable", notable), 18, Burgundy);
+            if (appearance.NotableFor is not null)
+                OverviewLabel(_museumBody, MuseumUi("notable", BannerAppearanceNote(appearance, banner.OwnerId)), 18, Burgundy);
             Rule(_museumBody, RuleInk, 1);
         }
     }

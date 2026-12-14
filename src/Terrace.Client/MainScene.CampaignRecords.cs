@@ -695,6 +695,8 @@ public partial class MainScene
     private string ArchiveKind(string type) => type switch
     {
         "EventTriggered" => BiographyText("Event triggered", "Событие кампании"),
+        "EventResolved" => BiographyText("Event resolved", "Принятое решение"),
+        "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
         "MembershipIncome" => LedgerUi("category-dues"),
         "CommunityEventResolved" => BiographyText("Community event result", "Итоги встречи болельщиков"),
         "LeadershipSuccession" => BiographyText("Leadership succession", "Смена руководства"),
@@ -717,6 +719,11 @@ public partial class MainScene
         HeadquartersCatalog.RoomLostHistoryType => PremisesCopy("Tenancy ended in arrears", "Потеря помещения за неуплату"),
         HeadquartersCatalog.ReturnedHistoryType => PremisesCopy("Room returned", "Возврат помещения"),
         HeadquartersCatalog.FitOutStartedHistoryType => PremisesCopy("Room fit-out", "Обустройство комнаты"),
+        "BannerCreated" => BiographyText("Banner created", "Баннер изготовлен"),
+        "BannerBooked" => BiographyText("Banner booked", "Баннер назначен на матч"),
+        "BannerDisplayed" => BiographyText("Banner displayed", "Баннер поднят на матче"),
+        "BannerNotDisplayed" => BiographyText("Banner not displayed", "Баннер не подняли"),
+        "BannerRetired" => BiographyText("Banner retired", "Баннер выведен из обращения"),
         BannerRestoration.HistoryType => FanzineCopy("Banner restored", "Баннер восстановлен"),
         FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),

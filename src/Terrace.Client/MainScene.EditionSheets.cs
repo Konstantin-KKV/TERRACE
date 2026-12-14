@@ -135,7 +135,7 @@ public partial class MainScene
         plate.Signature = BoldLabel(page, string.Empty, 19, Ink);
         plate.Signature.Name = prefix + "-signature";
         plate.Signature.HorizontalAlignment = HorizontalAlignment.Right;
-        plate.Imprint = OverviewLabel(page, string.Empty, 15, MutedInk);
+        plate.Imprint = OverviewLabel(page, string.Empty, 19, Ink);
         plate.Imprint.Name = prefix + "-imprint";
         if (_editorialFont is not null) plate.Imprint.AddThemeFontOverride("font", _editorialFont);
         return plate;

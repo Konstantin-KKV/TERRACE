@@ -1299,6 +1299,15 @@ func programme_route() -> void:
     if not await page_print("08-full-time") or not await click("programme-return", true): return
     if not await page_print("09-return") or not await click("hq-visit-", true, true): return
     if not await page_print("10-visits"): return
+    var filter := find_button("album-away", true)
+    var visits := current_scene.find_child("album-index", true, false) as ItemList
+    if not check(filter != null and visits != null and visits.item_count == 2, "Visit filter missing from the album"): return
+    for ink in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_focus_color"]:
+        if not check(filter.get_theme_color(ink).get_luminance() > 0.5, "Dark filter text on the album's graphite switch: " + ink): return
+    if not await click("album-away", true): return
+    if not check(filter.button_pressed and visits.item_count == 1, "Away filter did not isolate the away ticket"): return
+    if not await page_print("10-away-only") or not await click("album-away", true): return
+    if not check(not filter.button_pressed and visits.item_count == 2, "Album did not restore both tickets"): return
     var stickers := current_scene.find_child("album-stickers", true, false).find_children("visit-sticker-*", "Button", true, false)
     if not check(stickers.size() == 2, "Two visited grounds did not yield two stickers"): return
     if not await click_button(stickers[1]): return

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -36,6 +37,20 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case "EventTriggered":
+            case "EventResolved":
+            case "EventSuperseded":
+                return RussianArchiveEvent(entry);
+            case "BannerCreated":
+            case "BannerBooked":
+            case "BannerDisplayed":
+            case "BannerNotDisplayed":
+            case "BannerRetired":
+            case BannerRestoration.HistoryType:
+                return RussianBannerRecord(entry, group);
+            case CampaignSimulator.MuseumExhibitionOpenedHistoryType:
+            case CampaignSimulator.MuseumExhibitionClosedHistoryType:
+                return RussianExhibitionRecord(entry, group);
             case "MembershipIncome":
                 const string ending = " in membership dues.";
                 if (!entry.Text.EndsWith(ending, System.StringComparison.Ordinal)) break;
@@ -55,7 +70,7 @@ public partial class MainScene
                     "the meeting room by Millbridge Park" => "зал у стадиона Millbridge Park",
                     "the netmakers' workroom" => "мастерская вязальщиков сетей",
                     "the upstairs room above the ferry office" => "комната над кассой парома",
-                    _ => meeting.Venue
+                    _ => FiledPlace(meeting.Venue)
                 };
                 var outcomeLine = meetingResult.Result == CommunityEventResult.Completed
                     ? $"Участников — {meetingResult.Participants.Count}. {CommunityImpact(meeting.Kind, meetingResult.Impact)}"
@@ -153,5 +168,124 @@ public partial class MainScene
                     + $"{(leaders.Length == 1 ? "Первое место" : "Первое место разделили")}: {clubs}. Очки: {leaders[0].Points}.";
         }
         return null;
+    }
+
+    // Records keep the original English wording. Localize only the published fact, with the
+    // same text available in the original-wording foldout and searchable in either language.
+    private static string RussianArchiveEvent(VisibleHistoryEntry entry)
+    {
+        var parts = entry.Text.TrimEnd('.').Split(entry.Type == "EventTriggered" ? " was triggered for " : ": ", 2);
+        if (parts.Length != 2) return null;
+        var subject = parts[0] switch
+        {
+            "A fixture brings members together" => "Встреча после матча",
+            "Members discuss the monthly contribution" => "Обсуждение ежемесячных взносов",
+            "The organization considers its leadership" => "Вопрос о руководстве группы",
+            "A request for an advance" => "Просьба об авансе",
+            "An invitation to a shared story evening" => "Приглашение на совместный вечер историй",
+            _ => null
+        };
+        if (subject == null) return null;
+        if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {subject}.";
+        var decision = parts[1] switch
+        {
+            "Share the experience" => "Поделиться впечатлениями",
+            "Keep to familiar circles" => "Остаться в кругу знакомых",
+            "Keep the contribution transparent" => "Открыто обсудить взносы",
+            "Record the payment and move on" => "Просто записать платёж",
+            "Renew confidence" => "Подтвердить доверие",
+            "Choose a successor" => "Выбрать преемника",
+            "Decline the request" => "Отклонить просьбу",
+            "Decline with thanks" => "Поблагодарить и отказаться",
+            "closed without a decision because the vacant office was filled" => "Вопрос снят после назначения руководителя",
+            _ => null
+        };
+        return decision == null ? null : $"{subject}. {decision}.";
+    }
+
+    private string RussianExhibitionRecord(VisibleHistoryEntry entry, OrganizationId group)
+    {
+        var record = _world.History.FirstOrDefault(e => e.Id == entry.Id);
+        if (record == null || record.RelatedEntityIds.FirstOrDefault() != group.Value) return null;
+        var exhibitions = _simulator.MuseumExhibitionsOf(group);
+        if (entry.Type == CampaignSimulator.MuseumExhibitionClosedHistoryType)
+        {
+            var openingId = record.RelatedEntityIds.ElementAtOrDefault(1);
+            var closed = exhibitions.FirstOrDefault(e => e.Id.Value == openingId && e.ClosedOn == entry.Date);
+            return closed == null ? null
+                : $"Группа «{OrganizationName(group)}» закрыла выставку, открытую {MatchDate(closed.OpenedOn)}.";
+        }
+        var exhibition = exhibitions.FirstOrDefault(e => e.Id == entry.Id);
+        if (exhibition == null) return null;
+        var collection = MuseumEntries(group).ToDictionary(item => item.Id);
+        if (exhibition.ArtifactIds.Any(id => !collection.ContainsKey(id))) return null;
+        var objects = exhibition.ArtifactIds.Select(id => collection[id])
+            .Select(item => item.IsBanner ? $"баннер «{item.Name}»" : $"памятная вещь «{item.Name}»");
+        return $"Группа «{OrganizationName(group)}» открыла выставку в музее. Порядок экспонатов — {string.Join(", ", objects)}.";
+    }
+
+    private string RussianBannerRecord(VisibleHistoryEntry entry, OrganizationId group)
+    {
+        var banner = _world.Banners.FirstOrDefault(b => b.OwnerId == group
+            && (b.CreationHistoryId == entry.Id || b.Trail.Any(step => step.HistoryId == entry.Id)));
+        if (banner == null) return null;
+        var subject = $"Баннер «{banner.Name}» группы «{OrganizationName(group)}»";
+        switch (entry.Type)
+        {
+            case "BannerCreated":
+                var lettering = string.IsNullOrEmpty(banner.Slogan) ? "" : $" Надпись «{banner.Slogan}».";
+                return $"{subject}. Автор — {CharacterName(banner.CreatorId)}. "
+                    + $"{banner.WidthMetres} × {banner.HeightMetres} м, {MuseumMaterial(banner.Material)}.{lettering} "
+                    + $"Стоимость — {Money(banner.Cost)}.";
+            case BannerRestoration.HistoryType:
+                var repair = banner.Restorations.FirstOrDefault(r => r.HistoryId == entry.Id);
+                return repair == null ? null : $"{subject}. "
+                    + WorkshopUi("banner-repair-record", repair.PreviousCondition, repair.RestoredCondition, Money(repair.Cost));
+            case "BannerDisplayed":
+                var appearance = banner.Appearances.FirstOrDefault(a => a.HistoryId == entry.Id);
+                if (appearance == null) return null;
+                var game = _world.Fixtures.FirstOrDefault(f => f.Id == appearance.FixtureId);
+                if (game == null) return null;
+                var note = BannerAppearanceNote(appearance, group);
+                return $"{subject}. {FixtureLabel(game)} · {appearance.Ground}, {AtlasCityLabel(appearance.City)}. "
+                    + $"Несли: {appearance.Carriers}. Состояние после матча — {appearance.ConditionAfter} из 100."
+                    + (string.IsNullOrEmpty(note) ? "" : " " + MuseumUi("notable", note) + ".");
+            case "BannerBooked":
+            case "BannerNotDisplayed":
+                // A played fixture has already left the live bookings. Read its immutable link instead.
+                var record = _world.History.FirstOrDefault(e => e.Id == entry.Id);
+                if (record == null || record.RelatedEntityIds.FirstOrDefault() != banner.Id.Value) return null;
+                var fixtureId = record.RelatedEntityIds.ElementAtOrDefault(2);
+                var match = _world.Fixtures.FirstOrDefault(f => f.Id.Value == fixtureId);
+                if (match == null) return null;
+                var carriers = BannerCatalog.CarriersFor(banner.WidthMetres);
+                var date = $"{FixtureLabel(match)} · {MatchDate(match.Date)}";
+                if (entry.Type == "BannerBooked")
+                    return $"{subject}. Назначен на матч {date}. Нужно человек: {carriers}.";
+                var attendance = entry.Text.Split(", but ", 2).Last().Split(" member(s) attended", 2);
+                if (attendance.Length != 2 || !int.TryParse(attendance[0], out var count)) return null;
+                return $"{subject}. {date}. Баннер остался свёрнутым. Пришло {count} из необходимых {carriers}.";
+            case "BannerRetired":
+                return $"{subject}. Показов — {banner.Appearances.Count}. "
+                    + (banner.Condition == 0 ? "Полотно изношено." : $"Состояние — {banner.Condition} из 100.")
+                    + $" Место хранения — {FiledPlace(banner.StorageLocation)}.";
+        }
+        return null;
+    }
+
+    private string BannerAppearanceNote(BannerAppearance appearance, OrganizationId group)
+    {
+        if (!_russian || string.IsNullOrEmpty(appearance.NotableFor)) return appearance.NotableFor;
+        string Translate(string note)
+        {
+            if (note == "its first appearance") return "первый показ";
+            if (note == $"its first away trip, to {appearance.City}") return $"первый выезд · {AtlasCityLabel(appearance.City)}";
+            if (note.StartsWith("it flew over the complete ", StringComparison.Ordinal)
+                && _world.Choreographies.FirstOrDefault(d => d.Involves(group) && d.FixtureId == appearance.FixtureId) is { } display
+                && note == $"it flew over the complete {display.LayoutLabel} display")
+                return $"баннер поднят над полностью оформленной трибуной «{LayoutName(display.LayoutId, display.LayoutLabel)}»";
+            return note;
+        }
+        return string.Join(", ", appearance.NotableFor.Split("; ").Select(Translate));
     }
 }

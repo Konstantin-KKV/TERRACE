@@ -298,6 +298,7 @@ public partial class MainScene
         if (city is null) return;
         var foreign = _atlasDirectoryCities.Contains(city);
         _atlasPlot.Visible = _atlasView.Visible = !foreign;
+        _atlasLayerLegend.Visible = _atlasPlot.Visible;
         ((Control)_atlasLeagueSheet.GetParent()).Visible = foreign;
         if (foreign) BuildAtlasLeagueSheet(_world.Cities[city.Ids.Single()].CountryId);
 

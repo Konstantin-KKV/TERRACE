@@ -177,7 +177,7 @@ public partial class MainScene
             ["archive-start-record"] = ("A new campaign began with fictional pilot organizations, characters, and clubs.", "Началась новая кампания с вымышленными группами, персонажами и клубами."),
             ["budget-balances"] = ("Ordinary cash {0:0.00} · restricted funds {1:0.00} · total {2:0.00}",
                 "Свободно в кассе {0:0.00} · целевые средства {1:0.00} · всего {2:0.00}"),
-            ["profile-search"] = ("Find a member by name", "Найти участника по имени"),
+            ["profile-search"] = ("Find by name", "Поиск по имени"),
             ["profile-all-roles"] = ("All member roles", "Все роли"),
             ["profile-no-match"] = ("No members match these filters.", "По этим условиям никого не найдено."),
             ["profile-leads-group"] = ("Leads {0}.", "Руководит группой «{0}»."),

@@ -44,8 +44,6 @@ public partial class MainScene
         Rule(index, Burgundy, 3);
         var leaf = ColumnBody(spread, 1.56f);
         var choice = new CheckButton { Name = "album-away", Text = BiographyText("Away only", "Только выезды"), ButtonPressed = _albumAway };
-        choice.AddThemeColorOverride("font_color", Ink);
-        choice.AddThemeColorOverride("font_pressed_color", Burgundy);
         index.AddChild(choice);
         var list = NewList(206);
         list.Name = "album-index";
