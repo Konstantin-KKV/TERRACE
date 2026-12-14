@@ -23,13 +23,61 @@ public partial class MainScene
     private readonly Stack<Action> _putBack = new();
     private Action _refreshFront;
 
+    private static void MountIndex(Container room, Container index)
+    {
+        var rail = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var graphite = PaperStyle(new Color("151819"), new Color("474641"), 0, 0);
+        graphite.SetBorderWidthAll(0);
+        graphite.BorderWidthBottom = 2;
+        rail.AddThemeStyleboxOverride("panel", graphite);
+        room.AddChild(rail);
+        rail.AddChild(index);
+    }
+
+    private void StyleIndexEntry(Button link, bool back = false)
+    {
+        link.MouseDefaultCursorShape = CursorShape.PointingHand;
+        link.AddThemeFontOverride("font", _labelFont);
+        link.AddThemeFontSizeOverride("font_size", 19);
+        void Set(string state, string stock, string type, string edge)
+        {
+            var strip = PaperStyle(new Color(stock), new Color(edge), 14, 8);
+            strip.SetBorderWidthAll(0);
+            strip.BorderWidthBottom = 3;
+            link.AddThemeStyleboxOverride(state, strip);
+            link.AddThemeColorOverride("font_" + state + "_color", new Color(type));
+        }
+        Set("normal", back ? "191c1e" : "24282a", back ? "ffcf80" : "f2eada", "3e4242");
+        Set("hover", "353b3e", "ffffff", "ffc465");
+        Set("pressed", "8e2630", "ffffff", "dfb586");
+        Set("hover_pressed", "a33236", "ffffff", "ffc465");
+        link.AddThemeColorOverride("font_color", back ? new Color("ffcf80") : Sheet);
+        link.AddThemeColorOverride("font_focus_color", Colors.White);
+        var focus = FocusOutline();
+        focus.BorderColor = TerraceDesign.Focus;
+        link.AddThemeStyleboxOverride("focus", focus);
+    }
+
+    private Tween _sheetTurn;
+    private Control _turning;
+    private void TurnSheet(Control sheet)
+    {
+        _sheetTurn?.Kill();
+        if (IsInstanceValid(_turning)) _turning.Modulate = Colors.White;
+        if (PresentationSettingsDialog.ReducedMotion) return;
+        _turning = sheet;
+        sheet.Modulate = new Color("dccfc0");
+        _sheetTurn = sheet.CreateTween();
+        _sheetTurn.TweenProperty(sheet, "modulate", Colors.White, .14).SetEase(Tween.EaseType.Out);
+    }
+
     private ReadingDesk NewDesk(VBoxContainer department, string name, string back)
     {
         var desk = new ReadingDesk();
         var children = department.GetChildren().OfType<Control>().ToArray();
         desk.Index = new HFlowContainer { Name = name + "-index", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         desk.Index.AddThemeConstantOverride("h_separation", 3);
-        department.AddChild(desk.Index);
+        MountIndex(department, desk.Index);
         desk.Home = ColumnBody(department);
         desk.Home.Name = name + "-summary";
         desk.Home.AddThemeConstantOverride("separation", department.GetThemeConstant("separation"));
@@ -41,6 +89,7 @@ public partial class MainScene
         desk.Back = RoomLink(desk.Index, "← " + back, () => CloseReading(true), arrow: false);
         desk.Back.Name = name + "-back";
         desk.Back.TooltipText = back + "   Esc";
+        StyleIndexEntry(desk.Back, true);
         desk.Back.Hide();
         return desk;
     }
@@ -50,10 +99,7 @@ public partial class MainScene
         var entry = RoomLink(desk.Index, BiographyText(en, ru), () => ReadPaper(desk, key), arrow: false);
         entry.Name = "read-" + key;
         entry.ToggleMode = true;
-        entry.AddThemeStyleboxOverride("pressed", PaperStyle(Burgundy, Burgundy, 10, 5));
-        entry.AddThemeStyleboxOverride("hover_pressed", PaperStyle(Burgundy.Lightened(.11f), Burgundy, 10, 5));
-        entry.AddThemeColorOverride("font_pressed_color", Sheet);
-        entry.AddThemeColorOverride("font_hover_pressed_color", Sheet);
+        StyleIndexEntry(entry);
         desk.Pages.Add(key, (entry, layout));
         return entry;
     }
@@ -76,6 +122,7 @@ public partial class MainScene
         item.Button.SetPressedNoSignal(true);
         item.Button.GrabFocus();
         item.Layout(desk.Open);
+        TurnSheet(desk.Open);
         _campaignScroll.ScrollVertical = 0;
     }
 

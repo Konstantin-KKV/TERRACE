@@ -18,8 +18,11 @@ public partial class MainScene
     // Keep the map alive so opening a document cannot lose its search, layer or selected city.
     private VBoxContainer BuildWorldPages(VBoxContainer world)
     {
-        var index = Columns(world, 3);
+        var index = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        index.AddThemeConstantOverride("h_separation", 3);
+        MountIndex(world, index);
         _worldReturn = RoomLink(index, BiographyText("← Map and calendar", "← Карта и календарь"), ReturnToWorldMap, arrow: false);
+        StyleIndexEntry(_worldReturn, true);
         _worldReturn.Name = "world-back-map";
         _worldReturn.TooltipText = _worldReturn.Text + "   Esc";
         _worldReturn.Visible = false;
@@ -29,11 +32,7 @@ public partial class MainScene
             _worldLinks[page] = button;
             button.Name = "world-open-" + key;
             button.ToggleMode = true;
-            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.AddThemeStyleboxOverride("pressed", PaperStyle(Burgundy, Burgundy, 10, 5));
-            button.AddThemeStyleboxOverride("hover_pressed", PaperStyle(Burgundy.Lightened(.12f), Burgundy, 10, 5));
-            button.AddThemeColorOverride("font_pressed_color", Sheet);
-            button.AddThemeColorOverride("font_hover_pressed_color", Sheet);
+            StyleIndexEntry(button);
         }
         Link(0, "table", "League table", "Таблица лиги");
         Link(1, "exchange", "Exchanges", "Обмены");
@@ -97,6 +96,7 @@ public partial class MainScene
             if (page == 4) RefreshDatedCalendar();
             else SetDirectorySize(true);
         }
+        TurnSheet(_worldPapers.GetTabControl(page));
         _worldLinks[page].GrabFocus();
         _campaignScroll.ScrollVertical = 0;
     }

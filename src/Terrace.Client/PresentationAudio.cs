@@ -31,7 +31,7 @@ public partial class PresentationAudio : Node
 
     internal enum Context { Silence, Headquarters, Stadium, Travel }
 
-    internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp }
+    internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp, Till }
 
     internal const string NodeName = "presentation-audio";
     internal const float DefaultIntensity = 0.5f;
@@ -294,11 +294,14 @@ public partial class PresentationAudio : Node
         var key = button.Name.ToString();
         bool paper = key.StartsWith("nav-", StringComparison.Ordinal) || key.StartsWith("iceberg-file-", StringComparison.Ordinal)
             || key.EndsWith("-reading-copy", StringComparison.Ordinal) || key.EndsWith("-cover", StringComparison.Ordinal);
+        paper |= key.StartsWith("read-", StringComparison.Ordinal) || key.StartsWith("world-open-", StringComparison.Ordinal)
+            || key.StartsWith("museum-tab-", StringComparison.Ordinal) || key.EndsWith("-back", StringComparison.Ordinal);
+        bool ledger = key is "read-receipts" or "ledger-open-record" or "hq-cash-proof";
         bool cloth = key.StartsWith("design-material-", StringComparison.Ordinal)
             || key.StartsWith("design-layer-", StringComparison.Ordinal) || key == "matchday-replay";
         bool stamp = key.StartsWith("cash-day-", StringComparison.Ordinal)
             || key.StartsWith("week-tab-", StringComparison.Ordinal) || key.StartsWith("career-passport-", StringComparison.Ordinal);
-        Play(button.Disabled ? Cue.Unavailable : stamp ? Cue.Stamp : cloth ? Cue.Cloth : paper || key.StartsWith("museum-pull-", StringComparison.Ordinal)
+        Play(button.Disabled ? Cue.Unavailable : ledger ? Cue.Till : stamp ? Cue.Stamp : cloth ? Cue.Cloth : paper || key.StartsWith("museum-pull-", StringComparison.Ordinal)
             ? Cue.Page : button.ToggleMode ? Cue.Toggle : Cue.Press);
     }
 
@@ -741,6 +744,15 @@ public partial class PresentationAudio : Node
         double previous = 0, band = 0;
         Func<double, double> voice = cue switch
         {
+            // A mechanical latch followed by the two short resonances of a till.
+            Cue.Till => time =>
+            {
+                var t = time - .042;
+                var latch = noise.Next() * .15 * Math.Exp(-time * 120);
+                if (t <= 0) return latch;
+                return latch + Math.Min(t * 500, 1) * Math.Exp(-t * 22)
+                    * (.065 * Math.Sin(2 * Math.PI * 1310 * t) + .032 * Math.Sin(2 * Math.PI * 1974 * t));
+            },
             // A short double brush over cloth. Both strokes taper to silence.
             Cue.Cloth => time =>
             {
@@ -800,7 +812,7 @@ public partial class PresentationAudio : Node
                 return band * Math.Sin(Math.PI * Math.Min(1, time / 0.24)) * 0.12;
             }
         };
-        var seconds = cue switch { Cue.Confirm => 0.20, Cue.Cancel => 0.12, Cue.Page or Cue.Cloth or Cue.Stamp => 0.25, Cue.Toggle => 0.12, _ => 0.08 };
+        var seconds = cue switch { Cue.Confirm => 0.20, Cue.Cancel => 0.12, Cue.Page or Cue.Cloth or Cue.Stamp or Cue.Till => 0.25, Cue.Toggle => 0.12, _ => 0.08 };
         var frames = (int)(MixRate * seconds);
         var samples = new float[frames];
         for (var index = 0; index < frames; index++)
