@@ -135,6 +135,12 @@ public partial class MainScene
                 OpenSeasonCities();
             });
         }
+        if (played && _simulator.ChantsOf(group.Id).FirstOrDefault(c => c.FixtureId == game.Id) is { Outcome: { } song } chant)
+        {
+            OverviewLabel(paper, DescribeChant(chant, song), 19, Ink);
+            if (song.CrowdIntensity > 0 && !ChantSoundMuted)
+                SeasonLink(paper, BiographyText("Listen in the stand", "Слушать трибуну"), "programme-listen", () => PlayChant(chant));
+        }
         if (show is not null)
         {
             var terms = LayoutName(show.LayoutId, show.LayoutLabel) + "   /   " + (show.Outcome is { } actual ?

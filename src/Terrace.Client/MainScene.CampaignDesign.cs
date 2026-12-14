@@ -316,8 +316,8 @@ public partial class MainScene
         replay.Disabled = PresentationSettingsDialog.ReducedMotion;
         replay.TooltipText = replay.Disabled
             ? BiographyText("Motion is reduced in settings", "В настройках уменьшено движение")
-            : BiographyText("Reconstruction from recorded attendance and deployment",
-                "Реконструкция по фактической явке и раскрытой части полотна");
+            : BiographyText("Reconstruction from the recorded matchday",
+                "Реконструкция по записям этого матча");
     }
 
     private Control _campaignIdentity;

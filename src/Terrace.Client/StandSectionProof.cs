@@ -99,12 +99,36 @@ public partial class StandSectionProof : Control
     private float _recordedExtent;
     internal string PrintCaption { get; set; }
     internal bool IsResult { get; set; }
+    private double[] _chantPulses;
+    private double _beatTime;
+    private float _voiceLevel;
+    private int _voices;
+
+    internal void RecordChant(double[] pattern, int intensity, int voices)
+    {
+        _chantPulses = pattern;
+        _voiceLevel = Math.Clamp(intensity / 100f, 0, 1);
+        _beatTime = .44 - .16 * _voiceLevel;
+        _voices = voices;
+        SetMeta("recorded_voices", voices);
+    }
+
+    private float Response(int rank, float grain)
+    {
+        if (_chantPulses == null || _replayTime < 0 || rank >= _voices) return 0;
+        var beat = Math.Max(0, _replayTime - .06 * grain) / _beatTime;
+        var index = (int)beat;
+        if (index >= _chantPulses.Length) return 0;
+        var phase = (float)(beat - index);
+        return (float)_chantPulses[index] * _voiceLevel * MathF.Sin(MathF.PI * MathF.Sqrt(phase));
+    }
+
     private const float UnfurlSeconds = 2.8f;
 
     // A reconstruction, explicitly started by the reader. Never mutate the order or the saved turnout.
     internal void ReplayDeployment()
     {
-        if (_people <= 0 || _recordedExtent <= 0 || PresentationSettingsDialog.ReducedMotion) return;
+        if (_people <= 0 || (_recordedExtent <= 0 && _voices <= 0) || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed = _wind = 0;
         _replayTime = 0;
         _coverage = 0;
@@ -356,7 +380,8 @@ public partial class StandSectionProof : Control
                     feet = project(x, depth) + Vector2.Down * (height * .92f + Size.Y * .009f);
                     positioned++;
                 }
-                bool singing = _people < 0 && _gestureStudy == 1;
+                float response = Response(rank, grain);
+                bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f;
                 bool flagsUp = _people < 0 && _gestureStudy == 2;
                 bool moving = _people < 0 || _replayTime >= 0;
                 if (moving && rank >= alongHem && !PresentationSettingsDialog.ReducedMotion)
@@ -365,6 +390,7 @@ public partial class StandSectionProof : Control
                     float pulse = 2 * _wind - c * .11f + r * .19f + grain * 1.1f;
                     float lift = MathF.Max(0, MathF.Sin(pulse));
                     height *= 1 + (.05f + (singing ? .13f : 0)) * lift * lift;
+                    feet.Y -= height * .21f * response;
                     feet.X += width * .09f * MathF.Sin(_wind + r + grain * 4);
                 }
                 DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
@@ -503,6 +529,18 @@ public partial class StandSectionProof : Control
             DrawRect(new Rect2(14, 14, width, 34), new Color("101316df"));
             DrawRect(new Rect2(14, 14, 5, 34), ClubInk);
             DrawString(font, new Vector2(28, 38), PrintCaption, HorizontalAlignment.Left, width - 18, 19, TerraceDesign.Text);
+            if (_chantPulses != null && _replayTime >= 0)
+            {
+                float step = Math.Min(30, (Size.X - 40) / _chantPulses.Length);
+                var strip = new Rect2(14, Size.Y - 82, step * _chantPulses.Length + 12, 43);
+                DrawRect(strip, new Color("101316df"));
+                for (int i = 0; i < _chantPulses.Length; i++)
+                {
+                    float height = Math.Max(2, 29 * (float)_chantPulses[i]);
+                    DrawRect(new Rect2(20 + i * step, strip.End.Y - 6 - height, step - 3, height),
+                        i == (int)(_replayTime / _beatTime) ? TerraceDesign.Focus : new Color("bfb8aa"));
+                }
+            }
             if (IsResult && _recordedExtent > 0)
             {
                 var bar = new Rect2(18, Size.Y - 24, Size.X - 36, 8);

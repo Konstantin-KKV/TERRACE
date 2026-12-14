@@ -389,9 +389,21 @@ public partial class MainScene
             var report = new HBoxContainer();
             ground.AddChild(report);
             var headcount = BoldLabel(report, caption, 20, TerraceDesign.Text);
-            if (fixture.Result is not null && people > 0 && coverage > 0)
+            var chant = fixture.Result == null ? null : _simulator.ChantsOf(organization.Id).FirstOrDefault(c =>
+                c.FixtureId == fixture.Id && c.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 });
+            if (chant?.Outcome is { } song)
             {
-                var replay = AddButton(report, BiographyText("Replay display", "Повтор показа"), stage.ReplayDeployment);
+                stage.RecordChant(ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho), song.CrowdIntensity, song.Voices.Count);
+                OverviewLabel(ground, DescribeChant(chant, song), 18, TerraceDesign.Text).Name = "stand-recorded-chant";
+            }
+            if (fixture.Result is not null && people > 0 && (coverage > 0 || chant != null))
+            {
+                var replay = AddButton(report, chant == null ? BiographyText("Replay display", "Повтор показа")
+                    : BiographyText("Replay stand", "Повтор трибуны"), () =>
+                {
+                    stage.ReplayDeployment();
+                    if (chant != null) PlayChant(chant);
+                });
                 replay.Name = "matchday-replay";
                 SetReplayAccess(replay);
             }

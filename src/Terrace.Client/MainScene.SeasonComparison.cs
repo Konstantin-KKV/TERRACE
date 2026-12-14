@@ -46,7 +46,8 @@ public partial class MainScene
         }).ToArray();
         foreach (var (season, rank, attended) in results)
         {
-            string flag = season.IsComplete ? BiographyText("Final", "Итог") : BiographyText("Open", "Идёт");
+            string flag = season.IsComplete ? BiographyText("Final", "Итог") :
+                rank.Played > 0 ? BiographyText("Open", "Идёт") : BiographyText("Scheduled", "В планах");
             string points = BiographyText($"{rank.Points} pts", $"{rank.Points} очк.");
             var label = $"{season.DisplayName}   /   {flag}   /   {points}   /   {attended.Length} ";
             var row = selector.AddItem(label + BiographyText("visits", "посещ."));
@@ -58,7 +59,8 @@ public partial class MainScene
             var (season, rank, attended) = results[index];
             _bookSeason = season.Id;
             ClearChildren(detail);
-            var date = season.CompletedOn is { } end ? MatchDate(end) : MatchDate(_world.CurrentDate);
+            var date = season.CompletedOn is { } end ? MatchDate(end) :
+                rank.Played > 0 ? MatchDate(_world.CurrentDate) : MatchDate(season.FixtureIds.Min(id => fixtures[id].Date));
             EditorialLabel(detail, season.DisplayName + "   /   " + date, 24, Burgundy).Name = "comparison-current";
             OverviewLabel(detail, SeasonRankText(rank), 19, Ink);
             var record = BiographyText($"W {rank.Won}   D {rank.Drawn}   L {rank.Lost}     Goals {rank.GoalsFor}–{rank.GoalsAgainst}",
@@ -124,14 +126,52 @@ public partial class MainScene
             var income = period.Sum(e => Math.Max(0m, LedgerCashEffect(e)));
             var costs = -period.Sum(e => Math.Min(0m, LedgerCashEffect(e)));
             var caption = period.Key.ToString("MM.yyyy", UiCulture);
-            index.AddItem($"{caption}     +{Money(income)}     −{Money(costs)}     =   {Signed(income-costs)}");
+            index.AddItem($"{caption}     {Signed(income)}     {Signed(-costs)}     =   {Signed(income-costs)}");
             return (period, income, costs, caption);
         }).ToArray();
+        // The twelve calendar months ending in the selected month, including months with no entries.
+        var net = months.ToDictionary(item => item.period.Key, item => item.income - item.costs);
+        var series = new Control { Name = "cash-trend", CustomMinimumSize = new Vector2(0, 100),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = months.Length > 1 };
+        sheet.AddChild(series);
+        sheet.MoveChild(series, detail.GetIndex());
+        var values = new decimal[12];
+        decimal highest = 1;
+        string periodTitle = "";
+        series.Draw += () =>
+        {
+            float step = series.Size.X / values.Length;
+            series.DrawString(_figureFont, new Vector2(0, 18), periodTitle, HorizontalAlignment.Left, series.Size.X, 16, Ink);
+            series.DrawLine(new Vector2(0, 60), new Vector2(series.Size.X, 60), MutedInk, 1);
+            for (int i = 0; i < values.Length; i++)
+            {
+                float extent = (float)(values[i]/highest) * 34;
+                float x = i * step + step * .14f;
+                series.DrawRect(new Rect2(x, 60 - Math.Max(0,extent), step * .72f, Math.Max(1,Math.Abs(extent))),
+                    extent > 0 ? new Color("265045") : extent < 0 ? Burgundy : MutedInk);
+            }
+        };
+        series.Resized += series.QueueRedraw;
         void ShowMonth(int slot)
         {
             ClearChildren(detail);
             var (period, income, costs, caption) = months[slot];
             _bookMonth = period.Key;
+            if (series.Visible)
+            {
+                DateOnly start = period.Key.AddMonths(-11);
+                periodTitle = BiographyText("Monthly net", "Изменение за месяц") + "    " + start.ToString("MM.yyyy") + " — " + caption;
+                string details = periodTitle;
+                for (int i = 0; i < values.Length; i++)
+                {
+                    var date = start.AddMonths(i);
+                    values[i] = net.TryGetValue(date, out var change) ? change : 0;
+                    details += "\n" + date.ToString("MM.yyyy") + "    " + Signed(values[i]);
+                }
+                highest = Math.Max(1, values.Max(value => Math.Abs(value)));
+                series.TooltipText = series.AccessibilityName = details;
+                series.QueueRedraw();
+            }
             EditorialLabel(detail, caption + "   /   " + Signed(income-costs), 24, Burgundy).Name = "comparison-net";
             var scale = Math.Max(income, costs);
             foreach (var (type, value, dye) in new[] {

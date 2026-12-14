@@ -308,9 +308,10 @@ public partial class MainScene
             ["choose-record"] = ("Choose a performed chant from the archive.", "Выберите запись заряда в архиве.")
         };
 
-    private void PlayChant()
+    private void PlayChant() => PlayChant(SelectedChant());
+
+    private void PlayChant(ChantPlan chant)
     {
-        var chant = SelectedChant();
         if (chant?.Outcome is not { CrowdIntensity: > 0 } outcome || ChantSoundMuted) return;
         StopChantPlayback();
         _chantAudio.Stream = SynthesizeAtmosphere(chant.MotifId, outcome);

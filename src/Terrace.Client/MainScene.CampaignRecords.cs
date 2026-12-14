@@ -455,6 +455,7 @@ public partial class MainScene
             ?? _world.Choreographies.FirstOrDefault(item => (item.OrganizationId == group && item.TransactionId == entry.Id)
                 || (item.Partner is { } partner && partner.OrganizationId == group && partner.TransactionId == entry.Id))?.ConfirmationHistoryId
             ?? _world.FanzineIssues.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
+            ?? _world.ChantPlans.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.ConfirmationHistoryId
             ?? _world.CommunityEvents.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.SchedulingHistoryId
             ?? _world.InternationalPrograms.FirstOrDefault(item => item.OrganizerId == group && item.TransactionId == entry.Id)?.AgreementHistoryId;
         return filed is { } id && _simulator.HistoryTextFor(id, group) is not null ? id : (EventId?)null;
@@ -504,6 +505,9 @@ public partial class MainScene
         BannerCatalog.LedgerCategory => BiographyText("Banner", "Изготовление баннера"),
         BannerRestoration.LedgerCategory => FanzineCopy("Banner restoration", "Реставрация баннера"),
         FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
+        ChantCatalog.LedgerCategory => BiographyText("Chant rehearsal", "Репетиция заряда"),
+        CommunityEventCatalog.LedgerCategory => BiographyText("Community event", "Событие группы"),
+        RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
         "Membership dues" => LedgerUi("category-dues"),
         "Restricted fundraising" => LedgerUi("category-fundraising"),
@@ -520,6 +524,18 @@ public partial class MainScene
     {
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
         if (!_russian) return counterparty;
+        if (transaction.Category == ChantCatalog.LedgerCategory && _world.ChantPlans.FirstOrDefault(c =>
+                c.OrganizationId == organization && c.TransactionId == transaction.Id) is { } chant)
+            return ChantName(chant.MotifId, chant.MotifName);
+        if (transaction.Category == CommunityEventCatalog.LedgerCategory && _world.CommunityEvents.FirstOrDefault(e =>
+                e.OrganizationId == organization && e.TransactionId == transaction.Id) is { } activity)
+            return activity.Name == CommunityEventCatalog.Find(activity.Kind).Name ? CommunityEventName(activity.Kind) : activity.Name;
+        if (transaction.Category == RelationshipIcebergPolicy.LedgerCategory)
+        {
+            foreach (var (prefix, translation) in new[] { ("Inquiries about ", "Сбор сведений о группе "),
+                ("Open meeting with ", "Открытая встреча с группой "), ("Second source about ", "Второй источник о группе ") })
+                if (counterparty.StartsWith(prefix, StringComparison.Ordinal)) return translation + counterparty[prefix.Length..];
+        }
         if (transaction.Category == "Membership dues" && counterparty == "Members") return "Участники группы";
         if (transaction.Category == HeadquartersCatalog.LedgerCategory && _world.HeadquartersCharges.FirstOrDefault(item =>
                 item.OrganizationId == organization && item.TransactionId == transaction.Id) is { } charge)
