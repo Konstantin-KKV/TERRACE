@@ -16,6 +16,83 @@ func expect(value: bool, message: String) -> bool:
 func named(id: String) -> Control:
     return game.find_child(id, true, false) as Control
 
+func desk_photo(title: String) -> bool:
+    var folder := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if folder.is_empty() or DisplayServer.get_name() == "headless": return true
+    if OS.get_cmdline_user_args().has("--qa-draw"):
+        RenderingServer.force_draw(false)
+    else:
+        await RenderingServer.frame_post_draw
+    return expect(root.get_texture().get_image().save_png(folder.path_join(title + ".png")) == OK, "Could not capture " + title)
+
+func click_centre(widget: Control) -> void:
+    var center := widget.get_global_rect().get_center()
+    var motion := InputEventMouseMotion.new()
+    motion.position = center
+    root.push_input(motion, true)
+    for down in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.position = center
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+        click.pressed = down
+        root.push_input(click, true)
+        # Dispatch both halves of a click in one input batch. A native window swap can
+        # otherwise move the host cursor between our synthetic down and release.
+    for frame in 4: await process_frame
+
+func click_command(id: String) -> bool:
+    var button := named(id) as Button
+    if not expect(button != null and button.is_visible_in_tree() and not button.disabled, "Command unavailable: " + id): return false
+    var fired := [false]
+    button.pressed.connect(func(): fired[0] = true, CONNECT_ONE_SHOT)
+    await click_centre(button)
+    return expect(fired[0], "Pointer missed " + id)
+
+func inspect_job_strip() -> bool:
+    var layers := named("design-layers") as ItemList
+    var scroller := named("campaign-scroll") as ScrollContainer
+    var window := scroller.get_global_rect()
+    var canvas := named("design-canvas")
+    var bounds := canvas.get_global_rect()
+    var before := scroller.scroll_vertical
+    var rack := named("design-rack-scroll") as ScrollContainer
+    rack.scroll_vertical = 10000
+    for frame in 4: await process_frame
+    if not await desk_photo("eight-layers"): return false
+    for id in ["design-layer-visibility","design-layer-opacity","design-layer-rotate","design-layer-undo","design-layer-add"]:
+        var command := named(id)
+        if not expect(window.encloses(command.get_global_rect()) and not rack.is_ancestor_of(command),
+            "Stencil browsing displaced " + id): return false
+    if not await click_command("design-view-estimate"): return false
+    if not await desk_photo("work-order"): return false
+    for id in ["design-view-sketch", "design-order-summary", "design-save", "workshop-cut-price", "workshop-holder-roll"]:
+        var rect := named(id).get_global_rect()
+        if not expect(window.encloses(rect), id + " off-screen in work order " + str(rect) + " vs " + str(window)): return false
+    if not await click_command("design-view-sketch"): return false
+    rack.scroll_vertical = 0
+    print("EDIT quote return ",bounds, " to ",canvas.get_global_rect(), " scroll ",before," to ",scroller.scroll_vertical, " selection ",layers.get_selected_items())
+    # Keyboard alignment may have already scrolled down. Sketch returns to the top of the desk.
+    bounds.position.y += before
+    return expect(scroller.scroll_vertical == 0 and bounds == canvas.get_global_rect() and layers.get_selected_items() == PackedInt32Array([7])
+        and layers.item_count == 8, "Work order lost the canvas origin or eighth layer")
+
+func inspect_revision_strip() -> bool:
+    if not expect(not named("design-view-revisions").visible, "Comparison offered with a single revision"): return false
+    if not await activate(named("design-layer-duplicate")): return false
+    if not await activate(named("design-save")): return false
+    for frame in 5: await process_frame
+    if not await click_command("design-view-revisions"): return false
+    if not await desk_photo("revisions"): return false
+    var window := named("campaign-scroll").get_global_rect()
+    var edge := named("design-job-strip").get_global_rect().end.y
+    for id in ["workshop-revision-proof-earlier", "workshop-revision-proof-earlier-grid",
+        "workshop-revision-proof-latest-grid","workshop-revision-proof-terms","workshop-revision-proof-changed"]:
+        var rect := named(id).get_global_rect()
+        if not expect(window.encloses(rect) and rect.position.y >= edge, "Clipped comparison " + id + " " + str(rect)): return false
+    if not await click_command("design-view-sketch"): return false
+    return expect(window.encloses(named("design-canvas").get_global_rect()), "Could not return from comparison")
+
 func activate(target: Button) -> bool:
     if not expect(target != null and target.is_visible_in_tree() and not target.disabled, "Cannot use " + str(target) + (" / " + target.tooltip_text if target != null else "")):
         return false
@@ -54,11 +131,7 @@ func draw_three_cards() -> bool:
     var origin := canvas.get_global_rect().position + bounds.position
     var initial := origin + Vector2(cell / 2.0, bounds.size.y / 8.0)
     var end := initial + Vector2(cell * 2, 0)
-    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
-    if not destination.is_empty() and DisplayServer.get_name() != "headless":
-        RenderingServer.force_draw(false)
-        if not expect(root.get_texture().get_image().save_png(destination.path_join("blank-workbench.png")) == OK,
-            "Could not capture blank workbench"): return false
+    if not await desk_photo("blank-workbench"): return false
     if not expect(canvas.is_visible_in_tree() and scroll.get_global_rect().encloses(canvas.get_global_rect()),
         "Canvas is outside the viewport: %s vs %s" % [canvas.get_global_rect(), scroll.get_global_rect()]): return false
     var motion := InputEventMouseMotion.new()
@@ -66,6 +139,7 @@ func draw_three_cards() -> bool:
     root.push_input(motion, true)
     var press := InputEventMouseButton.new()
     press.button_index = MOUSE_BUTTON_LEFT
+    press.button_mask = MOUSE_BUTTON_MASK_LEFT
     press.position = initial
     press.pressed = true
     root.push_input(press, true)
@@ -115,11 +189,7 @@ func try_materials() -> bool:
         "Quotation changed the draft or omitted the alternative quality: " + (foil.text if foil != null else "missing foil") + " / " + original + " -> " + cost.text): return false
     (named("design-supply-scroll") as ScrollContainer).ensure_control_visible(foil)
     await process_frame
-    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
-    if not destination.is_empty() and DisplayServer.get_name() != "headless":
-        await RenderingServer.frame_post_draw
-        if not expect(root.get_texture().get_image().save_png(destination.path_join("material-comparison.png")) == OK,
-            "Could not capture material quotes"): return false
+    if not await desk_photo("material-comparison"): return false
     if not await activate(foil): return false
     if not expect(swatch.button_pressed and cost.text != original, "Selecting foil did not change the cut or estimate"): return false
     if not await activate(named("design-layer-undo")): return false
@@ -142,8 +212,23 @@ func inspect_sheet() -> bool:
     var scroll := named("campaign-scroll") as ScrollContainer
     var before := scroll.scroll_vertical
     var pitch := named("design-print-pitch") as Label
-    if not expect("12 × 4" in pitch.text and "2.83" in pitch.text.replace(",",".") and "3 " in pitch.text,
+    if not expect("12 × 4" in pitch.text and ("2,83" if russian else "2.83") in pitch.text and "3 " in pitch.text,
         "Grid and metre dimensions disagree: " + pitch.text): return false
+    for pair in [["design-cut-measures","cut-size"], ["design-technical-drawer","print-size"]]:
+        var drawer := named(pair[0]) as FoldableContainer
+        rack.ensure_control_visible(drawer)
+        for frame in 3: await process_frame
+        await click_centre(drawer)
+        if not expect(not drawer.folded, "Unable to open " + pair[0]): return false
+        if not await desk_photo(pair[1]): return false
+        var top := drawer.get_global_rect().position.y
+        var pane := rack.get_global_rect()
+        if not expect(top >= pane.position.y - 1 and top + 76 <= pane.end.y and
+            bounds == canvas.get_global_rect() and before == scroll.scroll_vertical,
+            "Opened inspector was not revealed in its own well: " + pair[0] + " " + str(top) + " vs " + str(pane)): return false
+        drawer.folded = true
+        rack.scroll_vertical = 0
+        for frame in 3: await process_frame
     var technical := named("design-technical-drawer") as FoldableContainer
     technical.folded = false
     for i in 4: await process_frame
@@ -238,6 +323,7 @@ func inspect_cuts() -> bool:
         if not await activate(named("design-layer-duplicate")): return false
     if not expect(layers.item_count == 8 and layers.get_selected_items() == PackedInt32Array([7])
         and layers.get_item_icon(7) != null, "Unable to inspect the eighth layer"): return false
+    if not await inspect_job_strip(): return false
     canvas.grab_focus()
     var order := InputEventKey.new()
     order.keycode = KEY_PAGEDOWN
@@ -265,11 +351,7 @@ func inspect_stand() -> bool:
     var panel := game.find_child("design-inspection", true, false) as Window
     if not expect(panel != null and panel.visible and proof.get_window() == panel and proof.size.y > initial.size.y,
         "Full-screen preview did not reuse the working stand"): return false
-    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
-    if not destination.is_empty() and DisplayServer.get_name() != "headless":
-        RenderingServer.force_draw(false)
-        if not expect(root.get_texture().get_image().save_png(destination.path_join("full-window-proof.png")) == OK,
-            "Could not capture preview"): return false
+    if not await desk_photo("full-window-proof"): return false
     var escape := InputEventKey.new()
     escape.keycode = KEY_ESCAPE
     escape.pressed = true
@@ -310,11 +392,7 @@ func exercise() -> void:
     canvas.grab_focus()
     (named("campaign-scroll") as ScrollContainer).ensure_control_visible(canvas)
     await process_frame
-    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
-    if not destination.is_empty() and DisplayServer.get_name() != "headless":
-        await RenderingServer.frame_post_draw
-        var file := "workshop-transforms-%s.png" % ("ru" if russian else "en")
-        expect(root.get_texture().get_image().save_png(destination.path_join(file)) == OK, "Could not capture workshop")
+    if not await desk_photo("workshop-transforms-%s" % ("ru" if russian else "en")): return
     # Both views must work with a live draft. Never reload from the last saved revision.
     var zoom := named("design-zoom") as OptionButton
     var zoom_start := Time.get_ticks_usec()
@@ -330,10 +408,7 @@ func exercise() -> void:
     if not expect(not canvas.is_visible_in_tree() and proof.is_visible_in_tree()
         and proof.size.x > preview_width * 1.4 and not (named("preview-drawer") as FoldableContainer).folded,
         "Stand mode must enlarge the live preview and expose the venue controls"): return
-    if not destination.is_empty() and DisplayServer.get_name() != "headless":
-        await RenderingServer.frame_post_draw
-        var live := "sector-expanded-%s.png" % ("ru" if russian else "en")
-        expect(root.get_texture().get_image().save_png(destination.path_join(live)) == OK, "Could not capture projection")
+    if not await desk_photo("sector-expanded-%s" % ("ru" if russian else "en")): return
     if not await inspect_stand(): return
     if not await activate(named("design-view-sketch")): return
     await process_frame
@@ -354,6 +429,7 @@ func exercise() -> void:
         and layers[0].get("Width") == 1 and layers[0].get("Height") == 3 and layers[0].get("TransparencyPercent", 0) == 0 and layers[1].get("TransparencyPercent") == 50,
         "Rotated original and duplicate lost their registered coverage"):
         return
+    if OS.get_cmdline_user_args().has("--compare-revisions") and not await inspect_revision_strip(): return
     if not await activate(find_button("Загрузить" if russian else "Load")):
         return
     print("GODOT WORKSHOP TRANSFORM PASS: draw, zoom, pan, drag, snap, resize, align, eight layers, order, delete, visibility, rotate, compare and undo, coverage, full screen, save/load, ", "RU" if russian else "EN")
@@ -384,8 +460,7 @@ func lettering() -> void:
     if not folder.is_empty() and DisplayServer.get_name() != "headless":
         (named("campaign-scroll") as ScrollContainer).scroll_vertical = 0
         for frame in 4: await process_frame
-        await RenderingServer.frame_post_draw
-        if not expect(root.get_texture().get_image().save_png(folder.path_join("lettering.png")) == OK, "Could not capture the inscription"): return
+        if not await desk_photo("lettering"): return
     print("GODOT WORKSHOP LETTERING PASS: editable grid, opposite stand and saved layer share ", word)
 
 func run() -> void:

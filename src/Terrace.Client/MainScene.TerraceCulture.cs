@@ -172,20 +172,23 @@ public partial class MainScene
 
     // Godot follows a focus target in every ancestor scroll before the innermost
     // drawer can reveal it. While editing, follow the drawer as a unit on the page.
-    private void RouteWorkbenchFocus(Control bench, params VBoxContainer[] drawers)
+    private void RouteWorkbenchFocus(Control bench, Control strip, params VBoxContainer[] drawers)
     {
         var viewport = GetViewport();
         var following = false;
         void Follow(Control field)
         {
-            if (!following || !_campaignScroll.IsAncestorOf(field)) return;
+            if (!following || field is null || !_campaignScroll.IsAncestorOf(field)) return;
             foreach (var drawer in drawers)
             {
                 if (!drawer.IsAncestorOf(field)) continue;
-                _campaignScroll.EnsureControlVisible(drawer.GetParent<ScrollContainer>());
-                return;
+                field = drawer.GetParent<ScrollContainer>();
+                break;
             }
             _campaignScroll.EnsureControlVisible(field);
+            if (!bench.GetParent().IsAncestorOf(field) || strip.IsAncestorOf(field)) return;
+            var covered = _campaignScroll.GlobalPosition.Y + strip.Size.Y + 4 - field.GlobalPosition.Y;
+            if (covered > 0) _campaignScroll.ScrollVertical -= Mathf.CeilToInt(covered);
         }
         var onFocus = Callable.From<Control>(Follow);
         void Sync()
@@ -195,7 +198,14 @@ public partial class MainScene
             following = !following;
             _campaignScroll.FollowFocus = !following;
         }
-        viewport.Connect(Viewport.SignalName.GuiFocusChanged, onFocus);
+        void Attach()
+        {
+            if (!viewport.IsConnected(Viewport.SignalName.GuiFocusChanged, onFocus))
+                viewport.Connect(Viewport.SignalName.GuiFocusChanged, onFocus);
+            Sync();
+        }
+        // The reading desk temporarily reparents the editor when changing pages.
+        bench.TreeEntered += Attach;
         bench.VisibilityChanged += Sync;
         bench.TreeExiting += () =>
         {
@@ -204,7 +214,7 @@ public partial class MainScene
             if (following) _campaignScroll.FollowFocus = true;
             following = false;
         };
-        Sync();
+        if (bench.IsInsideTree()) Attach();
     }
 
     private void BuildStandEditor(VBoxContainer section)
@@ -212,9 +222,10 @@ public partial class MainScene
         // A print shop has one job strip shared between the drawing and its stage.
         // Expanding the sector changes the view only. Both surfaces stay bound to the same draft.
         section.AddThemeConstantOverride("separation", 6);
+        var binding = new Control { Name = "design-order-space", MouseFilter = MouseFilterEnum.Ignore };
+        section.AddChild(binding);
         var order = new HBoxContainer { Name = "design-order-line", Theme = _campaignFrame };
-        order.AddThemeConstantOverride("separation", 10);
-        section.AddChild(order);
+        order.AddThemeConstantOverride("separation", 6);
         var modes = new ButtonGroup();
         Button Mode(string name, string label)
         {
@@ -226,6 +237,11 @@ public partial class MainScene
         }
         var sketch = Mode("design-view-sketch", BiographyText("Sketch", "Эскиз"));
         var live = Mode("design-view-stage", BiographyText("On the stand", "На секторе"));
+        var estimate = Mode("design-view-estimate", BiographyText("Quote", "Смета"));
+        var versions = _revisionJump = Mode("design-view-revisions", BiographyText("Revisions", "Версии"));
+        versions.Hide();
+        estimate.TooltipText = BiographyText("Holders, materials, budget and alignment", "Держатели, материалы, бюджет и выравнивание");
+        versions.TooltipText = BiographyText("Compare saved revisions", "Сравнить сохранённые версии");
         sketch.SetPressedNoSignal(true);
         var bench = new HBoxContainer { Name = "design-bench", SizeFlagsHorizontal = SizeFlags.ExpandFill, Theme = _campaignFrame };
         bench.AddThemeConstantOverride("separation", 6);
@@ -255,6 +271,7 @@ public partial class MainScene
         _draftSummary = BoldLabel(order, string.Empty, 18, TerraceDesign.Text);
         _draftSummary.VerticalAlignment = VerticalAlignment.Center;
         _draftSummary.AddThemeFontOverride("font", _figureFont);
+        _draftSummary.AddThemeFontSizeOverride("font_size", 17);
         _draftSummary.Name = "design-order-summary";
         _draftSummary.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _draftSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -285,8 +302,8 @@ public partial class MainScene
         _designBoardSector.AutowrapMode = TextServer.AutowrapMode.Off;
         var format = StandPrintFormat.Workshop;
         var measurements = OverviewLabel(registration, BiographyText(
-            $"CANVAS  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} m     /     PRINT  {format.WidthMm / 1000} × {format.HeightMm / 1000} m     /     BLEED  {format.BleedMm / 10} cm",
-            $"ХОЛСТ  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} м     /     ПЕЧАТЬ  {format.WidthMm / 1000} × {format.HeightMm / 1000} м     /     ВЫЛЕТ  {format.BleedMm / 10} см"), 18, TerraceDesign.Text);
+            string.Create(UiCulture, $"CANVAS  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} m     /     PRINT  {format.WidthMm / 1000} × {format.HeightMm / 1000} m     /     BLEED  {format.BleedMm / 10} cm"),
+            string.Create(UiCulture, $"ХОЛСТ  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} м     /     ПЕЧАТЬ  {format.WidthMm / 1000} × {format.HeightMm / 1000} м     /     ВЫЛЕТ  {format.BleedMm / 10} см")), 18, TerraceDesign.Text);
         measurements.Name = "design-physical-size";
         measurements.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _printPitch = OverviewLabel(registration, "", 18, TerracePlanView.Stock);
@@ -335,15 +352,21 @@ public partial class MainScene
         swatchTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         swatchTitle.VerticalAlignment = VerticalAlignment.Center;
         BuildSwatches(supplies);
-        live.Toggled += opened =>
+        void SetStage(bool opened)
         {
-            supplies.GetParent<Control>().CustomMinimumSize = new Vector2(0, opened ? 106 : 130);
+            _campaignScroll.ScrollVertical = 0;
+            if (board.GetParent<Control>().Visible == !opened) return;
+            var well = supplies.GetParent<ScrollContainer>();
+            well.CustomMinimumSize = new Vector2(0, opened ? 116 : 130);
+            supplies.MoveChild(proofExtras, opened ? 0 : supplies.GetChildCount() - 1);
+            well.ScrollVertical = 0;
             board.GetParent<Control>().Visible = !opened;
             stack.GetParent<Control>().SizeFlagsHorizontal = opened ? SizeFlags.Fill : SizeFlags.ExpandFill;
             _sectionProof.CustomMinimumSize = new Vector2(0, opened ? 385 : 340);
             proofExtras.Folded = !opened;
-            _campaignScroll.ScrollVertical = 0;
-        };
+        }
+        live.Pressed += () => SetStage(true);
+        sketch.Pressed += () => SetStage(false);
         BenchHeading(job, "03", BiographyText("Holders","Держатели"));
         _workshopTreasury = OverviewLabel(job, string.Empty, 18, TerraceDesign.Text);
         _workshopTreasury.Name = "design-treasury";
@@ -387,7 +410,7 @@ public partial class MainScene
         _designName.CustomMinimumSize = new Vector2(208, 44);
         _designName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _designName.SizeFlagsStretchRatio = .42f;
-        order.MoveChild(_designName, 2);
+        order.MoveChild(_designName, 4);
         _designName.AddThemeColorOverride("font_color", TerraceDesign.Text);
         _designName.AddThemeColorOverride("font_uneditable_color", TerraceDesign.Muted);
         _designName.AddThemeColorOverride("font_placeholder_color", TerraceDesign.Muted);
@@ -418,7 +441,6 @@ public partial class MainScene
         _designPicker.FitToLongestItem = false;
         _designPicker.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _designPicker.ItemSelected += _ => LoadDesign(DraftField(_designPicker));
-        StyleJournal(files);
         _designPicker.GetParent<Control>().GetChild<Label>(0).Hide();
         _designPicker.TooltipText = WorkshopUi("saved-design");
         _designLayerList = NewList(162);
@@ -432,7 +454,10 @@ public partial class MainScene
             TerracePresentation.UseStyle(_designLayerList, state, TerraceDesign.FlatStyle(TerraceDesign.Focus, TerraceDesign.Focus, 2, 2));
         stack.AddChild(_designLayerList);
         stack.AddChild(tools);
-        var rack = DraftWell(stack, "design-rack-scroll", 164);
+        var actions = new HBoxContainer { Name = "design-transforms" };
+        actions.AddThemeConstantOverride("separation", 3);
+        stack.AddChild(actions);
+        var rack = DraftWell(stack, "design-rack-scroll", 104);
         BenchHeading(rack, "02", BiographyText("Stencils", "Трафареты"));
         BuildStencilRack(rack);
         BenchHeading(groupTools, "05", BiographyText("Arrange a set", "Набор и выравнивание"));
@@ -442,9 +467,10 @@ public partial class MainScene
         _revisionComparisonHost = new VBoxContainer { Name = "workshop-print-comparison" };
         section.AddChild(_revisionComparisonHost);
         section.AddChild(production);
-        var detail = DraftWell(board, "design-detail-scroll", 150);
+        var detail = DraftWell(board, "design-detail-scroll", 124);
         detail.Theme = _campaignFrame;
-        var settings = Columns(detail, 8);
+        var settings = Columns(board, 8);
+        board.MoveChild(settings, detail.GetParent().GetIndex());
         _designInspectorTitle = EditorialLabel(settings, WorkshopUi("inspector-new"), 25, TerraceDesign.Focus);
         _designInspectorTitle.AddThemeFontOverride("font", _displayFont);
         _designInspectorTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -483,7 +509,7 @@ public partial class MainScene
         _elementLetters.CustomMinimumSize = new Vector2(182, 44);
         _elementLetters.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var coordinates = new HFlowContainer();
-        coordinates.AddThemeConstantOverride("h_separation", 12);
+        coordinates.AddThemeConstantOverride("h_separation", 6);
         var geometry = new FoldableContainer { Name = "design-cut-measures", Folded = true, Title = BiographyText("Exact position and size", "Точное положение и размер") };
         geometry.AddChild(coordinates);
         detail.AddChild(geometry);
@@ -491,16 +517,28 @@ public partial class MainScene
         _elementColumn = CultureNumber(coordinates, WorkshopUi("column"), 1, 16, 1);
         _elementWidth = CultureNumber(coordinates, WorkshopUi("width"), 1, 16, 3);
         _elementHeight = CultureNumber(coordinates, WorkshopUi("height"), 1, 6, 1);
+        foreach (var measure in new[] { _elementRow, _elementColumn, _elementWidth, _elementHeight })
+        {
+            measure.GetLineEdit().AddThemeConstantOverride("minimum_character_width", 2);
+            measure.GetParent().GetChild<Label>(0).AddThemeFontSizeOverride("font_size", 18);
+        }
 
         foreach (var field in new[] { _elementMaterial, _elementColour, _elementAccent, _elementShape })
             field.ItemSelected += _ => ApplyLayerForm(field.Name.ToString());
         foreach (var field in new[] { _elementRow, _elementColumn, _elementWidth, _elementHeight })
             field.ValueChanged += _ => ApplyLayerForm(field.Name.ToString());
         _elementLetters.TextChanged += _ => ApplyLayerForm("text");
-        var actions = new HFlowContainer();
-        rack.AddChild(actions);
         BuildStandTransforms(actions);
-        rack.MoveChild(actions, 0);
+        _turnStandLayer.Text = "90°";
+        _turnStandLayer.AccessibilityName = BiographyText("Turn 90°", "Повернуть на 90°");
+        _standLayerOpacity.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _standLayerOpacity.CustomMinimumSize = new Vector2(108, 40);
+        _standLayerOpacity.FitToLongestItem = false;
+        _standLayerOpacity.ClipText = true;
+        _layerVisibility.CustomMinimumSize = new Vector2(44, 40);
+        StyleWorkshopTool(_layerVisibility);
+        _visibleCut = WorkshopGlyph("M2 12Q12 -3 22 12Q12 27 2 12ZM9 12A3 3 0 1 1 15 12A3 3 0 1 1 9 12");
+        _hiddenCut = WorkshopGlyph("M3 3L21 21M3 10L2 12Q8 21 15 18M9 5Q17 4 22 12L19 15");
         _addLayer = AddButton(settings, WorkshopUi("add-layer"), () => EditLayer(add: true));
         _addLayer.Name = "design-layer-add";
         PrimaryStyle(_addLayer);
@@ -527,9 +565,7 @@ public partial class MainScene
             button.ThemeTypeVariation = "";
             button.CustomMinimumSize = new Vector2(44, 44);
             StyleWorkshopTool(button);
-            using var image = new Image();
-            var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'><path fill='none' stroke='#eeeae2' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round' d='{path}'/></svg>";
-            if (image.LoadSvgFromString(svg) == Error.Ok) button.Icon = ImageTexture.CreateFromImage(image);
+            button.Icon = WorkshopGlyph(path);
         }
         Mount(_undoLayer, "M9 5L3 11 9 17M3 11H15Q21 11 21 19");
         Mount(_redoLayer, "M15 5L21 11 15 17M21 11H9Q3 11 3 19");
@@ -549,8 +585,22 @@ public partial class MainScene
         }
         FitWorkbench();
         section.Resized += FitWorkbench;
-        RouteWorkbenchFocus(bench, rack, detail, supplies);
+        var strip = PinWorkOrder(section, binding, order, production, sketch, live, estimate, versions);
+        RouteWorkbenchFocus(bench, strip, rack, detail, supplies);
+        foreach (var drawer in new[] { geometry, extras, proofExtras })
+            TerracePresentation.UseStyle(drawer, "panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 9, 6, 0));
+        RevealWorkshopTools(detail, geometry, extras);
+        RevealWorkshopTools(supplies, _materialComparison, proofExtras);
         SelectMaterials(string.Empty);
+    }
+
+    private Texture2D _visibleCut, _hiddenCut;
+
+    private static Texture2D WorkshopGlyph(string path)
+    {
+        using var image = new Image();
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'><path fill='none' stroke='#eeeae2' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round' d='{path}'/></svg>";
+        return image.LoadSvgFromString(svg) == Error.Ok ? ImageTexture.CreateFromImage(image) : null;
     }
 
     private static void StyleWorkshopTool(Button button)
@@ -895,8 +945,8 @@ public partial class MainScene
             var w = format.WidthMm / 1000m / sector.Columns;
             var h = format.HeightMm / 1000m / sector.Rows;
             _printPitch.Text = BiographyText(
-                $"Rulers in metres. The {sector.Columns} × {sector.Rows} grid divides the print into {w:0.##} × {h:0.##} m cells. It does not measure seats.",
-                $"Линейки в метрах. Сетка {sector.Columns} × {sector.Rows} делит оттиск на ячейки {w:0.##} × {h:0.##} м. Это размеры на оттиске, а не размеры кресла.");
+                string.Create(UiCulture, $"Print grid {sector.Columns} × {sector.Rows} · each cell {w:0.##} × {h:0.##} m · rulers in metres"),
+                string.Create(UiCulture, $"Сетка оттиска {sector.Columns} × {sector.Rows} · ячейка {w:0.##} × {h:0.##} м · линейки в метрах"));
             _designBoardSector.MouseFilter = MouseFilterEnum.Pass;
             _designBoardSector.TooltipText = _printPitch.Text;
         }
@@ -937,6 +987,11 @@ public partial class MainScene
     {
         UpdateEditingControls();
         RefreshStandTransforms();
+        _layerVisibility.Icon = HasSelectedLayer && _draftLayers[_selectedLayer].Hidden ? _hiddenCut : _visibleCut;
+        _layerVisibility.AccessibilityName = _layerVisibility.TooltipText = _layerVisibility.Text;
+        if (_layerVisibility.Icon is not null) _layerVisibility.Text = "";
+        for (var i = 0; i < _standLayerOpacity.ItemCount; i++)
+            _standLayerOpacity.SetItemText(i, _standLayerOpacity.GetItemId(i) + " %");
         _replaceLayer.Disabled = _removeLayer.Disabled = _selectedLayer < 0 || CutLocked(_selectedLayer);
         _lowerLayer.Disabled = _selectedLayer <= 0 || CutLocked(_selectedLayer) || CutLocked(_selectedLayer - 1);
         _raiseLayer.Disabled = CutLocked(_selectedLayer) || CutLocked(_selectedLayer + 1) || _selectedLayer < 0 || _selectedLayer == _draftLayers.Count - 1;
@@ -1270,7 +1325,7 @@ public partial class MainScene
             ["layer-unsound"] = (" · outside specification", " · требуется исправление"),
             ["canvas-selected"] = ("Layer {0}/{1} · {2} · {3} × {4} · row {5}, column {6}", "Слой {0}/{1} · {2} · {3} × {4} · ряд {5}, место {6}"),
             ["canvas-full"] = ("All {0} layers are in use.", "Использованы все слои: {0}."),
-            ["canvas-empty"] = ("Drag across the empty sector to lay out {0}.", "Протяните рамку на секторе. Материал слоя: {0}."),
+            ["canvas-empty"] = ("Drag across the empty sector to lay out {0}.", "Очертите область на секторе · {0}"),
             ["canvas-idle"] = ("Select a layer or draw another area for {0}.", "Выберите слой или очертите область для {0}."),
             ["canvas-keys"] = ("Arrows move · Shift + arrows resize · {0} + D duplicates", "Стрелки — перемещение · Shift + стрелки — размер · {0} + D — копия"),
             ["problem-material"] = ("{0} cannot use {1}.", "Для слоя «{0}» материал «{1}» недоступен."),

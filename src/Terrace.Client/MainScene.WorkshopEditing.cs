@@ -32,6 +32,96 @@ public partial class MainScene
 
     // ---- building ----
 
+    // Keep the actual job controls in front of the work, including for mouse hit testing.
+    // The spacer measures their true height (including a wrapped quote at larger UI scales).
+    // Nothing is duplicated, so a save or a hand-off always belongs to the current draft.
+    private PanelContainer PinWorkOrder(VBoxContainer section, Control binding, HBoxContainer order,
+        Control production, Button sketch, Button live, Button estimate, Button versions)
+    {
+        var viewport = _campaignScroll;
+        var comparison = _revisionComparisonHost;
+        var anchor = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        section.AddChild(anchor);
+        var strip = new PanelContainer { Name = "design-job-strip", MouseFilter = MouseFilterEnum.Stop };
+        TerracePresentation.UseStyle(strip, "panel", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Base, 0, 2, 0));
+        anchor.AddChild(strip);
+        strip.AddChild(order);
+        var tabs = new[] { sketch, live, estimate, versions };
+        void SelectTab(Button active)
+        {
+            foreach (var tab in tabs)
+                if (tab.ButtonPressed != (tab == active)) tab.SetPressedNoSignal(tab == active);
+        }
+        var stage = false;
+        void Place()
+        {
+            if (!section.IsVisibleInTree()) return;
+            var size = strip.GetCombinedMinimumSize();
+            binding.CustomMinimumSize = size;
+            strip.Size = new Vector2(binding.Size.X, size.Y);
+            var top = Mathf.Max(binding.GlobalPosition.Y, viewport.GlobalPosition.Y);
+            strip.Position = new Vector2(0, Mathf.Min(0, top - anchor.GlobalPosition.Y));
+            var edge = viewport.GlobalPosition.Y + strip.Size.Y;
+            var middle = viewport.GlobalPosition.Y + viewport.Size.Y * .62f;
+            var active = versions.Visible && comparison.GlobalPosition.Y < middle
+                && comparison.GetGlobalRect().End.Y > edge && (!estimate.ButtonPressed || production.GlobalPosition.Y > middle)
+                ? versions : production.GlobalPosition.Y < middle ? estimate : stage ? live : sketch;
+            SelectTab(active);
+        }
+        void Jump(Control page, Button active)
+        {
+            viewport.ScrollVertical += Mathf.RoundToInt(page.GlobalPosition.Y - viewport.GlobalPosition.Y - strip.Size.Y - 6);
+            SelectTab(active);
+        }
+        estimate.Pressed += () => Jump(production, estimate);
+        versions.Pressed += () => Jump(comparison, versions);
+        sketch.Pressed += () => { stage = false; Place(); };
+        live.Pressed += () => { stage = true; Place(); };
+        binding.ItemRectChanged += Place;
+        anchor.ItemRectChanged += Place;
+        strip.MinimumSizeChanged += Place;
+        section.VisibilityChanged += Place;
+        var bar = viewport.GetVScrollBar();
+        var afterScroll = Callable.From<double>(_ => { if (IsInstanceValid(section)) Place(); });
+        // ReadingDesk reparents this page both on entry and on return from a sibling tab.
+        void Attach()
+        {
+            if (!bar.IsConnected(Godot.Range.SignalName.ValueChanged, afterScroll))
+                bar.Connect(Godot.Range.SignalName.ValueChanged, afterScroll, (uint)ConnectFlags.Deferred);
+        }
+        section.TreeEntered += Attach;
+        if (section.IsInsideTree()) Attach();
+        section.TreeExiting += () =>
+        {
+            if (IsInstanceValid(bar) && bar.IsConnected(Godot.Range.SignalName.ValueChanged, afterScroll))
+                bar.Disconnect(Godot.Range.SignalName.ValueChanged, afterScroll);
+        };
+        Place();
+        return strip;
+    }
+
+    // A disclosure near the bottom of a narrow well should reveal its first controls.
+    // Never scroll the entire page or move the canvas when an inspector opens.
+    private static void RevealWorkshopTools(VBoxContainer body, params FoldableContainer[] drawers)
+    {
+        var well = body.GetParent<ScrollContainer>();
+        foreach (var drawer in drawers)
+            drawer.FoldingChanged += async folded =>
+            {
+                if (folded || !drawer.IsVisibleInTree()) return;
+                // The fold changes its minimum before the scroll bar has its new range.
+                var tree = drawer.GetTree();
+                for (var pass = 0; pass < 2; pass++)
+                {
+                    if (!IsInstanceValid(drawer)) return;
+                    await drawer.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                }
+                if (!IsInstanceValid(drawer) || drawer.Folded || !drawer.IsVisibleInTree()) return;
+                var top = drawer.GlobalPosition.Y - well.GlobalPosition.Y;
+                well.ScrollVertical += Mathf.RoundToInt(top + Mathf.Min(0, drawer.Size.Y - well.Size.Y));
+            };
+    }
+
     private void BuildDesignCanvas(VBoxContainer board)
     {
         _designCanvas = new StandDesignCanvas
@@ -311,9 +401,10 @@ public partial class MainScene
         _materialComparison = new FoldableContainer { Name = "workshop-alternatives", Folded = true,
             Title = BiographyText("Compare materials", "Сравнить материалы") };
         supplies.AddChild(_materialComparison);
-        var sheet = DocumentSurface(_materialComparison, "document", Sheet, 1, 10, 8);
-        OverviewLabel(sheet, BiographyText("Whole design · choose to change this layer only",
-            "Смета всего эскиза. Выбор меняет материал этого слоя."), 17, Ink);
+        var sheet = DocumentSurface(_materialComparison, "document", Sheet, 1, 5, 3);
+        sheet.AddThemeConstantOverride("separation", 2);
+        OverviewLabel(sheet, BiographyText("Quote · cost / holders / time / quality",
+            "Смета · цена / держатели / срок / качество"), 16, Ink);
         foreach (var material in Enum.GetValues<DesignMaterial>())
         {
             var choice = RoomLink(sheet, "", () =>
@@ -324,6 +415,7 @@ public partial class MainScene
                 ApplyLayerForm("material");
             });
             choice.Name = "workshop-compare-" + material.ToString().ToLowerInvariant();
+            choice.AddThemeFontSizeOverride("font_size", 17);
             choice.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             choice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             choice.Alignment = HorizontalAlignment.Left;
@@ -346,14 +438,17 @@ public partial class MainScene
             if (!choice.Visible) continue;
             trial[_selectedLayer] = current with { Material = material };
             var quote = _simulator.EstimateStandDesign(group.Id, sector, trial);
-            choice.Text = WorkshopDesignMaterial(material) + "   →   " + Money(quote.Budget) + "\n"
-                + BiographyText($"Holders: {quote.MinimumParticipants} · {quote.PreparationDays} days · quality {quote.EstimatedQuality}/100",
-                    $"Держателей: {quote.MinimumParticipants} · {quote.PreparationDays} дн. · качество {quote.EstimatedQuality}/100");
+            choice.Text = WorkshopDesignMaterial(material) + " → " + Money(quote.Budget) + $"  /  {quote.MinimumParticipants}  /  "
+                + PreparationTime(quote.PreparationDays) + $"  /  {quote.EstimatedQuality}/100";
             var issue = quote.Problems.FirstOrDefault();
-            choice.TooltipText = issue == null ? ProductionBalance(group.Cash - quote.Budget) : WorkshopDesignReason(issue);
+            choice.TooltipText = issue == null ? BiographyText("Full quote. Changes this layer only.",
+                "Смета всего эскиза. Меняется только этот слой.") + "\n" + ProductionBalance(group.Cash - quote.Budget) : WorkshopDesignReason(issue);
             choice.Disabled = issue != null;
         }
     }
+
+    private string PreparationTime(int days) =>
+        BiographyText(days == 1 ? "1 day" : $"{days} days", $"{days} дн.");
 
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote, Fixture fixture, IReadOnlyList<CharacterId> roster)
     {
@@ -390,8 +485,8 @@ public partial class MainScene
             var valid = _draftLayers.Count > 0 && quote.IsValid;
             var slack = days - quote.PreparationDays;
             _prepWindow.Text = BiographyText("Home match · ", "Дома · ") + MatchDate(fixture.Date);
-            _prepWindow.Text += !valid ? BiographyText($" · {days} days left", $" · до матча {days} дн.")
-                : "\n" + BiographyText($"Make: {quote.PreparationDays} days", $"Подготовка: {quote.PreparationDays} дн.")
+            _prepWindow.Text += !valid ? BiographyText($" · {PreparationTime(days)} left", $" · до матча {days} дн.")
+                : "\n" + BiographyText("Preparation · ", "Подготовка · ") + PreparationTime(quote.PreparationDays)
                     + (slack < 0 ? BiographyText($" · short by {-slack}", $" · не хватает {-slack}")
                         : BiographyText($" · spare {slack}", $" · запас {slack}"))
                     + "\n" + BiographyText("Start by ", "Начать до ") + MatchDate(fixture.Date.AddDays(-quote.PreparationDays));
@@ -438,13 +533,14 @@ public partial class MainScene
         var debt = Math.Max(0, quote.Budget - organization.Cash);
         var balance = debt > 0 ? BiographyText($"SHORT {Money(debt)}", $"НЕ ХВАТАЕТ {Money(debt)}")
             : BiographyText($"LEFT {Money(organization.Cash - quote.Budget)}", $"ОСТАТОК {Money(organization.Cash - quote.Budget)}");
-        var holders = BiographyText($"HOLDERS {available}/{quote.MinimumParticipants}", $"ДЕРЖАТЕЛИ {available}/{quote.MinimumParticipants}");
-        if (missing > 0) holders += BiographyText($" · short {missing}", $" · не хватает {missing}");
+        var holders = BiographyText($"NEED {quote.MinimumParticipants} · HAVE {available}", $"НУЖНО {quote.MinimumParticipants} · ЕСТЬ {available}");
+        holders += " · " + PreparationTime(quote.PreparationDays).ToUpper(UiCulture);
         _draftSummary.Text = _draftLayers.Count == 0
             ? BiographyText("Draw a layer or choose a stencil", "Нарисуйте слой или возьмите трафарет")
             : quote.Problems.Count > 0 ? BiographyText("Check the layers before ordering", "Проверьте слои перед заказом")
             : holders + "\n" + BiographyText("COST ", "ЦЕНА ") + Money(quote.Budget) + "  /  " + balance;
-        _draftSummary.TooltipText = _workshopTreasury.Text + "\n" + _workshopTreasury.TooltipText;
+        _draftSummary.TooltipText = _workshopHolders.Text + "\n" + (_prepWindow.Visible ? _prepWindow.Text + "\n" : "")
+            + _workshopTreasury.Text + "\n" + _workshopTreasury.TooltipText;
         _draftSummary.AddThemeColorOverride("font_color", _draftLayers.Count > 0 && (debt > 0 || missing > 0 || quote.Problems.Count > 0)
             ? new Color("ffa28b") : TerraceDesign.Text);
     }
@@ -996,7 +1092,7 @@ public partial class MainScene
             else if (LayerSound(element, sector))
             {
                 var size = StandPrintFormat.Workshop.SizeOf(element, sector.Columns, sector.Rows);
-                status += $"  ·  {size.WidthM:0.##} × {size.HeightM:0.##} " + (_russian ? "м" : "m");
+                status += string.Create(UiCulture, $"  ·  {size.WidthM:0.##} × {size.HeightM:0.##} ") + (_russian ? "м" : "m");
             }
         }
         else if (_draftLayers.Count >= StandDesignCatalog.MaximumLayers)

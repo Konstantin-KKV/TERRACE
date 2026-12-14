@@ -5,7 +5,7 @@ using Terrace.Core;
 using Terrace.Simulation;
 
 /// <summary>
-/// Two saved revisions of the edited stand design, one above the other in the work order: an earlier one the player picks and
+/// Two saved revisions of the edited stand design, side by side: an earlier one the player picks and
 /// the latest. Both grids are the simulator's own pattern for the saved layers, lettered through the shared stand geometry, and
 /// the terms are the simulator's estimate of each revision. Everything here only reads: no revision, draft or booking changes.
 /// </summary>
@@ -17,7 +17,7 @@ public partial class MainScene
     private sealed record RevisionProofView(StandDesignRevision Revision, StandSector Sector, StandDesignEstimate Terms, char?[,] Letters);
 
     private VBoxContainer _revisionProof, _revisionComparisonHost;
-    private Button _reviewEarlierPrint, _reviewLatestPrint;
+    private Button _reviewEarlierPrint, _reviewLatestPrint, _revisionJump;
     private OptionButton _revisionProofPicker;
     private RevisionProofSheet _revisionProofEarlier, _revisionProofLatest;
     private HBoxContainer _revisionProofChangedRow;
@@ -40,10 +40,13 @@ public partial class MainScene
         panel.AddThemeConstantOverride("separation", 6);
         job.AddChild(panel);
 
-        Rule(panel, RuleInk, 1);
-        EditorialLabel(panel, BiographyText("Compare revisions", "Сравнение версий"), 20, Ink);
-
-        _revisionProofPicker = CultureSelect(panel, BiographyText("Earlier", "Ранняя"));
+        var heading = Columns(panel, 12);
+        var title = EditorialLabel(heading, BiographyText("COMPARE REVISIONS", "СРАВНЕНИЕ ВЕРСИЙ"), 24, TerraceDesign.Text);
+        title.AddThemeFontOverride("font", _displayFont);
+        title.AutowrapMode = TextServer.AutowrapMode.Off;
+        title.VerticalAlignment = VerticalAlignment.Center;
+        _revisionProofPicker = CultureSelect(heading, BiographyText("Earlier", "Ранняя"));
+        _revisionProofPicker.GetParent().GetChild<Label>(0).AddThemeColorOverride("font_color", BoardNote);
         _revisionProofPicker.Name = "workshop-revision-proof-earlier";
         _revisionProofPicker.AccessibilityName = BiographyText("Earlier revision to compare", "Ранняя версия для сравнения");
         _revisionProofPicker.ItemSelected += _ =>
@@ -52,13 +55,10 @@ public partial class MainScene
             RefreshRevisionProof();
         };
 
-        var proofs = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        proofs.AddThemeConstantOverride("h_separation", 18);
-        panel.AddChild(proofs);
-        var earlier = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var latest = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        proofs.AddChild(earlier);
-        proofs.AddChild(latest);
+        var proofs = Columns(panel, 6);
+        var earlier = DocumentSurface(proofs, "panel_dark", TerraceDesign.Panel, 1, 12, 9);
+        var latest = DocumentSurface(proofs, "panel_dark", TerraceDesign.Panel, 1, 12, 9);
+        var changes = DocumentSurface(proofs, "panel_raised", TerraceDesign.Panel, 1, 12, 9);
         _revisionProofEarlier = BuildRevisionSheet(earlier, "workshop-revision-proof-earlier-grid");
         _revisionProofLatest = BuildRevisionSheet(latest, "workshop-revision-proof-latest-grid");
         _reviewEarlierPrint = RoomLink(earlier, BiographyText("Use this revision", "К матчу с этой версией"), ReviewEarlierStand);
@@ -68,7 +68,7 @@ public partial class MainScene
 
         _revisionProofChangedRow = new HBoxContainer();
         _revisionProofChangedRow.AddThemeConstantOverride("separation", 8);
-        panel.AddChild(_revisionProofChangedRow);
+        changes.AddChild(_revisionProofChangedRow);
         var swatch = new ColorRect
         {
             Color = CultureCellColour(StandDesignGeometry.EmptyCell), CustomMinimumSize = new Vector2(18, 18),
@@ -76,20 +76,21 @@ public partial class MainScene
         };
         _revisionProofChangedRow.AddChild(swatch);
         MarkRevisionCell(swatch);
-        _revisionProofChanged = OverviewLabel(_revisionProofChangedRow, string.Empty, 19, Ink);
+        _revisionProofChanged = OverviewLabel(_revisionProofChangedRow, string.Empty, 19, TerraceDesign.Focus);
         _revisionProofChanged.Name = "workshop-revision-proof-changed";
         _revisionProofChanged.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
         _revisionProofTerms = new GridContainer { Name = "workshop-revision-proof-terms", Columns = 3 };
         _revisionProofTerms.AddThemeConstantOverride("h_separation", 22);
-        _revisionProofTerms.AddThemeConstantOverride("v_separation", 2);
-        panel.AddChild(_revisionProofTerms);
+        _revisionProofTerms.AddThemeConstantOverride("v_separation", 5);
+        Rule(changes, TerraceDesign.Rule, 1);
+        changes.AddChild(_revisionProofTerms);
     }
 
     private RevisionProofSheet BuildRevisionSheet(Container panel, string name)
     {
-        var title = SpreadLabel(panel, string.Empty, 19, Ink, bold: true);
-        var sector = OverviewLabel(panel, string.Empty, 18, MutedInk);
+        var title = SpreadLabel(panel, string.Empty, 19, TerraceDesign.Text, bold: true);
+        var sector = OverviewLabel(panel, string.Empty, 18, BoardNote);
         var board = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin, MouseFilter = MouseFilterEnum.Ignore };
         TerracePresentation.UseStyle(board, "panel", PaperStyle(TerracePlanView.Spread, TerracePlanView.Spread, 8, 8));
         panel.AddChild(board);
@@ -108,10 +109,12 @@ public partial class MainScene
         if (design is null || design.Revisions.Count < 2)
         {
             if (RevisionProofBuilt(job)) _revisionProof.Hide();
+            _revisionJump.Hide();
             return;
         }
         if (!RevisionProofBuilt(job)) BuildRevisionProof(job);
         _revisionProof.Show();
+        _revisionJump.Show();
         if (_revisionProofDesign != design.Id)
         {
             _revisionProofDesign = design.Id;
@@ -169,15 +172,15 @@ public partial class MainScene
         _revisionProofChanged.Text = changedText;
 
         ClearChildren(_revisionProofTerms);
-        RevisionTermCell(string.Empty, MutedInk, false);
-        RevisionTermCell(RevisionProofNumber(chosen), MutedInk, false);
-        RevisionTermCell(RevisionProofNumber(design.Latest), MutedInk, false);
+        RevisionTermCell(string.Empty, BoardNote, false);
+        RevisionTermCell(RevisionProofNumber(chosen), BoardNote, false);
+        RevisionTermCell(RevisionProofNumber(design.Latest), BoardNote, false);
         foreach (var term in terms)
         {
             var differs = term.Earlier != term.Latest;
-            RevisionTermCell(term.Label, MutedInk, false);
-            RevisionTermCell(term.Earlier, differs ? Ink : MutedInk, false);
-            RevisionTermCell(term.Latest, differs ? Ink : MutedInk, differs);
+            RevisionTermCell(term.Label, BoardNote, false);
+            RevisionTermCell(term.Earlier, TerraceDesign.Text, false);
+            RevisionTermCell(term.Latest, differs ? TerraceDesign.Focus : TerraceDesign.Text, differs);
         }
     }
 
