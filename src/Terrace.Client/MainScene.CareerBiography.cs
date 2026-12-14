@@ -99,6 +99,25 @@ public partial class MainScene
         CareerKicker(stamps, BiographyText("Match stamps", "Штампы о посещении"), MutedInk);
         if (passport.Entries.Count == 0)
         {
+            var upcoming = _simulator.UpcomingPersonalFixtures().FirstOrDefault();
+            if (upcoming != null)
+            {
+                var preview = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(upcoming)?.Value));
+                PhotoLink(stamps, "passport-next-fixture", preview, BiographyText("Next fixture", "Ближайший матч"),
+                    MatchDate(upcoming.Date) + "   /   " + FixtureLabel(upcoming), () =>
+                    {
+                        _personalFixture = upcoming.Id;
+                        RefreshPersonalCareer();
+                        if (_careerMode.FindChild("career-fixture-page", true, false) is Control page)
+                        {
+                            page.FocusMode = FocusModeEnum.All;
+                            Callable.From(() =>
+                            {
+                                if (IsInstanceValid(page) && page.IsVisibleInTree()) FocusIntakeTarget(page);
+                            }).CallDeferred();
+                        }
+                    });
+            }
             var leaves = new HBoxContainer { Name = "passport-blank-positions", MouseFilter = MouseFilterEnum.Ignore };
             stamps.AddChild(leaves);
             for (int i = 0; i < PassportStampLimit; i++)
@@ -133,6 +152,8 @@ public partial class MainScene
         _careerPassportHolder = character.Id;
         _passportPage = Math.Clamp(_passportPage, 0, lastPage);
 
+        // Index a long passport by year without creating a button for every game.
+        var years = ordered.Select((e, index) => (Year: e.Date.Year, Index: index)).DistinctBy(x => x.Year).ToList();
         var navigation = new HBoxContainer { Visible = lastPage > 0 };
         stamps.AddChild(navigation);
         Button newer = null!, older = null!;
@@ -156,6 +177,20 @@ public partial class MainScene
             folio.Text = $"{_passportPage + 1} / {lastPage + 1}";
             if (direction > 0 && older.Disabled) newer.GrabFocus();
             if (direction < 0 && newer.Disabled) older.GrabFocus();
+        }
+        if (years.Count > 1 && lastPage > 0)
+        {
+            var year = new OptionButton { Name = "passport-year", TooltipText = BiographyText("Jump to year", "Перейти к году") };
+            navigation.AddChild(year);
+            year.AddItem(BiographyText("Year", "Год"));
+            foreach (var group in years) year.AddItem(group.Year.ToString(UiCulture));
+            year.ItemSelected += index =>
+            {
+                if (index == 0) return;
+                _passportPage = years[(int)index - 1].Index / PassportStampLimit;
+                Turn(0);
+                year.Select(0);
+            };
         }
         Turn(0);
         BuildPassportKeepsakes(binding, career, ordered);

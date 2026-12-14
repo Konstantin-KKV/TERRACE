@@ -16,7 +16,7 @@ public partial class MainScene
         {
             Face = _displayFont, Russian = _russian,
             CustomMinimumSize = new Vector2(185, 230), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = 0.65f, MouseFilter = MouseFilterEnum.Ignore
+            SizeFlagsStretchRatio = 1.05f, MouseFilter = MouseFilterEnum.Ignore
         };
         desk.AddChild(mount);
         var slip = DocumentSurface(desk, "museum_label", new Color("d9cdb6"), 1.65f, 22, 14);

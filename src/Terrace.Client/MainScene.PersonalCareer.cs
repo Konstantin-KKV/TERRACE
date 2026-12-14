@@ -187,7 +187,8 @@ public partial class MainScene
             GD.Print($"CAREER {part} us={timings.Elapsed.Ticks / 10}");
             timings.Restart();
         }
-        BuildCareerHead(career, character);
+        var passport = _simulator.IndividualPassport(career.CharacterId);
+        BuildCareerHead(career, character, passport);
         RecordCost("CareerHead");
         BuildPersonalDuties(_careerMode, career);
         RecordCost("PersonalDuties");
@@ -214,7 +215,6 @@ public partial class MainScene
         RecordCost("PersonalFixtures");
 
         // The passport is its own document: stamped attendance, never the diary's plans.
-        var passport = _simulator.IndividualPassport(career.CharacterId);
         BuildCareerPassport(career, character, passport);
         RecordCost("CareerPassport");
 
@@ -331,7 +331,7 @@ public partial class MainScene
     }
 
     /// <summary>The masthead: whose diary this is, and personal funds as the largest figure on the screen.</summary>
-    private void BuildCareerHead(PersonalCareer career, Character character)
+    private void BuildCareerHead(PersonalCareer career, Character character, PassportView passport)
     {
         var head = SupporterArtMount(_careerMode, "career-journal-cover");
         head.AddThemeConstantOverride("separation", 24);
@@ -401,6 +401,26 @@ public partial class MainScene
         }
         Bookmark(BiographyText("Passport", "Паспорт"), "career-passport");
         Bookmark(BiographyText("Diary", "Дневник"), "career-diary-pages");
+        // The diary cover carries a picture from the latest stamped ground, or the
+        // home ground while there are no stamps. A ticket is never counted as a visit.
+        var last = passport.Entries.LastOrDefault();
+        var lastMatch = last == null ? null : _world.Fixtures.FirstOrDefault(f => f.Id == last.FixtureId);
+        var venue = lastMatch == null ? club.HomeVenueId : _world.GroundIdOf(lastMatch);
+        var photo = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(venue?.Value));
+        if (photo != null)
+        {
+            var titleLine = lastMatch == null ? BiographyText("Home ground", "Домашняя арена")
+                : BiographyText("Last stamp", "Последняя отметка");
+            var dateLine = lastMatch == null ? club.Name : MatchDate(last.Date) + "  ·  " + last.Ground;
+            var plate = PhotoLink(head, "career-ground-print", photo, titleLine, dateLine, () =>
+            {
+                if (_careerMode.FindChild("jump-career-passport", true, false) is Button button)
+                    button.EmitSignal(BaseButton.SignalName.Pressed);
+            }, 168);
+            plate.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            plate.SizeFlagsStretchRatio = .66f;
+            plate.TooltipText = dateLine + "   →   " + BiographyText("Passport", "Паспорт");
+        }
         BuildCareerReceipt(head, career);
 
         // A rejected action is reported here, where the player is looking, until the day changes.
@@ -521,6 +541,7 @@ public partial class MainScene
 
         if (_personalFixture is not { } wanted || matches.All(item => item.Id != wanted)) _personalFixture = matches[0].Id;
         var match = matches.First(item => item.Id == _personalFixture);
+        page.Name = "career-fixture-page";
         var days = match.Date.DayNumber - _world.CurrentDate.DayNumber;
         var when = days switch { 0 => CareerUi("today"), 1 => CareerUi("tomorrow"), _ => CareerUi("in-days", days) };
         CareerKicker(page, $"{CareerUi(match.Id == matches[0].Id ? "next-match" : "later-match")} · {when}", MutedInk);

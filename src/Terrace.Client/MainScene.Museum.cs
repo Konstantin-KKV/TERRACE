@@ -265,7 +265,16 @@ public partial class MainScene
 
         // The newest items in the filtered catalogue can be pulled directly from the shelf.
         ClearChildren(_galleryRail);
-        _galleryRail.Visible = shown.Count > 0;
+        _galleryRail.Visible = shown.Count > 0 || all.Count == 0;
+        if (all.Count == 0)
+        {
+            PhotoLink(_galleryRail, "museum-empty-intake", PhaseSixArt.Environment("print-workshop"),
+                BiographyText("First accession", "Первый экспонат"),
+                BiographyText("See the available options", "Как пополнить коллекцию"), () => FocusIntakeTarget(_museumTitle));
+            PhotoLink(_galleryRail, "museum-empty-editions", TerraceKitArt.Photo("world_ground_gate"),
+                BiographyText("Bound issues", "Подшивка"),
+                BiographyText("Read or print a fanzine", "Читать или напечатать выпуск"), () => FocusIntakeTarget(_editionList));
+        }
         for (int i = shown.Count - 1; i >= Math.Max(0, shown.Count - 4); --i)
         {
             int row = i;
@@ -278,6 +287,10 @@ public partial class MainScene
                 FocusIntakeTarget(_museumTitle);
             });
             tag.Name = $"museum-pull-{row}";
+            tag.Text = entry.AccessionedOn.ToString("yyyy", UiCulture) + "  /  " + entry.Name;
+            tag.Icon = TerraceKitArt.Photo(entry.IsBanner ? "icon_banner" : "icon_museum");
+            tag.AddThemeConstantOverride("icon_max_width", 26);
+            tag.AddThemeColorOverride("icon_normal_color", Ink);
             tag.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             tag.CustomMinimumSize = new Vector2(0, 52);
             tag.ClipText = true;
