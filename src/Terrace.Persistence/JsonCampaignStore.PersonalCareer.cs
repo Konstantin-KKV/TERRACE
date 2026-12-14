@@ -7,13 +7,11 @@ public sealed partial class JsonCampaignStore
     private static void ValidatePersonalPayroll(CampaignSnapshot snapshot, WorldState world)
     {
         var records = world.History.Where(item => item.Type == "PersonalShiftChanged").ToArray();
-        if (world.Career is not { WorkChanges: { } changes } career)
-        {
-            if (records.Length > 0 || snapshot.FormatVersion == WorkScheduleFormatVersion)
-                throw new InvalidDataException("A personal employment change has no work schedule.");
-            return;
-        }
-        if (snapshot.FormatVersion < WorkScheduleFormatVersion || changes.Count == 0 || changes.Count != records.Length)
+        if (world.Career?.WorkChanges is null && (records.Length > 0 || snapshot.FormatVersion == WorkScheduleFormatVersion))
+            throw new InvalidDataException("A personal employment change has no work schedule.");
+        if (world.Career is not { } career || (career.WorkChanges is null && career.FirstHouseholdBill is null)) return;
+        var changes = career.WorkChanges ?? [];
+        if (snapshot.FormatVersion < WorkScheduleFormatVersion || career.WorkChanges is { Count: 0 } || changes.Count != records.Length)
             throw new InvalidDataException("Invalid work schedule version or number of changes.");
         var id = career.CharacterId;
         var legacy = world.History.Where(item => item.Type == "PersonalEmploymentChanged"
@@ -31,15 +29,20 @@ public sealed partial class JsonCampaignStore
                 || record.RelatedEntityIds.Count != 1 || !record.RelatedEntityIds.Contains(id.Value))
                 throw new InvalidDataException("Invalid personal shift order, history, or contract.");
         }
-        if (changes[^1].After != career.Employment || legacy.Any(record => record.Date >= changes[0].Day)
-            || (legacy.Length == 0 && changes[0].Before != PersonalEmployment.PartTime))
+        if (changes.Count > 0 && (changes[^1].After != career.Employment || legacy.Any(record => record.Date >= changes[0].Day)
+            || (legacy.Length == 0 && changes[0].Before != PersonalEmployment.PartTime)))
             throw new InvalidDataException("Personal schedule disagrees with the active or opening contract.");
 
         // A pre-v32 career can have years of settled receipts under the old terms.
-        // Never reconstruct employment from prose or rewrite previous deposits.
+        // The household ledger also proves a modern pay week, even when the
+        // first structured change comes later or the contract never changes.
+        // Leave earlier deposits alone. Never infer employment from prose.
+        var first = changes.Count > 0 ? PersonalCareer.NextPayDay(changes[0].Day) : career.FirstHouseholdBill!.Value;
+        if (career.FirstHouseholdBill is { } bill && bill < first) first = bill;
+        if (first.DayOfWeek != DayOfWeek.Monday || first <= career.StartedOn)
+            throw new InvalidDataException("Invalid first personal payday.");
         var club = world.Characters[id].ClubAffinity;
         var account = id.Value.ToString();
-        var first = PersonalCareer.NextPayDay(changes[0].Day);
         var receipts = new Dictionary<DateOnly, decimal>();
         foreach (var payment in world.Transactions.Where(item => item.Category == "Personal: Weekly pay" && item.Date >= first))
         {
