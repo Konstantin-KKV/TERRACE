@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using Terrace.Core;
+using Terrace.Application;
 
 internal static class DesignKitPreview
 {
@@ -45,7 +46,7 @@ internal static class DesignKitPreview
         return blocks;
     }
 
-    // The shipped register has eight explicitly keyed identities. Never assign
+    // The original sheet has eight identities. Extra sheets are optional. Never assign
     // a stranger a face from its name, nationality or recruitment order.
     // A letterpress mark is a fallback, not an invented photograph. The folded edge
     // and ink are derived from the permanent ID. The letters use only the public name.
@@ -111,19 +112,42 @@ internal static class DesignKitPreview
         return shape;
     }
 
+    // Keyed once per sheet. Missing or modified development art keeps the ink mark.
+    private static readonly string[] RegisterDigests =
+    [
+        "473E52D4872E91225947714C33E14E93FDCA6E3F6B527254E01247E0293083C7",
+        "A969AEED681EDE2D9F629FF41792E10EC50715F80FEC6A08E4F57E14AD072846",
+        "3D986601489F31F3ACF6967DDBF6CFA1FF5A2DF204C8F096976C42396B49559B",
+        "B2E69AD8D7481DB0ADDA5DA12DAA91698D3FBD097AD653350A808E83C91D946D"
+    ];
+
+    private static readonly Dictionary<int, Texture2D> RegisterSheets = new();
+
+    private static Texture2D RegisterSheet(int sheet)
+    {
+        if (RegisterSheets.TryGetValue(sheet, out var cached)) return cached;
+        if (sheet == 1) return RegisterSheets[sheet] = GD.Load<Texture2D>("res://art/supporter-register.jpg");
+        if (!TerraceKitArt.Active || sheet < 2 || sheet > RegisterDigests.Length + 1) return null;
+        var file = $"register-v{sheet}.png";
+        var path = Path.Combine(TerraceKitArt.LibraryRoot, "portraits", file);
+        if (!File.Exists(path) && OS.HasFeature("editor"))
+            path = ProjectSettings.GlobalizePath("res://../../assets/illustrations/" + file);
+        return RegisterSheets[sheet] = TerraceKitArt.VerifiedPng($"portraits/register-v{sheet}", path, RegisterDigests[sheet - 2]);
+    }
+
     internal static Texture2D Portrait(CharacterId id)
     {
         var key = id.Value.ToString("D");
-        const string prefix = "30000000-0000-0000-0000-00000000000";
-        if (!key.StartsWith(prefix, StringComparison.Ordinal) || key[^1] < '1' || key[^1] > '8') return null;
         if (Pictures.TryGetValue(key, out var existing)) return existing;
-        var sheet = GD.Load<Texture2D>("res://art/supporter-register.jpg");
-        if (sheet is null) return null;
-        var slot = key[^1] - '1';
-        var size = new Vector2(sheet.GetWidth() / 4f, sheet.GetHeight() / 2f);
+        if (SupporterRegister.Find(id) is not { } entry || RegisterSheet(entry.Sheet) is not { } sheet) return null;
+        int columns = entry.Sheet == 1 ? 4 : 8;
+        int rows = entry.Sheet == 1 ? 2 : 8;
+        // A two-pixel inset keeps adjacent photographs out of the texture filter.
+        var size = new Vector2((float)sheet.GetWidth() / columns, (float)sheet.GetHeight() / rows);
+        var region = new Rect2(new Vector2(entry.Cell % columns, entry.Cell / columns) * size, size);
         var portrait = new AtlasTexture
         {
-            Atlas = sheet, Region = new Rect2(new Vector2(slot % 4, slot / 4) * size, size),
+            Atlas = sheet, Region = entry.Sheet == 1 ? region : region.Grow(-2),
             FilterClip = true
         };
         Pictures[key] = portrait;

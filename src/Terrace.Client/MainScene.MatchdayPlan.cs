@@ -229,7 +229,8 @@ public partial class MainScene
             var option = OptionLabel(booking.OptionId);
             if (booking.Outcome is { } went)
                 return new GroundReading(GroundLocator.Phase.Actual, went.Attendance, went.EligibleRoster,
-                    BiographyText($"{went.Attendance} of {went.EligibleRoster} went", $"Были {went.Attendance} из {went.EligibleRoster}"),
+                    went.EligibleRoster == 0 ? BiographyText("No eligible members", "Некому было участвовать")
+                        : BiographyText($"{went.Attendance} of {went.EligibleRoster} went", $"Были {went.Attendance} из {went.EligibleRoster}"),
                     BiographyText($"{option}, paid {MatchDate(booking.ConfirmedOn)}.", $"{option}, оплачено {MatchDate(booking.ConfirmedOn)}."),
                     Ui(venue == MatchdayVenue.Home ? "matchday-booking-actual" : "matchday-went", option, went.Attendance, went.EligibleRoster),
                     (venue == MatchdayVenue.Home ? BiographyText("On the stand · ", "На трибуне · ") + Names(went.Attendees)
@@ -1087,8 +1088,11 @@ public partial class MainScene
         if (withdrawn?.Cancellation is not null)
             TicketChip(statusBand, BiographyText("Travel cancelled", "Выезд отменён"), TicketTone.Alert);
         else if (booking?.Outcome is { } attended)
-            TicketChip(statusBand, BiographyText($"Attended {attended.Attendance} of {attended.EligibleRoster}",
-                $"Были {attended.Attendance} из {attended.EligibleRoster}"), TicketTone.Committed);
+            TicketChip(statusBand, attended.EligibleRoster == 0
+                ? BiographyText("No eligible members", "Некому было участвовать")
+                : BiographyText($"Attended {attended.Attendance} of {attended.EligibleRoster}",
+                    $"Были {attended.Attendance} из {attended.EligibleRoster}"),
+                attended.Attendance == 0 ? TicketTone.Quiet : TicketTone.Committed);
         else if (booking is not null)
             TicketChip(statusBand, travel ? BiographyText("Travel paid", "Выезд оплачен") : BiographyText("Booking paid", "Бронь оплачена"),
                 TicketTone.Committed);

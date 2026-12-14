@@ -357,6 +357,68 @@ func season_photo(key: String, anchor: Control = null) -> void:
         await align(anchor)
     await photograph(key)
 
+func check_register() -> bool:
+    var groups := named("campaign-group") as OptionButton
+    for i in groups.item_count:
+        if groups.get_item_text(i) == "Railway Terrace Group":
+            groups.select(i)
+            groups.item_selected.emit(i)
+            await settle()
+            break
+    if not need(groups.get_item_text(groups.selected) == "Railway Terrace Group", "Missing long-running group"): return false
+    if not await press(named("nav-group") as Button): return false
+    var register := named("group-register") as FoldableContainer
+    register.folded = false
+    await settle()
+    if not await press(named("group-register-page-1") as Button): return false
+    await settle()
+    var list := named("group-register-members") as ItemList
+    if not need(list != null, "Missing members"): return false
+    print("REGISTER total=",list.item_count," first=",list.get_item_text(0))
+    if not need(list.item_count >= 10, "Expected long-running organization"): return false
+    var portraits := {}
+    var members := {}
+    var count := 0
+    for row in list.item_count:
+        list.select(row)
+        list.ensure_current_is_visible()
+        list.item_selected.emit(row)
+        await process_frame
+        var file := named("group-register-profile")
+        var identity: TextureRect
+        for image in file.find_children("*","TextureRect",true,false):
+            if image.has_meta("portrait_id"): identity = image as TextureRect
+        if not need(identity != null and identity.texture == list.get_item_icon(row),
+                "Profile differs from its member list portrait at row %d" % row): return false
+        var id: String = identity.get_meta("portrait_id")
+        if not need(not members.has(id), "Repeated member ID"): return false
+        members[id] = true
+        if identity.get_meta("portrait_kind") == "photograph":
+            var face := identity.texture as AtlasTexture
+            if not need(face != null and face.atlas != null and Rect2(Vector2.ZERO,face.atlas.get_size()).encloses(face.region),
+                    "Missing atlas or out-of-bounds face"): return false
+            var key := str(face.atlas.get_instance_id())+str(face.region)
+            if not need(not portraits.has(key), "Repeated portrait coordinates"): return false
+            portraits[key] = id
+            count += 1
+        if row in [0,3,list.item_count/2,list.item_count - 1]:
+            await season_photo("identity-%03d"%row,named("group-register-sheet") as Control)
+            if not need(list.size.y <= 840, "Member index too high"): return false
+            for link in file.find_children("*","Button",true,false):
+                if not need(link.size.y < 140 and link.size.x > 36, "Collapsed history link"): return false
+    var search := named("group-register-search") as LineEdit
+    var first := list.get_item_text(0)
+    for term in [first,"__absent_member__", ""]:
+        search.text = term
+        search.text_changed.emit(term)
+        await settle()
+        if term == first and not need(list.item_count == 1 and list.get_item_text(0) == first, "Member filter lost match"): return false
+        if term == "__absent_member__" and not need(list.item_count == 0 and not named("group-register-profile").find_children("*","TextureRect",true,false).size(), "Leaked stale profile"): return false
+    if not need(list.item_count == members.size(), "Clearing search lost members"): return false
+    if not need(count > 8, "Additional portraits missing from the long register"): return false
+    print("REGISTER photographed=",count," distinct=",portraits.size()," members=",members.size())
+    return true
+
 func season_review() -> bool:
     var setup := named("start-setup") as FoldableContainer
     setup.folded = false
@@ -378,6 +440,7 @@ func season_review() -> bool:
     await settle()
     body = named("campaign-scroll") as ScrollContainer
     if OS.get_cmdline_user_args().has("--visit-archive"): return await visit_archive()
+    if OS.get_cmdline_user_args().has("--portrait-register"): return await check_register()
     var news_only := OS.get_cmdline_user_args().has("--news-only")
     for area in NAV:
         if news_only and area != "records": continue

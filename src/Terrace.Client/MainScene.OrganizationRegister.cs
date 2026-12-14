@@ -110,14 +110,24 @@ public partial class MainScene
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 20);
         _registerSheet.AddChild(spread);
+        var index = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        spread.AddChild(index);
+        var search = new LineEdit
+        {
+            Name = "group-register-search", Visible = current.Count > 8, ClearButtonEnabled = true,
+            PlaceholderText = BiographyText("Find a member", "Найти участника"),
+            AccessibilityName = BiographyText("Filter register by name", "Фильтр состава по имени")
+        };
+        index.AddChild(search);
         var list = NewList(175);
         list.Name = "group-register-members";
         list.CustomMinimumSize = new Vector2(220, 175);
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        spread.AddChild(list);
-        list.FixedIconSize = new Vector2I(60, 66);
-        foreach (var entry in current) list.AddItem(_world.Characters[entry.Key].Name, SupporterMark(entry.Key));
-        list.Select(selected);
+        list.SizeFlagsVertical = SizeFlags.ExpandFill;
+        index.AddChild(list);
+        list.FixedIconSize = new Vector2I(56, 56);
+        RegisterEndKeys(list);
+        var matches = new List<int>();
         var dossier = new VBoxContainer { Name = "group-register-profile", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 };
         spread.AddChild(dossier);
         void ShowMember(int row)
@@ -131,7 +141,10 @@ public partial class MainScene
             var file = DocumentSurface(head, "membership_card", new Color("e3d8c0"), .55f, 15, 12);
             var print = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             file.AddChild(print);
-            AddCareerPortrait(print, person, 175);
+            AddCareerPortrait(print, person, 160);
+            if (DesignKitPreview.Portrait(person.Id) != null)
+                OverviewLabel(file, BiographyText("File photograph", "Фото из личного дела"), 16, MutedInk)
+                    .HorizontalAlignment = HorizontalAlignment.Center;
             var affinity = _world.Clubs[person.ClubAffinity];
             var home = BoldLabel(file, affinity.Name, 19, Ink);
             home.HorizontalAlignment = HorizontalAlignment.Center;
@@ -212,11 +225,40 @@ public partial class MainScene
             {
                 if (_simulator.HistoryTextFor(e.Id, group.Id) == null) continue;
                 var link = RoomLink(dossier, OverviewDate(e.On) + "   /   " + e.Label, () => OpenArchiveRecord(e.Id));
+                // A shrink-to-content link with word wrapping collapses to a single
+                // character and forces the entire index to several screens in height.
+                link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                link.Alignment = HorizontalAlignment.Left;
                 link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             }
         }
-        list.ItemSelected += row => ShowMember((int)row);
-        ShowMember(selected);
+        void Filter(string query)
+        {
+            var term = query.Trim();
+            matches.Clear();
+            list.Clear();
+            for (int i = 0; i < current.Count; i++)
+            {
+                var id = current[i].Key;
+                var name = _world.Characters[id].Name;
+                if (!name.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
+                matches.Add(i);
+                list.AddItem(name, SupporterMark(id));
+            }
+            if (matches.Count == 0)
+            {
+                ClearChildren(dossier);
+                OverviewLabel(dossier, BiographyText("No matching members", "Участники не найдены"), 18, Ink);
+                return;
+            }
+            var choice = Math.Max(0, matches.FindIndex(i => current[i].Key == _registerMember));
+            list.Select(choice);
+            list.EnsureCurrentIsVisible();
+            ShowMember(matches[choice]);
+        }
+        list.ItemSelected += row => ShowMember(matches[(int)row]);
+        search.TextChanged += Filter;
+        Filter(string.Empty);
     }
 
     private void RegisterInventory(Organization group)

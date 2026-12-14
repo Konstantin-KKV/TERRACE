@@ -186,6 +186,7 @@ func inspect_sheet() -> bool:
         "Resetting the view changed a layer or shifted the artwork")
 
 func pull(start: Vector2, delta: Vector2) -> void:
+    var start_us := Time.get_ticks_usec()
     for down in [true,false]:
         var pointer := InputEventMouseButton.new()
         pointer.button_index = MOUSE_BUTTON_LEFT
@@ -201,6 +202,8 @@ func pull(start: Vector2, delta: Vector2) -> void:
             motion.button_mask = MOUSE_BUTTON_MASK_LEFT
             root.push_input(motion,true)
             await process_frame
+
+    print("EDIT drag_three_frames_us=",Time.get_ticks_usec() - start_us)
 
 func inspect_cuts() -> bool:
     var canvas := named("design-canvas")
@@ -314,8 +317,10 @@ func exercise() -> void:
         expect(root.get_texture().get_image().save_png(destination.path_join(file)) == OK, "Could not capture workshop")
     # Both views must work with a live draft. Never reload from the last saved revision.
     var zoom := named("design-zoom") as OptionButton
+    var zoom_start := Time.get_ticks_usec()
     zoom.select(1)
     zoom.item_selected.emit(1)
+    print("EDIT zoom_dispatch_us=",Time.get_ticks_usec() - zoom_start)
     var proof := named("design-sector-proof")
     var preview_width := proof.size.x
     var layers_list := named("design-layers") as ItemList
