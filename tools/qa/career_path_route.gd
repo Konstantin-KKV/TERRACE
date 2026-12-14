@@ -45,6 +45,19 @@ func source_payment(record: String, transaction: String, file: String) -> bool:
         if not await click("career-cash-newer", true) or not await click("career-cash-older", true): return false
     return await return_to_entry(record)
 
+func reload_career() -> bool:
+    if not await click("campaign-load-command", true): return false
+    var expected := choose("Campaign loaded.", "Кампания загружена.")
+    var deadline := Time.get_ticks_msec() + 20000
+    while Time.get_ticks_msec() < deadline:
+        var status := node("campaign-status") as Label
+        var turn := node("paper-curl")
+        if status != null and status.text == expected and (turn == null or not turn.visible):
+            await process_frame
+            return true
+        await process_frame
+    return check(false, "Career reload did not finish before opening the journal")
+
 func signed_issue() -> void:
     if not await career_open("Elena Sokolova") or not await click("read-duties", true): return
     var selector := node("career-duty-kind") as OptionButton
@@ -62,7 +75,7 @@ func signed_issue() -> void:
     if not await click("read-career-path", true) or not await click("read-duties", true): return
     if not check(is_instance_valid(title) and title.text == headline, "Browsing lost the draft"): return
     if not await click("career-duty-print", true) or not await click("campaign-save-command", true): return
-    if not await click("campaign-load-command", true) or not await click("read-career-path", true): return
+    if not await reload_career() or not await click("read-career-path", true): return
     if not await click("career-path-Groups", true): return
     var detail := node("career-path-detail")
     var issue := detail.find_child("career-action-title", true, false) as Label
@@ -113,7 +126,7 @@ func run() -> void:
     if not check(snapshot.get("Trips", []).size() == 1, "Missing booked fixture"): return
     var transaction := str(snapshot.Trips[0].TransactionId)
     var fixture := str(snapshot.Trips[0].FixtureId.Value)
-    if not await click("campaign-load-command", true): return
+    if not await reload_career(): return
     if not await click("read-career-path", true) or not await click("career-path-Matches", true): return
     var booked := current_record()
     if not check(not booked.is_empty() and node("career-source-travel-book") == null, "Booking counted as attendance"): return
@@ -141,7 +154,7 @@ func run() -> void:
     if not await click("journal-back", true): return
     for week in 12:
         if not await click("campaign-advance-week", true): return
-    if not await click("campaign-save-command", true) or not await click("campaign-load-command", true): return
+    if not await click("campaign-save-command", true) or not await reload_career(): return
     if not await click("read-career-path", true) or not await click("career-path-Matches", true): return
     rows = node("career-path-events") as ItemList
     if not check(rows.item_count == 7, "Expected ticket, result and five further group stamps"): return
