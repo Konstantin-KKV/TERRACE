@@ -7,6 +7,26 @@ public class EndAtmosphereTests
 {
     private static readonly FixtureId Game = new(Guid.Parse("0a81132b-1580-44bb-8c3f-7a201661e38a"));
 
+    [Fact]
+    public void RanksFillInPlaceWithLocalClustersAndPredictableVacancies()
+    {
+        var bank = EndAtmosphere.ForFixture(Game, null, null, false);
+        var sites = from r in Enumerable.Range(0, 40) from c in Enumerable.Range(0, 100) select (r, c);
+        int half = 0, pairs = 0;
+        foreach (var (r, c) in sites)
+        {
+            Assert.False(bank.Occupied(r,c,0));
+            Assert.True(bank.Occupied(r,c,1));
+            Assert.Equal(bank.Site(r,c), (bank with { GroupPresent = 200 }).Site(r,c));
+            Assert.False(bank.Occupied(r,c,.2f) && !bank.Occupied(r,c,.7f));
+            if (!bank.Occupied(r,c,.5f)) continue;
+            half++;
+            if (bank.Occupied(r,c+1,.5f)) pairs++;
+        }
+        Assert.InRange(half, 1800, 2200);
+        Assert.InRange((float)pairs / half, .53f, .8f);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(2)]

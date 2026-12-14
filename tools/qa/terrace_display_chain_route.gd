@@ -290,7 +290,7 @@ func studies(proof: Control) -> bool:
     if not await activate(guides) or not need(guides.button_pressed, "Missing guides"): return false
     var density := named("preview-crowd") as OptionButton
     var sky := named("preview-weather") as OptionButton
-    if not need(density != null and sky != null and proof.get_meta("gesture_count") == (12 if proof.get_meta("cutout_count",0) == 12 else 16), "Missing rehearsal controls or gestures"): return false
+    if not need(density != null and sky != null and proof.get_meta("gesture_count") == (proof.get_meta("cutout_count",0) if proof.get_meta("cutout_count",0) in [12,36] else 16), "Missing rehearsal controls or gestures"): return false
     for i in [0, 1, 2, 4, 3]:
         density.select(i)
         density.item_selected.emit(i)
@@ -396,7 +396,10 @@ func club_print() -> void:
     if not await activate(named("design-layer-undo") as Button) or not need(list.item_count == 0, "Undo print"): return
     if not await activate(named("design-layer-redo") as Button) or not need(list.item_count == 4, "Redo print"): return
     var kit := not OS.get_cmdline_user_args().has("--without-local-kit")
-    if not need(proof.get_meta("wardrobe",0) == ((12 if proof.get_meta("cutout_count",0)==12 else 30) if kit else 0), "Unexpected wardrobe"): return
+    if OS.get_cmdline_user_args().has("--expanded-end"):
+        print("END POSES ",proof.get_meta("visible_poses",0)," OF ",proof.get_meta("cutout_count",0))
+        if not need(proof.get_meta("cutout_count",0)==36 and proof.get_meta("visible_poses",0)>12, "Seasonal figures missing in occupied preview"): return
+    if not need(proof.get_meta("wardrobe",0) == ((proof.get_meta("cutout_count",0) if proof.get_meta("cutout_count",0) in [12,36] else 30) if kit else 0), "Unexpected wardrobe"): return
     if not await check_camera(proof,806): return
     if OS.get_cmdline_user_args().has("--linked") and not await check_batch(list): return
     if OS.get_cmdline_user_args().has("--studies") and not await studies(proof): return
@@ -766,7 +769,7 @@ func exercise() -> void:
     if not need(is_equal_approx(stage.get_meta("coverage"), fraction[int(result.Result)]) and stage.get_meta("rendered_people") == crowd.size(), "Outcome and stand differ"): return
     if not need(named("stand-timeline") != null and named("stand-view-phase") != null, "Missing match chronology"): return
     if OS.get_cmdline_user_args().has("--venues"):
-        if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==(12 if stage.get_meta("cutout_count",0)==12 else 5), "Fixture art or supporter poses missing"):return
+        if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==(stage.get_meta("cutout_count",0) if stage.get_meta("cutout_count",0) in [12,36] else 5), "Fixture art or supporter poses missing"):return
     if not await shot("04-played-sector",stage,0.18): return
     if not await activate(named("match-programme") as Button): return
     var imprint := named("programme-design")

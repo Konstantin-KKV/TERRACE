@@ -560,10 +560,10 @@ public partial class StandSectionProof : Control
 
         if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
         var gestures = count > 0 && _cutouts == null ? Gestures() : null;
-        int marks = count > 0 && _cutouts != null ? 12 : gestures == null ? 0 : 16;
+        int marks = count > 0 && _cutouts != null ? _cutoutCount : gestures == null ? 0 : 16;
         if (_markCount != marks) SetMeta("gesture_count", _markCount = marks);
         // The printed distant bank belongs only to a full illustrative rehearsal.
-        // Match records and partial studies never contain anonymous extras.
+        // Recorded matches keep their own independently seeded ordinary audience.
         if (_people < 0 && _density == 100 && _view != null && TerraceKitArt.VerifiedPng("venue/distant-crowd",
             System.IO.Path.Combine(TerraceKitArt.LibraryRoot, "phase5", "06_STADIUM_RENDERER", "distant-crowd.png"),
             "c1b8b91047e9962e0109f35682e260918d6581882ab92c3d1a7a7a9182970fba") is { } bank)
@@ -581,7 +581,7 @@ public partial class StandSectionProof : Control
             _flagInk = TerraceKitArt.StandInk("flag-overlay", -1, club);
             string[] inks = { null, club, "292d31", "c7c2ae", "56473e", "404c54" };
             _poseCount = _wardrobeCount = 0;
-            if (_cutouts != null) _poseCount = _wardrobeCount = 12;
+            if (_cutouts != null) _poseCount = _wardrobeCount = _cutoutCount;
             for (int i = 0; _cutouts == null && i < atlas.Length; ++i)
             {
                 atlas[i] = TerraceKitArt.StandInk("supporter-sprites", i % 5, inks[i / 5]);
@@ -619,6 +619,9 @@ public partial class StandSectionProof : Control
         bool gathered = count <= 96;
         int perRow = atRail ? 8 : 16;
         int drawn = 0;
+        var season = Season;
+        var house = _audience ?? default;
+        bool expanded = _cutoutCount > 12;
         bool animate = !PresentationSettingsDialog.ReducedMotion && (_people < 0 || _replayTime >= 0 || AwaitingKickoff);
         var shadow = new Color(0, 0, 0, .26f);
         var viewport = Size;
@@ -626,7 +629,7 @@ public partial class StandSectionProof : Control
         int end = gathered && _view != null ? front + 1 : rows;
         for (int r = first; r < end; r++)
         {
-            int queued = 0;
+            int queued = 0, previousPose = -1;
             bool batch = !gathered && _view != null && _cutouts != null;
             float y = (r + .5f) / rows;
             var pitch = at(.5f,y).DistanceTo(at(.5f,y + 1f / rows));
@@ -645,7 +648,10 @@ public partial class StandSectionProof : Control
                 int rank = gathered ? (front - r) * perRow + distance : ArrivalOrder[index];
                 bool absent = (gathered && (distance >= perRow || r > front)) || rank >= count;
                 if (absent && _view != null) continue;
-                var p = at((c + .5f) / seats, y);
+                float slot = (c + .5f) / seats;
+                if (_view?.Key is "italian-curved" or "modern-arena" or "south-american")
+                    slot = slot < .5f ? slot * .935f : 1 - (1 - slot) * .935f;
+                var p = at(slot, y);
                 var grain = (index * 7919 % 101) / 100f;
                 bool aisle = IsAisle(c);
                 if (_view is null)
@@ -656,11 +662,13 @@ public partial class StandSectionProof : Control
                 if (absent) continue;
                 if (!gathered)
                 {
-                    grain = rank % 101 / 100f;
-                    p += new Vector2((grain - .5f) * width * .35f, (rank % 13 - 6) * pitch * .035f);
+                    uint position = house.Site(r, c, 5);
+                    grain = (position & 255) / 255f;
+                    p += new Vector2(((grain - .5f) * .32f + (r % 2 - .5f)*.2f) * width,
+                        ((position >> 8 & 255) / 255f - .5f) * pitch * .27f);
                 }
                 drawn++;
-                float height = Math.Max(4, Math.Min(width * 1.75f, pitch * (gathered ? 2.45f : 1.73f))) * (.92f + .15f*grain);
+                float height = Math.Max(4, Math.Min(width * (expanded ? 2.42f : 1.75f), pitch * (gathered ? 2.45f : expanded ? 2.23f : 1.73f))) * (.92f + .15f*grain);
                 var feet = p + Vector2.Down * pitch * .53f;
                 if (atRail)
                 {
@@ -668,7 +676,7 @@ public partial class StandSectionProof : Control
                     int inRow = Math.Min(perRow, count - perRow * back);
                     float offset = c - seats / 2f + .5f + (inRow % 2 == 1 ? .5f : 0);
                     var centre = project(.5f, .986f - .15f * back);
-                    float spacing = _railScale * (count <= 4 ? .92f : .62f);
+                    float spacing = _railScale * (count <= 4 ? .61f : .53f);
                     feet = centre + new Vector2((offset + (grain - .5f) * .075f) * spacing, 0);
                     height = _railScale * (1f - back*.10f) * (.95f + .09f * grain);
                 }
@@ -690,9 +698,8 @@ public partial class StandSectionProof : Control
                     // A wave travels row to row, with the smaller off-beat motion of each person.
                     float pulse = 2 * _wind - c * .11f + r * .19f + grain * 1.1f;
                     float lift = MathF.Max(0, MathF.Sin(pulse));
-                    height *= 1 + (.05f + (singing ? .13f : 0)) * lift * lift;
-                    feet.Y -= height * (.21f * response + .19f * Math.Max(reaction, 0));
-                    if (reaction < 0) height *= 1 + .16f * reaction;
+                    feet.Y -= height * ((singing ? .086f : .009f) * lift * lift
+                        + .16f * response + .15f * Math.Max(reaction, 0));
                     feet.X += width * .09f * MathF.Sin(_wind + r + grain * 4);
                 }
                 if (!batch && height >= 18 && (_view != null || _lens == 0))
@@ -708,16 +715,24 @@ public partial class StandSectionProof : Control
                 bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
                 if (_cutouts != null)
                 {
-                    var posesHere = _seasonMonth is >= 5 and <= 9 ? Summer : Winter;
-                    int facing = rank < alongHem ? (rank % 2 == 0 ? 1 : 11)
-                        : pocketFlag ? 5 : singing && rank % 3 != 0 ? 2 : posesHere[rank % posesHere.Length];
+                    uint style = house.Site(r, c, 6);
+                    int pick = (int)(style % season.Length);
+                    int facing = season[pick];
+                    if (facing == previousPose) facing = season[(pick + 1) % season.Length];
+                    if (singing && rank % 3 != 0) facing = expanded ? Support[style % Support.Length] : 2;
+                    if (pocketFlag) facing = expanded ? 32 + rank % 2 : 5;
+                    if (rank < alongHem) facing = expanded ? 28 + rank % 4 : rank % 2 == 0 ? 1 : 11;
                     if (atRail && rank < 2 && GroupBanner) facing = rank == 0 ? 9 : 4;
                     if (atRail && rank < 2 && singing) facing = rank == 0 ? 1 : 2;
-                    if (reaction < -.12f && facing is 1 or 2 or 5 or 11) facing = 0;
+                    if (rank >= alongHem && reaction < -.12f && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)
+                        facing = expanded ? 20 + rank % 2 : 0;
+                    previousPose = facing;
+                    bool mirror = (style & 0x80000000u) != 0;
+                    float shade = .03f + .12f * grain + .14f * (1f - y);
                     if (batch)
-                        _rowFigures[queued++] = (feet, height, facing, .045f + .11f * grain, (rank / 5 % 2) != 0);
+                        _rowFigures[queued++] = (feet, height, facing, shade, mirror);
                     else
-                        Spectator(feet, height, facing, .045f + .11f * grain, (rank / 5 % 2) != 0);
+                        Spectator(feet, height, facing, shade, mirror);
                 }
                 else if (closeFigure && RailPrint() is { } print)
                 {
@@ -1044,8 +1059,11 @@ public partial class StandSectionProof : Control
         }
         // Leave the rear courses and the front barrier visible around the printable area.
         Vector2 Seat(float x, float y) => PositionOnStand((x - .5f) * 1.13f + .5f, y * 1.38f - .22f);
+        _seenPoses = 0;
         PrepareEnd(PositionOnStand);
         DrawDeck(Seat, PositionOnStand);
+        int variations = System.Numerics.BitOperations.PopCount(_seenPoses);
+        if (_visiblePoses != variations) SetMeta("visible_poses", _visiblePoses = variations);
         for (int i = 0; i < 16; i++)
         {
             var start = Seat(i / 16f, 1);
