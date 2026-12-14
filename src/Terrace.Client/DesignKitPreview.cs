@@ -55,9 +55,9 @@ internal static class DesignKitPreview
     private static readonly Color[] MarkInks = [new("87313a"), new("22465a"), new("35554a"), new("4b414e"), new("584330")];
     private static FontFile _stampFace;
 
-    internal static Texture2D IdentityIcon(CharacterId id, string name)
+    internal static Texture2D IdentityIcon(CharacterId id, string name, int seed)
     {
-        if (Portrait(id) is { } portrait) return portrait;
+        if (Portrait(id, seed) is { } portrait) return portrait;
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string letters = words.Length switch
         {
@@ -145,11 +145,14 @@ internal static class DesignKitPreview
         return RegisterSheets[sheet] = TerraceKitArt.VerifiedPng($"portraits/register-v{sheet}", path, RegisterDigests[sheet - 2]);
     }
 
-    internal static Texture2D Portrait(CharacterId id)
+    internal static Texture2D Portrait(CharacterId id, int seed)
     {
-        var key = id.Value.ToString("D");
+        if (SupporterRegister.FilePhoto(id, seed) is not { } entry) return null;
+        // A new campaign may reuse an intake ID for another person. Cache
+        // the actual negative, never a previous campaign's ID-to-photo choice.
+        var key = $"register/{entry.Sheet}/{entry.Cell}";
         if (Pictures.TryGetValue(key, out var existing)) return existing;
-        if (SupporterRegister.Find(id) is not { } entry || RegisterSheet(entry.Sheet) is not { } sheet) return null;
+        if (RegisterSheet(entry.Sheet) is not { } sheet) return null;
         int columns = entry.Sheet == 1 ? 4 : 8;
         int rows = entry.Sheet == 1 ? 2 : 8;
         // A two-pixel inset keeps adjacent photographs out of the texture filter.

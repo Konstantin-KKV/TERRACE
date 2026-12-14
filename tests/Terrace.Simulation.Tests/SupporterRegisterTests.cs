@@ -7,6 +7,35 @@ namespace Terrace.Simulation.Tests;
 public sealed class SupporterRegisterTests
 {
     [Fact]
+    public void Editorial_retakes_leave_other_campaigns_and_all_original_coordinates_intact()
+    {
+        var lead = SupporterIntake.CharacterIdFor(2068, 6);
+        Assert.Equal(2068, SupporterRegister.IntakeYear(lead));
+        Assert.Equal(new SupporterRegister(8, 29), SupporterRegister.Find(lead));
+        Assert.Equal(new SupporterRegister(15, 8), SupporterRegister.FilePhoto(lead, CampaignFactory.PilotRandomSeed));
+        var unique = new HashSet<SupporterRegister>();
+        int replacements = 0;
+        for (int year = 2027; year <= 2076; year++)
+        for (int slot = 1; slot <= 16; slot++)
+        {
+            var id = SupporterIntake.CharacterIdFor(year, slot);
+            Assert.Equal(year, SupporterRegister.IntakeYear(id));
+            var original = SupporterRegister.Find(id);
+            var assigned = Assert.IsType<SupporterRegister>(SupporterRegister.FilePhoto(id, CampaignFactory.PilotRandomSeed));
+            Assert.True(unique.Add(assigned));
+            Assert.Equal(original, SupporterRegister.FilePhoto(id, 99));
+            if (assigned == original) continue;
+            replacements++;
+            Assert.Equal(15, assigned.Sheet);
+            Assert.InRange(assigned.Cell, 5, 63);
+        }
+        Assert.Equal(22, replacements);
+        var founder = new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000001"));
+        Assert.Null(SupporterRegister.IntakeYear(founder));
+        Assert.Equal(SupporterRegister.Find(founder), SupporterRegister.FilePhoto(founder, CampaignFactory.PilotRandomSeed));
+    }
+
+    [Fact]
     public void Reserved_portraits_are_one_to_one_across_original_and_expanded_cast_and_fifty_intakes()
     {
         var assigned = new HashSet<SupporterRegister>();

@@ -6,7 +6,7 @@ using Terrace.Core;
 public partial class MainScene
 {
     private Texture2D SupporterMark(CharacterId id) => DesignKitPreview.IdentityIcon(id,
-        _world.Characters.TryGetValue(id, out var person) ? person.Name : string.Empty);
+        _world.Characters.TryGetValue(id, out var person) ? person.Name : string.Empty, _world.RandomSeed);
 
     private void AddSupporterMark(Container parent, CharacterId id, int edge)
     {
@@ -18,7 +18,7 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = CharacterName(id)
         };
         view.SetMeta("portrait_id", id.Value.ToString());
-        view.SetMeta("portrait_kind", DesignKitPreview.Portrait(id) != null ? "photograph" : "initials");
+        view.SetMeta("portrait_kind", DesignKitPreview.Portrait(id, _world.RandomSeed) != null ? "photograph" : "initials");
         parent.AddChild(view);
     }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 
 public partial class MainScene
@@ -104,6 +105,8 @@ public partial class MainScene
         OverviewLabel(_registerSheet, BiographyText($"{current.Count} current · {retired} other registrations",
             $"В составе: {current.Count} · прочих записей: {retired}"), 17, MutedInk);
         if (current.Count == 0) return;
+        var namesakes = current.GroupBy(entry => _world.Characters[entry.Key].Name, StringComparer.OrdinalIgnoreCase)
+            .Where(same => same.Count() > 1).SelectMany(same => same).Select(entry => entry.Key).ToHashSet();
         var selected = Math.Max(0, current.FindIndex(member => member.Key == _registerMember));
         var member = _world.Characters[current[selected].Key];
         _registerMember = member.Id;
@@ -142,8 +145,10 @@ public partial class MainScene
             var print = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             file.AddChild(print);
             AddCareerPortrait(print, person, 160);
-            if (DesignKitPreview.Portrait(person.Id) != null)
-                OverviewLabel(file, BiographyText("File photograph", "Фото из личного дела"), 16, MutedInk)
+            if (DesignKitPreview.Portrait(person.Id, _world.RandomSeed) != null)
+                OverviewLabel(file, SupporterRegister.IntakeYear(person.Id) is int intake
+                    ? BiographyText($"Intake photo · {intake}", $"Фото набора · {intake}")
+                    : BiographyText("File photograph", "Фото из личного дела"), 16, MutedInk)
                     .HorizontalAlignment = HorizontalAlignment.Center;
             var affinity = _world.Clubs[person.ClubAffinity];
             var home = BoldLabel(file, affinity.Name, 19, Ink);
@@ -240,7 +245,8 @@ public partial class MainScene
             for (int i = 0; i < current.Count; i++)
             {
                 var id = current[i].Key;
-                var name = _world.Characters[id].Name;
+                var person = _world.Characters[id];
+                var name = namesakes.Contains(id) ? $"{person.Name}  ·  {person.BirthDate:dd.MM.yyyy}" : person.Name;
                 if (!name.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
                 matches.Add(i);
                 list.AddItem(name, SupporterMark(id));
