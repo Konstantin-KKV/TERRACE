@@ -48,27 +48,54 @@ public partial class MainScene
         var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         fold.AddChild(page);
         var groupPicker = new OptionButton { Name = "career-duty-group", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        page.AddChild(groupPicker);
+        var desk = new HFlowContainer();
+        desk.AddThemeConstantOverride("h_separation", 14);
+        page.AddChild(desk);
+        desk.AddChild(groupPicker);
         foreach (var group in groups) groupPicker.AddItem(group.Name);
         var kinds = Enum.GetValues<CareerDutyKind>();
         var selector = new OptionButton { Name = "career-duty-kind", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        page.AddChild(selector);
+        desk.AddChild(selector);
         foreach (var kind in kinds) selector.AddItem(DutyLabel(kind));
         selector.Select((int)_careerDuty);
-        var details = new VBoxContainer();
-        page.AddChild(details);
+        var file = new VBoxContainer { Name = "career-duty-paper" };
+        page.AddChild(file);
         void DrawDuty()
         {
-            ClearChildren(details);
+            ClearChildren(file);
             var group = groups[groupPicker.Selected];
             var kind = _careerDuty;
+            var (skin, photo) = kind switch
+            {
+                CareerDutyKind.ArrangeTravel => ("ticket", "world_station_platform"),
+                CareerDutyKind.EditIssue => ("fanzine", "material_graphite"),
+                CareerDutyKind.TableQuestion => ("archive_folder", "material_wood"),
+                CareerDutyKind.CouncilBallot => ("document", "hq_native"),
+                _ => ("receipt", "material_paper")
+            };
+            var spread = Columns(file, 8);
+            var stub = DocumentSurface(spread, skin, Sheet, .83f, 14, 12);
+            var details = DocumentSurface(spread, "document", Sheet, 1.65f, 16, 12);
+            details.Name = "duty-" + kind;
+            InnerMast(stub, "duty-title", photo, MatchDate(_world.CurrentDate), DutyLabel(kind), 102);
+            var free = _simulator.PersonalFreeHours(_world.CurrentDate);
+            PrintLine(stub, BiographyText("Free hours", "Свободно часов"), free.ToString());
+            PrintLine(stub, BiographyText("Group cash", "Касса группы"), Money(group.Cash));
+            Rule(stub, Ink, 2);
+            var previous = career.Duties?.LastOrDefault(duty => duty.Group == group.Id && duty.Kind == kind);
+            OverviewLabel(stub, previous == null ? BiographyText("No previous entries.", "Ранее не выполнялось.")
+                : BiographyText("Last entry", "Последняя запись") + "   /   " + MatchDate(previous.Day), 17, MutedInk);
+            BoldLabel(details, group.Name.ToUpper(UiCulture), 19, Burgundy);
+            Rule(details, Ink, 2);
             if (_simulator.PersonalDutyBlock(group.Id, kind) is { } block)
             {
+                EditorialLabel(details, BiographyText("Before taking this duty", "Что нужно для поручения"), 25, Ink);
                 OverviewLabel(details, DutyReason(block), 19, Burgundy);
                 return;
             }
             if (kind == CareerDutyKind.ArrangeTravel)
             {
+                EditorialLabel(details, BiographyText("Available journeys", "Выезды без брони"), 24, Ink);
                 var fixtures = _simulator.UpcomingMatchdays(group.Id).Where(f => _simulator.MatchdayVenueFor(group.Id, f.Id) == MatchdayVenue.Away
                     && _simulator.MatchdayPlanFor(group.Id, f.Id) is null).ToList();
                 if (fixtures.Count == 0) { OverviewLabel(details, BiographyText("No unbooked away fixtures.", "Свободных выездов в расписании нет."), 19, MutedInk); return; }
@@ -94,6 +121,9 @@ public partial class MainScene
             }
             else if (kind == CareerDutyKind.EditIssue)
             {
+                var byline = Columns(details);
+                ClubPrint(byline, _world.Clubs[group.ClubId], 40);
+                EditorialLabel(byline, CharacterName(career.CharacterId), 25, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 var title = new LineEdit { Name = "career-duty-title", MaxLength = FanzineCatalog.MaximumTitleLength, PlaceholderText = BiographyText("Issue title", "Заголовок номера") };
                 var body = new TextEdit { Name = "career-duty-copy", CustomMinimumSize = new Vector2(0, 100), WrapMode = TextEdit.LineWrappingMode.Boundary,
                     PlaceholderText = BiographyText("Your article", "Ваша статья") };
@@ -124,19 +154,28 @@ public partial class MainScene
             }
             else if (kind == CareerDutyKind.TableQuestion)
             {
+                EditorialLabel(details, BiographyText("Agenda", "Повестка заседания"), 27, Ink);
+                var ordinal = 0;
                 foreach (var policy in GovernancePolicy.PilotPolicies)
                 {
-                    var button = RoomLink(details, PolicyTitle(policy.Id, policy.Title) + BiographyText(" · 1 hour", " · 1 час"), () => RunCareerAction(() =>
+                    var row = Columns(details);
+                    var number = BoldLabel(row, (++ordinal).ToString("00"), 18, Burgundy);
+                    number.AutowrapMode = TextServer.AutowrapMode.Off;
+                    var button = RoomLink(row, PolicyTitle(policy.Id, policy.Title) + BiographyText(" · 1 hour", " · 1 час"), () => RunCareerAction(() =>
                     {
                         _simulator.TablePersonalQuestion(group.Id, policy.Id);
                         return BiographyText("Question placed before members.", "Вопрос передан на обсуждение участникам.");
                     }));
+                    button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                    button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    button.Alignment = HorizontalAlignment.Left;
                     button.Name = "career-duty-" + policy.Id;
                     SetAvailability(button, _simulator.PersonalAgendaBlock(group.Id, policy.Id));
                 }
             }
             else if (kind == CareerDutyKind.CouncilBallot)
             {
+                EditorialLabel(details, BiographyText("Ballot", "Бюллетень"), 27, Ink);
                 var last = career.Duties?.LastOrDefault(duty => duty.Group == group.Id && duty.Ballot is not null);
                 if (last?.Ballot is { } ballot)
                 {
@@ -149,6 +188,13 @@ public partial class MainScene
                 if (_simulator.OpenDispute(group.Id) is not { } question)
                 {
                     OverviewLabel(details, BiographyText("No open question.", "Нет открытых вопросов."), 19, MutedInk);
+                    RoomLink(details, DutyLabel(CareerDutyKind.TableQuestion), () =>
+                    {
+                        _careerDuty = CareerDutyKind.TableQuestion;
+                        selector.Select(Array.IndexOf(kinds, _careerDuty));
+                        selector.GrabFocus();
+                        DrawDuty();
+                    }).Name = "duty-open-agenda";
                     return;
                 }
                 EditorialLabel(details, PolicyTitle(question.PolicyId, question.Title), 23, Ink);
@@ -169,6 +215,7 @@ public partial class MainScene
             }
             else
             {
+                EditorialLabel(details, BiographyText("Payment check", "Контрольная ведомость"), 24, Ink);
                 var payments = _simulator.PersonalCouncilPayments(group.Id);
                 if (payments.Count == 0) OverviewLabel(details, BiographyText("No group payments awaiting review.", "Нет платежей для сверки."), 18, MutedInk);
                 foreach (var item in payments)

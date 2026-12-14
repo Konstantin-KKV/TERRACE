@@ -28,6 +28,7 @@ public partial class MainScene
     private HBoxContainer _archiveDesk;
 
     private Control _archiveSourceCover;
+    private Label _archiveSlipDate;
     private VBoxContainer _archivePaymentLinks;
 
     private VBoxContainer BuildArchiveSourceTray(HBoxContainer desk, VBoxContainer reader)
@@ -36,7 +37,12 @@ public partial class MainScene
         var cover = _archiveSourceCover = sources.GetParent<Control>();
         var document = reader.GetParent<Control>();
         cover.Name = "archive-cross-references";
-        BoldLabel(sources, _russian ? "СВЯЗАННЫЕ МАТЕРИАЛЫ" : "RELATED PAPERS", 16, Burgundy);
+        var tabs = Columns(sources);
+        var heading = BoldLabel(tabs, _russian ? "СВЯЗАННЫЕ МАТЕРИАЛЫ" : "RELATED PAPERS", 16, Burgundy);
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _archiveSlipDate = BoldLabel(tabs, "", 16, Ink);
+        _archiveSlipDate.AutowrapMode = TextServer.AutowrapMode.Off;
+        Rule(sources, RuleInk, 1);
         _archivePaymentLinks = new VBoxContainer { Name = "archive-payment-links" };
         sources.AddChild(_archivePaymentLinks);
         void Arrange()
@@ -56,6 +62,7 @@ public partial class MainScene
     {
         ClearChildren(_archivePaymentLinks);
         if (entry is null) { _archiveSourceCover.Hide(); return; }
+        _archiveSlipDate.Text = FormatDate(entry.Date);
         var owner = GetSelectedOrganization().Id;
         IEnumerable<Guid> payments = entry.Type switch
         {

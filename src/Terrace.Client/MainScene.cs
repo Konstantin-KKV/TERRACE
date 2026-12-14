@@ -258,7 +258,7 @@ public partial class MainScene : Control
         _memberProfile = new Label { Name = "assembly-member-profile", Text = "Select a member to inspect their profile.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         membersSection.AddChild(_memberProfile);
 
-        BuildRecruitmentSection(AddSection(roster, Ui("assembly-recruitment")));
+        BuildRecruitmentSection(AddSection(assemblyFiles, Ui("assembly-recruitment")));
         BuildGovernanceSection(AddSection(minutes, Ui("assembly-authority")));
         BuildLeadershipSection(AddSection(minutes, Ui("assembly-leadership")));
         BuildBranchSection(AddSection(assemblyFiles, Ui("assembly-branches")));
@@ -1552,7 +1552,10 @@ public partial class MainScene : Control
             _replaceSaveDialog.DialogText = Ui("replace-save-question");
             _replaceSaveDialog.OkButtonText = Ui("replace-save-accept");
             _replaceSaveDialog.CancelButtonText = Ui("replace-save-cancel");
+            DecisionPaper(_replaceSaveDialog, BiographyText("Slot ", "Ячейка ") + _saveSlot + "   /   " + MatchDate(_world.CurrentDate)
+                + "\n" + GetSelectedOrganization().Name);
             _replaceSaveDialog.PopupCentered();
+            _replaceSaveDialog.GetCancelButton().GrabFocus();
             return;
         }
 
@@ -1734,7 +1737,9 @@ public partial class MainScene : Control
         _leaveCampaignDialog.DialogText = Ui("leave-campaign-question");
         _leaveCampaignDialog.OkButtonText = Ui("leave-campaign-accept");
         _leaveCampaignDialog.CancelButtonText = Ui("replace-save-cancel");
+        DecisionPaper(_leaveCampaignDialog, GetSelectedOrganization().Name + "   /   " + MatchDate(_world.CurrentDate));
         _leaveCampaignDialog.PopupCentered();
+        _leaveCampaignDialog.GetCancelButton().GrabFocus();
     }
 
     private Organization GetSelectedOrganization()

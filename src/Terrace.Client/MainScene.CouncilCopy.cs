@@ -1,0 +1,94 @@
+using System;
+using System.Linq;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    // Only translate already disclosed statements. No lookup of private attitudes or relationships.
+    private string CouncilCopy(string text)
+    {
+        if (!_russian || string.IsNullOrEmpty(text)) return text;
+        return text switch
+        {
+            "Not nominated. Nominating opens a bid; it does not admit." => "Заявка не подана. Выдвижение открывает рассмотрение.",
+            "How they came to us: a regular in the stand." => "Постоянно ходит на трибуну.",
+            "How they came to us: through a student supporters' society." => "Из студенческого объединения болельщиков.",
+            "On record: A season-ticket holder who paints banners at home; nobody in the groups knows him well." =>
+                "Владелец абонемента. Рисует баннеры дома. В группах его почти не знают.",
+            "On record: Keeps the accounts of a student supporters' society." => "Ведёт кассу студенческого объединения.",
+            "What they say: \"The stand deserves better displays than it gets.\"" => "«Наша трибуна заслуживает более ярких выступлений».",
+            "What they say: \"I only want to put a group's books in order.\"" => "«Я просто хочу привести в порядок кассовые книги».",
+            "Known for: cultural work, mentorship." => "Опыт · культурная работа и наставничество.",
+            "Known for: finance, logistics." or "Known for: logistics, finance." => "Опыт · финансы и логистика.",
+            "Openly says: supporter groups should stay independent of the club." => "За независимость от клуба.",
+            "Openly says: the old ways of the stand should be kept." => "За сохранение традиций трибуны.",
+            "Openly says: the stand should change with its newcomers." => "Считает, что новички должны менять трибуну.",
+            "Openly says: working with the club is fine if the stand gains." => "За сотрудничество с клубом, если оно полезно трибуне.",
+            "Openly says: institutions can mostly be trusted." => "В целом доверяет официальным организациям.",
+            "Openly says: institutions are not to be trusted." => "Не доверяет официальным организациям.",
+            "Openly says: a group should take public stands." => "За публичное выражение позиции группы.",
+            "Openly says: a group should keep out of public causes." => "Против участия группы в общественных кампаниях.",
+            "No tie between them and any of our members is known." => "Связей с участниками группы пока не выявлено.",
+            "No member's regard for them is known." => "Отношение других участников неизвестно.",
+            "Raised the challenge." => "Инициатор пересмотра.",
+            "No policy question is open." => "На повестке нет открытого вопроса.",
+            "Stands for: Stay self-funded." => "За самостоятельное финансирование.",
+            "Has not said where they stand on the open question." => "Позиция по вопросу не заявлена.",
+            "A vote needs at least two different candidates." => "Отметьте минимум двух разных кандидатов.",
+            "A vote needs at least two eligible candidates." => "Для голосования нужны хотя бы два подходящих кандидата.",
+            "Nobody has vouched yet. A member vouches only for someone they personally trust; a refusal stays on record." =>
+                "Поручителя пока нет. Участники ручаются за тех, кому доверяют. Отказы фиксируются.",
+            _ when text.StartsWith("Under ", StringComparison.Ordinal) && text.EndsWith(" rules nobody may settle the leadership alone.", StringComparison.Ordinal)
+                => "Устав запрещает единоличное назначение.",
+            _ when text.StartsWith("Candidate since ", StringComparison.Ordinal) => text.Replace("Candidate since ", "Заявка от ").Replace("; the bid is undecided.", ". Решение пока не принято."),
+            _ when text.StartsWith("Not yet. The next match is ", StringComparison.Ordinal) => text.Replace("Not yet. The next match is ", "Ближайший матч · ").Replace(" on ", " · ").Replace("; until then the bid waits.", ". До матча заявка остаётся открытой."),
+            _ when text.StartsWith("Immediate, but costs ", StringComparison.Ordinal) => $"Сразу, но доверие снизится на {GovernancePolicy.WaiverConfidenceCost}. Авторитет руководителя тоже пострадает.",
+            _ => text
+        };
+    }
+
+    private string AdmissionTerms(GovernanceKind kind)
+    {
+        var sponsor = kind switch
+        {
+            GovernanceKind.SingleLeader => "руководителя",
+            GovernanceKind.CollectiveCouncil => "члена совета",
+            _ => "любого полноправного участника"
+        };
+        return $"Нужна рекомендация {sponsor} или посещение матча вместе с группой после выдвижения. "
+            + $"Руководитель может сделать исключение, потеряв {GovernancePolicy.WaiverConfidenceCost} единиц доверия.";
+    }
+
+    private string ApproachCaption(LeadershipApproachView approach)
+    {
+        if (!_russian) return $"{approach.Label} · {approach.UnavailableReason ?? approach.Tradeoff}";
+        var (label, effect) = approach.Approach switch
+        {
+            LeadershipApproach.DecideByOffice => ("Назначение", "Сразу, без согласования. Несогласные останутся в оппозиции."),
+            LeadershipApproach.Negotiate => ("Переговоры", "Нужна поддержка. Отказ снижает доверие, принятые условия обязательны."),
+            _ => ("Голосование", "Итог определяют голосующие. Отменить результат нельзя.")
+        };
+        return label + "   /   " + (approach.UnavailableReason == null ? effect : CouncilCopy(approach.UnavailableReason));
+    }
+
+    private string ForecastCopy(string line)
+    {
+        if (!_russian) return line;
+        var translated = line.Replace(" (weight ", " (вес ").Replace("expected to consent", "вероятно, поддержит")
+            .Replace("expected to withhold consent", "вероятно, не поддержит")
+            .Replace("expected to vote for ", "предполагаемый выбор — ")
+            .Replace(" - uncertain: little is known of their view or ties", " · мало сведений о позиции и связях")
+            .Replace(" - uncertain", " · нет уверенности")
+            .Replace("Terms: ", "Условия · ").Replace(" stays as leader", " сохраняет пост").Replace(" becomes leader", " возглавит группу")
+            .Replace("a members' vote: ", "Голосование участников · ").Replace("a council vote: ", "Голосование совета · ")
+            .Replace("a vote of senior members: ", "Голосование старших участников · ")
+            .Replace("The result is whatever the deciders actually do; it cannot be controlled or taken back.", "Итог зависит от голосующих. Отменить его нельзя.");
+        if (translated.Contains("Expected consent ") || translated.Contains(" expected; "))
+            translated = translated.Replace("Expected consent ", "Ожидаемая поддержка ")
+                .Replace(" needed.", " необходимо.").Replace(" expected; ", " по прогнозу. ").Replace(" uncertain.", " под вопросом.")
+                .Replace($"A refusal is recorded, costs a sitting leader {GovernancePolicy.FailedNegotiationConfidenceCost} confidence, and leaves the question open. Concessions take effect only if it is accepted.",
+                    $"При отказе доверие к руководителю снизится на {GovernancePolicy.FailedNegotiationConfidenceCost}, вопрос останется открытым. Условия вступят в силу только после принятия.");
+        return System.Text.RegularExpressions.Regex.Replace(translated, @"(?<=\d) of (?=\d)", " из ");
+    }
+}

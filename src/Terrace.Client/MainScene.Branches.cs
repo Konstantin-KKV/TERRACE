@@ -13,9 +13,22 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private Label _budgetProjection = null!;
+    private VBoxContainer _fundPosition;
+    private Label _branchLocation;
     private Label _branchLabel = null!;
     private VBoxContainer _foundingControls = null!;
     private OptionButton _siteSelector = null!;
+    private string LocalSupporterLine(string line)
+    {
+        if (!_russian) return line;
+        const string none = " (in no group)";
+        if (line.EndsWith(none, StringComparison.Ordinal)) return line[..^none.Length] + " (вне групп)";
+        const string prefix = " (our ";
+        var start = line.LastIndexOf(prefix, StringComparison.Ordinal);
+        return start >= 0 && line.EndsWith(')') && Enum.TryParse<MembershipStatus>(line[(start + prefix.Length)..^1], out var status)
+            ? $"{line[..start]} ({MembershipStatusLabel(status)})" : line;
+    }
+
     private OptionButton _localLeaderSelector = null!;
     private OptionButton _foundingAutonomySelector = null!;
     private Label _foundingPreview = null!;
@@ -51,23 +64,22 @@ public partial class MainScene
 
     private void BuildBranchSection(VBoxContainer section)
     {
-        section.AddChild(new Label
-        {
-            Text = "A branch is its own organization in another locality, with local members, a local leader, and its own books. "
-                + "It stays tied to headquarters until it breaks away; it never changes the club its members support.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        });
+        section.Name = "branch-office";
+        _branchLocation = InnerMast(section, "branch-location", "world_station_hall",
+            BiographyText("Local branches", "Отделения"), "");
+        OverviewLabel(section, BiographyText("A branch supports the same club with its own local members, leader and accounts.",
+            "Отделение поддерживает тот же клуб, ведёт свою кассу и выбирает местного руководителя."), 18, MutedInk);
         _branchLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_branchLabel);
 
         _foundingControls = new VBoxContainer();
         section.AddChild(_foundingControls);
         _foundingControls.AddChild(new HSeparator());
-        _foundingControls.AddChild(new Label { Text = "Found a branch" });
+        EditorialLabel(_foundingControls, BiographyText("Found a branch", "Открытие отделения"), 24, Burgundy);
         var founding = new HFlowContainer();
         _foundingControls.AddChild(founding);
-        founding.AddChild(new Label { Text = "Site" });
-        _siteSelector = new OptionButton();
+        founding.AddChild(new Label { Text = BiographyText("Site", "Место") });
+        _siteSelector = new OptionButton { Name = "branch-place", FitToLongestItem = false, CustomMinimumSize = new Vector2(260,0) };
         _siteSelector.ItemSelected += index =>
         {
             _siteId = _siteSelector.GetItemMetadata((int)index).AsString();
@@ -75,8 +87,8 @@ public partial class MainScene
             RefreshBranches();
         };
         founding.AddChild(_siteSelector);
-        founding.AddChild(new Label { Text = "Local leader" });
-        _localLeaderSelector = new OptionButton();
+        founding.AddChild(new Label { Text = BiographyText("Local leader", "Руководитель") });
+        _localLeaderSelector = new OptionButton { Name = "branch-leader" };
         _localLeaderSelector.ItemSelected += index =>
         {
             var value = _localLeaderSelector.GetItemMetadata((int)index).AsString();
@@ -84,7 +96,7 @@ public partial class MainScene
             RefreshFoundingPreview();
         };
         founding.AddChild(_localLeaderSelector);
-        founding.AddChild(new Label { Text = "Autonomy" });
+        founding.AddChild(new Label { Text = BiographyText("Autonomy", "Самостоятельность") });
         _foundingAutonomySelector = NewAutonomySelector(autonomy =>
         {
             _foundingAutonomy = autonomy;
@@ -93,16 +105,17 @@ public partial class MainScene
         founding.AddChild(_foundingAutonomySelector);
         _foundingPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _foundingControls.AddChild(_foundingPreview);
-        _foundButton = AddButton(_foundingControls, "Propose the branch", FoundBranch);
+        _foundButton = AddButton(_foundingControls, BiographyText("Propose the branch", "Предложить открытие"), FoundBranch);
+        _foundButton.Name = "branch-propose";
         _foundButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
         _parentControls = new VBoxContainer();
         section.AddChild(_parentControls);
         _parentControls.AddChild(new HSeparator());
-        _parentControls.AddChild(new Label { Text = "Our branches: autonomy and money" });
+        _parentControls.AddChild(new Label { Text = BiographyText("Our branches: autonomy and money", "Управление и финансы отделений") });
         var target = new HFlowContainer();
         _parentControls.AddChild(target);
-        target.AddChild(new Label { Text = "Branch" });
+        target.AddChild(new Label { Text = BiographyText("Branch", "Отделение") });
         _branchTargetSelector = new OptionButton();
         _branchTargetSelector.ItemSelected += index =>
         {
@@ -110,14 +123,14 @@ public partial class MainScene
             RefreshBranches();
         };
         target.AddChild(_branchTargetSelector);
-        _autonomyButton = AddButton(target, "Change autonomy", ChangeAutonomy);
+        _autonomyButton = AddButton(target, BiographyText("Change autonomy", "Изменить полномочия"), ChangeAutonomy);
         var allocation = new HFlowContainer();
         _parentControls.AddChild(allocation);
-        allocation.AddChild(new Label { Text = "Give" });
+        allocation.AddChild(new Label { Text = BiographyText("Give", "Передать") });
         _allocationAmount = new SpinBox { MinValue = 10, MaxValue = (double)BranchPolicy.MaximumAllocation, Step = 10, Value = 200, CustomMinimumSize = new Vector2(110, 0) };
         _allocationAmount.ValueChanged += _ => RefreshAllocationAvailability();
         allocation.AddChild(_allocationAmount);
-        allocation.AddChild(new Label { Text = "as" });
+        allocation.AddChild(new Label { Text = BiographyText("as", "на") });
         _allocationKindSelector = new OptionButton();
         _allocationKindSelector.AddItem("Ordinary cash (no strings, not reclaimable)");
         _allocationKindSelector.SetItemMetadata(0, string.Empty);
@@ -132,18 +145,18 @@ public partial class MainScene
             RefreshAllocationAvailability();
         };
         allocation.AddChild(_allocationKindSelector);
-        _allocateButton = AddButton(allocation, "Allocate", AllocateBudget);
+        _allocateButton = AddButton(allocation, BiographyText("Allocate", "Выделить средства"), AllocateBudget);
 
         _affiliationControls = new VBoxContainer();
         section.AddChild(_affiliationControls);
         _affiliationControls.AddChild(new HSeparator());
-        _affiliationControls.AddChild(new Label { Text = "Ask headquarters to re-designate allocated money" });
+        _affiliationControls.AddChild(new Label { Text = BiographyText("Ask headquarters to re-designate allocated money", "Запросить смену назначения средств") });
         _redesignationButtons = new HFlowContainer();
         _affiliationControls.AddChild(_redesignationButtons);
-        _affiliationControls.AddChild(new Label { Text = "Break away from headquarters" });
+        _affiliationControls.AddChild(new Label { Text = BiographyText("Break away from headquarters", "Выйти из объединения") });
         var independence = new HFlowContainer();
         _affiliationControls.AddChild(independence);
-        independence.AddChild(new Label { Text = "Unspent allocations" });
+        independence.AddChild(new Label { Text = BiographyText("Unspent allocations", "Остаток выделенных средств") });
         _settlementSelector = new OptionButton();
         foreach (var settlement in Enum.GetValues<AllocationSettlement>())
         {
@@ -158,7 +171,7 @@ public partial class MainScene
         independence.AddChild(_settlementSelector);
         _independencePreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _affiliationControls.AddChild(_independencePreview);
-        _independenceButton = AddButton(_affiliationControls, "Propose to break away", ProposeIndependence);
+        _independenceButton = AddButton(_affiliationControls, BiographyText("Propose to break away", "Предложить отделение"), ProposeIndependence);
         _independenceButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _branchError = NewErrorLabel(section);
     }
@@ -179,7 +192,9 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewBranches(organization.Id);
-        var lines = new List<string> { view.Seat };
+        _branchLocation.Text = organization.Name;
+        var lines = new List<string> { _russian ? view.Seat.Replace("Based in Moscow", "Москва")
+            .Replace(", meeting at the supporters' room under the north stand.", " · комната под северной трибуной.") : view.Seat };
 
         // Founding: only for an organization that is not itself an affiliated branch.
         var canFoundAnywhere = view.Affiliation is not { Status: BranchStatus.Affiliated };
@@ -188,22 +203,31 @@ public partial class MainScene
         {
             if (_siteId.Length == 0 || view.Sites.All(site => site.SiteId != _siteId)) _siteId = view.Sites[0].SiteId;
             var site = view.Sites.Single(item => item.SiteId == _siteId);
-            Fill(_siteSelector, view.Sites.Select(item => ($"{item.Locality} ({item.Venue})", item.SiteId)), _siteId);
-            lines.Add($"Site {site.Locality}: {site.Summary}");
-            lines.Add(site.KnownLocals.Count > 0 ? $"Red Stars supporters known to live there: {string.Join(", ", site.KnownLocals)}." : "No supporters of our club are known to live there.");
-            if (site.UnavailableReason is { } siteReason) lines.Add($"Founding there: not possible now - {siteReason}");
+            Fill(_siteSelector, view.Sites.Select(item => (_russian && item.SiteId == BranchPolicy.Kalinovka
+                ? "Калиновка · клуб депо" : $"{item.Locality} ({item.Venue})", item.SiteId)), _siteId);
+            lines.Add(_russian && site.SiteId == BranchPolicy.Kalinovka
+                ? "Калиновка · два часа до стадиона. Местные болельщики Red Stars ездят вместе на каждый домашний матч."
+                : $"Site {site.Locality}: {site.Summary}");
+            lines.Add(site.KnownLocals.Count > 0
+                ? BiographyText("Local supporters", "Местные болельщики") + " · " + string.Join(", ", site.KnownLocals.Select(LocalSupporterLine))
+                : BiographyText("No supporters of our club are known to live there.", "Здесь пока нет знакомых болельщиков клуба."));
+            if (site.UnavailableReason is { } siteReason)
+                lines.Add(_russian && siteReason.StartsWith("None of our members who live in ", StringComparison.Ordinal)
+                    ? $"Руководитель должен жить в этом городе и быть как минимум постоянным участником {organization.Name}."
+                    : BiographyText("Founding unavailable · ", "Открытие недоступно · ") + siteReason);
             if (_localLeaderId is { } chosen && site.Leaders.All(option => option.Id != chosen)) _localLeaderId = null;
             _localLeaderId ??= site.Leaders.FirstOrDefault(option => option.UnavailableReason is null)?.Id ?? site.Leaders.FirstOrDefault()?.Id;
-            Fill(_localLeaderSelector, site.Leaders.Count == 0 ? new[] { ("Nobody eligible", string.Empty) } : site.Leaders.Select(option => (option.Name, option.Id.Value.ToString())),
+            Fill(_localLeaderSelector, site.Leaders.Count == 0 ? new[] { (BiographyText("Nobody eligible", "Нет кандидатов"), string.Empty) } : site.Leaders.Select(option => (option.Name, option.Id.Value.ToString())),
                 _localLeaderId?.Value.ToString() ?? string.Empty);
-            Fill(_foundingAutonomySelector, Enum.GetValues<BranchAutonomy>().Select(autonomy => (BranchPolicy.AutonomyLabel(autonomy), autonomy.ToString())), _foundingAutonomy.ToString());
+            Fill(_foundingAutonomySelector, Enum.GetValues<BranchAutonomy>().Select(autonomy => (_russian ? autonomy == BranchAutonomy.Supervised ? "Под контролем" : "Самоуправление"
+                : BranchPolicy.AutonomyLabel(autonomy), autonomy.ToString())), _foundingAutonomy.ToString());
             RefreshFoundingPreview();
         }
 
         // Headquarters' branches.
         if (view.Branches.Count > 0)
         {
-            lines.Add("Branches we founded:");
+            lines.Add(BiographyText("Branches we founded:", "Наши отделения"));
             foreach (var branch in view.Branches)
             {
                 lines.Add($"- {branch.Name} [{(branch.Status == BranchStatus.Affiliated ? BranchPolicy.AutonomyLabel(branch.Autonomy) : "independent")}]");
@@ -241,7 +265,7 @@ public partial class MainScene
                     button.TooltipText = option.Preview.Summary + "\n" + string.Join("\n", option.Preview.Lines);
             }
             if (own.Redesignations.Count == 0)
-                _redesignationButtons.AddChild(new Label { Text = "We hold no allocated money from headquarters." });
+                _redesignationButtons.AddChild(new Label { Text = BiographyText("We hold no allocated money from headquarters.", "Нет средств, выделенных штабом.") });
             if (own.Independence.FirstOrDefault(option => option.Settlement == _settlement) is { } chosen)
             {
                 Fill(_settlementSelector, own.Independence.Select(option => (option.Label, option.Settlement.ToString())), _settlement.ToString());
@@ -259,9 +283,14 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         if (_siteId.Length == 0) return;
         var preview = _simulator.PreviewFounding(organization.Id, _siteId, _localLeaderId ?? default, _foundingAutonomy);
-        SetAvailability(_foundButton, preview.UnavailableReason);
-        _foundingPreview.Text = preview.UnavailableReason is { } reason
-            ? $"{BranchPolicy.AutonomyRule(_foundingAutonomy)}\nNot possible now: {reason}"
+        var rule = !_russian ? BranchPolicy.AutonomyRule(_foundingAutonomy) : _foundingAutonomy == BranchAutonomy.Supervised
+            ? $"Штабу перечисляют {BranchPolicy.SupervisedRemittancePercent}% взносов. Менять назначение выделенных средств может только штаб."
+            : $"Штабу перечисляют {BranchPolicy.SelfGoverningRemittancePercent}% взносов. Отделение может менять назначение средств под свою ответственность.";
+        var unavailable = _russian && preview.UnavailableReason == "The proposed local leader does not exist."
+            ? "Сначала нужен местный руководитель." : preview.UnavailableReason;
+        SetAvailability(_foundButton, unavailable);
+        _foundingPreview.Text = unavailable is { } reason
+            ? rule + "\n" + BiographyText("Not possible now · ", "Пока недоступно · ") + reason
             : preview.Summary + "\n" + string.Join("\n", preview.Lines.Select(line => $"  {line}"));
     }
 
@@ -354,14 +383,23 @@ public partial class MainScene
             Text = Ui("budget-rules"),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
-        _budgetProjection = OverviewLabel(section, string.Empty, 22, Ink);
+        section.Name = "budget-desk";
+        var ledger = Columns(section);
+        var left = DocumentSurface(ledger, "receipt", Sheet);
+        _fundPosition = new VBoxContainer { Name = "budget-position" };
+        left.AddChild(_fundPosition);
+        var right = DocumentSurface(ledger, "document", Sheet, 1.5f);
+        _budgetProjection = OverviewLabel(left, string.Empty, 19, Ink);
         _budgetProjection.Name = "budget-projection";
         _budgetLabel = new Label { Name = "budget-oversight-report", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_budgetLabel);
-        _budgetReviewFile = RoomLink(section, BiographyText("Open the latest financial review", "Открыть акт последней ревизии"), () =>
+        _budgetLabel.AddThemeColorOverride("font_color", Ink);
+        right.AddChild(_budgetLabel);
+        _budgetReviewFile = RoomLink(left, BiographyText("Open the latest financial review", "Открыть акт последней ревизии"), () =>
         {
             if (_lastBudgetReview is { } id) OpenArchiveRecord(id);
         });
+        _budgetReviewFile.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _budgetReviewFile.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _budgetReviewFile.Name = "budget-review-file";
         section.AddChild(new Label { Text = BiographyText("Budget expenses", "Расходы по бюджету") });
         _expenseButtons = new HFlowContainer();
@@ -385,7 +423,14 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewFinances(organization.Id);
-        var lines = new List<string> { Ui("budget-balances", view.OrdinaryCash, view.RestrictedTotal, view.OrdinaryCash + view.RestrictedTotal) };
+        ClearChildren(_fundPosition);
+        BoldLabel(_fundPosition, MatchDate(_world.CurrentDate), 18, MutedInk);
+        Rule(_fundPosition, Ink, 2);
+        PrintLine(_fundPosition, BiographyText("Spendable", "Свободно"), Money(view.OrdinaryCash));
+        PrintLine(_fundPosition, BiographyText("Restricted", "Целевые средства"), Money(view.RestrictedTotal));
+        Rule(_fundPosition, Ink, 1);
+        PrintLine(_fundPosition, BiographyText("Total", "Итого"), Money(view.OrdinaryCash + view.RestrictedTotal));
+        var lines = new List<string>();
         _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world);
         if (_budgetProjection.Visible)
         {

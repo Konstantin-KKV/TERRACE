@@ -30,11 +30,13 @@ public partial class MainScene
         {
             OverviewLabel(statusPage, BiographyText("Follow the transfer to see the date, admission conditions and federation decision.",
                 "Откройте дело о смене владельца. Здесь появятся сроки, условия прохода и решение федерации."), 19, MutedInk);
-            SetAvailability(AddButton(notice, BiographyText("Follow the club ownership transfer", "Следить за сменой владельца клуба"), () => RunCultureAction(() =>
+            var follow = AddButton(notice, BiographyText("Follow the club ownership transfer", "Следить за сменой владельца клуба"), () => RunCultureAction(() =>
             {
                 var transfer = _simulator.FollowClubTransition(id);
                 return BiographyText($"Ownership transfer announced for {FormatDate(transfer.TransferOn)}.", $"Смена владельца назначена на {MatchDate(transfer.TransferOn)}.");
-            })), _simulator.ClubTransitionUnavailableReason(id));
+            }));
+            follow.Name = "ownership-follow";
+            SetAvailability(follow, _simulator.ClubTransitionUnavailableReason(id));
             return;
         }
 

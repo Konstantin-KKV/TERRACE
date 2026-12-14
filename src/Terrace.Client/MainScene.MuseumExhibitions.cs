@@ -9,6 +9,8 @@ public partial class MainScene
 {
     private readonly List<Guid> _exhibitionDraft = new();
     private EventId? _shownExhibitionId;
+    private VBoxContainer _exhibitionLabels;
+    private Label _exhibitionState;
     private Label _exhibitionCaption = null!;
     private Label _exhibitionObjects = null!;
     private Label _exhibitionContact = null!;
@@ -20,8 +22,12 @@ public partial class MainScene
     private void BuildMuseumExhibition(VBoxContainer parent)
     {
         var caseFile = AddSection(parent, ExhibitionUi("heading"));
+        _exhibitionState = InnerMast(caseFile, "exhibition-door", "material_wood",
+            BiographyText("Exhibitions", "Выставки"), "", 78);
         _exhibitionCaption = OverviewLabel(caseFile, string.Empty, 20, Ink);
         _exhibitionCaption.Name = "museum-exhibition-record";
+        _exhibitionLabels = new VBoxContainer { Name = "exhibition-accessions" };
+        caseFile.AddChild(_exhibitionLabels);
         _exhibitionObjects = OverviewLabel(caseFile, string.Empty, 18, MutedInk);
         _exhibitionObjects.Name = "museum-exhibition-objects";
         _exhibitionContact = OverviewLabel(caseFile, string.Empty, 18, MutedInk);
@@ -104,7 +110,43 @@ public partial class MainScene
             .Select(id => entries.TryGetValue(id, out var item)
                 ? ExhibitionUi("object", item.Name, MatchDate(item.AccessionedOn))
                 : ExhibitionUi("not-held")));
-        _exhibitionObjects.Visible = _exhibitionObjects.Text.Length > 0;
+        var objects = shown?.ArtifactIds ?? _exhibitionDraft;
+        _exhibitionState.Text = drafting ? BiographyText("Hanging plan", "План развески")
+            : shown.ClosedOn is null ? BiographyText("On display", "В зале") : BiographyText("Past exhibition", "Прошедшая выставка");
+        ClearChildren(_exhibitionLabels);
+        var order = 0;
+        foreach (var id in objects)
+        {
+            var label = DocumentSurface(_exhibitionLabels, "museum_label", Sheet, marginX: 12, marginY: 7);
+            var line = Columns(label);
+            var number = BoldLabel(line, (++order).ToString("00"), 20, Burgundy);
+            number.AutowrapMode = TextServer.AutowrapMode.Off;
+            if (!entries.TryGetValue(id, out var item))
+            {
+                OverviewLabel(line, ExhibitionUi("not-held"), 18, MutedInk).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                continue;
+            }
+            var link = RoomLink(line, item.Name, () =>
+            {
+                _museumShelf = MuseumShelf.All;
+                _accessionYear = 0;
+                _museumSelection = id;
+                RefreshMuseum();
+                FocusIntakeTarget(_museumTitle);
+            });
+            link.Name = $"exhibition-open-{id:N}";
+            link.SetMeta("object_id", id.ToString("N"));
+            link.Icon = TerraceKitArt.Photo(item.IsBanner ? "icon_banner" : "icon_museum");
+            link.AddThemeConstantOverride("icon_max_width", 26);
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            link.Alignment = HorizontalAlignment.Left;
+            var stamp = BoldLabel(line, MatchDate(item.AccessionedOn), 17, Ink);
+            stamp.AutowrapMode = TextServer.AutowrapMode.Off;
+            stamp.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        }
+        _exhibitionObjects.Visible = false;
+        _exhibitionLabels.AccessibilityDescription = _exhibitionObjects.Text;
     }
 
     private void EditMuseumExhibitionDraft()

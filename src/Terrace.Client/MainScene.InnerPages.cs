@@ -39,7 +39,7 @@ public partial class MainScene
             label.AddThemeColorOverride("font_shadow_color", TerraceDesign.Base);
             label.MouseFilter = MouseFilterEnum.Ignore;
         }
-        strip.AccessibilityName = caption + " · " + title;
+        strip.AccessibilityName = caption;
         return subject;
     }
 
@@ -62,6 +62,32 @@ public partial class MainScene
         row.AddThemeConstantOverride("separation", gutter);
         page.AddChild(row);
         return row;
+    }
+
+    private void DecisionPaper(ConfirmationDialog dialog, string subject)
+    {
+        dialog.AddThemeStyleboxOverride("panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, Burgundy, 24, 22));
+        var message = dialog.GetLabel();
+        message.AddThemeFontOverride("font", _editorialFont);
+        message.AddThemeFontSizeOverride("font_size", 21);
+        message.AddThemeColorOverride("font_color", Sheet);
+        message.AddThemeConstantOverride("line_spacing", 4);
+        dialog.DialogAutowrap = true;
+        dialog.DialogText = subject + "\n\n" + dialog.DialogText;
+        dialog.MinSize = new Vector2I(480, 208);
+        var ok = dialog.GetOkButton();
+        var cancel = dialog.GetCancelButton();
+        foreach (var button in new[] { ok, cancel })
+        {
+            button.AddThemeFontOverride("font", _labelFont);
+            button.AddThemeFontSizeOverride("font_size", 18);
+            var fill = button == ok ? Burgundy : Ink;
+            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+                button.AddThemeStyleboxOverride(state, TerraceDesign.FlatStyle(state == "normal" ? fill : fill.Lightened(.11f), RuleInk, 17, 9));
+            foreach (var attribute in new[] { "font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" })
+                button.AddThemeColorOverride(attribute, Colors.White);
+            button.AddThemeStyleboxOverride("focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 2));
+        }
     }
 
     private static VBoxContainer ColumnBody(Container row, float weight = 1)

@@ -43,11 +43,14 @@ public partial class MainScene
         if (_simulator.RegionalCrisisOf(id) is not { } crisis)
         {
             OverviewLabel(notices, BiographyText("A funding dispute may affect future travel quotes.", "Спор о финансировании депо может изменить стоимость новых выездов."), 19, MutedInk);
-            SetAvailability(AddButton(notices, BiographyText("Follow the regional depot funding dispute", "Следить за спором о финансировании депо"), () => RunCultureAction(() =>
+            var follow = AddButton(notices, BiographyText("Follow the regional depot funding dispute", "Следить за спором о финансировании депо"), () => RunCultureAction(() =>
             {
                 var opening = _simulator.FollowRegionalCrisis(id);
                 return BiographyText($"Depot disruption announced for {FormatDate(opening.StartsOn)}.", $"Перебои начнутся {MatchDate(opening.StartsOn)}.");
-            })), _simulator.RegionalCrisisStartUnavailableReason(id));
+            }));
+            follow.Name = "depot-follow";
+            follow.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            SetAvailability(follow, _simulator.RegionalCrisisStartUnavailableReason(id));
             return;
         }
 
@@ -78,10 +81,13 @@ public partial class MainScene
         var partner = _simulator.MutualAidPartner(id);
         if (partner is not null)
         {
-            var label = $"Share transport with {partner.Name} ({EconomicCrisis.MutualAidCost:0.00} units)";
-            AddCrisisResponse(id, CrisisResponseKind.MutualAid, label, "The groups' shared travel contract is now active.");
+            var label = BiographyText($"Share transport with {partner.Name} ({EconomicCrisis.MutualAidCost:0.00} units)",
+                $"Совместный транспорт · {partner.Name} · {Money(EconomicCrisis.MutualAidCost)}");
+            AddCrisisResponse(id, CrisisResponseKind.MutualAid, label, BiographyText("The groups' shared travel contract is now active.", "Договор на совместные поездки заключён."));
         }
-        CultureLabel(_regionalEconomy).Text = $"Hearing on {FormatDate(crisis.HearingOn)} | {_simulator.CrisisHearingEndorsements(id)} of 3 endorsements currently available.";
+        var count = _simulator.CrisisHearingEndorsements(id);
+        CultureLabel(_regionalEconomy).Text = BiographyText($"Hearing on {FormatDate(crisis.HearingOn)} | {count} of 3 endorsements currently available.",
+            $"Слушания · {MatchDate(crisis.HearingOn)} · получено подтверждений поддержки {count} из 3.");
         AddCrisisResponse(id, CrisisResponseKind.PublicHearing, BiographyText("Request a regional hearing", "Запросить слушания"), BiographyText("The authority will consider endorsements on the hearing date.", "Поддержку рассмотрят в день слушаний."));
     }
 

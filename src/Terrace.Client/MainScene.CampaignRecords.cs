@@ -37,6 +37,7 @@ public partial class MainScene
     private FixtureId? _ledgerFixtureId;
     private FixtureId? _archiveFixtureId;
     private OptionButton _archiveYear = null!;
+    private Button _clearArchiveFilters;
     private LineEdit _archiveSearch = null!;
     private const int ArchivePageSize = 80;
     private readonly List<int> _archiveMatches = [];
@@ -208,6 +209,15 @@ public partial class MainScene
         };
         _archiveSearch.TextChanged += _ => ApplyArchiveFilter();
         filters.AddChild(_archiveSearch);
+        _clearArchiveFilters = AddButton(filters, BiographyText("Reset", "Сбросить"), () =>
+        {
+            _archivePreferredYear = 0;
+            _archiveYear.Select(0);
+            _archiveSearch.Text = "";
+            ApplyArchiveFilter();
+            _archiveSearch.GrabFocus();
+        });
+        _clearArchiveFilters.Name = "archive-clear-filters";
         var pagination = new HFlowContainer();
         archive.AddChild(pagination);
         _archiveCount = OverviewLabel(pagination, string.Empty, 18, new Color("c4bfb4"));
@@ -583,6 +593,7 @@ public partial class MainScene
     {
         var year = _archiveYear.GetSelectedId();
         var query = _archiveSearch.Text.Trim();
+        _clearArchiveFilters.Visible = year != 0 || query.Length > 0;
         var dated = DateOnly.TryParseExact(query, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var queryDate);
         _archiveMatches.Clear();

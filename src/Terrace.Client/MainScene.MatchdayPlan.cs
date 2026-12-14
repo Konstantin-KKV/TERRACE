@@ -594,7 +594,9 @@ public partial class MainScene
         });
         dialog.VisibilityChanged += () => { if (!dialog.Visible) dialog.QueueFree(); };
         AddChild(dialog);
+        DecisionPaper(dialog, FixtureLabel(_world.Fixtures.First(item => item.Id == fixture)));
         dialog.PopupCentered();
+        dialog.GetCancelButton().GrabFocus();
     }
 
     private void BuildTicket(VBoxContainer ticket, Organization organization, Fixture fixture)

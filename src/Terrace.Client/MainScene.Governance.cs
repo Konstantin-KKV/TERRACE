@@ -57,15 +57,18 @@ public partial class MainScene
 
     private void BuildRecruitmentSection(VBoxContainer section)
     {
+        section.Name = "admissions-file";
         _recruitIntro = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_recruitIntro);
+        var admissions = Columns(section);
+        var register = ColumnBody(admissions, .7f);
+        register.AddChild(_recruitIntro);
         _candidateList = NewList(120);
         _candidateList.Name = "assembly-recruitment-list";
         _candidateList.FixedIconSize = new Vector2I(52, 52);
         _candidateList.ItemSelected += OnSupporterSelected;
         StyleRegisterIndex(_candidateList);
-        section.AddChild(_candidateList);
-        var slip = DocumentSurface(section, "membership_card", Sheet, marginX: 13);
+        register.AddChild(_candidateList);
+        var slip = DocumentSurface(admissions, "membership_card", Sheet, 1.4f, 16);
         _candidateName = EditorialLabel(slip, "", 24, Burgundy);
         _candidateProfile = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         slip.AddChild(_candidateProfile);
@@ -123,15 +126,15 @@ public partial class MainScene
         _candidateName.Text = view.Name + "    /    " + character.Age(_world.CurrentDate);
         var lines = new List<string>
         {
-            view.Stage.ToString(),
-            BiographyText($"Rule: {view.Rule}", $"Правило приёма: {view.Rule}"),
+            CouncilCopy(view.Stage),
+            _russian ? AdmissionTerms(organization.Governance) : view.Rule,
             BiographyText("What the group knows", "Что известно группе")
         };
-        lines.AddRange(view.Grounds.Select(line => $"- {line}"));
+        lines.AddRange(view.Grounds.Select(line => $"— {CouncilCopy(line)}"));
         if (view.Routes.Count > 0)
         {
             lines.Add(BiographyText("Application status", "Состояние заявки"));
-            lines.AddRange(view.Routes.Select(route => $"- {(route.Satisfied ? BiographyText("[met]", "[выполнено]") : BiographyText("[not met]", "[не выполнено]"))} {route.Label}: {route.Status}"));
+            lines.AddRange(view.Routes.Select(route => $"- {(route.Satisfied ? BiographyText("[met]", "[выполнено]") : BiographyText("[not met]", "[не выполнено]"))} {(_russian ? route.Route switch { AdmissionRoute.Recommendation => "Рекомендация", AdmissionRoute.TrialMatchday => "Пробный матч", _ => "Исключение" } : route.Label)} · {CouncilCopy(route.Status)}"));
         }
         _candidateProfile.Text = string.Join("\n", lines);
 
@@ -143,21 +146,21 @@ public partial class MainScene
         foreach (var option in view.Recommenders)
         {
             var memberId = option.MemberId;
-            SetAvailability(AddButton(_recruitButtons, $"Ask {option.Name} to vouch ({option.KnownTie})", () => AskToVouch(characterId, memberId)),
+            SetAvailability(AddButton(_recruitButtons, BiographyText($"Ask {option.Name} to vouch ({option.KnownTie})", $"Запросить поручительство · {option.Name}"), () => AskToVouch(characterId, memberId)),
                 option.UnavailableReason);
         }
         if (view.Routes.Count > 0)
-            SetAvailability(AddButton(_recruitButtons, $"Set the rule aside (-{GovernancePolicy.WaiverConfidenceCost} confidence)", () => RunRecruitment(
+            SetAvailability(AddButton(_recruitButtons, BiographyText($"Set the rule aside (-{GovernancePolicy.WaiverConfidenceCost} confidence)", $"Исключение из правил · −{GovernancePolicy.WaiverConfidenceCost} доверия"), () => RunRecruitment(
                     () => _simulator.Execute(new WaiveAdmissionRuleCommand(organization.Id, characterId)),
                     $"The leader set the admission rule aside for {view.Name}. Leadership confidence fell.")),
                 view.WaiverUnavailableReason);
         if (view.DeclineUnavailableReason is null)
         {
-            SetAvailability(AddButton(_recruitButtons, "Admit", () => RunRecruitment(
+            SetAvailability(AddButton(_recruitButtons, BiographyText("Admit", "Принять в группу"), () => RunRecruitment(
                     () => _simulator.Execute(new AdmitCandidateCommand(organization.Id, characterId)),
                     $"{view.Name} was admitted to {organization.Name}.")),
                 view.AdmitUnavailableReason);
-            AddButton(_recruitButtons, "Decline the bid", () => RunRecruitment(
+            AddButton(_recruitButtons, BiographyText("Decline the bid", "Отклонить заявку"), () => RunRecruitment(
                 () => _simulator.Execute(new DeclineCandidateCommand(organization.Id, characterId)),
                 $"{organization.Name} declined {view.Name}'s bid. It is kept on record."));
         }
@@ -210,11 +213,10 @@ public partial class MainScene
         authority.Name = "assembly-franchise";
         var register = new VBoxContainer();
         authority.AddChild(register);
-        _authorityRows = DocumentSurface(register, "document", Sheet, marginX: 12);
-        _authorityLabel = OverviewLabel(_authorityRows, string.Empty, 18, Ink);
-        var people = new VBoxContainer();
-        _authorityRows.AddChild(people);
-        _authorityRows = people;
+        var sheet = DocumentSurface(register, "document", Sheet, marginX: 12);
+        _authorityLabel = OverviewLabel(sheet, string.Empty, 18, Ink);
+        _authorityRows = new VBoxContainer();
+        sheet.AddChild(_authorityRows);
         _governanceError = NewErrorLabel(section);
     }
 
@@ -610,6 +612,7 @@ public partial class MainScene
 
     private void BuildLeadershipSection(VBoxContainer section)
     {
+        section.Name = "leadership-file";
         _leadershipSheet = (Control)section.GetParent();
         TerracePresentation.UseStyle(_leadershipSheet, "panel", ProtocolStyle());
         _leadershipLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -619,7 +622,7 @@ public partial class MainScene
         _reviewButton = AddButton(section, Ui("assembly-open-review"), () => RunLeadership(() =>
         {
             _simulator.Execute(new CallLeadershipReviewCommand(GetSelectedOrganization().Id));
-            return "A leadership decision is open. Choose how to settle it: by office, by negotiation, or by a vote.";
+            return BiographyText("A leadership decision is open. Choose how to settle it: by office, by negotiation, or by a vote.", "Вопрос о руководстве открыт. Выберите способ принятия решения.");
         }));
         _reviewButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
@@ -692,7 +695,9 @@ public partial class MainScene
         if (view.Open is { } open)
         {
             OpenAssemblyAdministration();
-            OverviewLabel(_leadershipCandidates, open.Summary, 21, Ink);
+            var opening = OverviewLabel(_leadershipCandidates, _russian
+                ? GovernanceLabel(organization.Governance) + "   /   " + DecidersText(organization, view.Deciders) : open.Summary, 21, Ink);
+            opening.TooltipText = open.Summary;
             var candidatesRow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             _leadershipCandidates.AddChild(candidatesRow);
             foreach (var candidate in open.Candidates)
@@ -706,10 +711,10 @@ public partial class MainScene
                 Rule(candidateSheet, RuleInk, 1);
                 OverviewLabel(identity, BiographyText("Authority ", "Авторитет ") + candidate.Authority
                     + (candidate.IsIncumbent ? BiographyText(" · in office", " · руководитель") : ""), 18, MutedInk);
-                OverviewLabel(candidateSheet, $"{candidate.Platform} {string.Join(" ", candidate.Grounds)}", 20, Ink);
+                OverviewLabel(candidateSheet, CouncilCopy(candidate.Platform) + " " + string.Join(" ", candidate.Grounds.Select(CouncilCopy)), 19, Ink);
             }
             foreach (var approach in open.Approaches)
-                OverviewLabel(_leadershipCandidates, $"{approach.Label} · {approach.UnavailableReason ?? approach.Tradeoff}", 20, Ink);
+                OverviewLabel(_leadershipCandidates, ApproachCaption(approach), 18, Ink);
             foreach (var refused in open.FailedAttempts)
                 OverviewLabel(_leadershipCandidates, refused, 20, Burgundy);
 
@@ -759,7 +764,7 @@ public partial class MainScene
 
         if (view.Record.Count > 0)
         {
-            lines.Add("Record of leadership decisions:");
+            lines.Add(BiographyText("Record of leadership decisions:", "Протоколы решений"));
             lines.AddRange(view.Record.Select(line => $"- {line}"));
         }
         _leadershipLabel.Text = string.Join("\n", lines);
@@ -785,15 +790,15 @@ public partial class MainScene
             lines.Add($"By office (concessions do not apply): {byOffice.Summary}");
             lines.AddRange(byOffice.Lines.Select(line => $"  {line}"));
         }
-        lines.Add(negotiated.UnavailableReason is { } reason ? $"Negotiation: {reason}" : $"Negotiation: {negotiated.Summary}");
-        lines.AddRange(negotiated.Lines.Select(line => $"  {line}"));
+        lines.Add(BiographyText("Negotiation · ", "Переговоры · ") + (negotiated.UnavailableReason is { } reason ? CouncilCopy(reason) : ForecastCopy(negotiated.Summary)));
+        lines.AddRange(negotiated.Lines.Select(line => $"  {ForecastCopy(line)}"));
         _settlementPreview.Text = string.Join("\n", lines);
 
         var vote = _simulator.PreviewLeadershipVote(organization.Id, CurrentBallot());
         SetAvailability(_voteButton, vote.UnavailableReason);
         _votePreview.Text = vote.UnavailableReason is { } blocked
-            ? blocked
-            : vote.Summary + "\n" + string.Join("\n", vote.Lines.Select(line => $"  {line}"));
+            ? CouncilCopy(blocked)
+            : ForecastCopy(vote.Summary) + "\n" + string.Join("\n", vote.Lines.Select(line => $"  {ForecastCopy(line)}"));
     }
 
     private void DecideLeadership() => RunLeadership(() =>

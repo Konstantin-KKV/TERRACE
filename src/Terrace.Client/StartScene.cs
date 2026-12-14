@@ -304,6 +304,13 @@ public partial class StartScene : Control
         StyleField(_slotPicker);
         for (var slot = 1; slot <= MainScene.SaveSlotCount; slot++)
             _slotPicker.AddItem(slot.ToString(CultureInfo.InvariantCulture), slot);
+        var slots = _slotPicker.GetPopup();
+        slots.AddThemeStyleboxOverride("panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 14, 12));
+        slots.AddThemeStyleboxOverride("hover", TerraceDesign.FlatStyle(new Color("862733"), TerraceDesign.Rule, 12, 8));
+        slots.AddThemeConstantOverride("v_separation", 13);
+        slots.AddThemeFontSizeOverride("font_size", 18);
+        slots.AddThemeColorOverride("font_color", TerraceDesign.Text);
+        slots.AddThemeColorOverride("font_hover_color", Colors.White);
         _slotPicker.Select(_slotPicker.GetItemIndex(_slot));
         _slotPicker.ItemSelected += index => ChangeSlot(_slotPicker.GetItemId((int)index));
         slotRow.AddChild(_slotPicker);
@@ -404,8 +411,13 @@ public partial class StartScene : Control
         {
             var slot = _slotPicker.GetItemId(index);
             var label = slot.ToString(UiCulture);
-            _slotPicker.SetItemText(index,
-                FileAccess.FileExists(MainScene.SavePathFor(slot)) ? T("slot-item", label) : T("slot-item-empty", label));
+            var file = MainScene.SavePathFor(slot);
+            var occupied = FileAccess.FileExists(file);
+            _slotPicker.SetItemText(index, occupied ? T("slot-item", label) : T("slot-item-empty", label));
+            var changed = occupied ? FileAccess.GetModifiedTime(file) : 0;
+            _slotPicker.GetPopup().SetItemTooltip(index, changed > 0
+                ? T("saved", DateTimeOffset.FromUnixTimeSeconds((long)changed).LocalDateTime.ToString("d MMMM yyyy, HH:mm", UiCulture))
+                : T("slot-item-empty", label));
         }
 
         _continue.Text = T("continue");

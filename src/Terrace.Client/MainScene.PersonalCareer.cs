@@ -306,8 +306,15 @@ public partial class MainScene
         var club = _world.Clubs[chosen.ClubAffinity];
         var card = new HBoxContainer { Name = "career-candidate-identity" };
         card.AddThemeConstantOverride("separation", 20);
-        sheet.AddChild(card);
-        AddCareerPortrait(card, chosen, 112);
+        var pass = DocumentSurface(sheet, "membership_card", Sheet);
+        var headingRow = Columns(pass);
+        ClubPrint(headingRow, club, 46);
+        var clubCaption = ColumnBody(headingRow);
+        BoldLabel(clubCaption, club.Name.ToUpper(UiCulture), 22, Burgundy);
+        OverviewLabel(clubCaption, LongDate(_world.CurrentDate), 17, Ink);
+        Rule(pass, Burgundy, 2);
+        pass.AddChild(card);
+        AddCareerPortrait(card, chosen, 134);
         var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         card.AddChild(details);
         EditorialLabel(details, chosen.Name, 33, Ink);
@@ -317,9 +324,10 @@ public partial class MainScene
         var groups = _world.Organizations.Values.Where(item => item.Members.TryGetValue(chosen.Id, out var status) && WorldState.IsCurrentMember(status))
             .OrderBy(item => item.Name, StringComparer.Ordinal)
             .Select(item => $"{item.Name} ({MembershipStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
-        FieldLine(sheet, CareerUi("groups"), groups.Count == 0 ? CareerUi("no-groups") : string.Join(", ", groups));
+        FieldLine(pass, CareerUi("groups"), groups.Count == 0 ? CareerUi("no-groups") : string.Join(", ", groups));
 
-        var start = AddButton(sheet, CareerUi("begin-as", chosen.Name), () => RunCareerAction(() =>
+        Rule(pass, RuleInk, 1);
+        var start = AddButton(pass, CareerUi("begin-as", chosen.Name), () => RunCareerAction(() =>
         {
             _simulator.BeginPersonalCareer(chosen.Id);
             _choosingCareer = false;
@@ -453,16 +461,18 @@ public partial class MainScene
             RecordLine(page, CareerUi("hours-short", entry.Hours.ToString(CultureInfo.InvariantCulture)), entry.Text, Ink, gutter: 56);
 
         Rule(page, RuleInk, 1);
-        BoldLabel(page, CareerUi("work"), 20, Ink);
+        var shifts = DocumentSurface(page, "document", Sheet, marginX: 12, marginY: 10);
+        shifts.Name = "career-work-register";
+        BoldLabel(shifts, CareerUi("work").ToUpper(UiCulture), 19, Burgundy);
         var account = career.CharacterId.Value.ToString();
         var pay = payments.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
-        OverviewLabel(page, $"{CareerUi($"job-{career.Employment}")}. "
+        OverviewLabel(shifts, $"{CareerUi($"job-{career.Employment}")}. "
             + (pay is null ? CareerUi("no-pay") : CareerUi("last-pay", Money(pay.Amount), OverviewDate(pay.Date))), 19, Ink);
         // A flow, so the three schedules wrap rather than widen the page in Russian or on a narrow window.
         var work = new HFlowContainer();
         work.AddThemeConstantOverride("h_separation", 8);
         work.AddThemeConstantOverride("v_separation", 8);
-        page.AddChild(work);
+        shifts.AddChild(work);
         string blockedChange = null;
         foreach (var employment in Enum.GetValues<PersonalEmployment>())
         {
