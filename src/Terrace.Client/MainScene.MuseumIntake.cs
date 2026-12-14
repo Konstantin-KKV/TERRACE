@@ -86,6 +86,7 @@ public partial class MainScene
                 RoomLink(slip, _russian ? "Подготовить вечер" : "Plan the evening", () =>
                 {
                     ShowWorkspace(Workspace.Culture);
+                    ReadPaper(_workshopBook, "programme");
                     SetDraftField(_communityKind, template.Kind.ToString());
                     SetDraftField(_communityScale, CommunityEventScale.Local.ToString());
                     _communityDays.Value = preview.Date.DayNumber - _world.CurrentDate.DayNumber;

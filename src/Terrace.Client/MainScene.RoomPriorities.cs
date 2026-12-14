@@ -77,13 +77,15 @@ public partial class MainScene
         var leasePrice = rented ? _roomLease.WeeklyRent : _roomLease.CostToRent;
         _roomPrices.Add(new("rent", rented ? BiographyText("Next rent", "Ближайшая аренда") : BiographyText("Deposit and first week", "Залог и первая неделя"), leasePrice,
             rented ? _roomLease.NextRentDueOn is not null : _roomLease.CanRent));
-        Tab("rent", BiographyText("Room", "Комната") + " · " + Money(leasePrice), _rentPriority == group.Id, () =>
-        {
-            _rentPriority = group.Id;
-            _roomChoice = null;
-            BuildGroupRoom();
-            Callable.From(() => (_overview.FindChild("hq-priority-rent", true, false) as Button)?.GrabFocus()).CallDeferred();
-        });
+        Tab("rent", BiographyText("Room", "Комната") + " · " + Money(leasePrice), _rentPriority == group.Id, OpenCoverRent);
+    }
+
+    private void OpenCoverRent()
+    {
+        _rentPriority = GetSelectedOrganization().Id;
+        _roomChoice = null;
+        BuildGroupRoom();
+        Callable.From(() => (_overview.FindChild("hq-priority-rent", true, false) as Button)?.GrabFocus()).CallDeferred();
     }
 
     private void ShowPriorityBalance(VBoxContainer page, decimal after, string choice)

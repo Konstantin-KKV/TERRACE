@@ -3,7 +3,13 @@ using Terrace.Core;
 
 namespace Terrace.Persistence;
 
-public sealed record CampaignSaveSummary(DateOnly Date, int FormatVersion, string? Organization, string? Supporter);
+public sealed record CampaignSaveSummary(DateOnly Date, int FormatVersion, string? Organization, string? Supporter)
+{
+    // Optional sidecar data only. Older slots can be shown without loading the complete world.
+    public CampaignFixtureSummary? NextMatch { get; init; }
+}
+
+public sealed record CampaignFixtureSummary(DateOnly Date, string Home, string Away);
 
 public sealed partial class JsonCampaignStore
 {
@@ -31,11 +37,16 @@ public sealed partial class JsonCampaignStore
     private static void TryWriteSummary(WorldState world, CampaignSnapshot snapshot, string path, long length, long lastWriteTicks)
     {
         var organization = world.SelectedOrganizationId is { } selected && world.Organizations.TryGetValue(selected, out var group)
-            ? group.Name : null;
+            ? group : null;
+        var next = organization is null ? null : world.Fixtures
+            .Where(f => f.Result is null && f.Date > snapshot.CurrentDate && world.SupporterVenueOf(organization, f) is not null)
+            .MinBy(f => (f.Date, f.Id.Value));
+        CampaignFixtureSummary? match = next is not null && world.Clubs.TryGetValue(next.HomeClubId, out var home)
+            && world.Clubs.TryGetValue(next.AwayClubId, out var away) ? new(next.Date, home.Name, away.Name) : null;
         var supporter = world.Career is { } career && world.Characters.TryGetValue(career.CharacterId, out var character)
             ? character.Name : null;
         var summary = new SummarySidecar(length, lastWriteTicks, new CampaignSaveSummary(snapshot.CurrentDate,
-            snapshot.FormatVersion, organization, supporter));
+            snapshot.FormatVersion, organization?.Name, supporter) { NextMatch = match });
         try
         {
             File.WriteAllBytes(path + ".summary", JsonSerializer.SerializeToUtf8Bytes(summary, Options));

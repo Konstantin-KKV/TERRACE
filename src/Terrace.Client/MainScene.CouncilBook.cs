@@ -1,0 +1,156 @@
+using System.Linq;
+using Godot;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private ReadingDesk _councilDesk;
+
+    private void OpenCouncilMember(CharacterId member)
+    {
+        // Borrow the live roster. Closing the charter returns to this exact seat or roll entry.
+        ReadPaper(_councilDesk, "constitution");
+        ResetMemberFilters();
+        _shownMember = member;
+        RefreshMembers();
+        _memberList.EnsureCurrentIsVisible();
+        _memberList.GrabFocus();
+        _campaignScroll.EnsureControlVisible(_memberList);
+    }
+
+    private void LeadershipAgreementNote(Container protocol)
+    {
+        var paper = DocumentSurface(protocol, "document", Sheet, 1, 16, 10);
+        BoldLabel(paper, BiographyText("LEADERSHIP AGREEMENT", "СОГЛАШЕНИЕ О РУКОВОДСТВЕ"), 17, Burgundy);
+        var note = OverviewLabel(paper, "", 19, Ink);
+        note.Name = "leadership-consent-terms";
+        void Update()
+        {
+            var group = GetSelectedOrganization();
+            var view = _simulator.ViewGovernance(group.Id);
+            var count = view.BallotSeats.Count;
+            note.Text = view.SettlementVotesRequired is { } required
+                ? required == count
+                    ? BiographyText($"All {count} voting members must consent. A refusal leaves the agreement open.",
+                        $"Требуется единогласие — {required} из {count}. При отказе соглашение останется открытым.")
+                    : BiographyText($"Consent required from {required} of {count} voting members. A policy statement is not consent.",
+                        $"Нужно согласие {required} из {count} участников с правом голоса. Заявление по вопросу не означает согласия с условиями.")
+                : DecidersText(group, view.Deciders);
+        }
+        _refreshFront += Update;
+        Update();
+    }
+
+    private string RecordedBallotText(CareerDuty duty, CareerBallot ballot)
+    {
+        var result = BiographyText(
+            $"Ballot filed {MatchDate(duty.Day)} · For {ballot.For} · Against {ballot.Against} · Abstained {ballot.Abstentions}",
+            $"Голосование {MatchDate(duty.Day)} · За {ballot.For} · Против {ballot.Against} · Воздержались {ballot.Abstentions}");
+        if (ballot.Decision is null)
+            result += BiographyText($"\nNo decision. Neither side reached {ballot.Required}.",
+                $"\nРешения нет. Ни одна сторона не набрала нужных голосов ({ballot.Required}).");
+        return result;
+    }
+
+    private void CouncilMinuteBook(VBoxContainer page)
+    {
+        var row = Columns(page, 12);
+        var binding = ColumnBody(row, .7f);
+        Frontispiece(binding, "hq_native", BiographyText("Minutes", "Протоколы"), GetSelectedOrganization().Name, 225);
+        var index = DocumentSurface(binding, "archive_folder", Sheet);
+        var right = ColumnBody(row, 1.65f);
+        GroupColours(right, GetSelectedOrganization(), "minutes-binding", BiographyText("Motion book", "Книга решений"));
+        var register = DocumentSurface(right, "document", Sheet, 1f, 20, 14);
+        void Update()
+        {
+            ClearChildren(index);
+            ClearChildren(register);
+            var group = GetSelectedOrganization();
+            var records = _world.PolicyDisputes.Where(q => q.OrganizationId == group.Id &&
+                _simulator.HistoryTextFor(q.SettledHistoryId ?? q.RaisedHistoryId, group.Id) is not null)
+                .OrderByDescending(q => q.SettledOn ?? q.RaisedOn).ThenByDescending(q => q.IsOpen).ToArray();
+            BoldLabel(index, BiographyText("REGISTER OF MOTIONS", "РЕЕСТР ВОПРОСОВ"), 18, Burgundy);
+            Rule(index, Burgundy, 2);
+            var open = records.Count(q => q.IsOpen);
+            OverviewLabel(index, BiographyText($"Open  {open}    /    Signed  {records.Length - open}",
+                $"Открыто  {open}    /    Принято  {records.Length - open}"), 20, Ink);
+            RoomLink(index, BiographyText("Back to the agenda", "К повестке"), () =>
+            {
+                CloseReading();
+                (_policyButtons.GetChildren().OfType<Button>().FirstOrDefault() ?? _assemblyRollLink).GrabFocus();
+                _campaignScroll.ScrollVertical = 0;
+            }).Name = "minutes-to-agenda";
+            var governance = _simulator.ViewGovernance(group.Id);
+            if (records.Length == 0)
+            {
+                EditorialLabel(register, BiographyText("No motions on file", "Вопросов в реестре пока нет"), 29, Ink);
+                OverviewLabel(register, BiographyText("Propose a motion at the meeting. Its date, filed ballots and decision will appear here.",
+                    "Внесите вопрос на собрании. В реестре появятся дата внесения, протоколы голосования и решение."), 19, MutedInk);
+                var available = governance.Policies.Where(m => m.UnavailableReason is null).ToList();
+                if (available.Count == 0) return;
+                Rule(register, Burgundy, 2);
+                BoldLabel(register, BiographyText("ELIGIBLE MOTIONS", "МОЖНО ВНЕСТИ НА СОБРАНИИ"), 17, Burgundy);
+                foreach (var item in available)
+                {
+                    var action = _policyButtons.GetNodeOrNull<Button>("assembly-raise-" + item.PolicyId);
+                    if (action is null) continue;
+                    var link = RoomLink(register, PolicyTitle(item.PolicyId, item.Title), () =>
+                    {
+                        CloseReading();
+                        action.GrabFocus();
+                        _campaignScroll.EnsureControlVisible(action);
+                    });
+                    link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                    link.Alignment = HorizontalAlignment.Left;
+                    link.Name = "minutes-review-" + item.PolicyId;
+                }
+            }
+            foreach (var motion in records)
+            {
+                var status = motion.IsOpen ? BiographyText("OPEN", "ОТКРЫТ") : BiographyText("DECIDED", "РЕШЕНО");
+                BoldLabel(register, MatchDate(motion.SettledOn ?? motion.RaisedOn) + "   /   " + status, 17, Burgundy);
+                EditorialLabel(register, PolicyTitle(motion.PolicyId, motion.Title), 26, Ink);
+                OverviewLabel(register, motion.IsOpen
+                    ? BiographyText("No fixed closing date", "Срок решения не установлен")
+                    : PolicySettlementText(motion), 19, Ink);
+                if (motion.IsOpen)
+                {
+                    Rule(register, RuleInk, 1);
+                    BoldLabel(register, BiographyText("DECLARED POSITIONS", "ЗАЯВЛЕННЫЕ ПОЗИЦИИ"), 17, Burgundy);
+                    var declarations = motion.DeclaredStances.ToDictionary(d => d.CharacterId);
+                    foreach (var member in governance.Authority.Take(6))
+                    {
+                        var receipt = Columns(register, 10);
+                        DesignKitPreview.AddPortrait(receipt, member.CharacterId, 48);
+                        var copy = ColumnBody(receipt);
+                        BoldLabel(copy, member.Name, 19, Ink);
+                        var text = declarations.TryGetValue(member.CharacterId, out var item)
+                            ? MatchDate(item.DeclaredOn) + "   /   " + (item.Position == PolicyPosition.Uncommitted
+                                ? BiographyText("Declared undecided", "Позиция пока не определена")
+                                : PolicyPositionTitle(motion.PolicyId, item.Position, motion.Label(item.Position)))
+                            : BiographyText("No declaration on file", "Заявления нет");
+                        OverviewLabel(copy, text, 17, MutedInk);
+                    }
+                    if (governance.Authority.Count > 6)
+                        RoomLink(register, BiographyText("Read all declarations", "Все заявления"), () =>
+                        {
+                            CloseReading();
+                            ReadAssemblyRoll();
+                        });
+                }
+                if (_world.Career?.Duties is { } duties)
+                    foreach (var duty in duties.Where(d => d.Kind == CareerDutyKind.CouncilBallot &&
+                        d.Group == group.Id && d.Subject == motion.Id.Value && d.Ballot is not null &&
+                        _simulator.HistoryTextFor(d.Record, group.Id) is not null).OrderByDescending(d => d.Day))
+                        OverviewLabel(register, RecordedBallotText(duty, duty.Ballot), 18, MutedInk);
+                if (motion.SettledHistoryId is { } record)
+                    RoomLink(register, Ui("assembly-open-minutes"), () => OpenArchiveRecord(record))
+                        .Name = $"minutes-record-{record.Value:N}";
+                Rule(register, RuleInk, 1);
+            }
+        }
+        _refreshFront += Update;
+        Update();
+    }
+}

@@ -338,6 +338,10 @@ public partial class GroundLocator : Control
             var counted = index < People;
             switch (State)
             {
+                case Phase.Open when Away && counted:
+                    DrawDashedArc(centre, 6f, Mark);
+                    DrawCircle(centre, 2.6f, Mark);
+                    break;
                 case Phase.Actual when counted:
                     DrawCircle(centre, 6f, Mark);
                     break;

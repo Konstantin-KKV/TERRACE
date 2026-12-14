@@ -112,7 +112,7 @@ func intake() -> void:
     await shot("museum-first-acquisition", named("museum-banner-cloth"))
 
 func pending_evening() -> void:
-    if not await activate(named("nav-culture")) or not await activate(button(local("Schedule community event", "Запланировать событие"))):
+    if not await activate(named("nav-culture")) or not await activate(named("read-programme")) or not await activate(button(local("Schedule community event", "Запланировать событие"))):
         return
     if not await activate(named("nav-museum")):
         return

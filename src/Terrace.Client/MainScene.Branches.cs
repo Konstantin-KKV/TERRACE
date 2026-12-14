@@ -16,6 +16,8 @@ public partial class MainScene
     private VBoxContainer _fundPosition;
     private Label _branchLocation;
     private Label _branchLabel = null!;
+    private Label _foundingRoll;
+    private Button _branchAdmissions;
     private VBoxContainer _foundingControls = null!;
     private OptionButton _siteSelector = null!;
     private string LocalSupporterLine(string line)
@@ -74,11 +76,22 @@ public partial class MainScene
 
         _foundingControls = new VBoxContainer();
         section.AddChild(_foundingControls);
-        _foundingControls.AddChild(new HSeparator());
-        EditorialLabel(_foundingControls, BiographyText("Found a branch", "Открытие отделения"), 24, Burgundy);
+        var form = DocumentSurface(_foundingControls, "document", Sheet);
+        EditorialLabel(form, BiographyText("Found a branch", "Открытие отделения"), 24, Burgundy);
+        _foundingRoll = BoldLabel(form, "", 18, Ink);
+        _foundingRoll.Name = "branch-founder-requirements";
+        Rule(form, Burgundy, 2);
         var founding = new HFlowContainer();
-        _foundingControls.AddChild(founding);
-        founding.AddChild(new Label { Text = BiographyText("Site", "Место") });
+        founding.AddThemeConstantOverride("h_separation", 20);
+        form.AddChild(founding);
+        VBoxContainer Field(string title)
+        {
+            var field = new VBoxContainer();
+            founding.AddChild(field);
+            BoldLabel(field, title, 17, MutedInk).AutowrapMode = TextServer.AutowrapMode.Off;
+            return field;
+        }
+        var site = Field(BiographyText("Site", "Место"));
         _siteSelector = new OptionButton { Name = "branch-place", FitToLongestItem = false, CustomMinimumSize = new Vector2(260,0) };
         _siteSelector.ItemSelected += index =>
         {
@@ -86,8 +99,7 @@ public partial class MainScene
             _localLeaderId = null;
             RefreshBranches();
         };
-        founding.AddChild(_siteSelector);
-        founding.AddChild(new Label { Text = BiographyText("Local leader", "Руководитель") });
+        site.AddChild(_siteSelector);
         _localLeaderSelector = new OptionButton { Name = "branch-leader" };
         _localLeaderSelector.ItemSelected += index =>
         {
@@ -95,17 +107,20 @@ public partial class MainScene
             _localLeaderId = value.Length == 0 ? null : new CharacterId(Guid.Parse(value));
             RefreshFoundingPreview();
         };
-        founding.AddChild(_localLeaderSelector);
-        founding.AddChild(new Label { Text = BiographyText("Autonomy", "Самостоятельность") });
+        Field(BiographyText("Local leader", "Руководитель")).AddChild(_localLeaderSelector);
         _foundingAutonomySelector = NewAutonomySelector(autonomy =>
         {
             _foundingAutonomy = autonomy;
             RefreshFoundingPreview();
         });
-        founding.AddChild(_foundingAutonomySelector);
-        _foundingPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _foundingControls.AddChild(_foundingPreview);
-        _foundButton = AddButton(_foundingControls, BiographyText("Propose the branch", "Предложить открытие"), FoundBranch);
+        Field(BiographyText("Autonomy", "Самостоятельность")).AddChild(_foundingAutonomySelector);
+        _foundingPreview = OverviewLabel(form, "", 19, Ink);
+        var commands = new HFlowContainer();
+        form.AddChild(commands);
+        _foundButton = AddButton(commands, BiographyText("Propose the branch", "Предложить открытие"), FoundBranch);
+        _branchAdmissions = RoomLink(commands, BiographyText("Review prospective members", "Посмотреть кандидатов"),
+            () => ReadPaper(_councilDesk, "admissions"));
+        _branchAdmissions.Name = "branch-open-admissions";
         _foundButton.Name = "branch-propose";
         _foundButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
@@ -203,6 +218,11 @@ public partial class MainScene
         {
             if (_siteId.Length == 0 || view.Sites.All(site => site.SiteId != _siteId)) _siteId = view.Sites[0].SiteId;
             var site = view.Sites.Single(item => item.SiteId == _siteId);
+            var leaders = site.Leaders.Count(option => option.UnavailableReason is null);
+            _branchAdmissions.Visible = leaders == 0 && _candidateList.ItemCount > 0;
+            _foundingRoll.Text = BiographyText(
+                $"Founders required  {BranchPolicy.MinimumFounders}    /    Known locals  {site.KnownLocals.Count}    /    Eligible leaders  {leaders}",
+                $"Нужно учредителей  {BranchPolicy.MinimumFounders}    /    Знакомых в городе  {site.KnownLocals.Count}    /    Подходящих руководителей  {leaders}");
             Fill(_siteSelector, view.Sites.Select(item => (_russian && item.SiteId == BranchPolicy.Kalinovka
                 ? "Калиновка · клуб депо" : $"{item.Locality} ({item.Venue})", item.SiteId)), _siteId);
             lines.Add(_russian && site.SiteId == BranchPolicy.Kalinovka

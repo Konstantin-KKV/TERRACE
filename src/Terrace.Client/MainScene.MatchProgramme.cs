@@ -65,14 +65,22 @@ public partial class MainScene
         right.CustomMinimumSize = new Vector2(360, 0);
         right.AddThemeConstantOverride("separation", 9);
         var journey = away && !played;
-        var key = journey ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
-        Texture2D print = null;
+        var key = journey && plan?.Cancellation == null && (rail || plan == null)
+            ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
+        Texture2D print = journey && plan?.Cancellation == null &&
+            plan?.OptionId is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach
+            ? CoachPrint() : null;
         if (game.Result is { } final && mark != null)
         {
             // Art-only crops of the supporter photographs, leaving out the kit's mock ticket and lettering.
             var win = final.HomeGoals > final.AwayGoals && club.Id == game.HomeClubId ||
                 final.HomeGoals < final.AwayGoals && club.Id == game.AwayClubId;
-            print = TerraceKitArt.Crop("ref01", win ? new Rect2(876, 173, 292, 179) : new Rect2(1236, 757, 432, 181));
+            if (away && plan?.Outcome?.LeftBehind.Count > 0)
+                print = rail ? TerraceKitArt.Photo("world_station_platform") : CoachPrint();
+            else if (away && win)
+                print = TerraceKitArt.Photo("world_ground_gate");
+            else if (final.HomeGoals != final.AwayGoals)
+                print = TerraceKitArt.Crop("ref01", win ? new Rect2(876, 173, 292, 179) : new Rect2(1236, 757, 432, 181));
         }
         if (!journey) print ??= StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
         print ??= TerraceKitArt.Photo(key);
@@ -85,46 +93,11 @@ public partial class MainScene
         if (played)
         {
             ProgrammeDispatch(photo, paper, group, game, plan, show, away, passport, mark);
+            PrintFiledDesign(photo, show, "programme-design");
         }
         else if (plan == null)
         {
-            PressBand(paper, BiographyText("Compare arrangements", "Сравнение вариантов"));
-            var available = terms.Where(p => p.UnavailableReason == null).ToArray();
-            if (available.Length > 0)
-            {
-                var min = available.Min(p => p.Option.Cost);
-                var max = available.Max(p => p.ProjectedAttendance);
-                OverviewLabel(paper, BiographyText($"Lowest cost {Money(min)}   /   Largest forecast {max}",
-                    $"От {Money(min)}   /   Наибольшая ожидаемая явка {max}"), 18, Burgundy);
-            }
-            var head = Columns(paper);
-            void Terms(Container line, string order, string price, string count, string balance)
-            {
-                foreach (var (value, ratio) in new[] { (order, 2.3f), (price, 1f), (count, 1f), (balance, 1.2f) })
-                {
-                    var cell = OverviewLabel(line, value, 19, line == head ? Burgundy : Ink);
-                    if (ratio < 2)
-                    {
-                        cell.HorizontalAlignment = HorizontalAlignment.Right;
-                        cell.AddThemeFontOverride("font", _figureFont);
-                    }
-                    cell.VerticalAlignment = VerticalAlignment.Center;
-                    cell.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                    cell.SizeFlagsStretchRatio = ratio;
-                }
-            }
-            Terms(head, BiographyText("Plan", "Вариант"), BiographyText("Cost", "Цена"),
-                BiographyText("Forecast", "Явка"), BiographyText("Cash left", "Остаток"));
-            foreach (var q in terms)
-            {
-                Rule(paper, RuleInk, 1);
-                Terms(Columns(paper), OptionLabel(q.Option.Id), Money(q.Option.Cost),
-                    $"{q.ProjectedAttendance}/{q.EligibleRoster}", Signed(q.BalanceAfter));
-                if (q.UnavailableReason != null)
-                    OverviewLabel(paper, MatchdayBookingReason(q.UnavailableReason, game, q), 17, Burgundy);
-            }
-            SeasonLink(paper, BiographyText("Review booking terms", "Перейти к условиям брони"), "programme-options",
-                () => OpenMatchday(game.Id, legacy:true));
+            ProgrammeOffers(paper, group, game, terms);
         }
         else
         {
@@ -152,7 +125,8 @@ public partial class MainScene
                 {
                     var end = MatchDate(game.Date.AddDays(-ready.BookingDays));
                     BoldLabel(writing, BiographyText($"Book by {end}", $"Бронь по {end}"), 20, Burgundy);
-                    OverviewLabel(writing, OptionLabel(ready.Option.Id), 19, Ink);
+                    if (terms.Length > 1)
+                        OverviewLabel(writing, OptionLabel(ready.Option.Id), 19, Ink);
                 }
                 if (plan?.Cancellation is null)
                 {
@@ -174,15 +148,30 @@ public partial class MainScene
             });
         }
         if (played && plan != null) ProgrammePayment(right, plan);
+        if (_world.ChantPlans.FirstOrDefault(c => c.OrganizationId == group.Id && c.FixtureId == game.Id) is { } rehearsal)
+            OrderReceipt(right, "programme-rehearsal", BiographyText("Rehearsal", "Репетиция"), rehearsal.ConfirmedOn,
+                rehearsal.Cost, rehearsal.TransactionId, ChantName(rehearsal.MotifId, rehearsal.MotifName));
         if (show is not null)
         {
+            var partner = show.OrganizationId == group.Id ? null : show.Partner;
+            OrderReceipt(right, "programme-production", BiographyText("Display", "Показ"), show.ConfirmedOn,
+                partner?.Cost ?? show.Cost, partner?.TransactionId ?? show.TransactionId, LayoutName(show.LayoutId, show.LayoutLabel));
             var display = played ? BiographyText("See the display", "Посмотреть перформанс") :
                 LayoutName(show.LayoutId, show.LayoutLabel) + "   /   " +
                     BiographyText($"Needed {show.MinimumParticipants}", $"Нужно {show.MinimumParticipants}");
             SeasonLink(right, display, "programme-display", () => _journeySwitch.ButtonPressed = false);
         }
         Rule(issue, Ink, 2);
-        BoldLabel(issue, BiographyText("Next dates", "Дальше по календарю"), 19, Burgundy);
+        var foot = Columns(issue, 12);
+        var caption = BoldLabel(foot, BiographyText("Next dates", "Дальше по календарю"), 18, Burgundy);
+        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        caption.VerticalAlignment = VerticalAlignment.Center;
+        if (played)
+        {
+            var back = RoomLink(foot, Ui("nav-room"), () => ShowWorkspace(Workspace.Overview));
+            back.Name = "programme-return";
+            back.AutowrapMode = TextServer.AutowrapMode.Off;
+        }
         var dates = MatchdayFixtures(group).Where(f => f.Date > game.Date).Take(3).ToArray();
         var next = Columns(issue, 6);
         foreach (var date in dates)
@@ -191,11 +180,11 @@ public partial class MainScene
             string line = OverviewDate(date.Date) + "   /   " + AtlasCityLabel(city);
             if (date.Result is { } resultOnDay) line += $"   {resultOnDay.HomeGoals}–{resultOnDay.AwayGoals}";
             var link = SeasonLink(next, line, "programme-next-" + date.Id.Value, () => OpenMatchday(date.Id));
+            link.Text = line;
             link.TooltipText = FixtureLabel(date);
         }
         SeasonLink(next, BiographyText("Season book", "Книга сезонов"), "programme-season", () => OpenAccounts("comparison"));
-        if (played)
-            SeasonLink(right, Ui("nav-room"), "programme-return", () => ShowWorkspace(Workspace.Overview));
+
     }
 
     private void ProgrammeMasthead(VBoxContainer issue, Organization group, Fixture game, bool away, bool shortPage)
@@ -349,6 +338,9 @@ public partial class MainScene
                         BiographyText("On the coach to the away end: ", "На выезде — "),
                     _ => BiographyText("In the stand: ", "На трибуне — ")
                 };
+                if (away && party.LeftBehind.Count > 0)
+                    Copy(BiographyText($"Only {party.Attendance} of {party.EligibleRoster} could travel.",
+                        $"На выезд попали только {party.Attendance} из {party.EligibleRoster}."));
                 ReportNames(where, "programme-roster", party.Attendees);
                 if (away && mark is not null)
                 {
@@ -434,15 +426,42 @@ public partial class MainScene
             $"Голосов  {song.Voices.Count}     Сила звука  {song.CrowdIntensity}/100");
         OverviewLabel(article, intensity, 18, Burgundy);
         if (song.CrowdIntensity > 0 && !ChantSoundMuted)
-            SeasonLink(article, BiographyText("Listen in the stand", "Слушать трибуну"), "programme-listen", () => PlayChant(chant));
+        {
+            var recording = Columns(article, 12);
+            var rhythm = new Control { Name = "programme-beats", CustomMinimumSize = new Vector2(102, 27),
+                SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+            recording.AddChild(rhythm);
+            var beats = ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho);
+            rhythm.Draw += () =>
+            {
+                var pitch = rhythm.Size.X / beats.Length;
+                for (int i = 0; i < beats.Length; i++)
+                {
+                    float height = Math.Max(2, (float)beats[i] * rhythm.Size.Y);
+                    rhythm.DrawRect(new Rect2(i * pitch, (rhythm.Size.Y-height)/2, pitch-3, height), Ink);
+                }
+            };
+            var play = SeasonLink(recording, BiographyText("Play chant", "Слушать заряд"), "programme-listen", () => PlayChant(chant));
+            play.Text = BiographyText("Play chant", "Слушать заряд");
+            play.Alignment = HorizontalAlignment.Left;
+        }
+    }
+
+    private void OrderReceipt(Container parent, string key, string kind, DateOnly on, decimal cost, Guid transaction, string title)
+    {
+        var description = $"{kind} · {MatchDate(on)}   /   −{Money(cost)}";
+        var payment = SeasonLink(parent, description, key, () => { OpenAccounts("receipts"); FocusPayment(transaction); });
+        payment.SetMeta("transaction", transaction.ToString("N"));
+        payment.TooltipText = title;
+        payment.Text = description;
+        payment.AddThemeFontOverride("font", _figureFont);
+        payment.AddThemeFontSizeOverride("font_size", 17);
     }
 
     private void ProgrammePayment(Container parent, MatchdayPlan plan)
     {
-        var date = MatchDate(plan.ConfirmedOn);
-        var description = BiographyText($"Receipt · {date}   /   {Money(plan.Cost)}", $"Квитанция · {date}   /   {Money(plan.Cost)}");
-        var payment = SeasonLink(parent, description, "programme-receipt", () => { OpenAccounts("receipts"); FocusPayment(plan.TransactionId); });
-        payment.TooltipText = OptionLabel(plan.OptionId);
+        OrderReceipt(parent, "programme-receipt", TravelOrStandName(plan.OptionId), plan.ConfirmedOn, plan.Cost,
+            plan.TransactionId, OptionLabel(plan.OptionId));
         if (plan.Cancellation is { } refund)
             OverviewLabel(parent, BiographyText($"Refund {Money(refund.Refund)} · Net {Money(plan.Cost - refund.Refund)}",
                 $"Возврат {Money(refund.Refund)} · Расход {Money(plan.Cost - refund.Refund)}"), 19, Burgundy);

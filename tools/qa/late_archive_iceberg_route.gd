@@ -79,7 +79,7 @@ func run() -> void:
         if status and status.text in ["Campaign loaded.", "Кампания загружена."]:
             break
         await process_frame
-    if not args.has("--iceberg-sheets"):
+    if not args.has("--iceberg-sheets") and not args.has("--empty-contacts"):
         if not await navigate("Касса и архив" if ru else "Ledger & archive"):
             return
         var edit := current_scene.find_child("archive-search", true, false) as LineEdit
@@ -115,6 +115,19 @@ func run() -> void:
     var search := current_scene.find_child("relationship-network-search", true, false) as LineEdit
     var chart := current_scene.find_child("relationship-network-chart", true, false) as Control
     var list := current_scene.find_child("relationship-network-known-list", true, false) as ItemList
+    if args.has("--empty-contacts"):
+        var blank := current_scene.find_child("network-register-photo", true, false) as Control
+        if not chart.is_visible_in_tree() or not blank or not blank.is_visible_in_tree() or list.item_count != 0:
+            fail("An observer with no known contacts should see an empty chart and field journal."); return
+        chart.grab_focus()
+        await key(KEY_HOME)
+        await key(KEY_ENTER)
+        if current_scene.find_child("iceberg-file-*", true, false) or current_scene.find_child("iceberg-review-meeting", true, false):
+            fail("Keyboard input invented a group in the empty network."); return
+        await snap("01-empty-contacts")
+        print("GODOT EMPTY CONTACTS PASS")
+        root.close_requested.emit()
+        return
     if args.has("--iceberg-sheets"):
         var pager := current_scene.find_child("relationship-sheet-next", true, false) as Button
         var prev := current_scene.find_child("relationship-sheet-previous", true, false) as Button
@@ -168,6 +181,15 @@ func run() -> void:
     if list.item_count != 24 or not chart.has_focus():
         fail("Expected exactly 24 known search results and keyboard focus on the iceberg. Count " + str(list.item_count))
         return
+    await key(KEY_HOME)
+    for position in list.item_count:
+        if position > 0: await key(KEY_RIGHT)
+        var picked := list.get_selected_items()
+        var identity := str(list.get_item_metadata(position))
+        var outline: Rect2 = chart.call("ConnectionBounds", identity)
+        var preview := current_scene.find_child("iceberg-file-" + identity, true, false) as Button
+        if picked.size() != 1 or picked[0] != position or outline.size.x <= 0 or not preview or not preview.is_visible_in_tree():
+            fail("Chart, evidence and list diverged at group %d" % (position + 1)); return
     await key(KEY_END)
     await key(KEY_ENTER)
     var inspector := current_scene.find_child("relationship-network-inspector", true, false)
@@ -180,6 +202,32 @@ func run() -> void:
         fail("Last offscreen node did not open its correct dossier with keyboard focus retained.")
         return
     await snap("02-iceberg-last-connection")
+    var final_id := str(list.get_item_metadata(23))
+    var before: Rect2 = chart.call("ConnectionBounds", final_id)
+    var wheel := InputEventMouseButton.new()
+    wheel.position = chart.get_global_transform() * before.get_center()
+    wheel.global_position = wheel.position
+    wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+    wheel.ctrl_pressed = true
+    wheel.pressed = true
+    root.push_input(wheel, true)
+    await process_frame
+    var zoomed: Rect2 = chart.call("ConnectionBounds", final_id)
+    if zoomed.size.x <= before.size.x or list.get_selected_items()[0] != 23:
+        fail("Wheel zoom lost the chosen connection or failed to scale it."); return
+    var open := inspector.find_child("iceberg-dossier-open", true, false) as Button
+    open.grab_focus()
+    await key(KEY_ENTER)
+    for frame in 4: await process_frame
+    var subject := current_scene.find_child("relationship-subject", true, false) as OptionButton
+    if not subject.is_visible_in_tree() or subject.text != expected_name:
+        fail("The full dossier did not follow the focused peer."); return
+    await key(KEY_ESCAPE)
+    for frame in 5: await process_frame
+    var restored: Rect2 = chart.call("ConnectionBounds", final_id)
+    if not chart.has_focus() or not inspector.is_visible_in_tree() or not is_equal_approx(restored.size.x, zoomed.size.x) or list.get_selected_items()[0] != 23:
+        fail("The dossier return lost zoom, page, focus or selected group."); return
+    await snap("02-zoom-return")
     await key(KEY_HOME)
     await key(KEY_ENTER)
     found = false

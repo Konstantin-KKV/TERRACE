@@ -37,6 +37,8 @@ public partial class StandSectionProof : Control
     internal Color ClubInk { get; set; } = TerraceDesign.BluePalette.Accent;
     internal Texture2D ClubMark { get; set; }
     internal Color ClubTrim { get; set; } = new("e8dcc3");
+    internal bool GroupBanner { get; set; }
+    internal string GroupLetters { get; set; } = string.Empty;
     internal string EndName { get; set; }
     private int? _outcome;
     private bool SmallGroup => _people is > 0 and <= 16 && _recordedExtent <= 0;
@@ -117,6 +119,165 @@ public partial class StandSectionProof : Control
         image.GenerateMipmaps();
         _gestures = ImageTexture.CreateFromImage(image);
         return _gestures;
+    }
+
+    // The full bank is read at icon scale. At the rail a separate sheet has legs, shoes,
+    // jackets, knit caps and hand poses. One row is at rest, one holds a scarf aloft.
+    private Texture2D _railPrint;
+    private Color _railDye;
+    private Texture2D RailPrint()
+    {
+        if (_railPrint != null && _railDye == ClubInk) return _railPrint;
+        _railDye = ClubInk;
+        string dye = "#" + ClubInk.ToHtml(false);
+        var svg = new System.Text.StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='1536' height='640'>");
+        string[] coats = { "#2b3036", "#625345", "#464c46", "#22252b", "#393e47", "#685f4c", "#2a3835", "#2c2d2e" };
+        string[] faces = { "#b78263", "#d9ab8e", "#815741", "#c5896b", "#996649", "#c99778", "#daa38c", "#865842" };
+        for (int i = 0; i < 16; ++i)
+        {
+            int id = i % 8;
+            var coat = coats[id];
+            var skin = faces[id];
+            var trim = id % 3 == 0 ? "#dfcfad" : dye;
+            int x = 96 + id % 5 - 2;
+            int lean = id % 4 * 3 - 4;
+            int stance = 13 - id % 4 * 4;
+            svg.Append($"<g transform='translate({id * 192} {i / 8 * 320})'>");
+            // Legs, crease, highlights and soles share the same baseline.
+            foreach (var side in new[] { -1, 1 })
+            {
+                var hip = x + side * 13;
+                var ankle = hip + side * stance;
+                int knee = (ankle + hip) / 2 + lean;
+                svg.Append($"""
+                    <path d='M{hip} 202 L{knee} 248 {ankle} 301' fill='none' stroke='#15181c' stroke-width='26'/>
+                    <path d='M{hip-4} 213 L{knee-5} 242 {knee+1} 252 {ankle-6} 298' fill='none' stroke='#30343a' stroke-width='10'/>
+                    <path d='M{ankle-11} 298 h22 l{side*8} 7 v4 h-30Z' fill='#141618'/>
+                    <path d='M{ankle-side*9} 308 h{side*27}' stroke='#a49c88' stroke-width='3'/>
+                    """);
+            }
+            // Sleeves and bare hands. Resting poses tuck into pockets or cup a mouth.
+            for (var side = -1; side <= 1; side += 2)
+            {
+                int shoulder = x + side * 30 + lean;
+                int elbow = x + side * (i > 7 ? 56 : 44);
+                bool up = i < 8 && (i + side + 3) % 4 == 0;
+                int hand = x + side * (i > 7 ? 71 : up ? 15 : 26);
+                int y = i > 7 ? 30 : up ? 119 : 186;
+                string path = $"M{shoulder} 139 L{elbow} {(i > 7 ? 101 : 174)} L{hand} {y}";
+                svg.Append($"""
+                    <path d='{path}' fill='none' stroke='#101214' stroke-width='30' stroke-linejoin='round'/>
+                    <path d='{path}' fill='none' stroke='{coat}' stroke-width='24' stroke-linejoin='round'/>
+                    <path d='{path}' transform='translate(-6 0)' fill='none' stroke='#ffffff' stroke-opacity='.14' stroke-width='4' stroke-linejoin='round'/>
+                    <circle cx='{hand}' cy='{y}' r='9' fill='{skin}'/>
+                    """);
+            }
+            svg.Append($"""
+                <g transform='translate({lean} 0)'>
+                <path d='M{x-20} 119 Q{x-38} 121 {x-37} 149 L{x-33} 183 L{x-37} 212 Q{x} 220 {x+37} 211 L{x+35} 170 L{x+37} 141 Q{x+34} 121 {x+19} 120Z' fill='{coat}' stroke='#19191a' stroke-width='3'/>
+                <path d='M{x-29} 138 l13-11 -7 33 4 25 -10 23Z' fill='#ffffff' opacity='.12'/>
+                <path d='M{x+29} 130 l7 72 -12 8 -7-66Z' fill='#101214' opacity='.38'/>
+                <path d='M{x} 130 v80 m-31-37 16 15 m30 0 16-15' stroke='#161819' stroke-width='4' fill='none'/>
+                <path d='M{x-1} 146v64' stroke='#847c69' stroke-width='2'/>
+                <rect x='{x+11}' y='148' width='12' height='9' fill='{dye}'/><path d='M{x+11} 153h12' stroke='#e2dacf' stroke-width='3'/>
+                <path d='M{x-20} 113 Q{x-31} 84 {x-5} 79 Q{x+22} 76 {x+22} 101 L{x+15} 138 H{x-19} Z' fill='#17191c'/>
+                <ellipse cx='{x}' cy='105' rx='17' ry='22' fill='{skin}'/>
+                <path d='M{x+1} 94 l5 16 -6 2 4 10 11-2 2-23Z' fill='#402b24' opacity='.49'/>
+                <path d='M{x-13} 102h10m6 0h9m-17 13h8' stroke='#291f1e' stroke-width='4'/>
+                <path d='M{x-20} 99 Q{x-23} 74 {x+3} 77 Q{x+21} 78 {x+19} 100 L{x+5} 92 Z' fill='#17191b'/>
+                """);
+            if (id % 3 != 1)
+                svg.Append($"<path d='M{x-21} 96v-9 q5-20 27-12l13 12 2 9Z' fill='{trim}'/><path d='M{x-21} 91h42' stroke='#1e2022' stroke-width='5'/>");
+            if (id % 3 == 0)
+                svg.Append($"<path d='M{x-17} 109l6 8h23l6-9 -5 16 -14 5 -11-7Z' fill='#392f2a'/>");
+            svg.Append($"<path d='M{x-25} 124 Q{x} 146 {x+25} 122 L{x+10} 166' stroke='{trim}' stroke-width='16' fill='none'/><path d='M{x-21} 120Q{x} 139 {x+21} 120M{x+5} 159l15 4' stroke='#eadcb9' stroke-width='4' fill='none'/></g>");
+            if (i > 7)
+            {
+                svg.Append($"<path d='M{x-78} 62L{x-73} 30Q{x} 41 {x+73} 30L{x+78} 62' fill='none' stroke='{dye}' stroke-width='17'/>");
+                foreach (var side in new[] { -1, 1 })
+                    svg.Append($"<path d='M{x+side*54} 24v17M{x+side*66} 23v17M{x+side*70} 57h18' stroke='#f0e2c6' stroke-width='5'/>");
+            }
+            svg.Append("</g>");
+        }
+        using var paint = new Image();
+        if (paint.LoadSvgFromString(svg.Append("</svg>").ToString()) != Error.Ok) return null;
+        paint.GenerateMipmaps();
+        return _railPrint = ImageTexture.CreateFromImage(paint);
+    }
+
+    private Vector2 _railCentre;
+    private float _railScale;
+    private void PaintFrontRail()
+    {
+        if (_railScale <= 0) return;
+        var centre = _railCentre;
+        float unit = _railScale;
+        var metal = new Color("171b1b");
+        float top = centre.Y - unit * .36f;
+        DrawLine(new Vector2(0, top), new Vector2(Size.X, top), metal, unit * .037f);
+        DrawLine(new Vector2(0, top - unit * .015f), new Vector2(Size.X, top - unit * .015f),
+            new Color("b1a597"), Math.Max(1f, unit * .008f));
+        for (int i = -7; i <= 7; ++i)
+        {
+            float x = centre.X + (i + .5f) * unit * 1.56f;
+            DrawLine(new Vector2(x, top), new Vector2(x, centre.Y + unit * .07f), metal, unit * .026f);
+        }
+    }
+
+    // A group purchase is a small rail cloth, separate from the commissioned seat artwork.
+    // Pin it at the upper hem. The weight falls below the hands, a light ripple reaches the tail.
+    private void PaintGroupCloth(Func<float, float, Vector2> at)
+    {
+        if (!GroupBanner || _people < 1) return;
+        var near = _railScale > 0;
+        var post = near ? _railCentre - Vector2.Down * _railScale * .36f : at(.5f, 1);
+        var width = near ? _railScale * 2.64f : Math.Min(Size.X * .32f, at(.58f, 1).DistanceTo(at(.42f, 1)));
+        width = Math.Min(width, Math.Min(Size.X * .55f, Math.Max(0, Size.Y - post.Y - 9) * 4.5f));
+        float drop = width * .22f;
+        if (width < 7 || post.X + width < 0 || post.X - width > Size.X) return;
+        Vector2 At(float u, float v)
+        {
+            // The rope loops pin five points, so each span sags independently.
+            float span = Math.Clamp(u * 4.4f - .2f, 0, 4) % 1;
+            float sag = 4 * span * (1 - span);
+            float fold = MathF.Sin(27 * u + _wind * .61f) * .024f + .037f * MathF.Sin(13 * u + _wind);
+            return post + new Vector2(width * (u - .5f + v * fold * .08f),
+                drop * (.023f + v + (1 - .8f*v)*.052f*sag + v*fold));
+        }
+        var cloth = TerraceKitArt.Photo("material_cloth");
+        var linen = ClubTrim.Lerp(new Color("ceb999"), .44f);
+        var shade = new Vector2(.041f, .073f) * drop;
+        const int strips = 44;
+        for (int i = 0; i < strips; ++i)
+        {
+            float a = i / (float)strips, b = (i+1) / (float)strips;
+            _strip[0] = At(a, 0); _strip[1] = At(b, 0); _strip[2] = At(b, 1); _strip[3] = At(a, 1);
+            // Cast down and to the right, ahead of the next strip.
+            for (int k = 0; k < 4; k++) _shadow[k] = _strip[k] + shade;
+            DrawColoredPolygon(_shadow, new Color("100d0b88"));
+            _uv[0] = new(a, 0); _uv[1] = new(b, 0); _uv[2] = new(b, 1); _uv[3] = new(a, 1);
+            float dark = .135f + .09f * MathF.Sin(44*a - _wind*.26f) + .04f * MathF.Cos(93*a);
+            var col = i is 1 or 3 or 40 or 42 ? linen : ClubInk;
+            DrawColoredPolygon(_strip, col.Darkened(dark));
+            if (cloth != null) DrawColoredPolygon(_strip, new Color(1f,1f,1f,.17f), _uv, cloth);
+            DrawLine(_strip[0],_strip[1], linen.Darkened(.22f), Math.Max(1, drop*.025f));
+            DrawLine(_strip[3],_strip[2], new Color("171815"), Math.Max(1, drop*.028f));
+        }
+        if (drop <= 10) return;
+        var badge = drop * .72f;
+        if (ClubMark != null) DrawTextureRect(ClubMark, new Rect2(At(.228f,.5f) - Vector2.One * badge * .5f, Vector2.One * badge), false);
+        var font = PrintFont ?? GetThemeDefaultFont();
+        DrawString(font, At(.33f,.76f), GroupLetters, HorizontalAlignment.Center, width*.49f, (int)(drop*.70f), linen);
+        for (int i = 0; i < 5; i++)
+        {
+            var eye = At((2f + 10 * i)/strips,.06f);
+            var knot = new Vector2(eye.X, post.Y - .048f*drop);
+            DrawCircle(eye, Math.Max(1, drop*.045f), new Color("1d1716"));
+            DrawCircle(eye, Math.Max(1, drop*.031f), new Color("b1956b"));
+            DrawLine(knot, eye, new Color("221f18"), Math.Max(1, drop*.061f));
+            DrawLine(knot, eye, new Color("d7c6a5"), Math.Max(1, drop*.027f));
+            DrawLine(knot, eye + new Vector2(.046f,-.036f) * drop, new Color("a99e88"), Math.Max(1, drop*.021f));
+        }
     }
 
     private readonly Texture2D[] _wardrobe = new Texture2D[30];
@@ -367,7 +528,18 @@ public partial class StandSectionProof : Control
             }
             _wardrobeInk = ClubInk;
         }
-        bool showFlag = count > 96 || SmallGroup && count >= 2;
+        bool showFlag = count > 96 || SmallGroup && count >= 3 && !GroupBanner;
+        _railScale = 0;
+        bool atRail = SmallGroup && !_wide && _lens == 0;
+        if (atRail)
+        {
+            // Centre the front rank on the front course. Step back for a party of more than eight.
+            _railCentre = project(.5f, .986f);
+            int frontage = Math.Min(8, count);
+            _railScale = Math.Min(Size.Y * (count <= 4 ? .423f : count <= 8 ? .344f : .308f),
+                Size.X * .80f / (frontage * .65f));
+        }
+        SetMeta("group_banner", GroupBanner && count > 0);
         var flag = showFlag && occupied ? _flagInk : null;
         int poses = occupied ? _poseCount : 0, size = occupied ? _wardrobeCount : 0;
         if (_poses != poses) SetMeta("poses", _poses = poses);
@@ -395,11 +567,12 @@ public partial class StandSectionProof : Control
         int positioned = 0;
         var front = lastInk < 0 ? 16 : Math.Clamp((int)(rows * ((lastInk + 1f) / _pattern.Count + .22f) / 1.38f) + 2, 6, 16);
         bool gathered = count <= 96;
+        int perRow = atRail ? 8 : 16;
         int drawn = 0;
         bool animate = !PresentationSettingsDialog.ReducedMotion && (_people < 0 || _replayTime >= 0 || AwaitingKickoff);
         var shadow = new Color(0, 0, 0, .26f);
         var viewport = Size;
-        int first = gathered && _view != null ? Math.Max(0, front - (count - 1) / 16) : 0;
+        int first = gathered && _view != null ? Math.Max(0, front - (count - 1) / perRow) : 0;
         int end = gathered && _view != null ? front + 1 : rows;
         for (int r = first; r < end; r++)
         {
@@ -417,8 +590,8 @@ public partial class StandSectionProof : Control
             {
                 var distance = c < 28 ? (27 - c) * 2 : (c - 28) * 2 + 1;
                 int index = r * seats + c;
-                int rank = gathered ? (front - r) * 16 + distance : ArrivalOrder[index];
-                bool absent = (gathered && (distance >= 16 || r > front)) || rank >= count;
+                int rank = gathered ? (front - r) * perRow + distance : ArrivalOrder[index];
+                bool absent = (gathered && (distance >= perRow || r > front)) || rank >= count;
                 if (absent && _view != null) continue;
                 var p = at((c + .5f) / seats, y);
                 var grain = (index * 7919 % 101) / 100f;
@@ -437,6 +610,16 @@ public partial class StandSectionProof : Control
                 drawn++;
                 float height = Math.Max(4, Math.Min(width * 1.75f, pitch * (gathered ? 2.45f : 1.73f))) * (.92f + .15f*grain);
                 var feet = p + Vector2.Down * pitch * .53f;
+                if (atRail)
+                {
+                    int back = front - r;
+                    int inRow = Math.Min(perRow, count - perRow * back);
+                    float offset = c - seats / 2f + .5f + (inRow % 2 == 1 ? .5f : 0);
+                    var centre = project(.5f, .986f - .15f * back);
+                    float spacing = _railScale * (count <= 4 ? .92f : .62f);
+                    feet = centre + new Vector2((offset + (grain - .5f) * .075f) * spacing, 0);
+                    height = _railScale * (1f - back*.10f) * (.95f + .09f * grain);
+                }
                 if (rank < alongHem)
                 {
                     float slot = (rank + .5f) * hem.Count / alongHem;
@@ -464,11 +647,26 @@ public partial class StandSectionProof : Control
                     if (reaction < 0) height *= 1 + .16f * reaction;
                     feet.X += width * .09f * MathF.Sin(_wind + r + grain * 4);
                 }
-                if (height >= 18) DrawCircle(feet, height * .32f, shadow, true, -1, true);
+                if (height >= 18 && (_view != null || _lens == 0))
+                {
+                    DrawSetTransform(feet, 0, new Vector2(1f, .17f));
+                    DrawCircle(Vector2.Zero, height * .22f, shadow);
+                    DrawSetTransform(Vector2.Zero);
+                }
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
                 int jacket = (rank * 17 + r * 3 + c) % (atlas.Length / 5);
                 int pose = gathered ? (index * 7 + r) % 5 : rank % 5;
-                if (gestures != null && (rank % 3 == 1 || atlas[5*jacket + pose] == null))
+                bool closeFigure = gathered && height >= 14;
+                bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
+                if (closeFigure && RailPrint() is { } print)
+                {
+                    bool scarf = rank >= alongHem && !pocketFlag && reaction >= 0 && (singing || rank % 3 == 1);
+                    var source = new Rect2(((rank * 5 + r * 2) % 8) * 192, scarf ? 320 : 0, 192, 320);
+                    float unit = height / 238f;
+                    var bounds = new Rect2(feet - new Vector2(96, 309) * unit, new Vector2(192, 320) * unit);
+                    DrawTextureRectRegion(print, bounds, source, Colors.White.Darkened(.1f*grain));
+                }
+                else if (gestures != null && (rank % 3 == 1 || atlas[5*jacket + pose] == null))
                 {
                     int gesture = (rank * 7 + r + c) % 16;
                     var source = new Rect2(gesture % 4 * 80, gesture / 4 * 80, 80, 80);
@@ -483,15 +681,14 @@ public partial class StandSectionProof : Control
                     DrawCircle(feet - Vector2.Down * height * .78f, height * .19f, new Color("bd9272"));
                 }
                 // Only occupied places can raise a scarf. Leave cloth holders' hands on the hem.
-                bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
-                if (rank >= alongHem && !pocketFlag && (!gathered || rank % 4 == 2 || SmallGroup && rank % 2 == 1)
+                if (!closeFigure && rank >= alongHem && !pocketFlag && (!gathered || rank % 4 == 2 || SmallGroup && rank % 2 == 1)
                     && reaction >= 0 && (singing || SmallGroup || (r + 2) % 5 <= 1 && (rank + c) % 5 != 0) && !aisle)
                     RaisedScarf(feet, height, c, r, grain);
                 // Offset the two ranks of flags so the near poles never form a copy of the back row.
                 bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
                 if (pocketFlag || !gathered && flag is not null && (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5))
                 {
-                    float edge = height * ((pocketFlag ? 2.58f : flagsUp ? 2.85f : 2.1f) + grain * .62f);
+                    float edge = height * (pocketFlag ? 1.53f : (flagsUp ? 2.85f : 2.1f) + grain * .62f);
                     DrawFlag(flag, feet, edge * (1 + MathF.Min(0, reaction) * .32f), _wind + rank * .72f, pocketFlag, reaction);
                 }
             }
@@ -720,7 +917,8 @@ public partial class StandSectionProof : Control
         }
         var visible = Size / scale;
         var centre = _view is null ? .73f : (_view.Top + _view.Bottom) * .5f;
-        if (close) centre = _view.Bottom + _view.Sag - .08f * (_view.Bottom - _view.Top);
+        if (close) centre = _view.Bottom + _view.Sag - .014f * (_view.Bottom - _view.Top)
+            - (_people > 8 ? .25f : .184f) * visible.Y / source.Y;
         var origin = new Vector2(Mathf.Clamp(source.X * centreX - visible.X / 2, 0, Math.Max(0, source.X - visible.X)), Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
         if (_stand is not null)
             DrawTextureRectRegion(_stand, rect, new Rect2(origin, visible), new Color(.88f, .89f, .86f));
@@ -763,6 +961,8 @@ public partial class StandSectionProof : Control
             DrawLine(start, end, new Color("929599"), 1);
             DrawLine(start, start + Vector2.Down * Size.Y * .034f, new Color("202326"), 2);
         }
+        PaintFrontRail();
+        PaintGroupCloth(Seat);
         if (_coverage <= 0) return;
         if (_pattern.Count == 0 || _pattern[0].Length == 0) return;
         var columns = _pattern[0].Length;

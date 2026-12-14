@@ -221,7 +221,7 @@ func run() -> void:
     theme = campaign.theme
     var nav := campaign.find_child("campaign-navigation", true, false) as Control
     for role in ["Button", "OptionButton", "CheckButton", "CheckBox", "TerracePrimary", "TerraceDestructive",
-            "TerraceTool", "TerracePaperLink", "TerraceDeskLink"]:
+            "TerraceTool", "TerracePayment", "TerracePaperLink", "TerraceDeskLink"]:
         for slot in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
             expect(theme.has_stylebox(slot, role), "Missing control surface " + role + "/" + slot)
         var outline := theme.get_stylebox("focus", role) as StyleBoxFlat

@@ -339,12 +339,19 @@ public partial class MainScene
     private string AddArrangementSegment(Organization organization, Fixture fixture)
     {
         var records = new List<string>();
-        if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } plan) records.Add(OptionLabel(plan.OptionId));
-        if (_simulator.ChoreographyFor(organization.Id, fixture.Id) is not null) records.Add(ClockUi("stand-display"));
+        var plan = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
+        if (plan != null) records.Add(OptionLabel(plan.OptionId));
+        var display = _simulator.ChoreographyFor(organization.Id, fixture.Id);
+        if (display != null) records.Add(BiographyText("Choreography", "Хореография"));
+        if (_world.ChantPlans.Any(song => song.OrganizationId == organization.Id && song.FixtureId == fixture.Id))
+            records.Add(BiographyText("Chant rehearsal", "Репетиция заряда"));
         if (records.Count > 0)
         {
             var value = string.Join(" · ", records);
-            ClockSegment("clock-arrangement", ClockUi("arranged"), value, TerracePresentation.Text);
+            var shortValue = records.Count > 1 ? BiographyText($"{records.Count} orders", $"Заказов · {records.Count}")
+                : plan != null ? TravelOrStandName(plan.OptionId) + " · " + Money(plan.Cost)
+                : BiographyText("Display", "Показ");
+            ClockSegment("clock-arrangement", ClockUi("arranged"), value, TerracePresentation.Text, shortValue: shortValue);
             return $"{ClockUi("arranged")}: {value}.";
         }
 

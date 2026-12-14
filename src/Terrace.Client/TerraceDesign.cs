@@ -258,6 +258,29 @@ internal static partial class TerraceDesign
         TerracePresentation.UseStyle(theme, "focus", role, FocusStyle(Focus, 3));
     }
 
+    // A cash order is the point of commitment. Twin ink edges distinguish it from
+    // opening a quote, including without colour or a locally installed skin.
+    internal const string Payment = "TerracePayment";
+    private static void RegisterPayment(Theme theme, Font label)
+    {
+        theme.SetTypeVariation(Payment, "Button");
+        theme.SetFont("font", Payment, label);
+        theme.SetFontSize("font_size", Payment, 19);
+        foreach (var state in PressStates)
+        {
+            bool down = state is "pressed" or "hover_pressed", asleep = state == "disabled";
+            var fill = asleep ? new Color("393736") : down ? new Color("541320")
+                : state == "hover" ? new Color("aa3038") : new Color("85202c");
+            var edge = asleep ? Rule : down ? Colors.White : new Color("e6c07d");
+            var plate = WayfindingStyle(fill, edge, 6, down ? 0 : 2, 13, 8);
+            plate.BorderWidthRight = 6;
+            TerracePresentation.UseStyle(theme, state, Payment, plate);
+            theme.SetColor(TextKey(state), Payment, asleep ? new Color("c5c0b5") : Colors.White);
+        }
+        theme.SetColor("font_focus_color", Payment, Colors.White);
+        TerracePresentation.UseStyle(theme, "focus", Payment, FocusStyle(Focus, 3));
+    }
+
     internal const string PaperLink = "TerracePaperLink";
     internal const string DeskLink = "TerraceDeskLink";
 
@@ -265,8 +288,9 @@ internal static partial class TerraceDesign
     {
         var role = paper ? PaperLink : DeskLink;
         var ink = paper ? new Color("672129") : new Color("f5ce92");
-        var edge = paper ? new Color("883735") : new Color("bc915b");
-        var fill = paper ? new Color("dbc8a3") : new Color("252829");
+        // Reading links are ink on the page. A commitment has a solid plate.
+        var edge = paper ? new Color("8a463764") : new Color("d8b27d66");
+        var fill = paper ? new Color("fff3d523") : new Color("10131690");
         theme.SetTypeVariation(role, "Button");
         theme.SetFont("font", role, label);
         theme.SetFontSize("font_size", role, 19);
@@ -277,13 +301,23 @@ internal static partial class TerraceDesign
             bool hover = state == "hover";
             var plate = WayfindingStyle(down ? new Color("78212c") : hover ? new Color("f4d296") : fill,
                 down ? Focus : hover ? new Color("872b30") : disabled ? Colors.Transparent : edge,
-                disabled ? 0 : 4, hover ? 2 : 0, 9, 5);
+                down ? 4 : 0, disabled ? 0 : hover ? 3 : 1, 9, 5);
             TerracePresentation.UseStyle(theme, state, role, plate);
             theme.SetColor(TextKey(state), role, down ? Colors.White : hover ? Base :
                 disabled ? (paper ? new Color("63594a") : Muted) : ink);
         }
         theme.SetColor("font_focus_color", role, ink);
         TerracePresentation.UseStyle(theme, "focus", role, FocusStyle(paper ? new Color("075974") : Focus, 3));
+    }
+
+    internal static StyleBoxFlat ChapterTab(bool selected, bool hot, int x, int y)
+    {
+        var stock = selected ? new Color(hot ? "f7e7c1" : "e4d3b0") : hot ? new Color("363733") : new Color("171b1d");
+        var ink = selected ? new Color("923339") : hot ? Focus : new Color("484b49");
+        var tab = WayfindingStyle(stock, ink, 0, selected ? 5 : hot ? 3 : 1, x, y);
+        tab.BorderWidthRight = selected ? 0 : 1;
+        tab.CornerRadiusTopRight = selected ? 6 : 0;
+        return tab;
     }
 
     private static Texture2D Glyph(int width, int height, string paths)
@@ -383,6 +417,7 @@ internal static partial class TerraceDesign
         RegisterCommand(theme, "TerracePrimary", "primary", label, 20, 14, 8);
         RegisterCommand(theme, "TerraceDestructive", "danger", label, 20, 14, 8);
         RegisterCommand(theme, "TerraceTool", "icon", label, 19, 8, 6);
+        RegisterPayment(theme, label);
         RegisterLink(theme, true, label);
         RegisterLink(theme, false, label);
         RegisterGlyphs(theme);
@@ -424,7 +459,10 @@ internal static partial class TerraceDesign
         foreach (var slot in new[] { "title_panel", "title_collapsed_panel", "title_hover_panel", "title_collapsed_hover_panel" })
         {
             bool hot = slot.Contains("hover");
-            Paint("FoldableContainer", slot, Binding(hot ? "tab_hover" : "tab_normal", 12, 7, hot ? PanelHover : Panel, Rule));
+            bool closed = slot.Contains("collapsed");
+            var fold = WayfindingStyle(hot ? new Color("3c3a34") : closed ? new Color("1d2224") : new Color("292b29"),
+                hot ? Focus : closed ? new Color("626059") : new Color("cead77"), closed ? 0 : 5, hot ? 2 : 1, 12, 7);
+            Paint("FoldableContainer", slot, fold);
         }
         foreach (var state in new[] { "font_color", "hover_font_color", "collapsed_font_color", "collapsed_hover_font_color" })
             theme.SetColor(state, "FoldableContainer", Text);
@@ -447,12 +485,12 @@ internal static partial class TerraceDesign
         foreach (var type in new[] { "TabContainer", "TabBar" })
         {
             theme.SetFont("font", type, label);
-            Paint(type, "tab_selected", CommandPlate("primary", "normal", 14, 8));
-            Paint(type, "tab_unselected", CommandPlate("tab", "normal", 14, 8));
-            Paint(type, "tab_hovered", CommandPlate("tab", "hover", 14, 8));
+            Paint(type, "tab_selected", ChapterTab(true, false, 14, 8));
+            Paint(type, "tab_unselected", ChapterTab(false, false, 14, 8));
+            Paint(type, "tab_hovered", ChapterTab(false, true, 14, 8));
             Paint(type, "tab_disabled", CommandPlate("tab", "disabled", 14, 8));
             Paint(type, "tab_focus", FocusStyle(Focus, 3));
-            theme.SetColor("font_selected_color", type, Colors.White);
+            theme.SetColor("font_selected_color", type, Base);
             theme.SetColor("font_unselected_color", type, Text);
             theme.SetColor("font_hovered_color", type, new Color("ffdb9c"));
             theme.SetColor("font_disabled_color", type, Muted);

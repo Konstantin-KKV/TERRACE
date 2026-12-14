@@ -342,7 +342,9 @@ func inner_pages() -> void:
     motif.item_selected.emit(1)
     if not expect(score.accessibility_name != initial, "Motif did not change the rehearsal score"): return
     await shot("10-echo", tabs)
+    if not await press("read-programme"): return
     await shot("11-programme", named("community-planner"))
+    if not await press("workshop-back"): return
     tabs.current_tab = 3
     await process_frame
     var terms := named("fanzine-terms") as FoldableContainer

@@ -43,7 +43,10 @@ public partial class StartScene : Control
             ["slot-failed"] = ("The save slot choice could not be saved.", "Не удалось запомнить ячейку сохранения."),
             ["continue"] = ("Continue campaign", "Продолжить кампанию"),
             ["saved"] = ("Saved {0}", "Сохранено {0}"),
-            ["summary-save"] = ("Campaign date {0} · save format {1}", "Дата кампании: {0} · формат сохранения: {1}"),
+            ["summary-match"] = ("Next · {0}   /   {1} — {2}", "Далее · {0}   /   {1} — {2}"),
+            ["slot-retry"] = ("Last load failed. Check this file or choose another slot.", "Загрузить не удалось. Проверьте файл или выберите другую ячейку."),
+            ["slot-used"] = ("A new campaign asks before replacing this save.", "Перед заменой записи игра запросит подтверждение."),
+            ["slot-empty"] = ("This slot is ready for its first season.", "Здесь можно начать первый сезон."),
             ["summary-unsupported"] = ("This save is from a newer version.", "Сохранение из более новой версии игры."),
             ["new"] = ("New campaign", "Новая кампания"),
             ["format"] = ("Campaign format", "Формат кампании"),
@@ -86,7 +89,17 @@ public partial class StartScene : Control
     private OptionButton _slotPicker = null!;
     private Button _continue = null!;
     private Label _savedDetail = null!;
-    private Control _continueRule = null!;
+    private Label _slotNotice = null!;
+    private static readonly Dictionary<string, ulong> FailedLoads = new();
+
+    // A stale or absent sidecar does not imply damage. Only a real failed load marks a file.
+    internal static void RecordSlotCheck(int slot, bool failed)
+    {
+        var path = MainScene.SavePathFor(slot);
+        var key = ProjectSettings.GlobalizePath(path);
+        if (failed && FileAccess.FileExists(path)) FailedLoads[key] = FileAccess.GetModifiedTime(path);
+        else FailedLoads.Remove(key);
+    }
     private Button _new = null!;
     private FoldableContainer _setup = null!;
     private Label _formatLabel = null!;
@@ -343,13 +356,12 @@ public partial class StartScene : Control
         _savedDetail.AddThemeFontSizeOverride("font_size", 20);
         content.AddChild(_savedDetail);
 
-        var continueRule = new VBoxContainer();
-        continueRule.AddThemeConstantOverride("separation", 0);
-        continueRule.AddChild(Gap(22));
-        continueRule.AddChild(RuleLine(Rule, 1));
-        continueRule.AddChild(Gap(22));
-        content.AddChild(continueRule);
-        _continueRule = continueRule;
+        content.AddChild(Gap(14));
+        content.AddChild(RuleLine(GroundRule, 1));
+        content.AddChild(Gap(10));
+        _slotNotice = new Label { Name = "start-slot-state", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _slotNotice.AddThemeFontSizeOverride("font_size", 19);
+        content.AddChild(_slotNotice);
 
         _new = new Button { Name = "start-new", Alignment = HorizontalAlignment.Left };
         _new.Pressed += StartNewCampaign;
@@ -392,8 +404,10 @@ public partial class StartScene : Control
         _seed.TextSubmitted += _ => StartNewCampaign();
         seedRow.AddChild(_seed);
 
-        content.AddChild(Gap(14));
-        content.AddChild(_new);
+        // The format, seed and command belong to a single sheet. The separate register
+        // is the only place where the player resumes an existing career.
+        dossier.AddChild(Gap(6));
+        dossier.AddChild(_new);
         _error = new Label
         {
             Name = "start-error",
@@ -403,7 +417,7 @@ public partial class StartScene : Control
         };
         _error.AddThemeColorOverride("font_color", new Color("ffac8d"));
         _error.AddThemeFontSizeOverride("font_size", 20);
-        content.AddChild(_error);
+        dossier.AddChild(_error);
         _formatLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         _seedLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         _setup.FoldingChanged += _ => LinkFocus();
@@ -416,7 +430,6 @@ public partial class StartScene : Control
         _continue.Visible = exists;
         _continue.Disabled = !exists;
         _savedDetail.Visible = exists && FileAccess.GetModifiedTime(path) > 0;
-        _continueRule.Visible = exists;
         // The first visible action is the inked one.
         StyleAction(_new, primary: !exists);
     }
@@ -443,6 +456,10 @@ public partial class StartScene : Control
         }
 
         _continue.Text = T("continue");
+        var failed = _continue.Visible && FailedLoads.TryGetValue(ProjectSettings.GlobalizePath(SelectedSavePath), out var stampOfFailure)
+            && stampOfFailure == FileAccess.GetModifiedTime(SelectedSavePath);
+        _slotNotice.Text = T(failed ? "slot-retry" : _continue.Visible ? "slot-used" : "slot-empty");
+        _slotNotice.AddThemeColorOverride("font_color", failed ? new Color("ffac8d") : TerracePresentation.QuietText);
         _savedDetail.Text = string.Empty;
         if (_savedDetail.Visible)
         {
@@ -450,9 +467,11 @@ public partial class StartScene : Control
             _savedDetail.Text = T("saved", stamp.ToString("d MMMM yyyy, HH:mm", UiCulture));
             if (new JsonCampaignStore().ReadSummary(ProjectSettings.GlobalizePath(SelectedSavePath)) is { } summary)
             {
-                _savedDetail.Text = T("summary-save", summary.Date.ToString("d MMMM yyyy", UiCulture), summary.FormatVersion);
-                if (summary.Organization is { } organization) _savedDetail.Text += "\n" + organization;
-                if (summary.Supporter is { } supporter) _savedDetail.Text += " · " + supporter;
+                _savedDetail.Text = summary.Date.ToString("d MMMM yyyy", UiCulture);
+                if (summary.Organization is { } organization) _savedDetail.Text += "  /  " + organization;
+                if (summary.Supporter is { } supporter) _savedDetail.Text += "\n" + supporter;
+                if (summary.NextMatch is { } next)
+                    _savedDetail.Text += "\n" + T("summary-match", next.Date.ToString("d MMM", UiCulture), next.Home, next.Away);
                 if (summary.FormatVersion > JsonCampaignStore.CurrentFormatVersion)
                     _savedDetail.Text += "\n" + T("summary-unsupported");
             }
@@ -503,13 +522,13 @@ public partial class StartScene : Control
     {
         var chain = new List<Control> { _slotPicker };
         if (_continue.Visible) chain.Add(_continue);
-        chain.Add(_new);
         chain.Add(_setup);
         if (!_setup.Folded)
         {
             chain.Add(_format);
             chain.Add(_seed);
         }
+        chain.Add(_new);
         chain.Add(_presentationSettings);
         chain.Add(_language);
 

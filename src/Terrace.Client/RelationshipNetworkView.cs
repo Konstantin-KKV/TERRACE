@@ -36,7 +36,7 @@ public partial class RelationshipNetworkView : Control
         if (next == _sheet) return;
         var first = _placed.Find(p => p.Sheet == next);
         _pan = Vector2.Zero;
-        if (first is not null) FocusNode(first);
+        if (first is not null) FocusNode(first, true);
     }
 
 
@@ -65,6 +65,7 @@ public partial class RelationshipNetworkView : Control
 
     /// <summary>Raised with the node id when a node label is clicked (press and release on the same node, without dragging).</summary>
     public event Action<string> NodeChosen;
+    public event Action<string, Depth> NodeHighlighted;
     public event Action ReturnRequested;
     public Depth? FocusedLayer(string id) => _keyboardId == id ? _keyboardDepth : null;
     public Texture2D IceIllustration() => _icePhotograph;
@@ -97,12 +98,28 @@ public partial class RelationshipNetworkView : Control
         _title = title ?? string.Empty;
         _layerLabels = layerLabels ?? [];
         _nodes = nodes ?? [];
+        if (_selectedId != selectedId || !_nodes.Any(node => node.Id == _keyboardId && node.Layer == _keyboardDepth))
+        {
+            _keyboardId = selectedId;
+            _keyboardDepth = _nodes.FirstOrDefault(n => n.Id == selectedId)?.Layer ?? Depth.Public;
+        }
         _selectedId = selectedId;
         Layout();
     }
 
     /// <summary>Adds <paramref name="step"/> to the zoom factor (1 = actual size), keeping the view centre fixed.</summary>
-    public void ChangeZoom(float step) => ZoomAt(Size / 2f, _zoom + step);
+    public void ChangeZoom(float step)
+    {
+        ZoomAt(Size / 2f, _zoom + step);
+        if (KeyboardNode() is { } mark) FocusNode(mark);
+    }
+
+    public void ShowContact(string id)
+    {
+        if (Find(id) is not { } mark) return;
+        _selectedId = id;
+        FocusNode(mark);
+    }
 
     public void ResetCamera()
     {
@@ -212,15 +229,20 @@ public partial class RelationshipNetworkView : Control
                 break;
             default: return false;
         }
-        FocusNode(_placed[Math.Clamp(index, 0, _placed.Count - 1)]);
+        FocusNode(_placed[Math.Clamp(index, 0, _placed.Count - 1)], true);
         return true;
     }
 
-    private void FocusNode(Placed node)
+    private void FocusNode(Placed node, bool preview = false)
     {
         if (_sheet != node.Sheet) { _sheet = node.Sheet; SheetChanged?.Invoke(); }
         _keyboardId = node.Source.Id;
         _keyboardDepth = node.Source.Layer;
+        if (preview)
+        {
+            _selectedId = _keyboardId;
+            NodeHighlighted?.Invoke(_keyboardId, _keyboardDepth);
+        }
         var box = new Rect2(Origin + node.Box.Position * _zoom, node.Box.Size * _zoom);
         _pan.X += VisibleOffset(box.Position.X, box.End.X, Margin, Size.X - Margin);
         _pan.Y += VisibleOffset(box.Position.Y, box.End.Y, TopBar + 6, Size.Y - 6);
@@ -251,8 +273,8 @@ public partial class RelationshipNetworkView : Control
         var height = GetViewportRect().Size.Y;
         // The large type layout has room for a second line in the match clock.
         // Leave the lower band and its hit targets above the status strip.
-        var depth = Mathf.Min(height - 490, height * .50f);
-        CustomMinimumSize = new Vector2(330, Mathf.Clamp(depth, 370, 640));
+        var depth = Mathf.Min(height - 420, height * .52f);
+        CustomMinimumSize = new Vector2(330, Mathf.Clamp(depth, 423, 680));
     }
 
     private void DrawGlacier(Vector2 tip, float water, Vector2 keel)
@@ -265,6 +287,53 @@ public partial class RelationshipNetworkView : Control
         DrawTextureRectRegion(_icePhotograph, new Rect2(x, water, width, keel.Y - water), new Rect2(0, upper, source.X, source.Y - upper));
     }
 
+    // A fixed two-ink cut for installations without the local illustration.
+    // Each face meets the water and has its own direction of hatching.
+    private void DrawGlacierCut(Vector2 tip, float water, Vector2 keel)
+    {
+        var width = Math.Min(Size.X * .93f, (keel.Y - tip.Y) * 1.73f);
+        var margin = tip.X - width / 2;
+        Vector2 At(float x, float depth) => new(margin + width * x,
+            water + depth * (depth < 0 ? water - tip.Y : keel.Y - water));
+
+        void Cut(ReadOnlySpan<Vector2> ridge, bool submerged)
+        {
+            var light = submerged ? new Color("38768a") : new Color("dbe7db");
+            var shade = submerged ? new Color("143a50") : new Color("54758a");
+            var line = submerged ? new Color("a6c5cd55") : new Color("29495e88");
+            for (var i = 1; i < ridge.Length; i++)
+            {
+                var a = ridge[i - 1];
+                var b = ridge[i];
+                var near = At(a.X, 0);
+                var far = At(b.X, 0);
+                var edge = At(a.X, a.Y);
+                var end = At(b.X, b.Y);
+                var amount = .24f + (i * 13 % 9) * .075f;
+                if (b.X > .51f) amount *= .6f;
+                var tone = shade.Lerp(light, amount);
+                if (a.Y != 0) DrawColoredPolygon([near, edge, far], tone);
+                if (b.Y != 0) DrawColoredPolygon([edge, end, far], shade.Lerp(light, 1 - amount));
+                for (int h = 1; h < 7; h++)
+                {
+                    var top = edge.Lerp(end, h / 7f);
+                    var foot = near.Lerp(far, (h + 3) / 10f);
+                    DrawLine(top, top.Lerp(foot, .32f + (i * h % 7) * .1f), line, 1, true);
+                }
+                DrawLine(edge, end, line, 1.3f, true);
+            }
+        }
+
+        Cut([new(0,0), new(.08f,-.08f), new(.13f,-.13f), new(.18f,-.24f), new(.25f,-.28f),
+            new(.31f,-.52f), new(.33f,-.49f), new(.41f,-.81f), new(.45f,-.86f), new(.50f,-1),
+            new(.58f,-.76f), new(.59f,-.67f), new(.64f,-.64f), new(.72f,-.32f),
+            new(.79f,-.27f), new(.82f,-.16f), new(.91f,-.06f), new(1,0)], false);
+        Cut([new(.03f,0), new(.085f,.24f), new(.12f,.29f), new(.17f,.49f), new(.26f,.58f),
+            new(.3f,.71f), new(.34f,.74f), new(.38f,.84f), new(.44f,.87f), new(.5f,1),
+            new(.57f,.83f), new(.61f,.84f), new(.68f,.70f), new(.75f,.63f), new(.81f,.46f),
+            new(.86f,.41f), new(.92f,.16f), new(.97f,0)], true);
+    }
+
     public override void _Draw()
     {
         DrawRect(new Rect2(Vector2.Zero, Size), new Color("112027"));
@@ -275,21 +344,10 @@ public partial class RelationshipNetworkView : Control
         var water = ScreenY(_bandTop[1]);
         var tip = new Vector2(Size.X * .50f + _pan.X, ScreenY(11));
         var keel = new Vector2(Size.X * .55f + _pan.X, ScreenY(_bandTop[3] + 1));
-        var left = new Vector2(Size.X * .09f + _pan.X, water);
-        var ridge = new Vector2(Size.X * .31f + _pan.X, water - 48 * _zoom);
-        var right = new Vector2(Size.X * .91f + _pan.X, water);
-        var elbow = new Vector2(Size.X * .72f + _pan.X, water + 96 * _zoom);
         float surface = Mathf.Clamp(water, 0, Size.Y);
         DrawRect(new Rect2(0, surface, Size.X, Size.Y - surface), new Color(.026f, .066f, .096f, .63f));
         if (_icePhotograph is not null) DrawGlacier(tip, water, keel);
-        else
-        {
-            DrawColoredPolygon([left, ridge, tip, right], new Color("a6c0c6"));
-            DrawColoredPolygon([left, right, elbow, keel, new Vector2(left.X + 38 * _zoom, water + 74 * _zoom)], new Color("365263"));
-            DrawColoredPolygon([tip, right, new Vector2(Size.X * .57f + _pan.X, water)], new Color("7794a3"));
-            DrawLine(left, keel, new Color("626c67"), 1, true);
-            DrawLine(right, keel, new Color("59635d"), 1, true);
-        }
+        else DrawGlacierCut(tip, water, keel);
         DrawLine(new Vector2(0, water), new Vector2(Size.X, water), new Color("9bafb4"), 2f);
         DrawLine(new Vector2(0, water + 3), new Vector2(Size.X, water + 3), new Color(.41f,.59f,.67f,.38f), 1f);
         var font = GetThemeDefaultFont();
@@ -310,7 +368,7 @@ public partial class RelationshipNetworkView : Control
                 var stampFont = PlateFont ?? font;
                 var layer = (Depth)band;
                 var count = _placed.Count(item => item.Source.Layer == layer && item.Sheet == _sheet);
-                label = $"{label}   /   {count}";
+                if (count > 0) label = $"{label}   /   {count}";
                 var width = Math.Min(Size.X - 2 * Margin, stampFont.GetStringSize(label, fontSize: 21).X + 16);
                 DrawLine(new Vector2(Margin - 4, top+37), new Vector2(Margin+width-4, top+37),
                     band == 0 ? new Color("b1cdc9") : band == 1 ? new Color("7ca6b7") : new Color("a45a4a"), 3);
@@ -333,10 +391,12 @@ public partial class RelationshipNetworkView : Control
         {
             var selected = SelectedMark(placed);
             if (placed.Sheet != _sheet) continue;
+            var related = placed.Source.Id == _selectedId || placed.Source.Id == _hoverId;
             var target = new Vector2(placed.Box.GetCenter().X, placed.Box.Position.Y);
             var ink = ContactInk(placed.Source);
-            Rule(observer, target, placed.Source.Layer, ink with { A = selected ? 1 : .72f }, selected ? 2.5f : 1.4f);
-            DrawCircle(target, selected ? 6 : 4, ink);
+            Rule(observer, target, placed.Source.Layer, ink with { A = related ? 1 : .48f },
+                selected ? 2.5f : related ? 1.8f : .45f);
+            DrawCircle(target, related ? 6 : 4, ink);
         }
 
         DrawCircle(observer, 37, Ink);
@@ -369,7 +429,10 @@ public partial class RelationshipNetworkView : Control
             DrawRect(placed.Box, fill);
             if (selected)
                 DrawLine(placed.Box.Position, placed.Box.Position + Vector2.Right * placed.Box.Size.X, TerraceDesign.Focus, 4);
-            var edge = selected ? Paper : Paper with { A = id == _hoverId ? 0.75f : 0.45f };
+            var edge = selected ? Paper : id == _selectedId ? ContactInk(placed.Source) :
+                Paper with { A = id == _hoverId ? 1f : .45f };
+            if (id == _selectedId && !selected)
+                DrawLine(placed.Box.Position, placed.Box.Position + Vector2.Down * BoxH, TerraceDesign.Focus, 4);
             switch (placed.Source.Layer)
             {
                 case Depth.Unverified: DashedRect(placed.Box, edge, 1.25f); break;
@@ -403,7 +466,7 @@ public partial class RelationshipNetworkView : Control
     {
         var font = GetThemeDefaultFont();
         _titleLine.Clear();
-        _titleLine.Width = Math.Max(1f, Size.X * .39f - 18);
+        _titleLine.Width = Math.Max(1f, Size.X * .33f - 18);
         if (font is not null) _titleLine.AddString(_title, PlateFont ?? font, 22);
         // Keep the title strip to the actual print width.
         if (font is not null) _titleLine.Width = Math.Min(_titleLine.Width, (PlateFont ?? font).GetStringSize(_title, fontSize: 22).X + 2);
@@ -411,10 +474,11 @@ public partial class RelationshipNetworkView : Control
         ClearNodeText();
         var height = Math.Max(330, Size.Y);
         _bandTop[0] = BandsTop;
-        _bandTop[1] = height * .42f;
-        _bandTop[2] = height * .70f;
-        _bandTop[3] = height - 31;
-        var boxWidth = Mathf.Clamp(Size.X * .30f, 125f, BoxW);
+        _bandTop[1] = height * .40f;
+        _bandTop[2] = height * .68f;
+        _bandTop[3] = height - 27;
+        // Reserve a centre gutter for the observer and both text lines, even in compact mode.
+        var boxWidth = Mathf.Clamp((Size.X - _titleLine.Width - 38) / 2 - Margin, 125f, BoxW);
         var previousSheet = _sheet;
         var previousCount = SheetCount;
         SheetCount = 1;
@@ -423,15 +487,15 @@ public partial class RelationshipNetworkView : Control
             var members = new List<Node>();
             foreach (var node in _nodes) if (node is not null && (int)node.Layer == band) members.Add(node);
             var span = _bandTop[band + 1] - _bandTop[band];
-            var rows = Math.Clamp((int)((span - 39) / (BoxH + 4)), 1, 2);
+            var rows = Math.Clamp((int)((span - 39) / (BoxH + 10)), 1, 2);
             var capacity = rows * 2;
             SheetCount = Math.Max(SheetCount, (members.Count + capacity - 1) / capacity);
             for (var index = 0; index < members.Count; index++)
             {
                 var place = index % capacity;
                 var x = place % 2 == 0 ? Size.X / 2 - Margin - boxWidth : -Size.X / 2 + Margin;
-                var y = _bandTop[band] + 40 + (place / 2) * (BoxH + 4);
-                if (members.Count == 1) y = _bandTop[band] + Math.Max(40, (span - BoxH) * .68f);
+                var y = _bandTop[band] + 45 + (place / 2) * (BoxH + 10);
+                if (members.Count == 1) y = _bandTop[band] + Math.Max(45, (span - BoxH) * .68f);
                 var node = members[index];
                 var tier = node.TierLabel.Split(" · ", 2);
                 var textWidth = Math.Max(1, boxWidth - TitleInset(node) - 4);
@@ -450,7 +514,7 @@ public partial class RelationshipNetworkView : Control
                     Line(font, title, 19, textWidth), Line(font, secondLine, wrapped ? 19 : 16, textWidth), wrapped));
             }
         }
-        _sheet = Math.Min(_sheet, SheetCount - 1);
+        _sheet = (KeyboardNode() ?? Find(_selectedId))?.Sheet ?? Math.Min(_sheet, SheetCount - 1);
         if (_sheet != previousSheet || previousCount != SheetCount) SheetChanged?.Invoke();
         if (Find(_hoverId) is null) _hoverId = null;
         if (HasFocus() && _placed.Count > 0) FocusNode(KeyboardNode() ?? Find(_selectedId) ?? _placed[0]);

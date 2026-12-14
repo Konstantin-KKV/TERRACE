@@ -218,12 +218,26 @@ public partial class StandDesignCanvas : Control
             for (var col = 1; col < _columns; col++)
                 for (var row = 1; row < _rows; row++)
                     DrawCircle(origin + Pitch * new Vector2(col, row), 1.8f, new Color("5b493d70"));
+            // A non-printing gesture diagram on the drafting paper. It disappears
+            // as soon as the first drag starts, including on an otherwise empty draft.
+            var centre = grid.GetCenter();
+            var graphite = new Color("756556");
+            float scale = Math.Clamp(grid.Size.Y / 202, .58f, 1.26f);
+            var diagram = new Rect2(centre + new Vector2(-61,-52) * scale, new Vector2(122,51) * scale);
+            DrawRect(diagram, new Color("77352a15"));
+            Dashed(diagram, new Color("8c453ac4"), 1.5f);
+            DrawCircle(diagram.Position, 5*scale, new Color("893e34"));
+            var tip = diagram.End;
+            var direction = diagram.Size.Normalized();
+            DrawLine(diagram.Position, tip, new Color("893e34"), 2, true);
+            DrawLine(tip,tip - direction.Rotated(.45f)*15*scale,new Color("893e34"), 2, true);
+            DrawLine(tip,tip - direction.Rotated(-.45f)*15*scale,new Color("893e34"), 2, true);
             if ((PrintFont ?? font) is { } face && !string.IsNullOrEmpty(EmptyGuide))
             {
                 var size = Math.Clamp((int)(grid.Size.X / 26), 15, 25);
                 if (face.GetStringSize(EmptyGuide, fontSize: size).X + 16 < grid.Size.X)
-                    DrawString(face, new Vector2(origin.X, grid.GetCenter().Y + size * .35f), EmptyGuide,
-                        HorizontalAlignment.Center, grid.Size.X, size, new Color("756556"));
+                    DrawString(face, new Vector2(origin.X, centre.Y + size * 1.62f), EmptyGuide,
+                        HorizontalAlignment.Center, grid.Size.X, size, graphite);
             }
         }
         var pitch = Pitch;

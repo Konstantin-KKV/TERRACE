@@ -85,8 +85,9 @@ public partial class MainScene
 
         var filedDisplay = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         var reading = ReadGround(organization, fixture, out var offers);
-        var ground = offers.Length > 0
-            ? BuildTravelFares(_matchdayGround, organization, fixture, reading, offers)
+        var forecast = offers.Length > 0 ? new AwayForecast() : null;
+        var ground = forecast != null
+            ? BuildTravelFares(_matchdayGround, organization, fixture, reading, offers, forecast)
             : BuildMatchdaySpread(organization, fixture, reading);
         if (fixture.Kind != FootballFixtureKind.NationalFriendly)
         {
@@ -118,7 +119,7 @@ public partial class MainScene
                 }
             }
         }
-        BuildGroundSurvey(_matchdayGround, organization, fixture, reading);
+        BuildGroundSurvey(_matchdayGround, organization, fixture, reading, forecast);
         if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
             BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
         BindProgramme(header, organization, fixture, reading);
@@ -220,8 +221,9 @@ public partial class MainScene
                 return new GroundReading(GroundLocator.Phase.Actual, went.Attendance, went.EligibleRoster,
                     BiographyText($"{went.Attendance} of {went.EligibleRoster} went", $"Были {went.Attendance} из {went.EligibleRoster}"),
                     BiographyText($"{option}, paid {MatchDate(booking.ConfirmedOn)}.", $"{option}, оплачено {MatchDate(booking.ConfirmedOn)}."),
-                    Ui("matchday-went", option, went.Attendance, went.EligibleRoster),
-                    Ui("matchday-names-went", Names(went.Attendees))
+                    Ui(venue == MatchdayVenue.Home ? "matchday-booking-actual" : "matchday-went", option, went.Attendance, went.EligibleRoster),
+                    (venue == MatchdayVenue.Home ? BiographyText("On the stand · ", "На трибуне · ") + Names(went.Attendees)
+                        : Ui("matchday-names-went", Names(went.Attendees)))
                         + (went.LeftBehind.Count > 0 ? Ui("matchday-left", Names(went.LeftBehind)) : string.Empty),
                     // Places drawn are the members who could go, not the option's seats.
                     new TerracePlanView.Sketch(Array.Empty<string>(), went.EligibleRoster, went.Attendance, TerracePlanView.Mark.Actual, true),
@@ -435,7 +437,13 @@ public partial class MainScene
                 else stage.ShowPattern(filed.Pattern);
             }
             // The number of holders is only evidence about the display, never the gate count.
-            var turnout = _simulator.MatchdayPlanFor(organization.Id, fixture.Id)?.Outcome;
+            var dayOrder = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
+            var turnout = dayOrder?.Outcome;
+            stage.GroupBanner = dayOrder?.OptionId == MatchdayPlanCatalog.HomeBanner &&
+                (fixture.Result is null ? people > 0 : turnout?.Attendance > 0);
+            stage.SetMeta("banner_order", stage.GroupBanner);
+            stage.GroupLetters = string.Concat(organization.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Take(4).Select(word => word[0])).ToUpper(UiCulture);
             var caption = reading.PeopleCount;
             if (fixture.Result is not null && _simulator.ChoreographyFor(organization.Id, fixture.Id)?.Outcome is not null)
                 caption += "   /   " + (turnout is null
@@ -462,7 +470,7 @@ public partial class MainScene
             if (chant?.Outcome is { } song)
             {
                 stage.RecordChant(ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho), song.CrowdIntensity, song.Voices.Count);
-                OverviewLabel(ground, DescribeChant(chant, song), 18, TerraceDesign.Text).Name = "stand-recorded-chant";
+                OverviewLabel(ground, MatchChant(chant, song), 18, TerraceDesign.Text).Name = "stand-recorded-chant";
             }
             if (fixture.Result is not null && people > 0 && (coverage > 0 || chant != null || clubScore))
             {
@@ -518,7 +526,12 @@ public partial class MainScene
 
     // The survey spans the whole desk below the stub. A short ticket must not
     // reserve a blank column beside the plan, and a long one must keep its text.
-    private void BuildGroundSurvey(VBoxContainer parent, Organization organization, Fixture fixture, GroundReading reading)
+    private string MatchChant(ChantPlan chant, ChantOutcome result) =>
+        ChantName(chant.MotifId, chant.MotifName) + "   /   " + ChantUi($"performance-{result.Performance}")
+        + BiographyText($"   ·   Voices {result.Voices.Count}   ·   Intensity {result.CrowdIntensity}/100",
+            $"   ·   Голосов {result.Voices.Count}   ·   Интенсивность {result.CrowdIntensity}/100");
+
+    private void BuildGroundSurvey(VBoxContainer parent, Organization organization, Fixture fixture, GroundReading reading, AwayForecast forecast)
     {
         var (groundName, _) = _world.VenueOf(fixture);
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
@@ -546,7 +559,8 @@ public partial class MainScene
             HomeText = BiographyText("HOME END", "ДОМАШНЯЯ СТОРОНА"),
             AwayText = BiographyText("VISITING END", "ГОСТЕВАЯ СТОРОНА"),
             GroupText = BiographyText("our group", "наша группа"),
-            StampText = PhaseStamp(reading.Phase),
+            StampText = away && reading.Phase == GroundLocator.Phase.Open
+                ? BiographyText("NOT BOOKED", "БЕЗ БРОНИ") : PhaseStamp(reading.Phase),
             PeopleText = reading.PeopleCount,
             TooltipText = BiographyText(
                 away ? "Fictional plan: the group stands at the visiting end." : "Fictional plan: the group stands at the home end.",
@@ -565,20 +579,15 @@ public partial class MainScene
         bool editableEnd = !away && fixture.Kind != FootballFixtureKind.NationalFriendly;
         // The travelling party already has its own manifest. Keep the wide pitch alongside
         // the booking record instead of rendering a second, tiny list of anonymous places.
-        if (away && reading.PeopleText.Length > 0)
+        if (forecast != null)
+        {
+            Rule(settlement, TerracePlanView.Dim, 1);
+            BindGuestEnd(settlement, locator, forecast, organization, fixture);
+        }
+        else if (away && reading.PeopleText.Length > 0)
         {
             Rule(settlement, TerracePlanView.Dim, 1);
             SpreadLabel(settlement, reading.PeopleText, 19, TerracePlanView.Stock).Name = "matchday-ground-people";
-            if (reading.Phase == GroundLocator.Phase.Open && reading.People > 0)
-            {
-                var available = _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
-                var people = new HFlowContainer { Name = "matchday-ground-sketch", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-                settlement.AddChild(people);
-                foreach (var member in available.Take(5)) AddHolderPrint(people, member);
-                var legend = string.Join(", ", available.Take(5).Select(CharacterName));
-                if (available.Count > 5) legend += $" (+{available.Count - 5})";
-                BoldLabel(settlement, legend, 19, TerracePlanView.Stock);
-            }
         }
         else if (!away && (editableEnd || reading.Sketch != null || reading.PeopleText.Length > 0))
         {
@@ -823,6 +832,9 @@ public partial class MainScene
             payments.Add((Ui("matchday-exchange-arrangement"), exchange.Cost, exchange.AgreedOn));
         if (display is not null)
             payments.Add((LayoutName(display.LayoutId, display.LayoutLabel), display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
+        var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
+        if (chant != null)
+            payments.Add((BiographyText("Chant rehearsal", "Репетиция заряда"), chant.Cost, chant.ConfirmedOn));
         if (booking is not null)
             payments.Add((OptionLabel(booking.OptionId), booking.Cost, booking.ConfirmedOn));
         if (display?.Outcome is { } execution)
@@ -932,10 +944,17 @@ public partial class MainScene
                 TicketChip(statusBand, ResultLabel(shown.Result),
                     shown.Result == ChoreographyResult.Complete ? TicketTone.Committed : TicketTone.Alert);
             else if (display is not null)
-                TicketChip(statusBand, BiographyText("Display paid", "Оформление оплачено"), TicketTone.Committed);
-            else
-                TicketChip(statusBand, played ? BiographyText("No display", "Без оформления") : BiographyText("Display open", "Оформление не выбрано"),
-                    played ? TicketTone.Quiet : TicketTone.Open);
+                TicketChip(statusBand, BiographyText("Choreography paid", "Хореография оплачена"), TicketTone.Committed);
+            else if (!played && booking is null)
+                TicketChip(statusBand, BiographyText("Choose a display", "Выбор хореографии"), TicketTone.Open);
+            if (booking?.OptionId == MatchdayPlanCatalog.HomeBanner)
+            {
+                var banner = booking.Outcome is { } result
+                    ? result.Attendance > 0 ? BiographyText("Banner raised", "Баннер на трибуне")
+                        : BiographyText("Banner unused", "Баннер не подняли")
+                    : BiographyText("Banner paid", "Баннер оплачен");
+                TicketChip(statusBand, banner, booking.Outcome?.Attendance == 0 ? TicketTone.Quiet : TicketTone.Committed);
+            }
         }
         var travel = venue == MatchdayVenue.Away;
         if (withdrawn?.Cancellation is not null)
@@ -980,19 +999,15 @@ public partial class MainScene
             var actions = new HFlowContainer();
             ticket.AddChild(actions);
             foreach (var preview in quote)
-            {
-                var button = AddMatchdayBookingButton(actions, fixture, preview, "matchday-book-on-ticket");
-                if (!button.Disabled) PrimaryStyle(button);
-            }
+                AddMatchdayBookingButton(actions, fixture, preview, "matchday-book-on-ticket");
             foreach (var preview in quote.Where(item => item.UnavailableReason is not null))
                 OverviewLabel(ticket, MatchdayBookingReason(preview.UnavailableReason, fixture, preview), 19, Burgundy);
         }
         if (!played && displayFixture && PilotPyramid.IsEnrolled(_world) && _simulator.PendingCandidates(organization.Id).Count > 0)
             OverviewLabel(ticket, Ui("matchday-trial-spot"), 19, TerracePlanView.Pencil);
 
-        var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         if (chant?.Outcome is { } performance)
-            MatchRecordField(ticket, ChantUi("heading"), DescribeChant(chant, performance));
+            MatchRecordField(ticket, ChantUi("heading"), MatchChant(chant, performance));
 
         if (display?.Outcome?.RelationshipHistoryId is { } relation)
             OverviewLabel(ticket, HistoryText(relation), 21, TerracePlanView.Stock);

@@ -7,7 +7,7 @@ public partial class MainScene
 
     private void CouncilPages(VBoxContainer room, Control rules, Control roster, Control recruitment, Control authority, Control branches)
     {
-        var desk = NewDesk(room, "council", Ui("nav-assembly"));
+        var desk = _councilDesk = NewDesk(room, "council", Ui("nav-assembly"));
         var votes = (FoldableContainer)authority.FindChild("assembly-franchise", true, false);
         PaperLink(desk, "constitution", "Charter and roll", "Устав и состав", page =>
         {
@@ -28,6 +28,7 @@ public partial class MainScene
             var row = Columns(page, 10);
             var protocol = ColumnBody(row, 1.35f);
             GroupColours(protocol, GetSelectedOrganization(), "leadership-knit", Ui("assembly-leadership"));
+            LeadershipAgreementNote(protocol);
             PlacePaper(protocol, _leadershipSheet);
             PlacePaper(protocol, _assemblyAgenda);
             var electorate = ColumnBody(row);
@@ -52,6 +53,7 @@ public partial class MainScene
                 BiographyText("Parent group", "Головная группа"), GetSelectedOrganization().Name, 214);
             PlacePaper(list, rules);
         });
+        PaperLink(desk, "minutes", "Minutes", "Протоколы", CouncilMinuteBook);
     }
 
     private void EvidencePages(ReadingDesk desk, Control subject, Control standing, Control publication,
@@ -92,9 +94,9 @@ public partial class MainScene
             var publicSide = ColumnBody(row);
             PlacePaper(publicSide, publication);
             UnfoldPaper(publicSide, chronology);
-            ExtendList(_relationshipTimeline, 245);
+            FitRegisterRows(_relationshipTimeline, 245);
             PlacePaper(row, privateFile, 1.25f);
-            ExtendList(_icebergClaimList, 179);
+            FitRegisterRows(_icebergClaimList, 179);
         });
         PaperLink(desk, "internal", "Internal decisions", "Решения группы", page =>
         {
@@ -131,7 +133,7 @@ public partial class MainScene
         {
             PlacePaper(page, _cashbookOpening);
             PlacePaper(page, _cashMovementsBinding);
-            ExtendList(_transactionList, 325);
+            FitRegisterRows(_transactionList, 325);
             var blank = DocumentSurface(page, "receipt", Sheet);
             EditorialLabel(blank, BiographyText("No payments on file", "Проводок пока нет"), 28, Ink);
             OverviewLabel(blank, BiographyText("When the group pays for travel, printing or a room, select a line to read the receipt.",

@@ -191,10 +191,17 @@ public partial class MainScene
     private void OpenMeetingTable()
     {
         ShowWorkspace(Workspace.Group);
-        OpenAssemblyAdministration();
-        Control target = _assemblyAgenda.Visible ? _pendingEventList : _governanceSelector;
+        if (_assemblyAgenda.Visible)
+        {
+            OpenAssemblyAdministration();
+            _pendingEventList.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_pendingEventList);
+            return;
+        }
+        // The meeting opens at the live motion or at the next available initiative.
+        var target = _policyButtons.GetChildCount() > 0 ? _policyButtons.GetChild<Button>(0) : _assemblyRollLink;
         target.GrabFocus();
-        _campaignScroll.EnsureControlVisible(target);
+        _campaignScroll.ScrollVertical = 0;
     }
 
     private void OpenArchiveCabinet()

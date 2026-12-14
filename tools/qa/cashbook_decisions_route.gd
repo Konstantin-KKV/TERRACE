@@ -17,6 +17,9 @@ func match_date(day: String) -> bool:
 func estimate(cash: int, left: int) -> bool:
     var balance := text_of("cashbook-spendable")
     var result := text_of("cashbook-estimated-balance")
+    var sum := text_of("cashbook-estimate-working")
+    if not verify(sum.begins_with(str(cash) + " − ") and sum.ends_with(" = " + str(left)),
+        "Cash, commitments and quoted options should reconcile on the same line: " + sum): return false
     var wanted := local("Left ", "Остаток ") + str(left) if left >= 0 else local("Short by ", "Не хватает ") + str(-left)
     return verify(balance == str(cash) and result == wanted, "Expected %s / %s, got %s / %s" % [cash, wanted, balance, result])
 
@@ -130,6 +133,18 @@ func costs() -> void:
     if not await go("nav-overview") or not await go("hq-priority-travel") or not await go("hq-choice-away-rail"): return
     if not await go("hq-confirm-choice") or not await go("nav-records"): return
     if not estimate(775, 610) or not verify(local("Kazan", "Казань") in (named("cashbook-open-trip") as Button).text, "Paid ticket was quoted twice"): return
+    if not await go("read-receipts"): return
+    var postings := named("cashbook-movements") as ItemList
+    var statement := named("cashbook-receipt")
+    if not verify(postings != null and postings.item_count >= 3 and statement != null, "Missing postings for the room and trip"): return
+    postings.grab_focus()
+    for edge in [KEY_END, KEY_HOME]:
+        await key(edge)
+        var row := postings.item_count - 1 if edge == KEY_END else 0
+        if not verify(postings.get_selected_items().size() == 1 and postings.get_selected_items()[0] == row and
+            statement.get_meta("transaction_id") == postings.get_item_metadata(row),
+            "Home/End must select and disclose the same posting"): return
+    if not await go("accounts-back"): return
     if not await week(3) or not verify(named("week-deadline-" + fixture + "-*") == null, "Paid trip still has a booking deadline"): return
     if not await go("world-open-economy"): return
     var paid := named(first) as Button

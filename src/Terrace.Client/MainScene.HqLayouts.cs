@@ -43,27 +43,104 @@ public partial class MainScene
             Text(T("Week book","Недельник"),60,458,186,25,Chalk);
             Hit("week",T("Week book","Недельник"),4,420,254,57,game.OpenHeadquartersWeek);
 
-            Text(T("FIXTURES","БЛИЖАЙШИЕ МАТЧИ"),1212,42,368,34,Chalk);
-            Edge(1210,57,372,Dust);
-            int i = 0;
-            foreach (var f in dates.Take(3))
-            {
-                int y = 62 + i++ * 67;
-                var home = game._simulator.MatchdayVenueFor(group.Id,f.Id) == MatchdayVenue.Home;
-                Badge(f.HomeClubId == group.ClubId ? f.AwayClubId : f.HomeClubId,1211,y+7,51);
-                Text(Opponent(f),1276,y+28,284,25,Chalk);
-                Text(Date(f) + "   /   " + (home ? T("Home","Дома") : City(f)),1276,y+54,300,20,Dust,Body);
-                Text("›",1569,y+42,22,32,Brass);
-                Rule(1212,y+65,370,new Color("635e55"));
-                Hit("date"+i,FixtureName(f),1200,y,397,66,() => Inspect(f));
-            }
-            if (next == null) Text(T("No fixtures","Матчей нет"),1212,112,360,26,Dust);
-            Text(Topic.ToUpperInvariant(),1212,315,367,32,Chalk);
-            Text(Limit + (decision == null ? "" : "   /   " + Opponent(decision)),1212,349,364,22,Brass,Body);
-            Quotes(1209,363,377,55,Chalk,Dust,Brass);
+            ClubDayBook();
             ClubStrip();
             Edge(0,480,1600,Chalk,5);
             Edge(0,2,1600,Dust,4);
+        }
+
+        // A single, dated decision. Amounts are quotes, never receipts. Rent enters
+        // this page only for an existing tenancy with a real collection date.
+        private void ClubDayBook()
+        {
+            var lease = game._simulator.PreviewHeadquarters(group.Id);
+            var active = options.Where(q => q.Reason == null && q.Cutoff >= World.CurrentDate)
+                .OrderBy(q => q.Cutoff).ThenBy(q => q.Price).FirstOrDefault();
+            var due = rented ? lease.NextRentDueOn : null;
+            var rentFirst = due is { } day && (active == null || day <= active.Cutoff);
+            var closed = World.IsDissolved(group.Id);
+            var deadline = rentFirst ? due : active?.Cutoff;
+            var stock = new Color("e6d9bb");
+            Fill(1196,4,400,248,stock);
+            Photo(Art("material_paper"),1196,4,400,248);
+            Fill(1196,4,400,248,new Color("e6d9bbdc"));
+            Fill(1196,4,400,47,colours.Palette.Deep);
+            Text(T("DAY BOOK","ЕЖЕДНЕВНИК"),1210,37,187,25,colours.TextOnDeep);
+            Text(World.CurrentDate.ToString("dd.MM.yyyy"),1401,36,178,21,colours.TextOnDeep,Mono,true);
+            var title = closed ? T("Group archive","Архив группы")
+                : rentFirst ? T("Weekly rent","Платёж за аренду")
+                : active != null ? Topic : T("No pending orders","Нет заказов к оплате");
+            Text(title.ToUpper(game.UiCulture),1210,88,364,31,Soot);
+            if (!closed && deadline is { } limit)
+            {
+                var caption = rentFirst ? T("Auto debit ", "Списание ") + game.OverviewDate(limit)
+                    : T("By ", "До ") + game.OverviewDate(limit) + "   /   " + Opponent(decision);
+                Text(caption,1210,122,367,21,Burgundy,Body);
+            }
+            else
+                Text(closed ? T("Records retained","Записи сохранены") :
+                    options.Count > 0 ? T("Check restrictions in the journal", "Условия заказа — в журнале") :
+                    T("Nothing to confirm", "Подтверждать пока нечего"),1210,122,367,20,Ink,Body);
+
+            if (rentFirst && !closed)
+            {
+                var after = group.Cash - lease.WeeklyRent;
+                Text(Cash + " − " + game.Money(lease.WeeklyRent) + " = " + game.Money(after),1210,169,368,27,
+                    after < 0 ? Burgundy : Soot,Mono);
+                var consequence = after < 0
+                    ? T("At risk · room and deposit ", "Под угрозой комната и залог ") + game.Money(lease.Deposit)
+                    : T("Cash after rent", "Останется после списания");
+                Text(consequence,1210,213,366,21,after < 0 ? Burgundy : Soot,Body);
+                Hit("lease",title + " · " + consequence,1199,57,393,190,game.OpenCoverRent);
+            }
+            else if (!closed && options.Count > 0)
+            {
+                int i = 0;
+                foreach (var quote in options.OrderBy(q => q != active).ThenBy(q => q.Reason != null).Take(2))
+                {
+                    int y = 131 + i++ * 59;
+                    var enabled = quote.Reason == null && quote.Cutoff >= World.CurrentDate;
+                    var amount = game.Money(quote.Price);
+                    var estimate = enabled ? T("Left ", "Останется ") + game.Money(quote.After)
+                        : T("Unavailable", "Недоступно");
+                    Rule(1210,y,364,new Color("a99d81"));
+                    Text(quote.Label,1210,y+26,273,23,enabled ? Soot : MutedInk);
+                    Text(amount,1485,y+26,92,23,Burgundy,Mono,true);
+                    Text(estimate,1210,y+51,222,19,enabled ? Ink : Burgundy,Body);
+                    var next = quote.Cutoff != deadline ? T("By ", "До ") + game.OverviewDate(quote.Cutoff)
+                        : enabled ? T("Review  →", "Сверить  →") : T("Why?  →", "Почему?  →");
+                    Text(next,1435,y+51,139,19,Burgundy,Body,true);
+                    Hit("quote"+i,quote.Label+" · "+amount+" · "+estimate,1199,y,393,58,() => read(quote));
+                }
+            }
+            else
+            {
+                var target = closed ? T("Open records  →","Открыть архив  →") : T("Read the season  →","Книга сезона  →");
+                Text(target,1210,208,358,25,Burgundy);
+                Hit("day-book",target,1200,144,391,95,closed ? game.OpenArchiveCabinet : game.OpenHeadquartersWeek);
+            }
+
+            // Keep the entire fixture list in one chronological strip. The first
+            // row itself opens the match, rather than a duplicate first-match tile.
+            Text(T("FIXTURES","МАТЧИ КЛУБА"),1211,288,358,26,Chalk);
+            int index = 0;
+            foreach (var fixture in dates.Take(3))
+            {
+                int y = 297 + index++ * 60;
+                var home = game._simulator.MatchdayVenueFor(group.Id,fixture.Id) == MatchdayVenue.Home;
+                Rule(1209,y,370,new Color("635e55"));
+                Text(fixture.Date.ToString("dd.MM"),1211,y+38,83,22,Brass,Mono);
+                Badge(fixture.HomeClubId == group.ClubId ? fixture.AwayClubId : fixture.HomeClubId,1300,y+8,43);
+                Text(Opponent(fixture),1355,y+25,218,23,Chalk);
+                Text(home ? T("Home", "Дома") : City(fixture),1355,y+50,223,19,Dust,Body);
+                Hit(index == 1 ? "match" : "date"+index,Date(fixture)+" · "+FixtureName(fixture),1200,y,393,59,() => Inspect(fixture));
+            }
+            if (next == null)
+            {
+                Text(T("No fixtures","Матчей нет"),1212,350,360,26,Dust);
+                Text(T("Calendar  →","Календарь  →"),1212,400,360,25,Brass);
+                Hit("match",FixtureName(null),1200,308,393,130,game.OpenNoticeboard);
+            }
         }
 
         private void ClubPremises()
@@ -86,8 +163,8 @@ public partial class MainScene
             photo.SetAnchor(Side.Bottom, 384 / Height, false);
             if (plate != null)
                 RoomTextiles(photo, key).SetShaderParameter("dye", colours.Palette.Accent);
-            Fade(264,0,928,176,.96f,.0f);
-            Fade(264,236,928,148,.0f,.97f);
+            Fade(264,0,928,130,.91f,.0f);
+            Fade(264,248,928,136,.0f,.97f);
             // The blank plaster is specific to the basement photograph.
             if (plate != null && key == "01-basement") HangGroupFlag();
 
@@ -97,14 +174,14 @@ public partial class MainScene
             Fill(277,0,4,384,dye.Accent);
             Fill(281,0,2,384,Chalk);
             var city = game.AtlasCityLabel(group.Locality ?? club.City);
-            Text(T("HEADQUARTERS", "ШТАБ-КВАРТИРА") + "   /   " + city.ToUpperInvariant(),304,39,662,21,Chalk,Mono);
-            Text(group.Name.ToUpperInvariant(),299,116,866,68,Chalk);
+            Text(T("HEADQUARTERS", "ШТАБ-КВАРТИРА") + "   /   " + city.ToUpperInvariant(),304,33,662,19,Dust,Mono);
+            Text(group.Name.ToUpperInvariant(),301,84,857,45,Chalk);
             Fill(980,5,199,46,dye.Deep);
             for (int stripe = 0; stripe < 3; stripe++) Fill(987 + stripe*10,5,5,46,colours.TextOnDeep);
             Text($"0{tier} / 04",1025,37,139,26,colours.TextOnDeep,Mono,true);
             Text(place.ToUpperInvariant(),304,316,570,27,Chalk);
-            Fill(891,280,284,48,new Color("111517dc"));
-            Text(T("Enter the room   →", "Зайти в комнату   →"), 902,314,258,24,Brass,null,true);
+            Fill(907,284,268,45,new Color("111517dc"));
+            Text(T("Enter the room   →", "Зайти в комнату   →"), 913,315,245,23,Brass,null,true);
             var cost = rented ? premises.WeeklyRent : premises.CostToRent;
             var note = rented && premises.NextRentDueOn is { } due
                 ? T("Rent due ", "Платёж за аренду ") + game.OverviewDate(due) + "  ·  " + game.Money(cost)
@@ -222,8 +299,9 @@ public partial class MainScene
 
         private void ClubStrip()
         {
+            var visits = game._simulator.OrganizationPassport(group.Id);
             Photo(Cut("ref16",269,207,904,320) ?? Art("world_ground_gate")
-                ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"),0,486,362,202);
+                ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"),0,486,362,202,.72f);
             if ((Cut("prod_hq",477,724,292,109) ?? Art("world_station_platform")) is { } train)
                 Photo(train,369,486,319,202);
             else
@@ -239,18 +317,28 @@ public partial class MainScene
             }
             Fade(0,486,1014,63,.95f,.04f);
             Fade(0,576,1014,112,0,.99f);
-            Text(T("NEXT MATCH","СЛЕДУЮЩИЙ МАТЧ"),16,522,330,30,Chalk);
-            if (next != null)
+            Text(T("MATCH ALBUM","АЛЬБОМ МАТЧЕЙ"),16,522,330,30,Chalk);
+            var visit = visits.Entries.LastOrDefault();
+            var albumTitle = visit == null ? T("Open the first page","Открыть первую страницу")
+                : game.AtlasCityLabel(visit.City) + "   /   " + visit.Score;
+            Text(albumTitle,17,642,327,26,Chalk);
+            Text(T("Tickets ","Билеты ") + visits.Entries.Count + T("   /   Grounds ","   /   Арены ") +
+                visits.Grounds.Count,17,677,330,21,Dust,Body);
+            Hit("album",albumTitle,0,486,362,202,() =>
             {
-                Badge(next.HomeClubId,93,538,78);
-                Badge(next.AwayClubId,186,538,78);
-            }
-            Text(FixtureName(next),17,648,327,26,Chalk);
-            Text(Date(next)+"   /   "+City(next),17,677,330,22,Dust,Body);
-            Hit("match",FixtureName(next),0,486,362,202,() => Inspect(next));
+                if (visit != null) game.OpenVisit(visit.FixtureId);
+                else
+                {
+                    game.ShowWorkspace(Workspace.Museum);
+                    game.ReadPaper(game._collectionBook,"visits");
+                }
+            });
             Text(T("AWAY","ВЫЕЗД"),386,522,280,30,Chalk);
             Text(City(away),386,645,285,31,Chalk);
-            Text(Date(away),386,676,285,22,Dust,Body);
+            var trip = away == null ? null : game._simulator.MatchdayPlanFor(group.Id,away.Id);
+            var action = away == null ? T("View the calendar","Календарь")
+                : trip != null ? T("Open booking","К брони") : T("Travel terms","Условия поездки");
+            Text(action + "   →",386,676,285,22,Dust,Body);
             Hit("away",FixtureName(away),369,486,319,202,() => Inspect(away));
             Text(T("TIFO","ПЕРФОРМАНС"),711,522,285,30,Chalk);
             Text(T("Open workshop  →","В мастерскую  →"),711,668,285,26,Chalk);

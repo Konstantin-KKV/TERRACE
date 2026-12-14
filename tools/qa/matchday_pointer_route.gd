@@ -92,6 +92,12 @@ func click_button(button: Button) -> bool:
                 print("POINTER long scroll ", button.name, " offset=", scroll.scroll_vertical, " remaining=", button.global_position.y - viewport.position.y)
         if not check(viewport.has_point(button.get_global_rect().get_center()), "Control outside the scroll area: %s (%s in %s)" % [button.text, button.get_global_rect(), viewport]):
             return false
+    # A paper turn or a delayed scroll can still be settling. Wait for the
+    # actual target before pressing. Never retry a payment after mouse-down.
+    for step in 8:
+        var previous := button.get_global_rect()
+        await process_frame
+        if previous == button.get_global_rect(): break
     var point := button.get_global_rect().get_center()
     if not check(root.get_visible_rect().has_point(point), "Control outside the viewport: %s %s %s" % [button.name, button.text, button.get_global_rect()]):
         return false
@@ -316,7 +322,7 @@ func run() -> void:
         return
 
     var payment := find_button("matchday-book-on-ticket-home-banner", true)
-    if not check(payment != null and payment.text.contains(choose("10 July", "10 июля")) and payment.text.contains("80")
+    if not check(payment != null and payment.theme_type_variation == &"TerracePayment" and payment.text.contains(choose("10 July", "10 июля")) and payment.text.contains("80")
         and text_visible(choose("Paid so far", "Уже оплачено")), "The paid display and the open booking must appear on the same dated ticket."):
         return
     if not await capture("01-inline-payment.png") or not await click("matchday-book-on-ticket-home-banner", true):
@@ -1026,9 +1032,12 @@ func headquarters_route() -> void:
         return
     var agenda := current_scene.find_child("assembly-agenda-list", true, false) as ItemList
     var governance := current_scene.find_child("assembly-governance-kind", true, false) as OptionButton
-    if not check(agenda != null and governance != null
-        and (agenda.has_focus() if agenda.is_visible_in_tree() else governance.has_focus()),
-        "The meeting table did not focus the assembly."):
+    # A quiet meeting opens on its first available motion. The charter is a separate paper.
+    var proposal := find_button("assembly-raise-club-funded-materials", true)
+    var target: Control = agenda if agenda != null and agenda.is_visible_in_tree() else proposal
+    if not check(agenda != null and governance != null and target != null and target.has_focus()
+        and root.get_visible_rect().has_point(target.get_global_rect().get_center()),
+        "The meeting table did not focus the pending agenda or first available motion."):
         return
     if not await click("nav-overview", true) or not await click("hq-work-bench", true):
         return
@@ -1299,6 +1308,12 @@ func review_away_fares() -> bool:
     var train := find_button("travel-preview-away-rail", true)
     if not check(review != null and coach != null and coach.button_pressed and train != null
         and not train.button_pressed, "No explicit charter selection or review action"): return false
+    var departure := current_scene.find_child("travel-dispatch-print", true, false) as Control
+    var guest_end := current_scene.find_child("travel-ground-estimate", true, false) as Label
+    if not check(guest_end != null and "280" in guest_end.text and guest_end.get_meta("option") == "away-charter",
+        "Guest end still shows another projected party"): return false
+    if not check("280" in review.text and choose("coach", "автобус") in review.text.to_lower() and departure != null
+        and departure.get_meta("transport") == "away-charter", "The selected coach was lost on the travel stub or review action"): return false
     scroll.scroll_vertical = 0
     if not await page_print("06a-charter"): return false
     var bounds := scroll.get_global_rect()
@@ -1322,7 +1337,8 @@ func review_away_fares() -> bool:
         await process_frame
     if not await click("travel-preview-away-rail", true): return false
     if not check(train.button_pressed and not coach.button_pressed and fares.get_meta("option") == "away-rail" and date.text.contains("810")
-        and not warning.is_visible_in_tree(), "Rail projection did not replace charter figures"): return false
+        and not warning.is_visible_in_tree() and "90" in review.text and choose("train", "поезд") in review.text.to_lower()
+        and departure.get_meta("transport") == "away-rail", "Rail projection did not replace charter figures"): return false
     if not await click("travel-focus-fare", true): return false
     var target := find_button("matchday-book-in-details-away-rail", true)
     if not check(target != null and root.gui_get_focus_owner() == target, "Wrong booking action after fare review"): return false
@@ -1342,6 +1358,13 @@ func programme_route() -> void:
     if not await click("nav-museum", true) or not await click("read-visits", true): return
     if not await page_print("02-first") or not await click("album-plan-", true, true): return
     if not await click("match-programme", true) or not await page_print("03-options"): return
+    var quote := current_scene.find_child("programme-offers", true, false) as Control
+    if not check(quote != null and quote.get_meta("available") == 1 and quote.find_child("programme-order",true,false) != null,
+        "Expected a single order instead of a comparison"): return
+    for field in ["cash","cost","balance"]:
+        var number := quote.find_child("programme-" + field, true, false) as Label
+        if not check(number != null and number.text == {"cash":"1000","cost":"−80","balance":"920"}[field],
+            "Home banner quote has the wrong " + field): return
     if not await click("match-programme", true): return
     if not await click("matchday-book-on-ticket-home-banner", true): return
     if not await click("nav-culture", true): return
@@ -1353,6 +1376,7 @@ func programme_route() -> void:
     var stand := current_scene.find_child("matchday-stand-stage", true, false) as Control
     if stand != null:
         if not check(int(stand.get_meta("recorded_voices", 0)) > 0, "Home stand missed the chant"): return
+        if not check(stand.get_meta("banner_order", false), "Paid home banner missing from the attended stand"): return
         if not await click("matchday-replay", true): return
         if not check(stand.get_meta("playing", false), "Stand did not replay the performance"): return
         if not await page_print("04-chant"): return
@@ -1368,9 +1392,26 @@ func programme_route() -> void:
                 var replay := find_button("matchday-replay", true)
                 if not check(replay != null and replay.disabled == setting, "Motion preference did not reach stand"): return
     if not await click("match-programme", true) or not await page_print("04-home"): return
+    var rehearsal := find_button("programme-rehearsal", true)
+    var banner := find_button("programme-receipt", true)
+    var total := current_scene.find_child("matchday-net-paid", true, false) as Label
+    if not check(rehearsal != null and banner != null and "−80" in banner.text and "−20" in rehearsal.text
+        and banner.get_meta("transaction") != rehearsal.get_meta("transaction") and total != null and total.text == "100",
+        "Banner and rehearsal must be two distinct receipts on one 100 ticket"): return
+    var back_to_room := find_button("programme-return", true)
+    if not check(back_to_room != null and back_to_room.size.x > 60 and back_to_room.size.y < 70,
+        "Collapsed HQ return in the report footer"): return
     var stub := find_button("programme-visit", true)
     if not check(stub != null, "Attended home match has no stamp"): return
     var fixture := str(stub.get_meta("fixture_id"))
+    var rehearsal_id := str(rehearsal.get_meta("transaction"))
+    if not await click("programme-rehearsal", true): return
+    var statement := current_scene.find_child("cashbook-receipt", true, false) as Control
+    if not check(statement != null and statement.get_meta("transaction_id") == rehearsal_id,
+        "Rehearsal link opened a different receipt"): return
+    if not await click("ledger-open-paid-fixture", true) or not await click("match-programme", true): return
+    if not check(str(find_button("programme-visit", true).get_meta("fixture_id")) == fixture,
+        "Rehearsal receipt lost the home game"): return
     if not await click("programme-visit", true) or not await page_print("05-album"): return
     var match_link := find_button("album-open-match", true)
     if not check(match_link != null and str(match_link.get_meta("fixture_id")) == fixture, "Album changed fixture"): return
@@ -1394,7 +1435,16 @@ func programme_route() -> void:
         if not check(filter.get_theme_color(ink).get_luminance() > 0.5, "Dark filter text on the album's graphite switch: " + ink): return
     if not await click("album-away", true): return
     if not check(filter.button_pressed and visits.item_count == 1, "Away filter did not isolate the away ticket"): return
-    if not await page_print("10-away-only") or not await click("album-away", true): return
+    if not await page_print("10-away-only"): return
+    var away_fixture := str(find_button("album-open-match", true).get_meta("fixture_id"))
+    if not await click("album-open-match", true) or not await click("match-programme", true): return
+    if not await click("programme-visit", true): return
+    filter = find_button("album-away", true)
+    visits = current_scene.find_child("album-index", true, false) as ItemList
+    if not check(filter.button_pressed and visits.item_count == 1
+        and str(find_button("album-open-match", true).get_meta("fixture_id")) == away_fixture,
+        "Back from the away report lost the filter or the chosen ticket"): return
+    if not await click("album-away", true): return
     if not check(not filter.button_pressed and visits.item_count == 2, "Album did not restore both tickets"): return
     var stickers := current_scene.find_child("album-stickers", true, false).find_children("visit-sticker-*", "Button", true, false)
     if not check(stickers.size() == 2, "Two visited grounds did not yield two stickers"): return
@@ -1402,7 +1452,20 @@ func programme_route() -> void:
     if not check(str(find_button("album-open-match", true).get_meta("fixture_id")) == fixture, "Wrong first visit under home sticker"): return
     if not await click_button(stickers[0]) or not await click("album-open-match", true): return
     if not await click("match-programme", true) or not await click("programme-receipt", true): return
-    if not await page_print("11-receipt") or not await click("read-comparison", true): return
+    if not await page_print("11-receipt"): return
+    var paid_id := str(statement.get_meta("transaction_id"))
+    var postings := current_scene.find_child("cashbook-movements", true, false) as ItemList
+    if not check(postings.get_selected_items().size() == 1, "Missing rail posting selection"): return
+    var index := postings.get_selected_items()[0]
+    if not check(str(postings.get_item_metadata(index)) == paid_id and "−90" in postings.get_item_text(index),
+        "Receipt ID or amount differs from selected rail movement"): return
+    if not await click("ledger-open-paid-fixture", true): return
+    var when := current_scene.find_child("matchday-fixture-date", true, false) as Control
+    if not check(when.get_meta("fixture_date","") == "2026-07-24", "Receipt opened the wrong away game"): return
+    if not await click("match-programme", true) or not await click("programme-receipt", true): return
+    if not check(str(statement.get_meta("transaction_id")) == paid_id and postings.get_selected_items()[0] == index,
+        "Returning to the book opened a different payment"): return
+    if not await click("read-comparison", true): return
     if russian:
         var descriptions := current_scene.find_children("period-entry-*", "Button", true, false)
         if not check(descriptions.any(func(item): return "Репетиция заряда" in item.text), "Chant charge not localized"): return

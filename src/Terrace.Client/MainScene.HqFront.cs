@@ -51,6 +51,14 @@ public partial class MainScene
 
         void ReadJournal(RoomOption option)
         {
+            if (option != null && _rentPriority == group.Id)
+            {
+                _rentPriority = null;
+                _roomChoice = option.Key;
+                BuildGroupRoom();
+                Callable.From(FocusRoomAgenda).CallDeferred();
+                return;
+            }
             var choice = _roomRows.FirstOrDefault(row => row.Option == option).Choice;
             if (choice is { Disabled: false }) choice.ButtonPressed = true;
             var target = choice is { Disabled: false } ? choice : RoomAgendaTarget();

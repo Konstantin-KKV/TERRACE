@@ -276,6 +276,12 @@ func inspect_stand(proof: Control, expected: int) -> bool:
     return true
 
 func studies(proof: Control) -> bool:
+    var registration := named("design-technical-drawer") as FoldableContainer
+    var rehearsal := named("preview-drawer") as FoldableContainer
+    if not need(registration != null and rehearsal != null,"Missing studio disclosure controls"): return false
+    registration.folded = false
+    rehearsal.folded = false
+    await process_frame
     var guides := named("design-guides") as Button
     if not await activate(guides) or not need(guides.button_pressed, "Missing guides"): return false
     var density := named("preview-crowd") as OptionButton
@@ -306,6 +312,8 @@ func studies(proof: Control) -> bool:
             if not need(proof.get_meta("rendered_people") == 806 and proof.get_meta("chant") == pose and is_equal_approx(proof.get_meta("coverage"),i/4.0), "Rehearsal changed attendance or spread"): return false
             if not await shot("unroll-"+str(i),proof,.22): return false
     if not await activate(guides) or not need(not guides.button_pressed, "Guides did not retract"): return false
+    registration.folded = true
+    rehearsal.folded = true
     return await inspect_stand(proof,806)
 
 func check_batch(list: ItemList) -> bool:
@@ -485,6 +493,8 @@ func exercise() -> void:
     if not await activate(visibility) or not need(layers.get_item_text(top) == original, "Restore visibility failed"): return
     var preview := named("design-sector-proof")
     if OS.get_cmdline_user_args().has("--venues"):
+        (named("preview-drawer") as FoldableContainer).folded = false
+        await process_frame
         var picker := named("design-venue-preview") as OptionButton
         var venues := ["compact-english", "modern-arena", "eastern-europe", "balkan-terrace", "italian-curved", "south-american"]
         if not need(picker != null and picker.item_count == venues.size(), "Missing venue selector"): return
@@ -586,6 +596,15 @@ func exercise() -> void:
     if OS.get_cmdline_user_args().has("--venues"):
         if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==5, "Fixture art or supporter poses missing"):return
     if not await shot("04-played-sector",stage,0.18): return
+    if not await activate(named("match-programme") as Button): return
+    var imprint := named("programme-design")
+    if not need(imprint != null and imprint.is_visible_in_tree() and imprint.get_meta("revision") == revision
+        and str(imprint.get_meta("design_id")) == gid(terms.DesignId), "Programme shows a different design or revision"): return
+    var debit := named("programme-production") as Button
+    if not need(debit != null and debit.is_visible_in_tree() and debit.get_meta("transaction") == pay_id.replace("-",""),
+        "Display receipt did not link to the committed transaction"): return
+    if not await shot("04b-programme",named("programme-issue"),0.02): return
+    if not await activate(named("match-programme") as Button): return
     if journey:
         if not await activate(named("nav-records") as Button):return
         if not await shot("23-ledger",named("archive-desk")):return

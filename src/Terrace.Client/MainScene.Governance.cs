@@ -371,7 +371,7 @@ public partial class MainScene
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 2);
         spread.AddChild(body);
-        var name = AddButton(body, seat.Name, () => OpenMemberProfile(seat.CharacterId));
+        var name = AddButton(body, seat.Name, () => OpenCouncilMember(seat.CharacterId));
         name.Name = $"council-profile-member-{seat.CharacterId.Value}";
         name.Flat = true;
         name.AddThemeColorOverride("font_color", Burgundy);
@@ -443,7 +443,8 @@ public partial class MainScene
         var actionFocus = focus is Button && _policyButtons.IsAncestorOf(focus) ? focus.Name.ToString() : null;
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewGovernance(organization.Id);
-        _authorityLabel.Text = BiographyText($"Voting members  /  {view.Authority.Count}", $"С правом голоса  /  {view.Authority.Count}");
+        _authorityLabel.Text = BiographyText($"Full members  {view.Authority.Count}   /   Ballot seats  {view.BallotSeats.Count}",
+            $"Полноправных участников  {view.Authority.Count}   /   С правом голоса  {view.BallotSeats.Count}");
         ClearChildren(_authorityRows);
         foreach (var voter in view.Authority)
         {

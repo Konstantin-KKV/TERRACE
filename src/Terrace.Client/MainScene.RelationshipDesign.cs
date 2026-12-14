@@ -35,6 +35,7 @@ public partial class MainScene
     //   relationship-evidence-ledger, relationship-ledger-{public|private|checks}, relationship-decision, relationship-next-check.
     private void BuildRelationshipEdition(ReadingDesk contacts)
     {
+        _relationshipDesk = contacts;
         var workspace = contacts.Home;
         // One top line: whose standing we are reading. Wraps under the lead when Russian copy runs long.
         var top = new HFlowContainer { Name = "relationship-top", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -197,7 +198,7 @@ public partial class MainScene
         _icebergAbove.Name = "relationship-public-record";
 
         // One waterline: the observer's private records and its claims stay together beneath it.
-        var privateSheet = new PanelContainer { Name = "relationship-waterline" };
+        var privateSheet = new PanelContainer { Name = "relationship-waterline", SizeFlagsVertical = SizeFlags.ShrinkBegin };
         using var waterline = new StyleBoxFlat
         {
             BgColor = new Color("dce5e5"),
@@ -245,6 +246,7 @@ public partial class MainScene
         _icebergClaimList.Name = "relationship-claims";
         _icebergClaimList.ItemSelected += OnIcebergClaimSelected;
         StyleRegisterIndex(_icebergClaimList);
+        RegisterEndKeys(_icebergClaimList);
         privateEvidence.AddChild(_icebergClaimList);
         _icebergClaimDetails = RelationshipBody(privateEvidence);
         _icebergClaimDetails.Name = "relationship-claim-evidence";
@@ -304,6 +306,7 @@ public partial class MainScene
         {
             var empty = _icebergClaimList.AddItem(view.Claims.Count == 0 ? Ui("iceberg-no-claims") : RelationshipUi("claims.no-match"));
             _icebergClaimList.SetItemSelectable(empty, false);
+            FitRegisterRows(_icebergClaimList, 179);
             return;
         }
 
@@ -314,6 +317,7 @@ public partial class MainScene
             var row = _icebergClaimList.AddItem($"[{IcebergClaimLabel(claim.Status)}] {OverviewDate(claim.LearnedOn)} · {wording}");
             _icebergClaimList.SetItemMetadata(row, claim.Id.Value.ToString());
         }
+        FitRegisterRows(_icebergClaimList, 179);
         _icebergClaimList.Select(selected);
         ShowClaim(claims[selected].Claim);
     }
@@ -483,29 +487,30 @@ public partial class MainScene
             BiographyText("Public record. Builds mutual trust.", "Публичная запись. Растёт взаимное доверие."));
     }
 
+    private string ContactReason(string reason, bool inquiry)
+    {
+        if (!_russian || reason is null) return reason;
+        if (reason.Contains("cannot afford ", StringComparison.Ordinal))
+            return inquiry ? "В кассе не хватает средств на справки." : "В кассе не хватает средств на встречу.";
+        if (reason.Contains("ask again from ", StringComparison.Ordinal) || reason.Contains("meeting is possible from ", StringComparison.Ordinal))
+        {
+            var last = reason.TrimEnd('.').Split(' ').Last();
+            if (DateOnly.TryParseExact(last, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var when))
+                return (inquiry ? "Снова навести справки можно с " : "Следующая встреча возможна с ") + MatchDate(when) + ".";
+        }
+        return reason switch
+        {
+            "Only the selected organization can act in this slice." => "Действовать может только выбранная группа.",
+            "An organization cannot investigate or host itself." => "Выберите другую группу.",
+            _ => reason
+        };
+    }
+
     private void ShowRelationshipActionReason(string inquiryReason, string meetingReason)
     {
-        string LocalReason(string reason, bool inquiry)
-        {
-            if (!_russian || reason is null) return reason;
-            if (reason.Contains("cannot afford ", StringComparison.Ordinal))
-                return inquiry ? "В кассе не хватает средств на справки." : "В кассе не хватает средств на встречу.";
-            if (reason.Contains("ask again from ", StringComparison.Ordinal) || reason.Contains("meeting is possible from ", StringComparison.Ordinal))
-            {
-                var last = reason.TrimEnd('.').Split(' ').Last();
-                if (DateOnly.TryParseExact(last, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.None, out var when))
-                    return (inquiry ? "Снова навести справки можно с " : "Следующая встреча возможна с ") + MatchDate(when) + ".";
-            }
-            return reason switch
-            {
-                "Only the selected organization can act in this slice." => "Действовать может только выбранная группа.",
-                "An organization cannot investigate or host itself." => "Выберите другую группу.",
-                _ => reason
-            };
-        }
-        inquiryReason = LocalReason(inquiryReason, true);
-        meetingReason = LocalReason(meetingReason, false);
+        inquiryReason = ContactReason(inquiryReason, true);
+        meetingReason = ContactReason(meetingReason, false);
         _inquiryButton.AccessibilityDescription = _inquiryButton.TooltipText = inquiryReason ?? string.Empty;
         _meetingButton.AccessibilityDescription = _meetingButton.TooltipText = meetingReason ?? string.Empty;
         var reasons = new[] { inquiryReason, meetingReason }.OfType<string>().Distinct().ToList();

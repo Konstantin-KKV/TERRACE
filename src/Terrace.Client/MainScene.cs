@@ -377,7 +377,7 @@ public partial class MainScene : Control
         BuildHomeOrder(_choreographySection);
         _choreoCommit = AddButton(_homeOrderActions, Ui("matchday-choreography"), CommitChoreography);
         _homeOrderActions.MoveChild(_choreoCommit, 0);
-        PrimaryStyle(_choreoCommit);
+        _choreoCommit.ThemeTypeVariation = TerraceDesign.Payment;
         _choreoCommit.Name = "matchday-choreography-commit";
         _choreoCommit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _choreoError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
@@ -801,6 +801,9 @@ public partial class MainScene : Control
     private void OnIcebergSubjectSelected(long index)
     {
         _icebergSubjectId = new OrganizationId(Guid.Parse(_icebergSubjectSelector.GetItemMetadata((int)index).AsString()));
+        _mapCursor = _icebergSubjectId.Value.Value.ToString();
+        _mapLayer = null;
+        _disclosedNetworkSubject = null;
         _selectedClaimId = null;
         ShowIcebergError(string.Empty);
         RefreshIceberg();
@@ -951,7 +954,11 @@ public partial class MainScene : Control
         var button = AddButton(parent, Ui("matchday-book-dated", Money(option.Cost), OptionLabel(option.Id), MatchDate(fixture.Date)),
             () => ConfirmMatchdayPlan(owner.Id, fixture.Id, option.Id));
         button.Name = name + "-" + option.Id;
+        button.ThemeTypeVariation = TerraceDesign.Payment;
         SetAvailability(button, MatchdayBookingReason(preview.UnavailableReason, fixture, preview));
+        if (!button.Disabled) button.TooltipText = BiographyText("Charged today · ", "Спишется сегодня · ") + MatchDate(_world.CurrentDate)
+            + "   /   " + BiographyText("Match · ", "Матч · ") + MatchDate(fixture.Date)
+            + "   /   " + BiographyText("Cash left · ", "Останется · ") + Money(preview.BalanceAfter);
         return button;
     }
 
@@ -1389,12 +1396,7 @@ public partial class MainScene : Control
         _ledgerEntries = _world.Transactions
             .Where(transaction => transaction.Source == organizationId || transaction.Destination == organizationId)
             .Reverse().OrderByDescending(transaction => transaction.Date).ToList();
-        foreach (var transaction in _ledgerEntries)
-        {
-            var direction = transaction.Amount >= 0 ? "+" : "-";
-            var counterparty = LedgerCounterparty(transaction, organization.Id);
-            _transactionList.AddItem($"{FormatDate(transaction.Date)}  {direction}{Math.Abs(transaction.Amount).ToString("0.00", UiCulture)}  |  {LedgerCategoryText(transaction.Category)} ({counterparty})");
-        }
+        AddLedgerPostings(organization.Id);
         if (_transactionList.ItemCount == 0)
             _transactionList.SetItemSelectable(_transactionList.AddItem(Ui("ledger-no-transactions")), false);
         var selected = Math.Max(0, _ledgerEntries.FindIndex(item => item.Id == _ledgerEntryId));
@@ -1589,6 +1591,7 @@ public partial class MainScene : Control
             const int compressedHistoryThreshold = 50_000;
             var compress = _world.Memories.Count + (long)_world.History.Count >= compressedHistoryThreshold;
             _campaignStore.Save(_world, path, writeSummary: true, compress: compress);
+            StartScene.RecordSlotCheck(_saveSlot, false);
             _statusLabel.Text = Ui("saved");
             return true;
         }
@@ -1757,6 +1760,7 @@ public partial class MainScene : Control
 
     private void ReportCampaignLoadFailure(Exception exception)
     {
+        StartScene.RecordSlotCheck(_saveSlot, true);
         _statusLabel.Text = Ui("load-failed");
         _statusLabel.Text += BiographyText(" Check slot ", " Проверьте ячейку ") + _saveSlot + ".";
         GD.PushWarning(exception.Message);
@@ -1802,6 +1806,7 @@ public partial class MainScene : Control
 
     private void ReportCampaignLoaded(PreparedCampaign campaign)
     {
+        StartScene.RecordSlotCheck(_saveSlot, false);
         _statusLabel.Text = Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
         if (campaign.ExchangeWarning is not null) GD.PushWarning(campaign.ExchangeWarning);
         _confirmBeforeReplacingSave = false;

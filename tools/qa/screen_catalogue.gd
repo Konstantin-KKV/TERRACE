@@ -502,6 +502,21 @@ func run() -> void:
         title = button.text
         await overview_pages()
         await explore(body)
+        if key == "group":
+            var minutes := named("read-minutes") as Button
+            if not await press(minutes): quit(1); return
+            body.scroll_vertical = 0
+            await settle()
+            await photograph(minutes.text)
+            if not await press(named("minutes-to-agenda") as Button): quit(1); return
+        if key == "culture":
+            for page in ["programme", "ranking"]:
+                var entry := named("read-" + page) as Button
+                if not await press(entry): quit(1); return
+                body.scroll_vertical = 0
+                await settle()
+                await photograph(entry.text)
+                if not await press(named("workshop-back") as Button): quit(1); return
         if key == "world":
             var papers := named("world-supplement") as TabContainer
             for id in ["world-open-table", "world-open-exchange", "world-open-rules", "world-open-economy", "world-open-week", "world-open-grounds"]:

@@ -37,11 +37,13 @@ public partial class MainScene
         link.AddThemeFontOverride("font", _displayFont ?? _labelFont);
         link.AddThemeFontSizeOverride("font_size", 20);
         TerraceDesign.Command(link, "tab", 16, 6);
-        if (back) link.AddThemeColorOverride("font_color", new Color("ffcf80"));
-        foreach (var state in new[] { "pressed", "hover_pressed" })
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
         {
-            var fill = state == "pressed" ? Burgundy : new Color("9b3239");
-            TerracePresentation.UseStyle(link, state, TerraceDesign.Binding("primary_normal", 16, 6, fill, TerraceDesign.Focus, 0, 3));
+            bool selected = state is "pressed" or "hover_pressed";
+            bool hover = state is "hover" or "hover_pressed";
+            TerracePresentation.UseStyle(link, state, TerraceDesign.ChapterTab(selected, hover, 16, 6));
+            link.AddThemeColorOverride(state == "normal" ? "font_color" : "font_" + state + "_color",
+                selected ? Ink : back || hover ? new Color("ffcf80") : TerraceDesign.Text);
         }
     }
 

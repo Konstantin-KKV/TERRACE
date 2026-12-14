@@ -94,6 +94,14 @@ func run() -> void:
     var export := OS.get_environment("TERRACE_QA_ICE_PLATE")
     if not export.is_empty():
         if illustration == null or illustration.get_image().save_png(export) != OK: fail("Cannot export the restored illustration"); return
+    for name in ["iceberg-reading-key", "iceberg-tier-C", "iceberg-latest-note", "iceberg-review-inquiry", "iceberg-review-meeting"]:
+        var item := scene.find_child(name, true, false) as Control
+        if not item or not item.is_visible_in_tree() or (DisplayServer.get_name() != "headless" and not root.get_visible_rect().encloses(item.get_global_rect())):
+            fail("Missing or clipped contact information: " + name); return
+    var inquiry := scene.find_child("iceberg-review-inquiry", true, false) as Button
+    var meeting := scene.find_child("iceberg-review-meeting", true, false) as Button
+    if "30" not in inquiry.text or "970" not in inquiry.tooltip_text or "50" not in meeting.text or "950" not in meeting.tooltip_text:
+        fail("Both actual tariffs and resulting balances should be available on the first contact"); return
     await film_pause()
     if not await capture("01-sparse"): return
     var id := str(list.get_item_metadata(0))
@@ -110,6 +118,22 @@ func run() -> void:
         fail("Opening a dossier resized the iceberg"); return
     await film_pause()
     if not await capture("02-selected"): return
+    var sources := inspector.find_child("iceberg-source-open", true, false) as Button
+    if not sources: fail("The selected evidence has no source link"); return
+    await pointer(sources.get_global_rect().get_center())
+    for frame in 5: await process_frame
+    var timeline := scene.find_child("relationship-timeline", true, false) as ItemList
+    if not timeline or not timeline.is_visible_in_tree() or not timeline.has_focus() or timeline.get_selected_items().is_empty():
+        await capture("02-missing-source")
+        fail("No focus on the matching source, focus=%s, timeline=%s, visible=%s, rows=%s" % [root.gui_get_focus_owner(), timeline, timeline.is_visible_in_tree() if timeline else false, timeline.get_selected_items() if timeline else []]); return
+    var item_text := str(timeline.get_item_metadata(timeline.get_selected_items()[0]))
+    if "2026" not in item_text or "Railway Terrace Group" not in item_text:
+        fail("Source did not match the first dated public statement"); return
+    if not await capture("02-source"): return
+    await key(KEY_ESCAPE)
+    for frame in 4: await process_frame
+    if not inspector.is_visible_in_tree() or not chart.has_focus() or not has_label(inspector, "Railway Terrace Group"):
+        fail("Returning from the source lost the highlighted group."); return
     var back := scene.find_child("relationship-network-back", true, false) as Button
     var back_at := back.get_global_rect().get_center()
     await pointer(back_at)
@@ -145,6 +169,19 @@ func run() -> void:
     if not await capture("03-keyboard-focus"): return
     await key(KEY_ESCAPE)
     if inspector.is_visible_in_tree() or not chart.has_focus(): fail("Escape did not return to the full map"); return
+    for action in ["inquiry", "meeting"]:
+        var quote := scene.find_child("iceberg-review-" + action, true, false) as Button
+        await pointer(quote.get_global_rect().get_center())
+        for frame in 5: await process_frame
+        var operation := scene.find_child("relationship-" + action, true, false) as Button
+        if not operation or not operation.has_focus() or operation.disabled:
+            fail("Review should focus the chosen action before any charge: " + action); return
+        await key(KEY_ESCAPE)
+        for frame in 5: await process_frame
+        if not inspector.is_visible_in_tree() or not chart.has_focus() or not has_label(inspector, "1000"):
+            fail("Review changed the budget or lost the selected group."); return
+        await key(KEY_ESCAPE)
+        for frame in 3: await process_frame
     await film_pause()
     print("GODOT ICEBERG DESIGN PASS: sparse map, mouse hit, dated observer evidence, full-map action, keyboard selection and Escape.")
     root.close_requested.emit()

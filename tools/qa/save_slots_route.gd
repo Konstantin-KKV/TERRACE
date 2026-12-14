@@ -141,6 +141,9 @@ func run() -> void:
     var captures := OS.get_environment("TERRACE_CAPTURE_DIR")
     if not pick_slot(2, true):
         return
+    var description := current_scene.find_child("start-continue-saved", true, false) as Label
+    if not check(description.text.contains("Red Stars — White Borough"), "The next fixture is missing from this slot."):
+        return
     if not captures.is_empty() and DisplayServer.get_name() != "headless":
         await process_frame
         await RenderingServer.frame_post_draw
@@ -204,8 +207,12 @@ func run() -> void:
     leave.get_ok_button().pressed.emit()
     await scene_changed
 
-    if not pick_slot(2, true) or not prepare_new(77):
+    if not pick_slot(2, true): return
+    var state := current_scene.find_child("start-slot-state", true, false) as Label
+    if not check(state != null and state.is_visible_in_tree() and state.text.begins_with(
+        "Перед заменой" if russian else "A new campaign asks"), "A failed-load notice survived a successful save."):
         return
+    if not prepare_new(77): return
     await scene_changed
     if not press("Save", "Сохранить"):
         return

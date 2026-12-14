@@ -143,7 +143,7 @@ func record_centre() -> void:
     for round_index in 2:
         if not await press(named("nav-culture")):
             return
-        if not await press(button_named_text("Запланировать событие" if russian else "Schedule community event")):
+        if not await press(named("read-programme")) or not await press(button_named_text("Запланировать событие" if russian else "Schedule community event")):
             return
         for day in 4:
             if not await press(button_named_text("+1 день" if russian else "+1 day")):
@@ -193,7 +193,7 @@ func record_matchday_room() -> void:
     await capture("celebrating")
 
 func record_temporary_room() -> void:
-    if not await press(named("nav-culture")) or not await press(button_named_text("Запланировать событие" if russian else "Schedule community event")):
+    if not await press(named("nav-culture")) or not await press(named("read-programme")) or not await press(button_named_text("Запланировать событие" if russian else "Schedule community event")):
         return
     for day in 4:
         if not await press(button_named_text("+1 день" if russian else "+1 day")):

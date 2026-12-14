@@ -111,9 +111,10 @@ func run() -> void:
     if not await press("nav-culture", true):
         return
     var board := scene.find_child("tier-board", true, false) as Control
-    if board == null or not board.is_visible_in_tree():
-        fail("The tier board was not available through the workshop.")
+    if board == null or board.is_visible_in_tree():
+        fail("The tier board must be filed separately from the design canvas.")
         return
+    if not await press("read-programme", true): return
     var first := scene.find_child("collection-choose-event", true, false) as Button
     var programme := scene.find_child("community-programme-kind", true, false) as OptionButton
     if first != null and first.is_visible_in_tree():
@@ -121,6 +122,10 @@ func run() -> void:
         if programme == null or not programme.has_focus():
             fail("Empty collection did not lead to the event selector.")
             return
+    if not await press("read-ranking", true): return
+    if not board.is_visible_in_tree():
+        fail("The tier board was not available through the workshop.")
+        return
     var kind := scene.find_child("tier-board-kind", true, false) as OptionButton
     kind.select(1)
     kind.item_selected.emit(1)

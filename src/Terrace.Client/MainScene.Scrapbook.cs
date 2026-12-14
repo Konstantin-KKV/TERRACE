@@ -13,9 +13,11 @@ public partial class MainScene
 
     private void OpenVisit(FixtureId id)
     {
-        _albumGroup = GetSelectedOrganization().Id;
+        var group = GetSelectedOrganization();
+        _albumAway = _albumAway && _albumGroup == group.Id && _world.Fixtures.Any(f =>
+            f.Id == id && _world.SupporterVenueOf(group, f) == MatchdayVenue.Away);
+        _albumGroup = group.Id;
         _albumMark = id;
-        _albumAway = false;
         ShowWorkspace(Workspace.Museum);
         ReadPaper(_collectionBook, "visits");
     }
@@ -166,6 +168,7 @@ public partial class MainScene
             var caption = EditorialLabel(print, returnLine, 20, Ink);
             caption.Name = "album-return";
             caption.HorizontalAlignment = HorizontalAlignment.Center;
+            PrintFiledDesign(print, _simulator.ChoreographyFor(group.Id, visit.FixtureId), "album-design");
             var ticket = ColumnBody(mounts, 1);
             ticket.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             VisitStub(ticket, visit, () => OpenMatchday(visit.FixtureId), "album-open-match", Ui("nav-matchday"));
@@ -287,7 +290,7 @@ public partial class MainScene
         // A print illustrates the visit. A coach passenger should never get a train picture.
         Texture2D photograph;
         if (transport is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach)
-            photograph = TerraceKitArt.Crop("ref16", new Rect2(903, 735, 181, 162));
+            photograph = CoachPrint();
         else if (travel && transport is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
             photograph = TerraceKitArt.Photo((order % 3) switch {
                 0 => "world_station_platform", 1 => "world_station_hall", _ => "world_ground_gate" });
@@ -428,6 +431,16 @@ public partial class MainScene
         date.AddThemeFontOverride("font", _figureFont);
         date.AutowrapMode = TextServer.AutowrapMode.Off;
         date.VerticalAlignment = VerticalAlignment.Center;
+        date.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (_simulator.SeasonRoundOf(mark.FixtureId) is { } place)
+        {
+            var serial = BoldLabel(banner, BiographyText("RND", "ТУР") + $" {place.Round:00}", wide ? 20 : 16, MutedInk);
+            serial.Name = key + "-edition";
+            serial.AddThemeFontOverride("font", _figureFont);
+            serial.AutowrapMode = TextServer.AutowrapMode.Off;
+            serial.VerticalAlignment = VerticalAlignment.Center;
+            serial.TooltipText = place.Season.CompetitionName;
+        }
         var strip = new Control { CustomMinimumSize = new Vector2(0, 9), MouseFilter = MouseFilterEnum.Ignore };
         stub.AddChild(strip);
         strip.Draw += () =>

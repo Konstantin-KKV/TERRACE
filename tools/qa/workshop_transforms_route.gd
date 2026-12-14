@@ -43,15 +43,24 @@ func draw_three_cards() -> bool:
     var canvas := named("design-canvas")
     var scroll := named("campaign-scroll") as ScrollContainer
     canvas.grab_focus()
+    # The first edit relays out both the virtual print ruler and the button flow.
+    # Measure after layout settles, before replaying real mouse input.
+    for i in 4: await process_frame
     scroll.ensure_control_visible(canvas)
-    await process_frame
-    await process_frame
+    for i in 2: await process_frame
     # In the pilot's lower block the ruler spans twelve supporter positions.
     var bounds: Rect2 = canvas.get_meta("print_rect")
     var cell := bounds.size.x / 12
     var origin := canvas.get_global_rect().position + bounds.position
     var initial := origin + Vector2(cell / 2.0, bounds.size.y / 8.0)
     var end := initial + Vector2(cell * 2, 0)
+    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        RenderingServer.force_draw(false)
+        if not expect(root.get_texture().get_image().save_png(destination.path_join("blank-workbench.png")) == OK,
+            "Could not capture blank workbench"): return false
+    if not expect(canvas.is_visible_in_tree() and scroll.get_global_rect().encloses(canvas.get_global_rect()),
+        "Canvas is outside the viewport: %s vs %s" % [canvas.get_global_rect(), scroll.get_global_rect()]): return false
     var motion := InputEventMouseMotion.new()
     motion.position = initial
     root.push_input(motion, true)
@@ -154,6 +163,28 @@ func exercise() -> void:
         await RenderingServer.frame_post_draw
         var file := "workshop-transforms-%s.png" % ("ru" if russian else "en")
         expect(root.get_texture().get_image().save_png(destination.path_join(file)) == OK, "Could not capture workshop")
+    # Both views must work with a live draft. Never reload from the last saved revision.
+    var zoom := named("design-zoom") as OptionButton
+    zoom.select(1)
+    zoom.item_selected.emit(1)
+    var proof := named("design-sector-proof")
+    var preview_width := proof.size.x
+    var layers_list := named("design-layers") as ItemList
+    var selected := layers_list.get_selected_items()
+    if not await activate(named("design-view-stage")): return
+    await process_frame
+    if not expect(not canvas.is_visible_in_tree() and proof.is_visible_in_tree()
+        and proof.size.x > preview_width * 1.4 and not (named("preview-drawer") as FoldableContainer).folded,
+        "Stand mode must enlarge the live preview and expose the venue controls"): return
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        await RenderingServer.frame_post_draw
+        var live := "sector-expanded-%s.png" % ("ru" if russian else "en")
+        expect(root.get_texture().get_image().save_png(destination.path_join(live)) == OK, "Could not capture projection")
+    if not await activate(named("design-view-sketch")): return
+    await process_frame
+    if not expect(canvas.is_visible_in_tree() and zoom.selected == 1 and opacity.get_selected_id() == 50
+        and layers_list.item_count == 2 and layers_list.get_selected_items() == selected,
+        "View switch lost zoom, layers, selection or coverage"): return
     if not await activate(named("design-save")) or not await activate(find_button("Сохранить" if russian else "Save")):
         return
     var snapshot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://campaign-save.json"))

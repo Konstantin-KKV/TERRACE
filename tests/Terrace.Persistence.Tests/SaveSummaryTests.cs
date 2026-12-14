@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Terrace.Application;
 using Terrace.Persistence;
 using Xunit;
@@ -22,6 +23,13 @@ public sealed class SaveSummaryTests
             Assert.Equal(JsonCampaignStore.StandardFormatVersion, view.FormatVersion);
             Assert.Equal("North Stand Collective", view.Organization);
             Assert.Null(view.Supporter);
+            Assert.Equal(new CampaignFixtureSummary(new DateOnly(2026, 7, 10), "Red Stars", "White Borough"), view.NextMatch);
+
+            // The old optional file did not have a fixture. It must still be readable as-is.
+            var old = JsonNode.Parse(File.ReadAllText(path + ".summary"))!;
+            Assert.True(old["Campaign"]!.AsObject().Remove("NextMatch"));
+            File.WriteAllText(path + ".summary", old.ToJsonString());
+            Assert.Equal(view with { NextMatch = null }, store.ReadSummary(path));
 
             File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(-4));
             Assert.Null(store.ReadSummary(path));

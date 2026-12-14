@@ -65,6 +65,8 @@ func run() -> void:
     var source_id: String = artifact["SourceEventId"]
     if not select_group(1) or not press("Terrace Workshop", "Мастерская"):
         return
+    if not press("Events and collection", "Афиша и коллекция"):
+        return
     var events := scene.find_child("community-event-archive", true, false) as ItemList
     var display := scene.find_child("community-collectibles", true, false) as ItemList
     var source := scene.find_child("community-collectible-source", true, false) as Label

@@ -301,11 +301,17 @@ public partial class MainScene
         total.Name = "cashbook-estimated-balance";
         total.AutowrapMode = TextServer.AutowrapMode.Off;
         Rule(sheet, Ink, 2);
+        var working = OverviewLabel(sheet, "", 18, Ink);
+        working.Name = "cashbook-estimate-working";
+        working.AddThemeFontOverride("font", _figureFont);
         decimal stand = 0, away = 0;
         void Recount()
         {
             var value = free - stand - away;
             total.Text = CashbookRemainder(value);
+            var reserve = group.Cash - free;
+            var afterDue = reserve > 0 ? $" − {Money(reserve)}" : "";
+            working.Text = $"{Money(group.Cash)}{afterDue} − {Money(stand)} − {Money(away)} = {Money(value)}";
             total.AddThemeColorOverride("font_color", value < 0 ? Burgundy : Ink);
             total.TooltipText = BiographyText("After scheduled payments", "После назначенных платежей")
                 + $"   {Money(free)} − {Money(stand)} − {Money(away)} = {Money(value)}";
@@ -365,8 +371,9 @@ public partial class MainScene
             var budget = RoomLink(sheet, BiographyText("Review expenses and funds", "Проверить расходы и сборы"), () => OpenAccounts("audit"));
             budget.Name = "cashbook-review-budget";
         }
-        OverviewLabel(sheet, BiographyText("Includes scheduled payments only. No future income or automatic purchases.",
-            "Учитываем назначенные платежи. Будущие доходы не включены. Выбор не списывает деньги."), 16, MutedInk);
+        OverviewLabel(sheet, free < group.Cash
+            ? BiographyText("Till less scheduled payments and plans. Preview only.", "Касса за вычетом платежей и планов. Без списания.")
+            : BiographyText("Till less plans. Preview only.", "Касса за вычетом планов. Без списания."), 17, MutedInk);
     }
 
     private void DrawDueDate(VBoxContainer page, IGrouping<DateOnly, CashbookPayment> payments, decimal? cash)

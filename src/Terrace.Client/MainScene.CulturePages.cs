@@ -2,10 +2,18 @@ using Godot;
 
 public partial class MainScene
 {
+    private ReadingDesk _workshopBook;
+
     private void WorkshopPages(VBoxContainer room, Control programme, Control ranks)
     {
-        var heading = _designBoardName.GetParent<Control>();
-        var desk = NewDesk(room, "workshop", Ui("nav-workshop"));
+        var heading = _workshopHeading;
+        var desk = _workshopBook = NewDesk(room, "workshop", Ui("nav-workshop"));
+        // Borrow the same living controls for each register without appending either to
+        // the design surface. Returning to the bench keeps the brush and undo history.
+        var files = new VBoxContainer { Name = "workshop-files", Visible = false };
+        desk.Home.AddChild(files);
+        programme.Reparent(files, false);
+        _collectionSection.GetParent<Control>().Reparent(files, false);
         PaperLink(desk, "bench", "Open workbench", "Развернуть верстак", page =>
         {
             PlacePaper(page, heading);
@@ -50,6 +58,7 @@ public partial class MainScene
             PlacePaper(ballot, _applyTier.GetParent<Control>());
             PlacePaper(page, _cultureError);
         });
+        _workshopReturn.Reparent(desk.Index, false);
     }
 
     private void MuseumPages(VBoxContainer room, Control display)

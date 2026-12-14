@@ -7,17 +7,61 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    // A quotation belongs to this sheet alone. It never writes a booking to the campaign.
+    private sealed class AwayForecast
+    {
+        public MatchdayPlanPreview Current { get; private set; }
+        public Action<MatchdayPlanPreview> Changed { get; set; }
+        public void Select(MatchdayPlanPreview quote)
+        {
+            Current = quote;
+            Changed?.Invoke(quote);
+        }
+    }
+
+    private void BindGuestEnd(Container paper, GroundLocator map, AwayForecast forecast,
+        Organization group, Fixture fixture)
+    {
+        var roster = _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
+        var count = SpreadLabel(paper, "", 19, TerracePlanView.Stock);
+        count.Name = "travel-ground-estimate";
+        var faces = new HFlowContainer { Name = "matchday-ground-sketch", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        paper.AddChild(faces);
+        var note = SpreadLabel(paper, "", 18, TerracePlanView.Pencil);
+        note.Name = "matchday-ground-people";
+        void Preview(MatchdayPlanPreview offer)
+        {
+            int seats = offer.ProjectedAttendance, total = offer.EligibleRoster;
+            var missing = Math.Max(0, total - seats);
+            var transport = TravelOrStandName(offer.Option.Id) + " · " + Money(offer.Option.Cost);
+            count.Text = transport + "   /   " + BiographyText($"Forecast · {seats} of {total}", $"Прогноз · {seats} из {total}");
+            count.SetMeta("option", offer.Option.Id);
+            map.People = seats;
+            map.Expected = total;
+            map.PeopleText = BiographyText("Forecast", "Прогноз") + $" · {seats}/{total}";
+            map.QueueRedraw();
+            ClearChildren(faces);
+            foreach (var member in roster.Take(Math.Min(5, seats))) AddHolderPrint(faces, member);
+            var reason = MatchdayBookingReason(offer.UnavailableReason, fixture, offer);
+            note.Text = !string.IsNullOrEmpty(reason) ? reason : missing > 0
+                ? BiographyText($"Without seats · {missing}", $"Без мест · {missing}")
+                : BiographyText("Seats for everyone", "Мест хватит всем");
+        }
+        forecast.Changed = Preview;
+        Preview(forecast.Current);
+    }
+
     // Before departure the dated ticket IS the comparison sheet. Do not print a second
     // ticket alongside it. Confirmed and cancelled bookings still use the filed receipt.
     private VBoxContainer BuildTravelFares(VBoxContainer parent, Organization group, Fixture fixture,
-        GroundReading reading, MatchdayPlanPreview[] fares)
+        GroundReading reading, MatchdayPlanPreview[] fares, AwayForecast forecast)
     {
         var roster = _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
         var board = Panel(parent, TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 5, 5), 1);
         board.Name = "travel-departure-board";
         board.SetMeta("phase", reading.Phase.ToString());
         board.AddThemeConstantOverride("separation", 6);
-        BuildTravelHeading(board, group, fixture, fares);
+        var showRoute = BuildTravelHeading(board, group, fixture, fares);
         var book = DocumentSurface(board, "document", Sheet, 1, 16, 11);
         book.Name = "travel-fare-book";
         var row = Columns(book, 18);
@@ -57,7 +101,7 @@ public partial class MainScene
         names.Name = "travel-party-forecast";
         var note = OverviewLabel(summary, "", 18, Burgundy);
         note.Name = "travel-fare-warning";
-        var review = AddButton(summary, BiographyText("Review before paying", "Проверить перед оплатой"),
+        var review = AddButton(summary, string.Empty,
             () => FocusBookingTerms(selected.Option.Id));
         review.Name = "travel-focus-fare";
         review.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -75,13 +119,24 @@ public partial class MainScene
         void Choose(MatchdayPlanPreview quote)
         {
             selected = quote;
+            showRoute(quote);
+            forecast.Select(quote);
+            var vehicle = TravelOrStandName(quote.Option.Id);
+            review.Text = BiographyText($"Review {vehicle.ToLower(UiCulture)}", $"Проверить {vehicle.ToLower(UiCulture)}")
+                + "   ·   " + Money(quote.Option.Cost);
+            review.TooltipText = BiographyText("Review terms. Payment requires confirmation.",
+                "Откроются условия. Для оплаты нужно подтверждение.");
+            review.AccessibilityName = review.Text;
             book.SetMeta("option", quote.Option.Id);
             foreach (var (id, stripe) in strips) stripe.Color = id == quote.Option.Id ? livery.Palette.Deep : RuleInk;
             var count = quote.ProjectedAttendance;
             var deadline = fixture.Date.AddDays(-quote.BookingDays);
             dates.Text = (deadline < _world.CurrentDate ? BiographyText("Closed ", "Закрыта ")
                 : BiographyText("Book through ", "Бронь по ")) + MatchDate(deadline) + "   /   " + ProductionBalance(quote.BalanceAfter);
-            detail.Text = BiographyText("Selected · ", "Выбрано · ") + OptionLabel(quote.Option.Id);
+            var shortfall = Math.Max(0, quote.EligibleRoster - count);
+            detail.Text = shortfall > 0
+                ? BiographyText($"Without seats · {shortfall}", $"Без мест · {shortfall}")
+                : BiographyText("Seats for everyone", "Мест хватит всем");
             names.Text = TravelNames(roster.Take(count), roster.Skip(count), true);
             if (roster.Count <= 4) names.Visible = names.Text.Length > 0;
             var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
@@ -219,7 +274,7 @@ public partial class MainScene
         }
     }
 
-    private void BuildTravelHeading(VBoxContainer board, Organization group, Fixture fixture, MatchdayPlanPreview[] fares)
+    private Action<MatchdayPlanPreview> BuildTravelHeading(VBoxContainer board, Organization group, Fixture fixture, MatchdayPlanPreview[] fares)
     {
         var venue = _world.VenueOf(fixture);
         var journey = _simulator.RegionalJourneyFor(group.Id, fixture.Id);
@@ -230,13 +285,33 @@ public partial class MainScene
         photos.Name = "travel-contact-sheet";
         photos.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         photos.SizeFlagsStretchRatio = 3.35f;
+        Control departure = null;
+        Label departureCaption = null;
+        var coach = CoachPrint();
+        var station = TerraceKitArt.Photo("world_station_platform") ?? TerraceKitArt.Photo("world_station_hall");
+        Texture2D departurePhoto = null;
+        bool byTrain = true;
         void City(string name, string city, string legend, Texture2D photo, FootballClub team, bool origin)
         {
             var mount = Panel(photos, TerraceDesign.FlatStyle(TerraceDesign.Base, Ink, 15, 11), 1f);
             var frame = mount.GetParent<PanelContainer>();
             frame.Name = origin ? "travel-dispatch-print" : "travel-arrival-print";
             frame.CustomMinimumSize = new Vector2(0, 119);
-            if (photo != null) PrintPhoto(frame, photo, .46f, .46f);
+            if (origin)
+            {
+                departure = frame;
+                frame.ClipContents = true;
+                frame.Resized += frame.QueueRedraw;
+                frame.Draw += () =>
+                {
+                    if (departurePhoto == null)
+                        DrawWorldLinocut(frame, byTrain ? "world_station_hall" : "world_ground_gate");
+                    else
+                        DrawBleed(frame, departurePhoto, new Rect2(Vector2.Zero, frame.Size), 1f);
+                    frame.DrawRect(new Rect2(Vector2.Zero, frame.Size), new Color("0d0f15a0"));
+                };
+            }
+            else if (photo != null) PrintPhoto(frame, photo, .46f, .46f);
             else
             {
                 frame.ClipContents = true;
@@ -256,6 +331,7 @@ public partial class MainScene
             block.AddThemeConstantOverride("separation", 0);
             var tag = BoldLabel(block, legend, 16, new Color("ffdb9a"));
             tag.AddThemeFontOverride("font", _figureFont);
+            if (origin) departureCaption = tag;
             var title = BoldLabel(block, AtlasCityLabel(city).ToUpper(UiCulture), 36, Sheet);
             title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             title.AddThemeColorOverride("font_shadow_color", Ink);
@@ -278,7 +354,7 @@ public partial class MainScene
             text.Name = origin ? "matchday-ticket-title" : "matchday-ground-name";
         }
         City(FixtureLabel(fixture), journey?.Origin ?? club.City, BiographyText("DEPARTURE", "ОТПРАВЛЕНИЕ"),
-            TerraceKitArt.Photo("world_station_hall"), club, true);
+            null, club, true);
         var sight = StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value);
         var stadium = StandSectionProof.GroundPhoto(sight) ?? TerraceKitArt.Photo("world_ground_gate");
         _world.Clubs.TryGetValue(fixture.HomeClubId, out var host);
@@ -312,9 +388,9 @@ public partial class MainScene
                 DrawClubBinding(weave, club, new Rect2(Vector2.Zero, weave.Size));
                 return;
             }
-            var station = photos.GetChild<Control>(0).Size.X;
-            DrawClubBinding(weave, club, new Rect2(0, 0, station, weave.Size.Y));
-            DrawClubBinding(weave, host, new Rect2(station + 3, 0, width - station - 3, weave.Size.Y));
+            var edge = photos.GetChild<Control>(0).Size.X;
+            DrawClubBinding(weave, club, new Rect2(0, 0, edge, weave.Size.Y));
+            DrawClubBinding(weave, host, new Rect2(edge + 3, 0, width - edge - 3, weave.Size.Y));
         };
         if (journey is not null)
         {
@@ -323,7 +399,28 @@ public partial class MainScene
                 $"{journey.Kilometres} км · {journey.Minutes} мин в одну сторону");
             OverviewLabel(board, path + "   /   " + route, 18, TerraceDesign.Text).Name = "serrandia-journey";
         }
+        return quote =>
+        {
+            byTrain = quote.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail;
+            departurePhoto = byTrain ? station : coach;
+            departureCaption.Text = BiographyText("FROM", "ОТПРАВЛЕНИЕ") + "   /   "
+                + TravelOrStandName(quote.Option.Id).ToUpper(UiCulture);
+            departure.SetMeta("transport", quote.Option.Id);
+            departure.QueueRedraw();
+        };
     }
+
+    // Only the night coach photograph from the supplied plate, without its UI.
+    private static Texture2D CoachPrint() => TerraceKitArt.Crop("ref16", new Rect2(903, 735, 181, 162));
+
+    private string TravelOrStandName(string optionId) => optionId switch
+    {
+        MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Train", "Поезд"),
+        MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach => BiographyText("Coach", "Автобус"),
+        MatchdayPlanCatalog.HomeBanner => BiographyText("Banner", "Баннер"),
+        MatchdayPlanCatalog.NationalStand => BiographyText("Stand", "Сектор"),
+        _ => OptionLabel(optionId)
+    };
 
     private string TravelNames(IEnumerable<CharacterId> attending, IEnumerable<CharacterId> absent, bool estimate)
     {
@@ -400,7 +497,8 @@ public partial class MainScene
 
         if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var host))
             ClubPrint(cities, host, 53);
-        var photograph = TerraceKitArt.Photo(key);
+        var photograph = !rail && booking is { Cancellation: null } ? CoachPrint() : null;
+        photograph ??= TerraceKitArt.Photo(key);
         if (photograph is not null)
         {
             var contact = new HBoxContainer { Name = "travel-contact-sheet", SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -425,7 +523,8 @@ public partial class MainScene
             }
             var stamp = cancelled != null ? BiographyText("CANCELLED", "ОТМЕНА")
                 : booking == null ? BiographyText("NO BOOKING", "БЕЗ БРОНИ")
-                : OptionLabel(booking.OptionId).ToUpper(UiCulture) + "   /   " + MatchDate(booking.ConfirmedOn);
+                : TravelOrStandName(booking.OptionId).ToUpper(UiCulture) + "  ·  " + Money(booking.Cost)
+                    + "   /   " + MatchDate(booking.ConfirmedOn);
             Caption(contact.GetChild<Control>(0), stamp);
             if (StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value)) is { } ground)
             {

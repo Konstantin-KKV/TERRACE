@@ -163,7 +163,14 @@ func ballot_story() -> void:
             if not check(record != null and record.is_visible_in_tree() and not named("council-recorded-ballot").is_visible_in_tree(), "Signed minutes did not replace the open question"): return
             (named("campaign-scroll") as ScrollContainer).ensure_control_visible(record)
             await shot("09-settled-question")
-            if not await activate("council-signed-record"): return
+            if not await activate("read-minutes"): return
+            var book := named("council-page")
+            var deciding := false
+            for line in book.find_children("*", "Label", true, false):
+                if ("За 0 · Против 2" if ru else "For 0 · Against 2") in line.text: deciding = true
+            if not check(deciding and book.find_children("minutes-record-*", "Button", true, false).size() == 1, "Minute book lost the deciding ballot"): return
+            await shot("09b-minute-book")
+            if not await activate("council-back") or not await activate("council-signed-record"): return
             var facts := named("archive-paper-facts") as Label
             if not check(facts != null and facts.is_visible_in_tree() and ("За 0 · Против 2" if ru else "For 0 · Against 2") in facts.text, "Minutes lack the actual deciding count"): return
             await shot("10-signed-minutes")
@@ -212,6 +219,62 @@ func council_stress() -> void:
     (named("campaign-scroll") as ScrollContainer).ensure_control_visible(nonvoters)
     await shot("12-council-seats")
     print("GODOT ASSEMBLY TABLE PASS ", "RU" if ru else "EN", " long name and unseated full member")
+
+func council_pages() -> void:
+    var seat := named("assembly-front-people").get_child(1)
+    var member := "council-member-" + str(seat.get_meta("seat_member"))
+    if not await activate(member): return
+    var roster := named("assembly-member-list") as ItemList
+    if not check(named("council-back").is_visible_in_tree() and roster.is_visible_in_tree() and roster.get_selected_items().size() == 1
+        and roster.get_item_metadata(roster.get_selected_items()[0]) == seat.get_meta("seat_member"), "Charter failed to select the chosen participant"): return
+    await shot("13-charter")
+    await key(KEY_ESCAPE)
+    if not check(root.gui_get_focus_owner() == named(member), "Charter lost the original seat"): return
+    var pages := {"leadership":"leadership-consent-terms", "admissions":"admissions-file", "branches":"branch-office", "minutes":"minutes-to-agenda"}
+    for page in pages:
+        if not await activate("read-" + page): return
+        var root_control := named(pages[page])
+        if not check(root_control != null and root_control.is_visible_in_tree() and not named("council-summary").is_visible_in_tree(), "Missing council page " + page): return
+        await shot("14-"+page)
+        if page == "branches":
+            var founders := named("branch-founder-requirements") as Label
+            if not check(founders.is_visible_in_tree() and "3" in founders.text and "0" in founders.text, "Missing local founder requirements"): return
+            if not await activate("branch-open-admissions"): return
+            if not check(named("admissions-file").is_visible_in_tree(), "Branch recruitment shortcut did not open the correct list"): return
+    if not await activate("minutes-review-club-funded-materials"): return
+    if not check(root.gui_get_focus_owner() == named("assembly-raise-club-funded-materials"), "Blank minute book did not return to selected initiative"): return
+    if not await activate("assembly-raise-club-funded-materials"): return
+    var title := (named("council-question") as Label).text
+    if not await activate("read-minutes"): return
+    var indexed := false
+    for line in named("council-page").find_children("*", "Label", true, false):
+        if line.text == title: indexed = true
+    if not check(indexed, "Visible open motion is missing from minutes"): return
+    await shot("15-minutes-open")
+    if not await activate("minutes-to-agenda"): return
+    if not check(root.gui_get_focus_owner() == named("assembly-consult-action"), "Returning from the minutes lost the motion"): return
+    print("GODOT ASSEMBLY PAGES PASS ", "RU" if ru else "EN")
+
+func council_governance() -> void:
+    if not check(("Голосование участников" if ru else "Democratic") in (named("council-eligibility") as Label).text,
+            "Expected the pilot majority rule on the initial agenda"): return
+    if not await activate("read-constitution"): return
+    var selector := named("assembly-governance-kind") as OptionButton
+    selector.select(0)
+    selector.item_selected.emit(0)
+    if not await press_text("Adopt governance", "Изменить порядок управления"): return
+    if named("council-back").is_visible_in_tree() and not await activate("council-back"): return
+    var rule := (named("council-decision-rule") as Label).text
+    if not check(("руководитель решает сам" if ru else "leader in office decides") in rule, "Leader decision missing: " + rule): return
+    for person in named("assembly-front-people").get_children():
+        if not check(person.get_meta("may_vote") == false, "Leader-only decision incorrectly granted voting rights"): return
+    await shot("16-leader")
+    if not await activate("assembly-raise-club-funded-materials") or not await activate("assembly-review-action"): return
+    if not await activate("read-leadership"): return
+    var terms := named("leadership-consent-terms") as Label
+    if not check(terms.is_visible_in_tree() and terms.text == rule, "Leadership terms conflict with the selected charter"): return
+    await shot("17-leader-terms")
+    print("GODOT ASSEMBLY GOVERNANCE PASS ", "RU" if ru else "EN")
 
 func declared_undecided() -> void:
     change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene")))
@@ -268,6 +331,14 @@ func run() -> void:
         quit(1 if failed else 0)
         return
     await activate("nav-group")
+    if OS.get_cmdline_user_args().has("--council-governance"):
+        await council_governance()
+        quit(1 if failed else 0)
+        return
+    if OS.get_cmdline_user_args().has("--council-pages"):
+        await council_pages()
+        quit(1 if failed else 0)
+        return
     if OS.get_cmdline_user_args().has("--seat-geometry"):
         await seat_geometry()
         quit(1 if failed else 0)

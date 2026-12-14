@@ -54,11 +54,12 @@ public partial class MainScene
         _designCanvasStatus.AddThemeFontSizeOverride("font_size", 16);
     }
 
-    private void BuildOppositeTerrace(VBoxContainer board)
+    private Action<bool> _syncRehearsalAudience;
+    private FoldableContainer BuildOppositeTerrace(VBoxContainer board)
     {
         var cameraRow = new HBoxContainer();
         board.AddChild(cameraRow);
-        var proofHeader = BoldLabel(cameraRow, BiographyText("SECTOR PROJECTION", "ПРОЕКЦИЯ НА СЕКТОР"), 23, TerraceDesign.Text);
+        var proofHeader = BoldLabel(cameraRow, BiographyText("PREVIEW", "ПРИМЕРКА"), 21, TerraceDesign.Text);
         proofHeader.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         proofHeader.VerticalAlignment = VerticalAlignment.Center;
         proofHeader.Name = "design-sector-proof-title";
@@ -66,29 +67,56 @@ public partial class MainScene
         Rule(board, TerraceDesign.Focus, 2);
         _sectionProof = new StandSectionProof
         {
-            Name = "design-sector-proof", PrintFont = _displayFont, CustomMinimumSize = new Vector2(0, 348), SizeFlagsVertical = SizeFlags.ExpandFill, Palette = CultureCellColour, AccessibilityName = proofHeader.Text,
+            Name = "design-sector-proof", PrintFont = _displayFont, CustomMinimumSize = new Vector2(0, 340), SizeFlagsVertical = SizeFlags.Fill, Palette = CultureCellColour, AccessibilityName = proofHeader.Text,
             MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         board.AddChild(_sectionProof);
         _sectionProof.Stage(-1, 1);
         AddStandCamera(cameraRow, _sectionProof);
         var proof = _sectionProof;
+        var captionBar = new PanelContainer
+        {
+            AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, GrowVertical = GrowDirection.Begin,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        TerracePresentation.UseStyle(captionBar, "panel", TerraceDesign.FlatStyle(new Color("101414db"), TerraceDesign.Base, 7, 3));
+        proof.AddChild(captionBar);
+        var caption = OverviewLabel(captionBar, "", 17, TerraceDesign.Text);
+        caption.MouseFilter = MouseFilterEnum.Ignore;
+        caption.Name = "design-preview-fill";
+        var drawer = new FoldableContainer { Name = "preview-drawer", Title = BiographyText("Light, crowd and venue", "Свет, трибуна и арена"), Folded = true };
+        var setup = ColumnBody(drawer);
         var studies = new HBoxContainer { Name = "design-rehearsal" };
-        board.AddChild(studies);
+        setup.AddChild(studies);
         var fill = StudyOptions(studies, "preview-crowd", BiographyText("Illustrative occupancy", "Условная заполняемость"),
             BiographyText("Empty", "Пусто"), "25 %", "50 %", "80 %", "100 %");
-        fill.Select(3);
+        fill.Select(0);
         var lightStudy = StudyOptions(studies, "preview-weather", BiographyText("Light study", "Проба освещения"),
             BiographyText("Day", "День"), BiographyText("Sunset", "Закат"), BiographyText("Rain", "Дождь"));
-        void UpdateStudy(long _) => proof.Rehearse(new[] { 0, 25, 50, 80, 100 }[fill.Selected], lightStudy.Selected);
-        fill.ItemSelected += UpdateStudy;
+        void UpdateStudy(long _)
+        {
+            int density = new[] { 0, 25, 50, 80, 100 }[fill.Selected];
+            proof.Rehearse(density, lightStudy.Selected);
+            caption.Text = BiographyText($"Illustrative occupancy   /   {density}%", $"Условная заполняемость   /   {density}%");
+        }
+        // Start on bare steps. Once the artist chooses an audience, respect that
+        // setting even when undo or clearing the last layer empties the easel.
+        bool customAudience = false;
+        _syncRehearsalAudience = painted =>
+        {
+            int target = painted ? 3 : 0;
+            if (customAudience || fill.Selected == target) return;
+            fill.Select(target);
+            UpdateStudy(target);
+        };
+        fill.ItemSelected += index => { customAudience = true; UpdateStudy(index); };
         lightStudy.ItemSelected += UpdateStudy;
         UpdateStudy(0);
         var light = new Button { Name = "preview-night", Text = BiographyText("Floodlights", "Прожекторы"), ToggleMode = true };
         studies.AddChild(light);
         light.Toggled += active => proof.Stage(-1, 1, active);
         var drill = new HBoxContainer { Name = "design-rehearsal" };
-        board.AddChild(drill);
+        setup.AddChild(drill);
         var chant = StudyOptions(drill, "preview-chant", BiographyText("Supporter rehearsal", "Репетиция поддержки"),
             BiographyText("Mixed", "Вразнобой"), BiographyText("Scarves up", "Шарфы вверх"), BiographyText("Flags up", "Флаги вверх"));
         var spread = StudyOptions(drill, "preview-unroll", BiographyText("Rehearse the rollout", "Примерка раскрытия"),
@@ -98,7 +126,7 @@ public partial class MainScene
         chant.ItemSelected += Rehearse;
         spread.ItemSelected += Rehearse;
         Rehearse(0);
-        if (!TerraceKitArt.Active || !proof.Preview(StandSectionProof.Venues[0])) return;
+        if (!TerraceKitArt.Active || !proof.Preview(StandSectionProof.Venues[0])) return drawer;
         var selector = new OptionButton
         {
             Name = "design-venue-preview",
@@ -120,9 +148,10 @@ public partial class MainScene
             }
         };
         var controls = new HBoxContainer();
-        board.AddChild(controls);
+        setup.AddChild(controls);
         selector.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         controls.AddChild(selector);
+        return drawer;
     }
 
     private static OptionButton StudyOptions(Container parent, string name, string label, params string[] entries)
@@ -322,17 +351,18 @@ public partial class MainScene
         _cutStrip.Visible = _cutRolls.Length > 0;
         _cutStrip.TooltipText = _cutStrip.AccessibilityName = _workshopStocks.Text;
         _cutStrip.QueueRedraw();
-        var cut = HasSelectedLayer ? WorkshopDesignMaterial(_draftLayers[_selectedLayer].Material) : "—";
-        var sheet = HasSelectedLayer ? $"{_selectedLayer + 1}/{_draftLayers.Count}  {cut}" : "—";
         var available = roster?.Count.ToString() ?? "—";
+        var debt = Math.Max(0, quote.Budget - organization.Cash);
+        var balance = debt > 0 ? BiographyText($"SHORT {Money(debt)}", $"НЕ ХВАТАЕТ {Money(debt)}")
+            : BiographyText($"LEFT {Money(organization.Cash - quote.Budget)}", $"ОСТАТОК {Money(organization.Cash - quote.Budget)}");
+        var holders = BiographyText($"HOLDERS {available}/{quote.MinimumParticipants}", $"ДЕРЖАТЕЛИ {available}/{quote.MinimumParticipants}");
+        if (missing > 0) holders += BiographyText($" · short {missing}", $" · не хватает {missing}");
         _draftSummary.Text = _draftLayers.Count == 0
-            ? BiographyText("Choose a material or draw your first layer", "Выберите материал или нарисуйте первый слой")
+            ? BiographyText("Draw a layer or choose a stencil", "Нарисуйте слой или возьмите трафарет")
             : quote.Problems.Count > 0 ? BiographyText("Check the layers before ordering", "Проверьте слои перед заказом")
-            : BiographyText(
-                $"LAYER {sheet}     /     HOLDERS {available} of {quote.MinimumParticipants}     /     COST {Money(quote.Budget)}     /     LEFT {Money(organization.Cash - quote.Budget)}",
-                $"СЛОЙ {sheet}     /     ДЕРЖАТЕЛИ {available} из {quote.MinimumParticipants}     /     ЦЕНА {Money(quote.Budget)}     /     ОСТАТОК {Money(organization.Cash - quote.Budget)}");
+            : holders + "\n" + BiographyText("COST ", "ЦЕНА ") + Money(quote.Budget) + "  /  " + balance;
         _draftSummary.TooltipText = _workshopTreasury.Text + "\n" + _workshopTreasury.TooltipText;
-        _draftSummary.AddThemeColorOverride("font_color", quote.Budget > organization.Cash || quote.Problems.Count > 0 && _draftLayers.Count > 0
+        _draftSummary.AddThemeColorOverride("font_color", _draftLayers.Count > 0 && (debt > 0 || missing > 0 || quote.Problems.Count > 0)
             ? new Color("ffa28b") : TerraceDesign.Text);
     }
 
@@ -341,17 +371,45 @@ public partial class MainScene
     private void BuildSwatches(VBoxContainer board)
     {
         _swatches.Clear();
-        var row = new HFlowContainer();
+        var row = new HBoxContainer();
         board.AddChild(row);
         foreach (var material in Enum.GetValues<DesignMaterial>())
         {
+            // Small cut samples stay readable with or without the local photo kit.
+            // Their silhouettes match the material, independent of the selected dye.
             var art = material switch
             {
-                DesignMaterial.Paper => "<path fill='#ddd9c7' d='M4 9h25l9 8v17H4z'/><path fill='#939898' d='M29 9v9h9z'/>",
-                DesignMaterial.Card => "<path fill='#b08b58' d='M2 19l24-9 15 10v7l-24 9L2 26z'/><path fill='#efcf92' d='M2 19l24-9 15 10-24 9z'/>",
-                DesignMaterial.Foil => "<path fill='#9cbbcb' d='M4 9h36v25H4z'/><path fill='#fff' d='M5 34L19 9h9L14 34zm14 0L33 9h3L22 34z'/>",
-                DesignMaterial.Cloth => "<path fill='#458bd5' d='M2 9q10 6 19 0t19 0v23q-10-6-19 0T2 32z'/><path stroke='#b3daff' stroke-dasharray='3 2' fill='none' d='M3 28q9 6 18 0t18 0'/>",
-                _ => "<path fill='#ad513f' d='M3 9h36l-5 24H1z'/><path stroke='#e2ad89' stroke-width='3' d='M10 9L6 33M19 9l-4 24M28 9l-4 24M37 9l-4 24'/>"
+                DesignMaterial.Paper => """
+                    <path fill='#b9aa8b' d='M4 10h34v26H4z'/>
+                    <path fill='#eee5cd' d='M6 4h24l10 9v20H6z'/>
+                    <path fill='#ae9771' d='M30 4l10 9H30z'/>
+                    <path stroke='#c4b995' d='M10 15h15m-15 4h23m-23 4h18m-18 4h12'/>
+                    """,
+                DesignMaterial.Card => """
+                    <path fill='#90613e' d='M2 17l26-10 14 9v10L16 36 2 27z'/>
+                    <path fill='#463327' d='M2 17l14 9v10L2 27z'/>
+                    <path stroke='#d7a862' stroke-width='2' d='M2 22l14 9 26-10' fill='none'/>
+                    <path fill='#efc083' d='M2 17l26-10 14 9-26 10z'/>
+                    <path stroke='#ce9955' d='M7 16l13 8m-8-10 13 8m-8-10 13 8m-8-10 13 8'/>
+                    """,
+                DesignMaterial.Foil => """
+                    <path fill='#8eafbe' d='M2 6h40v28H2z'/>
+                    <path fill='#3c657c' d='M2 9l8-3h6L2 29zm19 25L37 6h5v9L30 34z'/>
+                    <path fill='#fff' d='M5 34L21 6h6L11 34zm10 0L31 6h3L18 34zm17 0L42 18v6l-6 10z'/>
+                    <path stroke='#658da1' d='M2 30h40'/>
+                    """,
+                DesignMaterial.Cloth => """
+                    <path fill='#397bb0' d='M2 8q10 6 20 0t20 0v24q-10-6-20 0T2 32z'/>
+                    <path fill='#21466a' d='M14 11q5-1 8-3v24q-3 2-8 3zM37 6l5 2v24l-5-2z'/>
+                    <path fill='#86bed6' d='M6 10l5 1v24l-5-1zM25 7l4-1v24l-4 1z'/>
+                    <path stroke='#ecddba' stroke-dasharray='3 2' fill='none' d='M3 28q9 6 19 0t19 0'/>
+                    """,
+                _ => """
+                    <path fill='#a2382a' d='M7 6h36l-6 27H1z'/>
+                    <path fill='#651f20' d='M7 6h9l-6 27H1zm18 0h8l-6 27h-8z'/>
+                    <path stroke='#d9885c' stroke-width='2' d='M10 6L4 33M19 6l-6 27M28 6l-6 27M37 6l-6 27'/>
+                    <path stroke='#f6d19f' stroke-dasharray='2 2' d='M8 9h33M3 29h34'/>
+                    """
             };
             using var image = new Image();
             if (image.LoadSvgFromString($"<svg xmlns='http://www.w3.org/2000/svg' width='44' height='40'>{art}</svg>") != Error.Ok)
@@ -359,7 +417,7 @@ public partial class MainScene
             var button = new Button {
                 Name = "design-material-" + material.ToString().ToLowerInvariant(),
                 AccessibilityName = WorkshopDesignMaterial(material), ToggleMode = true,
-                Icon = ImageTexture.CreateFromImage(image), CustomMinimumSize = new Vector2(54, 46)
+                Icon = ImageTexture.CreateFromImage(image), CustomMinimumSize = new Vector2(55, 48), SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
             StyleWorkshopTool(button);
             row.AddChild(button);
@@ -377,7 +435,9 @@ public partial class MainScene
 
     private void BuildStencilRack(VBoxContainer board)
     {
-        var row = new HFlowContainer { Name = "design-stencil-rack" };
+        var row = new GridContainer { Name = "design-stencil-rack", Columns = 4 };
+        row.AddThemeConstantOverride("h_separation", 3);
+        row.AddThemeConstantOverride("v_separation", 3);
         board.AddChild(row);
         var samples = new[]
         {
@@ -418,7 +478,11 @@ public partial class MainScene
                 _ => cut.Kind.ToString().ToLowerInvariant()
             });
             choose.SetMeta("stencil_id", cut.StencilId);
-            choose.CustomMinimumSize = new Vector2(0, 44);
+            choose.AccessibilityName = title;
+            choose.Text = string.Empty;
+            choose.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            choose.CustomMinimumSize = new Vector2(57, 48);
+            StyleWorkshopTool(choose);
             choose.TooltipText = WorkshopUi("cut-tip", title);
             choose.Icon = StencilSwatch(cut);
         }
@@ -725,6 +789,7 @@ public partial class MainScene
         _sectionProof.ClubTrim = livery.TextOnAccent;
         _sectionProof.ClubMark = ClubBadge(club.Id);
         _sectionProof.EndName = SectorShortName(sector).ToUpper(UiCulture);
+        _syncRehearsalAudience?.Invoke(sound.Length > 0);
         _sectionProof.ShowPattern(pattern, Letter, (r, c) =>
             composed[r,c] < 0 ? null : sound[composed[r,c]].Material);
         _designCanvas.Present(sector.Rows, sector.Columns, pattern,
@@ -745,8 +810,15 @@ public partial class MainScene
                 + (element.LayerId is Guid id && _linkedCuts.Contains(id) ? "[+] " : "")
                 + (element.Mirrored ? "[R] " : "") + (element.Hidden ? (_russian ? "[Скрыт] " : "[Hidden] ") : "") + WorkshopUi("layer-line", index + 1, WorkshopKind(element.Kind), element.Width, element.Height, element.Row + 1, element.Column + 1)
                 + (sector is not null && !LayerSound(element, sector) ? WorkshopUi("layer-unsound") : string.Empty);
+            var tip = line;
+            var shortName = element.Kind == DesignElementKind.FabricBanner
+                ? BiographyText("Cloth", "Полотно") : WorkshopKind(element.Kind);
+            line = (CutLocked(index) ? BiographyText("Fix ", "Фикс ") : "") + (element.LayerId is Guid marker && _linkedCuts.Contains(marker) ? "[+] " : "")
+                + (element.Mirrored ? "[R] " : "") + (element.Hidden ? (_russian ? "Скрыт " : "Hidden ") : "") +
+                $"{index + 1}. {shortName}  {element.Width}×{element.Height}";
             if (index >= _designLayerList.ItemCount) _designLayerList.AddItem(line);
             else if (_designLayerList.GetItemText(index) != line) _designLayerList.SetItemText(index, line);
+            _designLayerList.SetItemTooltip(index, tip);
             if (index < _swatchLayers.Length && (_swatchLayers[index] != element || _designLayerList.GetItemIcon(index) is null))
             {
                 _swatchLayers[index] = element;
