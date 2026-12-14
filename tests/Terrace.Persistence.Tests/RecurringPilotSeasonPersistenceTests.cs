@@ -265,6 +265,36 @@ public class RecurringPilotSeasonPersistenceTests
         });
     }
 
+    [Fact]
+    public void Live_season_review_resumes_private_shortages_and_one_way_familiarity_without_replaying_them()
+    {
+        var world = CampaignFactory.CreateNewCampaign(2026);
+        var npc = world.SelectedOrganizationId!.Value;
+        var player = world.Organizations.Keys.Single(id => id != npc);
+        world.SelectOrganization(player);
+        var live = CampaignSimulator.ForLivePilot(world);
+        live.BeginPersonalCareer(new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000004")));
+        live.AdvanceTo(new DateOnly(2031, 7, 1));
+        Assert.Contains(world.History, h => h.Type == "NpcAwaySeatShortage");
+        Assert.Empty(world.History.Where(h => h.Type == "NpcAwayMemberLeft"));
+        Assert.Contains(world.OrganizationRelationships, t => t.From == npc && t.To == player && t.Affinity > 0);
+
+        WithTempFile("npc-seat-pressure", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var resumed = store.Load(path);
+            var until = new DateOnly(2036, 10, 1);
+            live.AdvanceTo(until);
+            CampaignSimulator.ForLivePilot(resumed).AdvanceTo(until);
+            Assert.Contains(resumed.History, h => h.Type == "NpcAwayMemberLeft");
+            store.Save(world, path);
+            var expected = File.ReadAllBytes(path);
+            store.Save(resumed, path);
+            Assert.Equal(expected, File.ReadAllBytes(path));
+        });
+    }
+
     private static void WithTempFile(string label, Action<string> body)
     {
         var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");

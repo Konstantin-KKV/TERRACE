@@ -439,6 +439,7 @@ public sealed partial class CampaignSimulator
             };
             // Passports are stamped from the attendance just recorded. This draws no identifiers and adds no records.
             _world.StampPassports(plan.Id);
+            RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);
         }
     }
 
