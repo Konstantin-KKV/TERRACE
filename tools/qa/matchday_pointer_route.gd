@@ -234,6 +234,9 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--design-review"):
         await design_review()
         return
+    if OS.get_cmdline_user_args().has("--match-journey"):
+        await programme_route()
+        return
     if OS.get_cmdline_user_args().has("--desk-pointer"):
         await desk_pointer_route()
         return
@@ -1238,6 +1241,78 @@ func design_review() -> void:
             if not await click(page[0], true) or not await capture(page[1] + ".png"):
                 return
     print("GODOT DESIGN REVIEW PASS")
+    root.close_requested.emit()
+
+func page_print(id: String) -> bool:
+    await process_frame
+    await process_frame
+    return await capture(id + ".png")
+
+func programme_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")): return
+    if not await page_print("01-room") or not await click("hq-cash-proof", true): return
+    if not check(find_button("read-audit", true).button_pressed, "Rent projection missed the budget"): return
+    if not await click("nav-museum", true) or not await click("read-visits", true): return
+    if not await page_print("02-first") or not await click("album-plan-", true, true): return
+    if not await click("match-programme", true) or not await page_print("03-options"): return
+    if not await click("match-programme", true): return
+    if not await click("matchday-book-on-ticket-home-banner", true): return
+    if not await click("nav-culture", true): return
+    var tabs := current_scene.find_child("workshop-tabs", true, false) as TabContainer
+    var prepare := current_scene.find_child("chant-prepare", true, false) as Button
+    tabs.current_tab = tabs.get_tab_idx_from_control(prepare.get_parent() as Control)
+    if not await click("chant-prepare", true) or not await click("nav-matchday", true): return
+    if not await click(choose("To next fixture", "К матчу")): return
+    var stand := current_scene.find_child("matchday-stand-stage", true, false) as Control
+    if stand != null:
+        if not check(int(stand.get_meta("recorded_voices", 0)) > 0, "Home stand missed the chant"): return
+        if not await click("matchday-replay", true): return
+        if not check(stand.get_meta("playing", false), "Stand did not replay the performance"): return
+        if not await page_print("04-chant"): return
+        if OS.get_cmdline_user_args().has("--verify-motion"):
+            for setting in [true, false]:
+                if not await click("presentation-open", true): return
+                var dialog := current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
+                var reduce := dialog.find_child("presentation-reduced-motion", true, false) as CheckButton
+                reduce.button_pressed = setting
+                dialog.get_ok_button().pressed.emit()
+                await process_frame
+                await process_frame
+                var replay := find_button("matchday-replay", true)
+                if not check(replay != null and replay.disabled == setting, "Motion preference did not reach stand"): return
+    if not await click("match-programme", true) or not await page_print("04-home"): return
+    var stub := find_button("programme-visit", true)
+    if not check(stub != null, "Attended home match has no stamp"): return
+    var fixture := str(stub.get_meta("fixture_id"))
+    if not await click("programme-visit", true) or not await page_print("05-album"): return
+    var match_link := find_button("album-open-match", true)
+    if not check(match_link != null and str(match_link.get_meta("fixture_id")) == fixture, "Album changed fixture"): return
+    if not await click("album-open-match", true): return
+    if not await click(choose("24 Jul", "24 июля"), false, true): return
+    if not await click("match-programme", true) or not await page_print("06-away"): return
+    if not await click("programme-options", true) or not await click("matchday-book-in-details-away-rail", true): return
+    if not await click("nav-overview", true) or not await click("nav-matchday", true): return
+    if not await click(choose("24 Jul", "24 июля"), false, true): return
+    if not await click("match-programme", true) or not await page_print("07-rail"): return
+    if not check(find_button("programme-visit", true) == null, "A reservation was incorrectly stamped"): return
+    if not await click(choose("To next fixture", "К матчу")) or not await click("match-programme", true): return
+    if not await page_print("08-full-time") or not await click("programme-return", true): return
+    if not await page_print("09-return") or not await click("hq-visit-", true, true): return
+    if not await page_print("10-visits"): return
+    var stickers := current_scene.find_child("album-stickers", true, false).find_children("visit-sticker-*", "Button", true, false)
+    if not check(stickers.size() == 2, "Two visited grounds did not yield two stickers"): return
+    if not await click_button(stickers[1]): return
+    if not check(str(find_button("album-open-match", true).get_meta("fixture_id")) == fixture, "Wrong first visit under home sticker"): return
+    if not await click_button(stickers[0]) or not await click("album-open-match", true): return
+    if not await click("match-programme", true) or not await click("programme-receipt", true): return
+    if not await page_print("11-receipt") or not await click("read-comparison", true): return
+    if russian:
+        var descriptions := current_scene.find_children("period-entry-*", "Button", true, false)
+        if not check(descriptions.any(func(item): return "Репетиция заряда" in item.text), "Chant charge not localized"): return
+    if not await page_print("12-book"): return
+    if not await click("period-entry-", true, true): return
+    if not check(find_button("read-receipts", true).button_pressed, "Ledger did not return to selected posting"): return
+    print("GODOT MATCH JOURNEY PASS")
     root.close_requested.emit()
 
 func desk_pointer_route() -> void:

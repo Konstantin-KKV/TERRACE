@@ -125,6 +125,7 @@ func run() -> void:
     if champions != 2:
         fail("Expected exactly two separate completed seasons in history.")
         return
+    if not await compare_books(first, second): return
     if not verify_archive_years():
         fail("The archive year index did not restore the 2026 record.")
         return
@@ -137,6 +138,37 @@ func run() -> void:
     await process_frame
     print("GODOT CONTINUATION PASS: 2 completed seasons, 36 distinct fixtures, supporter intake, NPC admission and leadership handover.")
     quit()
+
+func compare_books(first: Dictionary, second: Dictionary) -> bool:
+    if not action(local("Ledger & archive", "Касса и архив")) or not action(local("Season book", "Книга сезонов")): return false
+    await process_frame
+    var seasons := scene.find_child("comparison-seasons", true, false) as ItemList
+    if seasons == null or not seasons.is_visible_in_tree() or seasons.item_count != 3:
+        fail("Missing three-season comparison")
+        return false
+    var months := scene.find_child("cash-months", true, false) as ItemList
+    if months == null or months.item_count < 2:
+        fail("Missing cash history across months")
+        return false
+    for i in [1, 2]:
+        seasons.select(i)
+        seasons.item_selected.emit(i)
+        var title := scene.find_child("comparison-current", true, false) as Label
+        var season: Dictionary = first.Seasons[0] if i == 2 else second.Seasons[1]
+        if str(seasons.get_item_metadata(i)) != str(season.Id) or title == null or not title.text.contains(str(season.Name)):
+            fail("Season drill-down lost its record")
+            return false
+        months.select(i-1)
+        months.item_selected.emit(i-1)
+        await process_frame
+        if not await capture("seasons-" + str(i)): return false
+    if not action(local("Archive", "Архив")) or not action(local("Season book", "Книга сезонов")): return false
+    seasons = scene.find_child("comparison-seasons", true, false) as ItemList
+    months = scene.find_child("cash-months", true, false) as ItemList
+    if not seasons.is_selected(2) or not months.is_selected(1):
+        fail("Returning to the book lost the season or month")
+        return false
+    return true
 
 func verify_archive_standings(first: Dictionary, second: Dictionary) -> bool:
     if not action(local("World & calendar", "Мир и календарь")) or not action(local("League table", "Таблица лиги")):
@@ -166,7 +198,10 @@ func capture(name: String) -> bool:
         fail("TERRACE_CAPTURE_DIR must name an existing absolute directory.")
         return false
     await process_frame
-    await RenderingServer.frame_post_draw
+    if OS.get_cmdline_user_args().has("--qa-draw"):
+        RenderingServer.force_draw(false)
+    else:
+        await RenderingServer.frame_post_draw
     if root.get_texture().get_image().save_png(destination.path_join(name + ".png")) != OK:
         fail("Could not save " + name)
         return false

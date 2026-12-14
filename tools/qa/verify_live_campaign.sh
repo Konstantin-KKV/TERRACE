@@ -74,6 +74,8 @@ run_godot workshop_transforms_route 'GODOT WORKSHOP TRANSFORM PASS' "$log_dir/wo
 run_godot room_environment_route 'GODOT ROOM ENVIRONMENT PASS' "$log_dir/room-environment.log" --hq-shipped-art
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-en.log"
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-ru.log" --language=ru
+run_godot matchday_pointer_route 'GODOT MATCH JOURNEY PASS' "$log_dir/journey-en.log" --match-journey --language=en --large-ui --keyboard --without-local-kit
+run_godot matchday_pointer_route 'GODOT MATCH JOURNEY PASS' "$log_dir/journey-ru.log" --match-journey --language=ru
 run_godot matchday_pointer_route 'GODOT DESK POINTER PASS' "$log_dir/desk-pointer-en.log" --desk-pointer --language=en --large-ui --without-local-kit
 run_godot matchday_pointer_route 'GODOT DESK POINTER PASS' "$log_dir/desk-pointer-ru.log" --desk-pointer --language=ru
 run_godot matchday_pointer_route 'GODOT WEEK AND PAPER PASS' "$log_dir/week-paper-en.log" --week-paper

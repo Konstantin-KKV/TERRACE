@@ -33,12 +33,18 @@ PAGES = ("01-constitution", "02-leadership", "03-admissions", "04-branches", "05
          "35-index", "36-vote")
 
 
+JOURNEY = ("01-room", "02-first", "03-options", "04-chant", "04-home", "05-album", "06-away",
+           "07-rail", "08-full-time", "09-return", "10-visits", "11-receipt", "12-book")
+
+
 def capture(args, mode, size, lang, route, scale):
     suffix = "" if scale == 100 else f"-{scale}"
     folder = args.output / f"{mode}-{size}-{lang}{suffix}" / route
     folder.mkdir(parents=True, exist_ok=False)
     if route in ("inner", "pages"):
         script, option, marker = "document_reading_route", "--" + route, "GODOT DOCUMENT READING PASS " + lang.upper()
+    elif route == "journey":
+        script, option, marker = "matchday_pointer_route", "--match-journey", "GODOT MATCH JOURNEY PASS"
     elif route == "ui":
         script, option, marker = "screen_catalogue", "--primary", "GODOT SCREEN CATALOGUE PASS"
     else:
@@ -48,7 +54,10 @@ def capture(args, mode, size, lang, route, scale):
                "--audio-driver", "Dummy", "--max-fps", "100", "--script",
                str(ROOT / "tools/qa" / (script + ".gd")), "--quit-after", "9000",
                "--", "--language=" + lang, option]
-    if args.jobs > 1 or route in ("inner", "pages"):
+    if route == "journey":
+        # Capture with keyboard events so multiple native windows cannot steal each other's pointer.
+        command.append("--keyboard")
+    if args.jobs > 1 or route in ("inner", "pages", "journey"):
         command.append("--qa-draw")
     if scale == 125:
         command.append("--large-ui")
@@ -63,9 +72,11 @@ def capture(args, mode, size, lang, route, scale):
     if (result.returncode or marker not in output or re.search(r"ERROR:|Unhandled exception|Missing interface key:", output)
             or ("TERRACE local art catalog ready" in output) != (mode == "kit")):
         raise RuntimeError(f"Check Godot log {log} (exit {result.returncode})")
-    if route in ("inner", "pages"):
-        stems = PAGES if route == "pages" else [f"{i:02}-{name}" for i, name in enumerate(INNER, 1)]
-        screens = {stem if route == "pages" else stem[3:]: folder / f"{stem}.png" for stem in stems}
+    if route in ("inner", "pages", "journey"):
+        stems = JOURNEY if route == "journey" else PAGES
+        if route == "inner":
+            stems = [f"{i:02}-{name}" for i, name in enumerate(INNER, 1)]
+        screens = {stem[3:] if route == "inner" else stem: folder / f"{stem}.png" for stem in stems}
         if set(folder.glob("*.png")) != set(screens.values()):
             raise RuntimeError(f"Incomplete or unexpected captures in {folder}")
     elif route == "ui":
@@ -78,7 +89,7 @@ def capture(args, mode, size, lang, route, scale):
         if data[:8] != b"\x89PNG\r\n\x1a\n" or "%dx%d" % struct.unpack(">II", data[16:24]) != size:
             raise RuntimeError(f"Invalid frame or resolution in {png}")
         frame = mode, lang, size, key, png.relative_to(args.output), hashlib.sha256(data).hexdigest()
-        if route in ("inner", "pages") and frame[-1] in seen:
+        if route in ("inner", "pages", "journey") and frame[-1] in seen:
             raise RuntimeError(f"Duplicated view in {png}")
         seen.add(frame[-1])
         yield (*frame, scale) if args.both_scales else frame
@@ -92,6 +103,7 @@ def main():
     parser.add_argument("--extended", action="store_true", help="Five desktop sizes at 100 and 125 percent")
     parser.add_argument("--resolution", choices=(*SIZES, "1366x768", "1600x900"), help="Limit checks to a single size")
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--journey", action="store_true", help="Follow home, away and season accounts at both UI scales")
     group.add_argument("--pages", action="store_true", help="Exercise document navigation and actions at both scales")
     group.add_argument("--inner", action="store_true", help="Exercise secondary pages at both UI scales")
     args = parser.parse_args()
@@ -101,7 +113,9 @@ def main():
     if args.resolution:
         sizes = (args.resolution,)
     routes = ("pages",) if args.pages else ("inner",) if args.inner else ("ui", "print")
-    args.both_scales = args.extended or args.inner or args.pages
+    if args.journey:
+        routes = ("journey",)
+    args.both_scales = args.extended or args.inner or args.pages or args.journey
     cases = itertools.product(("kit", "base"), sizes, ("ru", "en"), routes,
                               (125, 100) if args.both_scales else (100,))
     with ThreadPoolExecutor(max_workers=args.jobs) as pool, (args.output / "frames.csv").open("w", newline="") as stream:

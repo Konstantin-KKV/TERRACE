@@ -432,6 +432,10 @@ func working_day() -> void:
             for point in fabric.get_parent().get_children():
                 if point is Button and point.is_visible_in_tree():
                     if not expect(not fabric.get_global_rect().intersects(point.get_global_rect()), "Label over banner: " + str(point.name)): return
+        if not await press("hq-open-cloth"): return
+        if not expect(str(named("museum-record").get_meta("object_id")) == accession, "Fabric opened another accession"): return
+        if not await press("nav-overview") or not await press("hq-open-pin"): return
+        if not expect(named("fanzine-reader").is_visible_in_tree(), "Pinned issue did not open"): return
     if not await press("nav-records") or not await press("budget-review-books"): return
     var report := named("budget-oversight-report") as Label
     if not expect(report.text.contains(local("Report by category (ledger):", "Проводки по статьям")) and report.text.contains(local("Review:", "Ревизия.")), "Missing localized budget and review entries"): return
