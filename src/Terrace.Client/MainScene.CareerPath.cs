@@ -1,0 +1,385 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private enum StoryKind { All, Life, Matches, Groups }
+    private sealed record StoryEntry(HistoricalEvent Event, StoryKind Kind, string Heading,
+        PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
+        CareerCommitment Commitment = null, PassportKeepsake Keepsake = null, PassportStamp Visit = null,
+        FanzineIssue Issue = null)
+    {
+        public EventId Id => Event?.Id ?? Visit.HistoryId;
+        public DateOnly Date => Event?.Date ?? Visit.Date;
+    }
+
+    // Transient reading position. Never store an event description or another person's selection.
+    private CharacterId? _storyOwner;
+    private StoryKind _storyFilter;
+    private EventId? _storySelection;
+
+    private List<StoryEntry> PersonalStory(PersonalCareer career)
+    {
+        var activities = career.Activities.ToLookup(item => item.RecordId);
+        var bookings = career.Trips.ToLookup(item => item.BookedId);
+        var results = career.Trips.Where(item => item.OutcomeId.HasValue).ToLookup(item => item.OutcomeId.Value);
+        var commitments = career.Commitments.ToLookup(item => item.RecordId);
+        var duties = (career.Duties ?? []).ToLookup(item => item.Record);
+        var keepsakes = (career.Keepsakes ?? []).ToLookup(item => item.HistoryId);
+        var entries = new List<StoryEntry>();
+        // History is the visibility boundary. A stored task or transaction alone grants no access.
+        var history = _simulator.PersonalHistory(career.CharacterId);
+        var visible = history.Select(item => item.Id).ToHashSet();
+        // One signed issue produces a publication and a duty. Present one event with both
+        // pieces of evidence, provided the personal history authorizes each independently.
+        var signed = _world.FanzineIssues.Where(item => item.EditorId == career.CharacterId && visible.Contains(item.HistoryId))
+            .ToDictionary(item => item.Id.Value);
+        var paired = (career.Duties ?? []).Where(item => item.Kind == CareerDutyKind.EditIssue && visible.Contains(item.Record))
+            .Where(item => signed.TryGetValue(item.Subject, out var issue) && issue.OrganizationId == item.Group)
+            .ToDictionary(item => item.Record, item => signed[item.Subject]);
+        var publications = paired.Values.Select(item => item.HistoryId).ToHashSet();
+        foreach (var record in history)
+        {
+            var id = record.Id;
+            if (publications.Contains(id)) continue;
+            if (activities[id].FirstOrDefault() is { } action)
+                entries.Add(new(record, StoryKind.Life, CareerUi($"activity-{action.Kind}"), Activity: action));
+            else if (bookings[id].FirstOrDefault() is { } booking)
+                entries.Add(new(record, StoryKind.Matches, CareerUi($"travel-{booking.Travel}"), Trip: booking));
+            else if (results[id].FirstOrDefault() is { } trip)
+                entries.Add(new(record, StoryKind.Matches, TripResultText(trip.Result.Value), Trip: trip));
+            else if (keepsakes[id].FirstOrDefault() is { } memory)
+                entries.Add(new(record, StoryKind.Matches, KeepsakeLabel(memory.Kind), Keepsake: memory));
+            else if (duties[id].FirstOrDefault() is { } duty)
+            {
+                var issue = paired.GetValueOrDefault(id);
+                var title = issue == null ? DutyLabel(duty.Kind) : BiographyText("Fanzine · ", "Фанзин · ") + issue.Title;
+                entries.Add(new(record, StoryKind.Groups, title, Duty: duty, Issue: issue));
+            }
+            else if (commitments[id].FirstOrDefault() is { } role)
+                entries.Add(new(record, StoryKind.Groups, role.Counterpart is { } participant
+                    ? PersonActionLabel(role.Kind) + " · " + CharacterName(participant)
+                    : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
+            else
+                entries.Add(new(record, id == career.StartedId ? StoryKind.Life : StoryKind.Groups, BiographyRecordText(record, career)));
+        }
+        // Group arrivals have passport stamps even without a personal booking. Only show this
+        // holder's stamp, never resolve the underlying group's potentially private record.
+        var resolved = entries.Where(item => item.Trip?.OutcomeId == item.Id)
+            .Select(item => item.Trip.FixtureId).ToHashSet();
+        foreach (var stamp in _world.PassportStamps.Where(item => item.CharacterId == career.CharacterId))
+            if (!resolved.Contains(stamp.FixtureId))
+                entries.Add(new(null, StoryKind.Matches, BiographyText("Stamp", "Штамп") + " · " + stamp.Ground, Visit: stamp));
+        return entries.OrderByDescending(item => item.Date).ToList();
+    }
+
+    private string TripResultText(PersonalTripResult result) => CareerUi(result switch
+    {
+        PersonalTripResult.Attended => "record-attended",
+        PersonalTripResult.AttendedWithGroup => "record-attended-with-group",
+        PersonalTripResult.AccessDenied => "record-denied",
+        PersonalTripResult.TimeConflict => "record-time-conflict",
+        _ => "record-health-conflict"
+    });
+
+    private void BuildCareerPath(VBoxContainer page, PersonalCareer career, Character supporter, PassportView visits,
+        FinancialTransaction[] payments)
+    {
+        if (_storyOwner != supporter.Id)
+        {
+            _storyOwner = supporter.Id;
+            _storyFilter = StoryKind.All;
+            _storySelection = null;
+        }
+        var entries = PersonalStory(career);
+        var spread = Columns(page, 12);
+        spread.Name = "career-path";
+        var file = DocumentSurface(spread, "archive_folder", Newsprint, .9f, 20, 16);
+        var cover = Columns(file, 18);
+        AddCareerPortrait(cover, supporter, 126);
+        var owner = ColumnBody(cover);
+        var club = _world.Clubs[supporter.ClubAffinity];
+        CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + club.Name, Burgundy);
+        EditorialLabel(owner, supporter.Name, 33, Ink);
+        Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
+        BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);
+        var tabs = new HFlowContainer { Name = "career-path-filters" };
+        file.AddChild(tabs);
+        var list = new ItemList
+        {
+            Name = "career-path-events",
+            AccessibilityName = BiographyText("Dated entries", "Записи по датам")
+        };
+        list.AddThemeFontSizeOverride("font_size", 19);
+        list.AddThemeConstantOverride("v_separation", 13);
+        file.AddChild(list);
+        var count = BoldLabel(file, "", 17, MutedInk);
+        Rule(file, Ink, 2);
+        var practice = _simulator.CareerPractice();
+        var summary = Columns(file, 8);
+        BoldLabel(summary, BiographyText("EXPERIENCE TODAY", "ОПЫТ НА СЕГОДНЯ"), 19, Burgundy)
+            .SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        BoldLabel(summary, MatchDate(_world.CurrentDate), 17, MutedInk).AutowrapMode = TextServer.AutowrapMode.Off;
+        PrintLine(file, BiographyText("Logistics sessions", "Занятий по логистике"),
+            $"{career.EducationSessions} / {PersonalCareer.EducationTarget}");
+        PrintLine(file, BiographyText("Away trips on personal tickets", "Выезды по личным билетам"),
+            $"{practice.CompletedAwayTrips} / {PersonalPractice.AwayTripTarget}");
+        PrintLine(file, BiographyText("Workshop weeks", "Недель практики"),
+            $"{practice.WorkshopWeeks} / {PersonalPractice.WorkshopWeekTarget}");
+        Rule(file, RuleInk, 1);
+        if (supporter.Skills.Count > 0)
+            FieldLine(file, BiographyText("Skills", "Навыки"), string.Join(", ", supporter.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
+        var travelSkill = supporter.Skills.Contains(CharacterSkill.Logistics) || practice.KnowsAwayRoutine;
+        var printSkill = supporter.Skills.Contains(CharacterSkill.CulturalWork) || practice.HasWorkshopRoutine;
+        var ready = BiographyText("Experienced", "Опыт есть");
+        PrintLine(file, BiographyText("Organising trips", "Организация выездов"), travelSkill
+            ? ready : BiographyText("Study or travel", "Учёба или выезды"));
+        PrintLine(file, BiographyText("Editing a fanzine", "Подготовка фанзина"), printSkill
+            ? ready : BiographyText("Workshop practice", "Практика в мастерской"));
+        var detail = ColumnBody(spread, 1.16f);
+        detail.Name = "career-path-detail";
+        detail.AddThemeConstantOverride("separation", 7);
+        var visible = new List<StoryEntry>();
+        var filters = new Dictionary<StoryKind, Button>();
+        void SelectEntry(int index)
+        {
+            var entry = visible[index];
+            _storySelection = entry.Id;
+            var source = entry.Event == null ? BiographyText("Passport", "Паспорт") : BiographyProvenance(entry.Event.Provenance);
+            count.Text = $"{index + 1}   /   {visible.Count}     ·     " + source;
+            ClearChildren(detail);
+            detail.SetMeta("history_id", entry.Id.Value.ToString());
+            ShowStoryEvidence(detail, career, entry, visits, payments);
+        }
+        void Filter(StoryKind filter)
+        {
+            _storyFilter = filter;
+            foreach (var (kind, tab) in filters) tab.SetPressedNoSignal(kind == filter);
+            visible = entries.Where(item => filter == StoryKind.All || item.Kind == filter).ToList();
+            list.Clear();
+            list.Visible = visible.Count != 0;
+            list.CustomMinimumSize = new Vector2(0, Math.Clamp(visible.Count, 2, 6) * 43 + 12);
+            if (visible.Count == 0)
+            {
+                ClearChildren(detail);
+                if (detail.HasMeta("history_id")) detail.RemoveMeta("history_id");
+                count.Text = BiographyText("No entries in this section yet.", "В этом разделе пока нет записей.");
+                MemberPrint(detail, "career-path-waiting", TerraceKitArt.Photo("world_ground_gate"), club.Name, supporter.Name, 208);
+                return;
+            }
+            foreach (var item in visible)
+            {
+                var text = item.Date.ToString("dd.MM.yy", UiCulture) + "     " + item.Heading;
+                var row = list.AddItem(text);
+                list.SetItemTooltip(row, text);
+            }
+            var selected = Math.Max(0, visible.FindIndex(item => item.Id == _storySelection));
+            list.Select(selected);
+            list.EnsureCurrentIsVisible();
+            SelectEntry(selected);
+        }
+        list.ItemSelected += index => SelectEntry((int)index);
+        foreach (var kind in Enum.GetValues<StoryKind>())
+        {
+            var caption = kind switch
+            {
+                StoryKind.Life => BiographyText("Personal", "Личное"),
+                StoryKind.Matches => BiographyText("Matches", "Матчи"),
+                StoryKind.Groups => BiographyText("Groups", "Группы"),
+                _ => BiographyText("All", "Все")
+            };
+            var total = kind == StoryKind.All ? entries.Count : entries.Count(item => item.Kind == kind);
+            var button = RoomLink(tabs, $"{caption}  {total}", () => Filter(kind), arrow: false);
+            button.Name = "career-path-" + kind;
+            button.ToggleMode = true;
+            StyleIndexEntry(button);
+            filters.Add(kind, button);
+        }
+        Filter(_storyFilter);
+    }
+
+    private void ShowStoryEvidence(VBoxContainer detail, PersonalCareer career, StoryEntry entry, PassportView visits,
+        FinancialTransaction[] payments)
+    {
+        var fixtureId = entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId;
+        var match = fixtureId is null ? null : _world.Fixtures.FirstOrDefault(item => item.Id == fixtureId);
+        var stamp = visits.Entries.FirstOrDefault(item => item.FixtureId == fixtureId);
+        var heading = entry.Heading;
+        var picture = (entry.Duty?.Kind, entry.Activity?.Kind) switch
+        {
+            (CareerDutyKind.ArrangeTravel, _) => TerraceKitArt.Photo("world_station_platform"),
+            (CareerDutyKind.EditIssue, _) or (_, PersonalActionKind.Volunteer) => PhaseSixArt.Environment("print-workshop"),
+            (_, PersonalActionKind.Study) => TerraceKitArt.Photo("world_station_hall"),
+            _ when entry.Kind == StoryKind.Groups => PhaseSixArt.Environment("meeting-room"),
+            _ => PhaseSixArt.Environment("01-basement")
+        };
+        if (match != null)
+        {
+            heading = FixtureLabel(match);
+            picture = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
+        }
+        var issued = LongDate(entry.Date);
+        MemberPrint(detail, "career-path-print", picture, issued, heading, 234);
+        var note = DocumentSurface(detail, match == null ? "document" : "ticket", Sheet, 1, 18, 14);
+        var links = new HFlowContainer { Name = "career-path-links" };
+        void Link(string key, string en, string ru, Action after = null)
+        {
+            var button = RoomLink(links, BiographyText(en, ru), () =>
+            {
+                if (key == "day" && match != null && _personalFixture != match.Id)
+                {
+                    _personalFixture = match.Id;
+                    RefreshPersonalCareer();
+                }
+                if (key == "membership" && entry.Commitment?.OrganizationId is { } id && _careerGroup != id
+                    && _simulator.CareerOrganizations().Any(item => item.Id == id))
+                {
+                    _careerGroup = id;
+                    _careerAllPeople = false;
+                    RefreshPersonalCareer();
+                }
+                VisitStorySource(key);
+                after?.Invoke();
+            });
+            button.Name = "career-source-" + key;
+            button.ThemeTypeVariation = TerraceDesign.PaperLink;
+        }
+        if (match != null)
+        {
+            var (ground, city) = _world.VenueOf(match);
+            BoldLabel(note, $"{MatchDate(match.Date)}   /   {ground}   /   {AtlasCityLabel(city)}", 19, Burgundy);
+            Rule(note, Burgundy, 2);
+            var matchLine = Columns(note);
+            if (_world.Clubs.TryGetValue(match.HomeClubId, out var home)) ClubPrint(matchLine, home, 60);
+            if (_world.Clubs.TryGetValue(match.AwayClubId, out var away)) ClubPrint(matchLine, away, 60);
+            var outcome = EditorialLabel(matchLine, entry.Heading, 26, Ink);
+            outcome.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            outcome.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            if (stamp?.Score is { } score)
+            {
+                var result = BoldLabel(matchLine, score, 32, Burgundy);
+                result.AutowrapMode = TextServer.AutowrapMode.Off;
+                result.AddThemeFontOverride("font", _figureFont);
+            }
+            if (entry.Keepsake is { } keepsake) OverviewLabel(note, keepsake.Caption, 19, Ink);
+            if (entry.Trip is { } ticket && ticket.BookedId == entry.Id)
+            {
+                PrintLine(note, BiographyText("Time reserved", "Время на матч"), CareerUi("hours-short", ticket.Hours));
+                if (ticket.Result is null && _simulator.UpcomingPersonalFixtures().Any(item => item.Id == match.Id))
+                    Link("day", "Booked match", "Матч в расписании");
+            }
+            if (stamp != null)
+            {
+                var company = stamp.OrganizationId == null ? BiographyText("Independently", "Самостоятельно") : stamp.With;
+                OverviewLabel(note, BiographyText("Passport stamp", "Штамп в паспорте") + "   ·   " + company, 19, Ink);
+                Link("travel-book", "Find stamp", "Найти штамп", () => _showStoryStamp?.Invoke(stamp.FixtureId));
+            }
+            else
+                OverviewLabel(note, BiographyText("No attendance stamp.", "Отметки о посещении нет."), 18, MutedInk);
+        }
+        else if (entry.Duty is { } duty && _world.Organizations.TryGetValue(duty.Group, out var group)
+            && group.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status))
+        {
+            RenderCareerDutyReceipt(ColumnBody(note), duty);
+            if (entry.Issue is { } issue)
+            {
+                var read = RoomLink(links, BiographyText("Read issue", "Читать номер"), () =>
+                {
+                    ClearChildren(detail);
+                    var back = RoomLink(detail, BiographyText("← Entry", "← К записи"), () =>
+                    {
+                        ClearChildren(detail);
+                        ShowStoryEvidence(detail, career, entry, visits, payments);
+                        FocusCareer("career-read-issue");
+                    }, arrow: false);
+                    back.Name = "career-issue-return";
+                    var number = _simulator.FanzineIssuesOf(group.Id).TakeWhile(item => item.Id != issue.Id).Count() + 1;
+                    var plate = BuildEditionPlate(detail, "career-issue", 1f);
+                    FillEditionPlate(plate, issue, number, group.Name);
+                    back.GrabFocus();
+                });
+                read.Name = "career-read-issue";
+                read.ThemeTypeVariation = TerraceDesign.PaperLink;
+            }
+            if (_journalDesk.Pages.ContainsKey("duties"))
+                Link("duties", "Group duties", "Поручения", () => _showStoryDuty?.Invoke(duty));
+        }
+        else if (entry.Commitment is { } role)
+        {
+            if (role.OrganizationId is { } id && _world.Organizations.TryGetValue(id, out var organization))
+                BoldLabel(note, organization.Name, 22, Burgundy);
+            if (role.Counterpart is { } person && _world.Characters.TryGetValue(person, out var other))
+            {
+                var witness = Columns(note);
+                AddCareerPortrait(witness, other, 98);
+                var contact = ColumnBody(witness);
+                EditorialLabel(contact, other.Name, 24, Ink);
+                if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
+                    PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));
+            }
+            Link("membership", "Group and people", "Группа и люди", () =>
+            {
+                if (role.Counterpart is { } target && role.OrganizationId == _careerGroup)
+                    _showStoryPerson?.Invoke(target);
+            });
+        }
+        else if (entry.Activity is { } activity)
+        {
+            if (activity.Kind == PersonalActionKind.Study)
+                PrintLine(note, BiographyText("Logistics sessions to date", "Занятий по логистике на сегодня"),
+                    $"{career.EducationSessions} / {PersonalCareer.EducationTarget}");
+            if (activity.Kind == PersonalActionKind.Volunteer)
+                PrintLine(note, BiographyText("Workshop weeks to date", "Недель практики на сегодня"),
+                    _simulator.CareerPractice().WorkshopWeeks.ToString(UiCulture));
+            Link("day", "Today's schedule", "План на сегодня", () => FocusCareer("act-" + activity.Kind));
+        }
+        else if (entry.Id == career.StartedId)
+        {
+            var member = _world.Characters[career.CharacterId];
+            var club = _world.Clubs[member.ClubAffinity];
+            var badge = Columns(note);
+            ClubPrint(badge, club, 68);
+            var team = ColumnBody(badge);
+            EditorialLabel(team, club.Name, 26, Ink);
+            OverviewLabel(team, AtlasCityLabel(member.Locality ?? club.City), 18, MutedInk);
+            PrintLine(note, BiographyText("Opening savings", "Начальные сбережения"), Money(PersonalCareer.OpeningSavings));
+            Link("personal-profile", "Profile", "Профиль");
+        }
+        else Link("personal-log", "Diary", "Дневник");
+        var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours;
+        if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
+        var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId;
+        if (transaction is { } uid && payments.FirstOrDefault(item => item.Id == uid) is { } payment)
+        {
+            Rule(note, RuleInk, 1);
+            PrintLine(note, BiographyText("Personal account", "Личный счёт") + "   ·   " + LongDate(payment.Date),
+                Money(payment.Amount)).Name = "career-path-amount";
+            Link("personal-money", "Find payment", "Найти платёж", () => _showStoryPayment?.Invoke(payment.Id));
+        }
+        note.AddChild(links);
+    }
+
+    private void VisitStorySource(string key)
+    {
+        var desk = _journalDesk;
+        ReadPaper(desk, key);
+        if (_reading != desk || _readingKey != key) return;
+        var back = RoomLink(desk.Index, BiographyText("← Entry", "← К записи"), () =>
+        {
+            ReadPaper(desk, "career-path");
+            FocusCareer("career-path-events");
+        }, arrow: false);
+        back.Name = "career-source-return";
+        StyleIndexEntry(back, true);
+        desk.Index.MoveChild(back, 1);
+        _putBack.Push(() =>
+        {
+            desk.Index.RemoveChild(back);
+            back.QueueFree();
+        });
+    }
+}

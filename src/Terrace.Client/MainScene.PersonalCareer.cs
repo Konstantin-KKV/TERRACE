@@ -28,6 +28,9 @@ public partial class MainScene
     private ClubId? _careerCandidateClub;
     private (DateOnly On, string Message)? _careerRejection;
     private bool _careerAllPeople;
+    private int _careerPeoplePage;
+    private string _careerPeopleTerm = "";
+    private Action<CharacterId> _showStoryPerson;
     private int _careerRecordPage;
 
     private const int CareerRecordPageSize = 10;
@@ -129,11 +132,11 @@ public partial class MainScene
             ["record-stamp"] = ("Passport stamp: {0}", "Штамп в паспорте: {0}"),
             ["figure-matches"] = ("Matches", "Матчи"),
             ["figure-grounds"] = ("Grounds", "Стадионы"),
-            ["record-attended"] = ("Attended independently", "Посетил самостоятельно"),
-            ["record-attended-with-group"] = ("Attended with the group", "Посетил с группой"),
+            ["record-attended"] = ("Attended independently", "На матче самостоятельно"),
+            ["record-attended-with-group"] = ("Attended with the group", "На матче с группой"),
             ["record-denied"] = ("Denied entry", "Отказано во входе"),
-            ["record-time-conflict"] = ("Missed due to a schedule conflict", "Пропустил из-за расписания"),
-            ["record-health-conflict"] = ("Missed for health reasons", "Пропустил по состоянию здоровья"),
+            ["record-time-conflict"] = ("Missed due to a schedule conflict", "Пропуск из-за расписания"),
+            ["record-health-conflict"] = ("Missed for health reasons", "Пропуск по состоянию здоровья"),
             ["record-newer"] = ("Newer", "Новее"),
             ["record-older"] = ("Older", "Старее"),
             ["record-page"] = ("Records {0}–{1} of {2}", "Записи {0}–{1} из {2}")
@@ -187,6 +190,7 @@ public partial class MainScene
         _organizationHeader.Visible = !active;
         _organizationSelector.Visible = !active;
         _careerPanel.Visible = active;
+        if (IsInstanceValid(_journalRail)) _journalRail.Visible = active && career != null;
         ApplyWorkspaceSurface(active || !_overview.Visible);
         _careerModeButton.Text = active ? Ui("organization-mode") : Ui("career");
         if (!active) return;
@@ -201,6 +205,13 @@ public partial class MainScene
 
     private void ComposeJournal(PersonalCareer career, string reopen)
     {
+        // The binding sits outside the scrolling pages. Retire it with its own journal.
+        if (IsInstanceValid(_journalRail))
+        {
+            _journalRail.GetParent()?.RemoveChild(_journalRail);
+            _journalRail.QueueFree();
+            _journalRail = null;
+        }
         ClearChildren(_careerMode);
         _careerMode.AddThemeConstantOverride("separation", 18);
         if (career is null)
@@ -264,7 +275,7 @@ public partial class MainScene
         RecordCost("PersonalRecords");
         BuildCareerBiography(register, career, character);
         RecordCost("CareerBiography");
-        JournalPages(career, character, pages, group.GetParent<Control>(), record, reopen);
+        JournalPages(career, character, passport, payments, pages, group.GetParent<Control>(), record, reopen);
     }
 
     /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
@@ -502,6 +513,7 @@ public partial class MainScene
             });
             link.Name = "jump-" + node;
         }
+        RoomLink(links, BiographyText("My story", "Мой путь"), () => ReadPaper(_journalDesk, "career-path")).Name = "jump-career-path";
         Bookmark(BiographyText("Passport", "Паспорт"), "career-passport");
         Bookmark(BiographyText("Diary", "Дневник"), "career-diary-pages");
         // The diary cover carries a picture from the latest stamped ground, or the
@@ -839,6 +851,7 @@ public partial class MainScene
     /// <summary>The supporter's standing in one group of their club, what they can commit to there, and the dated record.</summary>
     private void BuildCareerProgression(VBoxContainer desk, PersonalCareer career)
     {
+        _showStoryPerson = null;
         var groups = _simulator.CareerOrganizations();
         var club = _world.Clubs[_world.Characters[career.CharacterId].ClubAffinity].Name;
         if (groups.Count == 0)
@@ -983,17 +996,50 @@ public partial class MainScene
 
         BoldLabel(column, BiographyText("People", "Люди"), 20, Ink);
         var reasons = choices.Select(item => item.UnavailableReason).Distinct().ToList();
-        var shared = reasons.Count == 1 ? reasons[0] : null;
+        var shared = reasons.Count == 1 ? CareerRestrictionText(reasons[0]) : null;
         if (shared is not null) OverviewLabel(column, BiographyText("Not available now: ", "Сейчас недоступно: ") + shared, 18, Burgundy);
 
-        var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        const int size = 6;
+        if (people.Count <= size) _careerAllPeople = false;
+        if (!_careerAllPeople)
+        {
+            _careerPeoplePage = 0;
+            _careerPeopleTerm = "";
+        }
+        Button toggle = null!, previous = null!, next = null!;
+        Label range = null!;
+        HBoxContainer controlsRow = null!;
+        GridContainer grid = null!;
+        LineEdit search = null!;
+        var actionsByPerson = choices.ToLookup(item => item.Counterpart);
+        toggle = RoomLink(column, "", TogglePeople);
+        toggle.Name = "career-people-toggle";
+        toggle.Visible = people.Count > size;
+        controlsRow = Columns(column, 8);
+        search = new LineEdit
+        {
+            Name = "career-people-search", Text = _careerPeopleTerm, ClearButtonEnabled = true,
+            PlaceholderText = BiographyText("Find by name", "Найти по имени"), SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        search.AccessibilityName = search.PlaceholderText;
+        controlsRow.AddChild(search);
+        previous = RoomLink(controlsRow, "←", () => Turn(-1), arrow: false);
+        previous.Name = "career-people-previous";
+        previous.AccessibilityName = previous.TooltipText = BiographyText("Previous people", "Предыдущая страница");
+        range = BoldLabel(controlsRow, "", 18, Burgundy);
+        range.Name = "career-people-range";
+        range.AutowrapMode = TextServer.AutowrapMode.Off;
+        next = RoomLink(controlsRow, "→", () => Turn(1), arrow: false);
+        next.Name = "career-people-next";
+        next.AccessibilityName = next.TooltipText = BiographyText("Next people", "Следующая страница");
+        grid = new GridContainer { Name = "career-people-grid", Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 14);
         grid.AddThemeConstantOverride("v_separation", 6);
         column.AddChild(grid);
-        var shown = _careerAllPeople ? people : people.Take(6).ToList();
-        foreach (var person in shown)
+        void DrawPerson(CharacterId person)
         {
             var identity = Columns(grid, 11);
+            identity.Name = "career-contact-" + person.Value;
             identity.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             AddCareerPortrait(identity, _world.Characters[person], 72);
             var contact = ColumnBody(identity);
@@ -1010,29 +1056,67 @@ public partial class MainScene
             var actions = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             actions.AddThemeConstantOverride("h_separation", 6);
             controls.AddChild(actions);
-            var personChoices = choices.Where(item => item.Counterpart == person).ToList();
+            var personChoices = actionsByPerson[person];
             foreach (var choice in personChoices)
             {
                 var key = $"person-{choice.Kind}-{person.Value}";
                 var button = AddButton(actions, PersonActionLabel(choice.Kind), () => RunCareerAction(() =>
                     _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position), key));
                 button.Name = key;
-                button.TooltipText = choice.Label;
-                SetAvailability(button, choice.UnavailableReason);
+                button.TooltipText = PersonActionLabel(choice.Kind) + "   ·   " + CharacterName(person);
+                SetAvailability(button, CareerRestrictionText(choice.UnavailableReason));
             }
             if (shared is null)
                 foreach (var reason in personChoices.Select(item => item.UnavailableReason).OfType<string>().Distinct())
-                    OverviewLabel(controls, reason, 17, Burgundy);
+                    OverviewLabel(controls, CareerRestrictionText(reason), 17, Burgundy);
         }
-        if (people.Count > 6)
-            RoomLink(column, _careerAllPeople
-                ? BiographyText("Show fewer people", "Показать меньше людей")
-                : BiographyText($"Show all {people.Count} people", $"Показать всех: {people.Count}"), () =>
-            {
-                _careerAllPeople = !_careerAllPeople;
-                RefreshPersonalCareer();
-                FocusCareer("career-people-toggle");
-            }).Name = "career-people-toggle";
+        void Draw()
+        {
+            ClearChildren(grid);
+            toggle.Text = _careerAllPeople ? BiographyText("Close search", "Закрыть поиск")
+                : BiographyText($"Find a supporter · {people.Count}", $"Найти болельщика · {people.Count}");
+            controlsRow.Visible = _careerAllPeople;
+            var query = _careerPeopleTerm.Trim();
+            var matches = query.Length == 0 ? people
+                : people.Where(member => CharacterName(member).Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+            var lastPage = Math.Max(0, (matches.Count - 1) / size);
+            _careerPeoplePage = Math.Clamp(_careerPeoplePage, 0, lastPage);
+            var first = _careerPeoplePage * size;
+            previous.Disabled = first == 0;
+            next.Disabled = _careerPeoplePage >= lastPage;
+            range.Text = matches.Count == 0 ? BiographyText("No matches", "Нет совпадений")
+                : $"{first + 1}–{Math.Min(first + size, matches.Count)} / {matches.Count}";
+            range.SetMeta("matches", matches.Count);
+            foreach (var member in matches.Skip(first).Take(size)) DrawPerson(member);
+        }
+        void TogglePeople()
+        {
+            _careerAllPeople = !_careerAllPeople;
+            _careerPeoplePage = 0;
+            _careerPeopleTerm = search.Text = "";
+            Draw();
+            if (_careerAllPeople) search.GrabFocus();
+        }
+        void Turn(int direction)
+        {
+            _careerPeoplePage += direction;
+            Draw();
+            if (next.Disabled || previous.Disabled) (next.Disabled ? previous : next).GrabFocus();
+        }
+        search.TextChanged += term => { _careerPeopleTerm = term; _careerPeoplePage = 0; Draw(); };
+        _showStoryPerson = person =>
+        {
+            var index = people.IndexOf(person);
+            if (index < 0) return;
+            _careerAllPeople = people.Count > size;
+            _careerPeopleTerm = search.Text = "";
+            _careerPeoplePage = index / size;
+            Draw();
+            var contact = grid.GetChild<Control>(index % size * 2);
+            contact.FocusMode = FocusModeEnum.All;
+            contact.GrabFocus();
+        };
+        Draw();
     }
 
     /// <summary>
@@ -1140,14 +1224,8 @@ public partial class MainScene
             lines.Add((trip.BookedOn, booking, 0, amount, false));
             if (trip.Result is not { } result) continue;
 
-            var (outcome, setback) = result switch
-            {
-                PersonalTripResult.Attended => (CareerUi("record-attended"), false),
-                PersonalTripResult.AttendedWithGroup => (CareerUi("record-attended-with-group"), false),
-                PersonalTripResult.AccessDenied => (CareerUi("record-denied"), true),
-                PersonalTripResult.TimeConflict => (CareerUi("record-time-conflict"), true),
-                _ => (CareerUi("record-health-conflict"), true)
-            };
+            var outcome = TripResultText(result);
+            var setback = result is not (PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup);
             var score = match.Result is { } final ? $" {final.HomeGoals}–{final.AwayGoals}" : string.Empty;
             var text = $"{FixtureLabel(match)}{score}: {outcome}";
             if (stampOf.TryGetValue(match.Id, out var index) && usedStamps.Add(index))
@@ -1283,6 +1361,7 @@ public partial class MainScene
         return reason switch
         {
             "You have already done this today." => "Сегодня это занятие уже было.",
+            "This is already on today's record." => "Сегодня это уже записано в дневнике.",
             "The logistics course is complete." => "Курс логистики пройден.",
             "Take one group shift and attend a match during this career first." => "Сначала отработайте смену в группе и посетите матч за время этой карьеры.",
             "Organizer requirements: two group shifts, two matches, 15 reputation and the completed logistics course." =>

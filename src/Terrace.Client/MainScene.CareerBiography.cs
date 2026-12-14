@@ -11,6 +11,7 @@ public partial class MainScene
     private const int PassportStampLimit = 4;
     private CharacterId? _careerPassportHolder;
     private int _passportPage;
+    private Action<FixtureId> _showStoryStamp;
     private FixtureId? _scrapbookFixture;
     private PassportKeepsakeKind _scrapbookKind;
 
@@ -21,6 +22,7 @@ public partial class MainScene
     /// </summary>
     private void BuildCareerPassport(PersonalCareer career, Character character, PassportView passport)
     {
+        _showStoryStamp = null;
         var cover = new PanelContainer { Name = "career-passport", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var style = PaperStyle(new Color("ece4d2"), Ink, 24, 18);
         style.BorderWidthLeft = 8;
@@ -166,13 +168,13 @@ public partial class MainScene
         folio.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         older = RoomLink(navigation, BiographyText("Older stamps", "Более ранние"), () => Turn(1));
         older.Name = "career-passport-older";
-        void Turn(int direction)
+        void Turn(int direction, int highlighted = -1)
         {
             _passportPage = Math.Clamp(_passportPage + direction, 0, lastPage);
             ClearChildren(sheet);
             var firstIndex = _passportPage * PassportStampLimit;
             for (var index = firstIndex; index < Math.Min(ordered.Count, firstIndex + PassportStampLimit); index++)
-                PassportStamp(sheet, ordered[index], index);
+                PassportStamp(sheet, ordered[index], index, highlighted: index == highlighted);
             newer.Disabled = _passportPage == 0;
             older.Disabled = _passportPage == lastPage;
             folio.Text = $"{_passportPage + 1} / {lastPage + 1}";
@@ -193,6 +195,16 @@ public partial class MainScene
                 year.Select(0);
             };
         }
+        _showStoryStamp = fixture =>
+        {
+            var index = ordered.FindIndex(item => item.FixtureId == fixture);
+            if (index < 0) return;
+            _passportPage = index / PassportStampLimit;
+            Turn(0, index);
+            var target = sheet.GetChild<Control>(index % PassportStampLimit);
+            target.FocusMode = FocusModeEnum.All;
+            target.GrabFocus();
+        };
         Turn(0);
         BuildPassportKeepsakes(binding, career, ordered);
     }
@@ -274,7 +286,7 @@ public partial class MainScene
     }
 
     /// <summary>One stamp: date and side in stamp violet, the match, the ground and city, and with whom the supporter went.</summary>
-    private void PassportStamp(HFlowContainer sheet, PassportEntry entry, int index, string scope = "career")
+    private void PassportStamp(HFlowContainer sheet, PassportEntry entry, int index, string scope = "career", bool highlighted = false)
     {
         var stamp = new PanelContainer { Name = $"{scope}-passport-stamp-{index}", CustomMinimumSize = new Vector2(250, 0) };
         var border = new StyleBoxFlat
@@ -282,7 +294,13 @@ public partial class MainScene
             DrawCenter = false, BorderColor = StampViolet,
             ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 8, ContentMarginBottom = 8
         };
-        border.SetBorderWidthAll(2);
+        stamp.SetMeta("fixture_id", entry.FixtureId.Value.ToString());
+        if (highlighted)
+        {
+            border.DrawCenter = true;
+            border.BgColor = new Color("fff3cd");
+        }
+        border.SetBorderWidthAll(highlighted ? 4 : 2);
         border.SetCornerRadiusAll(entry.Venue == MatchdayVenue.Away ? 15 : 2);
         if (entry.Venue == MatchdayVenue.Away) border.BorderWidthLeft = 7;
         stamp.AddThemeStyleboxOverride("panel", border);

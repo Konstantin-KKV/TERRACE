@@ -7,6 +7,7 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private bool _careerDutiesOpen;
+    private Action<CareerDuty> _showStoryDuty;
     private CareerDutyKind _careerDuty = CareerDutyKind.ArrangeTravel;
     private FixtureId? _dutyFixture;
 
@@ -84,6 +85,7 @@ public partial class MainScene
 
     private void BuildPersonalDuties(VBoxContainer journal, PersonalCareer career)
     {
+        _showStoryDuty = null;
         var groups = _simulator.CareerOrganizations().Where(group => group.Members.TryGetValue(career.CharacterId, out var status)
             && WorldState.IsCurrentMember(status)).ToList();
         if (groups.Count == 0) return;
@@ -274,6 +276,19 @@ public partial class MainScene
                     }));
             }
         }
+        _showStoryDuty = duty =>
+        {
+            var index = groups.FindIndex(group => group.Id == duty.Group);
+            if (index < 0) return;
+            if (groupPicker.Selected != index || _careerDuty != duty.Kind)
+            {
+                groupPicker.Select(index);
+                _careerDuty = duty.Kind;
+                selector.Select(Array.IndexOf(kinds, duty.Kind));
+                DrawDuty();
+            }
+            selector.GrabFocus();
+        };
         groupPicker.ItemSelected += _ => DrawDuty();
         selector.ItemSelected += row => { _careerDuty = kinds[(int)row]; DrawDuty(); };
         fold.FoldingChanged += folded => { _careerDutiesOpen = !folded; if (!folded && file.GetChildCount() == 0) DrawDuty(); };

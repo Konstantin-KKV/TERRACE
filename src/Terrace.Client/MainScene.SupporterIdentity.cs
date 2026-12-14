@@ -25,6 +25,8 @@ public partial class MainScene
     private void AddCareerPortrait(Container page, Character character, int size) =>
         AddSupporterMark(page, character.Id, size);
 
+    private Action<Guid> _showStoryPayment;
+
     private void BuildPersonalCashbook(VBoxContainer journal, PersonalCareer career)
     {
         var fold = new FoldableContainer { Name = "career-cashbook", Title = BiographyText("Personal cashbook", "Личная кассовая книга"), Folded = true };
@@ -32,13 +34,16 @@ public partial class MainScene
         // Build the personal ledger only on first open. Each campaign refresh replaces the entire fold.
         var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         fold.AddChild(page);
+        // A source link can arrive a frame before Godot reports the folded page as visible.
+        Action<Guid> reveal = null;
+        _showStoryPayment = id => (reveal ??= FillPersonalCashbook(page, career))(id);
         page.VisibilityChanged += () =>
         {
-            if (page.IsVisibleInTree() && !fold.Folded && page.GetChildCount() == 0) FillPersonalCashbook(page, career);
+            if (page.IsVisibleInTree() && !fold.Folded) reveal ??= FillPersonalCashbook(page, career);
         };
     }
 
-    private void FillPersonalCashbook(VBoxContainer page, PersonalCareer career)
+    private Action<Guid> FillPersonalCashbook(VBoxContainer page, PersonalCareer career)
     {
         var account = career.CharacterId.Value.ToString();
         var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToArray();
@@ -69,30 +74,62 @@ public partial class MainScene
         AmountColumn(header, BiographyText("Movement", "Сумма"), MutedInk);
         AmountColumn(header, BiographyText("Balance", "Остаток"), MutedInk);
         Array.Reverse(payments);
-        var pageSize = 10;
-        var shown = 0;
+        const int pageSize = 10;
+        var first = 0;
         var lines = new VBoxContainer { Name = "career-cashbook-lines", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         page.AddChild(lines);
-        Button more = null!;
-        more = RoomLink(page, BiographyText("Earlier payments", "Предыдущие операции"), Append);
-        void Append()
+        var nav = Columns(page);
+        Button newer = null!, older = null!;
+        Label folio = null!;
+        newer = RoomLink(nav, CareerUi("record-newer"), () => Step(-1));
+        newer.Name = "career-cash-newer";
+        folio = OverviewLabel(nav, "", 17, MutedInk);
+        folio.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        older = RoomLink(nav, CareerUi("record-older"), () => Step(1));
+        older.Name = "career-cash-older";
+        nav.Visible = payments.Length > pageSize;
+        void Step(int direction)
         {
-            foreach (var payment in payments.Skip(shown).Take(pageSize))
+            first = Math.Clamp(first + direction * pageSize, 0, Math.Max(0, (payments.Length - 1) / pageSize * pageSize));
+            ShowPage();
+            (older.Disabled ? newer : older).GrabFocus();
+        }
+        void ShowPage(Guid? selected = null)
+        {
+            ClearChildren(lines);
+            var running = balance - payments.Take(first).Sum(item => item.Amount);
+            foreach (var payment in payments.Skip(first).Take(pageSize))
             {
                 var sign = payment.Amount > 0 ? "+" : "−";
-                var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-                row.AddThemeConstantOverride("separation", 6);
-                lines.AddChild(row);
+                var target = payment.Id == selected;
+                var row = Columns(lines, 6);
+                if (target)
+                {
+                    row.Name = "career-cash-highlight";
+                    row.SetMeta("transaction_id", payment.Id.ToString());
+                    row.FocusMode = FocusModeEnum.All;
+                }
                 OverviewLabel(row, OverviewDate(payment.Date), 18, MutedInk).CustomMinimumSize = new Vector2(115, 0);
-                OverviewLabel(row, PersonalPaymentLabel(payment.Category), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                var title = PersonalPaymentLabel(payment.Category);
+                var item = target ? BoldLabel(row, "→ " + title, 19, Burgundy) : OverviewLabel(row, title, 19, Ink);
+                item.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 AmountColumn(row, sign + Money(Math.Abs(payment.Amount)), payment.Amount < 0 ? Burgundy : Ink);
-                AmountColumn(row, Money(balance), MutedInk);
-                balance -= payment.Amount;
-                shown++;
+                AmountColumn(row, Money(running), MutedInk);
+                running -= payment.Amount;
             }
-            more.Visible = shown < payments.Length;
+            newer.Disabled = first == 0;
+            older.Disabled = first + pageSize >= payments.Length;
+            folio.Text = CareerUi("record-page", first + 1, Math.Min(first + pageSize, payments.Length), payments.Length);
         }
-        Append();
+        ShowPage();
+        return id =>
+        {
+            var index = Array.FindIndex(payments, item => item.Id == id);
+            if (index < 0) return;
+            first = index / pageSize * pageSize;
+            ShowPage(id);
+            FocusCareer("career-cash-highlight");
+        };
     }
 
     private void BuildSupporterIdentity(VBoxContainer journal, PersonalCareer career)

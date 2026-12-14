@@ -3,10 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
     private ReadingDesk _journalDesk;
+    private Control _journalRail;
 
     // Keep the print and every live caption independent. A long subject expands the binding.
     private VBoxContainer MemberPrint(BoxContainer parent, string id, Texture2D photo, string caption, string title,
@@ -50,14 +52,24 @@ public partial class MainScene
         }
     }
 
-    private void JournalPages(PersonalCareer career, Character supporter, Control schedule,
+    private void JournalPages(PersonalCareer career, Character supporter, PassportView visits, FinancialTransaction[] payments,
+        Control schedule,
         Control position, Control diary, string reopen)
     {
         var desk = _journalDesk = NewDesk(_careerMode, "journal", BiographyText("Journal", "Журнал"));
+        // Keep all chapters and the real return button within reach even deep in the register.
+        var body = _campaignScroll.GetParent();
+        _journalRail = desk.Index.GetParent<Control>();
+        _journalRail.Name = "journal-binding";
+        _journalRail.Reparent(body.GetParent(), false);
+        body.GetParent().MoveChild(_journalRail, body.GetIndex());
+        _journalRail.Visible = _careerPanel.Visible;
         var duties = desk.Home.FindChild("career-duties", true, false) as FoldableContainer;
         var cash = (FoldableContainer)desk.Home.FindChild("career-cashbook", true, false);
         var identity = (FoldableContainer)desk.Home.FindChild("career-identity", true, false);
         var passport = (Control)desk.Home.FindChild("career-passport", true, false);
+        PaperLink(desk, "career-path", "My story", "Мой путь", page =>
+            BuildCareerPath(page, career, supporter, visits, payments));
         PaperLink(desk, "day", "Work and match", "Работа и матч", page =>
         {
             PlacePaper(page, schedule);
@@ -89,7 +101,15 @@ public partial class MainScene
             var name = Frontispiece(cover, "world_station_hall", BiographyText("Personal account", "Личный счёт"),
                 supporter.Name, 248);
             BoldLabel(name, Money(_world.PersonalBalance(career.CharacterId)), 29, Sheet);
-            UnfoldPaper(cover, identity);
+            var month = payments.Where(item => item.Date.Year == _world.CurrentDate.Year
+                && item.Date.Month == _world.CurrentDate.Month).ToArray();
+            var totals = DocumentSurface(cover, "receipt", Sheet);
+            BoldLabel(totals, _world.CurrentDate.ToString("MMMM yyyy", UiCulture).ToUpper(UiCulture), 18, Burgundy);
+            Rule(totals, Ink, 2);
+            PrintLine(totals, BiographyText("In", "Поступления"), Money(month.Where(item => item.Amount > 0).Sum(item => item.Amount)));
+            PrintLine(totals, BiographyText("Out", "Расходы"), Money(-month.Where(item => item.Amount < 0).Sum(item => item.Amount)));
+            Rule(totals, RuleInk, 1);
+            PrintLine(totals, BiographyText("Net", "Изменение"), Money(month.Sum(item => item.Amount)));
             UnfoldPaper(ColumnBody(row, 1.45f), cash);
         });
         PaperLink(desk, "travel-book", "Passport", "Паспорт", page =>
@@ -114,9 +134,11 @@ public partial class MainScene
             var row = Columns(page);
             var cover = ColumnBody(row, .68f);
             Frontispiece(cover, "hq_native", BiographyText("Working diary", "Рабочий дневник"), supporter.Name, 290);
-            UnfoldPaper(cover, identity);
+            var story = RoomLink(cover, BiographyText("Trace my story", "Мой путь"), () => ReadPaper(desk, "career-path"));
+            story.Name = "diary-open-path";
             PlacePaper(row, diary, 1.6f);
         });
+        PaperLink(desk, "personal-profile", "Profile", "Профиль", page => UnfoldPaper(page, identity));
         if (reopen != null) ReadPaper(desk, reopen);
     }
 }

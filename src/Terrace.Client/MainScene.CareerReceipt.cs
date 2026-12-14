@@ -51,56 +51,57 @@ public partial class MainScene
             picker.ItemSelected += index =>
             {
                 _journalDutySelection = duties[(int)index].Record;
-                RenderDuty(duties[(int)index]);
+                RenderCareerDutyReceipt(body, duties[(int)index]);
             };
         }
         body.AddThemeConstantOverride("separation", 4);
         paper.AddChild(body);
-        void RenderDuty(CareerDuty duty)
+        RenderCareerDutyReceipt(body, duties[selected]);
+    }
+
+    private void RenderCareerDutyReceipt(VBoxContainer body, CareerDuty duty)
+    {
+        ClearChildren(body);
+        var group = _world.Organizations[duty.Group];
+        OverviewLabel(body, $"{LongDate(duty.Day)} · {group.Name}", 17, MutedInk);
+        var title = DutyLabel(duty.Kind);
+        var consequence = "";
+        Guid? paymentId = null;
+        if (duty.Kind == CareerDutyKind.EditIssue && _world.FanzineIssues.FirstOrDefault(i => i.Id.Value == duty.Subject) is { } edition)
         {
-            ClearChildren(body);
-            var group = _world.Organizations[duty.Group];
-            OverviewLabel(body, $"{LongDate(duty.Day)} · {group.Name}", 17, MutedInk);
-            var title = DutyLabel(duty.Kind);
-            var consequence = "";
-            Guid? paymentId = null;
-            if (duty.Kind == CareerDutyKind.EditIssue && _world.FanzineIssues.FirstOrDefault(i => i.Id.Value == duty.Subject) is { } edition)
-            {
-                title = edition.Title;
-                consequence = BiographyText($"Signed by {CharacterName(career.CharacterId)} · {edition.Copies} copies printed.",
-                    $"Подпись — {CharacterName(career.CharacterId)} · отпечатано {edition.Copies} экз.");
-                paymentId = edition.TransactionId;
-            }
-            else if (duty.Kind == CareerDutyKind.ArrangeTravel && _world.MatchdayPlans.FirstOrDefault(p => p.Id.Value == duty.Subject) is { } trip)
-            {
-                var fixture = _world.Fixtures.First(f => f.Id == trip.FixtureId);
-                title = FixtureLabel(fixture);
-                consequence = OptionLabel(trip.OptionId) + " · " + LongDate(fixture.Date);
-                if (trip.Outcome is { } result) consequence += BiographyText($" · attended {result.Attendance}", $" · поехали {result.Attendance}");
-                if (trip.Cancellation is not null) consequence += BiographyText(" · cancelled", " · отменено");
-                paymentId = trip.TransactionId;
-            }
-            else if (duty.Kind is CareerDutyKind.TableQuestion or CareerDutyKind.CouncilBallot &&
-                _world.PolicyDisputes.FirstOrDefault(q => q.Id.Value == duty.Subject) is { } question)
-            {
-                title = PolicyTitle(question.PolicyId, question.Title);
-                consequence = question.SettledPosition is { } position && question.SettledOn is { } date
-                    ? $"{LongDate(date)} · {PolicyPositionTitle(question.PolicyId, position, question.Label(position))}"
-                    : BiographyText("The question is still open.", "Вопрос остаётся открытым.");
-                if (duty.Ballot is { } poll)
-                    consequence += BiographyText($" · for {poll.For}, against {poll.Against}, abstained {poll.Abstentions}",
-                        $" · за {poll.For}, против {poll.Against}, воздержались {poll.Abstentions}");
-            }
-            else if (duty.Kind == CareerDutyKind.ReviewPayment) paymentId = duty.Subject;
-            EditorialLabel(body, title, 26, Ink).Name = "career-action-title";
-            if (consequence.Length > 0) OverviewLabel(body, consequence, 19, Ink).Name = "career-action-consequence";
-            if (paymentId.HasValue && _world.Transactions.FirstOrDefault(t => t.Id == paymentId && t.Source == group.Id.Value.ToString()) is { } payment)
-            {
-                Rule(body, RuleInk, 1);
-                BoldLabel(body, BiographyText("Paid from the group account", "Из кассы группы") +
-                    $" · {Money(Math.Abs(payment.Amount))} · {OverviewDate(payment.Date)}", 17, Burgundy).Name = "career-action-payment";
-            }
+            title = edition.Title;
+            consequence = BiographyText($"Signed by {CharacterName(_world.Career.CharacterId)} · {edition.Copies} copies printed.",
+                $"Подпись — {CharacterName(_world.Career.CharacterId)} · отпечатано {edition.Copies} экз.");
+            paymentId = edition.TransactionId;
         }
-        RenderDuty(duties[selected]);
+        else if (duty.Kind == CareerDutyKind.ArrangeTravel && _world.MatchdayPlans.FirstOrDefault(p => p.Id.Value == duty.Subject) is { } trip)
+        {
+            var fixture = _world.Fixtures.First(f => f.Id == trip.FixtureId);
+            title = FixtureLabel(fixture);
+            consequence = OptionLabel(trip.OptionId) + " · " + LongDate(fixture.Date);
+            if (trip.Outcome is { } result) consequence += BiographyText($" · attended {result.Attendance}", $" · поехали {result.Attendance}");
+            if (trip.Cancellation is not null) consequence += BiographyText(" · cancelled", " · отменено");
+            paymentId = trip.TransactionId;
+        }
+        else if (duty.Kind is CareerDutyKind.TableQuestion or CareerDutyKind.CouncilBallot &&
+            _world.PolicyDisputes.FirstOrDefault(q => q.Id.Value == duty.Subject) is { } question)
+        {
+            title = PolicyTitle(question.PolicyId, question.Title);
+            consequence = question.SettledPosition is { } position && question.SettledOn is { } date
+                ? $"{LongDate(date)} · {PolicyPositionTitle(question.PolicyId, position, question.Label(position))}"
+                : BiographyText("The question is still open.", "Вопрос остаётся открытым.");
+            if (duty.Ballot is { } poll)
+                consequence += BiographyText($" · for {poll.For}, against {poll.Against}, abstained {poll.Abstentions}",
+                    $" · за {poll.For}, против {poll.Against}, воздержались {poll.Abstentions}");
+        }
+        else if (duty.Kind == CareerDutyKind.ReviewPayment) paymentId = duty.Subject;
+        EditorialLabel(body, title, 26, Ink).Name = "career-action-title";
+        if (consequence.Length > 0) OverviewLabel(body, consequence, 19, Ink).Name = "career-action-consequence";
+        if (paymentId.HasValue && _world.Transactions.FirstOrDefault(t => t.Id == paymentId && t.Source == group.Id.Value.ToString()) is { } payment)
+        {
+            Rule(body, RuleInk, 1);
+            BoldLabel(body, BiographyText("Paid from the group account", "Из кассы группы") +
+                $" · {Money(Math.Abs(payment.Amount))} · {OverviewDate(payment.Date)}", 17, Burgundy).Name = "career-action-payment";
+        }
     }
 }
