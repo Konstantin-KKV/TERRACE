@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -733,17 +734,7 @@ public partial class MainScene
         {
             // This is a labelled illustration. Only a linked event supplies
             // the caption, place and date. The accession keeps its saved name.
-            int plate = source.Id.Value.ToByteArray()[0] % 4;
-            var image = source.Kind switch
-            {
-                CommunityEventKind.Culture => PhaseSixArt.Environment(plate switch
-                {
-                    0 => "meeting-room", 1 => "print-workshop", 2 => "workshop-threshold", _ => "gallery"
-                }),
-                CommunityEventKind.Charity => TerraceKitArt.Photo(plate % 2 == 0 ? "world_station_hall" : "world_station_platform"),
-                CommunityEventKind.Tournament => TerraceKitArt.Photo("world_ground_gate"),
-                _ => null
-            };
+            var image = ArchivePhotograph(HistoricalPrint.ForEvent(source.Id, source.Kind, source.EventDate));
             var study = MemberPrint(copy, "museum-event-study", image,
                 BiographyText("Illustration", "Иллюстрация") + "   /   " + MatchDate(source.EventDate), title, 133, 28);
             study.SetMeta("source_event", source.Id.Value.ToString("N"));

@@ -222,8 +222,8 @@ public partial class MainScene
             var mounts = Columns(leaf, 23);
             var location = fixtures.GetValueOrDefault(visit.FixtureId);
             var view = location == null ? null : StandSectionProof.ForFixture(_world.GroundIdOf(location)?.Value);
-            var transport = _simulator.MatchdayPlanFor(group.Id, visit.FixtureId)?.OptionId;
-            var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, record.Print, transport, view, record.Display, ordinal);
+            var transport = _simulator.MatchdayPlanFor(group.Id, visit.FixtureId);
+            var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, record.Print, transport, view, record.Display);
             print.SetMeta("print_key",record.Print);
             var caption = EditorialLabel(print, returnLine, 20, Ink);
             caption.Name = "album-return";
@@ -368,8 +368,36 @@ public partial class MainScene
         Rule(page, new Color("aa9b78"), 1);
     }
 
-    private VBoxContainer AlbumPrint(Container page, bool travel, int order, string transport = null,
-        StandSectionProof.Sightline view = null, ChoreographyResult? display = null, int visit = 0)
+    private static Texture2D ArchivePhotograph(HistoricalPrint choice, StandSectionProof.Sightline view = null)
+    {
+        var image = choice.Subject switch
+        {
+            PrintSubject.Meeting => PhaseSixArt.Environment("meeting-room"),
+            PrintSubject.Workshop => PhaseSixArt.Environment("print-workshop"),
+            PrintSubject.Threshold => PhaseSixArt.Environment("workshop-threshold"),
+            PrintSubject.Gallery => PhaseSixArt.Environment("gallery"),
+            PrintSubject.HomeEnd => TerraceKitArt.Crop("ref02", new Rect2(565, 8, 692, 736)),
+            PrintSubject.Terrace => TerraceKitArt.Crop("ref13", new Rect2(496, 180, 839, 341)),
+            PrintSubject.Flags => TerraceKitArt.Crop("ref16", new Rect2(274, 204, 322, 426)),
+            PrintSubject.Ground => StandSectionProof.GroundPhoto(view) ?? TerraceKitArt.Photo("world_ground_gate"),
+            PrintSubject.Turnstiles => TerraceKitArt.Photo("world_ground_gate"),
+            PrintSubject.Station => TerraceKitArt.Photo("world_station_hall"),
+            PrintSubject.Platform => TerraceKitArt.Photo("world_station_platform"),
+            PrintSubject.Coach => CoachPrint(),
+            _ => null
+        };
+        // Retain full resolution for the little coach plate. For a photograph
+        // cropped from a larger source stay inside its approved image bounds.
+        if (image is null || choice.Frame == 0 || image.GetWidth() < 450) return image;
+        var source = image as AtlasTexture;
+        var area = source?.Region ?? new Rect2(Vector2.Zero, image.GetSize());
+        var size = area.Size * (choice.Frame == 2 ? .72f : .79f);
+        var offset = new Vector2((area.Size.X - size.X) * ((choice.Frame - 1) * .5f), (area.Size.Y - size.Y) * .45f);
+        return new AtlasTexture { Atlas = source?.Atlas ?? image, Region = new Rect2(area.Position + offset, size), FilterClip = true };
+    }
+
+    private VBoxContainer AlbumPrint(Container page, bool travel, int order, MatchdayPlan transport = null,
+        StandSectionProof.Sightline view = null, ChoreographyResult? display = null)
     {
         var mount = ColumnBody(page, 1.12f);
         var frame = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -381,23 +409,10 @@ public partial class MainScene
         mount.AddChild(frame);
         var print = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         frame.AddChild(print);
-        // A print illustrates the visit. A coach passenger should never get a train picture.
-        Texture2D photograph;
-        if (transport is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
-            or CombinedTravel.Domestic or CombinedTravel.International)
-            photograph = CoachPrint();
-        else if (travel && transport is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
-            photograph = TerraceKitArt.Photo((order % 3) switch {
-                0 => "world_station_platform", 1 => "world_station_hall", _ => "world_ground_gate" });
-        else if (travel) photograph = StandSectionProof.GroundPhoto(view) ?? TerraceKitArt.Photo("world_ground_gate");
-        else if (view != null && (visit % 4 == 2 || display.HasValue && visit % 2 == 1)) photograph =
-            StandSectionProof.GroundPhoto(view) ?? TerraceKitArt.Photo("world_ground_gate");
-        else photograph = (order % 3) switch
-        {
-            0 => TerraceKitArt.Crop("ref02", new Rect2(565, 8, 692, 736)),
-            -1 or 1 => TerraceKitArt.Crop("ref13", new Rect2(496, 180, 839, 341)),
-            _ => TerraceKitArt.Crop("ref16", new Rect2(274, 204, 322, 426))
-        };
+        var choice = order < 0
+            ? new HistoricalPrint(travel ? PrintSubject.Turnstiles : PrintSubject.Terrace, 0)
+            : HistoricalPrint.ForVisit(order, travel, transport?.OptionId, transport?.Capacity, display);
+        var photograph = ArchivePhotograph(choice, view);
         photograph ??= GD.Load<Texture2D>("res://art/supporter-register.jpg");
         var printHeight = GetViewportRect().Size.Y >= 970 ? order < 0 ? 345 : 450 : 291;
         var plate = new TextureRect { Name = "album-photo", Texture = photograph, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
