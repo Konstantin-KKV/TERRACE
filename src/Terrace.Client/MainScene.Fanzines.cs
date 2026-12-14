@@ -205,7 +205,24 @@ public partial class MainScene
             Name = "fanzine-terms", Title = FanzineCopy("Print-shop terms", "Условия типографии"), Folded = true
         };
         side.AddChild(terms);
-        OverviewLabel(terms, FanzineTerms(), 17, Ink);
+        var tariff = DocumentSurface(terms, "receipt", Sheet);
+        BoldLabel(tariff, FanzineCopy("RUN   /   TOTAL", "ТИРАЖ   /   ИТОГО"), 17, Burgundy);
+        foreach (var copies in FanzineCatalog.CopyChoices)
+        {
+            var line = Columns(tariff);
+            var pick = RoomLink(line, FanzineCopy($"{copies} copies", $"{copies} экз."), () =>
+            {
+                _fanzineCopies.Select(_fanzineCopies.GetItemIndex(copies));
+                ShowFanzineQuote();
+                _fanzineCopies.GrabFocus();
+            });
+            pick.Name = $"press-run-{copies}";
+            pick.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var total = BoldLabel(line, Money(FanzineCatalog.CostOf(copies)), 19, Ink);
+            total.AutowrapMode = TextServer.AutowrapMode.Off;
+        }
+        Rule(tariff, Ink, 1);
+        OverviewLabel(tariff, FanzineTerms(), 17, Ink);
 
         _fanzineTitle.TextChanged += _ => ShowFanzineQuote();
         _fanzineText.TextChanged += ShowFanzineQuote;

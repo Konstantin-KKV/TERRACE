@@ -7,6 +7,7 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private Label _eventTitle, _eventDate, _eventPlace;
     private OptionButton _communityKind = null!;
     private OptionButton _communityScale = null!;
     private SpinBox _communityDays = null!;
@@ -31,8 +32,16 @@ public partial class MainScene
     private void BuildCommunitySections(VBoxContainer right)
     {
         var calendar = AddSection(right, CommunityUi("calendar"));
+        calendar.Name = "community-planner";
+        var layout = Columns(calendar);
+        var notice = DocumentSurface(layout, "fanzine", Sheet, .92f);
+        _eventTitle = InnerMast(notice, "event-poster", "world_ground_gate",
+            BiographyText("Supporters' programme", "Программа объединения"), "", 116);
+        _eventDate = BoldLabel(notice, "", 19, Burgundy);
+        _eventPlace = OverviewLabel(notice, "", 18, Ink);
+        var counter = ColumnBody(layout, 1.35f);
         var controls = new HFlowContainer();
-        calendar.AddChild(controls);
+        counter.AddChild(controls);
         _communityKind = CultureEnum<CommunityEventKind>(controls, CommunityUi("event"), CommunityEventName);
         _communityScale = CultureEnum<CommunityEventScale>(controls, CommunityUi("scale"),
             scale => CommunityUi(scale == CommunityEventScale.Local ? "local" : "open"));
@@ -41,10 +50,14 @@ public partial class MainScene
         _communityKind.ItemSelected += _ => ShowCommunityPreview();
         _communityScale.ItemSelected += _ => ShowCommunityPreview();
         _communityFunding.ItemSelected += _ => ShowCommunityPreview();
-        _communityQuote = CultureLabel(calendar);
-        _scheduleCommunity = AddButton(calendar, CommunityUi("schedule"), ScheduleCommunity);
+        _communityQuote = OverviewLabel(counter, "", 19, Ink);
+        _scheduleCommunity = AddButton(counter, CommunityUi("schedule"), ScheduleCommunity);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _communityKind.Name = "community-programme-kind";
+        _scheduleCommunity.Name = "community-reserve";
+        Rule(calendar, RuleInk, 1);
         _communityArchive = NewList(100);
+        StyleRegisterIndex(_communityArchive);
         _communityArchive.Name = "community-event-archive";
         _communityArchive.ItemSelected += index => ShowCommunityArchiveEntry((int)index);
         calendar.AddChild(_communityArchive);
@@ -54,6 +67,7 @@ public partial class MainScene
         var collection = AddSection(right, CommunityUi("collection"));
         _collectionSection = (Control)collection.GetParent();
         _collectibleArchive = NewList(78);
+        StyleRegisterIndex(_collectibleArchive);
         _collectibleArchive.Name = "community-collectibles";
         _collectibleArchive.ItemSelected += index => ShowCollectible((int)index);
         collection.AddChild(_collectibleArchive);
@@ -112,8 +126,12 @@ public partial class MainScene
         var funding = preview.Funding.Single(option => (option.FundId?.Value.ToString() ?? string.Empty) == paidFrom);
         var description = _russian ? CommunityUi($"description-{preview.Template.Kind}") : preview.Template.Description;
         var impact = CommunityImpact(preview.Template.Kind, preview.EstimatedImpact);
-        _communityQuote.Text = CommunityUi("event-preview", description, MatchDate(preview.Date), MeetingPlaceText(preview.Venue),
-            preview.Cost, preview.ExpectedParticipants, preview.Required, impact);
+        _eventTitle.Text = CommunityEventName(preview.Template.Kind);
+        _eventDate.Text = LongDate(preview.Date);
+        _eventPlace.Text = MeetingPlaceText(preview.Venue);
+        _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
+            + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
+            + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
         SetAvailability(_scheduleCommunity, funding.UnavailableReason);
     }
 

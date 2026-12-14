@@ -44,13 +44,58 @@ public partial class MainScene
     private ChantPlanId? _playingChant;
     private ChantPlanId? _recordedChant;
 
+    private Control _chantScore;
+    private Label _chantMotifTitle;
+    private string _scoredMotif;
+
+    // The ink bars and the PCM player share a single sequence, including rests.
+    private static double[] ChantAccents(bool echo) => echo
+        ? new[] { 1.0, 0.35, 0.0, 0.78, 0.93, 0.0, 0.58, 0.36 }
+        : new[] { 0.88, 0.62, 0.0, 0.91, 0.55, 0.42, 0.0, 0.66 };
+
+    private void MarkChant(string id)
+    {
+        _scoredMotif = id;
+        var motif = ChantCatalog.Find(id);
+        _chantMotifTitle.Text = ChantName(id, motif.Name);
+        _chantScore.AccessibilityName = _chantMotifTitle.Text;
+        _chantScore.QueueRedraw();
+    }
+
+    private void DrawChantScore()
+    {
+        var paper = _chantScore;
+        bool echo = _scoredMotif == ChantCatalog.TwoEndsEcho;
+        var accents = ChantAccents(echo);
+        var pitch = paper.Size.X / accents.Length;
+        paper.DrawRect(new Rect2(Vector2.Zero, paper.Size), Ink);
+        for (int i = 0; i < accents.Length; i++)
+        {
+            float left = i * pitch, height = (float)accents[i] * 38;
+            var tone = echo && i >= 4 ? new Color("eeb365") : Sheet;
+            paper.DrawLine(new Vector2(left, 6), new Vector2(left, 76), MutedInk, i == 4 ? 3 : 1);
+            paper.DrawString(_figureFont, new Vector2(left, 71), (i + 1).ToString(),
+                HorizontalAlignment.Center, pitch, 16, tone);
+            paper.DrawRect(new Rect2(left+pitch*.22f, 47-height, pitch*.56f, Math.Max(2,height)),
+                height > 0 ? tone : MutedInk);
+        }
+    }
+
     private void BuildChantSection(VBoxContainer section)
     {
+        _chantMotifTitle = InnerMast(section, "chant-score-title", "stadium_mountain_ground",
+            BiographyText("Rehearsal · eight beats", "Репетиция · восемь долей"), "");
+        _chantScore = new Control { Name = "chant-score", CustomMinimumSize = new Vector2(0,82),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        section.AddChild(_chantScore);
+        _chantScore.Draw += DrawChantScore;
+        _chantScore.Resized += _chantScore.QueueRedraw;
         var planner = new HFlowContainer();
         section.AddChild(planner);
         _chantFixture = CultureSelect(planner, ChantUi("fixture"));
         _chantFixture.Name = "chant-fixture";
         _chantMotif = CultureSelect(planner, ChantUi("motif"));
+        _chantMotif.Name = "chant-motif";
         Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (ChantName(motif.Id, motif.Name), motif.Id)), ChantCatalog.NorthBankPulse);
         _chantFixture.ItemSelected += _ => ShowChantPreview();
         _chantMotif.ItemSelected += _ => ShowChantPreview();
@@ -62,6 +107,7 @@ public partial class MainScene
         _chantTraditions = CultureLabel(section);
         _chantArchive = NewList(90);
         _chantArchive.Name = "chant-records";
+        StyleRegisterIndex(_chantArchive);
         _chantArchive.ItemSelected += index =>
         {
             if (!Guid.TryParse(_chantArchive.GetItemMetadata((int)index).AsString(), out var id)) return;
@@ -160,6 +206,7 @@ public partial class MainScene
 
     private void ShowChantPreview()
     {
+        MarkChant(DraftField(_chantMotif));
         if (!Guid.TryParse(DraftField(_chantFixture), out var fixtureId))
         {
             _chantPreview.Text = ChantUi("no-fixture");
@@ -172,6 +219,7 @@ public partial class MainScene
         var confirmed = _simulator.ChantsOf(organizationId).FirstOrDefault(plan => plan.FixtureId == fixture);
         if (confirmed is not null)
         {
+            MarkChant(confirmed.MotifId);
             _chantPreview.Text = ChantUi("confirmed", ChantName(confirmed.MotifId, confirmed.MotifName), MatchDate(confirmed.ConfirmedOn), confirmed.Cost);
             SetAvailability(_rehearseChant, ChantUi("already-confirmed"));
             return;
@@ -301,8 +349,7 @@ public partial class MainScene
     {
         const int mixRate = 22050;
         var echo = motifId == ChantCatalog.TwoEndsEcho;
-        var accents = echo ? new[] { 1.0, 0.35, 0.0, 0.78, 0.93, 0.0, 0.58, 0.36 }
-            : new[] { 0.88, 0.62, 0.0, 0.91, 0.55, 0.42, 0.0, 0.66 };
+        var accents = ChantAccents(echo);
         var intensity = outcome.CrowdIntensity / 100.0;
         var beatSamples = (int)(mixRate * (0.44 - 0.16 * intensity));
         var samples = new byte[beatSamples * accents.Length * 2];

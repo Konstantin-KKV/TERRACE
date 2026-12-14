@@ -448,13 +448,32 @@ public partial class MainScene
         var clothBoard = Panel(bench, PaperStyle(Ink, Ink, 18, 14), 1.2f);
         EditorialLabel(clothBoard, WorkshopUi("cloth"), 26, Sheet);
         _bannerCloth = new ColorRect { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, ClipContents = true };
+        _bannerCloth.Name = "banner-fabric";
         clothBoard.AddChild(_bannerCloth);
+        var linen = TerraceKitArt.Photo("material_cloth");
+        _bannerCloth.Draw += () =>
+        {
+            var fabric = _bannerCloth;
+            var bounds = new Rect2(Vector2.Zero, fabric.Size);
+            if (linen != null) fabric.DrawTextureRect(linen, bounds, false, new Color(1,1,1,.22f));
+            var stitch = new Color("f5ead68c");
+            for (float x = 5; x < bounds.Size.X - 5; x += 7)
+                foreach (var y in new[] { 4f, bounds.Size.Y - 4f })
+                    fabric.DrawLine(new Vector2(x,y), new Vector2(x+4,y), stitch);
+            foreach (var x in new[] { 8f, bounds.Size.X - 8f })
+                foreach (var y in new[] { 9f, bounds.Size.Y - 9f })
+                {
+                    fabric.DrawCircle(new Vector2(x,y), 3.8f, Sheet);
+                    fabric.DrawCircle(new Vector2(x,y), 2f, Ink);
+                }
+        };
+        _bannerCloth.Resized += _bannerCloth.QueueRedraw;
         _bannerClothText = new Label
         {
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
-        _bannerClothText.AddThemeFontOverride("font", _editorialFont);
+        _bannerClothText.AddThemeFontOverride("font", _displayFont);
         _bannerClothText.AddThemeFontSizeOverride("font_size", 25);
         _bannerCloth.AddChild(_bannerClothText);
         _bannerClothText.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -480,7 +499,8 @@ public partial class MainScene
             picker.ItemSelected += _ => ShowBannerQuote();
         _bannerWidth = CultureNumber(options, WorkshopUi("width-metres"), BannerCatalog.MinimumWidth, BannerCatalog.MaximumWidth, 3, ShowBannerQuote);
         _bannerHeight = CultureNumber(options, WorkshopUi("height-metres"), BannerCatalog.MinimumHeight, BannerCatalog.MaximumHeight, 1, ShowBannerQuote);
-        _bannerQuote = CultureLabel(form);
+        _bannerQuote = OverviewLabel(form, "", 18, Ink);
+        _bannerQuote.Name = "banner-cut-order";
         _makeBanner = AddButton(form, WorkshopUi("make-banner"), MakeBanner);
         _makeBanner.Name = "banner-make";
         _makeBanner.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -734,9 +754,12 @@ public partial class MainScene
         var draft = BannerDraft();
         var quote = _simulator.QuoteBanner(GetSelectedOrganization().Id, draft);
         DrawBannerCloth(draft.Colour, draft.TextColour, draft.WidthMetres, draft.HeightMetres, draft.Slogan, quote.Carriers);
-        _bannerQuote.Text = WorkshopUi("banner-quote", quote.Cost, quote.BalanceAfter, quote.HomeWear, quote.AwayWear)
-            + (quote.UnavailableReason is { } reason ? $"\n{reason}" : string.Empty);
-        SetAvailability(_makeBanner, quote.UnavailableReason);
+        var blocked = _russian && quote.UnavailableReason == "A banner needs a name."
+            ? "Укажите название баннера." : quote.UnavailableReason;
+        _bannerQuote.Text = $"{draft.WidthMetres} × {draft.HeightMetres}   /   {draft.WidthMetres * draft.HeightMetres} " + BiographyText("m²", "м²")
+            + "   ·   " + WorkshopBannerMaterial(draft.Material) + "\n" + WorkshopUi("banner-quote", quote.Cost, quote.BalanceAfter, quote.HomeWear, quote.AwayWear)
+            + (blocked is { } reason ? $"\n{reason}" : string.Empty);
+        SetAvailability(_makeBanner, blocked);
     }
 
     private void ShowBanner()
@@ -782,11 +805,16 @@ public partial class MainScene
 
     private void DrawBannerCloth(DesignColour fabric, DesignColour ink, int width, int height, string lettering, int carriers)
     {
-        const int scale = 44;
+        var scale = Math.Min(96, 352 / Math.Max(1, width));
         _bannerCloth.Color = CultureCellColour(StandDesignGeometry.Code(fabric));
         _bannerCloth.CustomMinimumSize = new Vector2(width * scale, height * scale);
         _bannerCloth.TooltipText = lettering;
         _bannerClothText.Text = lettering;
+        var fontSize = Math.Min(46, scale * height / 2);
+        while (fontSize > 15 && _displayFont.GetStringSize(lettering, fontSize: fontSize).X > width*scale - 30) fontSize--;
+        _bannerClothText.AddThemeFontSizeOverride("font_size", fontSize);
+        _bannerClothText.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _bannerClothText.ClipText = true;
         _bannerClothText.AddThemeColorOverride("font_color", CultureCellColour(StandDesignGeometry.Code(ink)));
         _bannerClothSize.Text = WorkshopUi(carriers == 1 ? "cloth-size-one" : "cloth-size-many", width, height, carriers);
     }
