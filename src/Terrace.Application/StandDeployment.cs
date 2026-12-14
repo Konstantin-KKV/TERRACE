@@ -12,6 +12,8 @@ public sealed class StandDeployment
     private readonly record struct Cell(int Start, int Weight, bool Discrete);
     private readonly Cell[,] _cells;
     private readonly int _fabricArea;
+    private readonly byte[,]? _weight;
+    private readonly int _rows, _columns;
     private readonly int _pieces;
 
     public StandDeployment(IReadOnlyList<string> pattern, Func<int, int, DesignMaterial?>? material,
@@ -21,6 +23,7 @@ public sealed class StandDeployment
         if ((long)columns * rows > StandDesignGeometry.MaximumSectorCells || pattern.Any(row => row.Length != columns))
             throw new ArgumentException("Expected a bounded, rectangular display.", nameof(pattern));
         _cells = new Cell[rows, columns];
+        (_rows,_columns) = (rows,columns);
         var pieces = new List<(int Order, int Row, int Col)>();
         for (int c = 0; c < columns; c++)
         {
@@ -31,6 +34,13 @@ public sealed class StandDeployment
                 if (material?.Invoke(r, c) is DesignMaterial.Cloth or DesignMaterial.HeavyFabric &&
                     element?.Invoke(r, c) != DesignElementKind.Flags)
                 {
+                    if (material(r,c) == DesignMaterial.HeavyFabric)
+                    {
+                        _weight ??= new byte[rows+1,columns+1];
+                        for (int j = r; j <= r+1; j++)
+                            for (int i = c; i <= c+1; i++)
+                                _weight[j,i]++;
+                    }
                     _cells[r, c] = new Cell(_fabricArea, 1, false);
                     area++;
                 }
@@ -46,6 +56,17 @@ public sealed class StandDeployment
                 if (_cells[r, c].Weight > 0) _cells[r, c] = new Cell(_fabricArea, area, false);
             _fabricArea += area;
         }
+        if (_weight != null)
+            for (int r = 0; r <= rows; r++)
+                for (int c = 0; c <= columns; c++)
+                {
+                    if (_weight[r,c] == 0) continue;
+                    int seams = 0;
+                    for (int j = Math.Max(0,r-1); j < Math.Min(rows,r+1); j++)
+                        for (int i = Math.Max(0,c-1); i < Math.Min(columns,c+1); i++)
+                            if (_cells[j,i].Weight > 0) seams++;
+                    _weight[r,c] = (byte)(_weight[r,c]*12/seams);
+                }
         pieces.Sort();
         foreach (var (_, row, col) in pieces) _cells[row, col] = new Cell(_pieces++, 1, true);
     }
@@ -58,6 +79,45 @@ public sealed class StandDeployment
         if (cell.Discrete)
             return cell.Start < (int)MathF.Round(_pieces * extent, MidpointRounding.AwayFromZero) ? 1 : 0;
         return Math.Clamp((_fabricArea * extent - cell.Start) / cell.Weight, 0, 1);
+    }
+
+    // Joined panels share a single deformation at every seam, including a
+    // heavier lettering layer sewn into light cloth. Blank cells exert no load.
+    public float FabricLoad(float x, float y)
+    {
+        if (_weight == null) return 0;
+        float px = Math.Clamp(x,0,1)*_columns, py = Math.Clamp(y,0,1)*_rows;
+        int i = Math.Min((int)px,_columns-1), j = Math.Min((int)py,_rows-1);
+        float dx = px-i, dy = py-j;
+        float top = _weight[j,i]*(1-dx)+_weight[j,i+1]*dx;
+        float bottom = _weight[j+1,i]*(1-dx)+_weight[j+1,i+1]*dx;
+        return (top*(1-dy)+bottom*dy)/12f;
+    }
+
+    // Normalized coordinates on one lifted piece. The same transform is used
+    // for a card corner, the printed surface, the pole and the holder's grip.
+    public static (float X, float Y) Piece(DesignMaterial? material, bool flag,
+        float u, float v, float phase, float wind)
+    {
+        if (flag)
+        {
+            float lean = MathF.Sin(phase + wind) * .065f;
+            float wave = MathF.Sin(phase + wind * 2 - 5 * u + .46f * v);
+            float reach = .82f + .065f * MathF.Sin(phase + wind - 2 * u);
+            float y = .055f + v * .685f + u * (.165f * wave + .084f * u);
+            return (.084f + (1.22f - y) * lean + u * reach, y);
+        }
+        float flex = material switch
+        {
+            DesignMaterial.Card => .010f,
+            DesignMaterial.Foil => .092f,
+            _ => .043f
+        };
+        float flutter = MathF.Sin(phase + wind);
+        float tilt = MathF.Sin(phase) * .076f + flutter * .027f;
+        float bow = 4 * u * (1-u) * flex * MathF.Sin(phase + 2 * wind + v);
+        return (.055f + u * .89f + (v-.5f) * tilt * .36f,
+            .054f + v * .852f + tilt * (u-.5f) + .05f * flutter + bow);
     }
 
     // Include the gaps between separate pieces. The camera must not confuse

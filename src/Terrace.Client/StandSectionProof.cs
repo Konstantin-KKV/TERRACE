@@ -680,10 +680,15 @@ public partial class StandSectionProof : Control
                     feet = centre + new Vector2((offset + (grain - .5f) * .075f) * spacing, 0);
                     height = _railScale * (1f - back*.10f) * (.95f + .09f * grain);
                 }
+                bool pole = rank < alongHem && CarriesPole(rank,alongHem);
                 if (rank < alongHem)
                 {
+                    var edge = HemPoint(rank, alongHem, project);
+                    float reach = !expanded ? 1.11f : pole ? .80f : 1.21f;
+                    if (expanded) height = Math.Max(height, Math.Min(height*1.52f,
+                        (project(.5f,1.16f).Y - edge.Y) / reach));
                     _gripHeights[rank] = height;
-                    feet = HemPoint(rank, alongHem, project) + Vector2.Down * (height * 1.11f + Size.Y * .009f);
+                    feet = edge + Vector2.Down * (height * reach + Size.Y * .009f);
                     positioned++;
                 }
                 float response = _replayTime >= 0 ? Response(rank, grain) : 0;
@@ -721,7 +726,8 @@ public partial class StandSectionProof : Control
                     if (facing == previousPose) facing = season[(pick + 1) % season.Length];
                     if (singing && rank % 3 != 0) facing = expanded ? Support[style % Support.Length] : 2;
                     if (pocketFlag) facing = expanded ? 32 + rank % 2 : 5;
-                    if (rank < alongHem) facing = expanded ? 28 + rank % 4 : rank % 2 == 0 ? 1 : 11;
+                    if (rank < alongHem)
+                        facing = expanded ? (pole ? 32 + rank%2 : 28 + rank%4) : rank%2 == 0 ? 1 : 11;
                     if (atRail && rank < 2 && GroupBanner) facing = rank == 0 ? 9 : 4;
                     if (atRail && rank < 2 && singing) facing = rank == 0 ? 1 : 2;
                     if (rank >= alongHem && reaction < -.12f && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)

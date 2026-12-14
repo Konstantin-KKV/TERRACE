@@ -42,6 +42,34 @@ public partial class StandSectionProof
     private readonly float[] _gripHeights = new float[16];
     private float _openedLeft, _openedRight;
     private int _drawnPieces = -1;
+    private int _materialMask = -1;
+
+    private void StampMaterials(int mask)
+    {
+        if (_materialMask != mask) SetMeta("deployed_materials", _materialMask = mask);
+    }
+
+    private float Air => PresentationSettingsDialog.ReducedMotion ? 0 : _wind;
+
+    private static Vector2 Pin(int row, int col, int columns, int rows, float u, float v,
+        DesignMaterial? material, bool flag, float air, Func<float, float, Vector2> project)
+    {
+        var (x, y) = StandDeployment.Piece(material,flag,u,v,col * 2.7f + row * 1.17f,air);
+        return project((col+x)/columns,(row+y)/rows);
+    }
+
+    private (int Row, int Col, float Part) Contact(int rank, int holders)
+    {
+        float slot = (rank + .5f) * _hem.Count / holders;
+        var edge = _hem[(int)slot];
+        return (edge.Row, edge.Col, slot - (int)slot);
+    }
+
+    private bool CarriesPole(int rank, int holders)
+    {
+        var (row,col,_) = Contact(rank, holders);
+        return _element?.Invoke(row,col) == DesignElementKind.Flags;
+    }
 
     private int CollectHem()
     {
@@ -67,27 +95,32 @@ public partial class StandSectionProof
         if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric)) return y;
         float u = Mathf.Clamp((x - _openedLeft) / Math.Max(.001f, _openedRight - _openedLeft), 0, 1);
         float free = MathF.Sin(MathF.PI * u);
-        float weight = material == DesignMaterial.HeavyFabric ? 1.25f : 1f;
-        float breath = _people < 0 || _replayTime >= 0 ? MathF.Sin(17 * x + _wind - y * 3) * .013f / weight : 0;
+        float weight = 1f + .72f * _sheet.FabricLoad(x,y);
+        float breath = _people < 0 || _replayTime >= 0 ? MathF.Sin(17 * x + Air - y * 3) * .019f / weight : 0;
         float lift = _replayTime >= 0 ? MathF.Sin(Mathf.Clamp((float)_replayTime / UnfurlSeconds, 0, 1) * MathF.PI) * u * u * .052f : 0;
         float sag = weight * (.027f + .06f * (1 - _coverage)) + breath;
-        return y + free * (sag + .011f * MathF.Sin(36 * x + y) + .005f * MathF.Sin(83 * x - 3 * y)) - lift;
+        float anchors = Math.Clamp(_people < 0 ? 6 : _holders, 1, 16);
+        float slack = MathF.Cos(MathF.PI * anchors * u);
+        float hem = slack * slack * .032f * weight * y * y;
+        float ripple = (.016f * MathF.Sin(36 * x + y) + .006f * MathF.Sin(83 * x - 3 * y)) / weight;
+        return y + free * (sag + hem + ripple) - lift / weight;
     }
 
     private void PaintDeployment(Func<float, float, Vector2> project)
     {
         if (_coverage <= 0 || _pattern.Count == 0 || _pattern[0].Length == 0)
         {
+            StampMaterials(0);
             if (_drawnPieces != 0) SetMeta("deployed_cells", _drawnPieces = 0);
             return;
         }
-        int columns = _pattern[0].Length, rows = _pattern.Count, pieces = 0;
+        int columns = _pattern[0].Length, rows = _pattern.Count, pieces = 0, mask = 0;
         var font = PrintFont ?? GetThemeDefaultFont();
         var linen = TerraceKitArt.Photo("material_cloth");
         var foil = TerraceKitArt.Photo("material_metal");
         var paper = TerraceKitArt.Photo("material_paper");
         float light = _night ? .84f : 1f;
-        float wind = PresentationSettingsDialog.ReducedMotion ? 0 : _wind;
+        float wind = Air;
         bool Open(int r, int c) => r >= 0 && c >= 0 && r < rows && c < columns && _sheet.Fraction(r, c, _coverage) > .0001f;
         // Cards clip to narrow vertical lines, which stay visible through the gaps.
         // The support is part of the rig, never an extra spectator.
@@ -122,24 +155,12 @@ public partial class StandSectionProof
                 var ink = Palette?.Invoke(colour) ?? Colors.White;
                 var texture = material == DesignMaterial.Foil ? foil : cloth || flag ? linen : paper;
                 float phase = col * 2.7f + row * 1.17f;
-                float wave = MathF.Sin(wind + phase);
+                mask |= 1 << (int)(material ?? DesignMaterial.Paper);
+                if (flag) mask |= 1 << 5;
                 Vector2 At(float x, float y)
                 {
                     if (cloth) return project(x, FoldDepth(x, y, material));
-                    if (flag)
-                    {
-                        float reach = (x - u) * columns;
-                        float flutter = MathF.Sin(phase + wind * 1.8f - 4 * reach);
-                        return project(u + reach * (.88f + .055f * wave) / columns, y + reach * (.15f * flutter - .06f) / rows);
-                    }
-                    return project(x, y + (.065f * wave + .05f * (x - u) * columns * MathF.Sin(phase)) / rows);
-                }
-                if (!cloth)
-                {
-                    end -= .09f / columns;
-                    foot -= (flag ? .25f : .115f) / rows;
-                    u += .035f / columns;
-                    v += .018f / rows;
+                    return Pin(row,col,columns,rows,x*columns-col,y*rows-row,material,flag,wind,project);
                 }
                 var corners = _corners;
                 corners[0] = At(u, v); corners[1] = At(end, v);
@@ -152,17 +173,33 @@ public partial class StandSectionProof
                     DrawColoredPolygon(_shadow, new Color(0, 0, 0, .42f));
                 }
                 if (flag)
-                    DrawLine(corners[0], project(u, (row + 1.22f) / rows), new Color("d8c099"), 1.3f);
-                int steps = cloth ? Math.Clamp((int)(corners[0].DistanceTo(corners[1]) / 4), 2, MaxFolds) : flag ? 4 : 1;
+                {
+                    var anchor = project((col + .084f)/columns, (row + 1.22f)/rows);
+                    float radius = Math.Clamp(corners[0].DistanceTo(corners[3]) * .044f, 1, 3.2f);
+                    DrawLine(corners[0],anchor,new Color("2c2017"),radius*2,true);
+                    DrawLine(corners[0],anchor,new Color("d8c099"),radius,true);
+                    DrawCircle(corners[0], radius * 1.36f, new Color("f6ddae"));
+                }
+                int steps = cloth ? Math.Clamp((int)(corners[0].DistanceTo(corners[1]) / 4), 2, MaxFolds)
+                    : flag ? 7 : material == DesignMaterial.Foil ? 6 : 3;
                 float Reflect(float x, float y)
                 {
                     if (material == DesignMaterial.Foil)
                     {
-                        float glint = MathF.Max(0, MathF.Cos(39 * x + 7 * y + 1.3f * phase + wind + (_night ? 1.3f : 0)));
-                        return .73f + .54f * glint * glint * glint;
+                        float glint = MathF.Max(0, MathF.Cos((x-u)*columns*8 + (y-v)*rows*1.9f
+                            + 1.3f * phase + wind + (_night ? 1.3f : 0)));
+                        return .61f + .97f * glint * glint;
                     }
-                    if (flag) return .85f + .15f * MathF.Cos(wind + phase - (x - u) * columns * 6);
-                    if (!cloth) return .87f + .09f * MathF.Cos(phase);
+                    float local = (x - u) * columns;
+                    if (flag) return .81f + .19f * MathF.Cos(wind * 2 + phase - local * 6 + y);
+                    if (!cloth)
+                    {
+                        float edge = material == DesignMaterial.Card ? .07f : .17f;
+                        return .86f + .08f * MathF.Cos(phase) + edge * MathF.Sin(local * 4 + phase + wind)
+                            - (y-v) * rows * .094f;
+                    }
+                    if (material == DesignMaterial.HeavyFabric)
+                        return .79f + .15f * MathF.Cos(x*49 + y*4 + wind*.12f) + .053f * MathF.Sin(x*127 - y*3);
                     return .85f + .11f * MathF.Cos(x * 72 + y * 4) + .10f * MathF.Cos(x * 148 - y * 3 + wind * .3f)
                         + .05f * MathF.Sin(x * 269 + y * 4);
                 }
@@ -179,10 +216,20 @@ public partial class StandSectionProof
                     for (int k = top; k < top + 2; k++)
                     {
                         float reflect = Reflect(x, _clothUv[k].Y) * light;
-                        _tones[k] = new Color(ink.R * reflect, ink.G * reflect, ink.B * reflect);
+                        var dye = new Color(ink.R * reflect, ink.G * reflect, ink.B * reflect);
+                        _tones[k] = material == DesignMaterial.Foil
+                            ? dye.Lerp(_night ? new Color("cde1ff") : new Color("fff7dd"), Math.Clamp((reflect-.96f)*.94f,0,.62f))
+                            : dye;
                     }
                 }
                 PaintStrip(steps, texture);
+                if (!cloth && corners[0].DistanceTo(corners[1]) > 7)
+                {
+                    var rim = new Color(1,1,1,material == DesignMaterial.Foil ? .72f : .36f);
+                    for (int i = 0; i < steps; i++)
+                        DrawLine(_folds[i*2], _folds[i*2+2],rim,1f);
+                    DrawLine(corners[0],corners[3],new Color(0,0,0,.24f),1f);
+                }
                 if (cloth && !Open(row - 1, col))
                 {
                     DrawLine(corners[0], corners[1], new Color(1, 1, 1, .57f), 1.2f);
@@ -191,12 +238,16 @@ public partial class StandSectionProof
                     if (!Open(row, col + 1))
                         DrawTie(corners[1], project(end + .016f, v - .11f));
                 }
-                if (bottom) DrawLine(corners[3], corners[2], new Color(0, 0, 0, .37f), 1.2f);
+                if (bottom)
+                    for (int i = 0; i < steps; i++)
+                        DrawLine(_folds[i*2+1], _folds[i*2+3], new Color(0,0,0,.40f),
+                            material == DesignMaterial.Card ? 1.95f : 1.1f);
                 if (_letter?.Invoke(row, col) is { } letter && font != null)
                     PrintProjectedGlyph(font, letter, colour);
                 if (cloth && _coverage < 1 && !Open(row, col + 1) && (portion < 1 || col + 1 < columns && _pattern[row][col + 1] != '.'))
                     DrawRoll(corners[1], corners[2], ink);
             }
+        StampMaterials(mask);
         if (_drawnPieces != pieces) SetMeta("deployed_cells", _drawnPieces = pieces);
         if (_holders > 0 && _hem.Count > 0)
         {
@@ -205,6 +256,11 @@ public partial class StandSectionProof
             {
                 if (_gripHeights[i] <= 0) continue;
                 var edge = HemPoint(i, ties, project);
+                if (CarriesPole(i,ties))
+                {
+                    DrawLine(edge,edge+Vector2.Down * _gripHeights[i]*.32f,new Color("cfb58c"),1.8f,true);
+                    continue;
+                }
                 var grip = Vector2.Right * (_gripHeights[i] * .16f);
                 var centre = edge + Vector2.Down * (Size.Y * .009f);
                 DrawTie(edge, centre - grip);
@@ -225,13 +281,15 @@ public partial class StandSectionProof
 
     private Vector2 HemPoint(int rank, int holders, Func<float, float, Vector2> project)
     {
-        float slot = (rank + .5f) * _hem.Count / holders;
-        var edge = _hem[(int)slot];
-        float x = Mathf.Lerp(edge.Left, edge.Right, slot - (int)slot);
-        float bottom = (edge.Row + 1f) / _pattern.Count;
-        if (_element?.Invoke(edge.Row, edge.Col) == DesignElementKind.Flags)
-            return project(edge.Left + (edge.Right - edge.Left) * .035f, bottom + .22f / _pattern.Count);
-        return project(x, FoldDepth(x, bottom, _material?.Invoke(edge.Row, edge.Col)));
+        var (row,col,part) = Contact(rank,holders);
+        int columns = _pattern[0].Length, rows = _pattern.Count;
+        if (_element?.Invoke(row,col) == DesignElementKind.Flags)
+            return project((col+.084f)/columns,(row+1.22f)/rows);
+        var material = _material?.Invoke(row,col);
+        if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric))
+            return Pin(row,col,columns,rows,part,1f,material,false,Air,project);
+        float x = (col + part * _sheet.Fraction(row,col,_coverage))/columns;
+        return project(x, FoldDepth(x, (row+1f)/rows, material));
     }
 
     // Conform the baseline to the same folded surface as the cell. A glyph entering

@@ -385,6 +385,24 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
     }))
     return need(stage.get_meta("rendered_people") == people and is_equal_approx(stage.get_meta("visible_extent"), extent), "Profile did not restore extent")
 
+func inspect_material(key: String, mask: int) -> bool:
+    var proof := named("design-sector-proof")
+    var inspect := named("design-inspect") as Button
+    if not await activate(inspect): return false
+    for frame in 4: await process_frame
+    await present_frame()
+    var actual := int(proof.get_meta("deployed_materials",0))
+    print("MATERIAL ",key," mask=",actual," pieces=",proof.get_meta("deployed_cells",0))
+    if not need(proof.get_window()!=root and (actual & mask)==mask and proof.get_meta("deployed_cells",0)>0,
+        "Expected material missing from the expanded projection " + key):return false
+    if not await shot("surface-"+key):return false
+    var escape := InputEventKey.new()
+    escape.keycode = KEY_ESCAPE
+    escape.pressed = true
+    root.push_input(escape)
+    for frame in 4: await process_frame
+    return need(proof.get_window()==root and inspect.has_focus(),"Lost working stand after " + key)
+
 func club_print() -> void:
     var list := named("design-layers") as ItemList
     var proof := named("design-sector-proof")
@@ -400,6 +418,11 @@ func club_print() -> void:
         print("END POSES ",proof.get_meta("visible_poses",0)," OF ",proof.get_meta("cutout_count",0))
         if not need(proof.get_meta("cutout_count",0)==36 and proof.get_meta("visible_poses",0)>12, "Seasonal figures missing in occupied preview"): return
     if not need(proof.get_meta("wardrobe",0) == ((proof.get_meta("cutout_count",0) if proof.get_meta("cutout_count",0) in [12,36] else 30) if kit else 0), "Unexpected wardrobe"): return
+    if OS.get_cmdline_user_args().has("--material-studies"):
+        if not await inspect_material("cloth",8): return
+        if not await activate(named("design-material-heavyfabric") as Button): return
+        if not await inspect_material("heavy",16): return
+        if not await activate(named("design-layer-undo") as Button): return
     if not await check_camera(proof,806): return
     if OS.get_cmdline_user_args().has("--linked") and not await check_batch(list): return
     if OS.get_cmdline_user_args().has("--studies") and not await studies(proof): return
@@ -633,7 +656,11 @@ func exercise() -> void:
     var old_price := price.text
     if not need(not foil.disabled and named("design-material-heavyfabric").disabled, "Flags material eligibility"): return
     if not await activate(foil) or not need(foil.button_pressed and price.text != old_price and estimate.text != before and not estimate.tooltip_text.is_empty(), "Foil requote"): return
+    if OS.get_cmdline_user_args().has("--material-studies"):
+        if not await inspect_material("foil",1|2|4|32): return
     if not await activate(named("design-layer-undo") as Button) or not need(price.text == old_price and estimate.text == before and named("design-material-cloth").button_pressed, "Material undo"): return
+    if OS.get_cmdline_user_args().has("--material-studies"):
+        if not await inspect_material("flags",1|2|8|32): return
     var layers := named("design-layers") as ItemList
     if not need(layers.item_count == first_layers + 2, "The material composition lost a layer"): return
     var surface := named("design-canvas")

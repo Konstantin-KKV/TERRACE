@@ -5,6 +5,42 @@ namespace Terrace.Simulation.Tests;
 
 public sealed class StandDeploymentTests
 {
+    [Fact]
+    public void Flag_follows_a_straight_pole_while_its_free_corner_moves()
+    {
+        var top = StandDeployment.Piece(DesignMaterial.Cloth,true,0,0,.4f,1);
+        var foot = StandDeployment.Piece(DesignMaterial.Cloth,true,0,1,.4f,1);
+        var mid = StandDeployment.Piece(DesignMaterial.Cloth,true,0,.5f,.4f,1);
+        Assert.Equal((foot.X+top.X)*.5f,mid.X,.00001f);
+        Assert.Equal((foot.Y+top.Y)*.5f,mid.Y,.00001f);
+        var tip = StandDeployment.Piece(DesignMaterial.Cloth,true,1,1,.4f,1);
+        Assert.NotEqual(tip,StandDeployment.Piece(DesignMaterial.Cloth,true,1,1,.4f,2));
+        Assert.Equal(tip,StandDeployment.Piece(DesignMaterial.Cloth,true,1,1,.4f,1));
+    }
+
+    [Fact]
+    public void Rigid_card_bows_less_than_paper_or_foil_on_the_same_tread()
+    {
+        static float Bow(DesignMaterial material)
+        {
+            float Height(float u) => StandDeployment.Piece(material,false,u,.5f,.4f,0).Y;
+            return Math.Abs(Height(.5f) - (Height(0)+Height(1))*.5f);
+        }
+        Assert.True(Bow(DesignMaterial.Card)<Bow(DesignMaterial.Paper));
+        Assert.True(Bow(DesignMaterial.Paper)<Bow(DesignMaterial.Foil));
+    }
+
+    [Fact]
+    public void Mixed_cloth_meets_at_a_common_seam_including_a_blank_corner()
+    {
+        var sheet = new StandDeployment(["RW",".R"], (_,c) => c == 0 ? DesignMaterial.HeavyFabric : DesignMaterial.Cloth, null);
+        Assert.Equal(1f, sheet.FabricLoad(0,0));
+        Assert.Equal(.5f, sheet.FabricLoad(.5f,0));
+        Assert.Equal(1f/3, sheet.FabricLoad(.5f,.5f),.00001f);
+        Assert.Equal(0f, sheet.FabricLoad(1,1));
+        Assert.Equal(sheet.FabricLoad(.49999f,.4f), sheet.FabricLoad(.50001f,.4f),.0001f);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(.1f)]
