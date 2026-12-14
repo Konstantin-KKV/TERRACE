@@ -1,5 +1,7 @@
 # Phase 6 acceptance matrix
 
+The rightmost column below preserves historical findings. Current results at 14ef0bc are in the Mac matrix at the end and in [the review](MAC_PHASE_6_REVIEW.md).
+
 All criteria are cumulative. Scope numbers refer to the original directive. Evidence names are relative to outputs unless identified as Git commits. Pending means no final acceptance. Test names include required new coverage, not claims that those tests exist.
 
 | ID | Functional checkpoint | Visual checkpoint | Required automated and runtime evidence | Independent finding |
@@ -55,6 +57,28 @@ All criteria are cumulative. Scope numbers refer to the original directive. Evid
 
 | ID | Functional checkpoint | Visual checkpoint | Required automated and runtime evidence | Independent finding |
 |---|---|---|---|---|
-| P6M01 | Launch exported macOS application in an isolated profile, check content boundary and reload | Review actual native screens with fallback materials | Record hardware, runtime and export logs separately from editor and Windows tests | Pending |
+| P6M01 | Launch exported macOS application in an isolated profile, check content boundary and reload | Review actual native screens with fallback materials | Record hardware, runtime and export logs separately from editor and Windows tests | VERIFIED on Intel. The two independent launch pairs loaded 2 July, matching digests and correctly different pictures. |
 
 D07/D08 visual rejection at e5e958d covers isolated cartoon figures on photographic stands, empty back rows and hard-cut partial lettering. D03 is reopened for persistent tools and grid clarity. Preserve the underlying recorded outcome. Review dense agenda, network, travel and ledger cases separately from two-member controls.
+
+## Mac evidence at 14ef0bc · 14 December 2026
+
+The original acceptance criteria above still apply. The last column separates confirmed runtime behavior from provisional composition, asset and platform decisions. Evidence paths are relative to Local-TERRACE/production6. See [measurements](MAC_PHASE_6_MEASUREMENTS.md) and [review](MAC_PHASE_6_REVIEW.md).
+
+| Tasks | Verified observations | Evidence | Current decision |
+|---|---|---|---|
+| A01–04 | Source baseline and all 36 native frames identified. Five new hash-bound development sheets bring the asset register to 172 entries. | END_ART.md, REGISTER_ART.md, art-test-final.log, art-check-final.log | Keep original audit. Release eligibility for the development library remains closed. |
+| B01–04 | 12 profiles, RU/EN, three sizes, two scales. Live window reflow, shortcuts, pointer and fullscreen. | matrix.csv, people/selected-evidence.txt | Earlier B04 retained. Follow-up review excludes blanket approval of long documents. |
+| C01–02 | Room work, council choices, membership and artifact navigation connected in one continuing save. | continuity-w.log, ru-season-first, ru-season-restart | Prior scoped acceptance retained. |
+| C03–05, G01–02 | 264 distinct reserved portrait cells. All 50 list and profile pairs agree. 200-person roll, 101 votes for majority. New filter clears stale identity. | SupporterRegisterTests, w-faces-ru, w-faces-en, people/h-large | Keep 14 monograms in that regional roster visible as coverage gaps. Broader art and political review open. |
+| D01–05 | Edited and reloaded eight-layer draft, material preview, immutable r2 charge, purchase constraints and quantity estimates. | t-edit-ru, t-edit-en, e03-w.log, q-display | Live editing passes targeted checks. Continue material and joint-order review. |
+| D06–08 | Distinct grounded projections and lighting, no fabricated holder on zero, missing cells preserved in partial. | q-away, q-display, cloth/m-club, ru-zero-first | Earlier rejection led to revision. Twelve poses, layered contact and late visual variation await review. |
+| E01–03 | Successful and short-handed match, zero turnout fixture, paid cancellation, dated records and reload. Two languages, separate processes. | continuity-w.log, e03-w.log and their printed subdirectories | Functional paths pass. Full visual sign-off remains open. |
+| F01–04 | A hidden contact stayed hidden. Search and map exploration exercised, including large-scale network selection. | cloth/hst.log, graph and map comparisons, ContactKnowledgeTests | F03 still needs additional documented geographic layers. Warm graph return improved in the follow-up. First activation remains open. |
+| G03–04 | 3/8/10/50/200 travelers, shortage, refund, ledger paging and timed entries. | studio/j2-fleet-ru, studio/j2-fleet-en, studio/j-hist-ru | Keep tuning provisional. No mixed-mode trip claim. |
+| H01–03 | Earliest and latest dated tickets, search reset, weekly source, printed edition and archive links. | l-history, people/o-week, people/k-paper | Recheck memorabilia diversity and long active seasonal progression. |
+| H04–05 | Slot recovery, resize and audio lifecycle. Invalid saves exercised deliberately. | all3, people/selected-evidence.txt | Listening still required. |
+| I01–03 | Plain and compact saves, format 31 only where needed, fresh-process recovery, 1/5/10/25/50-year exercises. | dotnet-z.log, final-horizon, perf-*.log | Pilot and regional samples are different. GPU outlier remains unresolved. |
+| J01–03 | 474 .NET tests, 4 boundary tests, 107 independent engine routes, targeted regressions. 31 comparisons and 75 current frames. | buildz.log, all3.log, dependent.log, strategy.log, gallery-test-final.log | Mechanical checks pass. No external editorial acceptance or host-level pointer claim. |
+| K01–03 | Source branch pushed and hash verified. Fresh bare restore matches commit and tree. | verify-14ef0bc.log, RECOVERY.txt | Windows runtime blocked on another host. Published only mac/phase-6. |
+| Mac gate P6M01 | Universal app and matching assemblies, ad-hoc signature, isolated new campaign, day advance, save, exit, reload and art-disabled repeat. | mac.MGfEWQ/check.i8QlNB, verifyapp-z.log | VERIFIED on Intel macOS. ARM architecture checked statically. Fallback intentionally simpler. |

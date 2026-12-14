@@ -1,5 +1,17 @@
 # Phase 6 campaign state
 
+## Current recovery point · 14 December 2026
+
+Active branch `mac/phase-6`. Latest tested code and universal internal app derive from `14ef0bcfb60af3dfac0dcafa13af52d768407372`. The previous Mac boundary is e5e958d. Both 981ab7f and 10ec85c are ancestors. GitHub returned the complete code hash. The code bundle passed a fresh bare restore and full object check. The final documentation commit, branch tip, checksums and instructions are in Local-TERRACE/production6/RECOVERY.txt.
+
+* [Technical and visual review](MAC_PHASE_6_REVIEW.md), [measurements](MAC_PHASE_6_MEASUREMENTS.md), [current tracker](PHASE_6_TASK_TRACKER.md) and [acceptance matrix](PHASE_6_ACCEPTANCE_MATRIX.md) supersede earlier status notes.
+* Native work covers P0–P2. Tests at the integration boundary include 474 .NET tests, four asset boundary tests, 107 standalone engine routes, dependent economic runs, RU/EN continuity, adverse outcomes, E03, 12 display profiles and two Mac export save/restart pairs. The mechanical census predates final localized register and no-show corrections, verified separately.
+* Current review is J02/J03 with D07–08 and I02. Repeated activation fell from 55.761 to 11.063 ms at 720p. The next performance investigation is building the observer projection on first activation of a long save. Keep the 1.34-second outlier in view. Remaining dependencies include separate stand plates and poses, broader verified maps and portraits, listening, rights, independent art review, a working native desktop control service and other hardware.
+* Local evidence includes TERRACE-review.html, TERRACE-screens.zip, matrix.csv, TERRACE-QA.zip, the exported app in mac.MGfEWQ and the Git recovery bundle. A source bundle does not replace the non-distributable library, QA saves or app. Restore into a new directory only. Never replace a player's profile, expose it to a test fixture or republish a legacy ref.
+* Rejected during this pass were a collapsed no-show heading, collapsed archive links that stretched a 50-person register, unsafe reliance on selection order for portraits and conflation of failure with withdrawal. All have targeted checks. The code checkpoint can be reproduced without enabling any public distribution.
+
+## Historical entries follow
+
 Milestones B/C in progress on dev/phase-6, starting from 93d77f982756dc7aaa15b930b37c4c5cc1a15f03. Restore from outputs/TERRACE-integrated.bundle if necessary. No remote publication. Baseline and asset staging committed in cde8261. Baseline test evidence is 407 passing.
 
 ## A � Native baseline and development assets

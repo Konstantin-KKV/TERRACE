@@ -1,6 +1,8 @@
 # TERRACE · Phase 6 master plan
 
-## Scope and audit · 13 December 2026
+Current Mac delivery and open gates appear at the end of this plan. [Task tracker](PHASE_6_TASK_TRACKER.md) · [Acceptance matrix](PHASE_6_ACCEPTANCE_MATRIX.md) · [Review and missing assets](MAC_PHASE_6_REVIEW.md)
+
+## Historical scope and audit · 13 December 2026
 
 Continue dev/phase-6 from 412db58b04fca14f2f09fac66e47e19819e44fce. Preserve 93d77f9, all other refs, saves and original bundles. The prior functional slice is usable. Visual acceptance of the native shell, headquarters, council, editor and matchday was explicitly rejected. Earlier “pass” labels describe narrow functional tests only. This plan covers the entire 89-section directive plus the visual correction and continuous-execution protocol. Tracker and matrix rows are part of each brief. Current status lives in the tracker, never infer approval from a commit.
 
@@ -412,3 +414,13 @@ The 104-section continuation extends all 46 briefs above. The verified migration
 | P2 L · §83–99 | A03, I01–03, J01–03, K01–03 | Profile workloads early. Review provenance, long campaigns, input, rendered comparisons and export at integration. Native macOS build P6M01 supplements K01. Windows execution remains separate. |
 
 The shared evidence set is the 36 reviewed frames, four rendered prototype routes, Phase 5 contact sheet and staged inventory. No local reference is release evidence. Revalidate visual differences at equal viewport and data. A successful export is not permission to distribute it.
+
+### Integration after the 36-frame review · mac/phase-6
+
+Continue from the tested code at 14ef0bc. All original 46 work items retain their identity. The Mac build supplements the original Windows target. C owns implementation on this branch. See [measurements](MAC_PHASE_6_MEASUREMENTS.md) and [the integration review](MAC_PHASE_6_REVIEW.md) for reproduction. Existing IDs and decisions remain authoritative.
+
+1. For D06–08, retain receipts and the current set of camera and outcome captures. Review two neighboring rows, hands, printing, shade and occlusion at native scale per venue. Extend the twelve-person study with the specified independent prop and winter variants under A03. Verify against existing proof for each material. Never promote a background estimate to campaign data.
+2. For F01–04 and I02, use the new paired warm-return measurements and profile first-load evidence indexing. Inspect toggles at fixed observer knowledge and 1,000 contacts. Verify the isolated slow frame on a second GPU. Additional map coverage depends on documented geometry. Do not extrapolate pilot data.
+3. For C03, G01–02 and H01–03, extend photography beyond reserved intake slots, preserve keyed identities and check old/new articles, aged tickets and earned memorabilia in a longer active career. Keep missing portraits distinct and recorded spending authoritative.
+4. For G03–04, compare price and adoption across domestic and regional campaigns before changing provisional fleet rates. Maintain the single-booking rule until a separate split-party model proves capacity, reimbursement and archive consistency.
+5. For H05 and J01–03, obtain a listening review, native OS pointer path, independent editorial review and platform evidence. The internal Mac gate P6M01 closes only export, asset isolation, rendering and cross-process persistence. Windows K01 needs an actual Windows runtime. Confirm commercial rights separately. Keep Steam and public distribution out of scope.
