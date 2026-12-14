@@ -87,7 +87,9 @@ public partial class MainScene
             _world.PolicyDisputes.FirstOrDefault(q => q.Id.Value == duty.Subject) is { } question)
         {
             title = PolicyTitle(question.PolicyId, question.Title);
-            consequence = question.SettledPosition is { } position && question.SettledOn is { } date
+            consequence = question.Status == PolicyDisputeStatus.Lapsed
+                ? BiographyText("Closed without changing policy.", "Вопрос снят. Правила остались прежними.")
+                : question.SettledPosition is { } position && question.SettledOn is { } date
                 ? $"{LongDate(date)} · {PolicyPositionTitle(question.PolicyId, position, question.Label(position))}"
                 : BiographyText("The question is still open.", "Вопрос остаётся открытым.");
             if (duty.Ballot is { } poll)

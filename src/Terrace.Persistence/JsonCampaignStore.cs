@@ -62,7 +62,8 @@ public sealed partial class JsonCampaignStore
     internal const int HouseholdBudgetFormatVersion = 33;
     internal const int SponsorshipFormatVersion = 34;
     internal const int MatchDebriefFormatVersion = 35;
-    public const int CurrentFormatVersion = MatchDebriefFormatVersion;
+    internal const int LapsedMotionFormatVersion = 36;
+    public const int CurrentFormatVersion = LapsedMotionFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -77,7 +78,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true ? MatchDebriefFormatVersion
+            FormatVersion = world.PolicyDisputes.Any(q => q.Status == PolicyDisputeStatus.Lapsed) ? LapsedMotionFormatVersion
+                : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true ? MatchDebriefFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee) == true ? SponsorshipFormatVersion
                 : world.Career?.FirstHouseholdBill is not null ? HouseholdBudgetFormatVersion
                 : world.Career?.WorkChanges is { Count: > 0 } ? WorkScheduleFormatVersion
@@ -748,8 +750,11 @@ public sealed partial class JsonCampaignStore
             || stances.Select(stance => stance.CharacterId).Distinct().Count() != stances.Count)
             throw new InvalidDataException($"Policy dispute {dispute.Id} has a stance that is duplicated, unknown, or held by a missing character.");
         var settled = dispute.Status == PolicyDisputeStatus.Settled;
-        if (settled != dispute.SettledPosition is PolicyPosition.For or PolicyPosition.Against || settled != dispute.SettledOn is not null
-            || (!settled && world.PolicyDisputes.Any(existing => existing.IsOpen && existing.OrganizationId == organizationId))
+        var lapsed = dispute.Status == PolicyDisputeStatus.Lapsed;
+        if (settled != dispute.SettledPosition is PolicyPosition.For or PolicyPosition.Against
+            || (settled || lapsed) != dispute.SettledOn is not null
+            || (lapsed && (format < LapsedMotionFormatVersion || dispute.SettledPosition != null || dispute.SettledHistoryId == null))
+            || (!settled && !lapsed && world.PolicyDisputes.Any(existing => existing.IsOpen && existing.OrganizationId == organizationId))
             || world.PolicyDisputes.Any(existing => existing.OrganizationId == organizationId && existing.PolicyId == dispute.PolicyId &&
                 (format < CareerDutyFormatVersion || existing.SettledOn is not { } last || dispute.RaisedOn.DayNumber - last.DayNumber < 365)))
             throw new InvalidDataException($"Policy dispute {dispute.Id} has an inconsistent settlement, or its organization already has this question or another open one.");

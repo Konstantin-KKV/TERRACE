@@ -6,6 +6,11 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateCareerDuties(CampaignSnapshot snapshot, WorldState world)
     {
+        var lapses = world.PolicyDisputes.Where(q => q.Status == PolicyDisputeStatus.Lapsed).ToArray();
+        var minutes = world.History.Where(r => r.Type == "PolicyLapsed").ToArray();
+        if (lapses.Length != minutes.Length || (lapses.Length == 0 && snapshot.FormatVersion == LapsedMotionFormatVersion)
+            || (lapses.Length > 0 && world.Career?.Duties is null))
+            throw new InvalidDataException("A lapsed motion needs an associated council record and personal ballots.");
         if (world.Career?.Duties is not { } duties) return;
         var actor = world.Career.CharacterId;
         if (snapshot.FormatVersion < CareerDutyFormatVersion || duties.Count == 0)
@@ -38,7 +43,8 @@ public sealed partial class JsonCampaignStore
                     && result.For >= (result.Vote == PolicyPosition.For ? 1 : 0) && result.Against >= (result.Vote == PolicyPosition.Against ? 1 : 0)
                     && result.Governance is GovernanceKind.CollectiveCouncil or GovernanceKind.Democratic && result.Abstentions >= 0 && (long)result.For + result.Against + result.Abstentions >= 2
                     && questions.TryGetValue(duty.Subject, out var q) && q.OrganizationId == duty.Group && duty.Day.DayNumber - q.RaisedOn.DayNumber >= 7
-                    && (result.Decision is null ? q.SettledOn is null || q.SettledOn > duty.Day :
+                    && (result.Decision is null ? q.SettledOn is null || q.SettledOn > duty.Day
+                        || q.Status == PolicyDisputeStatus.Lapsed && q.SettledOn == duty.Day :
                         q.SettledOn == duty.Day && q.SettledPosition == result.Decision
                         && q.SettledHistoryId is { } settled && history.TryGetValue(settled, out var decision) && decision.Type == "PolicySettled"
                         && decision.Date == duty.Day && decision.RelatedEntityIds.Contains(duty.Subject))
@@ -47,6 +53,17 @@ public sealed partial class JsonCampaignStore
             };
             if (duty.Kind == CareerDutyKind.CouncilBallot) ballots[duty.Subject] = duty.Day;
             if (!exists) throw new InvalidDataException("A personal duty does not match its originating group record.");
+        }
+        foreach (var question in lapses)
+        {
+            var rounds = duties.Where(d => d.Kind == CareerDutyKind.CouncilBallot && d.Subject == question.Id.Value).ToArray();
+            if (rounds.Length < PolicyDispute.MaximumInconclusiveBallots || rounds[^1].Day != question.SettledOn
+                || rounds.Any(d => d.Ballot!.Decision != null)
+                || !minutes.Any(m => m.Id == question.SettledHistoryId && m.Date == question.SettledOn
+                    && m.RestrictedTo is { Count: 1 } access && access.Contains(question.OrganizationId)
+                    && m.RelatedEntityIds.Contains(question.Id.Value) && m.RelatedEntityIds.Contains(question.OrganizationId.Value)
+                    && m.RelatedEntityIds.Contains(rounds[^1].Record.Value)))
+                throw new InvalidDataException("A lapsed motion has incompatible minutes, ballot count or result.");
         }
     }
 }

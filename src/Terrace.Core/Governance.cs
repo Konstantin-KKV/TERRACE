@@ -95,7 +95,7 @@ public sealed record MembershipCandidacy(
 
 public enum PolicyPosition { For, Against, Uncommitted }
 
-public enum PolicyDisputeStatus { Open, Settled }
+public enum PolicyDisputeStatus { Open, Settled, Lapsed }
 
 /// <summary>What a member has said about a disputed policy. A member with no entry has not said.</summary>
 public sealed record DeclaredStance(CharacterId CharacterId, PolicyPosition Position, DateOnly DeclaredOn);
@@ -123,6 +123,8 @@ public sealed record PolicyDispute(
     public DateOnly? LastConsultedOn { get; init; }
     public PolicyDisputeStatus Status { get; init; } = PolicyDisputeStatus.Open;
     public PolicyPosition? SettledPosition { get; init; }
+    // For a lapsed motion these two fields record closure, with no adopted position.
+    public const int MaximumInconclusiveBallots = 3;
     public DateOnly? SettledOn { get; init; }
     public EventId? SettledHistoryId { get; init; }
 

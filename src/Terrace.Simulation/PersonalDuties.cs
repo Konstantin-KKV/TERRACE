@@ -87,6 +87,9 @@ public sealed partial class CampaignSimulator
         return dispute;
     }
 
+    public const string CouncilDiscussionNeeded =
+        "Changing your vote alone cannot settle the last tally. Make a public case or allow two extra weeks for discussion.";
+
     public string? PersonalBallotBlock(OrganizationId id)
     {
         if (PersonalDutyBlock(id, CareerDutyKind.CouncilBallot) is { } block) return block;
@@ -98,6 +101,15 @@ public sealed partial class CampaignSimulator
         var last = (ActiveCareer().Duties ?? []).LastOrDefault(duty => duty.Kind == CareerDutyKind.CouncilBallot && duty.Subject == question.Id.Value);
         if (_world.CurrentDate.DayNumber - (last?.Day ?? question.RaisedOn).DayNumber < GovernancePolicy.ConsultationCooldownDays)
             return "The members need seven days to discuss the question before a ballot.";
+        // Use the published tally only. A member can keep their position private by waiting.
+        // A two-person split can still be resolved by changing a vote after the normal week.
+        if (last?.Ballot is { Decision: null } poll && poll.Governance == GetOrganization(id).Governance
+            && poll.For + poll.Against + poll.Abstentions == electorate.Count
+            && DeclaredStanceOf(question, ActiveCareer().CharacterId) == null
+            && _world.CurrentDate.DayNumber - last.Day.DayNumber < 3 * GovernancePolicy.ConsultationCooldownDays
+            && Math.Max(poll.For - (poll.Vote == PolicyPosition.For ? 1 : 0),
+                        poll.Against - (poll.Vote == PolicyPosition.Against ? 1 : 0)) + 1 < poll.Required)
+            return CouncilDiscussionNeeded;
         return null;
     }
 
@@ -136,6 +148,23 @@ public sealed partial class CampaignSimulator
         }
         RecordDuty(group, CareerDutyKind.CouncilBallot, question.Id.Value,
             $"Council ballot on {question.Title}: {result.For} for, {result.Against} against, {result.Abstentions} abstentions.", result);
+        if (result.Decision == null)
+        {
+            var votesCast = ActiveCareer().Duties!.Where(d => d.Kind == CareerDutyKind.CouncilBallot
+                && d.Subject == question.Id.Value).ToList();
+            // Legacy saves may already hold more rounds. Close only after the next actual vote.
+            if (votesCast.Count >= PolicyDispute.MaximumInconclusiveBallots)
+            {
+                var lapse = RecordInternal(group, "PolicyLapsed",
+                    $"{group.Name} closed \"{question.Title}\" after {votesCast.Count} inconclusive ballots. Existing policy stands.",
+                    null, question.Id.Value, id.Value, votesCast[^1].Record.Value);
+                _world.PolicyDisputes[_world.PolicyDisputes.IndexOf(question)] = question with
+                {
+                    Status = PolicyDisputeStatus.Lapsed, SettledOn = _world.CurrentDate,
+                    SettledPosition = null, SettledHistoryId = lapse.Id
+                };
+            }
+        }
         return result;
     }
 

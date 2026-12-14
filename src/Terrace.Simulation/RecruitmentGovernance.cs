@@ -739,7 +739,9 @@ public sealed partial class CampaignSimulator
         if (OpenDispute(organizationId) is { } open) return $"{organization.Name} is already arguing about \"{open.Title}\"";
         var previous = _world.PolicyDisputes.LastOrDefault(item => item.OrganizationId == organizationId && item.PolicyId == policy.Id);
         if (previous is not null && (!annualReview || previous.SettledOn is not { } last || _world.CurrentDate.DayNumber - last.DayNumber < 365))
-            return $"{organization.Name} has already settled this question.";
+            return previous.Status == PolicyDisputeStatus.Lapsed
+                ? "This motion lapsed. Members can reopen it after one year."
+                : $"{organization.Name} has already settled this question.";
         if (VotingMembers(organization).Count < 2) return $"{organization.Name} needs at least two voting members to argue a policy.";
         return null;
     }
@@ -933,7 +935,9 @@ public sealed partial class CampaignSimulator
             GovernancePolicy.PilotPolicies.Select(policy => new PolicyOptionView(policy.Id, policy.Title, policy.Summary, RaisePolicyUnavailableReason(organizationId, policy.Id))).ToList(),
             ConsultUnavailableReason(organizationId),
             _world.PolicyDisputes.Where(item => item.OrganizationId == organizationId && !item.IsOpen)
-                .Select(item => $"{item.SettledOn:yyyy-MM-dd}: \"{item.Title}\" settled as \"{item.Label(item.SettledPosition ?? PolicyPosition.Uncommitted)}\".").ToList())
+                .Select(item => item.Status == PolicyDisputeStatus.Lapsed
+                    ? $"{item.SettledOn:yyyy-MM-dd}: \"{item.Title}\" lapsed without changing policy."
+                    : $"{item.SettledOn:yyyy-MM-dd}: \"{item.Title}\" settled as \"{item.Label(item.SettledPosition ?? PolicyPosition.Uncommitted)}\".").ToList())
         {
             BallotSeats = seats,
             SettlementVotesRequired = organization.Governance == GovernanceKind.SingleLeader || seats.Count == 0 ? null : ConsentRule(context).Required

@@ -116,6 +116,11 @@ public partial class MainScene
                         + $"Сетка {revision.Rows} × {revision.Columns}. Мест для держателей в эскизе: {revision.Capacity}.";
                 }
                 break;
+            case "PolicyLapsed":
+                var lapsed = _world.PolicyDisputes.FirstOrDefault(q => q.SettledHistoryId == entry.Id && q.OrganizationId == group);
+                if (lapsed is not null)
+                    return $"Вопрос «{PolicyTitle(lapsed.PolicyId, lapsed.Title)}» снят. Голосов не хватило. Правила остались прежними.";
+                break;
             case "PersonalGroupDuty":
                 var duty = _world.Career?.Duties?.FirstOrDefault(d => d.Record == entry.Id && d.Group == group);
                 if (duty?.Kind is not (CareerDutyKind.CouncilBallot or CareerDutyKind.TableQuestion)) break;

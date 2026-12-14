@@ -72,8 +72,11 @@ public partial class MainScene
             BoldLabel(index, BiographyText("REGISTER OF MOTIONS", "РЕЕСТР ВОПРОСОВ"), 18, Burgundy);
             Rule(index, Burgundy, 2);
             var open = records.Count(q => q.IsOpen);
-            OverviewLabel(index, BiographyText($"Open  {open}    /    Signed  {records.Length - open}",
-                $"Открыто  {open}    /    Принято  {records.Length - open}"), 20, Ink);
+            int lapsed = records.Count(q => q.Status == PolicyDisputeStatus.Lapsed);
+            int adopted = records.Length - open - lapsed;
+            OverviewLabel(index, BiographyText($"Open  {open}    /    Signed  {adopted}",
+                $"Открыто  {open}    /    Принято  {adopted}"), 20, Ink);
+            if (lapsed > 0) OverviewLabel(index, BiographyText($"Lapsed  {lapsed}", $"Снято  {lapsed}"), 18, MutedInk);
             RoomLink(index, BiographyText("Back to the agenda", "К повестке"), () =>
             {
                 CloseReading();
@@ -108,12 +111,15 @@ public partial class MainScene
             }
             foreach (var motion in records)
             {
-                var status = motion.IsOpen ? BiographyText("OPEN", "ОТКРЫТ") : BiographyText("DECIDED", "РЕШЕНО");
+                var status = motion.IsOpen ? BiographyText("OPEN", "ОТКРЫТ")
+                    : motion.Status == PolicyDisputeStatus.Lapsed ? BiographyText("LAPSED", "СНЯТ") : BiographyText("DECIDED", "РЕШЕНО");
                 BoldLabel(register, MatchDate(motion.SettledOn ?? motion.RaisedOn) + "   /   " + status, 17, Burgundy);
                 EditorialLabel(register, PolicyTitle(motion.PolicyId, motion.Title), 26, Ink);
                 OverviewLabel(register, motion.IsOpen
                     ? BiographyText("No fixed closing date", "Срок решения не установлен")
-                    : PolicySettlementText(motion), 19, Ink);
+                    : motion.Status == PolicyDisputeStatus.Lapsed
+                        ? BiographyText("No majority. Existing policy stands.", "Голосов не хватило. Правила прежние.")
+                        : PolicySettlementText(motion), 19, Ink);
                 if (motion.IsOpen)
                 {
                     Rule(register, RuleInk, 1);

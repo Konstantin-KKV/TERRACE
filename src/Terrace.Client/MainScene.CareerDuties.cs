@@ -34,6 +34,8 @@ public partial class MainScene
             "This question is before an open leadership decision." => "Этот вопрос уже рассматривается при принятии решения о руководстве.",
             "There is no open council question." => "Нет открытых вопросов.",
             "The members need seven days to discuss the question before a ballot." => "До голосования участникам нужна неделя на обсуждение.",
+            CampaignSimulator.CouncilDiscussionNeeded => "Одного вашего голоса не хватит. Выступите на собрании или дайте группе ещё две недели на обсуждение.",
+            "This motion lapsed. Members can reopen it after one year." => "Вопрос снят. Повторно внести его можно через год.",
             "There are not enough free hours today." => "Сегодня не хватает свободного времени.",
             _ => reason
         };
@@ -220,7 +222,7 @@ public partial class MainScene
                     button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                     button.Alignment = HorizontalAlignment.Left;
                     button.Name = "career-duty-" + policy.Id;
-                    SetAvailability(button, _simulator.PersonalAgendaBlock(group.Id, policy.Id));
+                    SetAvailability(button, DutyReason(_simulator.PersonalAgendaBlock(group.Id, policy.Id)));
                 }
             }
             else if (kind == CareerDutyKind.CouncilBallot)
@@ -229,7 +231,9 @@ public partial class MainScene
                 var last = career.Duties?.LastOrDefault(duty => duty.Group == group.Id && duty.Ballot is not null);
                 if (last?.Ballot is { } ballot)
                 {
-                    var decision = ballot.Decision is null ? BiographyText("Discussion continues", "Обсуждение продолжается")
+                    var lapsed = _world.PolicyDisputes.Any(q => q.Id.Value == last.Subject && q.Status == PolicyDisputeStatus.Lapsed);
+                    var decision = lapsed ? BiographyText("Motion closed. Existing policy stands", "Вопрос снят. Правила прежние")
+                        : ballot.Decision is null ? BiographyText("Discussion continues", "Обсуждение продолжается")
                         : BiographyText("Decision recorded", "Решение принято");
                     OverviewLabel(details, $"{OverviewDate(last.Day)} · {decision} · " +
                         BiographyText($"for {ballot.For}, against {ballot.Against}, abstained {ballot.Abstentions}; {ballot.Required} needed.",
@@ -248,6 +252,28 @@ public partial class MainScene
                     return;
                 }
                 EditorialLabel(details, PolicyTitle(question.PolicyId, question.Title), 23, Ink);
+                var rounds = career.Duties?.Count(d => d.Kind == CareerDutyKind.CouncilBallot && d.Subject == question.Id.Value) ?? 0;
+                var ballotBlock = _simulator.PersonalBallotBlock(group.Id);
+                if (rounds >= PolicyDispute.MaximumInconclusiveBallots - 1)
+                    OverviewLabel(details, BiographyText("Final ballot. Without a majority the motion closes and existing policy stands.",
+                        "Последнее голосование. Если голосов не хватит, вопрос снимут, а правила останутся прежними."), 18, Burgundy);
+                if (ballotBlock == CampaignSimulator.CouncilDiscussionNeeded)
+                {
+                    var next = last!.Day.AddDays(3 * GovernancePolicy.ConsultationCooldownDays);
+                    OverviewLabel(details, BiographyText($"Speak publicly to persuade undecided members, or keep your position private and vote from {OverviewDate(next)}.",
+                        $"Можно убедить сомневающихся открытым выступлением или сохранить позицию в тайне и проголосовать с {OverviewDate(next)}."), 18, Burgundy);
+                    foreach (var side in new[] { PolicyPosition.For, PolicyPosition.Against })
+                    {
+                        var title = PolicyPositionTitle(question.PolicyId, side, question.Label(side));
+                        var speak = RoomLink(details, BiographyText($"Speak for “{title}” · 1h", $"Поддержать «{title}» · 1 ч"),
+                            () => RunCareerAction(() =>
+                            {
+                                _simulator.DoCareerChoice(CareerCommitmentKind.SpeakAtAssembly, group.Id, position: side);
+                                return BiographyText("Statement recorded. Your ballot is still private.", "Выступление записано. Ваш голос останется тайным.");
+                            }));
+                        speak.Name = "career-duty-speak-" + side;
+                    }
+                }
                 OverviewLabel(details, group.Governance == GovernanceKind.CollectiveCouncil
                     ? BiographyText("A decision needs two thirds of the council seats.", "Для решения нужны две трети голосов совета.")
                     : BiographyText("A decision needs more than half of all members’ votes.", "Для решения нужно больше половины голосов участников."), 18, MutedInk);
@@ -260,7 +286,7 @@ public partial class MainScene
                             $"За: {result.For}, против: {result.Against}, воздержались: {result.Abstentions}.");
                     }));
                     action.Name = "career-duty-vote-" + vote;
-                    SetAvailability(action, DutyReason(_simulator.PersonalBallotBlock(group.Id)));
+                    SetAvailability(action, DutyReason(ballotBlock));
                 }
             }
             else

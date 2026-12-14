@@ -214,7 +214,7 @@ public partial class MainScene
             var settled = !item.IsOpen;
             entries.Add(new(item.RaisedOn, PolicyTitle(item.PolicyId, item.Title),
                 Record: item.RaisedHistoryId, Recorded: settled,
-                Detail: settled
+                Detail: item.Status == PolicyDisputeStatus.Lapsed ? FanzineCopy("Motion lapsed", "Вопрос снят") : settled
                     ? (item.SettledOn is { } settledOn ? FanzineCopy($"Settled {MatchDate(settledOn)}", $"Решено {MatchDate(settledOn)}")
                         : FanzineCopy("Closed", "Закрыто"))
                     : FanzineCopy("Open for the assembly", "Вынесено на собрание")));
@@ -224,7 +224,8 @@ public partial class MainScene
         foreach (var item in _world.PolicyDisputes.Where(item => item.OrganizationId == organization.Id
             && !item.IsOpen && item.SettledOn is { } date && InWeek(date) && item.SettledHistoryId.HasValue))
             entries.Add(new(item.SettledOn.GetValueOrDefault(),
-                FanzineCopy("Council decision", "Решение совета") + "   /   " + PolicyTitle(item.PolicyId, item.Title),
+                (item.Status == PolicyDisputeStatus.Lapsed ? FanzineCopy("Motion lapsed", "Вопрос снят")
+                    : FanzineCopy("Council decision", "Решение совета")) + "   /   " + PolicyTitle(item.PolicyId, item.Title),
                 Record: item.SettledHistoryId, Recorded: true,
                 Detail: FanzineCopy("Raised ", "Внесено ") + MatchDate(item.RaisedOn)));
 
