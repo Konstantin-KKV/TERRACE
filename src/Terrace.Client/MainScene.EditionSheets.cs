@@ -20,7 +20,7 @@ public partial class MainScene
     private Font _mastheadFont;
     private Font _folioFont;
 
-    private Font MastheadFont => _mastheadFont ??= new FontVariation { BaseFont = _displayFont ?? BoldFont, SpacingGlyph = 3 };
+    private Font MastheadFont => _mastheadFont ??= new FontVariation { BaseFont = _editorialFont ?? BoldFont, SpacingGlyph = 1 };
     private Font FolioFont => _folioFont ??= new FontVariation { BaseFont = BoldFont, SpacingGlyph = 1 };
 
     /// <summary>The labels of one composed sheet, kept so a selection only changes text and never rebuilds the page.</summary>
@@ -82,7 +82,8 @@ public partial class MainScene
         plate.Masthead.HorizontalAlignment = HorizontalAlignment.Center;
         plate.Masthead.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         plate.RightEar = EditionEar(head);
-        Rule(page, Ink, 3);
+        Rule(page, Ink, 5);
+        Rule(page, Ink, 1);
         var folioRow = new HBoxContainer();
         page.AddChild(folioRow);
         plate.Folio = OverviewLabel(folioRow, string.Empty, 15, MutedInk);

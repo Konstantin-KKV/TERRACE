@@ -9,6 +9,27 @@ public partial class MainScene
 {
     private enum Front { Club, Press, Match }
     private Front _hqFront;
+    private static bool CompareHeadquarters => OS.GetCmdlineUserArgs().Contains("--hq-compare");
+
+    private void OpenClubPress()
+    {
+        ShowWorkspace(Workspace.Culture);
+        _workshopTabs.CurrentTab = _workshopTabs.GetTabIdxFromControl(_fanzinePage);
+        _editingFanzine = true;
+        ShowFanzineMode();
+        _fanzineTitle.GrabFocus();
+        _campaignScroll.ScrollVertical = 0;
+    }
+
+    private void AlignJournal(Control journal)
+    {
+        if (!IsInstanceValid(journal) || !journal.IsVisibleInTree()) return;
+        var front = _overview.FindChild("hq-front", true, false) as Control;
+        if (front == null) return;
+        while (journal.GetParent() != _overview && journal.GetParent() is Control parent)
+            journal = parent;
+        _campaignScroll.ScrollVertical = Mathf.RoundToInt(journal.GlobalPosition.Y - front.GlobalPosition.Y);
+    }
 
     // The front page is a view of the same journal. Only the existing journal can spend money.
     private void BuildHqFront(Organization group, (Fixture Fixture, bool Display)? agenda,
@@ -34,7 +55,7 @@ public partial class MainScene
             if (choice is { Disabled: false }) choice.ButtonPressed = true;
             var target = choice is { Disabled: false } ? choice : RoomAgendaTarget();
             target?.GrabFocus();
-            scroll.ScrollVertical = Mathf.RoundToInt(journal.GlobalPosition.Y - page.GlobalPosition.Y);
+            AlignJournal(journal);
         }
 
         void Switch(Front next)
@@ -81,7 +102,7 @@ public partial class MainScene
         private WorldState World => game._world;
         private string T(string en, string ru) => game.BiographyText(en, ru);
         private string Date(Fixture f) => f == null ? "—" : game.OverviewDate(f.Date);
-        private string City(Fixture f) => f == null ? "—" : World.VenueOf(f).City;
+        private string City(Fixture f) => f == null ? "—" : game.AtlasCityLabel(World.VenueOf(f).City);
         private string Opponent(Fixture f) => f == null ? T("No fixture", "Нет матча")
             : World.Clubs[f.HomeClubId == group.ClubId ? f.AwayClubId : f.HomeClubId].Name;
         private string FixtureName(Fixture f) => f == null ? T("Calendar", "Календарь")
@@ -127,6 +148,32 @@ public partial class MainScene
             }
             Fill(0, 692, Width, 58, Soot);
             Rule(0, 692, Width, Dust, 2);
+            if (CompareHeadquarters) ComparisonTabs();
+            else
+            {
+                void Link(string id, string label, int x, int w, Action go)
+                {
+                    Text(label, x + 24, 732, w - 42, 25, Chalk);
+                    Fill(x + w - 2, 706, 1, 32, new Color("726b5d"));
+                    Hit(id, label, x, 695, w, 55, go);
+                }
+                Link("editor", T("Fanzine desk", "Редакция фанзина"), 0, 269, game.OpenClubPress);
+                Link("paper", T("Terrace paper", "Газета трибуны"), 269, 245, () => game.OpenAccounts("newspaper"));
+                Link("archive", T("Club archive", "Архив группы"), 514, 236, () => game.OpenAccounts("archive"));
+                Text(World.CurrentDate.ToString("dd.MM.yyyy"),775,730,211,22,Dust,Mono);
+                Fill(1100,695,500,55,Red);
+            }
+            Text(T("Decisions & premises  ↓", "Журнал решений и помещение  ↓"), 1126, 732, 448, 26, Chalk, null, true);
+            Hit("journal", T("Read the journal", "Открыть журнал решений"), 1100, 695, 500, 55, () => read(null));
+            page.Draw += () =>
+            {
+                page.DrawSetTransform(Vector2.Zero, 0, page.Size / new Vector2(Width, Height));
+                foreach (var paint in layers) paint();
+            };
+        }
+
+        private void ComparisonTabs()
+        {
             Text(T("HQ VIEW", "ВИД ШТАБА"), 19, 730, 150, 21, Dust, Mono);
             var labels = new[] { T("A   Club room", "A   Клубная"), T("B   Fanzine", "B   Фанзин"), T("C   Match ticket", "C   Билет") };
             foreach (var face in Enum.GetValues<Front>())
@@ -137,13 +184,6 @@ public partial class MainScene
                 Text(labels[i], x + 17, 732, 176, 26, Chalk);
                 Hit(face.ToString(), labels[i], x, 696, 205, 54, () => change(face));
             }
-            Text(T("Decisions & premises  ↓", "Журнал решений и помещение  ↓"), 1080, 732, 494, 26, Chalk, null, true);
-            Hit("journal", T("Read the journal", "Открыть журнал решений"), 1080, 696, 520, 54, () => read(null));
-            page.Draw += () =>
-            {
-                page.DrawSetTransform(Vector2.Zero, 0, page.Size / new Vector2(Width, Height));
-                foreach (var paint in layers) paint();
-            };
         }
 
         // All print coordinates and button anchors share the same trim size.

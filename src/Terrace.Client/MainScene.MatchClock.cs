@@ -274,7 +274,7 @@ public partial class MainScene
             ShowWorkspace(Workspace.World);
             OpenWeekBook();
         });
-        var (_, city) = _world.VenueOf(fixture);
+        var city = AtlasCityLabel(_world.VenueOf(fixture).City);
         var venue = _world.SupporterVenueOf(club, fixture);
         var place = venue switch
         {

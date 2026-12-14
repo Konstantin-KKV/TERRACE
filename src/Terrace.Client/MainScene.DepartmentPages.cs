@@ -163,7 +163,35 @@ public partial class MainScene
             var spread = Columns(page);
             var paper = DocumentSurface(spread, "fanzine", Sheet, 1.75f, 28, 19);
             var press = ColumnBody(spread);
-            Frontispiece(press, "world_ground_gate", BiographyText("Local edition", "Местный выпуск"), GetSelectedOrganization().Name, 275);
+            var cover = Frontispiece(press, "world_ground_gate", BiographyText("Local edition", "Местный выпуск"), GetSelectedOrganization().Name, 275);
+            var schedule = DocumentSurface(press, "document", Newsprint, 1, 21, 14);
+            void RefreshFixtures()
+            {
+                var group = GetSelectedOrganization();
+                cover.GetChild<Label>(1).Text = group.Name;
+                ClearChildren(schedule);
+                var fixtures = _simulator.UpcomingMatchdays(group.Id).Take(3).ToArray();
+                schedule.GetParent<Control>().Visible = fixtures.Length > 0;
+                if (fixtures.Length == 0) return;
+                PressName(schedule, BiographyText("Fixture list", "Афиша"), 38);
+                Rule(schedule, Ink, 3);
+                foreach (var fixture in fixtures)
+                {
+                    var game = new HBoxContainer();
+                    schedule.AddChild(game);
+                    var date = OverviewLabel(game, fixture.Date.ToString("dd.MM"), 22, Burgundy);
+                    date.AddThemeFontOverride("font", _figureFont);
+                    date.AutowrapMode = TextServer.AutowrapMode.Off;
+                    date.VerticalAlignment = VerticalAlignment.Center;
+                    var open = SeasonLink(game, FixtureLabel(fixture), "news-fixture-" + fixture.Id.Value.ToString("N"),
+                        () => OpenMatchday(fixture.Id));
+                    open.Alignment = HorizontalAlignment.Left;
+                    open.AddThemeFontOverride("font", _editorialFont);
+                    open.AddThemeFontSizeOverride("font_size", 22);
+                }
+            }
+            _refreshFront += RefreshFixtures;
+            RefreshFixtures();
             SeasonLink(press, Ui("archive-title"), "news-open-index", () => ReadPaper(desk, "archive"));
             UnfoldPaper(paper, _newsFold);
             RefreshNewsDesk();

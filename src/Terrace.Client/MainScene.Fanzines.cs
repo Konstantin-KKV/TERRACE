@@ -97,6 +97,10 @@ public partial class MainScene
         Rule(galley, Ink, 3);
         var printLine = new HBoxContainer { Name = "fanzine-proof-block" };
         galley.AddChild(printLine);
+        PressName(printLine, FanzineCopy("Fanzine", "Фанзин"), 71);
+        var spine = VerticalRule();
+        spine.Color = Ink;
+        printLine.AddChild(spine);
         _proofPrint = new TextureRect { CustomMinimumSize = new Vector2(54, 54),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
         printLine.AddChild(_proofPrint);
@@ -104,7 +108,8 @@ public partial class MainScene
         _fanzineProofMasthead.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _fanzineProofMasthead.VerticalAlignment = VerticalAlignment.Center;
         _fanzineProofMasthead.AddThemeFontOverride("font", MastheadFont);
-        _fanzineProofMasthead.HorizontalAlignment = HorizontalAlignment.Center;
+        _fanzineProofMasthead.HorizontalAlignment = HorizontalAlignment.Left;
+        Rule(galley, Ink, 6);
         Rule(galley, Ink, 1);
 
         // The headline is typed in the headline face, on the page, rather than into a form box.
@@ -114,7 +119,8 @@ public partial class MainScene
             MaxLength = FanzineCatalog.MaximumTitleLength, SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         if (_displayFont is not null) _fanzineTitle.AddThemeFontOverride("font", _displayFont);
-        _fanzineTitle.AddThemeFontSizeOverride("font_size", 34);
+        _fanzineTitle.AddThemeFontSizeOverride("font_size", 43);
+        _fanzineTitle.AddThemeColorOverride("font_placeholder_color", Burgundy);
         var headline = PaperStyle(Colors.Transparent, RuleInk, 4, 6);
         headline.SetBorderWidthAll(0);
         headline.BorderWidthBottom = 2;
@@ -125,8 +131,23 @@ public partial class MainScene
         _fanzineTitleCount.HorizontalAlignment = HorizontalAlignment.Right;
 
         // The body is set in the edition's serif and held to a reading measure, so the proof reads as the copy will.
-        var measure = new EditionMeasure { MaxWidth = GalleyMeasure, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        galley.AddChild(measure);
+        var columns = new HBoxContainer { Name = "fanzine-editor-columns" };
+        galley.AddChild(columns);
+        var measure = new EditionMeasure { MaxWidth = GalleyMeasure, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 1.65f };
+        columns.AddChild(measure);
+        var clipping = PressPrint(columns, "fanzine-editor-print", 200);
+        clipping.SelfModulate = new Color("e6d9bb");
+        clipping.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        clipping.MouseFilter = MouseFilterEnum.Pass;
+        clipping.TooltipText = FanzineCopy("Editorial reference. Not included in the issue.",
+            "Снимок в редакции. В тираж не входит.");
+        void FitClipping()
+        {
+            clipping.Visible = columns.Size.X >= 940;
+            clipping.CustomMinimumSize = new Vector2(0, 270);
+        }
+        columns.Resized += FitClipping;
         _fanzineText = new TextEdit
         {
             Name = "fanzine-text", PlaceholderText = FanzineCopy("Write the issue here", "Текст номера"),
@@ -174,8 +195,7 @@ public partial class MainScene
         var order = DocumentSurface(side, "receipt", Sheet, 1f, 20, 16);
         ((Control)order.GetParent()).Name = "fanzine-print-order";
         order.AddThemeConstantOverride("separation", 9);
-        var orderHead = BoldLabel(order, FanzineCopy("Print order", "Заказ в типографию").ToUpper(UiCulture), 15, MutedInk);
-        orderHead.AddThemeFontOverride("font", FolioFont);
+        PressName(order, FanzineCopy("Print order", "Типография"), 37);
         Rule(order, Ink, 2);
 
         _fanzineByline = new OptionButton

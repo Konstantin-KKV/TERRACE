@@ -185,8 +185,15 @@ public partial class MainScene
         var desk = _archiveDesk = new HBoxContainer { Name = "archive-desk", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         desk.AddThemeConstantOverride("separation", 9);
         records.AddChild(desk);
-        var archive = DocumentSurface(desk, "panel_dark", new Color("20211f"), 1, 15, 13);
-        EditorialLabel(archive, Ui("archive-title").ToUpper(UiCulture), 26, Sheet);
+        var archive = DocumentSurface(desk, "document", Newsprint, 1, 18, 15);
+        var index = new PanelContainer { Name = "archive-index-print", CustomMinimumSize = new Vector2(0, 140) };
+        archive.AddChild(index);
+        TerracePresentation.UseStyle(index, "panel", PaperStyle(Ink, Ink, 18, 11));
+        PrintPhoto(index, PhaseSixArt.Environment("gallery") ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .46f, .43f);
+        var indexTitle = OverviewLabel(index, Ui("archive-title").ToUpper(UiCulture), 42, Newsprint);
+        indexTitle.VerticalAlignment = VerticalAlignment.Bottom;
+        indexTitle.AddThemeFontOverride("font", _editorialFont);
+        Rule(archive, Ink, 4);
         // Navigation over the observer's own visible records only: a year index and a plain-text search.
         var filters = new HBoxContainer();
         archive.AddChild(filters);
@@ -214,7 +221,7 @@ public partial class MainScene
         _clearArchiveFilters.Name = "archive-clear-filters";
         var pagination = new HFlowContainer();
         archive.AddChild(pagination);
-        _archiveCount = OverviewLabel(pagination, string.Empty, 18, new Color("c4bfb4"));
+        _archiveCount = OverviewLabel(pagination, string.Empty, 18, Burgundy);
         _archiveCount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _archiveCount.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _archivePrevious = AddButton(pagination, Ui("archive-previous"), () => StepArchivePage(-1));
@@ -224,6 +231,11 @@ public partial class MainScene
         _historyList = NewList(215);
         _historyList.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         StyleRegisterIndex(_historyList);
+        TerracePresentation.UseStyle(_historyList, "panel", PaperStyle(new Color("e9deca"), Ink, 9, 8));
+        _historyList.AddThemeColorOverride("font_color", Ink);
+        _historyList.AddThemeFontOverride("font", _editorialFont);
+        _historyList.AddThemeFontSizeOverride("font_size", 19);
+        _historyList.AddThemeConstantOverride("v_separation", 13);
         _historyList.Name = "archive-records";
         _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
         _historyList.ItemActivated += index =>
@@ -252,11 +264,12 @@ public partial class MainScene
         _archiveKind.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _archiveDate.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         Rule(record, RuleInk, 1);
-        _archiveReceiptTitle = EditorialLabel(record, string.Empty, 31, Ink);
+        _archiveReceiptTitle = PressName(record, string.Empty, 43);
         _archiveReceiptTitle.Name = "archive-paper-title";
         _archiveReceiptFacts = OverviewLabel(record, string.Empty, 19, Ink);
         _archiveReceiptFacts.Name = "archive-paper-facts";
-        _archiveDetail = OverviewLabel(record, string.Empty, 21, Ink);
+        _archiveDetail = OverviewLabel(record, string.Empty, 23, Ink);
+        _archiveDetail.AddThemeFontOverride("font", _editorialFont);
         _archiveDetail.Name = "archive-selected-detail";
         BuildOriginalWording(record);
         var sources = BuildArchiveSourceTray(desk, record);

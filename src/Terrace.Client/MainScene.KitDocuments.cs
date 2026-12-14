@@ -2,6 +2,41 @@ using Godot;
 
 public partial class MainScene
 {
+    // Crop only the picture. The headings and actions above it are ordinary Godot controls.
+    private static void PrintPhoto(Control frame, Texture2D texture, float light, float focalY)
+    {
+        if (texture == null) return;
+        frame.Resized += frame.QueueRedraw;
+        frame.Draw += () =>
+        {
+            var box = frame.Size;
+            if (box.X < 1 || box.Y < 1) return;
+            var size = texture.GetSize();
+            var view = box / Mathf.Max(box.X / size.X, box.Y / size.Y);
+            frame.DrawTextureRectRegion(texture, new Rect2(Vector2.Zero, box),
+                new Rect2((size - view) * new Vector2(.5f, focalY), view), new Color(light, light, light));
+        };
+    }
+
+    private Label PressName(Container parent, string text, int size)
+    {
+        var title = OverviewLabel(parent, text.ToUpper(UiCulture), size, new Color("201e18"));
+        title.AddThemeFontOverride("font", _editorialFont);
+        title.VerticalAlignment = VerticalAlignment.Center;
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        return title;
+    }
+
+    private TextureRect PressPrint(Container parent, string name, float height)
+    {
+        var photo = (Texture2D)TerraceKitArt.Crop("ref13", new Rect2(496,180,839,341))
+            ?? GD.Load<Texture2D>("res://art/supporter-register.jpg");
+        var plate = TerraceKitArt.Plate(photo, name, height);
+        plate.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
+        parent.AddChild(plate);
+        return plate;
+    }
+
     // These are individual kit materials and art-only crops. Their captions and controls stay native.
     private static VBoxContainer DocumentSurface(Container parent, string key, Color fallback, float ratio = 1,
         int marginX = 17, int marginY = 12)

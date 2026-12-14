@@ -16,13 +16,13 @@ public partial class MainScene
             Fade(264,0,928,170,.94f,0);
             Fade(264,340,928,138,0,.92f);
             Text(T("HEADQUARTERS","ШТАБ-КВАРТИРА"),289,82,847,78,Chalk);
-            Text(group.Name + "   /   " + (group.Locality ?? club.City),291,123,869,27,Chalk,Body);
+            Text(group.Name + "   /   " + (game.AtlasCityLabel(group.Locality ?? club.City)),291,123,869,27,Chalk,Body);
             Text(T("Open the room   →","Зайти в комнату   →"),293,452,560,27,Chalk);
             Hit("room",T("Room and decisions","Комната и решения"),264,0,928,478,() => read(null));
 
             Badge(club.Id,10,14,89);
             Text(club.Name.ToUpperInvariant(),104,53,145,35,Chalk);
-            Text(club.City,104,86,145,24,Dust,Body);
+            Text(game.AtlasCityLabel(club.City),104,86,145,24,Dust,Body);
             Rule(16,111,232,Dust);
             Meter(151,T("Confidence","Доверие"),group.LeadershipConfidence);
             Meter(222,T("Community","Репутация"),game._simulator.CommunityStanding(group.Id));
@@ -186,7 +186,7 @@ public partial class MainScene
                 for (var x = 1371; x < 1593; x += 31) Fill(x,525,1,160,new Color("ffffff23"));
                 for (var y = 535; y < 688; y += 28) Rule(1358,y,238,new Color("ffffff23"));
                 var origin = Point(PilotAtlasData.Cities[club.City]);
-                if (away != null && PilotAtlasData.Cities.TryGetValue(City(away),out var destination))
+                if (away != null && PilotAtlasData.Cities.TryGetValue(World.VenueOf(away).City,out var destination))
                     layers.Add(() => page.DrawDashedLine(origin,Point(destination),Chalk,3,6));
                 foreach (var city in PilotAtlasData.Cities.Where(c => World.Clubs.Values.Any(t => t.City == c.Key)))
                 {
@@ -216,7 +216,7 @@ public partial class MainScene
             Text(T("THE STAND","ТРИБУНА"),20,132,650,138,black,Serif);
             Fill(681,26,6,115,black);
             Text(group.Name.ToUpperInvariant(),712,67,563,43,black);
-            Text((group.Locality ?? club.City) + "   /   " + World.CurrentDate.ToString("dd.MM.yyyy"),713,110,550,27,vermilion,Mono);
+            Text((game.AtlasCityLabel(group.Locality ?? club.City)) + "   /   " + World.CurrentDate.ToString("dd.MM.yyyy"),713,110,550,27,vermilion,Mono);
             Hit("council",group.Name,689,17,583,131,game.OpenMeetingTable);
             Frame(1295,26,274,112,vermilion,4);
             Text(T("GROUP FUNDS","КАССА ГРУППЫ"),1313,62,236,23,vermilion,Mono);
@@ -267,7 +267,7 @@ public partial class MainScene
             Fade(0,262,1054,430,0,.98f);
             Fill(0,0,12,692,Red);
             Text(group.Name.ToUpperInvariant(),49,61,760,36,Chalk);
-            Text((group.Locality ?? club.City).ToUpperInvariant(),49,103,620,24,Brass,Mono);
+            Text((game.AtlasCityLabel(group.Locality ?? club.City)).ToUpperInvariant(),49,103,620,24,Brass,Mono);
             Hit("group",group.Name,25,5,755,119,game.OpenMeetingTable);
             if (next != null)
             {

@@ -83,7 +83,20 @@ public partial class MainScene
         // happened, then the design sectors. The ticket beside it keeps the title, date and status in the first screen at 1280×720.
         var ground = Panel(spread, TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 6, 4), _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away ? 1.75f : 2.85f);
         ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var ticket = Panel(spread, TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 11, 8), 1f);
+        var ticket = Panel(spread, PaperStyle(new Color("e9d4a9"), RuleInk, 20, 13), 1f);
+        var stub = ticket.GetParent<PanelContainer>();
+        stub.Name = "matchday-ticket-paper";
+        stub.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var paper = TerraceKitArt.Photo("material_paper");
+        stub.Resized += stub.QueueRedraw;
+        stub.Draw += () =>
+        {
+            var size = stub.Size;
+            if (paper != null) stub.DrawTextureRect(paper, new Rect2(Vector2.Zero, size), true, new Color(1,1,1,.43f));
+            for (float y = 12; y < size.Y; y += 24)
+                stub.DrawCircle(new Vector2(0, y), 5, TerraceDesign.Base);
+            stub.DrawDashedLine(new Vector2(11, 2), new Vector2(11, size.Y), new Color("765733"), 1, 6);
+        };
         ground.AddThemeConstantOverride("separation", 6);
         var reading = ReadGround(organization, fixture);
         BuildGroundLocator(ground, organization, fixture, reading);
@@ -246,17 +259,23 @@ public partial class MainScene
         var (groundName, city) = _world.VenueOf(fixture);
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
 
+        var poster = new PanelContainer { Name = "fixture-poster" };
+        ground.AddChild(poster);
+        TerracePresentation.UseStyle(poster, "panel", PaperStyle(new Color("17181b"), Ink, 19, 16));
+        var art = away ? TerraceKitArt.Photo("world_station_platform")
+            : TerraceKitArt.Crop("ref02", new Rect2(574, 7, 670, 731));
+        PrintPhoto(poster, art ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .31f, away ? .48f : .27f);
         var masthead = new HBoxContainer();
-        masthead.AddThemeConstantOverride("separation", 12);
-        ground.AddChild(masthead);
+        masthead.AddThemeConstantOverride("separation", 17);
+        poster.AddChild(masthead);
         if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var homeTeam)
             && _world.Clubs.TryGetValue(fixture.AwayClubId, out var awayTeam))
         {
             var pair = new HBoxContainer { Name = "fixture-club-prints" };
             pair.AddThemeConstantOverride("separation", -5);
             masthead.AddChild(pair);
-            ClubPrint(pair, homeTeam, 54);
-            ClubPrint(pair, awayTeam, 54);
+            ClubPrint(pair, homeTeam, 78);
+            ClubPrint(pair, awayTeam, 78);
             var border = new Control { Name = "fixture-colours", CustomMinimumSize = new Vector2(0, 10),
                 MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
             ground.AddChild(border);
@@ -271,8 +290,8 @@ public partial class MainScene
         var place = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         place.AddThemeConstantOverride("separation", 0);
         masthead.AddChild(place);
-        var venueLine = OverviewLabel(place, "05   /   " + groundName.ToUpperInvariant() + "   ·   " +
-            AtlasCityLabel(city).ToUpperInvariant(), 16, TerraceDesign.Muted);
+        var venueLine = OverviewLabel(place, groundName.ToUpperInvariant() + "   ·   " +
+            AtlasCityLabel(city).ToUpperInvariant(), 18, new Color("f6ce8e"));
         venueLine.AddThemeFontOverride("font", _figureFont);
         venueLine.Name = "matchday-ground-name";
         var occasion = fixture.Kind switch
@@ -291,7 +310,11 @@ public partial class MainScene
             occasion = (occasion.Length == 0 ? "" : occasion + "   /   ") + placement.Season.CompetitionName + "   ·   " + round;
         }
         if (occasion.Length > 0) venueLine.Text += "    /    " + occasion.ToUpper(UiCulture);
-        var tie = EditorialLabel(place, FixtureLabel(fixture), 39, TerraceDesign.Text);
+        var tie = EditorialLabel(place, FixtureLabel(fixture), 51, TerraceDesign.Text);
+        tie.Uppercase = true;
+        tie.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        tie.AddThemeColorOverride("font_shadow_color", Colors.Black);
+        tie.AddThemeConstantOverride("shadow_offset_y", 2);
         tie.Name = "matchday-ticket-title";
         if (fixture.Result is { } finalScore)
         {
@@ -621,9 +644,17 @@ public partial class MainScene
         var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
         var (groundName, city) = _world.VenueOf(fixture);
 
-        PressBand(ticket, venue == MatchdayVenue.Home
-            ? BiographyText("01   /   HOME SECTION", "01   /   ДОМАШНИЙ СЕКТОР")
-            : BiographyText("01   /   AWAY JOURNEY", "01   /   ВЫЕЗД"));
+        var heading = Panel(ticket, PaperStyle(Ink, Ink, 13, 3), 1f);
+        var pair = new HBoxContainer();
+        heading.AddChild(pair);
+        var section = EditorialLabel(pair, venue == MatchdayVenue.Home
+            ? BiographyText("HOME SECTION", "ДОМАШНИЙ СЕКТОР")
+            : BiographyText("AWAY JOURNEY", "ВЫЕЗД"), 30, Newsprint);
+        section.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var stubDate = OverviewLabel(pair, fixture.Date.ToString("dd.MM"), 24, Newsprint);
+        stubDate.AddThemeFontOverride("font", _figureFont);
+        stubDate.VerticalAlignment = VerticalAlignment.Center;
+        stubDate.AutowrapMode = TextServer.AutowrapMode.Off;
         var date = new HBoxContainer();
         date.AddThemeConstantOverride("separation", 14);
         ticket.AddChild(date);
@@ -845,6 +876,7 @@ public partial class MainScene
 
         var legacy = RoomLink(ticket, Ui("matchday-bookings-link"), FocusLegacyMatchday);
         legacy.TooltipText = Ui("matchday-bookings-tip");
+        SetTicketInk(ticket);
     }
 
     private string DisplayStatus(Organization organization, Fixture fixture, Choreography display)
@@ -862,6 +894,19 @@ public partial class MainScene
 
     /// <summary>Ink: paid or done. Outline: still open. Burgundy: cancelled, closed or fallen short. Quiet: nothing was arranged.</summary>
     private enum TicketTone { Committed, Open, Alert, Quiet }
+
+    // Only the writing on the stock changes ink. Nested receipts and stamps keep their own contrast.
+    private static void SetTicketInk(Container paper)
+    {
+        foreach (var child in paper.GetChildren())
+        {
+            if (child is PanelContainer or BaseButton) continue;
+            if (child is Label label)
+                label.AddThemeColorOverride("font_color", label.GetThemeColor("font_color") == TerraceDesign.Focus ? Burgundy : Ink);
+            else if (child is ColorRect line) line.Color = new Color("85704f");
+            else if (child is BoxContainer box) SetTicketInk(box);
+        }
+    }
 
     private void TicketChip(Container band, string text, TicketTone tone)
     {
@@ -892,9 +937,22 @@ public partial class MainScene
 
     private void TicketItem(VBoxContainer ticket, string title, string status, (string Text, Action Go) action)
     {
-        BoldLabel(ticket, title, 23, TerracePlanView.Stock);
-        OverviewLabel(ticket, status, 21, TerracePlanView.Pencil);
-        if (action.Text is not null) RoomLink(ticket, action.Text, action.Go);
+        EditorialLabel(ticket, title.ToUpper(UiCulture), 27, Ink);
+        OverviewLabel(ticket, status, 20, Ink);
+        if (action.Text is not null)
+        {
+            var compare = RoomLink(ticket, action.Text, action.Go);
+            compare.Name = "ticket-compare";
+            compare.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            compare.AddThemeFontOverride("font", _displayFont);
+            compare.AddThemeFontSizeOverride("font_size", 23);
+            compare.AddThemeColorOverride("font_color", Colors.White);
+            compare.AddThemeColorOverride("font_focus_color", Colors.White);
+            compare.AddThemeColorOverride("font_hover_color", Colors.White);
+            compare.AddThemeColorOverride("font_pressed_color", Colors.White);
+            foreach (var state in new[] { "normal", "pressed", "hover" })
+                compare.AddThemeStyleboxOverride(state, PaperStyle(state == "normal" ? new Color("942721") : Burgundy, Ink, 10, 7));
+        }
         Rule(ticket, TerracePlanView.Dim, 1);
     }
 
@@ -948,7 +1006,17 @@ public partial class MainScene
         _roomChoice = null;
         BuildGroupRoom();
         ShowWorkspace(Workspace.Overview);
-        FocusFirstIn(_overview);
+        if (_roomFocusRoot == null) FocusFirstIn(_overview);
+        else
+        {
+            var journal = _roomFocusRoot;
+            Callable.From(() =>
+            {
+                if (!IsInstanceValid(journal) || !journal.IsVisibleInTree()) return;
+                FocusRoomAgenda();
+                AlignJournal(journal);
+            }).CallDeferred();
+        }
     }
 
     private async void FocusLegacyMatchday()

@@ -1668,6 +1668,15 @@ public partial class MainScene : Control
     public override void _Input(InputEvent input)
     {
         if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();
+        else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }
+            && _worldPapers?.IsVisibleInTree() == true && GetViewport().GuiGetFocusOwner() is Button chapter
+            && _worldLinks.Contains(chapter))
+        {
+            // Escape on the active chapter must reach the map even when the GUI consumes
+            // the press before the ordinary unhandled-key callback.
+            GetViewport().SetInputAsHandled();
+            ReturnToWorldMap();
+        }
         else if (_readingKey == "archive" && _archiveSearch.HasFocus() && _archiveSearch.Text.Length == 0 &&
             input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {

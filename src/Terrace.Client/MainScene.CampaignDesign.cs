@@ -203,7 +203,10 @@ public partial class MainScene
         _campaignClub.AddThemeColorOverride("font_color", TerraceDesign.Text);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
+        {
             TerraceDesign.ApplyNavButtonStyles(button, style);
+            button.AddThemeColorOverride("font_color", new Color("e6dfce"));
+        }
     }
 
     /// <summary>
@@ -576,7 +579,7 @@ public partial class MainScene
             {
                 club = _world.Clubs[supporter.ClubAffinity];
                 _campaignPersona.Text = supporter.Name;
-                _campaignAllegiance.Text = ClockUi("supports", club.Name, club.City);
+                _campaignAllegiance.Text = ClockUi("supports", club.Name, AtlasCityLabel(club.City));
             }
             else
             {
@@ -590,7 +593,7 @@ public partial class MainScene
         {
             var organization = GetSelectedOrganization();
             club = _world.Clubs[organization.ClubId];
-            _campaignAllegiance.Text = ClockUi("allegiance", club.Name, club.City);
+            _campaignAllegiance.Text = ClockUi("allegiance", club.Name, AtlasCityLabel(club.City));
         }
         _campaignAllegiance.Visible = _campaignAllegiance.Text.Length > 0;
         _campaignAllegiance.TooltipText = _campaignAllegiance.Text;
@@ -609,6 +612,24 @@ public partial class MainScene
         navigation.AddThemeConstantOverride("separation", 0);
         page.AddChild(navigation);
         _workspaceNavigation = navigation;
+        page.MoveChild(navigation, 0);
+        // Keep the mark with the chapter strip. Personal mode has no strip and uses the identity row.
+        var brand = page.FindChild("campaign-kit-wordmark", true, false) as Control ?? _campaignWordmark;
+        var mark = TerraceKitArt.Wordmark();
+        Control heading = mark == null
+            ? EditorialLabel(navigation, "TERRACE", 33, TerraceDesign.Text)
+            : TerraceKitArt.Plate(mark, "nav-wordmark", 46);
+        if (heading is TextureRect logo)
+        {
+            logo.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            navigation.AddChild(logo);
+        }
+        heading.MouseFilter = MouseFilterEnum.Ignore;
+        heading.CustomMinimumSize = new Vector2(151, 46);
+        heading.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        void SyncMark() => brand.Visible = !navigation.Visible || !heading.Visible;
+        navigation.VisibilityChanged += SyncMark;
         foreach (var (workspace, label) in new[]
         {
             (Workspace.Overview, Ui("nav-room")), (Workspace.Group, Ui("nav-assembly")), (Workspace.Matchday, Ui("nav-matchday")),
@@ -651,6 +672,7 @@ public partial class MainScene
 
             }
             button.ToggleMode = true;
+            button.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             _navigationButtons.Add(workspace, button);
         }
         var menu = AddButton(navigation, Ui("main-menu") + "  →", ReturnToMainMenu);
@@ -666,16 +688,18 @@ public partial class MainScene
         {
             float width = viewport.GetVisibleRect().Size.X;
             bool narrow = width < 1220;
+            heading.Visible = width >= 1480;
+            SyncMark();
             // Keep the full chapter name on the navigation tab. The masthead can use the shorter title.
             _department.AddThemeFontSizeOverride("font_size", width < 1700 ? 29 : 37);
             if (_navigationButtons.FirstOrDefault(entry => entry.Value.ButtonPressed).Value is { } current)
                 SetDepartment(current);
             foreach (var (button, icon) in icons)
             {
-                button.Icon = narrow ? null : icon;
+                button.Icon = width < 1850 ? null : icon;
                 button.AddThemeConstantOverride("icon_max_width", width < 1440 ? 20 : 27);
                 button.AddThemeConstantOverride("h_separation", narrow ? 2 : 9);
-                button.AddThemeFontSizeOverride("font_size", narrow ? 16 : width < 1440 ? 18 : 22);
+                button.AddThemeFontSizeOverride("font_size", narrow ? 16 : width < 1650 ? 19 : 23);
             }
             menu.AddThemeFontSizeOverride("font_size", narrow ? 16 : 19);
         }

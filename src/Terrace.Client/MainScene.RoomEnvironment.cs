@@ -115,10 +115,23 @@ public partial class MainScene
 
     private void BuildCompactMinutesHead(VBoxContainer minutes, Organization organization)
     {
-        PressBand(minutes, PremisesCopy("05   /   GROUP JOURNAL", "05   /   ЖУРНАЛ ШТАБА"));
+        var head = Panel(minutes, PaperStyle(new Color("e5d6b8"), RuleInk, 15, 9), 1f);
+        head.AddThemeConstantOverride("separation", 3);
+        var byline = new HBoxContainer();
+        head.AddChild(byline);
+        var date = OverviewLabel(byline, _world.CurrentDate.ToString("dd.MM.yyyy"), 18, Burgundy);
+        date.AddThemeFontOverride("font", _figureFont);
+        date.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var back = RoomLink(byline, PremisesCopy("↑  To HQ", "↑  К обзору"), () => {
+            _navigationButtons[Workspace.Overview].GrabFocus();
+            _campaignScroll.ScrollVertical = 0;
+        }, arrow: false);
+        back.Name = "hq-return-cover";
+        Rule(head, Ink, 3);
         var money = new HBoxContainer();
-        minutes.AddChild(money);
-        var caption = EditorialLabel(money, PremisesCopy("TODAY", "СЕГОДНЯ"), 32, Ink);
+        head.AddChild(money);
+        var caption = EditorialLabel(money, PremisesCopy("JOURNAL", "ЖУРНАЛ"), 37, Ink);
+        caption.AddThemeFontOverride("font", _editorialFont);
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var cash = EditorialLabel(money, Money(organization.Cash), 32, Ink);
         cash.Name = "hq-cash";
@@ -126,10 +139,10 @@ public partial class MainScene
         cash.AddThemeFontSizeOverride("font_size", 26);
         cash.AutowrapMode = TextServer.AutowrapMode.Off;
         cash.HorizontalAlignment = HorizontalAlignment.Right;
-        var unit = OverviewLabel(minutes, RoomText("minutes.cash_unit"), 15, MutedInk);
+        var unit = OverviewLabel(head, RoomText("minutes.cash_unit"), 15, MutedInk);
         unit.AutowrapMode = TextServer.AutowrapMode.Off;
         unit.HorizontalAlignment = HorizontalAlignment.Right;
-        Rule(minutes, Ink, 2);
+        Rule(head, Ink, 2);
     }
 
     /// <summary>
@@ -165,7 +178,7 @@ public partial class MainScene
         legend.AddChild(folio);
         var club = _world.Clubs[organization.ClubId];
         var city = OverviewLabel(folio, PremisesCopy("01   /   HEADQUARTERS", "01   /   ШТАБ ГРУППЫ") +
-            "   ·   " + club.City.ToUpperInvariant(), 16, TerraceDesign.Muted);
+            "   ·   " + AtlasCityLabel(club.City).ToUpperInvariant(), 16, TerraceDesign.Muted);
         city.AddThemeFontOverride("font", _figureFont);
         city.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         OverviewLabel(folio, PremisesCopy("INFRASTRUCTURE", "ИНФРАСТРУКТУРА"), 15, TerraceDesign.Muted).AutowrapMode = TextServer.AutowrapMode.Off;

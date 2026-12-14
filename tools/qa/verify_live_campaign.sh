@@ -71,6 +71,7 @@ run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pag
 run_godot matchday_pointer_route 'GODOT ARCHIVE PAGE PASS' "$log_dir/archive-pages-ru.log" --archive-check --language=ru
 run_godot component_laboratory 'GODOT COMPONENT LAB PASS' "$log_dir/component-lab.log"
 run_godot workshop_transforms_route 'GODOT WORKSHOP TRANSFORM PASS' "$log_dir/workshop-transform.log"
+run_godot hq_front_route 'GODOT HQ FRONT PASS' "$log_dir/hq-compare.log" --hq-compare
 run_godot hq_front_route 'GODOT HQ FRONT PASS' "$log_dir/hq-front-ru.log" --language=ru
 run_godot hq_front_route 'GODOT HQ FRONT PASS' "$log_dir/hq-front-en.log" --without-local-kit --large-ui
 run_godot room_environment_route 'GODOT ROOM ENVIRONMENT PASS' "$log_dir/room-environment.log" --hq-shipped-art
