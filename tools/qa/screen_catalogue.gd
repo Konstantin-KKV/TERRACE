@@ -68,6 +68,7 @@ func visible_controls() -> Array:
     for candidate in current_scene.find_children("*", "Window", true, false):
         if candidate.visible and candidate.exclusive:
             scope = candidate
+    var strip := scope.find_child("design-job-strip", true, false) as Control
     for control in scope.find_children("*", "Control", true, false):
         if not control.is_visible_in_tree() or control.get_window() != scope.get_window(): continue
         if not (control is BaseButton or control is LineEdit or control is TextEdit or control is Range
@@ -79,6 +80,18 @@ func visible_controls() -> Array:
             if parent.clip_contents: clipped = clipped.intersection(parent.get_global_rect())
             parent = parent.get_parent()
         if not clipped.has_area(): continue
+        # The opaque work order floats in a sibling of the scrolling drawers.
+        # Keep covered controls in the inventory, but probe the exposed pixels
+        # only. Never trim a side overlap, another page, or the order itself.
+        var covered := 0.0
+        if strip and strip.is_visible_in_tree() and not strip.is_ancestor_of(control) \
+                and strip.get_parent().get_parent().is_ancestor_of(control):
+            var cover := strip.get_global_rect()
+            if cover.position.y <= clipped.position.y and cover.position.x <= clipped.position.x \
+                    and cover.end.x >= clipped.end.x:
+                covered = clampf(cover.end.y - clipped.position.y, 0.0, clipped.size.y)
+                clipped.position.y += covered
+                clipped.size.y -= covered
         var row := {
             "node": str(scope.get_path_to(control)), "class": control.get_class(),
             "name": str(control.name), "variation": str(control.theme_type_variation),
@@ -87,6 +100,8 @@ func visible_controls() -> Array:
             "focusable": control.focus_mode != Control.FOCUS_NONE,
             "window": str(scope.name)
         }
+        if covered > 0.0:
+            row.covered_by_work_order = covered
         if control is BaseButton:
             row.disabled = control.disabled
             row.selected = control.button_pressed
