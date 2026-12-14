@@ -30,6 +30,7 @@ func book() -> bool:
         and "69" in text_of("cashbook-spending"), "Cash, paid category total or closing balance drifted " + text_of("cashbook-history")): return false
     if not verify("069" in postings.get_item_tooltip(0), "Same-day payments not newest first"): return false
     if not await go("cashbook-older") or not await go("cashbook-older"): return false
+    if not verify(named("cashbook-count").get_meta("net","") == "-69", "Last page changed the net movement of all 69 postings"): return false
     if not verify(postings.item_count == 5 and "005" in postings.get_item_tooltip(0), "Incomplete last page"): return false
     postings.grab_focus()
     await key(KEY_END)
@@ -44,9 +45,15 @@ func book() -> bool:
     await process_frame
     if not verify(postings.item_count == 1 and "041" in postings.get_item_tooltip(0)
         and receipt.get_meta("transaction_id") == postings.get_item_metadata(0), "Search across pages selected wrong receipt"): return false
+    if not verify(named("cashbook-count").get_meta("net","") == "-1", "Search did not narrow the cash movement"): return false
+    var expense := named("cashbook-expense-0") as Button
+    if not await activate(expense): return false
+    if not verify(query.text == "" and postings.has_focus() and postings.item_count == 32
+        and category.get_item_metadata(category.selected) == expense.get_meta("category")
+        and named("cashbook-count").get_meta("net","") == "-69","Category did not reopen its complete set of receipts"): return false
     query.text = "zzz"
     query.text_changed.emit(query.text)
-    if not verify(postings.item_count == 0 and not receipt.is_visible_in_tree() and named("cashbook-reset").is_visible_in_tree(), "Stale receipt when no matches"): return false
+    if not verify(named("cashbook-count").get_meta("net","") == "0" and postings.item_count == 0 and not receipt.is_visible_in_tree() and named("cashbook-reset").is_visible_in_tree(), "Stale receipt when no matches"): return false
     if not await go("cashbook-reset"): return false
     if not verify(period.item_count == 2 and category.item_count == 2, "Unexpected initial filter options"): return false
     for picker in [period,category]:
@@ -88,6 +95,8 @@ func book() -> bool:
     if not verify(dues >= 0, "No actual membership dues in August"): return false
     category.select(dues)
     category.item_selected.emit(dues)
+    if not verify(not named("cashbook-expenses").get_child_count() and int(named("cashbook-count").get_meta("net","")) > 0,
+        "Expected membership income and no carried-over expenses for August"): return false
     if not verify(postings.item_count == 1 and postings.get_item_metadata(0) == receipt.get_meta("transaction_id"),
         "Month and category filters did not match one payment"): return false
     scroller.ensure_control_visible(named("cashbook-history"))

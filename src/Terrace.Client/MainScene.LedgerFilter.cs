@@ -10,7 +10,13 @@ public partial class MainScene
     private const int PostingsPerPage = 32;
     private readonly List<int> _ledgerMatches = new();
     private readonly Dictionary<int, string> _ledgerKeywords = new();
-    private int _postingPage;
+    private int _postingPage, _expenseOffset;
+    private decimal _matchedInflow, _matchedOutflow;
+    private VBoxContainer _expenseIndex;
+    private Button _expensePrev, _expenseNext;
+    private Label _expensePage;
+    private (string Category, decimal Total)[] _expenses = Array.Empty<(string,decimal)>();
+    private const int ExpenseBatch = 4;
     private OrganizationId? _postingOwner;
     private OptionButton _postingMonth, _postingCategory;
     private LineEdit _postingQuery;
@@ -72,6 +78,18 @@ public partial class MainScene
         EditorialLabel(summary, BiographyText("SPENDING BY CATEGORY", "РАСХОДЫ ПО СТАТЬЯМ"), 23, Ink);
         _cashCategories = OverviewLabel(summary, "", 18, Ink);
         _cashCategories.Name = "cashbook-spending";
+        _expenseIndex = new VBoxContainer { Name = "cashbook-expenses", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        summary.AddChild(_expenseIndex);
+        var pages = Columns(summary, 8);
+        _expensePrev = AddButton(pages, "←", () => ShowExpenses(_expenseOffset - 1));
+        _expensePrev.Name = "cashbook-expenses-prev";
+        _expensePrev.AccessibilityName = BiographyText("Previous spending categories","Предыдущие статьи расходов");
+        _expensePage = OverviewLabel(pages, "", 17, Ink);
+        _expensePage.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _expensePage.HorizontalAlignment = HorizontalAlignment.Center;
+        _expenseNext = AddButton(pages, "→", () => ShowExpenses(_expenseOffset + 1));
+        _expenseNext.Name = "cashbook-expenses-next";
+        _expenseNext.AccessibilityName = BiographyText("Next spending categories","Следующие статьи расходов");
         OverviewLabel(history, BiographyText(
             "Months with postings. Dues are part of inflow. These totals use all cash entries, even during a search.",
             "Месяцы с проводками. Взносы включены в приход. Поиск по квитанциям не меняет итоги свободной кассы."), 16, MutedInk);
@@ -128,6 +146,7 @@ public partial class MainScene
         _postingMonth.TooltipText = _postingMonth.Text;
         _ledgerMatches.Clear();
         int match = 0;
+        _matchedInflow = _matchedOutflow = 0;
         for (int i = 0; i < _ledgerEntries.Count; i++)
         {
             var e = _ledgerEntries[i];
@@ -139,11 +158,17 @@ public partial class MainScene
                         + LedgerCategoryText(e.Category) + " " + LedgerCounterparty(e, _postingOwner.Value);
                 if (!words.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             }
+            var amount = LedgerCashEffect(e);
+            if (amount < 0) _matchedOutflow -= amount;
+            else _matchedInflow += amount;
             if (e.Id == prefer) match = _ledgerMatches.Count;
             _ledgerMatches.Add(i);
         }
         ShowPostingPage(match / PostingsPerPage, match % PostingsPerPage, remember);
-        ShowMonthlyAccounts(month);
+        // The monthly statement is independent of receipt text. Keep its controls
+        // intact while typing and while following a link back to its postings.
+        if (!remember || _cashHistory.GetMeta("month", -1).AsInt32() != month)
+            ShowMonthlyAccounts(month);
     }
 
     private int SourceForPosting(int row) => _ledgerMatches[_postingPage * PostingsPerPage + row];
@@ -158,7 +183,14 @@ public partial class MainScene
         _newerPostings.Disabled = first == 0;
         _olderPostings.Disabled = first + count == _ledgerMatches.Count;
         _postingCount.Text = count == 0 ? BiographyText("No matches", "Совпадений нет")
-            : $"{first + 1}–{first + count} / {_ledgerMatches.Count}" + BiographyText("   ·   newest first", "   ·   сначала новые");
+            : $"{first + 1}–{first + count} / {_ledgerMatches.Count}    " +
+                BiographyText("Net ", "Итог ") + Signed(_matchedInflow - _matchedOutflow);
+        _postingCount.SetMeta("net", (_matchedInflow - _matchedOutflow).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        _postingCount.TooltipText = BiographyText("All matching postings, newest first. Ordinary cash",
+            "Все найденные проводки, сначала новые. Свободная касса") +
+            $"   +{Money(_matchedInflow)}   −{Money(_matchedOutflow)}";
+        _postingCount.MouseFilter = MouseFilterEnum.Pass;
+        _postingCount.AccessibilityDescription = _postingCount.TooltipText;
         _transactionList.Visible = _ledgerColumns.Visible = count > 0;
         if (count > 0)
         {
@@ -171,6 +203,7 @@ public partial class MainScene
 
     private void ShowMonthlyAccounts(int month)
     {
+        _cashHistory.SetMeta("month",month);
         var start = month == 0 ? 0 : _cashMonths.TakeWhile(m => MonthNumber(m.Month) != month).Count();
         var lines = new List<string> { BiographyText("MONTH     IN     DUES       OUT       OPEN → CLOSE",
             "МЕСЯЦ     ПРИХОД  ВЗНОСЫ   РАСХОД    НАЧАЛО → КОНЕЦ") };
@@ -180,9 +213,47 @@ public partial class MainScene
         if (!_ledgerCashReconciled) lines.Add(BiographyText("Balances unavailable for this record.", "Остатки за этот период не подтверждены."));
         _cashHistory.Text = string.Join("\n", lines);
         var period = month == 0 ? _cashMonths : _cashMonths.Skip(start).Take(1);
-        var spent = period.SelectMany(m => m.Spending).GroupBy(p => p.Key)
-            .Select(g => (Category: g.Key, Total: g.Sum(p => p.Value))).OrderByDescending(g => g.Total);
-        _cashCategories.Text = _postingMonth.Text + "   /   " + Money(period.Sum(m => m.Outflow))
-            + "\n" + string.Join("\n", spent.Select(g => LedgerCategoryText(g.Category) + "    " + Money(g.Total)));
+        _expenses = period.SelectMany(m => m.Spending).GroupBy(p => p.Key)
+            .Select(g => (Category: g.Key, Total: g.Sum(p => p.Value))).OrderByDescending(g => g.Total)
+            .ThenBy(g => g.Category, StringComparer.Ordinal).ToArray();
+        _cashCategories.Text = _postingMonth.Text + "   /   " + Money(period.Sum(m => m.Outflow));
+        if (_expenses.Length == 0)
+            _cashCategories.Text += BiographyText("  ·  No spending", "  ·  Расходов нет");
+        ShowExpenses(0);
+    }
+
+    private void ShowExpenses(int page)
+    {
+        ClearChildren(_expenseIndex);
+        page = Math.Clamp(page, 0, Math.Max(0, (_expenses.Length - 1) / ExpenseBatch));
+        int first = page * ExpenseBatch;
+        _expenseOffset = page;
+        _expensePage.GetParent<Control>().Visible = _expenses.Length > ExpenseBatch;
+        _expensePage.Text = $"{first + 1}–{Math.Min(first + ExpenseBatch,_expenses.Length)} / {_expenses.Length}";
+        _expensePrev.Disabled = first == 0;
+        _expenseNext.Disabled = first + ExpenseBatch >= _expenses.Length;
+        int n = 0;
+        foreach (var (category,total) in _expenses.Skip(first).Take(ExpenseBatch))
+        {
+            var target = RoomLink(_expenseIndex, LedgerCategoryText(category) + "   /   " + Money(total), () =>
+            {
+                for (int i = 1; i < _postingCategory.ItemCount; i++)
+                {
+                    if (_postingCategory.GetItemMetadata(i).AsString() != category) continue;
+                    _postingCategory.Select(i);
+                    _postingQuery.Text = "";
+                    FilterPostings(null);
+                    _transactionList.GrabFocus();
+                    _campaignScroll.EnsureControlVisible(_transactionList);
+                    return;
+                }
+            });
+            target.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            target.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            target.Name = "cashbook-expense-" + n++;
+            target.SetMeta("category",category);
+            target.TooltipText = BiographyText("Show all postings for this category in the selected period",
+                "Все проводки по статье за выбранный период");
+        }
     }
 }
