@@ -138,6 +138,8 @@ func exhibits(mature := false) -> void:
     var lettering := named("banner-lettering-input") as LineEdit
     lettering.text = local("FOOTBRIDGE END", "СЕКТОР У МОСТА")
     lettering.text_changed.emit(lettering.text)
+    if OS.get_cmdline_user_args().has("--inner"):
+        await shot("14-cut", named("banner-fabric"))
     if not await press("banner-make") or not await press("nav-museum"): return
     var item := str(named("museum-record").get_meta("object_id"))
     await shot("08-first-object", named("museum-title"))
@@ -146,6 +148,18 @@ func exhibits(mature := false) -> void:
     if not await press("archive-return-to-source"): return
     expect(str(named("museum-record").get_meta("object_id")) == item and (named("museum-title") as Label).text == banner_name, "Returning changed the museum object")
 
+    if OS.get_cmdline_user_args().has("--inner"):
+        if not await press("museum-tab-exhibitions") or not await press("museum-exhibition-pick"): return
+        await shot("15-hanging-plan", named("museum-exhibition"))
+        if not await press("museum-exhibition-open"): return
+        await shot("16-open", named("museum-exhibition"))
+        var labels := named("exhibition-accessions")
+        var links := labels.find_children("exhibition-open-*", "Button", true, false)
+        if not expect(links.size() == 1, "Exhibition should have one linked label"): return
+        if not await press(links[0].name): return
+        if not expect(str(named("museum-record").get_meta("object_id")) == item, "Wrong exhibition object"): return
+        if not await press("museum-exhibition-close"): return
+        await shot("17-filed", named("museum-exhibition"))
     if not mature: return
     if not await press("nav-culture") or not await press("banner-open-booking"): return
     if not await press("matchday-book-on-ticket-home-banner") or not await press("nav-culture"): return
@@ -171,6 +185,66 @@ func exhibits(mature := false) -> void:
         if not expect(shelf != null and shelf.get_child_count() > 0, "Empty shelf after accession"): return
         if not await press(str(shelf.get_child(0).name)): return
         if not expect(str(named("museum-record").get_meta("object_id")) == item, "Shelf selected another accession"): return
+
+func inner_pages() -> void:
+    if not await press("nav-group"): return
+    var admin := named("assembly-administration") as FoldableContainer
+    admin.folded = false
+    await process_frame
+    var members := named("assembly-franchise") as FoldableContainer
+    members.folded = false
+    await shot("01-voters", members)
+    await shot("02-prospects", named("admissions-file"))
+    await shot("03-branches", named("branch-office"))
+    if not await press("nav-world"): return
+    var world := named("world-supplement") as TabContainer
+    for i in 4:
+        world.current_tab = i
+        await process_frame
+        await shot(["04-standings","05-exchange","06-club","07-economy"][i], world)
+    if not await press("nav-culture"): return
+    var tabs := named("workshop-tabs") as TabContainer
+    tabs.current_tab = 4
+    await process_frame
+    var motif := named("chant-motif") as OptionButton
+    var score := named("chant-score")
+    var initial := score.accessibility_name
+    motif.select(1)
+    motif.item_selected.emit(1)
+    if not expect(score.accessibility_name != initial, "Motif did not change the rehearsal score"): return
+    await shot("10-echo", tabs)
+    await shot("11-programme", named("community-planner"))
+    tabs.current_tab = 3
+    await process_frame
+    var terms := named("fanzine-terms") as FoldableContainer
+    terms.folded = false
+    await process_frame
+    if not await press("press-run-100"): return
+    if not expect((named("fanzine-copies") as OptionButton).get_selected_id() == 100, "Tariff failed to change quantity"): return
+    await shot("12-tariff", named("fanzine-print-order"))
+    if not await press("nav-records"): return
+    var search := named("archive-search") as LineEdit
+    search.text = "2099-12-30"
+    search.text_changed.emit(search.text)
+    if not await press("archive-clear-filters"): return
+    if not expect(search.text.is_empty() and search.has_focus() and (named("archive-records") as ItemList).item_count > 0, "Archive index did not recover"): return
+    await shot("13-budget", named("budget-desk"))
+    await exhibits()
+    if failed: return
+    if not await press("nav-group") or not await press("assembly-raise-club-funded-materials"): return
+    if not await press("assembly-review-action"): return
+    await shot("18-council", named("leadership-file"))
+    await shot("19-ballot", named("assembly-policy-commitment"))
+    if not await press("nav-world"): return
+    for i in [2,3]:
+        world.current_tab = i
+        await process_frame
+        var control := "ownership-follow" if i == 2 else "depot-follow"
+        var choice := named(control) as Button
+        if not expect(choice != null and not choice.disabled, "Missing notice " + control): return
+        if not await press(control): return
+        if not expect(named(control) == null, "Notice was not opened"): return
+        await shot("20-ownership" if i == 2 else "21-depot", world)
 
 func working_day() -> void:
     if not await press("nav-records"): return
@@ -304,6 +378,8 @@ func run() -> void:
             if status and status.text in ["Campaign loaded.", "Кампания загружена."]: break
             await process_frame
         await long_walk()
+    elif OS.get_cmdline_user_args().has("--inner"):
+        await inner_pages()
     elif OS.get_cmdline_user_args().has("--objects"):
         await exhibits(true)
     else:

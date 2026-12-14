@@ -100,6 +100,9 @@ run_godot campaign_months_walk 'HISTORY WALK PASS' "$log_dir/old-season.log" --l
 run_godot supporters_week_route 'SUPPORTERS WEEK PASS' "$log_dir/supporters-week.log" --without-local-kit
 run_godot document_reading_route 'GODOT DOCUMENT READING PASS' "$log_dir/document-reading.log" --language=ru --without-local-kit
 
+run_godot document_reading_route 'GODOT DOCUMENT READING PASS RU' "$log_dir/inner-ru.log" --inner --language=ru --without-local-kit
+run_godot document_reading_route 'GODOT DOCUMENT READING PASS EN' "$log_dir/inner-en.log" --inner --language=en --without-local-kit --large-ui
+
 run_godot resolution_minutes_route 'GODOT RESOLUTION MINUTES PASS' "$log_dir/resolution-minutes.log" --language=ru --without-local-kit
 run_godot assembly_table_route 'GODOT ASSEMBLY TABLE PASS' "$log_dir/assembly-table.log" --without-local-kit --nonvoter
 run_godot terrace_display_chain_route 'TERRACE DISPLAY CHAIN PASS' "$log_dir/stand-to-result.log" --without-local-kit

@@ -47,7 +47,10 @@ func capture(label: String, anchor: Control) -> bool:
         parent.ensure_control_visible(anchor)
     await process_frame
     await process_frame
-    await RenderingServer.frame_post_draw
+    if OS.get_cmdline_user_args().has("--qa-draw"):
+        RenderingServer.force_draw(false)
+    else:
+        await RenderingServer.frame_post_draw
     if not root.get_visible_rect().has_point(anchor.get_global_rect().get_center()):
         fail("Career action remained outside viewport: %s anchor %s root %s scroll %s" % [label, anchor.get_global_rect(), root.get_visible_rect(), parent.get_global_rect()]); return false
     var name := "%s-%s.png" % [label, choose("en", "ru")]
@@ -111,7 +114,9 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--edition-walk"):
         await edition_walk()
         return
-    select_kind(2)
+    select_kind(4)
+    if not await capture("empty-agenda", scene.find_child("duty-open-agenda", true, false)): return
+    if not await press("duty-open-agenda", true): return
     if not await press("career-duty-club-funded-materials", true): return
     for day in 3:
         if not await press("act-Study", true) or not await press(choose("+1 day", "+1 день")): return
