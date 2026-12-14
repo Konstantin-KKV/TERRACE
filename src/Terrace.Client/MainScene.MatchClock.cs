@@ -17,7 +17,7 @@ public partial class MainScene
     private PanelContainer _clockPanel;
     private Label _clockWeekday;
     private Label _clockDate;
-    private HFlowContainer _clockStrip;
+    private HBoxContainer _clockStrip;
 
     private string ClockUi(string key, params object[] args) => LocalText(ClockText, key, args);
 
@@ -46,22 +46,21 @@ public partial class MainScene
             ["closed"] = ("Booking", "Оформление"),
             ["closed-value"] = ("Closed for this match", "Для этого матча закрыто"),
             ["cancelled"] = ("Travel cancelled", "Поездка отменена"),
-            ["agenda"] = ("Agenda", "Повестка"),
-            ["agenda-waiting"] = ("{0} waiting", "ждут решения: {0}"),
-            ["agenda-clear"] = ("Nothing waiting", "Решений не ждёт"),
+            ["agenda"] = ("Pending", "Решения"),
+            ["agenda-clear"] = ("None", "Нет"),
             ["summary-next"] = ("Next match {0}, {1}: {2}, {3}.", "Ближайший матч {0}, {1}: {2}, {3}."),
             ["summary-date"] = ("Game date {0}.", "Дата в игре: {0}.")
         };
 
     /// <summary>Builds the date, the strip and the time controls in reading order, so Tab follows the eye left to right.</summary>
-    private void BuildMatchClock(VBoxContainer rail)
+    private void BuildMatchClock(Container rail)
     {
         _clockPanel = new PanelContainer { Name = "campaign-match-clock", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         TerracePresentation.UseStyle(_clockPanel, "panel", TerraceDesign.Binding("panel_dark", 12, 0, TerraceDesign.Panel, TerraceDesign.Rule, 0, 1));
         rail.AddChild(_clockPanel);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 11);
+        row.AddThemeConstantOverride("separation", 7);
         _clockPanel.AddChild(row);
 
         var date = new VBoxContainer { Name = "campaign-game-date", SizeFlagsVertical = SizeFlags.ShrinkCenter };
@@ -86,22 +85,26 @@ public partial class MainScene
 
         row.AddChild(VerticalRule());
 
-        _clockStrip = new HFlowContainer
+        _clockStrip = new HBoxContainer
         {
             Name = "campaign-fixture-strip", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter,
             MouseFilter = MouseFilterEnum.Pass
         };
-        _clockStrip.AddThemeConstantOverride("h_separation", 15);
-        _clockStrip.AddThemeConstantOverride("v_separation", 4);
+        _clockStrip.AddThemeConstantOverride("separation", 12);
         row.AddChild(_clockStrip);
+        _clockStrip.Resized += FitMatchClock;
 
         row.AddChild(VerticalRule());
 
         var advance = new HBoxContainer { Name = "campaign-advance", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         advance.AddThemeConstantOverride("separation", 6);
         row.AddChild(advance);
-        AddButton(advance, Ui("one-day"), () => AdvanceTime(1)).Name = "campaign-advance-day";
-        AddButton(advance, Ui("one-week"), () => AdvanceTime(7)).Name = "campaign-advance-week";
+        var day = AddButton(advance, Ui("one-day"), () => AdvanceTime(1));
+        var week = AddButton(advance, Ui("one-week"), () => AdvanceTime(7));
+        day.Name = "campaign-advance-day";
+        week.Name = "campaign-advance-week";
+        QuietSystemControl(day);
+        QuietSystemControl(week);
         _nextFixtureButton = AddButton(advance, Ui("next-fixture"), AdvanceToNextFixture);
         _nextFixtureButton.Name = "campaign-advance-fixture";
         StylePrimaryAdvance(_nextFixtureButton);
@@ -133,22 +136,36 @@ public partial class MainScene
 
     private Label ClockKicker(Container parent, string text)
     {
-        var label = OverviewLabel(parent, text, 15, TerracePresentation.QuietText);
+        var label = OverviewLabel(parent, text, 15, new Color("bbbdb4"));
         label.AutowrapMode = TextServer.AutowrapMode.Off;
         label.Uppercase = true;
         return label;
     }
 
-    /// <summary>One strip entry: a quiet kicker above its value, kept on one line so the flow wraps whole entries, never words.</summary>
-    private void ClockSegment(string name, string kicker, string value, Color? ink = null)
+    // Give the fixture every spare pixel on narrow screens. The tournament
+    // remains in the accessible calendar summary when its column cannot fit.
+    private void FitMatchClock()
+    {
+        if (_clockStrip.GetNodeOrNull<Control>("clock-competition") is { } tournament)
+            tournament.Visible = _clockStrip.Size.X >= 850;
+    }
+
+    private void ClockSegment(string name, string kicker, string value, Color? ink = null,
+        string shortKicker = null, string shortValue = null)
     {
         var segment = new VBoxContainer { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         segment.AddThemeConstantOverride("separation", 0);
         _clockStrip.AddChild(segment);
-        LimitClockLabel(ClockKicker(segment, kicker), kicker.ToUpper(UiCulture));
-        var line = OverviewLabel(segment, value, 19, ink ?? TerracePresentation.Text);
+        segment.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        segment.SizeFlagsStretchRatio = name switch
+        {
+            "clock-next-match" => 1.16f, "clock-fixture" => 2.26f, "clock-competition" => 1.65f,
+            "clock-agenda" => .75f, "clock-arrangement" => 1.56f, _ => 1.12f
+        };
+        LimitClockLabel(ClockKicker(segment, kicker), shortKicker);
+        var line = OverviewLabel(segment, value, 18, ink ?? TerracePresentation.Text);
         line.AutowrapMode = TextServer.AutowrapMode.Off;
-        LimitClockLabel(line, value);
+        LimitClockLabel(line, shortValue);
     }
 
     private void ClockLink(string id, string hint, Action action)
@@ -156,8 +173,9 @@ public partial class MainScene
         if (_world.Career?.IsPersonalMode == true || _choosingCareer) return;
         var segment = _clockStrip.GetChild<VBoxContainer>(-1);
         var caption = segment.GetChild<Label>(-1);
-        var open = new Button { Name = id, Flat = true, TooltipText = caption.Text + " · " + hint,
-            AccessibilityName = hint + " · " + caption.Text, MouseDefaultCursorShape = CursorShape.PointingHand };
+        var context = segment.GetChild<Label>(0).TooltipText + " · " + caption.TooltipText;
+        var open = new Button { Name = id, Flat = true, TooltipText = context + " · " + hint,
+            AccessibilityName = hint + " · " + context, MouseDefaultCursorShape = CursorShape.PointingHand };
         caption.AddChild(open);
         open.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         // Read the arranged offset. The kicker can still have a cached, wrapped height here.
@@ -171,18 +189,20 @@ public partial class MainScene
         open.Pressed += action;
     }
 
-    private static void LimitClockLabel(Label line, string renderedText)
+    private static void LimitClockLabel(Label line, string shortText)
     {
-        // Measure the shaped text directly. The container's cached minimum is still for the previous wrap mode.
-        const int maxWidth = 420;
-        var font = line.GetThemeFont("font");
-        if (font.GetStringSize(renderedText, fontSize: line.GetThemeFontSize("font_size")).X <= maxWidth) return;
         line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         line.ClipText = true;
-        line.CustomMinimumSize = new Vector2(maxWidth, 0);
         line.TooltipText = line.Text;
         line.AccessibilityName = line.Text;
         line.MouseFilter = Control.MouseFilterEnum.Pass;
+        if (string.IsNullOrEmpty(shortText)) return;
+        var full = line.Text;
+        var width = line.GetThemeFont("font").GetStringSize(line.Uppercase ? full.ToUpperInvariant() : full,
+            fontSize: line.GetThemeFontSize("font_size")).X;
+        // The labels have no horizontal minimum, so changing to the short form
+        // does not change the allocation or start another layout pass.
+        line.Resized += () => line.Text = line.Size.X < width + 2 ? shortText : full;
     }
 
     private string DaysAway(DateOnly date)
@@ -203,6 +223,9 @@ public partial class MainScene
         return (count % 10) switch { 1 => "день", 2 or 3 or 4 => "дня", _ => "дней" };
     }
 
+    private string BriefFixtureDate(DateOnly date) =>
+        date.ToString(date.Year == _world.CurrentDate.Year ? "d MMMM" : "dd.MM.yyyy", UiCulture);
+
     private string ClockFixtureDate(DateOnly date)
     {
         var format = _russian ? "d MMMM" : "ddd d MMMM";
@@ -218,7 +241,7 @@ public partial class MainScene
         var today = _world.CurrentDate;
         // Weekday and year sit in the kicker, day and month in display type. The full "d MMMM yyyy" form stays reserved for the
         // dated records (payments, plans) so the header never stands in for, or masks, a record's own date.
-        _clockWeekday.Text = $"{today.ToString("dddd", UiCulture)} · {today.Year.ToString(UiCulture)}";
+        _clockWeekday.Text = $"{today.ToString("ddd", UiCulture)} · {today.Year.ToString(UiCulture)}";
         _clockDate.Text = today.ToString("d MMMM", UiCulture);
         var nextWorldMatch = _simulator.NextFixtureDate();
         _nextFixtureButton.TooltipText = nextWorldMatch.HasValue ? ClockUi("advance-league", ClockFixtureDate(nextWorldMatch.Value)) : Ui("no-next-fixture");
@@ -248,7 +271,7 @@ public partial class MainScene
         {
             if (next is not null) summary += " " + AddArrangementSegment(organization, next);
             var waiting = _simulator.PendingPlayerEvents().Count;
-            var agenda = waiting > 0 ? ClockUi("agenda-waiting", waiting) : ClockUi("agenda-clear");
+            var agenda = waiting > 0 ? waiting.ToString(UiCulture) : ClockUi("agenda-clear");
             ClockSegment("clock-agenda", ClockUi("agenda"), agenda, waiting > 0 ? TerracePresentation.Focus : TerracePresentation.QuietText);
             summary += $" {ClockUi("agenda")}: {agenda}.";
         }
@@ -257,6 +280,7 @@ public partial class MainScene
 
     private void SetClockSummary(string summary)
     {
+        FitMatchClock();
         _clockPanel.TooltipText = summary;
         _clockPanel.AccessibilityName = ClockUi("clock-name");
         _clockPanel.AccessibilityDescription = summary;
@@ -273,7 +297,7 @@ public partial class MainScene
         }
 
         var when = DaysAway(fixture.Date);
-        ClockSegment("clock-next-match", ClockUi("next-match"), $"{ClockFixtureDate(fixture.Date)} · {when}");
+        ClockSegment("clock-next-match", when, BriefFixtureDate(fixture.Date), shortKicker: ClockUi("next-match"));
         ClockLink("clock-open-week", BiographyText("Open calendar", "Открыть календарь"), () =>
         {
             ShowWorkspace(Workspace.World);
@@ -287,7 +311,11 @@ public partial class MainScene
             MatchdayVenue.Away => ClockUi("away-at", city),
             _ => city
         };
-        ClockSegment("clock-fixture", place, FixtureLabel(fixture));
+        var opponent = fixture.HomeClubId == club ? fixture.AwayClubId : fixture.HomeClubId;
+        // In a narrow column the crest at the left already identifies our side.
+        var rival = (fixture.HomeClubId == club || fixture.AwayClubId == club)
+            && _world.Clubs.TryGetValue(opponent, out var other) ? other.Name : null;
+        ClockSegment("clock-fixture", place, FixtureLabel(fixture), shortKicker: city, shortValue: rival);
         ClockLink("clock-open-match", BiographyText("Open matchday", "Открыть день матча"),
             () => OpenMatchday(fixture.Id));
 
@@ -333,7 +361,9 @@ public partial class MainScene
         if (lastDay >= _world.CurrentDate)
         {
             var value = lastDay == _world.CurrentDate ? ClockUi("book-by-today") : ClockFixtureDate(lastDay);
-            ClockSegment("clock-deadline", ClockUi("book-by"), value, TerracePresentation.Focus);
+            ClockSegment("clock-deadline", ClockUi("book-by"), lastDay == _world.CurrentDate
+                ? ClockUi("today") : BriefFixtureDate(lastDay), TerracePresentation.Focus,
+                shortKicker: BiographyText("Book by", "Бронь до"));
             return $"{ClockUi("book-by")}: {value}.";
         }
         ClockSegment("clock-deadline", ClockUi("closed"), ClockUi("closed-value"), TerracePresentation.QuietText);

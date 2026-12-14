@@ -23,6 +23,8 @@ func find_button(label: String, by_name := false, prefix := false) -> Button:
     return null
 
 func click(label: String, by_name := false, prefix := false) -> bool:
+    if by_name and label == "presentation-open" and not find_button(label, true, false):
+        if not await click("campaign-tools", true): return false
     var button := find_button(label, by_name, prefix)
     if not check(button != null and not button.disabled, "Missing enabled control: " + label):
         return false
@@ -1227,9 +1229,18 @@ func design_review() -> void:
     if not await capture("00-launcher.png") or not await click(choose("New campaign", "Новая кампания")):
         return
     var system := current_scene.find_child("campaign-system", true, false) as Control
-    for shown in [false, true]:
-        if not await click("campaign-tools", true): return
-        if not check(system.is_visible_in_tree() == shown, "Service strip did not fold or return"): return
+    if not check(system != null and not system.is_visible_in_tree(), "Preferences expanded at launch"): return
+    if not await click("campaign-tools", true): return
+    if not check(system.is_visible_in_tree() and root.gui_get_focus_owner() == system.find_child("interface-language", true, false),
+        "System controls did not open with focus on language"): return
+    for down in [true, false]:
+        var esc := InputEventKey.new()
+        esc.keycode = KEY_ESCAPE
+        esc.pressed = down
+        root.push_input(esc)
+        await process_frame
+    if not check(not system.is_visible_in_tree() and root.gui_get_focus_owner() == find_button("campaign-tools", true),
+        "Escape failed to return focus to the preferences switch"): return
     if not await capture("01-headquarters.png"):
         return
     if require_art:
@@ -1283,12 +1294,34 @@ func review_away_fares() -> bool:
     var scroll := current_scene.find_child("campaign-scroll", true, false) as ScrollContainer
     var cash := current_scene.find_child("travel-cash", true, false) as Label
     if not check(cash != null and cash.get_line_count() == 1, "The group balance wrapped vertically"): return false
-    scroll.ensure_control_visible(fares)
+    var review := find_button("travel-focus-fare", true)
+    var coach := find_button("travel-preview-away-charter", true)
+    var train := find_button("travel-preview-away-rail", true)
+    if not check(review != null and coach != null and coach.button_pressed and train != null
+        and not train.button_pressed, "No explicit charter selection or review action"): return false
+    scroll.scroll_vertical = 0
     if not await page_print("06a-charter"): return false
-    if not check(scroll.get_global_rect().encloses(warning.get_global_rect())
-        and scroll.get_global_rect().encloses(cash.get_global_rect()), "Fare forecast is not in the frame"): return false
+    var bounds := scroll.get_global_rect()
+    var fields := ["price", "unit", "balance", "count", "seats"]
+    var expected := {"away-rail": ["90", "≈ 45", "810", "2 / 2", "3"], "away-charter": ["280", "≈ 140", "620", "2 / 2", "8"]}
+    for mode in expected:
+        for i in fields.size():
+            var id := "travel-%s-%s" % [fields[i], mode]
+            var value := fares.find_child(id, true, false) as Label
+            if not check(value != null and value.is_visible_in_tree() and value.text == expected[mode][i]
+                and bounds.encloses(value.get_global_rect()), "Fare missing, wrong or below the fold: " + id): return false
+    for field in [review, coach, train, cash, date, warning, party]:
+        if not check(bounds.encloses(field.get_global_rect()), "Fare control below the fold: " + str(field.name)): return false
+    var past := current_scene.find_child("fixture-meeting-line", true, false) as Control
+    if not check(past != null and past.size.y < 85 and (past.get_child(0) as Label).get_line_count() == 1,
+        "Previous score or its heading is vertically stretched"): return false
+    if OS.get_cmdline_user_args().has("--fare-sheet"):
+        scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+        if not await page_print("06b-away-end"): return false
+        scroll.scroll_vertical = 0
+        await process_frame
     if not await click("travel-preview-away-rail", true): return false
-    if not check(fares.get_meta("option") == "away-rail" and date.text.contains("810")
+    if not check(train.button_pressed and not coach.button_pressed and fares.get_meta("option") == "away-rail" and date.text.contains("810")
         and not warning.is_visible_in_tree(), "Rail projection did not replace charter figures"): return false
     if not await click("travel-focus-fare", true): return false
     var target := find_button("matchday-book-in-details-away-rail", true)

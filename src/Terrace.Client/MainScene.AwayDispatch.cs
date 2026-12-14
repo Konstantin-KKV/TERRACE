@@ -7,77 +7,322 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    // A route quote changes only the preview and keyboard focus. Payment stays on the dated booking action.
-    private void BuildTravelFares(Container sheet, Organization group, Fixture fixture)
+    // Before departure the dated ticket IS the comparison sheet. Do not print a second
+    // ticket alongside it. Confirmed and cancelled bookings still use the filed receipt.
+    private VBoxContainer BuildTravelFares(VBoxContainer parent, Organization group, Fixture fixture,
+        GroundReading reading, MatchdayPlanPreview[] fares)
     {
-        var fares = _simulator.PreviewMatchdayOptions(group.Id, fixture.Id).Where(q => q.Option.Venue == MatchdayVenue.Away).ToArray();
-        if (fares.Length == 0) return;
         var roster = _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
-        var book = DocumentSurface(sheet, "document", Sheet, 1, 16, 11);
+        var board = Panel(parent, TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 5, 5), 1);
+        board.Name = "travel-departure-board";
+        board.SetMeta("phase", reading.Phase.ToString());
+        board.AddThemeConstantOverride("separation", 6);
+        BuildTravelHeading(board, group, fixture, fares);
+        var book = DocumentSurface(board, "document", Sheet, 1, 16, 11);
         book.Name = "travel-fare-book";
-        var mast = Columns(book, 10);
-        var label = BoldLabel(mast, BiographyText("GROUP FARES", "ТАРИФЫ ДЛЯ ГРУППЫ"), 23, Ink);
-        label.AddThemeFontOverride("font", _displayFont);
-        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        label.AutowrapMode = TextServer.AutowrapMode.Off;
-        var balance = BoldLabel(mast, BiographyText("Cash  ", "Касса  ") + Money(group.Cash), 19, Burgundy);
+        var row = Columns(book, 18);
+        var keys = new ButtonGroup();
+        var strips = new Dictionary<string, ColorRect>();
+        var club = _world.Clubs[group.ClubId];
+        var livery = TerraceDesign.ResolveClubTheme(club);
+        var selected = fares.Where(q => q.UnavailableReason == null).OrderBy(q => q.Option.Cost).FirstOrDefault() ?? fares[0];
+        var columns = Columns(row, 18);
+        columns.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        columns.SizeFlagsStretchRatio = 2.15f;
+        var tear = new Control { CustomMinimumSize = new Vector2(10, 0), MouseFilter = MouseFilterEnum.Ignore };
+        row.AddChild(tear);
+        tear.Resized += tear.QueueRedraw;
+        tear.Draw += () =>
+        {
+            tear.DrawDashedLine(new Vector2(5, 0), new Vector2(5, tear.Size.Y), RuleInk, 1, 5);
+            for (float y = 8; y < tear.Size.Y; y += 22) tear.DrawCircle(new Vector2(5, y), 2, RuleInk);
+        };
+        var summary = ColumnBody(row);
+        summary.Name = "travel-manifest";
+        var cashLine = Columns(summary, 8);
+        var heading = BoldLabel(cashLine, BiographyText("GROUP CASH", "КАССА ГРУППЫ"), 23, Ink);
+        heading.AddThemeFontOverride("font", _displayFont);
+        heading.VerticalAlignment = VerticalAlignment.Center;
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var balance = BoldLabel(cashLine, Money(group.Cash), 25, Ink);
         balance.Name = "travel-cash";
         balance.AutowrapMode = TextServer.AutowrapMode.Off;
         balance.AddThemeFontOverride("font", _figureFont);
-        balance.VerticalAlignment = VerticalAlignment.Center;
-        var row = Columns(book, 8);
-        var groupKeys = new ButtonGroup();
-        var dates = OverviewLabel(book, "", 18, Burgundy);
+        Rule(summary, RuleInk, 2);
+        var dates = BoldLabel(summary, "", 19, Burgundy);
         dates.Name = "travel-booking-date";
-        var detail = OverviewLabel(book, "", 19, Ink);
+        var detail = BoldLabel(summary, "", 20, Ink);
         detail.Name = "travel-fare-detail";
-        var names = OverviewLabel(book, "", 18, Ink);
+        var names = OverviewLabel(summary, "", 18, Ink);
         names.Name = "travel-party-forecast";
-        var note = OverviewLabel(book, "", 18, Burgundy);
+        var note = OverviewLabel(summary, "", 18, Burgundy);
         note.Name = "travel-fare-warning";
-        var selected = fares.Where(q => q.UnavailableReason == null).OrderBy(q => q.Option.Cost).FirstOrDefault() ?? fares[0];
-        var review = RoomLink(book, BiographyText("Review before paying", "Проверить перед оплатой"),
+        var review = AddButton(summary, BiographyText("Review before paying", "Проверить перед оплатой"),
             () => FocusBookingTerms(selected.Option.Id));
         review.Name = "travel-focus-fare";
+        review.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        review.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        PrimaryStyle(review);
+        // A large party must not push the fare warning and the review action off the page.
+        if (roster.Count > 4)
+        {
+            var more = RosterSwitch(summary, "travel-roster", BiographyText($"Group list ({roster.Count})",
+                $"Состав группы ({roster.Count})"), true);
+            summary.MoveChild(names, -1);
+            names.Visible = false;
+            more.Toggled += open => names.Visible = open;
+        }
         void Choose(MatchdayPlanPreview quote)
         {
             selected = quote;
             book.SetMeta("option", quote.Option.Id);
-            var cost = quote.Option.Cost;
+            foreach (var (id, stripe) in strips) stripe.Color = id == quote.Option.Id ? livery.Palette.Deep : RuleInk;
             var count = quote.ProjectedAttendance;
-            var capacity = quote.Option.Capacity is { } seats
-                ? BiographyText($"{seats} seats  ·  ", $"Мест: {seats}  ·  ") : "";
             var deadline = fixture.Date.AddDays(-quote.BookingDays);
             dates.Text = (deadline < _world.CurrentDate ? BiographyText("Closed ", "Закрыта ")
                 : BiographyText("Book through ", "Бронь по ")) + MatchDate(deadline) + "   /   " + ProductionBalance(quote.BalanceAfter);
-            detail.Text = capacity + BiographyText($"Forecast {count} of {quote.EligibleRoster}", $"Прогноз: {count} из {quote.EligibleRoster}");
-            if (count > 0) detail.Text += BiographyText($"   ·   Per traveller ≈ {Money(decimal.Round(cost / count, 2))}",
-                $"   ·   На человека ≈ {Money(decimal.Round(cost / count, 2))}");
+            detail.Text = BiographyText("Selected · ", "Выбрано · ") + OptionLabel(quote.Option.Id);
             names.Text = TravelNames(roster.Take(count), roster.Skip(count), true);
-            names.Visible = names.Text.Length > 0;
+            if (roster.Count <= 4) names.Visible = names.Text.Length > 0;
             var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
-            var simpler = fares.Where(q => q.UnavailableReason == null && q.ProjectedAttendance == count && q.Option.Cost < cost)
+            var simpler = fares.Where(q => q.UnavailableReason == null && q.ProjectedAttendance == count && q.Option.Cost < quote.Option.Cost)
                 .OrderBy(q => q.Option.Cost).FirstOrDefault();
             note.Text = limitation ?? (simpler != null
-                ? BiographyText($"{OptionLabel(simpler.Option.Id)} · save {Money(cost - simpler.Option.Cost)} with the same forecast.",
-                    $"{OptionLabel(simpler.Option.Id)} дешевле на {Money(cost - simpler.Option.Cost)} при той же явке по прогнозу.")
+                ? BiographyText($"Save {Money(quote.Option.Cost - simpler.Option.Cost)} with {OptionLabel(simpler.Option.Id)} for the same forecast.",
+                    $"{OptionLabel(simpler.Option.Id)} дешевле на {Money(quote.Option.Cost - simpler.Option.Cost)} при той же явке по прогнозу.")
                 : string.Empty);
             note.Visible = !string.IsNullOrEmpty(note.Text);
             review.Visible = quote.UnavailableReason == null;
         }
+        var differentDeadlines = fares.Any(f => f.BookingDays != fares[0].BookingDays);
         foreach (var fare in fares)
         {
-            var key = AddButton(row, $"{OptionLabel(fare.Option.Id)}   /   {Money(fare.Option.Cost)}", () => Choose(fare));
-            key.Name = "travel-preview-" + fare.Option.Id;
-            key.ButtonGroup = groupKeys;
+            if (columns.GetChildCount() != 0)
+                columns.AddChild(new ColorRect { CustomMinimumSize = new Vector2(1, 0), Color = RuleInk,
+                    MouseFilter = MouseFilterEnum.Ignore });
+            var column = ColumnBody(columns);
+            var option = fare.Option;
+            var key = AddButton(column, OptionLabel(option.Id), () => Choose(fare));
+            key.Name = "travel-preview-" + option.Id;
+            key.ButtonGroup = keys;
             key.ToggleMode = true;
             key.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            key.AccessibilityName = OptionLabel(fare.Option.Id) + "   /   " + Money(fare.Option.Cost);
             key.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            key.AccessibilityName = OptionLabel(option.Id) + "   /   " + Money(option.Cost);
             key.TooltipText = key.AccessibilityName + "\n" + BiographyText("Compare route and forecast. No payment.", "Сравнить условия и прогноз без оплаты.");
             key.SetPressedNoSignal(fare == selected);
+            key.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+            key.AddThemeFontSizeOverride("font_size", 25);
+            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            {
+                bool down = state is "pressed" or "hover_pressed";
+                bool hovered = state is "hover" or "hover_pressed";
+                var colour = down ? livery.Palette.Deep : hovered ? TerraceDesign.PanelPressed : TerraceDesign.Panel;
+                var style = TerraceDesign.FlatStyle(colour, hovered ? TerraceDesign.Focus : Ink, 8, 6, hovered ? 2 : 1);
+                style.ContentMarginLeft = 51;
+                TerracePresentation.UseStyle(key, state, style);
+                key.AddThemeColorOverride(state == "normal" ? "font_color" : "font_" + state + "_color",
+                    down ? livery.TextOnDeep : TerraceDesign.Text);
+            }
+            var rail = option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail;
+            key.Draw += () => DrawTravelMark(key, rail, key.ButtonPressed ? livery.TextOnDeep : TerraceDesign.Text);
+            var stripe = new ColorRect { CustomMinimumSize = new Vector2(0, 4), MouseFilter = MouseFilterEnum.Ignore };
+            column.AddChild(stripe);
+            strips.Add(option.Id, stripe);
+            void Figure(string caption, string value, string field, bool large = false)
+            {
+                var line = Columns(column, 10);
+                var legend = OverviewLabel(line, caption, 19, Ink);
+                legend.VerticalAlignment = VerticalAlignment.Center;
+                legend.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                var figure = BoldLabel(line, value, large ? 42 : 21, large || fare.BalanceAfter < 0 && field == "balance" ? Burgundy : Ink);
+                figure.Name = "travel-" + field + "-" + option.Id;
+                figure.AutowrapMode = TextServer.AutowrapMode.Off;
+                figure.AddThemeFontOverride("font", large ? TerraceDesign.BoldCondensed(_displayFont) : _figureFont);
+                figure.VerticalAlignment = VerticalAlignment.Center;
+            }
+            Figure(BiographyText("Group fare", "За группу"), Money(option.Cost), "price", true);
+            Figure(BiographyText("Per person", "На человека"), fare.ProjectedAttendance > 0
+                ? "≈ " + Money(decimal.Round(option.Cost / fare.ProjectedAttendance, 2)) : "—", "unit");
+            Figure(fare.BalanceAfter < 0 ? BiographyText("Short", "Не хватает") : BiographyText("Cash left", "Останется"),
+                Money(Math.Abs(fare.BalanceAfter)), "balance");
+            Rule(column, RuleInk, 1);
+            Figure(BiographyText("Expected", "По прогнозу"), $"{fare.ProjectedAttendance} / {fare.EligibleRoster}", "count");
+            Figure(BiographyText("Seat limit", "Мест"), option.Capacity?.ToString(UiCulture) ?? BiographyText("No limit", "Без лимита"), "seats");
+            if (differentDeadlines)
+                Figure(BiographyText("Book through", "Бронь по"), OverviewDate(fixture.Date.AddDays(-fare.BookingDays)), "deadline");
+            if (fare.UnavailableReason != null)
+                BoldLabel(column, BiographyText("Unavailable", "Недоступно"), 17, Burgundy).TooltipText =
+                    MatchdayBookingReason(fare.UnavailableReason, fixture, fare);
         }
         Choose(selected);
+        var links = new HFlowContainer { Name = "travel-file-links" };
+        links.AddThemeConstantOverride("h_separation", 28);
+        board.AddChild(links);
+        if (fares.Any(f => fixture.Date.AddDays(-f.BookingDays) >= _world.CurrentDate))
+            RoomLink(links, Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)).Name = "ticket-compare";
+        RoomLink(links, Ui("matchday-bookings-link"), FocusLegacyMatchday).TooltipText = Ui("matchday-bookings-tip");
+        if (_simulator.InternationalProgramsOf(group.Id).FirstOrDefault(x => x.FixtureId == fixture.Id) is { } exchange)
+        {
+            if (exchange.OrganizerId == group.Id)
+            {
+                OverviewLabel(links, Ui("matchday-exchange-arrangement") + "   " + MatchDate(exchange.AgreedOn),
+                    18, TerraceDesign.Text).AutowrapMode = TextServer.AutowrapMode.Off;
+                var paid = BoldLabel(links, Money(exchange.Cost), 20, TerraceDesign.Focus);
+                paid.AutowrapMode = TextServer.AutowrapMode.Off;
+                paid.Name = "matchday-net-paid";
+            }
+            if (ExchangeCounterpart(group.Id, exchange) is { } partner)
+                RoomLink(links, Ui("matchday-partner-link", OrganizationName(partner)), () => OpenRelationshipsFor(partner))
+                    .Name = "matchday-open-partner";
+        }
+        if (_world.StadiumIdentificationOn(fixture) != null)
+        {
+            var without = group.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
+                .Where(id => _world.RequiresIdentification(fixture, id)).ToList();
+            OverviewLabel(board, Ui("matchday-fan-id") + (without.Count == 0 ? Ui("matchday-id-held")
+                : BiographyText($"Without one: {Names(without)}.", $"Без Fan ID: {Names(without)}.")), 18, TerraceDesign.Text);
+        }
+        BuildEarlierAwayVisits(board, group, fixture);
+        return board;
+    }
+
+    // Two single-ink transport signs. Drawing on the selector keeps the entire face clickable.
+    private static void DrawTravelMark(Button key, bool rail, Color ink)
+    {
+        var at = new Vector2(26, Mathf.Round(key.Size.Y * .5f));
+        void Stroke(float x, float y, float toX, float toY) =>
+            key.DrawLine(at + new Vector2(x, y), at + new Vector2(toX, toY), ink, 2, true);
+        if (rail)
+        {
+            key.DrawRect(new Rect2(at + new Vector2(-10, -13), new Vector2(20, 20)), ink, false, 2);
+            Stroke(-10, -1, 10, -1);
+            Stroke(0, -13, 0, -1);
+            foreach (var side in new[] { -1, 1 })
+            {
+                key.DrawCircle(at + new Vector2(side * 6, 3), 1.65f, ink);
+                Stroke(side * 6, 7, side * 12, 14);
+            }
+            Stroke(-9, 11, 9, 11);
+        }
+        else
+        {
+            Stroke(-15, -9, 11, -9);
+            Stroke(11, -9, 15, 0);
+            Stroke(15, 0, 15, 6);
+            Stroke(15, 6, -15, 6);
+            Stroke(-15, 6, -15, -9);
+            Stroke(-15, 0, 15, 0);
+            for (var x = -8; x <= 6; x += 7) Stroke(x, -9, x, 0);
+            key.DrawCircle(at + new Vector2(-9, 8), 3.2f, ink);
+            key.DrawCircle(at + new Vector2(9, 8), 3.2f, ink);
+        }
+    }
+
+    private void BuildTravelHeading(VBoxContainer board, Organization group, Fixture fixture, MatchdayPlanPreview[] fares)
+    {
+        var venue = _world.VenueOf(fixture);
+        var journey = _simulator.RegionalJourneyFor(group.Id, fixture.Id);
+        var club = _world.Clubs[group.ClubId];
+        var header = Columns(board, 4);
+        header.Name = "fixture-poster";
+        var photos = Columns(header, 3);
+        photos.Name = "travel-contact-sheet";
+        photos.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        photos.SizeFlagsStretchRatio = 3.35f;
+        void City(string name, string city, string legend, Texture2D photo, FootballClub team, bool origin)
+        {
+            var mount = Panel(photos, TerraceDesign.FlatStyle(TerraceDesign.Base, Ink, 15, 11), 1f);
+            var frame = mount.GetParent<PanelContainer>();
+            frame.Name = origin ? "travel-dispatch-print" : "travel-arrival-print";
+            frame.CustomMinimumSize = new Vector2(0, 119);
+            if (photo != null) PrintPhoto(frame, photo, .46f, .46f);
+            else
+            {
+                frame.ClipContents = true;
+                frame.Resized += frame.QueueRedraw;
+                frame.Draw += () =>
+                {
+                    DrawWorldLinocut(frame, origin ? "world_station_hall" : "world_ground_gate");
+                    frame.DrawRect(new Rect2(Vector2.Zero, frame.Size), new Color("10131699"));
+                };
+            }
+            mount.AddThemeConstantOverride("separation", 6);
+            mount.Alignment = BoxContainer.AlignmentMode.End;
+            var line = Columns(mount, 12);
+            line.Name = origin ? "travel-itinerary" : "travel-grounds";
+            if (team != null) ClubPrint(line, team, 59);
+            var block = ColumnBody(line);
+            block.AddThemeConstantOverride("separation", 0);
+            var tag = BoldLabel(block, legend, 16, new Color("ffdb9a"));
+            tag.AddThemeFontOverride("font", _figureFont);
+            var title = BoldLabel(block, AtlasCityLabel(city).ToUpper(UiCulture), 36, Sheet);
+            title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+            title.AddThemeColorOverride("font_shadow_color", Ink);
+            title.AddThemeConstantOverride("shadow_offset_y", 2);
+            if (origin)
+            {
+                var route = new Control { CustomMinimumSize = new Vector2(70, 24),
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+                line.AddChild(route);
+                route.Draw += () =>
+                {
+                    var gold = new Color("ffdb9a");
+                    route.DrawCircle(new Vector2(6, 12), 4, gold);
+                    route.DrawDashedLine(new Vector2(12, 12), new Vector2(60, 12), gold, 2, 6);
+                    route.DrawLine(new Vector2(53, 4), new Vector2(65, 12), gold, 2, true);
+                    route.DrawLine(new Vector2(53, 20), new Vector2(65, 12), gold, 2, true);
+                };
+            }
+            var text = BoldLabel(mount, name, 19, Sheet);
+            text.Name = origin ? "matchday-ticket-title" : "matchday-ground-name";
+        }
+        City(FixtureLabel(fixture), journey?.Origin ?? club.City, BiographyText("DEPARTURE", "ОТПРАВЛЕНИЕ"),
+            TerraceKitArt.Photo("world_station_hall"), club, true);
+        var sight = StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value);
+        var stadium = StandSectionProof.GroundPhoto(sight) ?? TerraceKitArt.Photo("world_ground_gate");
+        _world.Clubs.TryGetValue(fixture.HomeClubId, out var host);
+        City(venue.Ground, journey?.Destination ?? venue.City, BiographyText("ARRIVAL", "ПРИБЫТИЕ"),
+            stadium, fixture.Kind == FootballFixtureKind.NationalFriendly ? null : host, false);
+        var stub = DocumentSurface(header, "ticket", new Color("dbceb4"), 1, 16, 8);
+        stub.GetParent<PanelContainer>().Name = "matchday-ticket-paper";
+        stub.AddThemeConstantOverride("separation", 2);
+        var heading = BoldLabel(stub, BiographyText("VISITING END", "ГОСТЕВОЙ СЕКТОР"), 16, Burgundy);
+        heading.Name = "matchday-ground-allocation";
+        var date = BoldLabel(stub, MatchDate(fixture.Date), 31, Ink);
+        date.Name = "matchday-fixture-date";
+        date.SetMeta("fixture_date", fixture.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        date.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        var closed = fixture.Date.AddDays(-fares.Min(q => q.BookingDays)) < _world.CurrentDate;
+        Rule(stub, Burgundy, 1);
+        var band = Columns(stub, 6);
+        band.Name = "matchday-ticket-status";
+        var state = BoldLabel(band, closed ? BiographyText("BOOKING CLOSED", "БРОНЬ ЗАКРЫТА")
+            : BiographyText("NOT BOOKED", "БЕЗ БРОНИ"), 17, Burgundy);
+        state.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        state.Name = "travel-manifest-state";
+        var weave = new Control { Name = "ticket-woven-binding", CustomMinimumSize = new Vector2(0, 8), MouseFilter = MouseFilterEnum.Ignore };
+        board.AddChild(weave);
+        weave.Resized += weave.QueueRedraw;
+        weave.Draw += () =>
+        {
+            var width = weave.Size.X;
+            if (host == null || fixture.Kind == FootballFixtureKind.NationalFriendly)
+            {
+                DrawClubBinding(weave, club, new Rect2(Vector2.Zero, weave.Size));
+                return;
+            }
+            var station = photos.GetChild<Control>(0).Size.X;
+            DrawClubBinding(weave, club, new Rect2(0, 0, station, weave.Size.Y));
+            DrawClubBinding(weave, host, new Rect2(station + 3, 0, width - station - 3, weave.Size.Y));
+        };
+        if (journey is not null)
+        {
+            var path = AtlasCityLabel(journey.Origin) + " → " + AtlasCityLabel(journey.Destination);
+            var route = BiographyText($"{journey.Kilometres} km · {journey.Minutes} min each way",
+                $"{journey.Kilometres} км · {journey.Minutes} мин в одну сторону");
+            OverviewLabel(board, path + "   /   " + route, 18, TerraceDesign.Text).Name = "serrandia-journey";
+        }
     }
 
     private string TravelNames(IEnumerable<CharacterId> attending, IEnumerable<CharacterId> absent, bool estimate)
@@ -119,6 +364,7 @@ public partial class MainScene
             : fixture.Result is not null || booking is not null && !rail ? "world_ground_gate"
             : booking is not null ? "world_station_platform" : "world_station_hall";
         var sheet = Panel(parent, (StyleBox)TerraceKitArt.Skin("panel_inset", 10) ?? PlanSpreadStyle(), 1);
+        sheet.GetParent<PanelContainer>().SizeFlagsVertical = SizeFlags.ExpandFill;
         sheet.Name = "travel-departure-board";
         sheet.SetMeta("phase", reading.Phase.ToString());
         var cities = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -157,7 +403,7 @@ public partial class MainScene
         var photograph = TerraceKitArt.Photo(key);
         if (photograph is not null)
         {
-            var contact = new HBoxContainer { Name = "travel-contact-sheet" };
+            var contact = new HBoxContainer { Name = "travel-contact-sheet", SizeFlagsVertical = SizeFlags.ExpandFill };
             contact.AddThemeConstantOverride("separation", 5);
             sheet.AddChild(contact);
             contact.AddChild(new TextureRect { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f, Name = "travel-dispatch-print", Texture = photograph,
@@ -190,6 +436,14 @@ public partial class MainScene
                 Caption(plate, fixture.Date.ToString("dd.MM", UiCulture) + "   /   " + _world.VenueOf(fixture).Ground);
             }
         }
+        else
+        {
+            var print = new Control { Name = "travel-contact-sheet", SizeFlagsVertical = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Ignore, ClipContents = true, CustomMinimumSize = new Vector2(0, 175) };
+            sheet.AddChild(print);
+            print.Resized += print.QueueRedraw;
+            print.Draw += () => DrawWorldLinocut(print, key);
+        }
         string entry;
         if (cancelled is not null)
         {
@@ -200,7 +454,9 @@ public partial class MainScene
             entry = BiographyText($"ARRIVALS · {actual.Attendance} of {actual.EligibleRoster} · {MatchDate(fixture.Date)}",
                 $"НА МАТЧЕ · {actual.Attendance} из {actual.EligibleRoster} · {MatchDate(fixture.Date)}");
         else if (booking is not null)
-            entry = OptionLabel(booking.OptionId) + "   ·   " + MatchDate(booking.ConfirmedOn);
+            entry = booking.Capacity is { } seats
+                ? BiographyText($"RESERVED SEATS   {seats}", $"МЕСТ ПО БРОНИ   {seats}")
+                : BiographyText("NO SEAT LIMIT", "БЕЗ ОГРАНИЧЕНИЯ МЕСТ");
         else if (fixture.Result is not null)
             entry = BiographyText("NO GROUP BOOKING", "ГРУППОВОЙ БРОНИ НЕ БЫЛО");
         else if (journey is null)
@@ -248,10 +504,14 @@ public partial class MainScene
         date.HorizontalAlignment = HorizontalAlignment.Center;
         var year = BoldLabel(stub, fixture.Date.Year.ToString(UiCulture), 16, Ink);
         year.HorizontalAlignment = HorizontalAlignment.Center;
-        if (booking == null && fixture.Result == null)
-            BuildTravelFares(sheet, group, fixture);
-        else if (booking != null && cancelled == null)
+        if (booking != null && cancelled == null)
             BuildTravelParty(sheet, group, fixture, booking);
+        BuildEarlierAwayVisits(sheet, group, fixture);
+    }
+
+    private void BuildEarlierAwayVisits(Container sheet, Organization group, Fixture fixture)
+    {
+        var destination = _world.VenueOf(fixture);
         var earlier = _world.PassportStamps.Where(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away
             && s.Date < fixture.Date && s.City == destination.City && s.Ground == destination.Ground)
             .OrderByDescending(s => s.Date).DistinctBy(s => s.FixtureId).Take(3).ToArray();

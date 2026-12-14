@@ -25,9 +25,7 @@ public partial class MainScene
     private Font _labelFont;
     private Font _displayFont = null!;
     private Font _editorialFont = null!;
-    private Label _campaignWordmark = null!;
     private TextureRect _clubBadge;
-    private Label _campaignClub = null!;
     private Theme _campaignFrame = null!;
 
     public override void _ExitTree()
@@ -123,24 +121,6 @@ public partial class MainScene
     private void RefreshCampaignFrame(FootballClub club)
     {
         var style = TerraceDesign.ResolveClubTheme(club);
-        var accent = style.CustomInk;
-        _campaignWordmark.AddThemeColorOverride("font_color", accent);
-        _campaignClub.Text = club.Name;
-        _campaignClub.TooltipText = club.Name;
-        var badge = ClubBadge(club.Id);
-        _clubBadge.Texture = badge;
-        _clubBadge.Visible = badge is not null;
-        var clubBand = TerraceDesign.WayfindingStyle(TerraceDesign.Panel, style.Palette.Accent, 4, 0, 9, 1);
-        TerracePresentation.UseStyle(_clubStrip, "panel", clubBand);
-        _campaignClub.AddThemeFontOverride("font", _displayFont);
-        var stacked = _displayFont.GetStringSize(club.Name.ToUpperInvariant(), fontSize: 23).X > 118;
-        _campaignClub.AddThemeFontSizeOverride("font_size", stacked ? 16 : 23);
-        _campaignClub.ClipText = !stacked;
-        _campaignClub.CustomMinimumSize = new Vector2(0, stacked ? 50 : 0);
-        _campaignClub.AutowrapMode = stacked ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-        _campaignClub.MaxLinesVisible = 2;
-        _campaignClub.AddThemeConstantOverride("line_spacing", -2);
-        _campaignClub.AddThemeColorOverride("font_color", TerraceDesign.Text);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
         {
@@ -149,77 +129,32 @@ public partial class MainScene
         }
     }
 
-    /// <summary>
-    /// The campaign header has two bands. The masthead names whose campaign this is: the TERRACE mark, then the group (or, in
-    /// personal mode, the supporter) as the largest type on the screen, with the club it follows beneath, and the file controls
-    /// (save, load, language, display) kept quiet at the far end. The match clock below carries the game date, the side's next
-    /// fixture and deadline, and the controls that move time. Tree order equals reading order, so Tab and arrow keys follow it.
-    /// </summary>
+    private Button _toolSwitch;
+    private HBoxContainer _fileBar;
+    private HBoxContainer _masthead;
+
+    // Chapters and file actions occupy the first line. Club, date and decisions
+    // share the second. Opening preferences is the only way to add a third line.
     private void BuildCampaignHeader(VBoxContainer page)
     {
         _campaignFrame ??= BuildCampaignFrame();
         var rail = new PanelContainer { Name = "campaign-header", Theme = _campaignFrame };
-        TerracePresentation.UseStyle(rail, "panel", TerraceDesign.Binding("nav_rail", 4, 0, TerraceDesign.Base, TerraceDesign.Rule, 0, 0));
+        TerracePresentation.UseStyle(rail, "panel", TerraceDesign.WayfindingStyle(TerraceDesign.Panel, TerraceDesign.Rule, 0, 1, 0, 0));
         page.AddChild(rail);
         var bands = new VBoxContainer();
         bands.AddThemeConstantOverride("separation", 0);
         rail.AddChild(bands);
+        _masthead = new HBoxContainer { Name = "campaign-masthead" };
+        _masthead.AddThemeConstantOverride("separation", 8);
+        bands.AddChild(_masthead);
+        BuildCampaignIdentity(_masthead);
+        BuildMatchClock(_masthead);
 
-        // A flow, not a box: under the larger presentation scale the file controls wrap below the identity instead of clipping.
-        var masthead = new HFlowContainer { Name = "campaign-masthead" };
-        masthead.AddThemeConstantOverride("h_separation", 7);
-        masthead.AddThemeConstantOverride("v_separation", 6);
-        bands.AddChild(masthead);
-
-        _campaignWordmark = EditorialLabel(masthead, "TERRACE", 37, TerracePresentation.Text);
-        _campaignWordmark.CustomMinimumSize = new Vector2(145, 0);
-        _campaignWordmark.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _campaignWordmark.AutowrapMode = TextServer.AutowrapMode.Off;
-        if (TerraceKitArt.Wordmark() is { } mark)
-        {
-            _campaignWordmark.Hide();
-            var brand = TerraceKitArt.Plate(mark, "campaign-kit-wordmark");
-            brand.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
-            brand.CustomMinimumSize = new Vector2(124, 44);
-            brand.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-            brand.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            brand.AccessibilityName = "TERRACE";
-            masthead.AddChild(brand);
-        }
-
-        _clubStrip = new PanelContainer { CustomMinimumSize = new Vector2(188, 46), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        masthead.AddChild(_clubStrip);
-        var clubMasthead = new HBoxContainer();
-        _clubStrip.AddChild(clubMasthead);
-        _clubBadge = new TextureRect
-        {
-            Name = "campaign-club-print", CustomMinimumSize = new Vector2(43, 43), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore
-        };
-        clubMasthead.AddChild(_clubBadge);
-        _campaignClub = OverviewLabel(clubMasthead, string.Empty, 23, TerracePresentation.Text);
-        _campaignClub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _campaignClub.Name = "campaign-club-identity";
-        _campaignClub.Uppercase = true;
-        _campaignClub.ClipText = true;
-        _campaignClub.AutowrapMode = TextServer.AutowrapMode.Off;
-        _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        // Keep the crest and both lines of a long club name in the same band.
-        _campaignClub.SizeFlagsVertical = SizeFlags.Fill;
-        _campaignClub.VerticalAlignment = VerticalAlignment.Center;
-
-        _department = EditorialLabel(masthead, string.Empty, 37, TerraceDesign.Text);
-        _department.Name = "campaign-department";
-        _department.AutowrapMode = TextServer.AutowrapMode.Off;
-        _department.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        if (_displayFont is not null) _department.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont, 0.8f));
-        BuildCampaignIdentity(masthead);
-
-        var system = new HBoxContainer { Name = "campaign-system", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        system.AddThemeConstantOverride("separation", 2);
-        masthead.AddChild(system);
-        var saveCommand = AddButton(system, Ui("save"), SaveCampaign);
-        var loadCommand = AddButton(system, Ui("load"), LoadCampaign);
+        _fileBar = new HBoxContainer { Name = "campaign-files", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _fileBar.AddThemeConstantOverride("separation", 0);
+        _masthead.AddChild(_fileBar);
+        var saveCommand = AddButton(_fileBar, Ui("save"), SaveCampaign);
+        var loadCommand = AddButton(_fileBar, Ui("load"), LoadCampaign);
         saveCommand.Name = "campaign-save-command";
         loadCommand.Name = "campaign-load-command";
         foreach (var button in new[] { saveCommand, loadCommand })
@@ -227,35 +162,47 @@ public partial class MainScene
             button.TooltipText = Ui("campaign-current-slot", _saveSlot);
             QuietSystemControl(button);
         }
-        AddLanguageSelector(system);
-        if (system.GetChild(system.GetChildCount() - 1) is Control language) QuietSystemControl(language);
-        var display = AddButton(system, Ui("display-settings"), () => PresentationSettingsDialog.Open(this, _russian, () =>
+
+        var system = new HBoxContainer
         {
-            UpdateChantVolume();
-            ShowChantAudioButton();
-            if (FindChild("matchday-replay", true, false) is Button replay) SetReplayAccess(replay);
-        }));
+            Name = "campaign-system", Visible = false, Alignment = BoxContainer.AlignmentMode.End
+        };
+        system.AddThemeConstantOverride("separation", 10);
+        bands.AddChild(system);
+        var note = ClockKicker(system, Ui("campaign-current-slot", _saveSlot));
+        note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        AddLanguageSelector(system);
+        var language = system.GetChild<OptionButton>(-1);
+        QuietSystemControl(language);
+        var display = AddButton(system, Ui("display-settings"), () =>
+        {
+            CloseToolStrip();
+            PresentationSettingsDialog.Open(this, _russian, () =>
+            {
+                UpdateChantVolume();
+                ShowChantAudioButton();
+                if (FindChild("matchday-replay", true, false) is Button replay) SetReplayAccess(replay);
+            });
+        });
         display.Name = "presentation-open";
         QuietSystemControl(display);
-        // Keep the file controls reachable even while reading a long group name.
-        var fold = new Button { Name = "campaign-tools", ToggleMode = true, Text = "‹",
-            CustomMinimumSize = new Vector2(44, 44), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        masthead.AddChild(fold);
-        fold.ThemeTypeVariation = "TerraceTool";
-        fold.MouseDefaultCursorShape = CursorShape.PointingHand;
-        fold.AddThemeFontSizeOverride("font_size", 26);
-        void SetTools(bool closed)
+        _toolSwitch = new Button { Name = "campaign-tools", ToggleMode = true, Text = "•••" };
+        _fileBar.AddChild(_toolSwitch);
+        QuietSystemControl(_toolSwitch);
+        _toolSwitch.CustomMinimumSize = new Vector2(54, 46);
+        _toolSwitch.AccessibilityName = _toolSwitch.TooltipText = BiographyText("Language, display and sound", "Язык, экран и звук");
+        _toolSwitch.Toggled += opened =>
         {
-            system.Visible = !closed;
-            fold.Text = closed ? "•••" : "›";
-            fold.AccessibilityName = fold.TooltipText = closed
-                ? BiographyText("Show save, load and settings", "Показать сохранение, загрузку и настройки")
-                : BiographyText("Fold file controls", "Свернуть служебные кнопки");
-        }
-        fold.Toggled += SetTools;
-        SetTools(false);
+            system.Visible = opened;
+            _toolSwitch.Text = opened ? "×" : "•••";
+            if (opened) language.GrabFocus();
+        };
+    }
 
-        BuildMatchClock(bands);
+    private void CloseToolStrip()
+    {
+        _toolSwitch.ButtonPressed = false;
+        _toolSwitch.GrabFocus();
     }
 
     private void SetReplayAccess(Button replay)
@@ -269,83 +216,95 @@ public partial class MainScene
 
     private Control _campaignIdentity;
     private TerraceDesign.AngularStripe _campaignAccent;
-    private PanelContainer _clubStrip;
-    private Label _department;
-    private TextureRect _headerBadge;
-    private Label _campaignPersonaKicker;
     private Label _campaignPersona;
     private Label _campaignAllegiance;
 
-    /// <summary>Club stripe, badge, kicker, the group selector as the headline, and the club and city it supports.</summary>
     private void BuildCampaignIdentity(Container masthead)
     {
         var identity = new HBoxContainer
         {
-            Name = "campaign-identity", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            CustomMinimumSize = new Vector2(308, 0)
+            Name = "campaign-identity", SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            CustomMinimumSize = new Vector2(465, 0)
         };
-        identity.AddThemeConstantOverride("separation", 12);
+        identity.AddThemeConstantOverride("separation", 9);
         masthead.AddChild(identity);
         _campaignIdentity = identity;
-        _campaignAccent = new TerraceDesign.AngularStripe()
+        _campaignAccent = new TerraceDesign.AngularStripe
         {
-            CustomMinimumSize = new Vector2(14, 0), MouseFilter = MouseFilterEnum.Ignore
+            CustomMinimumSize = new Vector2(10, 0), MouseFilter = MouseFilterEnum.Ignore
         };
         identity.AddChild(_campaignAccent);
-        _headerBadge = new TextureRect
+        _clubBadge = new TextureRect
         {
-            Name = "campaign-header-badge", CustomMinimumSize = new Vector2(46, 46), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore,
-            SizeFlagsVertical = SizeFlags.ShrinkCenter, Visible = false
+            Name = "campaign-club-print", CustomMinimumSize = new Vector2(45, 45),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter
         };
-        identity.AddChild(_headerBadge);
-
+        identity.AddChild(_clubBadge);
         var names = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         names.AddThemeConstantOverride("separation", 0);
         identity.AddChild(names);
         var context = new HBoxContainer();
-        context.AddThemeConstantOverride("separation", 12);
+        context.AddThemeConstantOverride("separation", 10);
         names.AddChild(context);
-        _organizationHeader = new Label { Text = Ui("organization"), Uppercase = true };
-        _organizationHeader.AddThemeFontSizeOverride("font_size", 15);
-        _organizationHeader.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
-        context.AddChild(_organizationHeader);
-        _campaignPersonaKicker = ClockKicker(context, CareerUi("diary-kicker"));
-        _campaignPersonaKicker.Visible = false;
-
+        _organizationHeader = ClockKicker(context, string.Empty);
+        _organizationHeader.Name = "campaign-club-identity";
+        _organizationHeader.ClipText = true;
+        _organizationHeader.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _organizationHeader.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _campaignAllegiance = ClockKicker(context, string.Empty);
+        _campaignAllegiance.Name = "campaign-allegiance";
+        _campaignAllegiance.ClipText = true;
+        _campaignAllegiance.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _campaignAllegiance.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _organizationSelector = new OptionButton
         {
-            Name = "campaign-group", CustomMinimumSize = new Vector2(240, 0), ClipText = true, FitToLongestItem = false,
+            Name = "campaign-group", CustomMinimumSize = new Vector2(220, 0), ClipText = true, FitToLongestItem = false,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill,
             AccessibilityName = Ui("organization")
         };
         _organizationSelector.ItemSelected += OnOrganizationSelected;
         StyleHeadlineSelector(_organizationSelector);
         names.AddChild(_organizationSelector);
-        _campaignPersona = EditorialLabel(names, string.Empty, 32, TerracePresentation.Text);
+        _campaignPersona = OverviewLabel(names, string.Empty, 23, TerracePresentation.Text);
+        _campaignPersona.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         _campaignPersona.Name = "campaign-persona";
         _campaignPersona.AutowrapMode = TextServer.AutowrapMode.Off;
         _campaignPersona.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _campaignPersona.Visible = false;
-
-        _campaignAllegiance = OverviewLabel(context, string.Empty, 16, TerracePresentation.QuietText);
-        _campaignAllegiance.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _campaignAllegiance.Name = "campaign-allegiance";
-        _campaignAllegiance.AutowrapMode = TextServer.AutowrapMode.Off;
-        _campaignAllegiance.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-
         _careerModeButton = AddButton(identity, Ui("career"), ToggleCareerMode);
         _careerModeButton.Name = "campaign-career-mode";
-        _careerModeButton.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        // Personal mode hides the selector; the masthead swaps to the supporter's diary as soon as that happens.
+        QuietSystemControl(_careerModeButton);
         _organizationSelector.VisibilityChanged += RefreshCampaignIdentity;
+        _organizationSelector.Resized += FitGroupNames;
+    }
+
+    private void FitGroupNames()
+    {
+        if (!_organizationSelector.Visible || !_organizationSelector.IsInsideTree() || _organizationSelector.Size.X < 1) return;
+        var width = _organizationSelector.Size.X;
+        var face = _organizationSelector.GetThemeFont("font");
+        var room = width - _organizationSelector.GetThemeStylebox("normal").GetMinimumSize().X
+            - _organizationSelector.GetThemeIcon("arrow").GetWidth() - _organizationSelector.GetThemeConstant("h_separation");
+        var size = GetViewport().GetVisibleRect().Size.X < 1700 ? 19 : 21;
+        while (size > 16 && face.GetStringSize(_organizationSelector.Text, fontSize: size).X > room - 3) size--;
+        if (size != _organizationSelector.GetThemeFontSize("font_size"))
+            _organizationSelector.AddThemeFontSizeOverride("font_size", size);
+
+        // A city can be read in the selector tooltip. Give a long club the
+        // whole line first, then show its city when both labels fit.
+        var caption = _organizationHeader.GetThemeFont("font");
+        var team = caption.GetStringSize(_organizationHeader.Text.ToUpper(UiCulture), fontSize: 15).X;
+        var city = caption.GetStringSize(_campaignAllegiance.Text.ToUpper(UiCulture), fontSize: 15).X;
+        _campaignAllegiance.Visible = city > 0 && team + city + 16 <= width;
+        _organizationHeader.SizeFlagsStretchRatio = team > (width - 10) / 2 ? Math.Max(1f, (team + 3) / Math.Max(1, width - team - 13)) : 1f;
     }
 
     /// <summary>The selector reads as the group's name in display type; its frame appears only on hover and focus.</summary>
     private void StyleHeadlineSelector(OptionButton selector)
     {
         if (_displayFont is not null) selector.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
-        selector.AddThemeFontSizeOverride("font_size", 23);
+        selector.AddThemeFontSizeOverride("font_size", 21);
         foreach (var slot in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
             selector.AddThemeColorOverride(slot, TerracePresentation.Text);
         StyleBoxFlat Flat(Color fill, Color border)
@@ -353,7 +312,7 @@ public partial class MainScene
             var style = PaperStyle(fill, border, 6, 0);
             style.SetBorderWidthAll(0);
             style.BorderWidthBottom = 1;
-            style.ContentMarginRight = 30;
+            style.ContentMarginRight = 6;
             return style;
         }
         TerracePresentation.UseStyle(selector, "normal", Flat(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0)));
@@ -362,14 +321,20 @@ public partial class MainScene
         TerracePresentation.UseStyle(selector, "hover_pressed", Flat(TerracePresentation.Hover, TerracePresentation.QuietText));
     }
 
-    /// <summary>File and display controls: smaller type and the darker stock skin, so they never compete with moving time.</summary>
-    private static void QuietSystemControl(Control control)
+    private void QuietSystemControl(Button button)
     {
-        control.AddThemeFontSizeOverride("font_size", 17);
-        control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        if (control is not Button button) return;
-        button.CustomMinimumSize = new Vector2(0, 44);
-        TerraceDesign.Command(button, "secondary", 9, 5);
+        button.AddThemeFontOverride("font", _labelFont);
+        button.AddThemeFontSizeOverride("font_size", 17);
+        button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        button.CustomMinimumSize = new Vector2(0, 46);
+        button.MouseDefaultCursorShape = CursorShape.PointingHand;
+        foreach (var slot in new[] { "normal", "hover", "pressed", "hover_pressed" })
+        {
+            var fill = slot == "normal" ? Colors.Transparent : slot == "hover" ? TerraceDesign.PanelHover : TerraceDesign.PanelPressed;
+            TerracePresentation.UseStyle(button, slot, TerraceDesign.WayfindingStyle(fill, TerraceDesign.Rule, 1, 0, 11, 3));
+        }
+        button.AddThemeColorOverride("font_color", new Color("c6c5bc"));
+        TerracePresentation.UseStyle(button, "focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 2));
     }
 
     // Match programmes, membership cards and the header use the same print block.
@@ -512,7 +477,6 @@ public partial class MainScene
     {
         if (_world is null || _campaignIdentity is null || !IsInstanceValid(_campaignIdentity) || !_campaignIdentity.IsInsideTree()) return;
         var personal = _world.Career?.IsPersonalMode ?? _choosingCareer;
-        _campaignPersonaKicker.Visible = personal;
         _campaignPersona.Visible = personal;
         FootballClub club;
         if (personal)
@@ -535,16 +499,18 @@ public partial class MainScene
         {
             var organization = GetSelectedOrganization();
             club = _world.Clubs[organization.ClubId];
-            _campaignAllegiance.Text = ClockUi("allegiance", club.Name, AtlasCityLabel(club.City));
+            _organizationHeader.Text = _organizationHeader.TooltipText = club.Name;
+            _campaignAllegiance.Text = AtlasCityLabel(club.City);
+            _organizationSelector.TooltipText = organization.Name + " · " + ClockUi("allegiance", club.Name, AtlasCityLabel(club.City));
         }
+        _careerModeButton.TooltipText = personal ? Ui("organization-mode") : Ui("career");
         _campaignAllegiance.Visible = _campaignAllegiance.Text.Length > 0;
         _campaignAllegiance.TooltipText = _campaignAllegiance.Text;
         _campaignAccent.SetClubTheme(TerraceDesign.ResolveClubTheme(club));
         var badge = club is null ? null : ClubBadge(club.Id);
-        _headerBadge.Texture = badge;
-        _headerBadge.Visible = personal && badge is not null;
-        _clubStrip.Visible = !personal;
-        _department.Visible = !personal;
+        _clubBadge.Texture = badge;
+        _clubBadge.Visible = badge is not null;
+        if (!personal) FitGroupNames();
         RefreshMatchClock();
     }
 
@@ -555,8 +521,6 @@ public partial class MainScene
         page.AddChild(navigation);
         _workspaceNavigation = navigation;
         page.MoveChild(navigation, 0);
-        // Keep the mark with the chapter strip. Personal mode has no strip and uses the identity row.
-        var brand = page.FindChild("campaign-kit-wordmark", true, false) as Control ?? _campaignWordmark;
         var mark = TerraceKitArt.Wordmark();
         Control heading = mark == null
             ? EditorialLabel(navigation, "TERRACE", 33, TerraceDesign.Text)
@@ -566,12 +530,27 @@ public partial class MainScene
             logo.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
             navigation.AddChild(logo);
         }
+        if (heading is Label wordmark)
+        {
+            wordmark.AutowrapMode = TextServer.AutowrapMode.Off;
+            wordmark.HorizontalAlignment = HorizontalAlignment.Center;
+            wordmark.VerticalAlignment = VerticalAlignment.Center;
+            wordmark.AddThemeFontSizeOverride("font_size", 25);
+        }
         heading.MouseFilter = MouseFilterEnum.Ignore;
         heading.CustomMinimumSize = new Vector2(151, 46);
         heading.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        void SyncMark() => brand.Visible = !navigation.Visible || !heading.Visible;
-        navigation.VisibilityChanged += SyncMark;
+        // Personal mode has no group chapters, but its save and settings controls stay available.
+        var files = _fileBar;
+        var masthead = _masthead;
+        files.Reparent(navigation, false);
+        navigation.VisibilityChanged += () =>
+        {
+            if (!navigation.IsInsideTree() || !masthead.IsInsideTree()) return;
+            var target = navigation.Visible ? navigation : masthead;
+            if (files.GetParent() != target) files.Reparent(target, false);
+        };
         foreach (var (workspace, label) in new[]
         {
             (Workspace.Overview, Ui("nav-room")), (Workspace.Group, Ui("nav-assembly")), (Workspace.Matchday, Ui("nav-matchday")),
@@ -610,40 +589,40 @@ public partial class MainScene
                     Workspace.World => "map", _ => "ledger"
                 };
                 button.Icon = TerraceKitArt.Photo("icon_" + icon);
-                button.AddThemeConstantOverride("icon_max_width", 25);
-
+                button.IconAlignment = HorizontalAlignment.Left;
             }
             button.ToggleMode = true;
             button.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             _navigationButtons.Add(workspace, button);
         }
-        var menu = AddButton(navigation, Ui("main-menu") + "  →", ReturnToMainMenu);
+        var menu = AddButton(navigation, BiographyText("Menu", "Меню") + "  →", ReturnToMainMenu);
+        menu.TooltipText = Ui("main-menu");
         menu.Alignment = HorizontalAlignment.Center;
         menu.AddThemeFontSizeOverride("font_size", 19);
         menu.Name = "campaign-main-menu";
         TerraceDesign.ApplyQuietNavExitStyles(menu);
         menu.CustomMinimumSize = new Vector2(0, 46);
+        navigation.MoveChild(files, -1);
         // Keep all destinations on one keyboard row, including at a 150% display scale.
         var icons = _navigationButtons.Values.Select(button => (button, button.Icon)).ToArray();
         var viewport = GetViewport();
         void FitNavigation()
         {
             float width = viewport.GetVisibleRect().Size.X;
-            bool narrow = width < 1220;
-            heading.Visible = width >= 1480;
-            SyncMark();
-            // Keep the full chapter name on the navigation tab. The masthead can use the shorter title.
-            _department.AddThemeFontSizeOverride("font_size", width < 1700 ? 29 : 37);
-            if (_navigationButtons.FirstOrDefault(entry => entry.Value.ButtonPressed).Value is { } current)
-                SetDepartment(current);
+            bool narrow = width < 1700;
+            heading.Visible = width >= 1460;
+            heading.CustomMinimumSize = new Vector2(narrow ? 108 : 144, 46);
+            _campaignIdentity.CustomMinimumSize = new Vector2(narrow ? 470 : 520, 0);
+            FitGroupNames();
+            _careerModeButton.AddThemeFontSizeOverride("font_size", narrow ? 16 : 17);
             foreach (var (button, icon) in icons)
             {
-                button.Icon = width < 1850 ? null : icon;
-                button.AddThemeConstantOverride("icon_max_width", width < 1440 ? 20 : 27);
-                button.AddThemeConstantOverride("h_separation", narrow ? 2 : 9);
-                button.AddThemeFontSizeOverride("font_size", narrow ? 16 : width < 1650 ? 19 : 23);
+                button.Icon = width < 1770 ? null : icon;
+                button.AddThemeConstantOverride("icon_max_width", width < 1900 ? 19 : 23);
+                button.AddThemeConstantOverride("h_separation", narrow ? 2 : 7);
+                button.AddThemeFontSizeOverride("font_size", narrow ? 18 : width < 1900 ? 19 : 22);
             }
-            menu.AddThemeFontSizeOverride("font_size", narrow ? 16 : 19);
+            menu.AddThemeFontSizeOverride("font_size", narrow ? 16 : 17);
         }
         viewport.SizeChanged += FitNavigation;
         navigation.TreeExiting += () => viewport.SizeChanged -= FitNavigation;
@@ -658,33 +637,11 @@ public partial class MainScene
         return container;
     }
 
-    private void SetDepartment(Button current)
-    {
-        _department.TooltipText = current.Text;
-        _department.Text = GetViewport().GetVisibleRect().Size.X < 1700 ? current.Name.ToString() switch
-        {
-            "nav-world" => BiographyText("WORLD", "МИР"),
-            "nav-records" => BiographyText("LEDGER", "КАССА"),
-            _ => current.Text
-        } : current.Text;
-    }
-
-    private Tween _departmentTurn;
-
     private void ShowWorkspace(Workspace workspace)
     {
         CloseReading();
         ResetWorldPages();
-        bool changed = !_workspaces[workspace].Visible;
-        _departmentTurn?.Kill();
-        _department.SelfModulate = Colors.White;
-        if (changed && !PresentationSettingsDialog.ReducedMotion && _department.IsVisibleInTree())
-        {
-            _department.SelfModulate = new Color("efcba1");
-            _departmentTurn = _department.CreateTween();
-            _departmentTurn.TweenProperty(_department, "self_modulate", Colors.White, .16);
-        }
-        SetDepartment(_navigationButtons[workspace]);
+        if (_toolSwitch.ButtonPressed) _toolSwitch.ButtonPressed = false;
         foreach (var entry in _workspaces)
             entry.Value.Visible = entry.Key == workspace;
         foreach (var entry in _navigationButtons)

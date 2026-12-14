@@ -909,13 +909,18 @@ public partial class MainScene
         post.AddThemeFontOverride("font", _displayFont);
         post.MouseDefaultCursorShape = CursorShape.PointingHand;
         post.AccessibilityName = post.TooltipText;
-        var active = PaperStyle(Burgundy, TerraceDesign.Focus, 8, 5);
-        active.SetBorderWidthAll(0);
-        active.BorderWidthBottom = 3;
-        post.AddThemeStyleboxOverride("pressed", active);
-        post.AddThemeStyleboxOverride("hover_pressed", active);
-        post.AddThemeColorOverride("font_pressed_color", Sheet);
-        post.AddThemeColorOverride("font_hover_pressed_color", Sheet);
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+        {
+            var selected = state is "pressed" or "hover_pressed";
+            var hot = state is "hover" or "hover_pressed";
+            var tone = selected ? new Color("e6d6b5") : hot ? new Color("373b3a") : new Color("1a1e20");
+            var plate = TerraceDesign.WayfindingStyle(tone, selected ? Burgundy : TerraceDesign.Rule, 1, selected ? 4 : 0, 10, 4);
+            TerracePresentation.UseStyle(post, state, plate);
+        }
+        post.AddThemeColorOverride("font_pressed_color", Ink);
+        post.AddThemeColorOverride("font_hover_pressed_color", Burgundy);
+        post.AddThemeColorOverride("font_focus_color", post.ButtonPressed ? Ink : TerraceDesign.Text);
+        TerracePresentation.UseStyle(post, "focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 2));
     }
 
     private void BuildFixtureRail(VBoxContainer parent, Organization organization, FixtureId? current, Action<FixtureId> choose,
@@ -929,7 +934,7 @@ public partial class MainScene
         var first = Math.Clamp(at - window / 2, 0, Math.Max(0, fixtures.Count - window));
         var shown = fixtures.Skip(first).Take(window).ToList();
         var rail = new HBoxContainer();
-        rail.AddThemeConstantOverride("separation", 8);
+        rail.AddThemeConstantOverride("separation", 2);
         parent.AddChild(rail);
         if (first > 0)
             RailCount(rail, RoomText("rail.earlier", first));
@@ -943,7 +948,7 @@ public partial class MainScene
             var post = new Button
             {
                 Text = compact ? $"{(_russian ? fixture.Date.ToString("dd.MM", UiCulture) : OverviewDate(fixture.Date))} · {RoomText(home ? "rail.home" : "rail.away")}"
-                    : $"{OverviewDate(fixture.Date)}  {opponent}",
+                    : $"{OverviewDate(fixture.Date)}  ·  {RoomText(home ? "rail.home" : "rail.away")}   /   {opponent}",
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -952,7 +957,8 @@ public partial class MainScene
             };
             post.SetMeta("fixture_id", fixture.Id.Value.ToString("N"));
             post.SetPressedNoSignal(fixture.Id == current);
-            post.AddThemeFontSizeOverride("font_size", compact ? 18 : 21);
+            post.AddThemeFontSizeOverride("font_size", compact || GetViewport().GetVisibleRect().Size.X < 1700 ? 18 : 20);
+            post.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             StyleFixtureTab(post);
             post.Pressed += () => choose(id);
             rail.AddChild(post);

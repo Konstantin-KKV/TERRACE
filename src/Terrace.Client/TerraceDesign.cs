@@ -265,8 +265,8 @@ internal static partial class TerraceDesign
     {
         var role = paper ? PaperLink : DeskLink;
         var ink = paper ? new Color("672129") : new Color("f5ce92");
-        var edge = paper ? new Color("973f3c") : new Color("a18156");
-        var fill = paper ? new Color("fff1cc61") : new Color("121719e8");
+        var edge = paper ? new Color("883735") : new Color("bc915b");
+        var fill = paper ? new Color("dbc8a3") : new Color("252829");
         theme.SetTypeVariation(role, "Button");
         theme.SetFont("font", role, label);
         theme.SetFontSize("font_size", role, 19);
@@ -277,7 +277,7 @@ internal static partial class TerraceDesign
             bool hover = state == "hover";
             var plate = WayfindingStyle(down ? new Color("78212c") : hover ? new Color("f4d296") : fill,
                 down ? Focus : hover ? new Color("872b30") : disabled ? Colors.Transparent : edge,
-                hover ? 4 : 0, disabled ? 0 : 2, 9, 5);
+                disabled ? 0 : 4, hover ? 2 : 0, 9, 5);
             TerracePresentation.UseStyle(theme, state, role, plate);
             theme.SetColor(TextKey(state), role, down ? Colors.White : hover ? Base :
                 disabled ? (paper ? new Color("63594a") : Muted) : ink);
@@ -510,7 +510,8 @@ internal static partial class TerraceDesign
         if (button is null || club is null) return;
         // Keep the club ink on the selected chapter even after keyboard focus moves.
         var selectedFill = club.Palette.Deep;
-        TerracePresentation.UseStyle(button, "normal", Binding("nav_rail", 9, 6, Base, Rule, 0, 1));
+        // Keep the same text width with keyboard focus, a selected chapter or a pointer hover.
+        TerracePresentation.UseStyle(button, "normal", WayfindingStyle(Base, Rule, 0, 0, 9, 5));
         TerracePresentation.UseStyle(button, "hover", Binding("tab_hover", 9, 6, PanelHover, club.Palette.Accent, 0, 3));
         TerracePresentation.UseStyle(button, "pressed", NavSelection(selectedFill, club.Palette.Accent));
         TerracePresentation.UseStyle(button, "hover_pressed", NavSelection(club.SelectedHoverFill, club.Palette.Accent));

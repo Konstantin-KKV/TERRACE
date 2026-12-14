@@ -298,12 +298,6 @@ public partial class MainScene : Control
         _calendarList.Name = "world-fixture-calendar";
         _calendarList.ItemSelected += index => ShowWorldFixture((int)index);
         calendarSection.AddChild(_calendarList);
-        RoomLink(matchday, Ui("calendar"), () =>
-        {
-            ShowWorkspace(Workspace.World);
-            _calendarList.GrabFocus();
-        });
-
         var worldDetails = _worldPapers;
         var seasonSection = AddDetailTab(worldDetails, Ui("calendar-table"));
         // Older saves can have no league season.
@@ -1688,6 +1682,11 @@ public partial class MainScene : Control
     public override void _Input(InputEvent input)
     {
         if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();
+        else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && _toolSwitch?.ButtonPressed == true)
+        {
+            GetViewport().SetInputAsHandled();
+            CloseToolStrip();
+        }
         else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }
             && _worldPapers?.IsVisibleInTree() == true && GetViewport().GuiGetFocusOwner() is Button chapter
             && _worldLinks.Contains(chapter))

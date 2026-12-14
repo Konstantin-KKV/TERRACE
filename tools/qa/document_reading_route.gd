@@ -533,7 +533,7 @@ func press_and_paper() -> void:
     await shot("03-copy", named("fanzine-reader"))
     if not await press("fanzine-write"): return
     if not expect(estimate.text.contains("890"), "Printing did not debit the selected run exactly once"): return
-    if not await press("presentation-open"): return
+    if not await press("campaign-tools") or not await press("presentation-open"): return
     var dialog := current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
     if not expect(dialog != null, "Display settings unavailable"): return
     (dialog.find_child("presentation-reduced-motion", true, false) as CheckButton).button_pressed = true

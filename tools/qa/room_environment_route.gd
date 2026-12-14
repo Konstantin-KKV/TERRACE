@@ -255,7 +255,8 @@ func inspect_journal(stage: Control) -> void:
             edge = bounds.end.x
 
 func check_tab_order() -> void:
-    var path := ["nav-overview", "nav-group", "nav-matchday", "nav-relationships", "nav-culture", "nav-museum", "nav-world", "nav-records", "campaign-main-menu"]
+    var path := ["nav-overview", "nav-group", "nav-matchday", "nav-relationships", "nav-culture", "nav-museum", "nav-world", "nav-records", "campaign-main-menu",
+        "campaign-save-command", "campaign-load-command", "campaign-tools"]
     named(path.front()).grab_focus()
     for backward in [false, true]:
         if backward:
@@ -282,17 +283,19 @@ func inspect_shell() -> void:
     expect(content.size.x >= viewport.size.x * 0.93, "Workspace lost width to a rail")
     expect(content.global_position.y >= nav.get_global_rect().end.y - 1, "Navigation overlaps workspace")
     expect(content.size.y >= viewport.size.y * 0.69, "Chrome consumes too much of the viewport")
-    if named("hq-journal") != null and named("hq-journal").is_visible_in_tree():
-        expect(content.global_position.y <= viewport.size.y * 0.18, "HQ header too tall")
-    for id in ["campaign-system", "campaign-identity", "campaign-advance", "campaign-department"]:
+    for id in ["campaign-files", "campaign-identity", "campaign-advance", "campaign-tools"]:
         var control := named(id)
         expect(control != null and viewport.encloses(control.get_global_rect()), "Header outside viewport: " + id)
+    expect(content.global_position.y <= viewport.size.y * 0.145, "Closed campaign header should occupy only two rows")
+    expect(not named("campaign-system").is_visible_in_tree(), "Preferences should be folded on entry")
     var edge := nav.global_position.x
     var selected := 0
     for key in ["overview", "group", "matchday", "relationships", "culture", "museum", "world", "records", "menu"]:
         var target := named("campaign-main-menu" if key == "menu" else "nav-" + key) as Button
         if not expect(target != null and target.is_visible_in_tree(), "Inaccessible destination: " + key):
             continue
+        if target.icon != null and not target.text.is_empty():
+            expect(target.icon_alignment != HORIZONTAL_ALIGNMENT_CENTER, "Icon painted over chapter title: " + key)
         var bounds := target.get_global_rect()
         expect(bounds.position.x >= edge - 1 and bounds.end.x <= viewport.end.x + 1, "Clipped or overlapping destination: " + key)
         expect(bounds.size.y >= 44 and target.focus_mode != Control.FOCUS_NONE, "Small or unfocusable destination: " + key)

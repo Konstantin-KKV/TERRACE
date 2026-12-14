@@ -74,8 +74,58 @@ public partial class MainScene
         var header = Columns(rail, 10);
         var fixtureStrip = ColumnBody(header);
         BuildFixtureRail(fixtureStrip, organization, fixture.Id, ChoosePlanFixture, fixtures);
+        var dates = RoomLink(header, Ui("calendar"), () =>
+        {
+            ShowWorkspace(Workspace.World);
+            _calendarList.GrabFocus();
+        });
+        dates.Name = "matchday-calendar";
+        dates.ThemeTypeVariation = TerraceDesign.DeskLink;
+        dates.AddThemeFontSizeOverride("font_size", 17);
 
         var filedDisplay = _simulator.ChoreographyFor(organization.Id, fixture.Id);
+        var reading = ReadGround(organization, fixture, out var offers);
+        var ground = offers.Length > 0
+            ? BuildTravelFares(_matchdayGround, organization, fixture, reading, offers)
+            : BuildMatchdaySpread(organization, fixture, reading);
+        if (fixture.Kind != FootballFixtureKind.NationalFriendly)
+        {
+            // Previous meetings only. A scheduled match cannot contribute to this strip.
+            var meetings = _world.Fixtures.Where(f => f.Date < fixture.Date && f.Result != null
+                && f.Kind != FootballFixtureKind.NationalFriendly &&
+                ((f.HomeClubId == fixture.HomeClubId && f.AwayClubId == fixture.AwayClubId)
+                    || (f.HomeClubId == fixture.AwayClubId && f.AwayClubId == fixture.HomeClubId)))
+                .OrderByDescending(f => f.Date).Take(4).ToArray();
+            if (meetings.Length > 0)
+            {
+                var links = ground.GetNodeOrNull<HFlowContainer>("travel-file-links");
+                Container history = links != null ? new HBoxContainer() : new HFlowContainer();
+                history.Name = "fixture-meeting-line";
+                if (links != null) links.AddChild(history);
+                else ground.AddChild(history);
+                var legend = BoldLabel(history, BiographyText("Previous meetings", "Прошлые встречи"), 17, TerraceDesign.Muted);
+                // A wrapping Label has a one-letter minimum. A flow row then grows as tall as
+                // the entire phrase and stretches the score buttons over its letters.
+                legend.AutowrapMode = TextServer.AutowrapMode.Off;
+                legend.VerticalAlignment = VerticalAlignment.Center;
+                foreach (var last in meetings)
+                {
+                    if (last.Result is not { } score) continue;
+                    var item = AddButton(history, $"{OverviewDate(last.Date)}    {score.HomeGoals}–{score.AwayGoals}", () => OpenMatchday(last.Id));
+                    item.TooltipText = FixtureLabel(last);
+                    item.AddThemeFontOverride("font", _figureFont);
+                    item.AddThemeFontSizeOverride("font_size", 16);
+                }
+            }
+        }
+        BuildGroundSurvey(_matchdayGround, organization, fixture, reading);
+        if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
+            BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
+        BindProgramme(header, organization, fixture, reading);
+    }
+
+    private VBoxContainer BuildMatchdaySpread(Organization organization, Fixture fixture, GroundReading reading)
+    {
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 10);
         _matchdayGround.AddChild(spread);
@@ -99,39 +149,11 @@ public partial class MainScene
             stub.DrawDashedLine(new Vector2(11, 2), new Vector2(11, size.Y), new Color("765733"), 1, 6);
         };
         ground.AddThemeConstantOverride("separation", 6);
-        var reading = ReadGround(organization, fixture);
         BuildGroundLocator(ground, organization, fixture, reading);
-
-        if (fixture.Kind != FootballFixtureKind.NationalFriendly)
-        {
-            // Previous meetings only. A scheduled match cannot contribute to this strip.
-            var meetings = _world.Fixtures.Where(f => f.Date < fixture.Date && f.Result != null
-                && f.Kind != FootballFixtureKind.NationalFriendly &&
-                ((f.HomeClubId == fixture.HomeClubId && f.AwayClubId == fixture.AwayClubId)
-                    || (f.HomeClubId == fixture.AwayClubId && f.AwayClubId == fixture.HomeClubId)))
-                .OrderByDescending(f => f.Date).Take(4).ToArray();
-            if (meetings.Length > 0)
-            {
-                var history = new HFlowContainer { Name = "fixture-meeting-line" };
-                ground.AddChild(history);
-                var legend = BoldLabel(history, BiographyText("Previous meetings", "Прошлые встречи"), 17, TerraceDesign.Muted);
-                legend.VerticalAlignment = VerticalAlignment.Center;
-                foreach (var last in meetings)
-                {
-                    if (last.Result is not { } score) continue;
-                    var item = AddButton(history, $"{OverviewDate(last.Date)}    {score.HomeGoals}–{score.AwayGoals}", () => OpenMatchday(last.Id));
-                    item.TooltipText = FixtureLabel(last);
-                    item.AddThemeFontOverride("font", _figureFont);
-                    item.AddThemeFontSizeOverride("font_size", 16);
-                }
-            }
-        }
         BuildTicket(ticket, organization, fixture);
-        BuildGroundSurvey(_matchdayGround, organization, fixture, reading);
-        if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
-            BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
-        BindProgramme(header, organization, fixture, reading);
+        return ground;
     }
+
 
     /// <summary>
     /// What the campaign holds about the group's day, read once for the stadium, the plan/actual strip and the sketch.
@@ -148,8 +170,9 @@ public partial class MainScene
         TerracePlanView.Sketch Sketch,
         string CommittedSector);
 
-    private GroundReading ReadGround(Organization organization, Fixture fixture)
+    private GroundReading ReadGround(Organization organization, Fixture fixture, out MatchdayPlanPreview[] offers)
     {
+        offers = Array.Empty<MatchdayPlanPreview>();
         var played = fixture.Result is not null;
         var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
         var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
@@ -224,9 +247,12 @@ public partial class MainScene
                 Ui("matchday-no-attendance"),
                 string.Empty, null, null);
 
-        // Open: nothing committed yet. Only today's projected head count is drawn; the choice is made in the Group Room.
+        // The comparison sheet and the stand use the same projection, before any commitment.
+        if (venue == MatchdayVenue.Away)
+            offers = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).ToArray();
         var available = displayFixture
             ? _simulator.PreviewChoreographyOptions(organization.Id, fixture.Id).FirstOrDefault(item => item.PartnerId is null)?.OrganizerParticipants
+            : venue == MatchdayVenue.Away ? offers.FirstOrDefault()?.EligibleRoster
             : _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault()?.EligibleRoster;
         return new GroundReading(GroundLocator.Phase.Open, available ?? 0, 0,
             available is { } count
@@ -537,7 +563,24 @@ public partial class MainScene
         BuildPlannedAndActual(settlement, reading, fixture.Result is not null);
         _groundLocator = locator;
         bool editableEnd = !away && fixture.Kind != FootballFixtureKind.NationalFriendly;
-        if (editableEnd || reading.Sketch != null || reading.PeopleText.Length > 0)
+        // The travelling party already has its own manifest. Keep the wide pitch alongside
+        // the booking record instead of rendering a second, tiny list of anonymous places.
+        if (away && reading.PeopleText.Length > 0)
+        {
+            Rule(settlement, TerracePlanView.Dim, 1);
+            SpreadLabel(settlement, reading.PeopleText, 19, TerracePlanView.Stock).Name = "matchday-ground-people";
+            if (reading.Phase == GroundLocator.Phase.Open && reading.People > 0)
+            {
+                var available = _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
+                var people = new HFlowContainer { Name = "matchday-ground-sketch", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                settlement.AddChild(people);
+                foreach (var member in available.Take(5)) AddHolderPrint(people, member);
+                var legend = string.Join(", ", available.Take(5).Select(CharacterName));
+                if (available.Count > 5) legend += $" (+{available.Count - 5})";
+                BoldLabel(settlement, legend, 19, TerracePlanView.Stock);
+            }
+        }
+        else if (!away && (editableEnd || reading.Sketch != null || reading.PeopleText.Length > 0))
         {
             var proof = ColumnBody(lowerSpread, 1.36f);
             if (editableEnd) BuildMatchdaySectors(proof, organization, fixture);
@@ -748,21 +791,32 @@ public partial class MainScene
         ticket.AddChild(statusBand);
         Rule(ticket, TerracePlanView.Dim, 2);
 
-        var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
-            .OrderBy(CharacterName, StringComparer.Ordinal).ToList();
-        MatchRecordField(ticket, Ui("matchday-members"), members.Count == 0 ? Ui("matchday-no-members") : string.Join(", ", members.Select(CharacterName)));
-        if (_world.StadiumIdentificationOn(fixture) is not null)
+        var display = displayFixture ? _simulator.ChoreographyFor(organization.Id, fixture.Id) : null;
+        var withdrawn = _simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id);
+        var booking = withdrawn ?? _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
+        // Keep the historical ticket independent of the current membership and ID register.
+        if (played)
         {
-            var without = members.Where(id => _world.RequiresIdentification(fixture, id)).ToList();
-            MatchRecordField(ticket, Ui("matchday-access"), Ui("matchday-fan-id")
-                + (without.Count == 0 ? Ui("matchday-id-held") : BiographyText($"Without one: {Names(without)}.", $"Без Fan ID: {Names(without)}.")));
+            var present = booking?.Outcome?.Attendees.ToList() ?? _world.PassportStamps
+                .Where(s => s.OrganizationId == organization.Id && s.FixtureId == fixture.Id)
+                .Select(s => s.CharacterId).Distinct().ToList();
+            if (present.Count > 0) TicketRoster(ticket, BiographyText("On the stand", "На трибуне"), present);
+        }
+        else
+        {
+            var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
+                .OrderBy(CharacterName, StringComparer.Ordinal).ToList();
+            TicketRoster(ticket, Ui("matchday-members"), members);
+            if (_world.StadiumIdentificationOn(fixture) is not null)
+            {
+                var without = members.Where(id => _world.RequiresIdentification(fixture, id)).ToList();
+                MatchRecordField(ticket, Ui("matchday-access"), Ui("matchday-fan-id")
+                    + (without.Count == 0 ? Ui("matchday-id-held") : BiographyText($"Without one: {Names(without)}.", $"Без Fan ID: {Names(without)}.")));
+            }
         }
         Rule(ticket, TerracePlanView.Dim, 1);
 
         // Money: what was paid for this day, each payment stamped with the date it was actually made.
-        var display = displayFixture ? _simulator.ChoreographyFor(organization.Id, fixture.Id) : null;
-        var withdrawn = _simulator.CancelledMatchdayPlanFor(organization.Id, fixture.Id);
-        var booking = withdrawn ?? _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
         var exchange = _simulator.InternationalProgramsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         var payments = new List<(string Label, decimal Cost, DateOnly On)>();
         if (exchange?.OrganizerId == organization.Id)
@@ -999,6 +1053,29 @@ public partial class MainScene
         var ink = tone switch { TicketTone.Committed => Sheet, TicketTone.Alert => Burgundy, TicketTone.Quiet => MutedInk, _ => Ink };
         var label = BoldLabel(chip, text.ToUpper(UiCulture), 18, ink);
         label.AutowrapMode = TextServer.AutowrapMode.Off;
+    }
+
+    private Button RosterSwitch(Container parent, string name, string title, bool paper)
+    {
+        var more = new Button { Name = name, Text = title, ToggleMode = true,
+            SizeFlagsVertical = SizeFlags.ShrinkBegin, MouseDefaultCursorShape = CursorShape.PointingHand,
+            ThemeTypeVariation = paper ? TerraceDesign.PaperLink : TerraceDesign.DeskLink };
+        parent.AddChild(more);
+        more.Toggled += opened => more.Text = opened ? BiographyText("Show fewer", "Свернуть") : title;
+        return more;
+    }
+
+    private void TicketRoster(VBoxContainer ticket, string title, List<CharacterId> people)
+    {
+        if (people.Count <= 4)
+        {
+            MatchRecordField(ticket, title, people.Count == 0 ? Ui("matchday-no-members") : Names(people));
+            return;
+        }
+        var toggle = RosterSwitch(ticket, "ticket-roster", $"{title} ({people.Count})", true);
+        var list = OverviewLabel(ticket, Names(people), 19, TerracePlanView.Stock);
+        list.Visible = false;
+        toggle.Toggled += open => list.Visible = open;
     }
 
     private static void MatchRecordField(VBoxContainer ticket, string field, string value)

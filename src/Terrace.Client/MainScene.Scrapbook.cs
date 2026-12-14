@@ -30,78 +30,178 @@ public partial class MainScene
             _albumAway = false;
         }
         var passport = _simulator.OrganizationPassport(group.Id);
-        GroupColours(album, group, "album-knit", BiographyText(
-            $"{passport.HomeMatches} home   /   {passport.AwayMatches} away   /   {passport.Grounds.Count} grounds",
-            $"Дома {passport.HomeMatches}   /   Выезды {passport.AwayMatches}   /   Стадионы {passport.Grounds.Count}"));
-        var spread = Columns(album, 12);
-        var index = DocumentSurface(spread, "document", Sheet, .79f);
-        var cover = Columns(index);
-        var home = _world.Clubs[group.ClubId];
-        ClubPrint(cover, home, 48);
-        var mark = EditorialLabel(cover, BiographyText("MATCH ALBUM", "АЛЬБОМ МАТЧЕЙ"), 30, Ink);
-        mark.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        mark.VerticalAlignment = VerticalAlignment.Center;
-        Rule(index, Burgundy, 3);
-        var leaf = ColumnBody(spread, 1.56f);
-        var choice = new CheckButton { Name = "album-away", Text = BiographyText("Away only", "Только выезды"), ButtonPressed = _albumAway };
-        index.AddChild(choice);
-        var list = NewList(206);
+        var club = _world.Clubs[group.ClubId];
+        bool roomy = GetViewportRect().Size.Y >= 970;
+        var tray = new MarginContainer();
+        foreach (var side in new[] { "left", "right", "top", "bottom" })
+            tray.AddThemeConstantOverride("margin_" + side, roomy ? 24 : 9);
+        album.AddChild(tray);
+        var jacket = new PanelContainer { Name = "album-cover" };
+        var leather = PaperStyle(new Color("47302a"), new Color("715446"), 13, 11);
+        leather.SetBorderWidthAll(2);
+        leather.ShadowColor = new Color("00000092");
+        leather.ShadowOffset = new Vector2(4, 8);
+        leather.ShadowSize = 9;
+        TerracePresentation.UseStyle(jacket, "panel", leather);
+        tray.AddChild(jacket);
+        var fabric = TerraceKitArt.Photo("material_cloth");
+        jacket.Resized += jacket.QueueRedraw;
+        jacket.Draw += () =>
+        {
+            var size = jacket.Size;
+            if (fabric != null) jacket.DrawTextureRect(fabric, new Rect2(Vector2.Zero, size), false, new Color(1,1,1,.32f));
+            foreach (float y in new[] { 6, size.Y - 6 })
+                jacket.DrawDashedLine(new Vector2(5, y), new Vector2(size.X - 5, y), new Color("dbbb8982"), 1, 6);
+        };
+        var spread = Columns(jacket, 0);
+        spread.Name = "album-spread";
+        var index = DocumentSurface(spread, "document", Sheet, .92f, 26, 22);
+        index.AddThemeConstantOverride("separation", roomy ? 17 : 10);
+        var cover = Columns(index, 15);
+        ClubPrint(cover, club, roomy ? 85 : 65);
+        var imprint = ColumnBody(cover);
+        var title = EditorialLabel(imprint, BiographyText("Match album", "Альбом матчей"), roomy ? 41 : 33, Ink);
+        title.AddThemeFontOverride("font", _editorialFont);
+        BoldLabel(imprint, group.Name, 19, Burgundy);
+        var edging = new Control { Name = "album-knit", CustomMinimumSize = new Vector2(0, 9), MouseFilter = MouseFilterEnum.Ignore };
+        index.AddChild(edging);
+        edging.Resized += edging.QueueRedraw;
+        edging.Draw += () => DrawClubBinding(edging, club, new Rect2(Vector2.Zero, edging.Size));
+        var totals = Columns(index, 8);
+        foreach (var (key, count) in new[] {
+            (BiographyText("Home", "Дома"), passport.HomeMatches),
+            (BiographyText("Away", "Выезды"), passport.AwayMatches),
+            (BiographyText("Grounds", "Стадионы"), passport.Grounds.Count) })
+        {
+            var field = ColumnBody(totals);
+            field.AddThemeConstantOverride("separation", 0);
+            var figure = BoldLabel(field, count.ToString("00", UiCulture), roomy ? 41 : 31, Ink);
+            figure.AddThemeFontOverride("font", _figureFont);
+            OverviewLabel(field, key, 18, MutedInk);
+        }
+        Rule(index, RuleInk, 1);
+        var actions = Columns(index, 8);
+        var chapter = BoldLabel(actions, "", 21, Ink);
+        chapter.Name = "album-month";
+        chapter.VerticalAlignment = VerticalAlignment.Center;
+        chapter.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var choice = new CheckButton { Name = "album-away", Text = BiographyText("Away only", "Только выезды"),
+            SizeFlagsVertical = SizeFlags.ShrinkCenter, ButtonPressed = _albumAway };
+        actions.AddChild(choice);
+        var tabs = Columns(index, 5);
+        tabs.Name = "album-chapters";
+        var list = NewList(50);
         list.Name = "album-index";
-        StyleRegisterIndex(list);
+        list.FocusMode = FocusModeEnum.All;
+        list.AccessibilityName = BiographyText("Match tickets, newest first", "Билеты от новых к старым");
+        list.AccessibilityDescription = list.TooltipText = BiographyText("Home opens the newest ticket. End opens the oldest.",
+            "Home открывает последний билет. End открывает самый ранний.");
+        list.AddThemeFontOverride("font", BoldFont);
+        list.AddThemeFontSizeOverride("font_size", roomy ? 22 : 19);
+        list.AddThemeConstantOverride("v_separation", 10);
+        list.AddThemeColorOverride("font_color", Ink);
+        list.AddThemeColorOverride("font_hovered_color", Burgundy);
+        list.AddThemeColorOverride("font_selected_color", Sheet);
+        TerracePresentation.UseStyle(list, "panel", TerraceDesign.WayfindingStyle(new Color("fbf6df45"), RuleInk, 0, 1, 6, 6));
+        TerracePresentation.UseStyle(list, "hovered", TerraceDesign.WayfindingStyle(new Color("f6ead1"), Burgundy, 4, 0, 6, 3));
+        foreach (var state in new[] { "selected", "selected_focus" })
+            TerracePresentation.UseStyle(list, state, TerraceDesign.WayfindingStyle(new Color("313532"), Burgundy, 5, 0, 6, 3));
         index.AddChild(list);
         var stickers = ColumnBody(index);
         stickers.Name = "album-stickers";
+        AlbumBinding(spread);
+        var leaf = DocumentSurface(spread, "panel_dark", TerraceDesign.Panel, 2.15f, 29, 21);
+        leaf.AddThemeConstantOverride("separation", roomy ? 18 : 14);
         var entries = Array.Empty<PassportEntry>();
+        var months = Array.Empty<int>();
+        void Jump(int slot)
+        {
+            list.Select(slot);
+            list.EnsureCurrentIsVisible();
+            Select(slot);
+            PresentationAudio.Play(PresentationAudio.Cue.Stamp);
+        }
         void Select(int slot)
         {
+            bool restoreTab = GetViewport().GuiGetFocusOwner()?.GetParent() == tabs;
             ClearChildren(leaf);
+            ClearChildren(tabs);
+            tabs.Visible = months.Length > 1;
             if (slot < 0 || slot >= entries.Length)
             {
-                index.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-                var place = WorldPhotograph(leaf, "album-first-ground", "world_ground_gate", 1, 200,
-                    BiographyText("Attendance", "Посещения"), _albumAway ? BiographyText("No away trips yet", "Выездов пока нет")
-                    : BiographyText("Your first match", "Первый матч группы"));
-                OverviewLabel(place, BiographyText("A visit is filed when someone from the group attends.",
-                    "Запись появится, когда кто-нибудь из группы побывает на матче."), 19, Sheet);
-                FixtureSlips(leaf, _simulator.UpcomingMatchdays(group.Id).Where(game =>
-                    !_albumAway || _simulator.MatchdayVenueFor(group.Id, game.Id) == MatchdayVenue.Away),
-                    "album-plan-", fixture => OpenMatchday(fixture));
+                chapter.Text = BiographyText("No tickets", "Нет билетов");
+                EmptyAlbumLeaf(leaf, group);
                 return;
             }
-            index.SizeFlagsVertical = SizeFlags.Fill;
             var visit = entries[slot];
             _albumMark = visit.FixtureId;
-            var match = _world.Fixtures.FirstOrDefault(f => f.Id == visit.FixtureId);
-            var view = match == null ? null : StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value);
-            var photo = WorldPhotograph(leaf, "album-photo", visit.Venue == MatchdayVenue.Away
-                ? "world_station_platform" : "stadium_mountain_ground", 1, 236, MatchDate(visit.Date), AtlasCityLabel(visit.City),
-                StandSectionProof.GroundPhoto(view));
+            chapter.Text = visit.Date.ToString("MMMM yyyy", UiCulture).ToUpper(UiCulture);
+            if (tabs.Visible)
+            {
+                var current = Array.FindLastIndex(months, row => row <= slot);
+                var start = Math.Clamp(current - 1, 0, Math.Max(0, months.Length - 3));
+                foreach (int row in months.Skip(start).Take(3))
+                {
+                    var date = entries[row].Date;
+                    var tab = RoomLink(tabs, date.ToString("MMM yy", UiCulture).ToUpper(UiCulture), () => Jump(row), false);
+                    tab.Name = $"album-month-{date:yyyy-MM}";
+                    tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    tab.ToggleMode = true;
+                    tab.SetPressedNoSignal(months[current] == row);
+                    StyleIndexEntry(tab);
+                    tab.AddThemeFontSizeOverride("font_size", 17);
+                    if (restoreTab && months[current] == row) tab.GrabFocus();
+                }
+            }
             var atGround = passport.Entries.Where(mark => mark.City == visit.City && mark.Ground == visit.Ground).ToList();
             var ordinal = atGround.FindIndex(mark => mark.FixtureId == visit.FixtureId) + 1;
             var returnLine = ordinal <= 1 ? BiographyText("First visit", "Первое посещение")
                 : BiographyText($"Visit {ordinal} · first here {MatchDate(atGround[0].Date)}",
                     $"Визит № {ordinal} · впервые здесь {MatchDate(atGround[0].Date)}");
-            var caption = OverviewLabel(photo, visit.Ground + "   /   " + returnLine, 18, Sheet);
+            AlbumDateline(leaf, visit.Date, AtlasCityLabel(visit.City), visit.Ground);
+            var mounts = Columns(leaf, 23);
+            var order = passport.Entries.TakeWhile(e => e.FixtureId != visit.FixtureId).Count(e => e.Venue == visit.Venue);
+            var transport = _simulator.MatchdayPlanFor(group.Id, visit.FixtureId)?.OptionId;
+            var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, order, transport);
+            var caption = EditorialLabel(print, returnLine, 20, Ink);
             caption.Name = "album-return";
-            caption.AddThemeColorOverride("font_shadow_color", Ink);
-            VisitStub(leaf, visit, () => OpenMatchday(visit.FixtureId), "album-open-match", Ui("nav-matchday"));
+            caption.HorizontalAlignment = HorizontalAlignment.Center;
+            var ticket = ColumnBody(mounts, 1);
+            ticket.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            VisitStub(ticket, visit, () => OpenMatchday(visit.FixtureId), "album-open-match", Ui("nav-matchday"));
+            var party = _world.PassportStamps.Where(s => s.OrganizationId == group.Id && s.FixtureId == visit.FixtureId)
+                .Select(s => s.CharacterId).Distinct().Select(CharacterName).ToArray();
+            if (party.Length > 0)
+            {
+                Rule(leaf, new Color("a99a78"), 1);
+                var line = Columns(leaf);
+                var label = BoldLabel(line, BiographyText("On the stand", "На трибуне"), 19, new Color("e6c490"));
+                label.AutowrapMode = TextServer.AutowrapMode.Off;
+                const int preview = 3;
+                var firstNames = string.Join("  ·  ", party.Take(preview));
+                var names = OverviewLabel(line, firstNames, 20, Sheet);
+                names.Name = "album-attendees";
+                names.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                if (party.Length > preview)
+                {
+                    var all = BiographyText($"All {party.Length} supporters", $"Весь состав ({party.Length})");
+                    var more = RosterSwitch(line, "album-roster", all, false);
+                    more.Toggled += opened => names.Text = opened ? string.Join("  ·  ", party) : firstNames;
+                }
+            }
         }
         void Populate()
         {
             entries = passport.Entries.Where(item => !_albumAway || item.Venue == MatchdayVenue.Away).Reverse().ToArray();
+            months = Enumerable.Range(0, entries.Length).DistinctBy(i => (entries[i].Date.Year, entries[i].Date.Month)).ToArray();
             list.Clear();
             ClearChildren(stickers);
-            VisitStickers(stickers, entries, slot =>
-            {
-                list.Select(slot);
-                list.EnsureCurrentIsVisible();
-                Select(slot);
-                PresentationAudio.Play(PresentationAudio.Cue.Stamp);
-            });
+            VisitStickers(stickers, entries, Jump);
             list.Visible = entries.Length != 0;
+            list.CustomMinimumSize = new Vector2(0, 14 + Math.Clamp(entries.Length, 1, 5) * (roomy ? 46 : 40));
             foreach (var item in entries)
             {
-                int row = list.AddItem($"{OverviewDate(item.Date)}   {AtlasCityLabel(item.City)}   {item.Score}");
+                int row = list.AddItem($" {item.Date:dd.MM.yy}     {item.Score}     {AtlasCityLabel(item.City)}");
                 list.SetItemTooltip(row, WorkshopMatch(item.FixtureId, item.Match) + "   /   " + item.Ground);
             }
             int selected = Math.Max(0, Array.FindIndex(entries, e => e.FixtureId == _albumMark));
@@ -112,9 +212,142 @@ public partial class MainScene
             }
             Select(selected);
         }
+        list.GuiInput += input =>
+        {
+            if (input is not InputEventKey { Pressed: true, Echo: false } key || key.AltPressed || key.MetaPressed
+                || key.CtrlPressed || entries.Length == 0 || key.Keycode is not (Key.Home or Key.End)) return;
+            list.AcceptEvent();
+            Jump(key.Keycode == Key.Home ? 0 : entries.Length - 1);
+        };
         list.ItemSelected += row => { PresentationAudio.Play(PresentationAudio.Cue.Stamp); Select((int)row); };
         choice.Toggled += away => { _albumAway = away; Populate(); };
         Populate();
+    }
+
+    private static void AlbumBinding(Container parent)
+    {
+        var sewing = new Control { Name = "album-spine", CustomMinimumSize = new Vector2(39, 0), MouseFilter = MouseFilterEnum.Ignore };
+        parent.AddChild(sewing);
+        var cloth = TerraceKitArt.Photo("material_cloth");
+        sewing.Resized += sewing.QueueRedraw;
+        sewing.Draw += () =>
+        {
+            var h = sewing.Size.Y;
+            if (h < 1) return;
+            sewing.DrawRect(new Rect2(0, 0, 39, h), new Color("512425"));
+            if (cloth != null) sewing.DrawTextureRect(cloth, new Rect2(0, 0, 39, h), false, new Color(1,1,1,.28f));
+            foreach (var x in new[] { 4, 33 })
+                sewing.DrawDashedLine(new Vector2(x, 0), new Vector2(x, h), new Color("dbc390a6"), 1, 5);
+            sewing.DrawRect(new Rect2(17, 0, 5, h), new Color("110e1077"));
+            int threads = Math.Max(2, (int)h / 74);
+            for (int i = 0; i < threads; i++)
+            {
+                float y = (i + .5f) * h / threads;
+                var a = new Vector2(-10, y);
+                var b = new Vector2(49, y + 2);
+                foreach (var end in new[] { a, b })
+                    sewing.DrawCircle(end, 5, new Color("201b18"), true, -1, true);
+                sewing.DrawLine(a, b, new Color("1e120c"), 6, true);
+                sewing.DrawLine(a - Vector2.Down, b - Vector2.Down, new Color("d8c49c"), 3, true);
+            }
+        };
+        sewing.ZIndex = 1;
+    }
+
+    private void AlbumDateline(Container page, DateOnly date, string city, string ground)
+    {
+        var header = Columns(page, 16);
+        var day = BoldLabel(header, date.Day.ToString("00", UiCulture), 54, new Color("edca8d"));
+        day.AddThemeFontOverride("font", _figureFont);
+        day.AutowrapMode = TextServer.AutowrapMode.Off;
+        var month = EditorialLabel(header, date.ToString("MMMM\nyyyy", UiCulture).ToUpper(UiCulture), 21, Sheet);
+        month.AutowrapMode = TextServer.AutowrapMode.Off;
+        month.VerticalAlignment = VerticalAlignment.Center;
+        var caption = ColumnBody(header);
+        caption.AddThemeConstantOverride("separation", 0);
+        var title = BoldLabel(caption, city.ToUpper(UiCulture), 35, Sheet);
+        title.AddThemeFontOverride("font", _displayFont);
+        title.HorizontalAlignment = HorizontalAlignment.Right;
+        OverviewLabel(caption, ground, 18, Sheet).HorizontalAlignment = HorizontalAlignment.Right;
+        Rule(page, new Color("aa9b78"), 1);
+    }
+
+    private VBoxContainer AlbumPrint(Container page, bool travel, int order, string transport = null)
+    {
+        var mount = ColumnBody(page, 1.12f);
+        var frame = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        var border = PaperStyle(new Color("f3eddc"), new Color("e5d7b6"), 12, 12);
+        border.ShadowColor = new Color("00000088");
+        border.ShadowOffset = new Vector2(2, 4);
+        border.ShadowSize = 4;
+        TerracePresentation.UseStyle(frame, "panel", border);
+        mount.AddChild(frame);
+        var print = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        frame.AddChild(print);
+        // A print illustrates the visit. A coach passenger should never get a train picture.
+        Texture2D photograph;
+        if (transport is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach)
+            photograph = TerraceKitArt.Crop("ref16", new Rect2(903, 735, 181, 162));
+        else if (travel && transport is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
+            photograph = TerraceKitArt.Photo((order % 3) switch {
+                0 => "world_station_platform", 1 => "world_station_hall", _ => "world_ground_gate" });
+        else if (travel) photograph = TerraceKitArt.Photo("world_ground_gate");
+        else photograph = (order % 3) switch
+        {
+            0 => TerraceKitArt.Crop("ref02", new Rect2(565, 8, 692, 736)),
+            -1 or 1 => TerraceKitArt.Crop("ref13", new Rect2(496, 180, 839, 341)),
+            _ => TerraceKitArt.Crop("ref16", new Rect2(274, 204, 322, 426))
+        };
+        photograph ??= GD.Load<Texture2D>("res://art/supporter-register.jpg");
+        var printHeight = GetViewportRect().Size.Y >= 970 ? order < 0 ? 345 : 450 : 291;
+        var plate = new TextureRect { Name = "album-photo", Texture = photograph, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, CustomMinimumSize = new Vector2(0, printHeight),
+            SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        print.AddChild(plate);
+        var corners = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        plate.AddChild(corners);
+        corners.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        corners.Resized += corners.QueueRedraw;
+        corners.Draw += () =>
+        {
+            var w = corners.Size.X;
+            foreach (var (x, angle) in new[] { (35f, -.52f), (w - 35, .57f) })
+            {
+                corners.DrawSetTransform(new Vector2(x, 8), angle);
+                corners.DrawRect(new Rect2(-57, -13, 114, 26), new Color("dac89dcb"));
+                corners.DrawLine(new Vector2(-56, -11), new Vector2(56, -11), new Color("fff7db66"), 2);
+            }
+            corners.DrawSetTransform(Vector2.Zero);
+        };
+        return print;
+    }
+
+    private void EmptyAlbumLeaf(Container page, Organization group)
+    {
+        var upcoming = _simulator.UpcomingMatchdays(group.Id).Where(game =>
+            !_albumAway || _simulator.MatchdayVenueFor(group.Id, game.Id) == MatchdayVenue.Away).Take(3).ToArray();
+        var title = EditorialLabel(page, _albumAway ? BiographyText("First away trip", "Первый выезд")
+            : BiographyText("Your first match", "Первый матч группы"), 36, Sheet);
+        title.Name = "album-first-ground";
+        Rule(page, new Color("aa9b78"), 1);
+        var row = Columns(page, 21);
+        var photo = AlbumPrint(row, _albumAway, -1);
+        EditorialLabel(photo, BiographyText("Before kick-off", "До стартового свистка"), 20, Ink).HorizontalAlignment = HorizontalAlignment.Center;
+        var programme = ColumnBody(row);
+        BoldLabel(programme, BiographyText("Upcoming fixtures", "Ближайшие матчи"), 23, new Color("eacb97"));
+        foreach (var game in upcoming)
+        {
+            Rule(programme, new Color("827664"), 1);
+            var venue = _world.VenueOf(game);
+            OverviewLabel(programme, MatchDate(game.Date) + "   /   " + AtlasCityLabel(venue.City), 18, Sheet);
+            var open = SeasonLink(programme, FixtureLabel(game), "album-plan-" + game.Id.Value, () => OpenMatchday(game.Id));
+            open.Alignment = HorizontalAlignment.Left;
+        }
+        if (upcoming.Length == 0)
+            OverviewLabel(programme, BiographyText("No fixtures scheduled.", "Матчи пока не назначены."), 19, Sheet);
+        Rule(page, new Color("aa9b78"), 1);
+        OverviewLabel(page, BiographyText("A visit is filed when someone from the group attends.",
+            "Запись появится, когда кто-нибудь из группы побывает на матче."), 20, Sheet);
     }
 
     // One die-cut per visited ground. The first visit is the source even after later trips there.
@@ -178,55 +411,59 @@ public partial class MainScene
 
     private void VisitStub(Container parent, PassportEntry mark, Action action, string key, string link)
     {
-        var stub = DocumentSurface(parent, "ticket", new Color("dfd0b6"), 1, 19, 14);
+        bool wide = key == "album-open-match" && GetViewportRect().Size.Y >= 970;
+        var stub = DocumentSurface(parent, "ticket", new Color("dfd0b6"), 1, 16, 13);
         stub.Name = key + "-stub";
+        // The original ticket already has its own vertical perforation.
+        if (TerraceKitArt.Photo("ticket") != null) stub.GetParent().GetNode<Control>("paper-grain").Hide();
+        stub.AddThemeConstantOverride("separation", wide ? 11 : 6);
         var game = _world.Fixtures.FirstOrDefault(f => f.Id == mark.FixtureId);
         bool clubMatch = game != null && game.Kind != FootballFixtureKind.NationalFriendly;
-        if (clubMatch)
-        {
-            var host = _world.Clubs[game.HomeClubId];
-            var visitor = _world.Clubs[game.AwayClubId];
-            var strip = new Control { CustomMinimumSize = new Vector2(0, 12), MouseFilter = MouseFilterEnum.Ignore };
-            stub.AddChild(strip);
-            strip.Draw += () =>
-            {
-                var width = Math.Max(1f, strip.Size.X * .72f);
-                DrawClubBinding(strip, host, new Rect2(0, 0, width - 2, 12));
-                DrawClubBinding(strip, visitor, new Rect2(width + 2, 0, strip.Size.X - width - 2, 12));
-            };
-            strip.Resized += strip.QueueRedraw;
-        }
-        var row = Columns(stub, 12);
-        var description = ColumnBody(row, 2.4f);
-        var perforation = new Control { CustomMinimumSize = new Vector2(6, 0), MouseFilter = MouseFilterEnum.Ignore };
-        row.AddChild(perforation);
-        perforation.Draw += () =>
-        {
-            for (float y = 2; y < perforation.Size.Y; y += 10)
-                perforation.DrawCircle(new Vector2(3, y), 1.8f, new Color("5f482d99"), true, -1, true);
-        };
-        perforation.Resized += perforation.QueueRedraw;
-        var end = ColumnBody(row);
+        var banner = Columns(stub, 15);
         var side = CareerUi(mark.Venue == MatchdayVenue.Away ? "away" : "home");
-        BoldLabel(description, (side + "    /    " + MatchDate(mark.Date)).ToUpper(UiCulture), 18, Burgundy);
-        Rule(description, Ink, 2);
-        EditorialLabel(description, WorkshopMatch(mark.FixtureId, mark.Match), 29, Ink);
-        OverviewLabel(description, mark.Ground + "   /   " + AtlasCityLabel(mark.City), 18, Ink);
+        var heading = BoldLabel(banner, side.ToUpper(UiCulture), wide ? 27 : 21, Burgundy);
+        heading.AddThemeFontOverride("font", _displayFont);
+        heading.AutowrapMode = TextServer.AutowrapMode.Off;
+        var date = BoldLabel(banner, mark.Date.ToString("dd.MM.yyyy", UiCulture), wide ? 25 : 19, Ink);
+        date.AddThemeFontOverride("font", _figureFont);
+        date.AutowrapMode = TextServer.AutowrapMode.Off;
+        date.VerticalAlignment = VerticalAlignment.Center;
+        var strip = new Control { CustomMinimumSize = new Vector2(0, 9), MouseFilter = MouseFilterEnum.Ignore };
+        stub.AddChild(strip);
+        strip.Draw += () =>
+        {
+            if (!clubMatch) { strip.DrawRect(new Rect2(Vector2.Zero, strip.Size), Burgundy); return; }
+            var half = strip.Size.X * .5f;
+            DrawClubBinding(strip, _world.Clubs[game.HomeClubId], new Rect2(0, 0, half - 2, 9));
+            DrawClubBinding(strip, _world.Clubs[game.AwayClubId], new Rect2(half + 2, 0, half - 2, 9));
+        };
+        strip.Resized += strip.QueueRedraw;
+        var row = Columns(stub, 8);
+        var description = ColumnBody(row, 3.28f);
         if (clubMatch)
         {
-            var clubs = Columns(description, 10);
-            ClubPrint(clubs, _world.Clubs[game.HomeClubId], 48);
-            ClubPrint(clubs, _world.Clubs[game.AwayClubId], 48);
+            foreach (var team in new[] { _world.Clubs[game.HomeClubId], _world.Clubs[game.AwayClubId] })
+            {
+                var club = Columns(description, 10);
+                ClubPrint(club, team, wide ? 58 : 46);
+                var name = BoldLabel(club, team.Name, wide ? 31 : 25, Ink);
+                name.AddThemeFontOverride("font", _displayFont);
+                name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                name.VerticalAlignment = VerticalAlignment.Center;
+            }
         }
+        else EditorialLabel(description, WorkshopMatch(mark.FixtureId, mark.Match), 24, Ink);
+        var end = ColumnBody(row, 1);
+        end.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var mount = new CenterContainer { CustomMinimumSize = new Vector2(0, 80), MouseFilter = MouseFilterEnum.Ignore };
         end.AddChild(mount);
         var seal = new PanelContainer { Name = key + "-seal", MouseFilter = MouseFilterEnum.Ignore };
-        var border = PaperStyle(Colors.Transparent, StampViolet, 14, 4);
+        var border = PaperStyle(Colors.Transparent, StampViolet, wide ? 9 : 6, 4);
         border.SetBorderWidthAll(3);
         border.SetCornerRadiusAll(mark.Venue == MatchdayVenue.Away ? 16 : 2);
         seal.AddThemeStyleboxOverride("panel", border);
         mount.AddChild(seal);
-        var score = EditorialLabel(seal, mark.Score ?? "—", 38, StampViolet);
+        var score = EditorialLabel(seal, mark.Score ?? "—", wide ? 39 : 30, StampViolet);
         score.AddThemeFontOverride("font", _figureFont);
         score.AutowrapMode = TextServer.AutowrapMode.Off;
         // Containers reset the transform of their immediate children during a sort.
@@ -245,7 +482,9 @@ public partial class MainScene
             var imprint = seal.CreateTween();
             imprint.TweenMethod(Callable.From<float>(SetInk), 0f, 1f, .16).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
         }
-        OverviewLabel(end, BiographyText($"Group attendance  {mark.Party}", $"От группы  {mark.Party}"), 17, Ink);
+        Rule(stub, RuleInk, 1);
+        OverviewLabel(stub, mark.Ground + "   /   " + AtlasCityLabel(mark.City), wide ? 21 : 18, Ink);
+        BoldLabel(stub, BiographyText($"Group attendance  {mark.Party}", $"От группы  {mark.Party}"), wide ? 20 : 17, Burgundy);
         var tear = new Control { CustomMinimumSize = new Vector2(0,14), MouseFilter = MouseFilterEnum.Ignore };
         stub.AddChild(tear);
         tear.Draw += () =>

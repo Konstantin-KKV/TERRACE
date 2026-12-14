@@ -79,8 +79,10 @@ run_godot hq_front_route 'GODOT HQ FRONT PASS' "$log_dir/hq-front-en.log" --with
 run_godot room_environment_route 'GODOT ROOM ENVIRONMENT PASS' "$log_dir/room-environment.log" --hq-shipped-art
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-en.log"
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-ru.log" --language=ru
-run_godot matchday_pointer_route 'GODOT MATCH JOURNEY PASS' "$log_dir/journey-en.log" --match-journey --language=en --large-ui --keyboard --without-local-kit
-run_godot matchday_pointer_route 'GODOT MATCH JOURNEY PASS' "$log_dir/journey-ru.log" --match-journey --language=ru
+run_godot scrapbook_chapters_route 'GODOT SCRAPBOOK CHAPTERS PASS RU' "$log_dir/album-ru.log" --language=ru
+run_godot scrapbook_chapters_route 'GODOT SCRAPBOOK CHAPTERS PASS EN' "$log_dir/album-en.log" --language=en --large-ui --without-local-kit
+run_godot matchday_pointer_route 'GODOT MATCH JOURNEY PASS' "$log_dir/journey-en.log" --match-journey --fare-sheet --language=en --large-ui --keyboard --without-local-kit
+run_godot matchday_pointer_route 'GODOT MATCH JOURNEY PASS' "$log_dir/journey-ru.log" --match-journey --fare-sheet --language=ru
 run_godot matchday_pointer_route 'GODOT DESK POINTER PASS' "$log_dir/desk-pointer-en.log" --desk-pointer --language=en --large-ui --without-local-kit
 run_godot matchday_pointer_route 'GODOT DESK POINTER PASS' "$log_dir/desk-pointer-ru.log" --desk-pointer --language=ru
 run_godot matchday_pointer_route 'GODOT WEEK AND PAPER PASS' "$log_dir/week-paper-en.log" --week-paper

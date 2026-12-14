@@ -190,10 +190,14 @@ func northern_circuit() -> void:
         "The opening Norhaven group did not set its club identity."):
         return
     var original := groups.selected
-    # The club accent is the strip border. Text colour is selected for contrast.
-    var strip := club.get_parent().get_parent() as PanelContainer
-    if not check(strip != null, "Missing club identity strip."): return
-    var northport_color := (strip.get_theme_stylebox("panel") as StyleBoxFlat).border_color
+    # The selected chapter carries the club accent. Check its rendered border
+    # and the crest independently of how the masthead groups its labels.
+    var selected := current_scene.find_child("nav-overview", true, false) as Button
+    var badge := current_scene.find_child("campaign-club-print", true, false) as TextureRect
+    if not check(selected != null and selected.button_pressed and badge != null and badge.is_visible_in_tree()
+            and badge.texture != null and club.is_visible_in_tree(), "Missing active chapter or club identity."): return
+    var northport_badge := badge.texture
+    var northport_color := (selected.get_theme_stylebox("pressed") as StyleBoxFlat).border_color
     var other := -1
     for index in groups.item_count:
         if groups.get_item_text(index) == "The Quayside Committee":
@@ -203,8 +207,9 @@ func northern_circuit() -> void:
         return
     groups.select(other)
     groups.item_selected.emit(other)
-    if not check(club.text == "Stonehaven Rovers" and (strip.get_theme_stylebox("panel") as StyleBoxFlat).border_color != northport_color,
-        "Changing group did not refresh its club name and accent."):
+    if not check(club.text == "Stonehaven Rovers" and badge.texture != null and badge.texture != northport_badge
+        and (selected.get_theme_stylebox("pressed") as StyleBoxFlat).border_color != northport_color,
+        "Changing group did not refresh its club name, crest and accent."):
         return
     groups.select(original)
     groups.item_selected.emit(original)
