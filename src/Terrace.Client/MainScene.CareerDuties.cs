@@ -67,17 +67,18 @@ public partial class MainScene
             var kind = _careerDuty;
             var (skin, photo) = kind switch
             {
-                CareerDutyKind.ArrangeTravel => ("ticket", "world_station_platform"),
-                CareerDutyKind.EditIssue => ("fanzine", "material_graphite"),
-                CareerDutyKind.TableQuestion => ("archive_folder", "material_wood"),
-                CareerDutyKind.CouncilBallot => ("document", "hq_native"),
-                _ => ("receipt", "material_paper")
+                CareerDutyKind.ArrangeTravel => ("ticket", TerraceKitArt.Photo("world_station_platform")),
+                CareerDutyKind.EditIssue => ("fanzine", PhaseSixArt.Environment("print-workshop")),
+                CareerDutyKind.TableQuestion => ("archive_folder", PhaseSixArt.Environment("meeting-room")),
+                CareerDutyKind.CouncilBallot => ("document", (Texture2D)TerraceKitArt.Crop("ref05", new Rect2(209,154,1034,277))),
+                _ => ("receipt", TerraceKitArt.Photo("hq_native"))
             };
             var spread = Columns(file, 8);
-            var stub = DocumentSurface(spread, skin, Sheet, .83f, 14, 12);
+            var work = ColumnBody(spread, 1.08f);
+            var stub = DocumentSurface(work, skin, Sheet, 1, 14, 12);
             var details = DocumentSurface(spread, "document", Sheet, 1.65f, 16, 12);
             details.Name = "duty-" + kind;
-            InnerMast(stub, "duty-title", photo, MatchDate(_world.CurrentDate), DutyLabel(kind), 102);
+            MemberPrint(stub, "duty-title", photo, MatchDate(_world.CurrentDate), DutyLabel(kind), 170, 35);
             var free = _simulator.PersonalFreeHours(_world.CurrentDate);
             PrintLine(stub, BiographyText("Free hours", "Свободно часов"), free.ToString());
             PrintLine(stub, BiographyText("Group cash", "Касса группы"), Money(group.Cash));
@@ -85,8 +86,12 @@ public partial class MainScene
             var previous = career.Duties?.LastOrDefault(duty => duty.Group == group.Id && duty.Kind == kind);
             OverviewLabel(stub, previous == null ? BiographyText("No previous entries.", "Ранее не выполнялось.")
                 : BiographyText("Last entry", "Последняя запись") + "   /   " + MatchDate(previous.Day), 17, MutedInk);
-            BoldLabel(details, group.Name.ToUpper(UiCulture), 19, Burgundy);
-            Rule(details, Ink, 2);
+            var header = Columns(details, 14);
+            ClubPrint(header, _world.Clubs[group.ClubId], 49);
+            var signer = ColumnBody(header);
+            BoldLabel(signer, group.Name.ToUpper(UiCulture), 19, Burgundy);
+            OverviewLabel(signer, CharacterName(career.CharacterId), 18, Ink);
+            Rule(details, Burgundy, 2);
             if (_simulator.PersonalDutyBlock(group.Id, kind) is { } block)
             {
                 EditorialLabel(details, BiographyText("Before taking this duty", "Что нужно для поручения"), 25, Ink);
@@ -121,9 +126,7 @@ public partial class MainScene
             }
             else if (kind == CareerDutyKind.EditIssue)
             {
-                var byline = Columns(details);
-                ClubPrint(byline, _world.Clubs[group.ClubId], 40);
-                EditorialLabel(byline, CharacterName(career.CharacterId), 25, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                PressName(details, BiographyText("Editorial copy", "Рукопись номера"), 26);
                 var title = new LineEdit { Name = "career-duty-title", MaxLength = FanzineCatalog.MaximumTitleLength, PlaceholderText = BiographyText("Issue title", "Заголовок номера") };
                 var body = new TextEdit { Name = "career-duty-copy", CustomMinimumSize = new Vector2(0, 100), WrapMode = TextEdit.LineWrappingMode.Boundary,
                     PlaceholderText = BiographyText("Your article", "Ваша статья") };

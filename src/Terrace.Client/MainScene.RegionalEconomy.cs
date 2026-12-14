@@ -31,11 +31,38 @@ public partial class MainScene
         var columns = Columns(_regionalEconomy);
         var tariffs = DocumentSurface(columns, "receipt", Sheet);
         var notices = DocumentSurface(columns, "archive_folder", Sheet, 1.25f);
-        EditorialLabel(tariffs, BiographyText("Current rates", "Расценки на сегодня"), 24, Ink);
+        EditorialLabel(tariffs, BiographyText("Current rates", "Расценки на сегодня"), 28, Ink);
         Rule(tariffs, Ink, 2);
-        PrintLine(tariffs, BiographyText("Travel", "Проезд"), current.Transport.ToString("P0", UiCulture));
-        PrintLine(tariffs, BiographyText("Materials", "Материалы"), current.Materials.ToString("P0", UiCulture));
-        PrintLine(tariffs, BiographyText("Pay", "Заработок"), current.HouseholdIncome.ToString("P0", UiCulture));
+        // Keep all three factors on the same axis. The black stroke is the base rate.
+        var maximum = System.Math.Max(1.25m, new[] { current.Transport, current.Materials, current.HouseholdIncome }.Max());
+        void Rate(string label, decimal factor)
+        {
+            var row = Columns(tariffs, 14);
+            var caption = BoldLabel(row, label, 19, Ink);
+            caption.CustomMinimumSize = new Vector2(158, 0);
+            var ink = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(50, 29), MouseFilter = MouseFilterEnum.Ignore };
+            row.AddChild(ink);
+            ink.Resized += ink.QueueRedraw;
+            ink.Draw += () =>
+            {
+                var width = ink.Size.X;
+                var baseline = width / (float)maximum;
+                var y = ink.Size.Y * .5f;
+                ink.DrawRect(new Rect2(0, y - 5, width, 10), new Color("bfb49d"));
+                ink.DrawRect(new Rect2(0, y - 5, width * (float)(factor / maximum), 10), Burgundy);
+                ink.DrawLine(new Vector2(baseline, y - 10), new Vector2(baseline, y + 10), Ink, 2);
+            };
+            var value = BoldLabel(row, factor.ToString("P0", UiCulture), 19, Ink);
+            value.AddThemeFontOverride("font", _figureFont);
+            value.CustomMinimumSize = new Vector2(99, 0);
+            value.HorizontalAlignment = HorizontalAlignment.Right;
+            value.VerticalAlignment = VerticalAlignment.Center;
+        }
+        Rate(BiographyText("Travel", "Проезд"), current.Transport);
+        Rate(BiographyText("Materials", "Материалы"), current.Materials);
+        Rate(BiographyText("Pay", "Заработок"), current.HouseholdIncome);
+        OverviewLabel(tariffs, BiographyText("Vertical mark  ·  base rate (100%)", "Вертикальная черта  ·  базовая ставка (100%)"), 16, MutedInk);
         Rule(tariffs, Ink, 1);
         PrintLine(tariffs, BiographyText("Monthly dues", "Взносы за месяц"), Money(_world.MonthlyDues(organization, _world.CurrentDate)));
         EditorialLabel(notices, BiographyText("Depot dispatch", "Сводка из депо"), 24, Ink);

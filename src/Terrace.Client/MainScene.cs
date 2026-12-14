@@ -1817,7 +1817,7 @@ public partial class MainScene : Control
 
     private static Button AddButton(Container parent, string text, Action action)
     {
-        var button = new Button { Text = text };
+        var button = new Button { Text = text, MouseDefaultCursorShape = CursorShape.PointingHand };
         button.Pressed += action;
         parent.AddChild(button);
         return button;

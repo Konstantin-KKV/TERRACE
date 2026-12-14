@@ -37,6 +37,7 @@ public partial class MainScene
         _designCanvas = new StandDesignCanvas
         {
             Name = "design-canvas", Palette = CultureCellColour, PrintFont = _displayFont,
+            EmptyGuide = BiographyText("DRAG TO DRAW YOUR FIRST LAYER", "ОЧЕРТИТЕ ПЕРВЫЙ СЛОЙ МЫШЬЮ"),
             AccessibilityName = WorkshopUi("sector"),
             AccessibilityDescription = WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl")
         };
@@ -188,6 +189,8 @@ public partial class MainScene
         }
     }
 
+    private HFlowContainer _crewFaces;
+
     private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)
     {
         foreach (var (material, swatch) in _swatches)
@@ -231,7 +234,17 @@ public partial class MainScene
             TerraceDesign.Success, TerraceDesign.Rule, 0, 0, 0));
         var names = roster?.Select(id => _world.Characters[id].Name).ToArray() ?? Array.Empty<string>();
         _workshopHolderNames.Text = string.Join(", ", names.Take(2)) + (names.Length > 2 ? $" (+{names.Length - 2})" : string.Empty);
-        _workshopHolderNames.Visible = names.Length > 0 && _draftLayers.Count > 0;
+        _workshopHolderNames.Visible = names.Length > 0;
+        // The quote refreshes on every drag. Reuse the four proof portraits
+        // until the projected roster changes.
+        var preview = roster?.Take(4).ToArray() ?? Array.Empty<CharacterId>();
+        if (preview.Length != _crewFaces.GetChildCount() || preview.Where((id, i) =>
+                _crewFaces.GetChild(i).GetMeta("member").AsString() != id.Value.ToString()).Any())
+        {
+            ClearChildren(_crewFaces);
+            foreach (var id in preview) AddHolderPrint(_crewFaces, id);
+        }
+        _crewFaces.Visible = preview.Length > 0;
         _workshopHolderNames.TooltipText = string.Join(", ", names);
         var materials = quote.MaterialCells.OrderBy(m => m.Key).Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}");
         _workshopStocks.Text = BiographyText("Cut places: ", "Мест в раскрое: ") + string.Join("  ·  ", materials);
@@ -279,6 +292,7 @@ public partial class MainScene
                 AccessibilityName = WorkshopDesignMaterial(material), ToggleMode = true,
                 Icon = ImageTexture.CreateFromImage(image), CustomMinimumSize = new Vector2(54, 46)
             };
+            StyleWorkshopTool(button);
             row.AddChild(button);
             _swatches.Add(material, button);
             button.Pressed += () =>

@@ -57,7 +57,7 @@ public partial class MainScene
     private void BuildMatchClock(VBoxContainer rail)
     {
         _clockPanel = new PanelContainer { Name = "campaign-match-clock", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        TerracePresentation.UseStyle(_clockPanel, "panel", TerraceDesign.WayfindingStyle(TerraceDesign.Panel, TerraceDesign.Rule, 0, 1, 12, 0));
+        TerracePresentation.UseStyle(_clockPanel, "panel", TerraceDesign.Binding("panel_dark", 12, 0, TerraceDesign.Panel, TerraceDesign.Rule, 0, 1));
         rail.AddChild(_clockPanel);
 
         var row = new HBoxContainer();
@@ -68,7 +68,7 @@ public partial class MainScene
         date.AddThemeConstantOverride("separation", 0);
         var stub = new PanelContainer { Name = "calendar-stub", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         row.AddChild(stub);
-        TerracePresentation.UseStyle(stub, "panel", PaperStyle(new Color("dfd1b3"), Ink, 11, 0));
+        TerracePresentation.UseStyle(stub, "panel", TerraceDesign.Binding("document", 11, 0, new Color("dfd1b3"), Ink));
         stub.AddChild(date);
         stub.Draw += () =>
         {
@@ -112,8 +112,13 @@ public partial class MainScene
     {
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
         {
-            var fill = state == "hover" ? TerraceDesign.Interaction.Lightened(.15f) : TerraceDesign.Interaction;
-            TerracePresentation.UseStyle(button, state, TerraceDesign.FlatStyle(fill, fill, 17, 8, 0));
+            var fill = state switch
+            {
+                "hover" => TerraceDesign.Interaction.Lightened(.16f),
+                "pressed" or "hover_pressed" => new Color("d1973b"),
+                _ => TerraceDesign.Interaction
+            };
+            TerracePresentation.UseStyle(button, state, TerraceDesign.WayfindingStyle(fill, new Color("98662b"), 0, 3, 17, 8));
         }
         foreach (var slot in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
             button.AddThemeColorOverride(slot, TerraceDesign.Base);

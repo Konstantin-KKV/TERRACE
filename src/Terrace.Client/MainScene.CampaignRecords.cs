@@ -75,11 +75,15 @@ public partial class MainScene
         var fixtureStrip = new PanelContainer();
         TerracePresentation.UseStyle(fixtureStrip, "panel", PaperStyle(Ink, Ink, 19, 13));
         world.AddChild(fixtureStrip);
+        PrintPhoto(fixtureStrip, TerraceKitArt.Photo("world_ground_gate"), .34f, .52f);
         var ticket = new HBoxContainer();
         ticket.AddThemeConstantOverride("separation", 20);
         fixtureStrip.AddChild(ticket);
         _calendarStamp = EditorialLabel(ticket, string.Empty, 32, Sheet);
-        _calendarStamp.CustomMinimumSize = new Vector2(120, 0);
+        _calendarStamp.CustomMinimumSize = new Vector2(132, 0);
+        _calendarStamp.VerticalAlignment = VerticalAlignment.Center;
+        _calendarStamp.HorizontalAlignment = HorizontalAlignment.Center;
+        _calendarStamp.AddThemeColorOverride("font_color", new Color("efc984"));
         ticket.AddChild(new VSeparator());
         var summary = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         ticket.AddChild(summary);
@@ -111,7 +115,7 @@ public partial class MainScene
         _calendarFixtureTitle.Text = FixtureLabel(fixture);
         var venue = _world.VenueOf(fixture);
         var matchday = _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, fixture.Id);
-        var facts = new List<string> { $"{venue.Ground} · {venue.City}" };
+        var facts = new List<string> { $"{venue.Ground} · {AtlasCityLabel(venue.City)}" };
         if (matchday is { } ownVenue)
             facts.Add(_russian ? Ui(ownVenue == MatchdayVenue.Home ? "home" : "away") : ownVenue.ToString());
         if (_world.StadiumIdentificationOn(fixture) is { } policy)
@@ -153,7 +157,8 @@ public partial class MainScene
         Rule(receipt, Ink, 1);
         _ledgerDirection = OverviewLabel(receipt, string.Empty, 17, MutedInk);
         _ledgerDirection.Name = "ledger-selected-direction";
-        _ledgerAmount = EditorialLabel(receipt, string.Empty, 30, Ink);
+        _ledgerAmount = EditorialLabel(receipt, string.Empty, 32, Ink);
+        _ledgerAmount.AddThemeFontOverride("font", _figureFont);
         _ledgerDetail = OverviewLabel(receipt, string.Empty, 21, Ink);
         _ledgerBalance = OverviewLabel(receipt, string.Empty, 19, Ink);
         _ledgerBalance.Name = "ledger-selected-balance";
@@ -255,7 +260,8 @@ public partial class MainScene
         filing.AddThemeConstantOverride("h_separation", 16);
         record.AddChild(filing);
         _archiveKind = OverviewLabel(filing, string.Empty, 18, MutedInk);
-        _archiveDate = EditorialLabel(filing, string.Empty, 24, Burgundy);
+        _archiveDate = EditorialLabel(filing, string.Empty, 22, Burgundy);
+        _archiveDate.AddThemeFontOverride("font", _figureFont);
         // The flow can wrap whole labels to a new line. A word-wrapped child otherwise collapses to a one-letter column.
         _archiveKind.Name = "archive-selected-kind";
         _archiveDate.Name = "archive-selected-date";

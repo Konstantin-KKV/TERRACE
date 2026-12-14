@@ -67,13 +67,19 @@ public partial class MainScene
             case 2: RegisterInventory(group); break;
             default:
                 var club = _world.Clubs[group.ClubId];
-                BoldLabel(_registerSheet, GovernanceLabel(group.Governance), 17, Burgundy);
-                EditorialLabel(_registerSheet, group.Name, 36, Ink);
-                Rule(_registerSheet, Ink, 2);
-                FieldLine(_registerSheet, BiographyText("Football club", "Футбольный клуб"), club.Name);
-                FieldLine(_registerSheet, BiographyText("Home", "Место"), AtlasCityLabel(group.Locality ?? club.City));
-                if (!string.IsNullOrEmpty(group.Seat)) FieldLine(_registerSheet, BiographyText("Meeting place", "Место встреч"), MeetingPlaceText(group.Seat));
-                if (group.LeaderId is { } leader) FieldLine(_registerSheet, BiographyText("Holds office", "Руководитель"), CharacterName(leader));
+                var spread = Columns(_registerSheet, 14);
+                var jacket = MemberPrint(spread, "charter-print", PhaseSixArt.Environment("meeting-room"),
+                    GovernanceLabel(group.Governance), group.Name, 254, 40, .9f);
+                var crest = Columns(jacket, 12);
+                ClubPrint(crest, club, 47);
+                var clubName = BoldLabel(crest, club.Name, 22, Sheet);
+                clubName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                clubName.VerticalAlignment = VerticalAlignment.Center;
+                var terms = DocumentSurface(spread, "document", Sheet, 1.4f);
+                FieldLine(terms, BiographyText("Home", "Место"), AtlasCityLabel(group.Locality ?? club.City));
+                if (!string.IsNullOrEmpty(group.Seat)) FieldLine(terms, BiographyText("Meeting place", "Место встреч"), MeetingPlaceText(group.Seat));
+                if (group.LeaderId is { } leader) FieldLine(terms, BiographyText("Holds office", "Руководитель"), CharacterName(leader));
+                Rule(terms, RuleInk, 1);
                 foreach (var principle in group.Principles)
                 {
                     var text = _russian ? principle switch
@@ -83,7 +89,7 @@ public partial class MainScene
                         "Local participation" => "Участие в местных делах", "Reciprocal hospitality" => "Взаимное гостеприимство",
                         _ => principle
                     } : principle;
-                    OverviewLabel(_registerSheet, text, 18, Ink);
+                    OverviewLabel(terms, text, 19, Ink);
                 }
                 break;
         }
@@ -94,7 +100,7 @@ public partial class MainScene
         var current = group.Members.Where(member => WorldState.IsCurrentMember(member.Value))
             .OrderBy(member => _world.Characters[member.Key].Name, StringComparer.Ordinal).ToList();
         var retired = group.Members.Count - current.Count;
-        EditorialLabel(_registerSheet, BiographyText("Membership register", "Книга состава"), 30, Ink);
+        GroupColours(_registerSheet, group, "register-members-knit", BiographyText("Membership register", "Книга состава"));
         OverviewLabel(_registerSheet, BiographyText($"{current.Count} current · {retired} other registrations",
             $"В составе: {current.Count} · прочих записей: {retired}"), 17, MutedInk);
         if (current.Count == 0) return;
@@ -189,8 +195,7 @@ public partial class MainScene
                     var stub = AddButton(marks, $"{AtlasCityLabel(mark.City)}  /  {ground.Count()}", () => OpenMatchday(mark.FixtureId));
                     stub.TooltipText = mark.Ground + "  ·  " + LongDate(mark.Date);
                     stub.AddThemeFontOverride("font", _figureFont);
-                    TerracePresentation.UseStyle(stub, "normal", PaperStyle(new Color("e6d9bb"), RuleInk, 10, 4));
-                    stub.AddThemeColorOverride("font_color", Burgundy);
+                    stub.AccessibilityName = stub.TooltipText;
                 }
             }
             var objects = _world.Banners.Where(b => b.OwnerId == group.Id && b.CreatorId == person.Id).ToArray();
@@ -216,7 +221,8 @@ public partial class MainScene
 
     private void RegisterInventory(Organization group)
     {
-        EditorialLabel(_registerSheet, BiographyText("Inventory", "Опись имущества"), 32, Ink);
+        MemberPrint(_registerSheet, "register-inventory-print", PhaseSixArt.Environment("gallery"),
+            group.Name, BiographyText("Inventory", "Опись имущества"), 150);
         var rows = new List<(DateOnly Day, string Kind, string Name, Action Open)>();
         rows.AddRange(_simulator.BannersOf(group.Id).Select(banner => (banner.CreatedOn, BiographyText("Banner", "Баннер"), banner.Name, (Action)(() =>
         {

@@ -21,6 +21,7 @@ public partial class MainScene
     private sealed record CalendarLine(DateOnly On, string Title, FixtureId? Fixture = null, EventId? Record = null,
         bool Recorded = false, string Detail = null, string Score = null);
 
+    private Label _weekTotals;
     private void BuildDatedCalendar(VBoxContainer world)
     {
         BuildSeasonDesk();
@@ -39,7 +40,13 @@ public partial class MainScene
         AddButton(strip, FanzineCopy("Next week", "Следующая неделя"), () => StepCalendarWeek(7)).Name = "week-book-next";
         AddButton(strip, FanzineCopy("+ Month", "+ Месяц"), () => StepCalendarMonth(1)).Name = "week-book-month-forward";
         var mast = Panel(page, PaperStyle(TerraceDesign.Panel, Ink, 16, 8), 1f);
-        _weekCaption = EditorialLabel(mast, string.Empty, 33, Sheet);
+        var range = Columns(mast, 12);
+        _weekCaption = EditorialLabel(range, string.Empty, 33, Sheet);
+        _weekCaption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _weekTotals = BoldLabel(range, "", 18, new Color("edcf97"));
+        _weekTotals.AddThemeFontOverride("font", _figureFont);
+        _weekTotals.AutowrapMode = TextServer.AutowrapMode.Off;
+        _weekTotals.VerticalAlignment = VerticalAlignment.Center;
         _weekCaption.AddThemeFontOverride("font", _displayFont);
         _weekCaption.Name = "week-book-range";
 
@@ -151,6 +158,9 @@ public partial class MainScene
                     : FanzineCopy("Open for the assembly", "Вынесено на собрание")));
         }
 
+        int filed = entries.Count(item => item.Recorded);
+        _weekTotals.Text = BiographyText($"Upcoming  {entries.Count - filed}   /   Recorded  {filed}",
+            $"Предстоит  {entries.Count - filed}   /   Записано  {filed}");
         ClearChildren(_weekRows);
         _weekFirstLink = null;
         var strip = new HBoxContainer { Name = "week-book-strip" };
@@ -186,6 +196,12 @@ public partial class MainScene
             tab.AddThemeFontOverride("font", _displayFont);
             tab.AddThemeFontSizeOverride("font_size", 30);
             tab.AddThemeColorOverride("font_color", TerraceDesign.ReadableTextOn(ink));
+            tab.AddThemeColorOverride("font_focus_color", TerraceDesign.ReadableTextOn(ink));
+            foreach (var state in new[] { "hover", "pressed", "hover_pressed" })
+            {
+                TerracePresentation.UseStyle(tab, state, PaperStyle(Sheet, Burgundy, 5, 2));
+                tab.AddThemeColorOverride("font_" + state + "_color", Ink);
+            }
             tab.AddThemeColorOverride("font_disabled_color", TerraceDesign.ReadableTextOn(ink));
             tab.Disabled = count == 0;
             tab.TooltipText = string.Join("\n", new[] { LongDate(date) }.Concat(events.Select(e => e.Title)));
@@ -229,7 +245,20 @@ public partial class MainScene
         }
         if (entries.Count == 0)
         {
-            OverviewLabel(_weekRows, FanzineCopy("No dated commitments this week.", "Дел с назначенной датой на эту неделю нет."), 19, MutedInk);
+            var free = DocumentSurface(_weekRows, "document", Sheet, 1f, 18, 12);
+            var note = Columns(free, 12);
+            var clear = EditorialLabel(note, FanzineCopy("No dated commitments this week.", "Дел с назначенной датой на эту неделю нет."), 23, Ink);
+            clear.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            if (games.FirstOrDefault() is { } first && first.Date > end)
+            {
+                var link = RoomLink(note, BiographyText("Week of the match", "К неделе матча") + "   " + OverviewDate(first.Date), () =>
+                {
+                    _pinnedWeek = first.Date;
+                    RefreshDatedCalendar();
+                    _weekToday.GrabFocus();
+                });
+                link.Name = "week-book-go-to-fixture";
+            }
             return;
         }
 

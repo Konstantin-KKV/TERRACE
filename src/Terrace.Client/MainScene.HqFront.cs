@@ -195,8 +195,8 @@ public partial class MainScene
             foreach (var state in new[] { "normal", "pressed", "hover", "focus" })
             {
                 if (state == "normal") { b.AddThemeStyleboxOverride(state, empty); continue; }
-                var border = new StyleBoxFlat { BgColor = new Color(1, .9f, .55f, state == "focus" ? 0 : .12f),
-                    BorderColor = state == "focus" ? Brass : Chalk };
+                var border = new StyleBoxFlat { BgColor = new Color(1, .9f, .55f, state == "focus" ? 0 : state == "pressed" ? .28f : .10f),
+                    BorderColor = state == "hover" ? Chalk : Brass };
                 border.SetBorderWidthAll(state == "focus" ? 4 : 2);
                 b.AddThemeStyleboxOverride(state, border);
             }

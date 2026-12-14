@@ -27,7 +27,7 @@ public partial class MainScene
         {
             var row = Columns(page, 10);
             var protocol = ColumnBody(row, 1.35f);
-            Frontispiece(protocol, "hq_native", Ui("assembly-leadership"), GetSelectedOrganization().Name, 212);
+            GroupColours(protocol, GetSelectedOrganization(), "leadership-knit", Ui("assembly-leadership"));
             PlacePaper(protocol, _leadershipSheet);
             PlacePaper(protocol, _assemblyAgenda);
             var electorate = ColumnBody(row);
@@ -38,7 +38,8 @@ public partial class MainScene
         });
         PaperLink(desk, "admissions", "Applications", "Заявки", page =>
         {
-            Frontispiece(page, "world_ground_gate", Ui("assembly-recruitment"), GetSelectedOrganization().Name);
+            MemberPrint(page, "admissions-print", TerraceKitArt.Photo("world_ground_gate"),
+                Ui("assembly-recruitment"), GetSelectedOrganization().Name, 170);
             PlacePaper(page, recruitment);
             ExtendList(_candidateList, 312);
         });
@@ -47,7 +48,8 @@ public partial class MainScene
             var spread = Columns(page);
             PlacePaper(spread, branches, 2.45f);
             var list = ColumnBody(spread);
-            Frontispiece(list, "world_station_hall", BiographyText("Parent group", "Головная группа"), GetSelectedOrganization().Name, 214);
+            MemberPrint(list, "branch-origin-print", TerraceKitArt.Photo("hq_native"),
+                BiographyText("Parent group", "Головная группа"), GetSelectedOrganization().Name, 214);
             PlacePaper(list, rules);
         });
     }
@@ -96,7 +98,8 @@ public partial class MainScene
         });
         PaperLink(desk, "internal", "Internal decisions", "Решения группы", page =>
         {
-            Frontispiece(page, "hq_native", Ui("relationship-internal-policy"), GetSelectedOrganization().Name);
+            MemberPrint(page, "internal-decision-print", PhaseSixArt.Environment("meeting-room"),
+                Ui("relationship-internal-policy"), GetSelectedOrganization().Name, 164);
             var columns = Columns(page);
             var file = DocumentSurface(columns, "document", Sheet, 1.55f);
             if (_internalPolicyPanel.Visible) UnfoldPaper(file, _internalPolicyPanel);

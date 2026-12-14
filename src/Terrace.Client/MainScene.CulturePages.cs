@@ -58,12 +58,14 @@ public partial class MainScene
         var exhibition = _exhibitionCaption.GetParent().GetParent<Control>();
         var inspect = PaperLink(desk, "display", "Display case", "Витрина", page =>
         {
+            MuseumFileCover(page, false);
             PlacePaper(page, display);
             FocusIntakeTarget(_museumTitle);
         });
         inspect.Name = "museum-tab-display";
         var register = PaperLink(desk, "register", "Register", "Опись", page =>
         {
+            MuseumFileCover(page, true);
             var row = Columns(page, 10);
             PlacePaper(row, _museumRegister, .76f);
             PlacePaper(row, display, 2.05f);

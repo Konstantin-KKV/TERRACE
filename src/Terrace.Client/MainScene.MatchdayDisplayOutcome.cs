@@ -47,7 +47,7 @@ public partial class MainScene
         spread.SetMeta("revision", terms.Revision);
         spread.SetMeta("sector_id", terms.SectorId);
         var proof = DocumentSurface(spread, "panel_dark", new Color("292b28"), 1.18f, 18, 12);
-        var result = DocumentSurface(spread, "document", Sheet, 1, 18, 12);
+        var result = DocumentSurface(spread, "receipt", Sheet, 1, 18, 12);
         var imprint = new HBoxContainer { Name = "home-display-imprint" };
         proof.AddChild(imprint);
         ClubPrint(imprint, _world.Clubs[_world.Organizations[observer].ClubId], 49);
@@ -66,7 +66,9 @@ public partial class MainScene
             $"По плану нужно держателей: {display.MinimumParticipants} · оценка качества {terms.EstimatedQuality}/100"), 16, Sheet)
             .Name = "home-display-plan";
 
-        BoldLabel(result, BiographyText("MATCHDAY REGISTER", "ВЕДОМОСТЬ МАТЧА") + "  ·  " + MatchDate(outcome.ResolvedOn), 16, Burgundy);
+        var register = BoldLabel(result, BiographyText("MATCHDAY REGISTER", "ВЕДОМОСТЬ МАТЧА") + "  ·  " + MatchDate(outcome.ResolvedOn), 18, Burgundy);
+        register.AddThemeFontOverride("font", _figureFont);
+        Rule(result, Burgundy, 2);
         var status = ResultLabel(outcome.Result);
         var registered = observer == display.OrganizationId ? outcome.OrganizerParticipants : outcome.PartnerParticipants;
         if (registered.Count > 0)
@@ -77,7 +79,7 @@ public partial class MainScene
             foreach (var member in registered.Take(6))
             {
                 if (!_world.Characters.TryGetValue(member, out var participant)) continue;
-                var face = new TextureRect { CustomMinimumSize = new Vector2(47, 54),
+                var face = new TextureRect { CustomMinimumSize = new Vector2(55, 62),
                     Texture = DesignKitPreview.IdentityIcon(member), TooltipText = participant.Name,
                     AccessibilityName = participant.Name, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                     StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
@@ -87,9 +89,9 @@ public partial class MainScene
         var statusInk = outcome.Result == ChoreographyResult.Complete ? Ink : Burgundy;
         EditorialLabel(result, char.ToUpper(status[0], UiCulture) + status[1..], 31, statusInk).Name = "home-display-outcome";
         Rule(result, statusInk, 2);
-        var tally = new HBoxContainer { Name = "home-display-count", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+        var tally = new HFlowContainer { Name = "home-display-count", SizeFlagsHorizontal = SizeFlags.ExpandFill,
             TooltipText = BiographyText("Tally against the required number of holders", "Счёт участников относительно необходимого числа") };
-        tally.AddThemeConstantOverride("separation", 6);
+        tally.AddThemeConstantOverride("h_separation", 6);
         result.AddChild(tally);
         for (var index = 0; index < display.MinimumParticipants; index++)
         {

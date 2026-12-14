@@ -24,8 +24,10 @@ public partial class MainScene
         {
             var stop = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             cities.AddChild(stop);
-            BoldLabel(stop, heading, 15, TerracePlanView.Pencil);
-            EditorialLabel(stop, city, 29, TerracePlanView.Stock);
+            var label = BoldLabel(stop, heading, 16, TerracePlanView.Pencil);
+            label.AddThemeFontOverride("font", _figureFont);
+            var station = EditorialLabel(stop, city.ToUpper(UiCulture), 34, TerracePlanView.Stock);
+            station.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         }
         var journey = _simulator.RegionalJourneyFor(group.Id, fixture.Id);
         ClubPrint(cities, _world.Clubs[group.ClubId], 53);
@@ -135,7 +137,8 @@ public partial class MainScene
         };
         var stub = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         line.AddChild(stub);
-        var date = EditorialLabel(stub, fixture.Date.ToString("dd.MM", UiCulture), 30, Burgundy);
+        var date = EditorialLabel(stub, fixture.Date.ToString("dd.MM", UiCulture), 32, Burgundy);
+        date.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         date.HorizontalAlignment = HorizontalAlignment.Center;
         var year = BoldLabel(stub, fixture.Date.Year.ToString(UiCulture), 16, Ink);
         year.HorizontalAlignment = HorizontalAlignment.Center;

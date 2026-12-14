@@ -17,7 +17,12 @@ public partial class MainScene
             Fade(264,340,928,138,0,.92f);
             Text(T("HEADQUARTERS","ШТАБ-КВАРТИРА"),289,82,847,78,Chalk);
             Text(group.Name + "   /   " + (game.AtlasCityLabel(group.Locality ?? club.City)),291,123,869,27,Chalk,Body);
-            Text(T("Open the room   →","Зайти в комнату   →"),293,452,560,27,Chalk);
+            var tenancy = game._simulator.PreviewHeadquarters(group.Id);
+            var roomNote = !rented ? T("Informal meeting place", "Неформальное место встреч")
+                : tenancy.NextRentDueOn is { } due ? T("Next rent  /  ", "Платёж за аренду  /  ") + game.OverviewDate(due)
+                : T("Rented room", "Арендованная комната");
+            Text(roomNote, 664, 451, 502, 22, Dust, Body, true);
+            Text(T("Open the room   →","Зайти в комнату   →"),293,452,356,27,Chalk);
             Hit("room",T("Room and decisions","Комната и решения"),264,0,928,478,() => read(null));
 
             Badge(club.Id,10,14,89);
@@ -38,7 +43,7 @@ public partial class MainScene
             Text(T("Council","Совет группы"),60,400,186,25,Chalk);
             Hit("council",T("Council","Перейти в совет"),4,363,254,55,game.OpenMeetingTable);
             Photo(Art("icon_ledger"),15,432,32,32);
-            Text(T("Season book","Недельник"),60,458,186,25,Chalk);
+            Text(T("Week book","Недельник"),60,458,186,25,Chalk);
             Hit("week",T("Week book","Недельник"),4,420,254,57,game.OpenHeadquartersWeek);
 
             Text(T("FIXTURES","БЛИЖАЙШИЕ МАТЧИ"),1212,42,368,34,Chalk);
@@ -71,6 +76,8 @@ public partial class MainScene
             Fill(18,y+13,228,15,new Color("383937"));
             Fill(18,y+13,228*Math.Clamp(value,0,100)/100f,15,Grass);
             Frame(18,y+13,228,15,new Color("9b9b8e"));
+            for (var tick = 1; tick < 10; tick++)
+                Fill(18 + tick * 22.8f, y+14, 2, 13, new Color("111717b3"));
         }
 
         private void Quotes(int x, int y, int width, int height, Color ink, Color line, Color figure, bool balance = false)

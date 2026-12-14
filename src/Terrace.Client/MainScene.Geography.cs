@@ -75,7 +75,7 @@ public partial class MainScene
         _programRecord.ItemSelected += index => ShowExchangeRecord((int)index);
         records.AddChild(_programRecord);
 
-        var receipt = Panel(records, PaperStyle(Sheet, Ink, 22, 18), 1.1f);
+        var receipt = DocumentSurface(records, "receipt", Sheet, 1.1f, 22, 18);
         _exchangeReceiptSheet = (Control)receipt.GetParent();
         _exchangeReceiptSheet.Name = "exchange-receipt-sheet";
         EditorialLabel(receipt, ExchangeUi("receipt-heading"), 23, Ink);
@@ -117,9 +117,13 @@ public partial class MainScene
         var partners = _simulator.InternationalExchangePartners(owner.Id).ToList();
         foreach (var partner in partners)
         {
-            var sheet = Panel(_exchangeComparison, PaperStyle(new Color("e4e2d6"), RuleInk, 24, 21), 1f);
-            EditorialLabel(sheet, partner.Name, 28, Ink);
-            OverviewLabel(sheet, $"{partner.City} · {partner.Country}", 20, Burgundy);
+            var sheet = DocumentSurface(_exchangeComparison, "archive_folder", new Color("e4e2d6"), 1f, 22, 16);
+            var heading = Columns(sheet, 12);
+            var name = EditorialLabel(heading, partner.Name, 29, Ink);
+            name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var destination = BoldLabel(heading, $"{partner.City} · {partner.Country}", 18, Burgundy);
+            destination.AutowrapMode = TextServer.AutowrapMode.Off;
+            destination.VerticalAlignment = VerticalAlignment.Center;
             Rule(sheet, Ink, 1);
             var split = partners.Count == 1 ? Columns(sheet, 22) : null;
             offers.Add(BuildExchangeAction(split is null ? sheet : ColumnBody(split), owner, InternationalProgramKind.VisitAbroad, partner));
@@ -157,7 +161,7 @@ public partial class MainScene
         var visit = kind == InternationalProgramKind.VisitAbroad;
         var preview = _simulator.PreviewInternationalProgram(owner.Id, kind, partner.Id);
         var attendance = _simulator.LowestExchangeAttendanceQuote(owner.Id, kind);
-        EditorialLabel(sheet, ExchangeUi(visit ? "visit" : "host"), 23, Ink);
+        PressBand(sheet, ExchangeUi(visit ? "visit" : "host").ToUpper(UiCulture));
         BoldLabel(sheet, KickoffText(preview.Date), 19, Ink);
         OverviewLabel(sheet, preview.Destination, 19, Ink);
         BuildPriceLedger(sheet, owner, preview.Cost, attendance, visit ? "travel-line" : "home-line");
@@ -232,6 +236,7 @@ public partial class MainScene
         var label = total ? BoldLabel(ledger, caption, 19, Ink) : OverviewLabel(ledger, caption, 19, Ink);
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var value = total ? BoldLabel(ledger, amount, 19, Ink) : OverviewLabel(ledger, amount, 19, Ink);
+        value.AddThemeFontOverride("font", _figureFont);
         value.AutowrapMode = TextServer.AutowrapMode.Off;
         value.HorizontalAlignment = HorizontalAlignment.Right;
     }

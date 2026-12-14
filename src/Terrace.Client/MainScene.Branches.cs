@@ -66,7 +66,7 @@ public partial class MainScene
     {
         section.Name = "branch-office";
         _branchLocation = InnerMast(section, "branch-location", "world_station_hall",
-            BiographyText("Local branches", "Отделения"), "");
+            BiographyText("Local branches", "Отделения"), "", 144);
         OverviewLabel(section, BiographyText("A branch supports the same club with its own local members, leader and accounts.",
             "Отделение поддерживает тот же клуб, ведёт свою кассу и выбирает местного руководителя."), 18, MutedInk);
         _branchLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -401,10 +401,12 @@ public partial class MainScene
         _budgetReviewFile.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _budgetReviewFile.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _budgetReviewFile.Name = "budget-review-file";
-        section.AddChild(new Label { Text = BiographyText("Budget expenses", "Расходы по бюджету") });
+        Rule(section, RuleInk, 1);
+        BoldLabel(section, BiographyText("Budget expenses", "Расходы по бюджету"), 21, Burgundy);
         _expenseButtons = new HFlowContainer();
         section.AddChild(_expenseButtons);
-        section.AddChild(new Label { Text = BiographyText("Restricted fundraising", "Целевые сборы") });
+        Rule(section, RuleInk, 1);
+        BoldLabel(section, BiographyText("Restricted fundraising", "Целевые сборы"), 21, Burgundy);
         _fundraiserButtons = new HFlowContainer();
         section.AddChild(_fundraiserButtons);
         _reviewBooksButton = AddButton(section, BiographyText("Hold an internal financial review", "Провести внутреннюю ревизию"), () => RunBudgetAction(() =>
@@ -424,7 +426,8 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewFinances(organization.Id);
         ClearChildren(_fundPosition);
-        BoldLabel(_fundPosition, MatchDate(_world.CurrentDate), 18, MutedInk);
+        MemberPrint(_fundPosition, "budget-owner", TerraceKitArt.Photo("hq_native"),
+            MatchDate(_world.CurrentDate), organization.Name, 125, 31);
         Rule(_fundPosition, Ink, 2);
         PrintLine(_fundPosition, BiographyText("Spendable", "Свободно"), Money(view.OrdinaryCash));
         PrintLine(_fundPosition, BiographyText("Restricted", "Целевые средства"), Money(view.RestrictedTotal));

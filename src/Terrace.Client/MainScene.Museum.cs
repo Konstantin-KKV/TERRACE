@@ -49,6 +49,39 @@ public partial class MainScene
     private Button _museumExhibitionsTab = null!;
     private Control _museumCatalogueFile = null!;
 
+    private void MuseumFileCover(VBoxContainer page, bool register)
+    {
+        // Keep the object itself above the fold once there is something in the case.
+        var cover = Panel(page, PaperStyle(Ink, Ink, 26, 17), 1f);
+        var plate = cover.GetParent<Control>();
+        plate.Name = register ? "museum-register-cover" : "museum-intake-cover";
+        plate.CustomMinimumSize = new Vector2(0, 205);
+        var photo = PhaseSixArt.Environment(register ? "gallery" : "workshop-threshold")
+            ?? GD.Load<Texture2D>(register ? "res://art/room-rented.jpg" : "res://art/room-informal.jpg");
+        PrintPhoto(plate, photo, .63f, register ? .71f : .45f);
+        var name = BoldLabel(cover, "", 20, new Color("efce9a"));
+        name.AddThemeColorOverride("font_shadow_color", Ink);
+        var caption = register ? BiographyText("ACCESSION REGISTER", "КНИГА ПОСТУПЛЕНИЙ")
+            : BiographyText("FROM THE WORKSHOP TO THE CASE", "ИЗ МАСТЕРСКОЙ В ВИТРИНУ");
+        var title = EditorialLabel(cover, caption, 39, Sheet);
+        title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        title.AddThemeColorOverride("font_shadow_color", Ink);
+        var hint = register
+            ? BiographyText("Banners and souvenirs are filed here with their origin and date of arrival.",
+                "Здесь хранятся сведения о происхождении и дате поступления баннеров и памятных вещей.")
+            : BiographyText("The first exhibit can be a banner or a souvenir from a group event.",
+                "Первым экспонатом может стать баннер или памятная вещь с вечера группы.");
+        var copy = OverviewLabel(cover, hint, 20, Sheet);
+        copy.AddThemeColorOverride("font_shadow_color", Ink);
+        void Update()
+        {
+            name.Text = _museumGalleryOwner.Text;
+            plate.Visible = _museumIntake.Visible;
+        }
+        _refreshFront = Update;
+        Update();
+    }
+
     private void BuildMuseum(VBoxContainer parent)
     {
         var overlook = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -57,11 +90,12 @@ public partial class MainScene
         // Both crops exclude the reference layout, printed fixture slip and accession counts.
         // The register beside it is independently populated from the group's own accessions.
         var gallery = PhotographicSpread(overlook, "prod_map_council_museum", new Rect2(984, 580, 473, 103),
-            "museum-gallery", 2.18f, 385, new Rect2(1230, 620, 171, 130));
+            "museum-gallery", 2.18f, 350, new Rect2(1230, 620, 171, 130));
         var sign = EditorialLabel(gallery, BiographyText("SUPPORTERS’ MUSEUM", "МУЗЕЙ ДВИЖЕНИЯ"), 54, Sheet);
         if (_displayFont != null) sign.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         sign.AddThemeColorOverride("font_shadow_color", Ink);
         _museumGalleryOwner = BoldLabel(gallery, string.Empty, 23, Sheet);
+        _museumGalleryOwner.AddThemeColorOverride("font_shadow_color", Ink);
 
         var chapters = new HBoxContainer { Name = "museum-chapters", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         chapters.AddThemeConstantOverride("separation", 8);
@@ -70,18 +104,18 @@ public partial class MainScene
             (Texture2D)TerraceKitArt.Crop("prod_map_council_museum", new Rect2(1000,591,456,140))
                 ?? GD.Load<Texture2D>("res://art/room-informal.jpg"),
             BiographyText("Collection", "Фонды"), BiographyText("Banners and souvenirs", "Баннеры и памятные вещи"),
-            () => ReadPaper(_collectionBook, "register"), 173);
+            () => ReadPaper(_collectionBook, "register"), 150);
         PhotoLink(chapters, "museum-open-visits",
             TerraceKitArt.Photo("world_station_platform") ?? GD.Load<Texture2D>("res://art/room-rented.jpg"),
             BiographyText("Match album", "Альбом матчей"), BiographyText("Tickets and photographs", "Билеты и фотографии"),
-            () => ReadPaper(_collectionBook, "visits"), 173);
+            () => ReadPaper(_collectionBook, "visits"), 150);
         PhotoLink(chapters, "museum-empty-editions",
             PhaseSixArt.Environment("print-workshop") ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"),
             BiographyText("Bound issues", "Подшивка"), BiographyText("Read or print a fanzine", "Читать или напечатать выпуск"), () =>
             {
                 if (_editionTab.IsVisibleInTree()) ReadPaper(_collectionBook, "editions");
                 else OpenClubPress();
-            }, 173);
+            }, 150);
         _galleryRail = new HBoxContainer { Name = "museum-shelf", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         gallery.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         gallery.AddChild(_galleryRail);
@@ -89,7 +123,8 @@ public partial class MainScene
         var display = DocumentSurface(parent, "panel_raised", new Color("252624"), 1, 16, 13);
         ((Control)display.GetParent()).Name = "museum-inspection";
         _museumKicker = OverviewLabel(display, string.Empty, 16, new Color("d5bd98"));
-        _museumTitle = EditorialLabel(display, string.Empty, 31, Sheet);
+        _museumTitle = EditorialLabel(display, string.Empty, 34, Sheet);
+        if (_displayFont != null) _museumTitle.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         _museumTitle.FocusMode = FocusModeEnum.All;
         _museumTitle.Name = "museum-title";
         _museumNotice = OverviewLabel(display, string.Empty, 20, Sheet);
@@ -136,6 +171,7 @@ public partial class MainScene
         register.CustomMinimumSize = new Vector2(280, 0);
         PressBand(register, MuseumUi("register").ToUpper(UiCulture));
         _museumCount = OverviewLabel(register, string.Empty, 21, Sheet);
+        _museumCount.AddThemeFontOverride("font", _figureFont);
         Label InventoryLine(string caption)
         {
             Rule(register, new Color("645e50"), 1);
@@ -144,7 +180,7 @@ public partial class MainScene
             var label = OverviewLabel(row, caption, 21, Sheet);
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             label.VerticalAlignment = VerticalAlignment.Center;
-            var count = BoldLabel(row, "", 29, new Color("e4bf87"));
+            var count = BoldLabel(row, "", 31, new Color("e4bf87"));
             count.AutowrapMode = TextServer.AutowrapMode.Off;
             count.AddThemeFontOverride("font", _figureFont);
             count.HorizontalAlignment = HorizontalAlignment.Right;
@@ -283,7 +319,7 @@ public partial class MainScene
         _galleryRail.Visible = shown.Count > 0 || all.Count == 0;
         if (all.Count == 0)
         {
-            var start = RoomLink(_galleryRail, BiographyText("First accession", "Как пополнить коллекцию"), () => FocusIntakeTarget(_museumTitle));
+            var start = RoomLink(_galleryRail, BiographyText("First accession", "Как пополнить коллекцию"), OpenMuseumIntake);
             start.Name = "museum-empty-intake";
         }
         for (int i = shown.Count - 1; i >= Math.Max(0, shown.Count - 4); --i)

@@ -96,6 +96,12 @@ func run() -> void:
             if not await click("collection-back"): break
             if not await click("museum-open-visits"): break
             expect((named("read-visits") as Button).button_pressed and named("album-away").is_visible_in_tree(), "Match album did not open")
+            if not await click("collection-back"): break
+            if not await click("museum-empty-intake"): break
+            var frame := named("campaign-scroll").get_global_rect()
+            if not expect(frame.encloses(named("museum-first-banner").get_global_rect()), "Intake link left cutting table outside viewport"): break
+            if not await click("museum-first-banner"): break
+            expect(named("banner-name-input").has_focus(), "Cutting table did not open")
     if not failed:
         print("GODOT CLUB DEPARTMENTS PASS")
     quit(1 if failed else 0)

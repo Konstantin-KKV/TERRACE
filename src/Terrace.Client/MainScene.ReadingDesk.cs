@@ -26,36 +26,23 @@ public partial class MainScene
     private static void MountIndex(Container room, Container index)
     {
         var rail = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var graphite = PaperStyle(new Color("151819"), new Color("474641"), 0, 0);
-        graphite.SetBorderWidthAll(0);
-        graphite.BorderWidthBottom = 2;
-        rail.AddThemeStyleboxOverride("panel", graphite);
+        TerracePresentation.UseStyle(rail, "panel", TerraceDesign.Binding("nav_rail", 0, 0, TerraceDesign.Base, TerraceDesign.Rule));
         room.AddChild(rail);
         rail.AddChild(index);
     }
 
     private void StyleIndexEntry(Button link, bool back = false)
     {
-        link.MouseDefaultCursorShape = CursorShape.PointingHand;
-        link.AddThemeFontOverride("font", _labelFont);
-        link.AddThemeFontSizeOverride("font_size", 19);
-        void Set(string state, string stock, string type, string edge)
+        link.ThemeTypeVariation = "";
+        link.AddThemeFontOverride("font", _displayFont ?? _labelFont);
+        link.AddThemeFontSizeOverride("font_size", 20);
+        TerraceDesign.Command(link, "tab", 16, 6);
+        if (back) link.AddThemeColorOverride("font_color", new Color("ffcf80"));
+        foreach (var state in new[] { "pressed", "hover_pressed" })
         {
-            var strip = PaperStyle(new Color(stock), new Color(edge), 14, 8);
-            strip.SetBorderWidthAll(0);
-            strip.BorderWidthBottom = 3;
-            link.AddThemeStyleboxOverride(state, strip);
-            link.AddThemeColorOverride("font_" + state + "_color", new Color(type));
+            var fill = state == "pressed" ? Burgundy : new Color("9b3239");
+            TerracePresentation.UseStyle(link, state, TerraceDesign.Binding("primary_normal", 16, 6, fill, TerraceDesign.Focus, 0, 3));
         }
-        Set("normal", back ? "191c1e" : "24282a", back ? "ffcf80" : "f2eada", "3e4242");
-        Set("hover", "353b3e", "ffffff", "ffc465");
-        Set("pressed", "8e2630", "ffffff", "dfb586");
-        Set("hover_pressed", "a33236", "ffffff", "ffc465");
-        link.AddThemeColorOverride("font_color", back ? new Color("ffcf80") : Sheet);
-        link.AddThemeColorOverride("font_focus_color", Colors.White);
-        var focus = FocusOutline();
-        focus.BorderColor = TerraceDesign.Focus;
-        link.AddThemeStyleboxOverride("focus", focus);
     }
 
     private Tween _sheetTurn;

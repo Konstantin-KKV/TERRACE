@@ -16,6 +16,9 @@ internal static class TerraceKitArt
         ("interface-v1", "2656d2d6116f8786eacefebd4fcc2e6aa3066248372636269224047aef09270b")
     };
     private static string _folder;
+    // A typeface keeps its fallback chain. Reuse it across controls, not
+    // across different fallback resources or outside the local-art mode.
+    private static readonly Dictionary<(string Family, ulong Fallback), FontFile> Faces = new();
     private static readonly Dictionary<string, Texture2D> Pictures = new();
     private static readonly Lazy<Dictionary<string, string>> Index = new(ReadIndex);
 
@@ -72,6 +75,8 @@ internal static class TerraceKitArt
     {
         foreach (var texture in Pictures.Values) texture?.Dispose();
         Pictures.Clear();
+        foreach (var face in Faces.Values) face.Dispose();
+        Faces.Clear();
     }
 
     private static bool Matches(byte[] bytes, string hex) =>
@@ -82,11 +87,13 @@ internal static class TerraceKitArt
     internal static Font Typeface(string family, Font fallback)
     {
         if (!Active) return fallback;
+        var key = (family, fallback?.GetInstanceId() ?? 0UL);
+        if (Faces.TryGetValue(key, out var cached)) return cached;
         var latin = ReadFace(family + "-latin");
         var cyrillic = ReadFace(family + "-cyrillic");
         if (latin is null || cyrillic is null) return fallback;
         latin.Fallbacks = new Godot.Collections.Array<Font> { cyrillic, fallback };
-        return latin;
+        return Faces[key] = latin;
     }
 
     private static FontFile ReadFace(string key)

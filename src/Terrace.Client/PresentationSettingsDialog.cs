@@ -102,7 +102,7 @@ internal static class PresentationSettingsDialog
         var face = body.Theme.DefaultFont;
         body.Theme.DefaultFontSize = 19;
         TerraceDesign.PrintedControls(body.Theme, TerraceKitArt.Typeface("ibm-plex-sans", face), true);
-        dialog.AddThemeStyleboxOverride("panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 22, 16));
+        dialog.AddThemeStyleboxOverride("panel", TerraceDesign.Binding("modal", 24, 17, TerraceDesign.Panel, TerraceDesign.Rule));
         var heading = new Label { Text = T("01   /   SOUND MIX", "01   /   ЗВУК") };
         heading.AddThemeColorOverride("font_color", TerraceDesign.Focus);
         heading.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald", face));
@@ -111,8 +111,13 @@ internal static class PresentationSettingsDialog
         heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         mixer.AddChild(heading);
         body.AddChild(mixer);
-        dialog.GetOkButton().AddThemeStyleboxOverride("normal", TerraceDesign.FlatStyle(TerraceDesign.Focus, TerraceDesign.Focus, 20, 7));
-        dialog.GetOkButton().AddThemeColorOverride("font_color", TerraceDesign.Base);
+        TerraceDesign.Command(dialog.GetOkButton(), "primary", 20, 7);
+        TerraceDesign.Command(dialog.GetCancelButton(), "secondary", 20, 7);
+        foreach (var command in new[] { dialog.GetOkButton(), dialog.GetCancelButton() })
+        {
+            command.AddThemeFontOverride("font", body.Theme.DefaultFont);
+            command.AddThemeFontSizeOverride("font_size", 19);
+        }
 
         // Master volume.
         var sound = new HBoxContainer();

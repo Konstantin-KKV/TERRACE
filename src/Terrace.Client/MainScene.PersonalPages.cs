@@ -8,6 +8,30 @@ public partial class MainScene
 {
     private ReadingDesk _journalDesk;
 
+    // Keep the print and every live caption independent. A long subject expands the binding.
+    private VBoxContainer MemberPrint(BoxContainer parent, string id, Texture2D photo, string caption, string title,
+        int height, int typeSize = 34, float ratio = 1f)
+    {
+        var lettering = Panel(parent, PaperStyle(Ink, Ink, 18, 12), ratio);
+        var mount = lettering.GetParent<Control>();
+        mount.Name = id;
+        mount.CustomMinimumSize = new Vector2(0, height);
+        PrintPhoto(mount, photo ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .46f, .43f);
+        lettering.AddThemeConstantOverride("separation", 3);
+        lettering.Alignment = BoxContainer.AlignmentMode.End;
+        var line = BoldLabel(lettering, caption.ToUpper(UiCulture), 17, new Color("f6ce8e"));
+        line.AddThemeFontOverride("font", _figureFont);
+        var name = EditorialLabel(lettering, title, typeSize, Sheet);
+        if (_displayFont != null) name.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        foreach (var label in new[] { line, name })
+        {
+            label.AddThemeColorOverride("font_shadow_color", Ink);
+            label.AddThemeConstantOverride("shadow_offset_y", 2);
+        }
+        return lettering;
+    }
+
+
     private void FixtureSlips(Container parent, IEnumerable<Fixture> schedule, string prefix, Action<FixtureId> open)
     {
         var route = DocumentSurface(parent, "ticket", Sheet);
@@ -66,7 +90,7 @@ public partial class MainScene
                 supporter.Name, 248);
             BoldLabel(name, Money(_world.PersonalBalance(career.CharacterId)), 29, Sheet);
             UnfoldPaper(cover, identity);
-            UnfoldPaper(DocumentSurface(row, "receipt", Sheet, 1.45f), cash);
+            UnfoldPaper(ColumnBody(row, 1.45f), cash);
         });
         PaperLink(desk, "travel-book", "Passport", "Паспорт", page =>
         {
@@ -83,9 +107,6 @@ public partial class MainScene
         {
             var club = _world.Clubs[supporter.ClubAffinity];
             Frontispiece(page, "world_ground_gate", club.Name, supporter.Name);
-            if (_careerGroup is { } id && _world.Organizations.TryGetValue(id, out var group)
-                && group.Members.TryGetValue(supporter.Id, out var status) && WorldState.IsCurrentMember(status))
-                GroupColours(page, group, "journal-knit", _world.Clubs[group.ClubId].Name);
             PlacePaper(page, position);
         });
         PaperLink(desk, "personal-log", "Diary", "Дневник", page =>

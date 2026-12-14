@@ -250,6 +250,8 @@ public partial class MainScene
             button.Flat = !active && count == 0;
             button.AddThemeColorOverride("font_disabled_color", new Color("989991"));
             button.AddThemeColorOverride("font_color", active ? Ink : Sheet);
+            button.AddThemeColorOverride("font_focus_color", active ? Ink : Sheet);
+            button.AddThemeColorOverride("font_hover_color", Colors.White);
             var tint = tier switch
             {
                 RelationshipTier.S or RelationshipTier.A or RelationshipTier.B => new Color("305849"),
@@ -343,12 +345,19 @@ public partial class MainScene
         _returnToIceberg.ActionMode = BaseButton.ActionModeEnum.Press;
         _returnToIceberg.TooltipText = BiographyText("Return to the full map (Esc)", "Вернуться к полной карте (Esc)");
         var view = _simulator.ViewIceberg(GetSelectedOrganization().Id, new OrganizationId(Guid.Parse(selected.Id)));
-        var headingRow = new HBoxContainer { Name = "iceberg-dossier-heading" };
-        _networkInspector.AddChild(headingRow);
-        ClubPrint(headingRow, _world.Clubs[_world.Organizations[view.SubjectId].ClubId], 49);
-        var title = EditorialLabel(headingRow, selected.Title, 32, Sheet);
+        var jacket = Panel(_networkInspector, PaperStyle(Ink, Ink, 12, 9), 1);
+        var mount = jacket.GetParent<Control>();
+        mount.CustomMinimumSize = new Vector2(0, 124);
+        PrintPhoto(mount, TerraceKitArt.Photo("world_ground_gate") ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .39f, .48f);
+        jacket.Alignment = BoxContainer.AlignmentMode.Center;
+        var headingRow = Columns(jacket, 10);
+        headingRow.Name = "iceberg-dossier-heading";
+        ClubPrint(headingRow, _world.Clubs[_world.Organizations[view.SubjectId].ClubId], 53);
+        var title = EditorialLabel(headingRow, selected.Title, 29, Sheet);
+        if (_displayFont != null) title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        BoldLabel(_networkInspector, BiographyText("Relationship grade", "Тир отношений") + " · " + selected.TierLabel, 21, new Color("ead3a3"));
+        title.VerticalAlignment = VerticalAlignment.Center;
+        BoldLabel(jacket, BiographyText("Relationship grade", "Тир отношений") + " · " + selected.TierLabel, 19, new Color("f5d298"));
         EvidenceStrip(_networkInspector, view);
         var focusedLayer = _networkChart.FocusedLayer(selected.Id);
         if (focusedLayer == RelationshipNetworkView.Depth.Confirmed) PrivateNote();

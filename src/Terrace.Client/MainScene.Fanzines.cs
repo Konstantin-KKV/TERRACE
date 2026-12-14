@@ -83,7 +83,7 @@ public partial class MainScene
         bed.AddThemeConstantOverride("separation", 16);
         proof.AddChild(bed);
 
-        var galley = DocumentSurface(bed, "document", Sheet, 1.75f, 28, 22);
+        var galley = DocumentSurface(bed, "fanzine", Sheet, 1.75f, 28, 22);
         ((Control)galley.GetParent()).Name = "fanzine-galley";
         galley.AddThemeConstantOverride("separation", 8);
         var folioRow = new HBoxContainer();
@@ -121,6 +121,8 @@ public partial class MainScene
         if (_displayFont is not null) _fanzineTitle.AddThemeFontOverride("font", _displayFont);
         _fanzineTitle.AddThemeFontSizeOverride("font_size", 43);
         _fanzineTitle.AddThemeColorOverride("font_placeholder_color", Burgundy);
+        _fanzineTitle.AddThemeColorOverride("font_color", Ink);
+        _fanzineTitle.AddThemeColorOverride("caret_color", Burgundy);
         var headline = PaperStyle(Colors.Transparent, RuleInk, 4, 6);
         headline.SetBorderWidthAll(0);
         headline.BorderWidthBottom = 2;
@@ -160,8 +162,8 @@ public partial class MainScene
         _fanzineText.AddThemeConstantOverride("line_spacing", 6);
         _fanzineText.AddThemeColorOverride("font_color", Ink);
         _fanzineText.AddThemeColorOverride("font_placeholder_color", MutedInk);
-        _fanzineText.AddThemeColorOverride("caret_color", Ink);
-        TerracePresentation.UseStyle(_fanzineText, "normal", PaperStyle(new Color("fbf8f1"), RuleInk, 16, 12));
+        _fanzineText.AddThemeColorOverride("caret_color", Burgundy);
+        TerracePresentation.UseStyle(_fanzineText, "normal", PaperStyle(new Color("fbf8f17d"), RuleInk, 16, 12));
         TerracePresentation.UseStyle(_fanzineText, "focus", FocusOutline());
         measure.AddChild(_fanzineText);
         // Tabs mean nothing in a printed column; Tab and Shift+Tab leave the galley like any other field.
@@ -181,9 +183,21 @@ public partial class MainScene
         _fanzineSetting.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _fanzineTextCount = OverviewLabel(foot, string.Empty, 15, MutedInk);
         _fanzineTextCount.AutowrapMode = TextServer.AutowrapMode.Off;
+        _fanzineTextCount.AddThemeFontOverride("font", _figureFont);
+        _fanzineTitleCount.AddThemeFontOverride("font", _figureFont);
+        Rule(galley, Ink, 2);
         _fanzineProofSignature = BoldLabel(galley, string.Empty, 18, MutedInk);
         _fanzineProofSignature.Name = "fanzine-proof-signature";
         _fanzineProofSignature.HorizontalAlignment = HorizontalAlignment.Right;
+        // The printer's terms can unfold past the copy. Leave the unused end of the proof ruled for corrections.
+        var notes = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        galley.AddChild(notes);
+        notes.Resized += notes.QueueRedraw;
+        notes.Draw += () =>
+        {
+            for (float y = 22; y < notes.Size.Y - 12; y += 35)
+                notes.DrawLine(new Vector2(0, y), new Vector2(notes.Size.X, y), new Color("72412c31"));
+        };
 
         // The print order: who signs, how many copies, what it costs. The house terms are kept folded until asked for.
         var side = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(290, 0) };
@@ -196,6 +210,16 @@ public partial class MainScene
         ((Control)order.GetParent()).Name = "fanzine-print-order";
         order.AddThemeConstantOverride("separation", 9);
         PressName(order, FanzineCopy("Print order", "Типография"), 37);
+        var estimate = Columns(order, 10);
+        BoldLabel(estimate, FanzineCopy("Typesetting", "Набор"), 17, Burgundy).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var baseCost = BoldLabel(estimate, Money(FanzineCatalog.BaseCost), 18, Ink);
+        baseCost.AddThemeFontOverride("font", _figureFont);
+        baseCost.AutowrapMode = TextServer.AutowrapMode.Off;
+        var unit = Columns(order, 10);
+        BoldLabel(unit, FanzineCopy("Per copy", "За экземпляр"), 17, Burgundy).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var rate = BoldLabel(unit, Money(FanzineCatalog.CostPerCopy), 18, Ink);
+        rate.AddThemeFontOverride("font", _figureFont);
+        rate.AutowrapMode = TextServer.AutowrapMode.Off;
         Rule(order, Ink, 2);
 
         _fanzineByline = new OptionButton
@@ -226,7 +250,7 @@ public partial class MainScene
         };
         side.AddChild(terms);
         var tariff = DocumentSurface(terms, "receipt", Sheet);
-        BoldLabel(tariff, FanzineCopy("RUN   /   TOTAL", "ТИРАЖ   /   ИТОГО"), 17, Burgundy);
+        PressBand(tariff, FanzineCopy("RUN   /   TOTAL", "ТИРАЖ   /   ИТОГО"));
         foreach (var copies in FanzineCatalog.CopyChoices)
         {
             var line = Columns(tariff);
@@ -240,6 +264,8 @@ public partial class MainScene
             pick.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             var total = BoldLabel(line, Money(FanzineCatalog.CostOf(copies)), 19, Ink);
             total.AutowrapMode = TextServer.AutowrapMode.Off;
+            total.AddThemeFontOverride("font", _figureFont);
+            total.VerticalAlignment = VerticalAlignment.Center;
         }
         Rule(tariff, Ink, 1);
         OverviewLabel(tariff, FanzineTerms(), 17, Ink);
@@ -292,9 +318,10 @@ public partial class MainScene
         var index = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(280, 0) };
         index.AddThemeConstantOverride("separation", 10);
         spread.AddChild(index);
-        EditorialLabel(index, FanzineCopy("Bound volume", "Подшивка"), 26, Ink);
+        PressBand(index, FanzineCopy("Bound volume", "Подшивка"));
         _fanzineArchive = NewList(170);
         _fanzineArchive.Name = "fanzine-issues";
+        StyleRegisterIndex(_fanzineArchive);
         _fanzineArchive.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _fanzineArchive.ItemSelected += row =>
         {

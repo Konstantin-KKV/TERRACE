@@ -79,22 +79,22 @@ public partial class MainScene
 
     private void BuildTerraceCulture(VBoxContainer right)
     {
-        var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        heading.AddThemeConstantOverride("separation", 20);
+        var heading = new HBoxContainer { Name = "workshop-header", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        heading.AddThemeConstantOverride("separation", 16);
         right.AddChild(heading);
-        var title = EditorialLabel(heading, BiographyText("04   /   WORKSHOP", "04   /   МАСТЕРСКАЯ"), 23, TerraceDesign.Muted);
-        title.AddThemeFontOverride("font", _figureFont);
-        TerracePresentation.UseStyle(_workshopReturn, "normal",
-            TerraceDesign.FlatStyle(TerraceDesign.PanelHover, TerraceDesign.Rule, 10, 6));
-        _workshopReturn.AddThemeColorOverride("font_color", TerraceDesign.Text);
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var title = EditorialLabel(heading, BiographyText("WORKSHOP", "МАСТЕРСКАЯ"), 28, TerraceDesign.Text);
+        title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        var divider = VerticalRule();
+        divider.Color = Burgundy;
+        heading.AddChild(divider);
         _workshopReturn.Reparent(heading);
         var tabs = _workshopTabs = new TabContainer { Name = "workshop-tabs" };
         right.AddChild(tabs);
         var editor = WorkshopTab(tabs, "Stand designs", "tab-designs");
         BuildStandEditor(editor);
         _designBoardName.Reparent(heading, false);
-        heading.MoveChild(_designBoardName, 1);
+        heading.MoveChild(_designBoardName, 2);
+        _designBoardName.AddThemeColorOverride("font_color", TerraceDesign.Focus);
         _designBoardName.AddThemeFontOverride("font", _displayFont);
         _designBoardName.Uppercase = true;
         _designBoardName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -105,22 +105,26 @@ public partial class MainScene
         var bar = tabs.GetTabBar();
         bar.AddThemeFontOverride("font", _labelFont);
         bar.AddThemeFontSizeOverride("font_size", 17);
-        foreach (var state in new[] { "tab_selected", "tab_hovered", "tab_unselected" })
+        foreach (var (slot, suffix) in new[] { ("tab_selected", "pressed"), ("tab_unselected", "normal"),
+            ("tab_hovered", "hover"), ("tab_disabled", "disabled") })
         {
-            var fill = state == "tab_selected" ? TerraceDesign.PanelPressed : TerraceDesign.Panel;
-            var tabStyle = TerraceDesign.WayfindingStyle(fill, TerraceDesign.Focus, 0, state == "tab_selected" ? 3 : 0, 16, 4);
-            bar.AddThemeStyleboxOverride(state, tabStyle);
-            TerracePresentation.UseStyle(tabs, state, tabStyle);
+            StyleBox tabStyle = TerraceKitArt.Skin("tab_" + suffix, 5);
+            tabStyle ??= TerraceDesign.WayfindingStyle(slot == "tab_selected" ? TerraceDesign.PanelPressed : TerraceDesign.Panel,
+                TerraceDesign.Focus, 0, slot == "tab_selected" ? 3 : 0, 16, 5);
+            tabStyle.ContentMarginLeft = tabStyle.ContentMarginRight = 16;
+            bar.AddThemeStyleboxOverride(slot, tabStyle);
+            TerracePresentation.UseStyle(tabs, slot, tabStyle);
         }
         foreach (var key in new[] { "font_selected_color", "font_unselected_color", "font_hovered_color" })
         {
-            bar.AddThemeColorOverride(key, TerraceDesign.Text);
-            tabs.AddThemeColorOverride(key, TerraceDesign.Text);
+            var ink = key == "font_selected_color" ? TerraceDesign.Focus : TerraceDesign.Text;
+            bar.AddThemeColorOverride(key, ink);
+            tabs.AddThemeColorOverride(key, ink);
         }
         void SetBench(long index)
         {
             TerracePresentation.UseStyle(tabs, "panel", PaperStyle(index == 0 ? TerraceDesign.Base : Sheet, TerraceDesign.Rule, 7, 7));
-            _designBoardName.Visible = index == 0;
+            divider.Visible = _designBoardName.Visible = index == 0;
             if (index == 2 && _passportEntries != null && _world != null) ShowPassport();
             title.SizeFlagsHorizontal = index == 0 ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
             title.AddThemeColorOverride("font_color", index == 0 ? TerraceDesign.Muted : Ink);
@@ -134,8 +138,16 @@ public partial class MainScene
         _passportHolder.ItemSelected += _ => ShowPassport();
         var folio = new HBoxContainer { Name = "passport-spread" };
         passports.AddChild(folio);
-        var file = DocumentSurface(folio, "document", Sheet, 1, 21, 17);
-        BoldLabel(file, BiographyText("ATTENDANCE RECORD", "ПАСПОРТ ПОСЕЩЕНИЙ"), 19, Burgundy);
+        var file = DocumentSurface(folio, "passport", Sheet, 1, 21, 17);
+        var passportHead = Columns(file, 8);
+        var stamp = new TextureRect { Name = "passport-club", CustomMinimumSize = new Vector2(56, 56),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
+        passportHead.AddChild(stamp);
+        _passportClub = stamp;
+        var attendance = BoldLabel(passportHead, BiographyText("ATTENDANCE RECORD", "ПАСПОРТ ПОСЕЩЕНИЙ"), 24, Burgundy);
+        attendance.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        attendance.VerticalAlignment = VerticalAlignment.Center;
+        attendance.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         Rule(file, Ink, 2);
         _passportSummary = EditorialLabel(file, "", 25, Ink);
         var visas = DocumentSurface(folio, "ticket", new Color("dbccb0"), 1.65f, 19, 16);
@@ -181,17 +193,17 @@ public partial class MainScene
         var bench = new HBoxContainer { Name = "design-bench", SizeFlagsHorizontal = SizeFlags.ExpandFill, Theme = _campaignFrame };
         bench.AddThemeConstantOverride("separation", 8);
         section.AddChild(bench);
-        var board = Panel(bench, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 8, 5), 1.5f);
-        var projection = Panel(bench, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 8, 5), 1);
+        var board = DocumentSurface(bench, "panel_raised", TerraceDesign.Panel, 1.5f, 9, 6);
+        var projection = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, 1, 9, 6);
         var production = new HBoxContainer { Name = "design-production", SizeFlagsHorizontal = SizeFlags.ExpandFill, Theme = _campaignFrame };
         section.AddChild(production);
         production.AddThemeConstantOverride("separation", 2);
         foreach (var panel in new[] { board, projection })
             panel.AddThemeConstantOverride("separation", 2);
-        var stack = Panel(production, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 12, 9), 1.1f);
-        var supplies = Panel(production, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 12, 9), 1);
-        var job = Panel(production, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 12, 9), 1);
-        var files = Panel(production, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 12, 9), 1.05f);
+        var stack = DocumentSurface(production, "panel_dark", TerraceDesign.Panel, 1.1f, 12, 9);
+        var supplies = DocumentSurface(production, "panel_raised", TerraceDesign.Panel, 1, 12, 9);
+        var job = DocumentSurface(production, "panel_dark", TerraceDesign.Panel, 1, 12, 9);
+        var files = DocumentSurface(production, "panel_raised", TerraceDesign.Panel, 1.05f, 12, 9);
         var header = new HFlowContainer();
         board.AddChild(header);
         _designBoardName = EditorialLabel(header, string.Empty, 25, Sheet);
@@ -251,6 +263,9 @@ public partial class MainScene
         _workshopCutPrice.Name = "workshop-cut-price";
         _workshopHolders = OverviewLabel(job, string.Empty, 19, TerraceDesign.Text);
         _workshopHolders.Name = "workshop-holder-roll";
+        _crewFaces = new HFlowContainer { Name = "workshop-crew-faces" };
+        _crewFaces.AddThemeConstantOverride("h_separation", 6);
+        job.AddChild(_crewFaces);
         _workshopHolderNames = OverviewLabel(job, string.Empty, 17, TerraceDesign.Muted);
         _workshopHolderNames.Name = "workshop-holder-names";
         _workshopStocks = OverviewLabel(supplies, string.Empty, 18, TerraceDesign.Text);
@@ -295,12 +310,11 @@ public partial class MainScene
         _designReview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var calculation = new FoldableContainer { Title = BiographyText("Calculation and timing", "Расчёт и сроки"), Folded = true };
         job.AddChild(calculation);
-        var calculationBody = new VBoxContainer();
-        calculation.AddChild(calculationBody);
+        var calculationBody = DocumentSurface(calculation, "receipt", Sheet, 1, 9, 8);
         _designQuote = CultureLabel(calculationBody);
         _designRecord = CultureLabel(job);
         _designRecord.AddThemeColorOverride("font_color", TerraceDesign.Muted);
-        _designQuote.AddThemeColorOverride("font_color", TerraceDesign.Text);
+        _designQuote.AddThemeColorOverride("font_color", Ink);
         Rule(job, RuleInk, 1);
         _designPicker = CultureSelect(files, WorkshopUi("saved-design"));
         _designPicker.ClipText = true;
@@ -324,9 +338,16 @@ public partial class MainScene
         _designLayerList.ItemSelected += index => SelectLayer((int)index);
         _revisionComparisonHost = new VBoxContainer { Name = "workshop-print-comparison" };
         section.AddChild(_revisionComparisonHost);
-        var detail = Panel(section, PaperStyle(TerraceDesign.Paper, TerraceDesign.Rule, 13, 10), 1f);
-        _designInspectorTitle = EditorialLabel(detail, WorkshopUi("inspector-new"), 23, Ink);
+        var detail = DocumentSurface(section, "panel_inset", TerraceDesign.Base, 1, 13, 11);
+        detail.Theme = _campaignFrame;
+        var settings = Columns(detail);
+        _designInspectorTitle = EditorialLabel(settings, WorkshopUi("inspector-new"), 25, TerraceDesign.Focus);
+        _designInspectorTitle.AddThemeFontOverride("font", _displayFont);
+        _designInspectorTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        Rule(detail, TerraceDesign.Rule, 1);
         var element = new HFlowContainer();
+        element.AddThemeConstantOverride("h_separation", 12);
+        element.AddThemeConstantOverride("v_separation", 7);
         detail.AddChild(element);
         _elementKind = CultureEnum<DesignElementKind>(element, WorkshopUi("element"), WorkshopKind);
         _elementKind.Name = "design-element-kind";
@@ -342,10 +363,15 @@ public partial class MainScene
         _elementShape = CultureEnum<DesignShape>(element, WorkshopUi("shape"), WorkshopShape);
         _elementLetters = DraftText(element, WorkshopUi("element-text"), StandDesignGeometry.MaximumTextLength);
         _elementLetters.Name = "design-lettering";
-        _elementRow = CultureNumber(element, WorkshopUi("row"), 1, 6, 1);
-        _elementColumn = CultureNumber(element, WorkshopUi("column"), 1, 16, 1);
-        _elementWidth = CultureNumber(element, WorkshopUi("width"), 1, 16, 3);
-        _elementHeight = CultureNumber(element, WorkshopUi("height"), 1, 6, 1);
+        _elementLetters.CustomMinimumSize = new Vector2(240, 0);
+        _elementLetters.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var coordinates = new HFlowContainer();
+        coordinates.AddThemeConstantOverride("h_separation", 12);
+        detail.AddChild(coordinates);
+        _elementRow = CultureNumber(coordinates, WorkshopUi("row"), 1, 6, 1);
+        _elementColumn = CultureNumber(coordinates, WorkshopUi("column"), 1, 16, 1);
+        _elementWidth = CultureNumber(coordinates, WorkshopUi("width"), 1, 16, 3);
+        _elementHeight = CultureNumber(coordinates, WorkshopUi("height"), 1, 6, 1);
 
         foreach (var field in new[] { _elementMaterial, _elementColour, _elementAccent, _elementShape })
             field.ItemSelected += _ => ApplyLayerForm(field.Name.ToString());
@@ -357,6 +383,7 @@ public partial class MainScene
         BuildStandTransforms(actions);
         _addLayer = AddButton(actions, WorkshopUi("add-layer"), () => EditLayer(add: true));
         _addLayer.Name = "design-layer-add";
+        PrimaryStyle(_addLayer);
         _replaceLayer = AddButton(actions, WorkshopUi("replace-layer"), () => EditLayer(add: false));
         _lowerLayer = AddButton(actions, WorkshopUi("layer-down"), () => MoveLayer(-1));
         _raiseLayer = AddButton(actions, WorkshopUi("layer-up"), () => MoveLayer(1));
@@ -378,7 +405,7 @@ public partial class MainScene
             button.Text = string.Empty;
             button.ThemeTypeVariation = "";
             button.CustomMinimumSize = new Vector2(48, 46);
-            button.IconAlignment = HorizontalAlignment.Center;
+            StyleWorkshopTool(button);
             using var image = new Image();
             var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'><path fill='none' stroke='#eeeae2' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round' d='{path}'/></svg>";
             if (image.LoadSvgFromString(svg) == Error.Ok) button.Icon = ImageTexture.CreateFromImage(image);
@@ -390,6 +417,19 @@ public partial class MainScene
         Mount(_lowerLayer, "M5 14L12 21 19 14M12 21V4");
         Mount(_removeLayer, "M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17");
         SelectMaterials(string.Empty);
+    }
+
+    private static void StyleWorkshopTool(Button button)
+    {
+        button.IconAlignment = HorizontalAlignment.Center;
+        button.MouseDefaultCursorShape = CursorShape.PointingHand;
+        foreach (var slot in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled", "focus" })
+        {
+            if (TerraceKitArt.Skin("icon_" + (slot == "hover_pressed" ? "pressed" : slot), 4) is not { } style) continue;
+            TerracePresentation.UseStyle(button, slot, style);
+        }
+        button.AddThemeColorOverride("icon_disabled_color", new Color(.86f,.86f,.82f,.62f));
+        button.AddThemeColorOverride("icon_pressed_color", TerraceDesign.Focus);
     }
 
     private Button _printStarter;
@@ -448,8 +488,12 @@ public partial class MainScene
         var bench = new HBoxContainer { Name = "design-bench", SizeFlagsHorizontal = SizeFlags.ExpandFill, Theme = _campaignFrame };
         bench.AddThemeConstantOverride("separation", 20);
         section.AddChild(bench);
-        var clothBoard = Panel(bench, PaperStyle(Ink, Ink, 18, 14), 1.2f);
-        EditorialLabel(clothBoard, WorkshopUi("cloth"), 26, Sheet);
+        var clothBoard = DocumentSurface(bench, "panel_dark", Ink, 1.2f, 18, 14);
+        PrintPhoto(clothBoard.GetParent<Control>(), PhaseSixArt.Environment("workshop-threshold")
+            ?? TerraceKitArt.Photo("material_wood"), .39f, .52f);
+        var clothTitle = EditorialLabel(clothBoard, WorkshopUi("cloth").ToUpper(UiCulture), 29, Sheet);
+        clothTitle.AddThemeFontOverride("font", _displayFont);
+        clothBoard.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         _bannerCloth = new ColorRect { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, ClipContents = true };
         _bannerCloth.Name = "banner-fabric";
         clothBoard.AddChild(_bannerCloth);
@@ -480,19 +524,25 @@ public partial class MainScene
         _bannerClothText.AddThemeFontSizeOverride("font_size", 25);
         _bannerCloth.AddChild(_bannerClothText);
         _bannerClothText.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        clothBoard.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         _bannerClothSize = OverviewLabel(clothBoard, string.Empty, 20, Sheet);
+        _bannerClothSize.AddThemeFontOverride("font", _figureFont);
 
-        var form = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.3f };
-        bench.AddChild(form);
+        var form = DocumentSurface(bench, "receipt", Sheet, 1.3f, 20, 13);
+        PressBand(form, BiographyText("CUTTING ORDER", "ЗАКАЗ НА РАСКРОЙ"));
         var text = new HFlowContainer();
         form.AddChild(text);
         _bannerName = DraftText(text, WorkshopUi("banner-name"), BannerCatalog.MaximumNameLength, ShowBannerQuote);
         _bannerName.Name = "banner-name-input";
-        _bannerName.CustomMinimumSize = new Vector2(190, 0);
+        _bannerName.CustomMinimumSize = new Vector2(252, 0);
+        _bannerName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _bannerSlogan = DraftText(text, WorkshopUi("banner-lettering"), BannerCatalog.MaximumSloganLength, ShowBannerQuote);
         _bannerSlogan.Name = "banner-lettering-input";
-        _bannerSlogan.CustomMinimumSize = new Vector2(210, 0);
+        _bannerSlogan.CustomMinimumSize = new Vector2(255, 0);
+        _bannerSlogan.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var options = new HFlowContainer();
+        options.AddThemeConstantOverride("h_separation", 11);
+        options.AddThemeConstantOverride("v_separation", 6);
         form.AddChild(options);
         _bannerMaker = CultureSelect(options, WorkshopUi("maker"));
         _bannerMaterial = CultureEnum<BannerMaterial>(options, WorkshopUi("material"), WorkshopBannerMaterial);
@@ -502,6 +552,9 @@ public partial class MainScene
             picker.ItemSelected += _ => ShowBannerQuote();
         _bannerWidth = CultureNumber(options, WorkshopUi("width-metres"), BannerCatalog.MinimumWidth, BannerCatalog.MaximumWidth, 3, ShowBannerQuote);
         _bannerHeight = CultureNumber(options, WorkshopUi("height-metres"), BannerCatalog.MinimumHeight, BannerCatalog.MaximumHeight, 1, ShowBannerQuote);
+        foreach (var group in options.GetChildren().OfType<HBoxContainer>())
+            group.GetChild<Label>(0).AddThemeColorOverride("font_color", Ink);
+        Rule(form, Burgundy, 1);
         _bannerQuote = OverviewLabel(form, "", 18, Ink);
         _bannerQuote.Name = "banner-cut-order";
         _makeBanner = AddButton(form, WorkshopUi("make-banner"), MakeBanner);
@@ -509,10 +562,12 @@ public partial class MainScene
         _makeBanner.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(_makeBanner);
 
-        section.AddChild(new HSeparator());
-        EditorialLabel(section, WorkshopUi("register"), 26, Ink);
+        var register = DocumentSurface(section, "archive_folder", Sheet, 1, 18, 14);
+        var registerHead = EditorialLabel(register, WorkshopUi("register").ToUpper(UiCulture), 28, Ink);
+        registerHead.AddThemeFontOverride("font", _displayFont);
+        Rule(register, Ink, 2);
         var archive = new HFlowContainer();
-        section.AddChild(archive);
+        register.AddChild(archive);
         _bannerPicker = CultureSelect(archive, WorkshopUi("banner"));
         _bannerFixture = CultureSelect(archive, WorkshopUi("fixture"));
         _bannerPicker.ItemSelected += _ => ShowBanner();
@@ -521,13 +576,13 @@ public partial class MainScene
         _retireBanner = AddButton(archive, WorkshopUi("retire-banner"), RetireBanner);
         _restoreBanner = AddButton(archive, WorkshopUi("restore-banner-label"), RestoreBanner);
         _restoreBanner.Name = "banner-restore";
-        _bannerBookingReason = OverviewLabel(section, string.Empty, 19, MutedInk);
-        _bannerMatchdayLink = RoomLink(section, WorkshopUi("open-booking"), () =>
+        _bannerBookingReason = OverviewLabel(register, string.Empty, 19, MutedInk);
+        _bannerMatchdayLink = RoomLink(register, WorkshopUi("open-booking"), () =>
         {
             if (Guid.TryParse(DraftField(_bannerFixture), out var fixtureId)) OpenMatchday(new FixtureId(fixtureId), legacy: true);
         });
         _bannerMatchdayLink.Name = "banner-open-booking";
-        _bannerRecord = CultureLabel(section);
+        _bannerRecord = CultureLabel(register);
     }
 
     private void RefreshTerraceCulture()
@@ -854,8 +909,11 @@ public partial class MainScene
         return WorkshopUi("banner-retired");
     });
 
+    private TextureRect _passportClub;
+
     private void ShowPassport()
     {
+        _passportClub.Texture = ClubBadge(GetSelectedOrganization().ClubId);
         var organizationId = GetSelectedOrganization().Id;
         var supporter = Guid.TryParse(DraftField(_passportHolder), out var person) ? new CharacterId(person) : (CharacterId?)null;
         var passport = supporter is { } id ? _simulator.IndividualPassport(id) : _simulator.OrganizationPassport(organizationId);
@@ -945,7 +1003,7 @@ public partial class MainScene
         var group = new HBoxContainer();
         parent.AddChild(group);
         group.AddChild(new Label { Text = label });
-        var field = new OptionButton();
+        var field = new OptionButton { AccessibilityName = label };
         group.AddChild(field);
         return field;
     }
@@ -963,7 +1021,7 @@ public partial class MainScene
         var group = new HBoxContainer();
         parent.AddChild(group);
         group.AddChild(new Label { Text = label });
-        var field = new SpinBox { MinValue = minimum, MaxValue = maximum, Step = 1, Value = value };
+        var field = new SpinBox { AccessibilityName = label, MinValue = minimum, MaxValue = maximum, Step = 1, Value = value };
         group.AddChild(field);
         if (changed is not null) field.ValueChanged += _ => changed();
         return field;
@@ -971,7 +1029,7 @@ public partial class MainScene
 
     private static LineEdit DraftText(Container parent, string placeholder, int maximum, Action changed = null)
     {
-        var field = new LineEdit { PlaceholderText = placeholder, MaxLength = maximum, CustomMinimumSize = new Vector2(140, 0) };
+        var field = new LineEdit { AccessibilityName = placeholder, PlaceholderText = placeholder, MaxLength = maximum, CustomMinimumSize = new Vector2(140, 0) };
         parent.AddChild(field);
         if (changed is not null) field.TextChanged += _ => changed();
         return field;

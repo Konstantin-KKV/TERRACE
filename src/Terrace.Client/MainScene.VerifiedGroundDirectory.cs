@@ -33,11 +33,13 @@ public partial class MainScene
             Folded = !_groundDirectoryOpen
         };
         world.AddChild(fold);
-        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        fold.AddChild(body);
+        var body = DocumentSurface(fold, "panel_dark", TerraceDesign.Panel, 1, 12, 10);
         var scales = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         scales.AddThemeConstantOverride("h_separation", 13);
         body.AddChild(scales);
+        var total = EditorialLabel(scales, "", 26, Sheet);
+        total.AutowrapMode = TextServer.AutowrapMode.Off;
+        total.VerticalAlignment = VerticalAlignment.Center;
         var scale = new OptionButton { Name = "ground-directory-scale", AccessibilityName = FanzineCopy("Map scale", "Масштаб карты") };
         scale.AddItem(FanzineCopy("World", "Мир"));
         scale.AddItem(FanzineCopy("Region", "Регион"));
@@ -65,18 +67,20 @@ public partial class MainScene
         spread.AddChild(mapColumn);
         var atlas = new GroundDirectoryMap
         {
-            Name = "ground-directory-map", CustomMinimumSize = new Vector2(0, 365),
+            Name = "ground-directory-map", CustomMinimumSize = new Vector2(0, 417),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop
         };
         mapColumn.AddChild(atlas);
         var legend = OverviewLabel(mapColumn, FanzineCopy("City centres · Natural Earth land outlines",
-            "Отметки центров городов · контуры суши Natural Earth"), 16, MutedInk);
+            "Отметки центров городов · контуры суши Natural Earth"), 16, Sheet);
         var register = DocumentSurface(spread, "document", Sheet, 1, 16, 11);
         var list = NewList(125);
         list.Name = "ground-directory-list";
+        StyleRegisterIndex(list);
         list.CustomMinimumSize = new Vector2(220, 125);
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         register.AddChild(list);
+        Rule(register, Burgundy, 3);
         var detail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f };
         register.AddChild(detail);
         var place = OverviewLabel(detail, string.Empty, 17, Burgundy);
@@ -84,6 +88,7 @@ public partial class MainScene
         title.Name = "ground-directory-name";
         var club = OverviewLabel(detail, string.Empty, 21, Ink);
         var location = OverviewLabel(detail, string.Empty, 17, MutedInk);
+        location.AddThemeFontOverride("font", _figureFont);
         var source = new LinkButton { Name = "ground-directory-source", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         foreach (var setting in new[] { "font_color", "font_focus_color", "font_hover_color", "font_pressed_color" })
             source.AddThemeColorOverride(setting, Burgundy);
@@ -116,6 +121,7 @@ public partial class MainScene
             shown = all.Where(item => _groundRegion.Length == 0 || item.Region == _groundRegion)
                 .OrderBy(item => item.Country, StringComparer.Ordinal).ThenBy(item => item.City, StringComparer.Ordinal)
                 .ThenBy(item => item.Ground, StringComparer.Ordinal).ToList();
+            total.Text = BiographyText($"GROUNDS   /   {shown.Count}", $"СТАДИОНЫ   /   {shown.Count}");
             list.Clear();
             foreach (var ground in shown) list.AddItem($"{ground.City} · {ground.Ground}");
             var index = shown.FindIndex(item => item.Source + "|" + item.Ground == _directoryGround);

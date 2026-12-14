@@ -42,6 +42,7 @@ public partial class MainScene
         int marginX = 17, int marginY = 12)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
+        panel.SetMeta("printed_paper", TerraceDesign.RelativeLuminance(fallback) > .3f);
         StyleBox skin = TerraceKitArt.Skin(key);
         skin ??= PaperStyle(fallback, new Color("57534b"), marginX, marginY);
         skin.ContentMarginLeft = marginX;
@@ -86,6 +87,9 @@ public partial class MainScene
         StyleBox skin = TerraceKitArt.Skin("panel_inset", 6);
         TerracePresentation.UseStyle(list, "panel", skin ?? PaperStyle(new Color("222425"), new Color("5e5a51"), 6, 6));
         list.AddThemeColorOverride("font_color", Sheet);
+        list.AddThemeColorOverride("font_hovered_color", new Color("ffdc9e"));
+        TerracePresentation.UseStyle(list, "hovered", TerraceDesign.WayfindingStyle(TerraceDesign.PanelHover, TerraceDesign.Focus, 3, 0, 6, 2));
+        TerracePresentation.UseStyle(list, "focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 3));
         list.AddThemeColorOverride("font_selected_color", Colors.White);
         list.AddThemeColorOverride("font_unselectable_color", new Color("c9c4b9"));
         list.AddThemeConstantOverride("v_separation", 6);

@@ -208,7 +208,8 @@ public partial class MainScene
         if (item is { Display: false } travel)
         {
             var fixture = travel.Fixture;
-            SpreadLabel(place, RoomText("place.away_title", _world.Clubs[fixture.HomeClubId].Name), 32, TerracePlanView.Stock, serif: true);
+            MemberPrint(place, "hq-journey-stub", TerraceKitArt.Photo("world_station_platform"),
+                MatchDate(fixture.Date), RoomText("place.away_title", _world.Clubs[fixture.HomeClubId].Name), 148);
             SpreadLabel(place, RoomText("place.away_cash", OverviewDate(fixture.Date), Money(organization.Cash)), 21, TerracePlanView.Pencil);
             foreach (var option in options)
             {
@@ -223,7 +224,10 @@ public partial class MainScene
         }
 
         var ground = item is { } shown ? GroundName(shown.Fixture) : upcoming.Select(GroundName).FirstOrDefault();
-        SpreadLabel(place, ground ?? RoomText("place.home_ground"), 32, TerracePlanView.Stock, serif: true);
+        var venue = item is { } pending ? _world.GroundIdOf(pending.Fixture) : _world.Clubs[organization.ClubId].HomeVenueId;
+        var print = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(venue?.Value));
+        MemberPrint(place, "hq-stand-proof", print ?? TerraceKitArt.Photo("world_ground_gate"),
+            _world.Clubs[organization.ClubId].Name, ground ?? RoomText("place.home_ground"), 154);
         _roomPlanCaption = SpreadLabel(place, string.Empty, 22, TerracePlanView.Stock, bold: true);
         _roomPlan = new TerracePlanView { CompactPattern = true, UnfilledLabel = Ui("ground-missing"), CustomMinimumSize = new Vector2(0, 193) };
         place.AddChild(_roomPlan);
@@ -276,7 +280,12 @@ public partial class MainScene
         place.AddChild(actions);
 
         if (organization.LeaderId is { } leader && organization.Members.ContainsKey(leader))
-            AddButton(actions, RoomText("desk.steward", CharacterName(leader)), () => OpenStewardProfile(leader)).Name = "hq-open-steward";
+        {
+            var steward = AddButton(actions, RoomText("desk.steward", CharacterName(leader)), () => OpenStewardProfile(leader));
+            steward.Name = "hq-open-steward";
+            steward.Icon = DesignKitPreview.IdentityIcon(leader);
+            steward.AddThemeConstantOverride("icon_max_width", 35);
+        }
 
         var pending = _simulator.PendingPlayerEvents();
         if (pending.Count > 0)
@@ -814,20 +823,24 @@ public partial class MainScene
     private static void PrimaryStyle(Button button) => button.ThemeTypeVariation = "TerracePrimary";
 
     /// <summary>A secondary action that reads as a link on paper.</summary>
+    private static bool PrintedPage(Control parent)
+    {
+        for (var surface = parent; surface != null; surface = surface.GetParent() as Control)
+        {
+            if (surface.HasMeta("printed_paper")) return surface.GetMeta("printed_paper").AsBool();
+            if (surface is not PanelContainer panel) continue;
+            if (panel.GetThemeStylebox("panel") is not StyleBoxFlat sheet) return false;
+            if (sheet.BgColor.A > .9f) return TerraceDesign.RelativeLuminance(sheet.BgColor) > .3f;
+        }
+        return false;
+    }
+
     private Button RoomLink(Container parent, string text, Action action, bool arrow = true)
     {
         var button = AddButton(parent, arrow ? text + "  →" : text, action);
         button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        var plain = PaperStyle(Sheet, Ink, 10, 5);
-        plain.SetBorderWidthAll(0);
-        plain.BorderWidthBottom = 2;
-        button.AddThemeStyleboxOverride("normal", plain);
-        var hover = PaperStyle(new Color("e2d7c6"), Ink, 10, 5);
-        hover.SetBorderWidthAll(0);
-        hover.BorderWidthBottom = 2;
-        button.AddThemeStyleboxOverride("hover", hover);
-        button.AddThemeStyleboxOverride("pressed", hover);
-        button.AddThemeFontSizeOverride("font_size", 19);
+        button.MouseDefaultCursorShape = CursorShape.PointingHand;
+        button.ThemeTypeVariation = PrintedPage(parent) ? TerraceDesign.PaperLink : TerraceDesign.DeskLink;
         return button;
     }
 
@@ -891,6 +904,20 @@ public partial class MainScene
     }
 
     /// <summary>Fixtures as posts on a rail, in date order; the one shown is pressed.</summary>
+    private void StyleFixtureTab(Button post)
+    {
+        post.AddThemeFontOverride("font", _displayFont);
+        post.MouseDefaultCursorShape = CursorShape.PointingHand;
+        post.AccessibilityName = post.TooltipText;
+        var active = PaperStyle(Burgundy, TerraceDesign.Focus, 8, 5);
+        active.SetBorderWidthAll(0);
+        active.BorderWidthBottom = 3;
+        post.AddThemeStyleboxOverride("pressed", active);
+        post.AddThemeStyleboxOverride("hover_pressed", active);
+        post.AddThemeColorOverride("font_pressed_color", Sheet);
+        post.AddThemeColorOverride("font_hover_pressed_color", Sheet);
+    }
+
     private void BuildFixtureRail(VBoxContainer parent, Organization organization, FixtureId? current, Action<FixtureId> choose,
         IReadOnlyList<Fixture> fixtures, bool compact = false)
     {
@@ -926,23 +953,7 @@ public partial class MainScene
             post.SetMeta("fixture_id", fixture.Id.Value.ToString("N"));
             post.SetPressedNoSignal(fixture.Id == current);
             post.AddThemeFontSizeOverride("font_size", compact ? 18 : 21);
-            var idle = PaperStyle(TerracePlanView.Spread, TerracePlanView.Dim, 10, 5);
-            idle.SetBorderWidthAll(0);
-            idle.BorderWidthTop = 3;
-            var here = PaperStyle(TerracePlanView.Spread, TerracePlanView.Club, 10, 5);
-            here.SetBorderWidthAll(0);
-            here.BorderWidthTop = 6;
-            post.AddThemeStyleboxOverride("normal", idle);
-            post.AddThemeStyleboxOverride("hover", here);
-            post.AddThemeStyleboxOverride("pressed", here);
-            post.AddThemeStyleboxOverride("hover_pressed", here);
-            using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePlanView.Stock };
-            focus.SetBorderWidthAll(2);
-            post.AddThemeStyleboxOverride("focus", focus);
-            foreach (var colour in new[] { "font_color", "font_hover_color", "font_focus_color" })
-                post.AddThemeColorOverride(colour, TerracePlanView.Pencil);
-            post.AddThemeColorOverride("font_pressed_color", TerracePlanView.Stock);
-            post.AddThemeColorOverride("font_hover_pressed_color", TerracePlanView.Stock);
+            StyleFixtureTab(post);
             post.Pressed += () => choose(id);
             rail.AddChild(post);
         }

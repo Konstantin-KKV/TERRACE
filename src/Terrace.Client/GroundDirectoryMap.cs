@@ -71,20 +71,28 @@ public partial class GroundDirectoryMap : Control
     public override void _Draw()
     {
         var paper = Paper();
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color("dddccb"));
-        DrawRect(paper, new Color("ced8d4"));
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color("222c2b"));
+        if (TerraceKitArt.Photo("material_graphite") is { } frame)
+            DrawTextureRect(frame, new Rect2(Vector2.Zero, Size), false, new Color(1f, 1f, 1f, .52f));
+        DrawRect(paper, new Color("89aaa9"));
         if (_land is not null)
         {
             var scale = _land.GetSize() / new Vector2(360, 180);
             DrawTextureRectRegion(_land, paper, new Rect2(Extent.Position * scale, Extent.Size * scale));
         }
-        for (var lon = 30; lon < 360; lon += 30)
+        if (TerraceKitArt.Photo("material_paper") is { } grain)
+            DrawTextureRect(grain, paper, false, new Color(1, 1, 1, .19f));
+        DrawRect(paper, new Color("f6e5c4"), false, 2);
+        // At city scale the coarse land outline alone is hard to read. Recompute grid
+        // spacing for the visible degrees of longitude and latitude.
+        var step = _scale == MapScale.City ? 1 : _scale == MapScale.Region ? 10 : 30;
+        for (var lon = step; lon < 360; lon += step)
         {
             if (lon <= Extent.Position.X || lon >= Extent.End.X) continue;
             var x = paper.Position.X + (lon - Extent.Position.X) / Extent.Size.X * paper.Size.X;
             DrawLine(new Vector2(x, paper.Position.Y), new Vector2(x, paper.End.Y), new Color(0, 0, 0, .13f));
         }
-        for (var lat = 30; lat < 180; lat += 30)
+        for (var lat = step; lat < 180; lat += step)
         {
             if (lat <= Extent.Position.Y || lat >= Extent.End.Y) continue;
             var y = paper.Position.Y + (lat - Extent.Position.Y) / Extent.Size.Y * paper.Size.Y;
@@ -98,14 +106,15 @@ public partial class GroundDirectoryMap : Control
         DrawCircle(selected, 8, Red, false, 2, true);
         if (_cityStamp is not null)
             DrawTextureRect(_cityStamp, new Rect2(selected - Vector2.One * 16, Vector2.One * 32), false, Red);
-        if (_scale == MapScale.City)
+        if (GetThemeDefaultFont() is { } font && paper.Size.X > 120 && paper.Size.Y > 64)
         {
             var city = _entries[_selected].City;
-            var font = GetThemeDefaultFont();
-            var width = font.GetStringSize(city, fontSize: 18).X;
-            var label = new Rect2(selected + new Vector2(12, -16), new Vector2(width + 16, 29));
-            DrawRect(label, new Color("e9dfc8"));
-            DrawString(font, label.Position + new Vector2(8, 21), city, fontSize: 18, modulate: Ink);
+            var width = Math.Min(paper.Size.X - 24, font.GetStringSize(city, fontSize: 19).X + 24);
+            var x = selected.X + width + 20 < paper.End.X ? selected.X + 16 : selected.X - width - 16;
+            var label = new Rect2(Math.Clamp(x, paper.Position.X + 4, paper.End.X - width - 4),
+                Math.Clamp(selected.Y - 17, paper.Position.Y + 4, paper.End.Y - 38), width, 34);
+            DrawRect(label, Red);
+            DrawString(font, label.Position + new Vector2(10, 23), city, HorizontalAlignment.Left, width - 18, 19, new Color("fff5df"));
         }
         DrawCircle(selected, 3.2f, Red, true, -1, true);
     }

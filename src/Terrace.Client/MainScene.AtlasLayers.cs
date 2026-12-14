@@ -37,7 +37,14 @@ public partial class MainScene
         selector.ItemSelected += index =>
         {
             _atlasLayer = (AtlasLayer)selector.GetItemId((int)index);
-            if (_atlasCities.Count > 0) { PaintAtlasLayer(); ShowAtlasCity(); }
+            if (_atlasCities.Count > 0)
+            {
+                PaintAtlasLayer();
+                ShowAtlasCity();
+                if (_atlasLayer != AtlasLayer.Cities && _seasonDesk.GetParent() == _atlasSide)
+                    _atlasSide.MoveChild(_seasonDesk, -1);
+                else ShowSeasonColumn();
+            }
         };
     }
 
@@ -134,7 +141,11 @@ public partial class MainScene
                 var place = _world.VenueOf(fixture);
                 var go = RoomLink(_atlasDepartures,
                     MatchDate(fixture.Date) + "     " + AtlasCityLabel(city.Name) + "   /   " + place.Ground,
-                    () => ChooseAtlasCity(city.Name, fixture.Id));
+                    () =>
+                    {
+                        ChooseAtlasCity(city.Name, fixture.Id);
+                        _campaignScroll.ScrollVertical = 0;
+                    }, arrow: false);
                 go.Name = "atlas-departure-" + fixture.Id.Value.ToString("N");
                 var paid = _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == group.Id
                     && p.FixtureId == fixture.Id && p.Cancellation == null && p.Venue == MatchdayVenue.Away);

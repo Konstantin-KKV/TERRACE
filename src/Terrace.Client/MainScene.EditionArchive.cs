@@ -50,7 +50,15 @@ public partial class MainScene
         var desk = DocumentSurface(museum, "panel_dark", new Color("20211f"), 1f, 18, 16);
         _editionArchive = (Control)desk.GetParent();
         _editionArchive.Name = "museum-edition-archive";
-        _editionHeading = EditorialLabel(desk, EditionUi("heading"), 31, Sheet);
+        var mast = Columns(desk);
+        _editionHeading = EditorialLabel(mast, EditionUi("heading"), 35, Sheet);
+        _editionHeading.AddThemeFontOverride("font", _editorialFont);
+        _editionHeading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var imprint = BoldLabel(mast, BiographyText("PRINT ARCHIVE", "АРХИВ ПЕЧАТИ"), 18, new Color("d5bd98"));
+        imprint.AutowrapMode = TextServer.AutowrapMode.Off;
+        imprint.AddThemeFontOverride("font", _figureFont);
+        imprint.VerticalAlignment = VerticalAlignment.Center;
+        Rule(desk, new Color("a99c7e"), 2);
         _editionHeading.Name = "museum-edition-heading";
         _editionHeading.FocusMode = FocusModeEnum.All;
         OverviewLabel(desk, EditionUi("note"), 17, new Color("d5bd98"));

@@ -13,6 +13,8 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private Label _candidateName;
+    private TextureRect _admissionPortrait;
+    private Control _admissionSlip;
     private Label _recruitIntro = null!;
     private ItemList _candidateList = null!;
     private Label _candidateProfile = null!;
@@ -69,10 +71,23 @@ public partial class MainScene
         StyleRegisterIndex(_candidateList);
         register.AddChild(_candidateList);
         var slip = DocumentSurface(admissions, "membership_card", Sheet, 1.4f, 16);
-        _candidateName = EditorialLabel(slip, "", 24, Burgundy);
-        _candidateProfile = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        slip.AddChild(_candidateProfile);
-        _candidateProfile.AddThemeColorOverride("font_color", Ink);
+        _admissionSlip = slip.GetParent<Control>();
+        var file = Columns(slip, 14);
+        var frame = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        TerracePresentation.UseStyle(frame, "panel", (StyleBox)TerraceKitArt.Skin("photo_frame", 6)
+            ?? PaperStyle(Ink, RuleInk, 5, 5));
+        file.AddChild(frame);
+        _admissionPortrait = new TextureRect
+        {
+            Name = "admission-portrait", CustomMinimumSize = new Vector2(115, 123),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered
+        };
+        frame.AddChild(_admissionPortrait);
+        var facts = ColumnBody(file);
+        _candidateName = EditorialLabel(facts, "", 27, Burgundy);
+        Rule(facts, Burgundy, 2);
+        _candidateProfile = OverviewLabel(facts, "", 19, Ink);
+        Rule(slip, RuleInk, 1);
         _recruitButtons = new HFlowContainer();
         slip.AddChild(_recruitButtons);
         _recruitError = NewErrorLabel(section);
@@ -86,7 +101,7 @@ public partial class MainScene
             .Concat(_simulator.RecruitmentProspects(organization.Id).Select(character => (Character: character, Candidate: false)))
             .ToList();
         _candidateList.Visible = listed.Count > 0;
-        ((Control)_candidateProfile.GetParent().GetParent()).Visible = listed.Count > 0;
+        _admissionSlip.Visible = listed.Count > 0;
         _recruitIntro.Text = Ui(listed.Count == 0 ? "assembly-no-bids" : "assembly-bid-help");
         if (listed.Count == 0)
         {
@@ -123,6 +138,8 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewCandidacy(organization.Id, characterId);
         var character = _world.Characters[characterId];
+        _admissionPortrait.Texture = DesignKitPreview.IdentityIcon(characterId);
+        _admissionPortrait.AccessibilityName = view.Name;
         _candidateName.Text = view.Name + "    /    " + character.Age(_world.CurrentDate);
         var lines = new List<string>
         {
@@ -202,6 +219,8 @@ public partial class MainScene
     {
         // The council is kept as a protocol: a ruled paper sheet with a margin line, holding the agenda and the people at the table.
         TerracePresentation.UseStyle((Control)section.GetParent(), "panel", ProtocolStyle());
+        MemberPrint(section, "assembly-discussion-print", PhaseSixArt.Environment("meeting-room"),
+            Ui("assembly-leadership"), Ui("assembly-who-has-a-say"), 137, 29);
         _assemblyStatements = new FoldableContainer { Title = Ui("assembly-statements"), Folded = true };
         section.AddChild(_assemblyStatements);
         _assemblyStanceText = OverviewLabel(_assemblyStatements, string.Empty, 20, Ink);
@@ -350,6 +369,11 @@ public partial class MainScene
         var name = AddButton(body, seat.Name, () => OpenMemberProfile(seat.CharacterId));
         name.Name = $"council-profile-member-{seat.CharacterId.Value}";
         name.Flat = true;
+        name.AddThemeColorOverride("font_color", Burgundy);
+        name.AddThemeColorOverride("font_focus_color", Burgundy);
+        name.AddThemeColorOverride("font_hover_color", Colors.White);
+        name.AddThemeColorOverride("font_pressed_color", Colors.White);
+        name.AddThemeColorOverride("font_hover_pressed_color", Colors.White);
         name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         name.TooltipText = seat.Name;
         name.Alignment = HorizontalAlignment.Left;

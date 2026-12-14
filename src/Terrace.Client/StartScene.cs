@@ -208,6 +208,7 @@ public partial class StartScene : Control
         page.AddChild(top);
         top.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _presentationSettings = new Button { Name = "presentation-open" };
+        TerraceDesign.Command(_presentationSettings, "secondary", 16, 7);
         _presentationSettings.Pressed += () => PresentationSettingsDialog.Open(this, _russian);
         top.AddChild(_presentationSettings);
         _language = new OptionButton
@@ -223,18 +224,17 @@ public partial class StartScene : Control
         StyleLanguage(_language);
         top.AddChild(_language);
 
-        page.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
-
-        var row = new HBoxContainer();
+        var row = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         row.AddThemeConstantOverride("separation", 40);
         page.AddChild(row);
-        var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
-        TerracePresentation.UseStyle(sheet, "panel", Flat(Stock, Stock, 0, 52, 44));
-        if (menuScene is not null)
-            TerracePresentation.UseStyle(sheet, "panel", Flat(Colors.Transparent, Colors.Transparent, 0, 0, 4));
-        row.AddChild(sheet);
+        var binding = new VBoxContainer { CustomMinimumSize = new Vector2(606, 0) };
+        binding.AddThemeConstantOverride("separation", 14);
+        row.AddChild(binding);
+        var sheet = new PanelContainer();
+        TerracePresentation.UseStyle(sheet, "panel", TerraceDesign.Binding("panel_dark", 23, 18, Asphalt, GroundRule));
         var dossierMount = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
-        TerracePresentation.UseStyle(dossierMount, "panel", Flat(new Color(0.08f, 0.075f, 0.065f, 0.92f), GroundRule, 0, 24, 18));
+        TerracePresentation.UseStyle(dossierMount, "panel", TerraceDesign.WayfindingStyle(
+            new Color("101211ed"), new Color("ac3840"), 9, 0, 27, 21));
         row.AddChild(dossierMount);
         var dossier = new VBoxContainer();
         dossier.AddThemeConstantOverride("separation", 8);
@@ -247,14 +247,15 @@ public partial class StartScene : Control
         _formatPlate = new TextureRect { Name = "start-format-plate", CustomMinimumSize = new Vector2(0, 126),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             MouseFilter = MouseFilterEnum.Ignore };
-        dossier.AddChild(_formatPlate);
-        dossier.MoveChild(_formatPlate, 0);
+        // The season book carries a changing photograph, separate from the
+        // live format description. The flare on the right remains unobscured.
         _setup = new FoldableContainer { Name = "start-setup", Folded = true, FocusMode = FocusModeEnum.All,
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _setup.AddThemeFontOverride("font", _sans);
         _setup.AddThemeFontSizeOverride("font_size", 22);
         _setup.AddThemeColorOverride("font_color", TerracePresentation.Text);
-        _setup.AddThemeColorOverride("folded_font_color", TerracePresentation.Text);
+        _setup.AddThemeColorOverride("collapsed_font_color", TerracePresentation.Text);
+        _setup.AddThemeColorOverride("hover_font_color", Colors.White);
         dossier.AddChild(_setup);
         var setupFields = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         setupFields.AddThemeConstantOverride("separation", 8);
@@ -271,25 +272,42 @@ public partial class StartScene : Control
         if (TerraceKitArt.Wordmark() is { } wordmark)
         {
             var mark = TerraceKitArt.Plate(wordmark, "start-kit-wordmark");
-            mark.Position = new Vector2(70, 65);
-            mark.Size = new Vector2(520, 213);
+            mark.CustomMinimumSize = new Vector2(0, 175);
             mark.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
             mark.AccessibilityName = "TERRACE";
-            AddChild(mark);
+            binding.AddChild(mark);
         }
         else
         {
             var title = new Label { Text = "TERRACE" };
             title.AddThemeFontOverride("font", GD.Load<Font>("res://fonts/RobotoCondensed.ttf"));
             title.AddThemeFontSizeOverride("font_size", 92);
-            title.AddThemeColorOverride("font_color", Ink);
-            content.AddChild(title);
+            title.AddThemeColorOverride("font_color", Stock);
+            binding.AddChild(title);
         }
-        content.AddChild(RuleLine(Ink, 3));
+        binding.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+        var proof = new PanelContainer { Name = "start-contact-print" };
+        TerracePresentation.UseStyle(proof, "panel", TerraceDesign.Binding("photo_frame", 6, 6, Asphalt, GroundRule));
+        proof.AddChild(_formatPlate);
+        _formatPlate.CustomMinimumSize = new Vector2(0, 172);
+        binding.AddChild(proof);
+        binding.AddChild(sheet);
+        // Keep the entire slot and the preferred command visible on compact
+        // layouts, even when a loaded save has a very long owner name.
+        void FitBook()
+        {
+            var remaining = binding.Size.Y - sheet.GetCombinedMinimumSize().Y - 240;
+            proof.Visible = remaining >= 100 && _formatPlate.Texture != null;
+            if (proof.Visible)
+                _formatPlate.CustomMinimumSize = new Vector2(0, Mathf.Clamp(remaining - 18, 88, 270));
+        }
+        binding.Resized += FitBook;
+        sheet.MinimumSizeChanged += FitBook;
         _registrationTitle = new Label { Name = "start-registration-title" };
-        _registrationTitle.AddThemeFontOverride("font", _serif);
-        _registrationTitle.AddThemeFontSizeOverride("font_size", 24);
-        _registrationTitle.AddThemeColorOverride("font_color", menuScene is null ? ClubInk : new Color("dfab90"));
+        _registrationTitle.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald", _sans));
+        _registrationTitle.Uppercase = true;
+        _registrationTitle.AddThemeFontSizeOverride("font_size", 32);
+        _registrationTitle.AddThemeColorOverride("font_color", new Color("f1cf98"));
         content.AddChild(_registrationTitle);
         content.AddChild(Gap(14));
 
@@ -297,10 +315,11 @@ public partial class StartScene : Control
         slotRow.AddThemeConstantOverride("separation", 16);
         content.AddChild(slotRow);
         _slotLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
-        _slotLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
+        _slotLabel.AddThemeColorOverride("font_color", TerracePresentation.Text);
         _slotLabel.AddThemeFontSizeOverride("font_size", 20);
+        _slotLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         slotRow.AddChild(_slotLabel);
-        _slotPicker = new OptionButton { Name = "start-save-slot", CustomMinimumSize = new Vector2(232, 0) };
+        _slotPicker = new OptionButton { Name = "start-save-slot", CustomMinimumSize = new Vector2(337, 0), FitToLongestItem = false };
         StyleField(_slotPicker);
         for (var slot = 1; slot <= MainScene.SaveSlotCount; slot++)
             _slotPicker.AddItem(slot.ToString(CultureInfo.InvariantCulture), slot);
@@ -321,7 +340,7 @@ public partial class StartScene : Control
         _continue.Pressed += ContinueCampaign;
         content.AddChild(_continue);
         _savedDetail = new Label { Name = "start-continue-saved", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _savedDetail.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
+        _savedDetail.AddThemeColorOverride("font_color", TerracePresentation.Text);
         _savedDetail.AddThemeFontSizeOverride("font_size", 20);
         content.AddChild(_savedDetail);
 
@@ -340,7 +359,7 @@ public partial class StartScene : Control
         formatRow.AddThemeConstantOverride("separation", 16);
         setupFields.AddChild(formatRow);
         _formatLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _formatLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
+        _formatLabel.AddThemeColorOverride("font_color", TerracePresentation.Text);
         _formatLabel.AddThemeFontSizeOverride("font_size", 20);
         formatRow.AddChild(_formatLabel);
         _format = new OptionButton { Name = "start-format", CustomMinimumSize = new Vector2(232, 0) };
@@ -354,16 +373,22 @@ public partial class StartScene : Control
         _format.Select(0);
         _format.ItemSelected += _ => ShowFormatDescription();
         formatRow.AddChild(_format);
-        setupFields.AddChild(_formatDetail);
+        dossier.AddChild(_formatDetail);
+        dossier.MoveChild(_formatDetail, 1);
+        _formatDetail.AddThemeColorOverride("font_color", new Color("e4dcc9"));
+        _formatDetail.AddThemeFontSizeOverride("font_size", 22);
+        _setup.AddThemeStyleboxOverride("panel", TerraceDesign.FlatStyle(Asphalt, GroundRule, 12, 8));
 
         var seedRow = new HBoxContainer();
         seedRow.AddThemeConstantOverride("separation", 16);
         setupFields.AddChild(seedRow);
         _seedLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
-        _seedLabel.AddThemeColorOverride("font_color", menuScene is null ? MutedInk : TerracePresentation.Text);
+        _seedLabel.AddThemeColorOverride("font_color", TerracePresentation.Text);
         _seedLabel.AddThemeFontSizeOverride("font_size", 20);
         seedRow.AddChild(_seedLabel);
         _seed = new LineEdit { Name = "start-seed", CustomMinimumSize = new Vector2(232, 0), MaxLength = 16 };
+        _seed.AddThemeFontOverride("font", TerraceKitArt.Typeface("ibm-plex-mono", _sans));
+        _seed.AddThemeFontSizeOverride("font_size", 20);
         _seed.TextChanged += _ => ClearError();
         _seed.TextSubmitted += _ => StartNewCampaign();
         seedRow.AddChild(_seed);
@@ -377,17 +402,12 @@ public partial class StartScene : Control
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             CustomMinimumSize = new Vector2(536, 0)
         };
-        _error.AddThemeColorOverride("font_color", ClubInk);
+        _error.AddThemeColorOverride("font_color", new Color("ffac8d"));
         _error.AddThemeFontSizeOverride("font_size", 20);
         content.AddChild(_error);
         _formatLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         _seedLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
-        _setup.FoldingChanged += folded =>
-        {
-            _formatTitle.Visible = folded;
-            _formatPlate.Visible = folded && _formatPlate.Texture != null;
-            LinkFocus();
-        };
+        _setup.FoldingChanged += _ => LinkFocus();
     }
 
     private void RefreshContinue()
@@ -475,7 +495,7 @@ public partial class StartScene : Control
             CampaignFormat.Veyland or CampaignFormat.NorthernCircuit => "world_station_platform",
             _ => "world_ground_gate"
         });
-        _formatPlate.Visible = _setup.Folded && _formatPlate.Texture != null;
+        _formatPlate.Visible = _formatPlate.Texture != null;
     }
 
     private void LinkFocus()
@@ -633,41 +653,23 @@ public partial class StartScene : Control
         TerracePresentation.UseStyle(theme, "normal", "LineEdit", Flat(FieldStock, Rule, 1, 14, 8));
         TerracePresentation.UseStyle(theme, "focus", "LineEdit", FocusOutline());
 
-        TerracePresentation.UseStyle(theme, "panel", "PopupMenu", Flat(Stock, Ink, 1, 10, 6));
-        TerracePresentation.UseStyle(theme, "hover", "PopupMenu", Flat(StockHover, StockHover, 0, 10, 6));
-        theme.SetColor("font_color", "PopupMenu", Ink);
-        theme.SetColor("font_hover_color", "PopupMenu", Ink);
-        TerracePresentation.UseStyle(theme, "panel", "TooltipPanel", Flat(Stock, Ink, 1, 10, 6));
-        theme.SetColor("font_color", "TooltipLabel", Ink);
+        TerraceDesign.PrintedControls(theme, TerraceKitArt.Typeface("ibm-plex-sans", _sans), true);
         return theme;
     }
 
-    private static void StyleAction(Button button, bool primary)
+    private void StyleAction(Button button, bool primary)
     {
-        var fill = primary ? Ink : Stock;
-        var text = primary ? Stock : Ink;
-        button.CustomMinimumSize = new Vector2(0, 64);
-        button.AddThemeFontSizeOverride("font_size", 28);
-        TerracePresentation.UseStyle(button, "normal", Flat(fill, Ink, 2, 22, 10));
-        TerracePresentation.UseStyle(button, "hover", Flat(primary ? InkHover : StockHover, Ink, 2, 22, 10));
-        TerracePresentation.UseStyle(button, "pressed", Flat(ClubInk, ClubInk, 2, 22, 10));
-        TerracePresentation.UseStyle(button, "disabled", Flat(Stock, Rule, 1, 22, 10));
-        TerracePresentation.UseStyle(button, "focus", FocusOutline());
-        foreach (var color in new[] { "font_color", "font_hover_color", "font_focus_color" })
-            button.AddThemeColorOverride(color, text);
-        button.AddThemeColorOverride("font_pressed_color", Stock);
-        button.AddThemeColorOverride("font_hover_pressed_color", Stock);
-        button.AddThemeColorOverride("font_disabled_color", MutedInk);
+        button.CustomMinimumSize = new Vector2(0, 62);
+        button.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald", _sans));
+        button.AddThemeFontSizeOverride("font_size", 29);
+        button.Alignment = HorizontalAlignment.Center;
+        TerraceDesign.Command(button, primary ? "primary" : "secondary", 22, 8);
     }
 
     private static void StyleField(OptionButton button)
     {
-        foreach (var color in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" })
-            button.AddThemeColorOverride(color, Ink);
-        TerracePresentation.UseStyle(button, "normal", Flat(FieldStock, Rule, 1, 14, 8));
-        TerracePresentation.UseStyle(button, "hover", Flat(StockHover, Rule, 1, 14, 8));
-        TerracePresentation.UseStyle(button, "pressed", Flat(StockHover, Ink, 1, 14, 8));
-        TerracePresentation.UseStyle(button, "focus", FocusOutline());
+        TerraceDesign.Command(button, "secondary", 13, 9);
+        button.AddThemeFontSizeOverride("font_size", 19);
     }
 
     private static void StyleLanguage(OptionButton button)

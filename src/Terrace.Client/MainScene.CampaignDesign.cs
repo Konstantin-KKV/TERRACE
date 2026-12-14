@@ -58,39 +58,6 @@ public partial class MainScene
         TerracePresentation.RegisterInks(theme);
         theme.SetColor("font_color", "Label", Ink);
 
-        foreach (var type in new[] { "Button", "OptionButton", "CheckButton", "CheckBox" })
-        {
-            theme.SetColor("font_color", type, Ink);
-            theme.SetColor("font_hover_color", type, Ink);
-            theme.SetColor("font_focus_color", type, Ink);
-            theme.SetColor("font_pressed_color", type, Sheet);
-            theme.SetColor("font_hover_pressed_color", type, Sheet);
-            theme.SetColor("font_disabled_color", type, new Color("827b70"));
-            TerracePresentation.UseStyle(theme, "normal", type, PaperStyle(Sheet, RuleInk, 12, 8));
-            TerracePresentation.UseStyle(theme, "hover", type, PaperStyle(new Color("E0D4BA"), RuleInk, 12, 8));
-            TerracePresentation.UseStyle(theme, "pressed", type, PaperStyle(Burgundy, Burgundy, 12, 8));
-            TerracePresentation.UseStyle(theme, "disabled", type, PaperStyle(CanvasPaper, RuleInk, 12, 8));
-            TerracePresentation.UseStyle(theme, "focus", type, FocusOutline());
-        }
-
-        foreach (var (variation, normal, hover) in new[]
-        {
-            ("TerracePrimary", Ink, new Color("3a3a33")),
-            ("TerraceDestructive", new Color("743d35"), new Color("864b40"))
-        })
-        {
-            theme.SetTypeVariation(variation, "Button");
-            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
-                TerracePresentation.UseStyle(theme, state, variation,
-                    PaperStyle(state == "normal" ? normal : hover, Ink, 14, 8));
-            foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color",
-                                           "font_hover_pressed_color", "font_focus_color" })
-                theme.SetColor(state, variation, Sheet);
-            using var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = TerracePresentation.Focus };
-            focus.SetBorderWidthAll(3);
-            theme.SetStylebox("focus", variation, focus);
-        }
-
         theme.SetColor("font_color", "ItemList", Ink);
         theme.SetColor("font_selected_color", "ItemList", Sheet);
         TerracePresentation.UseStyle(theme, "panel", "ItemList", PaperStyle(new Color("eee7da"), RuleInk, 10, 7));
@@ -106,31 +73,8 @@ public partial class MainScene
         TerracePresentation.UseStyle(theme, "focus", "LineEdit", FocusOutline());
         theme.SetColor("default_color", "RichTextLabel", Ink);
         TerracePresentation.UseStyle(theme, "panel", "PanelContainer", PaperStyle(Sheet, RuleInk, 24, 19));
-        TerracePresentation.UseStyle(theme, "panel", "PopupMenu", PaperStyle(Sheet, RuleInk, 8, 6));
-        TerracePresentation.UseStyle(theme, "hover", "PopupMenu", PaperStyle(new Color("D1DBD9"), RuleInk, 8, 6));
-        theme.SetColor("font_color", "PopupMenu", Ink);
-        theme.SetColor("font_hover_color", "PopupMenu", Ink);
-        theme.SetColor("font_disabled_color", "PopupMenu", MutedInk);
-        TerracePresentation.UseStyle(theme, "panel", "TooltipPanel", PaperStyle(Sheet, RuleInk, 10, 8));
-        theme.SetColor("font_color", "TooltipLabel", Ink);
         TerracePresentation.UseStyle(theme, "separator", "HSeparator", PaperStyle(RuleInk, RuleInk, 0, 0));
-        TerracePresentation.UseStyle(theme, "tab_selected", "TabContainer", PaperStyle(Sheet, Burgundy, 14, 8));
-        TerracePresentation.UseStyle(theme, "tab_unselected", "TabContainer", PaperStyle(CanvasPaper, RuleInk, 14, 8));
-        TerracePresentation.UseStyle(theme, "tab_hovered", "TabContainer", PaperStyle(new Color("D1DBD9"), RuleInk, 14, 8));
-        TerracePresentation.UseStyle(theme, "tab_focus", "TabContainer", FocusOutline());
         TerracePresentation.UseStyle(theme, "panel", "TabContainer", PaperStyle(Sheet, RuleInk, 18, 12));
-        theme.SetColor("font_selected_color", "TabContainer", Ink);
-        theme.SetColor("font_unselected_color", "TabContainer", MutedInk);
-        theme.SetColor("font_hovered_color", "TabContainer", Ink);
-        TerracePresentation.UseStyle(theme, "title_panel", "FoldableContainer", PaperStyle(new Color("E7DDC8"), RuleInk, 12, 6));
-        TerracePresentation.UseStyle(theme, "title_collapsed_panel", "FoldableContainer", PaperStyle(new Color("E7DDC8"), RuleInk, 12, 6));
-        TerracePresentation.UseStyle(theme, "title_hover_panel", "FoldableContainer", PaperStyle(CanvasPaper, RuleInk, 12, 6));
-        TerracePresentation.UseStyle(theme, "title_collapsed_hover_panel", "FoldableContainer", PaperStyle(CanvasPaper, RuleInk, 12, 6));
-        TerracePresentation.UseStyle(theme, "panel", "FoldableContainer", PaperStyle(Sheet, RuleInk, 12, 6));
-        TerracePresentation.UseStyle(theme, "focus", "FoldableContainer", FocusOutline());
-        theme.SetColor("font_color", "FoldableContainer", Ink);
-        theme.SetColor("hover_font_color", "FoldableContainer", Ink);
-        theme.SetColor("collapsed_font_color", "FoldableContainer", MutedInk);
         theme.SetConstant("separation", "VBoxContainer", 12);
         theme.SetConstant("separation", "HBoxContainer", 10);
         TerraceDesign.PrintedControls(theme, _labelFont, false);
@@ -139,19 +83,8 @@ public partial class MainScene
 
     private static void StyleRegisterCover(FoldableContainer fold)
     {
-        if (TerraceKitArt.Photo("tab_normal") is null) return;
-        foreach (var (slot, texture) in new[] {
-            ("title_panel", "tab_normal"), ("title_collapsed_panel", "tab_normal"),
-            ("title_hover_panel", "tab_hover"), ("title_collapsed_hover_panel", "tab_hover") })
-        {
-            var strip = TerraceKitArt.Skin(texture, 8);
-            if (strip is null) continue;
-            strip.ContentMarginLeft = strip.ContentMarginRight = 12;
-            strip.ContentMarginTop = strip.ContentMarginBottom = 6;
-            TerracePresentation.UseStyle(fold, slot, strip);
-        }
-        foreach (var slot in new[] { "font_color", "hover_font_color", "collapsed_font_color", "collapsed_hover_font_color" })
-            fold.AddThemeColorOverride(slot, Sheet);
+        fold.AddThemeFontSizeOverride("font_size", 21);
+        fold.MouseDefaultCursorShape = CursorShape.PointingHand;
     }
 
     private static StyleBoxFlat PaperStyle(Color fill, Color border, int horizontal, int vertical)
@@ -219,7 +152,7 @@ public partial class MainScene
     {
         _campaignFrame ??= BuildCampaignFrame();
         var rail = new PanelContainer { Name = "campaign-header", Theme = _campaignFrame };
-        TerracePresentation.UseStyle(rail, "panel", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 4, 0, 0));
+        TerracePresentation.UseStyle(rail, "panel", TerraceDesign.Binding("nav_rail", 4, 0, TerraceDesign.Base, TerraceDesign.Rule, 0, 0));
         page.AddChild(rail);
         var bands = new VBoxContainer();
         bands.AddThemeConstantOverride("separation", 0);
@@ -276,10 +209,11 @@ public partial class MainScene
         var system = new HBoxContainer { Name = "campaign-system", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         system.AddThemeConstantOverride("separation", 2);
         masthead.AddChild(system);
-        foreach (var button in new[]
-        {
-            AddButton(system, Ui("save"), SaveCampaign), AddButton(system, Ui("load"), LoadCampaign)
-        })
+        var saveCommand = AddButton(system, Ui("save"), SaveCampaign);
+        var loadCommand = AddButton(system, Ui("load"), LoadCampaign);
+        saveCommand.Name = "campaign-save-command";
+        loadCommand.Name = "campaign-load-command";
+        foreach (var button in new[] { saveCommand, loadCommand })
         {
             button.TooltipText = Ui("campaign-current-slot", _saveSlot);
             QuietSystemControl(button);
@@ -298,7 +232,8 @@ public partial class MainScene
         var fold = new Button { Name = "campaign-tools", ToggleMode = true, Text = "‹",
             CustomMinimumSize = new Vector2(44, 44), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         masthead.AddChild(fold);
-        TerraceDesign.ApplyQuietButtonStyles(fold);
+        fold.ThemeTypeVariation = "TerraceTool";
+        fold.MouseDefaultCursorShape = CursorShape.PointingHand;
         fold.AddThemeFontSizeOverride("font_size", 26);
         void SetTools(bool closed)
         {
@@ -425,9 +360,7 @@ public partial class MainScene
         control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         if (control is not Button button) return;
         button.CustomMinimumSize = new Vector2(0, 44);
-        TerraceDesign.ApplyQuietButtonStyles(button);
-        TerracePresentation.UseStyle(button, "normal",
-            TerraceDesign.WayfindingStyle(TerraceDesign.Base, TerraceDesign.Rule, 1, 0, 10, 5));
+        TerraceDesign.Command(button, "secondary", 9, 5);
     }
 
     // Match programmes, membership cards and the header use the same print block.

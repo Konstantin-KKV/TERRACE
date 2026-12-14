@@ -27,7 +27,11 @@ public partial class MainScene
         var sporting = DocumentSurface(spread, "document", Sheet, 1.24f);
         var financial = DocumentSurface(spread, "receipt", new Color("dfd0b6"), 1);
         var seasons = _world.Seasons.Where(s => s.Participants.Contains(club.Id)).Reverse().ToArray();
-        EditorialLabel(sporting, club.Name, 28, Ink);
+        var clubTitle = Columns(sporting);
+        ClubPrint(clubTitle, club, 49);
+        var name = EditorialLabel(clubTitle, club.Name, 30, Ink);
+        name.VerticalAlignment = VerticalAlignment.Center;
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         OverviewLabel(sporting, BiographyText("League points and group attendance by competition",
             "Очки клуба и посещения группы по турнирам"), 18, MutedInk);
         Rule(sporting, Ink, 2);
@@ -65,7 +69,7 @@ public partial class MainScene
             OverviewLabel(detail, SeasonRankText(rank), 19, Ink);
             var record = BiographyText($"W {rank.Won}   D {rank.Drawn}   L {rank.Lost}     Goals {rank.GoalsFor}–{rank.GoalsAgainst}",
                 $"В {rank.Won}   Н {rank.Drawn}   П {rank.Lost}     Мячи {rank.GoalsFor}–{rank.GoalsAgainst}");
-            BoldLabel(detail, record, 18, Ink);
+            BoldLabel(detail, record, 18, Ink).AddThemeFontOverride("font", _figureFont);
             int away = attended.Count(v => v.Venue == MatchdayVenue.Away);
             int people = attended.Sum(v => v.Party);
             OverviewLabel(detail, BiographyText($"Matches attended {attended.Length} of {rank.Played}   /   Away {away}   /   Individual visits {people}",
@@ -79,6 +83,10 @@ public partial class MainScene
                 string score = game.Result is { } outcome ? $"{outcome.HomeGoals}–{outcome.AwayGoals}" : "·";
                 var day = game.Date.ToString("dd.MM", UiCulture);
                 var post = RoomLink(history, $"{day}   {score}" + (wasThere ? "   ✓" : ""), () => OpenMatchday(game.Id), false);
+                var opponent = game.HomeClubId == club.Id ? game.AwayClubId : game.HomeClubId;
+                post.Icon = ClubBadge(opponent);
+                post.AddThemeConstantOverride("icon_max_width", 26);
+                post.AddThemeConstantOverride("h_separation", 9);
                 post.Name = "comparison-match-" + game.Id.Value;
                 post.TooltipText = post.AccessibilityName = FixtureLabel(game) + "   " + score + "   /   " + MatchDate(game.Date);
             }
@@ -119,6 +127,7 @@ public partial class MainScene
         var index = NewList(162);
         index.Name = "cash-months";
         StyleRegisterIndex(index);
+        index.AddThemeFontOverride("font", _figureFont);
         sheet.AddChild(index);
         var detail = ColumnBody(sheet);
         var months = moves.Select(period =>
@@ -131,11 +140,12 @@ public partial class MainScene
         }).ToArray();
         // The twelve calendar months ending in the selected month, including months with no entries.
         var net = months.ToDictionary(item => item.period.Key, item => item.income - item.costs);
-        var series = new Control { Name = "cash-trend", CustomMinimumSize = new Vector2(0, 100),
+        var series = new Control { Name = "cash-trend", CustomMinimumSize = new Vector2(0, 119),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = months.Length > 1 };
         sheet.AddChild(series);
         sheet.MoveChild(series, detail.GetIndex());
         var values = new decimal[12];
+        var monthTicks = new string[12];
         decimal highest = 1;
         string periodTitle = "";
         series.Draw += () =>
@@ -145,6 +155,8 @@ public partial class MainScene
             series.DrawLine(new Vector2(0, 60), new Vector2(series.Size.X, 60), MutedInk, 1);
             for (int i = 0; i < values.Length; i++)
             {
+                if (i % 3 == 0) series.DrawLine(new Vector2(step * i, 26), new Vector2(step * i, 94), RuleInk, 1);
+                series.DrawString(_figureFont, new Vector2(i * step, 114), monthTicks[i] ?? "", HorizontalAlignment.Center, step, 15, Ink);
                 float extent = (float)(values[i]/highest) * 34;
                 float x = i * step + step * .14f;
                 series.DrawRect(new Rect2(x, 60 - Math.Max(0,extent), step * .72f, Math.Max(1,Math.Abs(extent))),
@@ -165,6 +177,7 @@ public partial class MainScene
                 for (int i = 0; i < values.Length; i++)
                 {
                     var date = start.AddMonths(i);
+                    monthTicks[i] = date.ToString("MM", UiCulture);
                     values[i] = net.TryGetValue(date, out var change) ? change : 0;
                     details += "\n" + date.ToString("MM.yyyy") + "    " + Signed(values[i]);
                 }

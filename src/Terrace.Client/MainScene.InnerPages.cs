@@ -66,7 +66,7 @@ public partial class MainScene
 
     private void DecisionPaper(ConfirmationDialog dialog, string subject)
     {
-        dialog.AddThemeStyleboxOverride("panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, Burgundy, 24, 22));
+        dialog.AddThemeStyleboxOverride("panel", TerraceDesign.Binding("modal", 24, 22, TerraceDesign.Panel, Burgundy));
         var message = dialog.GetLabel();
         message.AddThemeFontOverride("font", _editorialFont);
         message.AddThemeFontSizeOverride("font_size", 21);
@@ -81,12 +81,7 @@ public partial class MainScene
         {
             button.AddThemeFontOverride("font", _labelFont);
             button.AddThemeFontSizeOverride("font_size", 18);
-            var fill = button == ok ? Burgundy : Ink;
-            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
-                button.AddThemeStyleboxOverride(state, TerraceDesign.FlatStyle(state == "normal" ? fill : fill.Lightened(.11f), RuleInk, 17, 9));
-            foreach (var attribute in new[] { "font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" })
-                button.AddThemeColorOverride(attribute, Colors.White);
-            button.AddThemeStyleboxOverride("focus", TerraceDesign.FocusStyle(TerraceDesign.Focus, 2));
+            TerraceDesign.Command(button, button == ok ? "danger" : "secondary", 17, 9);
         }
     }
 

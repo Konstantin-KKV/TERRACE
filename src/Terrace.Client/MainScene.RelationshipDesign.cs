@@ -11,6 +11,7 @@ public partial class MainScene
     private OptionButton _claimConfidence = null!;
     private LineEdit _claimSearch = null!;
     private Label _relationshipConfidence = null!;
+    private TextureRect _dossierBadge = null!;
     private Label _relationshipActionNote = null!;
     private FoldableContainer _relationshipTierReasonsPanel = null!;
     private Label _relationshipTierReasons = null!;
@@ -39,7 +40,8 @@ public partial class MainScene
         top.AddThemeConstantOverride("h_separation", 14);
         top.AddThemeConstantOverride("v_separation", 6);
         workspace.AddChild(top);
-        var lead = RelationshipHeading(top, RelationshipUi("subject.lead"), 33);
+        var lead = RelationshipHeading(top, RelationshipUi("subject.lead").ToUpper(UiCulture), 29);
+        if (_displayFont != null) lead.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         lead.Name = "relationship-lead";
         lead.AutowrapMode = TextServer.AutowrapMode.Off;
         lead.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -60,7 +62,7 @@ public partial class MainScene
         workspace.MoveChild(_networkPanel, 0);
 
         var brief = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        brief.AddThemeConstantOverride("separation", 30);
+        brief.AddThemeConstantOverride("separation", 12);
         workspace.AddChild(brief);
 
         var dossierCover = new PanelContainer
@@ -69,7 +71,8 @@ public partial class MainScene
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ShrinkBegin
         };
-        TerracePresentation.UseStyle(dossierCover, "panel", PaperStyle(Sheet, RuleInk, 16, 13));
+        TerracePresentation.UseStyle(dossierCover, "panel", (StyleBox)TerraceKitArt.Skin("archive_folder", 16)
+            ?? PaperStyle(Sheet, RuleInk, 16, 13));
         brief.AddChild(dossierCover);
         var standing = new VBoxContainer();
         standing.AddThemeConstantOverride("separation", 10);
@@ -80,8 +83,28 @@ public partial class MainScene
 
         // Verdict: a kicker, the visible tier as the largest line, then the S-F ladder. The current rung is filled; the rung the
         // open claims would move us to is outlined, so the two read apart by shape as well as by colour.
-        BoldLabel(standing, StandingUi("standing.kicker"), 17, MutedInk).Name = "relationship-standing-kicker";
-        _icebergTier = RelationshipHeading(standing, string.Empty, 34);
+        var print = Panel(standing, PaperStyle(Ink, Ink, 16, 12), 1f);
+        var photograph = print.GetParent<Control>();
+        photograph.Name = "relationship-file-print";
+        photograph.CustomMinimumSize = new Vector2(0, 130);
+        PrintPhoto(photograph, (Texture2D)TerraceKitArt.Crop("ref13", new Rect2(484, 200, 866, 332))
+            ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .41f, .52f);
+        print.Alignment = BoxContainer.AlignmentMode.Center;
+        var subject = Columns(print);
+        _dossierBadge = new TextureRect
+        {
+            Name = "relationship-file-crest", MouseFilter = MouseFilterEnum.Ignore,
+            CustomMinimumSize = new Vector2(76, 76), SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize
+        };
+        subject.AddChild(_dossierBadge);
+        var verdict = ColumnBody(subject);
+        verdict.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var kicker = BoldLabel(verdict, StandingUi("standing.kicker").ToUpper(UiCulture), 17, new Color("efc58d"));
+        kicker.Name = "relationship-standing-kicker";
+        kicker.AddThemeFontOverride("font", _figureFont);
+        _icebergTier = EditorialLabel(verdict, string.Empty, 34, Sheet);
+        if (_displayFont is not null) _icebergTier.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         _icebergTier.Name = "relationship-tier";
         var scale = new HBoxContainer { Name = "relationship-tier-scale" };
         scale.AddThemeConstantOverride("separation", 4);
@@ -153,13 +176,14 @@ public partial class MainScene
 
         // A public record sits on paper above the observer's private evidence.
         var publicSheet = new PanelContainer { Name = "relationship-public-sheet" };
-        TerracePresentation.UseStyle(publicSheet, "panel", PaperStyle(Sheet, RuleInk, 14, 11));
+        TerracePresentation.UseStyle(publicSheet, "panel", (StyleBox)TerraceKitArt.Skin("document", 14)
+            ?? PaperStyle(Sheet, RuleInk, 14, 11));
         evidence.AddChild(publicSheet);
         var publicEvidence = new VBoxContainer();
         publicEvidence.AddThemeConstantOverride("separation", 5);
         publicSheet.AddChild(publicEvidence);
         var publicTitle = Columns(publicEvidence);
-        var heading = RelationshipHeading(publicTitle, RelationshipUi("public.title"), 26);
+        var heading = PressName(publicTitle, RelationshipUi("public.title"), 26);
         heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _dossierCount = BoldLabel(publicTitle, "", 18, Burgundy);
         _dossierCount.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -184,7 +208,7 @@ public partial class MainScene
         var privateEvidence = new VBoxContainer();
         privateEvidence.AddThemeConstantOverride("separation", 8);
         privateSheet.AddChild(privateEvidence);
-        RelationshipHeading(privateEvidence, RelationshipUi("private.title"), 26);
+        PressName(privateEvidence, RelationshipUi("private.title"), 26);
         var scope = RelationshipBody(privateEvidence);
         scope.Text = RelationshipUi("private.scope");
         scope.AddThemeColorOverride("font_color", MutedInk);
@@ -193,8 +217,8 @@ public partial class MainScene
         _relationshipTierReasonsPanel = new FoldableContainer { Title = RelationshipUi("private.tier-reasons"), Folded = true };
         privateEvidence.AddChild(_relationshipTierReasonsPanel);
         _relationshipTierReasons = RelationshipBody(_relationshipTierReasonsPanel);
-        privateEvidence.AddChild(new HSeparator());
-        RelationshipHeading(privateEvidence, RelationshipUi("claims.title"), 23);
+        Rule(privateEvidence, new Color("4c6267"), 2);
+        BoldLabel(privateEvidence, RelationshipUi("claims.title"), 21, Ink);
         var filters = new HFlowContainer();
         privateEvidence.AddChild(filters);
         _claimConfidence = new OptionButton { Name = "relationship-claim-confidence" };
@@ -256,6 +280,9 @@ public partial class MainScene
         _icebergClaimList.Clear();
         _icebergClaimDetails.Text = string.Empty;
         // RefreshIceberg sets the dossier and then calls here, so the ladder and ledger always follow the subject shown.
+        _dossierBadge.Texture = view != null && _world.Organizations.TryGetValue(view.SubjectId, out var subject)
+            ? ClubBadge(subject.ClubId) : null;
+        _dossierBadge.Visible = _dossierBadge.Texture != null;
         ShowRelationshipLedger(view);
         _dossierCount.Text = view == null ? "" : view.AboveSurface.Count.ToString("00");
         if (view is null) return;
@@ -419,6 +446,7 @@ public partial class MainScene
         cell.AddThemeConstantOverride("separation", 0);
         ledger.AddChild(cell);
         var value = EditorialLabel(cell, "0", 28, Ink);
+        value.AddThemeFontOverride("font", _figureFont);
         value.AutowrapMode = TextServer.AutowrapMode.Off;
         OverviewLabel(cell, caption, 16, MutedInk);
         return value;

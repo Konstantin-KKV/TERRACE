@@ -200,16 +200,11 @@ public partial class MainScene
         BuildPersonalCashbook(_careerMode, career);
         RecordCost("PersonalCashbook");
 
-        // One open spread: the working day faces the next match across a gutter rule.
-        var spread = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        TerracePresentation.UseStyle(spread, "panel", MinutesStyle());
-        _careerMode.AddChild(spread);
-        var pages = new HBoxContainer();
-        pages.AddThemeConstantOverride("separation", 28);
-        spread.AddChild(pages);
-        var day = SpreadPage(pages, 1f);
-        pages.AddChild(new ColorRect { Color = RuleInk, CustomMinimumSize = new Vector2(1, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
-        var match = SpreadPage(pages, 1.1f);
+        // Keep the day's commitments beside the match they affect.
+        var pages = Columns(_careerMode, 10);
+        var day = DocumentSurface(pages, "document", Sheet, 1f, 20, 16);
+        var match = DocumentSurface(pages, "archive_folder", Newsprint, 1.1f, 20, 16);
+        pages.Name = "career-day-spread";
         var account = career.CharacterId.Value.ToString();
         var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToArray();
         BuildPersonalSchedule(day, career, payments);
@@ -221,10 +216,9 @@ public partial class MainScene
         BuildCareerPassport(career, character, passport);
         RecordCost("CareerPassport");
 
-        // The group is worked on the open desk, without a sheet of its own.
-        var group = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        // Group responsibilities have a separate membership card.
+        var group = DocumentSurface(_careerMode, "membership_card", Sheet, 1, 21, 17);
         group.AddThemeConstantOverride("separation", 10);
-        _careerMode.AddChild(group);
         BuildCareerProgression(group, career);
         RecordCost("CareerProgression");
 
@@ -242,21 +236,21 @@ public partial class MainScene
         RecordCost("PersonalRecords");
         BuildCareerBiography(register, career, character);
         RecordCost("CareerBiography");
-        JournalPages(career, character, spread, group, record, reopen);
+        JournalPages(career, character, pages, group.GetParent<Control>(), record, reopen);
     }
 
     /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
     private void BuildCareerChooser()
     {
-        var jacket = SupporterArtMount(_careerMode, "career-chooser-jacket");
-        AddSupporterPhoto(jacket, "ref13", new Rect2(484, 200, 866, 332), 440, 184);
-        var heading = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        jacket.AddChild(heading);
-        EditorialLabel(heading, CareerUi("chooser-title"), 37, Sheet);
+        var application = Columns(_careerMode, 10);
+        var gate = (Texture2D)TerraceKitArt.Crop("ref13", new Rect2(484, 200, 866, 332));
+        var heading = MemberPrint(application, "career-chooser-jacket", gate,
+            MatchDate(_world.CurrentDate), CareerUi("chooser-title").ToUpper(UiCulture), 576, 48, .93f);
+        Rule(heading, Burgundy, 5);
         OverviewLabel(heading, CareerUi("chooser-intro", LongDate(_world.CurrentDate), Money(PersonalCareer.OpeningSavings)),
-            20, new Color("c9c1ad"));
+            20, Sheet);
 
-        var sheet = CareerSheet(_careerMode);
+        var sheet = DocumentSurface(application, "membership_card", Sheet, 1.5f, 20, 17);
         var eligible = _simulator.CareerChoices();
         if (eligible.Count == 0)
         {
@@ -270,10 +264,16 @@ public partial class MainScene
             .OrderBy(id => _world.Clubs[id].Name, StringComparer.Ordinal).ToList();
         if (_careerCandidateClub is { } recordedClub && !clubs.Contains(recordedClub))
             _careerCandidateClub = null;
+        var pickers = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        pickers.AddThemeConstantOverride("h_separation", 10);
+        sheet.AddChild(pickers);
         if (clubs.Count > 1)
         {
             var clubFilter = new OptionButton { Name = "career-club", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-            sheet.AddChild(clubFilter);
+            clubFilter.FitToLongestItem = false;
+            clubFilter.ClipText = true;
+            clubFilter.CustomMinimumSize = new Vector2(238, 0);
+            pickers.AddChild(clubFilter);
             clubFilter.AddItem(CareerUi("all-clubs"));
             foreach (var id in clubs)
                 clubFilter.AddItem(_world.Clubs[id].Name);
@@ -292,9 +292,9 @@ public partial class MainScene
         var supporters = new OptionButton
         {
             Name = "career-candidate", ClipText = true, FitToLongestItem = false, TooltipText = chosen.Name,
-            CustomMinimumSize = new Vector2(520, 0), SizeFlagsHorizontal = SizeFlags.ShrinkBegin
+            CustomMinimumSize = new Vector2(395, 0), SizeFlagsHorizontal = SizeFlags.ShrinkBegin
         };
-        sheet.AddChild(supporters);
+        pickers.AddChild(supporters);
         for (var index = 0; index < choices.Count; index++)
         {
             supporters.AddItem($"{choices[index].Name} · {_world.Clubs[choices[index].ClubAffinity].Name}");
@@ -310,21 +310,27 @@ public partial class MainScene
         var club = _world.Clubs[chosen.ClubAffinity];
         var card = new HBoxContainer { Name = "career-candidate-identity" };
         card.AddThemeConstantOverride("separation", 20);
-        var pass = DocumentSurface(sheet, "membership_card", Sheet);
+        var pass = sheet;
+        Rule(pass, RuleInk, 1);
         var headingRow = Columns(pass);
-        ClubPrint(headingRow, club, 46);
+        ClubPrint(headingRow, club, 60);
         var clubCaption = ColumnBody(headingRow);
         BoldLabel(clubCaption, club.Name.ToUpper(UiCulture), 22, Burgundy);
         OverviewLabel(clubCaption, LongDate(_world.CurrentDate), 17, Ink);
         Rule(pass, Burgundy, 2);
         pass.AddChild(card);
-        AddCareerPortrait(card, chosen, 134);
+        var photograph = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        TerracePresentation.UseStyle(photograph, "panel", (StyleBox)TerraceKitArt.Skin("photo_frame", 7) ?? PaperStyle(Ink, RuleInk, 5, 5));
+        card.AddChild(photograph);
+        AddCareerPortrait(photograph, chosen, 194);
         var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         card.AddChild(details);
         EditorialLabel(details, chosen.Name, 33, Ink);
         FieldLine(details, CareerUi("supports"), $"{club.Name}, {AtlasCityLabel(club.City)}");
         FieldLine(details, CareerUi("age"), chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
         if (chosen.Locality is { } locality) FieldLine(details, CareerUi("lives-in"), AtlasCityLabel(locality));
+        if (chosen.Skills.Count > 0)
+            FieldLine(details, BiographyText("Skills", "Навыки"), string.Join(", ", chosen.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
         var groups = _world.Organizations.Values.Where(item => item.Members.TryGetValue(chosen.Id, out var status) && WorldState.IsCurrentMember(status))
             .OrderBy(item => item.Name, StringComparer.Ordinal)
             .Select(item => $"{item.Name} ({MembershipStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
@@ -338,14 +344,71 @@ public partial class MainScene
             _careerCandidate = null;
             return CareerUi("career-started");
         }, "begin"));
-        start.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        start.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        start.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        start.CustomMinimumSize = new Vector2(0, 49);
         PrimaryStyle(start);
+
+        BuildApplicantFixtures(chosen.ClubAffinity);
+
+        // A contact sheet alongside the full selector. Selecting a face only changes the preview.
+        if (choices.Count <= 1) return;
+        var strip = Columns(pass, 8);
+        var first = Math.Max(0, Math.Min(supporters.Selected - 3, choices.Count - 7));
+        for (int index = first; index < Math.Min(choices.Count, first + 7); ++index)
+        {
+            var choice = choices[index];
+            var face = AddButton(strip, "", () =>
+            {
+                _careerCandidate = choice.Id;
+                RefreshPersonalCareer();
+                FocusCareer("career-candidate");
+            });
+            face.Name = "candidate-face-" + choice.Id.Value;
+            face.TooltipText = face.AccessibilityName = choice.Name + " · " + _world.Clubs[choice.ClubAffinity].Name;
+            face.Icon = DesignKitPreview.IdentityIcon(choice.Id);
+            face.IconAlignment = HorizontalAlignment.Center;
+            face.ExpandIcon = true;
+            face.CustomMinimumSize = new Vector2(0, 92);
+            face.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            face.ToggleMode = true;
+            face.SetPressedNoSignal(choice.Id == chosen.Id);
+            face.AddThemeConstantOverride("icon_max_width", 77);
+            StyleFixtureTab(face);
+        }
+    }
+
+    private void BuildApplicantFixtures(ClubId supported)
+    {
+        // The applicant may support a different club from the one selected on the group desk.
+        var games = _world.Fixtures.Where(f => f.Date > _world.CurrentDate && f.Result is null
+                && _world.SupporterVenueOf(supported, f) is not null)
+            .OrderBy(f => f.Date).ThenBy(f => f.Id.Value).Take(3).ToList();
+        if (games.Count == 0) return;
+        var dates = Columns(_careerMode, 10);
+        dates.Name = "career-applicant-fixtures";
+        foreach (var game in games)
+        {
+            var slip = DocumentSurface(dates, "ticket", Sheet, 1, 16, 11);
+            var line = Columns(slip, 13);
+            var home = _world.SupporterVenueOf(supported, game) == MatchdayVenue.Home;
+            ClubPrint(line, _world.Clubs[home ? game.AwayClubId : game.HomeClubId], 63);
+            var fixture = ColumnBody(line);
+            var venue = CareerUi(home ? "home" : "away");
+            BoldLabel(fixture, MatchDate(game.Date) + "   /   " + venue.ToUpper(UiCulture), 18, Burgundy);
+            EditorialLabel(fixture, FixtureLabel(game), 25, Ink);
+            Rule(slip, RuleInk, 1);
+            var (ground, city) = _world.VenueOf(game);
+            OverviewLabel(slip, string.Join("   ·   ", new[] { AtlasCityLabel(city), ground }
+                .Where(text => !string.IsNullOrWhiteSpace(text))), 17, Ink);
+        }
     }
 
     /// <summary>The masthead: whose diary this is, and personal funds as the largest figure on the screen.</summary>
     private void BuildCareerHead(PersonalCareer career, Character character, PassportView passport)
     {
         var head = SupporterArtMount(_careerMode, "career-journal-cover");
+        PrintPhoto(head.GetParent<Control>(), TerraceKitArt.Photo("material_graphite"), .6f, .52f);
         head.AddThemeConstantOverride("separation", 24);
         var portrait = new PanelContainer { Name = "career-identity-portrait", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         TerracePresentation.UseStyle(portrait, "panel", (StyleBox)TerraceKitArt.Skin("photo_frame", 9) ?? PaperStyle(Sheet, RuleInk, 7, 7));
@@ -444,8 +507,8 @@ public partial class MainScene
     private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career, FinancialTransaction[] payments)
     {
         var today = _world.CurrentDate;
-        CareerKicker(page, CareerUi("day-kicker"), MutedInk);
-        EditorialLabel(page, today.ToString("dddd, d MMMM yyyy", UiCulture), 30, Ink);
+        MemberPrint(page, "career-workday-print", TerraceKitArt.Photo("world_station_hall"),
+            CareerUi("day-kicker"), today.ToString("dddd, d MMMM yyyy", UiCulture), 106);
 
         var entries = DayEntries(career, today).ToList();
         var free = _simulator.PersonalFreeHours(today);
@@ -563,7 +626,9 @@ public partial class MainScene
 
         var venue = _world.SupporterVenueOf(character.ClubAffinity, match);
         var (ground, city) = _world.VenueOf(match);
-        EditorialLabel(page, FixtureLabel(match), 32, Ink);
+        var stadium = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
+        MemberPrint(page, "career-fixture-print", stadium ?? TerraceKitArt.Photo("world_ground_gate"),
+            AtlasCityLabel(city), FixtureLabel(match), 135);
         var kind = match.Kind switch
         {
             FootballFixtureKind.NationalFriendly => " · " + CareerUi("national-friendly"),
@@ -657,18 +722,7 @@ public partial class MainScene
             };
             post.SetPressedNoSignal(fixture.Id == current);
             post.AddThemeFontSizeOverride("font_size", 18);
-            var idle = PaperStyle(Sheet, RuleInk, 8, 5);
-            idle.SetBorderWidthAll(0);
-            idle.BorderWidthTop = 3;
-            var here = PaperStyle(new Color("ece4d2"), Burgundy, 8, 5);
-            here.SetBorderWidthAll(0);
-            here.BorderWidthTop = 6;
-            post.AddThemeStyleboxOverride("normal", idle);
-            post.AddThemeStyleboxOverride("hover", here);
-            post.AddThemeStyleboxOverride("pressed", here);
-            post.AddThemeStyleboxOverride("hover_pressed", here);
-            post.AddThemeColorOverride("font_pressed_color", Ink);
-            post.AddThemeColorOverride("font_hover_pressed_color", Ink);
+            StyleFixtureTab(post);
             post.Pressed += () =>
             {
                 _personalFixture = id;
@@ -736,7 +790,6 @@ public partial class MainScene
     {
         var groups = _simulator.CareerOrganizations();
         var club = _world.Clubs[_world.Characters[career.CharacterId].ClubAffinity].Name;
-        CareerKicker(desk, BiographyText("Supporter group", "Группа болельщиков"), MutedInk);
         if (groups.Count == 0)
         {
             OverviewLabel(desk, BiographyText($"No supporter group backs {club} in this campaign.",
@@ -750,12 +803,10 @@ public partial class MainScene
                 && WorldState.IsCurrentMember(status)) ?? groups[0]).Id;
         var organization = groups.First(item => item.Id == _careerGroup);
 
-        var head = new HBoxContainer();
-        head.AddThemeConstantOverride("separation", 16);
-        desk.AddChild(head);
-        EditorialLabel(head, organization.Name, 30, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        GroupColours(desk, organization, "journal-knit", BiographyText("Supporter group", "Группа болельщиков") + "   /   " + club);
         if (groups.Count > 1)
         {
+            var head = Columns(desk, 16);
             var list = new OptionButton
             {
                 Name = "career-group", SizeFlagsVertical = SizeFlags.ShrinkCenter,
@@ -855,8 +906,9 @@ public partial class MainScene
                 AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id);
             }
         }
-        BuildCareerPeople(left, career, organization, choices.Where(item => item.Counterpart is not null).ToList());
+        BuildCareerPeople(right, career, organization, choices.Where(item => item.Counterpart is not null).ToList());
 
+        if (right.GetChildCount() != 0) Rule(right, RuleInk, 1);
         BoldLabel(right, BiographyText("On record with the group", "В записях группы"), 20, Ink);
         var record = career.Commitments.Where(item => item.OrganizationId == organization.Id).Reverse().Take(8).ToList();
         if (record.Count == 0) OverviewLabel(right, BiographyText("Nothing yet.", "Записей пока нет."), 19, MutedInk);
@@ -883,32 +935,29 @@ public partial class MainScene
         var shared = reasons.Count == 1 ? reasons[0] : null;
         if (shared is not null) OverviewLabel(column, BiographyText("Not available now: ", "Сейчас недоступно: ") + shared, 18, Burgundy);
 
-        var grid = new GridContainer { Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 14);
         grid.AddThemeConstantOverride("v_separation", 6);
         column.AddChild(grid);
         var shown = _careerAllPeople ? people : people.Take(6).ToList();
         foreach (var person in shown)
         {
-            var identity = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-            identity.AddThemeConstantOverride("separation", 6);
-            grid.AddChild(identity);
-            AddCareerPortrait(identity, _world.Characters[person], 44);
-            var name = BoldLabel(identity, CharacterName(person), 19, Ink);
-            name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            name.CustomMinimumSize = new Vector2(132, 0);
+            var identity = Columns(grid, 11);
+            identity.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            AddCareerPortrait(identity, _world.Characters[person], 72);
+            var contact = ColumnBody(identity);
+            contact.CustomMinimumSize = new Vector2(162, 0);
+            BoldLabel(contact, CharacterName(person), 20, Ink);
             var tie = ties.TryGetValue(person, out var known)
                 ? BiographyText($"Your trust {known.Trust:+0;-0;0} · affinity {known.Affinity:+0;-0;0}",
                     $"Доверие {known.Trust:+0;-0;0} · симпатия {known.Affinity:+0;-0;0}")
                 : BiographyText("Not yet acquainted", "Пока не знакомы");
             var status = organization.Members.TryGetValue(person, out var their) ? $"{MembershipStatusLabel(their)} · " : string.Empty;
-            var detail = OverviewLabel(grid, status + tie, 18, MutedInk);
-            detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            detail.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            OverviewLabel(contact, status + tie, 18, Ink);
             var controls = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
             grid.AddChild(controls);
-            var actions = new HBoxContainer();
-            actions.AddThemeConstantOverride("separation", 6);
+            var actions = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            actions.AddThemeConstantOverride("h_separation", 6);
             controls.AddChild(actions);
             var personChoices = choices.Where(item => item.Counterpart == person).ToList();
             foreach (var choice in personChoices)
@@ -1107,7 +1156,7 @@ public partial class MainScene
             strip.AddChild(cell);
         }
         var note = OverviewLabel(strip, CareerUi("hours-summary", booked, free), 18, MutedInk);
-        note.AutowrapMode = TextServer.AutowrapMode.Off;
+        note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
 
@@ -1116,7 +1165,9 @@ public partial class MainScene
         var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         cell.AddThemeConstantOverride("separation", 0);
         parent.AddChild(cell);
-        EditorialLabel(cell, value, 28, Ink).AutowrapMode = TextServer.AutowrapMode.Off;
+        var figure = EditorialLabel(cell, value, 28, Ink);
+        figure.AutowrapMode = TextServer.AutowrapMode.Off;
+        figure.AddThemeFontOverride("font", _figureFont);
         var label = OverviewLabel(cell, caption, 17, MutedInk);
         if (!wrap) label.AutowrapMode = TextServer.AutowrapMode.Off;
     }
@@ -1147,14 +1198,6 @@ public partial class MainScene
             cell.HorizontalAlignment = HorizontalAlignment.Right;
             cell.CustomMinimumSize = new Vector2(width, 0);
         }
-    }
-
-    private static VBoxContainer SpreadPage(HBoxContainer pages, float ratio)
-    {
-        var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
-        page.AddThemeConstantOverride("separation", 10);
-        pages.AddChild(page);
-        return page;
     }
 
     /// <summary>The register: the same paper, closed by a heavy head rule instead of a box.</summary>
@@ -1224,17 +1267,6 @@ public partial class MainScene
                 var result = _simulator.DoCareerChoice(choice.Kind, organization, choice.Counterpart, choice.Position);
                 return CareerCommitmentCopy(choice.Kind, result);
             });
-
-    private static VBoxContainer CareerSheet(VBoxContainer parent)
-    {
-        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        TerracePresentation.UseStyle(panel, "panel", MinutesStyle());
-        parent.AddChild(panel);
-        var body = new VBoxContainer();
-        body.AddThemeConstantOverride("separation", 10);
-        panel.AddChild(body);
-        return body;
-    }
 
     private static void RailNote(Container rail, string text)
     {

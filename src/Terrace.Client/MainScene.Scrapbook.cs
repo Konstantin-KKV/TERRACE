@@ -35,6 +35,13 @@ public partial class MainScene
             $"Дома {passport.HomeMatches}   /   Выезды {passport.AwayMatches}   /   Стадионы {passport.Grounds.Count}"));
         var spread = Columns(album, 12);
         var index = DocumentSurface(spread, "document", Sheet, .79f);
+        var cover = Columns(index);
+        var home = _world.Clubs[group.ClubId];
+        ClubPrint(cover, home, 48);
+        var mark = EditorialLabel(cover, BiographyText("MATCH ALBUM", "АЛЬБОМ МАТЧЕЙ"), 30, Ink);
+        mark.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        mark.VerticalAlignment = VerticalAlignment.Center;
+        Rule(index, Burgundy, 3);
         var leaf = ColumnBody(spread, 1.56f);
         var choice = new CheckButton { Name = "album-away", Text = BiographyText("Away only", "Только выезды"), ButtonPressed = _albumAway };
         choice.AddThemeColorOverride("font_color", Ink);

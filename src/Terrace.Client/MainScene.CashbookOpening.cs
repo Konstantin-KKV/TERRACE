@@ -25,24 +25,29 @@ public partial class MainScene
         records.AddChild(opening);
 
         var cover = PhotographicSpread(opening, "ref03", new Rect2(445, 467, 825, 189), "cashbook-desk", 1.9f, 255);
-        var deskHeading = BoldLabel(cover, Ui("ledger-title").ToUpper(UiCulture), 20, Sheet);
+        var deskHeading = BoldLabel(cover, Ui("ledger-title").ToUpper(UiCulture), 21, new Color("efc985"));
+        deskHeading.AddThemeFontOverride("font", _figureFont);
         deskHeading.AddThemeColorOverride("font_shadow_color", new Color("181712"));
         OverviewLabel(cover, _russian ? "Свободные деньги" : "Spendable cash", 24, Sheet);
         _balanceLabel = EditorialLabel(cover, string.Empty, 64, Sheet);
         _balanceLabel.Name = "cashbook-spendable";
+        _balanceLabel.AddThemeFontOverride("font", _figureFont);
+        _balanceLabel.AddThemeColorOverride("font_shadow_color", Ink);
         _cashbookDate = OverviewLabel(cover, string.Empty, 18, Sheet);
         _ledgerFunds = OverviewLabel(cover, string.Empty, 17, Sheet);
         _ledgerFunds.Name = "ledger-restricted-funds";
         _ledgerFunds.Hide();
 
         var docket = DocumentSurface(opening, "receipt", new Color("d9cdb6"), 1f, 24, 18);
-        BoldLabel(docket, _russian ? "БЛИЖАЙШИЙ ПЛАТЁЖ" : "NEXT PAYMENT", 18, Burgundy);
+        var dueHeading = BoldLabel(docket, _russian ? "БЛИЖАЙШИЙ ПЛАТЁЖ" : "NEXT PAYMENT", 23, Burgundy);
+        dueHeading.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         Rule(docket, Ink, 2);
         _cashbookDue = new VBoxContainer { Name = "cashbook-due" };
         docket.AddChild(_cashbookDue);
         _cashbookMonth = new HFlowContainer { Name = "cashbook-month" };
         _cashbookMonth.AddThemeConstantOverride("h_separation", 15);
-        records.AddChild(_cashbookMonth);
+        var monthBand = DocumentSurface(records, "panel_dark", TerraceDesign.Panel, 1, 13, 7);
+        monthBand.AddChild(_cashbookMonth);
         _cashbookPlot = new Control { Name = "cashbook-daily-balance", CustomMinimumSize = new Vector2(0, 76),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
         records.AddChild(_cashbookPlot);
@@ -165,8 +170,10 @@ public partial class MainScene
             button.Disabled = items.Length == 0;
             if (button.Disabled)
             {
-                button.AddThemeStyleboxOverride("disabled", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 12, 6));
-                button.AddThemeColorOverride("font_disabled_color", TerraceDesign.Muted);
+                button.TooltipText = BiographyText("No entries in this category this month.", "За этот месяц таких проводок нет.");
+                button.AccessibilityDescription = button.TooltipText;
+                TerracePresentation.UseStyle(button, "disabled", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 12, 6));
+                button.AddThemeColorOverride("font_disabled_color", new Color("c6c2b9"));
             }
             button.AddThemeFontOverride("font", _figureFont);
         }
@@ -200,6 +207,25 @@ public partial class MainScene
             var count = BiographyText($"Days with entries   {paidDays} / {today.Day}",
                 $"Дней с проводками   {paidDays} / {today.Day}");
             OverviewLabel(_cashbookDue, count, 18, MutedInk).AddThemeFontOverride("font", _figureFont);
+            var activeDays = postings.Select(p => p.Date.Day).ToHashSet();
+            // The account tape marks days with postings, including days whose net change was zero.
+            var tape = new Control { Name = "cashbook-posted-days", CustomMinimumSize = new Vector2(0, 29),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+            _cashbookDue.AddChild(tape);
+            tape.Resized += tape.QueueRedraw;
+            tape.Draw += () =>
+            {
+                var pitch = tape.Size.X / _cashDays.Length;
+                for (int day = 1; day <= _cashDays.Length; day++)
+                {
+                    var x = (day - 1) * pitch;
+                    var dye = activeDays.Contains(day) ? Burgundy : day <= today.Day ? Ink : RuleInk;
+                    var mark = new Rect2(x, 4, Math.Max(1f, pitch - 3), 14);
+                    if (day <= today.Day) tape.DrawRect(mark, dye);
+                    else tape.DrawRect(mark, dye, false, 1);
+                    if (day == today.Day) tape.DrawLine(new Vector2(x, 24), new Vector2(x + pitch - 3, 24), Burgundy, 3);
+                }
+            };
             if (postings.Length > 0)
                 RoomLink(_cashbookDue, BiographyText("Last receipt", "Последняя квитанция"),
                     () => FocusPayment(postings.OrderByDescending(p => p.Date).First().Id));
@@ -231,6 +257,9 @@ public partial class MainScene
             {
                 var link = RoomLink(page, text, () => OpenArchiveRecord(agreement));
                 link.Name = $"cashbook-agreement-{agreement.Value:N}";
+                link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                link.Alignment = HorizontalAlignment.Left;
                 link.TooltipText = _russian ? "Открыть запись о соглашении" : "Open the agreement on file";
             }
             else OverviewLabel(page, text, 20, Ink);

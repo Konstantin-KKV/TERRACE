@@ -50,6 +50,8 @@ public partial class StandDesignCanvas : Control
     private bool _canDraw;
     private readonly Texture2D _bench = TerraceKitArt.Photo("material_graphite");
 
+    internal string EmptyGuide { get; set; }
+    private readonly StyleBoxTexture _cutFrame = TerraceKitArt.Skin("frame_canvas", 23);
     private bool _showGrid;
     private float _zoom = 1f;
     private Vector2 Pitch => new(_cell, _cell * _columns * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm / _rows);
@@ -83,6 +85,7 @@ public partial class StandDesignCanvas : Control
 
     public StandDesignCanvas()
     {
+        if (_cutFrame is not null) _cutFrame.DrawCenter = false;
         MouseFilter = MouseFilterEnum.Stop;
         FocusMode = FocusModeEnum.All;
         ClipContents = true;
@@ -178,6 +181,7 @@ public partial class StandDesignCanvas : Control
         DrawRect(grid.Grow(bleed + 3), new Color("060a0d"));
         DrawRect(grid.Grow(bleed), new Color("879298"));
         DrawRect(grid, new Color("ecebe3"));
+        if (_cutFrame is not null) DrawStyleBox(_cutFrame, grid.Grow(bleed + 2));
         if (TerraceKitArt.Photo("material_cloth") is { } canvas)
             DrawTextureRect(canvas, grid, false, new Color(1, .98f, .92f, .15f));
         // Crop marks sit outside the printable area. They never enter the saved artwork.
@@ -201,6 +205,21 @@ public partial class StandDesignCanvas : Control
                 var tick = origin + new Vector2(-bleed, metre * grid.Size.Y * 1000 / sheet.HeightMm);
                 DrawLine(tick, tick - new Vector2(8, 0), TerraceDesign.Muted);
                 DrawString(font, tick + new Vector2(-40, 5), metre.ToString(), HorizontalAlignment.Right, 28, 15, Paper);
+            }
+        }
+        // Empty paper carries removable registration dots, never printed in
+        // the composed pattern, sector proof or saved revision.
+        if (_layers.Count == 0 && _gesture == Gesture.None && _canDraw && !_showGrid && !_registration)
+        {
+            for (var col = 1; col < _columns; col++)
+                for (var row = 1; row < _rows; row++)
+                    DrawCircle(origin + Pitch * new Vector2(col, row), 1.8f, new Color("5b493d70"));
+            if ((PrintFont ?? font) is { } face && !string.IsNullOrEmpty(EmptyGuide))
+            {
+                var size = Math.Clamp((int)(grid.Size.X / 26), 15, 25);
+                if (face.GetStringSize(EmptyGuide, fontSize: size).X + 16 < grid.Size.X)
+                    DrawString(face, new Vector2(origin.X, grid.GetCenter().Y + size * .35f), EmptyGuide,
+                        HorizontalAlignment.Center, grid.Size.X, size, new Color("756556"));
             }
         }
         var glyphSize = Mathf.RoundToInt(Mathf.Min(Pitch.X, Pitch.Y) * .70f);

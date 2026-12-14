@@ -71,29 +71,40 @@ public partial class MainScene
         var accents = ChantAccents(echo);
         var pitch = paper.Size.X / accents.Length;
         paper.DrawRect(new Rect2(Vector2.Zero, paper.Size), Ink);
+        var baseline = paper.Size.Y - 36;
         for (int i = 0; i < accents.Length; i++)
         {
-            float left = i * pitch, height = (float)accents[i] * 38;
+            float left = i * pitch;
             var tone = echo && i >= 4 ? new Color("eeb365") : Sheet;
-            paper.DrawLine(new Vector2(left, 6), new Vector2(left, 76), MutedInk, i == 4 ? 3 : 1);
-            paper.DrawString(_figureFont, new Vector2(left, 71), (i + 1).ToString(),
+            var bars = Mathf.RoundToInt((float)accents[i] * 10);
+            if (i > 0) paper.DrawLine(new Vector2(left, 6), new Vector2(left, paper.Size.Y - 6),
+                i == 4 ? TerraceDesign.Focus : new Color("605e56"), i == 4 ? 3 : 1);
+            paper.DrawString(_figureFont, new Vector2(left, paper.Size.Y - 10), (i + 1).ToString(),
                 HorizontalAlignment.Center, pitch, 16, tone);
-            paper.DrawRect(new Rect2(left+pitch*.22f, 47-height, pitch*.56f, Math.Max(2,height)),
-                height > 0 ? tone : MutedInk);
+            for (var b = 0; b < 10; b++)
+            {
+                var h = (baseline - 9) / 10;
+                paper.DrawRect(new Rect2(left + pitch * .21f, baseline - (b + 1) * h, pitch * .58f, h - 2),
+                    b < bars ? tone : new Color("3b3b38"));
+            }
         }
     }
 
     private void BuildChantSection(VBoxContainer section)
     {
-        _chantMotifTitle = InnerMast(section, "chant-score-title", "stadium_mountain_ground",
-            BiographyText("Rehearsal · eight beats", "Репетиция · восемь долей"), "");
-        _chantScore = new Control { Name = "chant-score", CustomMinimumSize = new Vector2(0,82),
-            SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        section.AddChild(_chantScore);
+        var desk = Columns(section, 8);
+        var score = DocumentSurface(desk, "panel_dark", TerraceDesign.Panel, 1.5f, 9, 8);
+        _chantMotifTitle = InnerMast(score, "chant-score-title", "stadium_mountain_ground",
+            BiographyText("Rehearsal · eight beats", "Репетиция · восемь долей"), "", 168);
+        _chantScore = new Control { Name = "chant-score", CustomMinimumSize = new Vector2(0, 130),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        score.AddChild(_chantScore);
+        var rehearsal = DocumentSurface(desk, "ticket", Sheet, 1, 20, 14);
+        PressBand(rehearsal, BiographyText("REHEARSAL SHEET", "ЛИСТ РЕПЕТИЦИИ"));
         _chantScore.Draw += DrawChantScore;
         _chantScore.Resized += _chantScore.QueueRedraw;
         var planner = new HFlowContainer();
-        section.AddChild(planner);
+        rehearsal.AddChild(planner);
         _chantFixture = CultureSelect(planner, ChantUi("fixture"));
         _chantFixture.Name = "chant-fixture";
         _chantMotif = CultureSelect(planner, ChantUi("motif"));
@@ -101,12 +112,25 @@ public partial class MainScene
         Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (ChantName(motif.Id, motif.Name), motif.Id)), ChantCatalog.NorthBankPulse);
         _chantFixture.ItemSelected += _ => ShowChantPreview();
         _chantMotif.ItemSelected += _ => ShowChantPreview();
-        _chantPreview = CultureLabel(section);
+        foreach (var picker in new[] { _chantFixture, _chantMotif })
+        {
+            picker.ClipText = true;
+            picker.FitToLongestItem = false;
+            picker.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            picker.GetParent<Control>().SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            picker.GetParent<Control>().CustomMinimumSize = new Vector2(380, 0);
+        }
+        Rule(rehearsal, Burgundy, 1);
+        _chantPreview = OverviewLabel(rehearsal, "", 20, Ink);
+        // The confirmation belongs to the tab, after both the score and its quote.
         _rehearseChant = AddButton(section, ChantUi("confirm"), RehearseChant);
-        _rehearseChant.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _rehearseChant.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        _rehearseChant.CustomMinimumSize = new Vector2(380, 44);
         _rehearseChant.Name = "chant-prepare";
 
-        _chantTraditions = CultureLabel(section);
+        PrimaryStyle(_rehearseChant);
+        var sound = DocumentSurface(section, "archive_folder", Sheet, 1, 18, 12);
+        _chantTraditions = OverviewLabel(sound, "", 19, Ink);
         _chantArchive = NewList(90);
         _chantArchive.Name = "chant-records";
         StyleRegisterIndex(_chantArchive);
@@ -117,17 +141,18 @@ public partial class MainScene
             if (_recordedChant != _playingChant) StopChantPlayback();
             ShowChantAudioButton();
         };
-        section.AddChild(_chantArchive);
+        sound.AddChild(_chantArchive);
         var audioControls = new HFlowContainer();
-        section.AddChild(audioControls);
+        sound.AddChild(audioControls);
+        audioControls.AddThemeConstantOverride("h_separation", 16);
         _listenToChant = AddButton(audioControls, ChantUi("replay"), PlayChant);
         _listenToChant.Name = "chant-replay";
         audioControls.AddChild(new Label { Text = ChantUi("volume") });
-        _chantVolume = new HSlider { Name = "chant-volume", MinValue = 0, MaxValue = 100, Value = 50, Step = 1, CustomMinimumSize = new Vector2(90, 0) };
+        _chantVolume = new HSlider { Name = "chant-volume", MinValue = 0, MaxValue = 100, Value = 50, Step = 1, CustomMinimumSize = new Vector2(188, 0) };
         audioControls.AddChild(_chantVolume);
         _chantMute = new CheckButton { Name = "chant-mute", Text = ChantUi("mute") };
         audioControls.AddChild(_chantMute);
-        _chantFeedback = CultureLabel(section);
+        _chantFeedback = OverviewLabel(sound, "", 18, Burgundy);
         _chantFeedback.Name = "chant-feedback";
         _chantAudio = new AudioStreamPlayer { Name = "ChantAtmospherePlayback", Bus = PresentationAudio.BusName(PresentationAudio.Channel.Stadium) };
         AddChild(_chantAudio);

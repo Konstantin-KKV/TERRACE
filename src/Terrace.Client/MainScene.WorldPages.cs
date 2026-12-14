@@ -259,10 +259,15 @@ public partial class MainScene
         var ids = season.FixtureIds.ToHashSet();
         var games = _world.Fixtures.Where(f => ids.Contains(f.Id)).OrderBy(f => f.Date).ToArray();
         var next = games.FirstOrDefault(f => f.Result is null);
+        var completed = games.Count(game => game.Result is not null);
         var day = next?.Date ?? games.LastOrDefault()?.Date;
         var banner = WorldPhotograph(_leaguePrint, "league-mast", "stadium_mountain_ground", 1.65f, 182,
             BiographyText("League edition", "Выпуск лиги") + "   /   " + MatchDate(season.CompletedOn ?? _world.CurrentDate),
             season.DisplayName);
+        var progress = BoldLabel(banner, BiographyText(
+            $"Matches played   {completed} / {games.Length}    ·    Clubs   {season.Participants.Count()}",
+            $"Сыграно матчей   {completed} / {games.Length}    ·    Клубов   {season.Participants.Count()}"), 18, Sheet);
+        progress.AddThemeFontOverride("font", _figureFont);
         if (season.Participants.Contains(GetSelectedOrganization().ClubId))
         {
             var team = GetSelectedOrganization().ClubId;
@@ -286,6 +291,7 @@ public partial class MainScene
             home.HorizontalAlignment = HorizontalAlignment.Right;
             ClubPrint(row, _world.Clubs[fixture.HomeClubId], 30);
             var centre = BoldLabel(row, score, 21, Burgundy);
+            centre.AddThemeFontOverride("font", _figureFont);
             centre.CustomMinimumSize = new Vector2(76,0);
             centre.HorizontalAlignment = HorizontalAlignment.Center;
             ClubPrint(row, _world.Clubs[fixture.AwayClubId], 30);

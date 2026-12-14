@@ -43,7 +43,14 @@ public partial class MainScene
         var mast = new HBoxContainer { Name = "news-masthead" };
         _newsColumns.AddChild(mast);
         PressName(mast, _russian ? "С ТРИБУН" : "FROM THE STANDS", _russian ? 74 : 52);
-        var dateLine = OverviewLabel(mast, MatchDate(_world.CurrentDate), 18, Burgundy);
+        var dispatch = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        mast.AddChild(dispatch);
+        var runningTitle = BoldLabel(dispatch, BiographyText("TERRACE   /   CHRONICLE", "TERRACE   /   ХРОНИКА"), 18, Ink);
+        runningTitle.AutowrapMode = TextServer.AutowrapMode.Off;
+        runningTitle.AddThemeFontOverride("font", _figureFont);
+        Rule(dispatch, Ink, 2);
+        var dateLine = OverviewLabel(dispatch, MatchDate(_world.CurrentDate), 18, Burgundy);
+        dateLine.HorizontalAlignment = HorizontalAlignment.Right;
         dateLine.Name = "news-date";
         dateLine.AutowrapMode = TextServer.AutowrapMode.Off;
         dateLine.AddThemeFontOverride("font", _figureFont);
@@ -62,12 +69,21 @@ public partial class MainScene
         foreach (var article in news)
         {
             var date = MatchDate(article.Date);
-            OverviewLabel(_newsColumns, date + "   " + ArchiveKind(article.Type), 17, MutedInk);
+            var rubrik = BoldLabel(_newsColumns, date + "   /   " + ArchiveKind(article.Type).ToUpper(UiCulture), 17, Burgundy);
+            rubrik.AddThemeFontOverride("font", _figureFont);
             var headline = RoomLink(_newsColumns, ArchiveText(article), () => OpenArchiveRecord(article.Id));
             headline.AddThemeFontOverride("font", _editorialFont);
             headline.AddThemeFontSizeOverride("font_size", lead ? 32 : 22);
-            headline.AddThemeColorOverride("font_color", Ink);
-            TerracePresentation.UseStyle(headline, "normal", PaperStyle(Colors.Transparent, Ink, 4, 6));
+            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            {
+                var rest = state == "normal";
+                var style = PaperStyle(rest ? Colors.Transparent : new Color("e1d3b8"), Burgundy, 8, 6);
+                style.SetBorderWidthAll(0);
+                if (!rest) style.BorderWidthLeft = 4;
+                TerracePresentation.UseStyle(headline, state, style);
+                headline.AddThemeColorOverride(rest ? "font_color" : "font_" + state + "_color", rest ? Ink : Burgundy);
+            }
+            headline.AddThemeColorOverride("font_focus_color", Burgundy);
             lead = false;
             headline.Name = $"news-record-{article.Id.Value:N}";
             headline.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

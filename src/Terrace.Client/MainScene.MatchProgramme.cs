@@ -69,7 +69,7 @@ public partial class MainScene
         GroupColours(right, group, "match-knit", caption);
         if (plan == null && !played)
         {
-            EditorialLabel(paper, BiographyText("Compare arrangements", "Сравнение вариантов"), 30, Ink);
+            PressBand(paper, BiographyText("Compare arrangements", "Сравнение вариантов"));
             var options = _simulator.PreviewMatchdayOptions(group.Id, game.Id);
             var available = options.Where(p => p.UnavailableReason == null).ToArray();
             if (available.Length > 0)
@@ -84,7 +84,13 @@ public partial class MainScene
             {
                 foreach (var (value, ratio) in new[] { (order, 2.3f), (price, 1f), (count, 1f), (balance, 1.2f) })
                 {
-                    var cell = OverviewLabel(line, value, 19, Ink);
+                    var cell = OverviewLabel(line, value, 19, line == head ? Burgundy : Ink);
+                    if (ratio < 2)
+                    {
+                        cell.HorizontalAlignment = HorizontalAlignment.Right;
+                        cell.AddThemeFontOverride("font", _figureFont);
+                    }
+                    cell.VerticalAlignment = VerticalAlignment.Center;
                     cell.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                     cell.SizeFlagsStretchRatio = ratio;
                 }

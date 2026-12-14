@@ -38,12 +38,60 @@ func settle() -> void:
 func named(id: String) -> Node:
     return current_scene.find_child(id, true, false)
 
+# Opt-in review evidence. Active popup contents are separate from the
+# obscured campaign. Keep both the full and clipped extents in viewport units.
+func visible_controls() -> Array:
+    var rows := []
+    var scope: Node = current_scene
+    for candidate in current_scene.find_children("*", "Window", true, false):
+        if candidate.visible and candidate.exclusive:
+            scope = candidate
+    for control in scope.find_children("*", "Control", true, false):
+        if not control.is_visible_in_tree() or control.get_window() != scope.get_window(): continue
+        if not (control is BaseButton or control is LineEdit or control is TextEdit or control is Range
+                or control is TabBar or control is ItemList or control is FoldableContainer or control is Tree): continue
+        var rect: Rect2 = control.get_global_rect()
+        var clipped := rect.intersection(control.get_viewport().get_visible_rect())
+        var parent = control.get_parent()
+        while parent is Control:
+            if parent.clip_contents: clipped = clipped.intersection(parent.get_global_rect())
+            parent = parent.get_parent()
+        if not clipped.has_area(): continue
+        var row := {
+            "node": str(scope.get_path_to(control)), "class": control.get_class(),
+            "name": str(control.name), "variation": str(control.theme_type_variation),
+            "rect": [rect.position.x, rect.position.y, rect.size.x, rect.size.y],
+            "clipped": [clipped.position.x, clipped.position.y, clipped.size.x, clipped.size.y],
+            "focusable": control.focus_mode != Control.FOCUS_NONE,
+            "window": str(scope.name)
+        }
+        if control is BaseButton:
+            row.disabled = control.disabled
+            row.selected = control.button_pressed
+            row.states = {}
+            for state in ["normal", "pressed", "hover", "hover_pressed", "focus", "disabled"]:
+                var face: StyleBox = control.get_theme_stylebox(state)
+                row.states[state] = face.get_class() if face != null else "missing"
+            row.local_style = control.has_theme_stylebox_override("normal")
+        if control is Button: row.label = control.text
+        if control is FoldableContainer: row.label = control.title
+        rows.append(row)
+    return rows
+
 func photograph(caption: String) -> void:
     if failed: return
     await settle()
-    var file := "%03d-%s.png" % [entries.size() + 1, section]
+    var compact := OS.get_cmdline_user_args().has("--compact")
+    var file := "%03d-%s.%s" % [entries.size() + 1, section, "jpg" if compact else "png"]
     var img := root.get_texture().get_image()
-    if not need(img.save_png(folder.path_join(file)) == OK, "Could not write " + file): return
+    var path := folder.path_join(file)
+    var result := img.save_jpg(path, 0.91) if compact else img.save_png(path)
+    if not need(result == OK, "Could not write " + file): return
+    if OS.get_cmdline_user_args().has("--controls"):
+        var inventory := FileAccess.open(path + ".json", FileAccess.WRITE)
+        if not need(inventory != null, "Could not write control inventory"): return
+        inventory.store_string(JSON.stringify(visible_controls()))
+        inventory.close()
     var sheet_title := caption if OS.get_cmdline_user_args().has("--primary") else title
     entries.append({"file": file, "section": section, "title": sheet_title, "view": caption, "width": img.get_width(), "height": img.get_height()})
 

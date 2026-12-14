@@ -31,7 +31,18 @@ public partial class MainScene
 
     private void BuildCommunitySections(VBoxContainer right)
     {
-        var calendar = AddSection(right, CommunityUi("calendar"));
+        // The programme stays available from a closed bench as well as in the
+        // full-page reading desk. Both views use the same event controls.
+        var calendar = DocumentSurface(right, "panel_dark", TerraceDesign.Panel, 1, 12, 12);
+        var header = Columns(calendar, 10);
+        var programmeTitle = EditorialLabel(header, CommunityUi("calendar").ToUpper(UiCulture), 27, TerraceDesign.Text);
+        programmeTitle.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        programmeTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _standingLine = BoldLabel(header, "", 18, TerraceDesign.Focus);
+        _standingLine.AddThemeFontOverride("font", _figureFont);
+        _standingLine.VerticalAlignment = VerticalAlignment.Center;
+        _standingLine.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _standingLine.HorizontalAlignment = HorizontalAlignment.Right;
         calendar.Name = "community-planner";
         var layout = Columns(calendar);
         var notice = DocumentSurface(layout, "fanzine", Sheet, .92f);
@@ -39,8 +50,10 @@ public partial class MainScene
             BiographyText("Supporters' programme", "Программа объединения"), "", 116);
         _eventDate = BoldLabel(notice, "", 19, Burgundy);
         _eventPlace = OverviewLabel(notice, "", 18, Ink);
-        var counter = ColumnBody(layout, 1.35f);
+        var counter = DocumentSurface(layout, "receipt", Sheet, 1.35f, 16, 11);
         var controls = new HFlowContainer();
+        controls.AddThemeConstantOverride("h_separation", 13);
+        controls.AddThemeConstantOverride("v_separation", 7);
         counter.AddChild(controls);
         _communityKind = CultureEnum<CommunityEventKind>(controls, CommunityUi("event"), CommunityEventName);
         _communityScale = CultureEnum<CommunityEventScale>(controls, CommunityUi("scale"),
@@ -50,12 +63,13 @@ public partial class MainScene
         _communityKind.ItemSelected += _ => ShowCommunityPreview();
         _communityScale.ItemSelected += _ => ShowCommunityPreview();
         _communityFunding.ItemSelected += _ => ShowCommunityPreview();
+        Rule(counter, Burgundy, 1);
         _communityQuote = OverviewLabel(counter, "", 19, Ink);
         _scheduleCommunity = AddButton(counter, CommunityUi("schedule"), ScheduleCommunity);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _communityKind.Name = "community-programme-kind";
         _scheduleCommunity.Name = "community-reserve";
-        Rule(calendar, RuleInk, 1);
+        PrimaryStyle(_scheduleCommunity);
         _communityArchive = NewList(100);
         StyleRegisterIndex(_communityArchive);
         _communityArchive.Name = "community-event-archive";
@@ -64,7 +78,10 @@ public partial class MainScene
         _communityArtifact = RoomLink(calendar, CommunityUi("open-artifact"), OpenCommunityArtifact);
         _communityArtifact.Name = "community-event-artifact";
 
-        var collection = AddSection(right, CommunityUi("collection"));
+        var registers = Columns(right, 9);
+        var collection = DocumentSurface(registers, "archive_folder", Sheet, .83f, 15, 13);
+        InnerMast(collection, "collectibles-front", "world_station_hall",
+            BiographyText("Club archive", "Архив объединения"), CommunityUi("collection"), 114);
         _collectionSection = (Control)collection.GetParent();
         _collectibleArchive = NewList(78);
         StyleRegisterIndex(_collectibleArchive);
@@ -76,11 +93,20 @@ public partial class MainScene
         _collectibleMuseum = RoomLink(collection, CommunityUi("open-museum"), OpenSelectedCollectibleInMuseum);
         _collectibleMuseum.Name = "community-museum-link";
 
-        var ranks = AddSection(right, BiographyText("Tier board", "Доска рейтинга"));
+        var ranks = DocumentSurface(registers, "document", Sheet, 1.45f, 16, 12);
+        var boardHead = Columns(ranks, 12);
+        var title = EditorialLabel(boardHead, BiographyText("TIER BOARD", "ДОСКА РЕЙТИНГА"), 27, Ink);
+        title.AddThemeFontOverride("font", _displayFont);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        title.VerticalAlignment = VerticalAlignment.Center;
         ((Control)ranks.GetParent()).Name = "tier-board";
-        _rankingKind = CultureEnum<PlayerRankingKind>(ranks, BiographyText("Register", "Реестр"), kind =>
+        _rankingKind = CultureEnum<PlayerRankingKind>(boardHead, BiographyText("Register", "Реестр"), kind =>
             kind == PlayerRankingKind.TerraceAchievements ? BiographyText("Terrace achievements", "Дела трибуны") : BiographyText("Football seasons", "Футбольные сезоны"));
         _rankingKind.Name = "tier-board-kind";
+        _rankingKind.ClipText = true;
+        _rankingKind.FitToLongestItem = false;
+        _rankingKind.CustomMinimumSize = new Vector2(225, 0);
+        Rule(ranks, Ink, 2);
         _tierBoard = new VBoxContainer { Name = "tier-board-rows", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         ranks.AddChild(_tierBoard);
         _rankingList = NewList(98);
@@ -105,8 +131,11 @@ public partial class MainScene
         _rankingTier.ItemSelected += _ => _applyTier.Disabled = string.IsNullOrEmpty(_rankingTarget);
         _applyTier = AddButton(rankControls, BiographyText("Save tier", "Сохранить оценку"), ApplyPlayerTier);
         _applyTier.Name = "tier-board-save";
+        PrimaryStyle(_applyTier);
         WorkshopPages(right, SectionFrame(calendar), SectionFrame(ranks));
     }
+
+    private Label _standingLine;
 
     private CommunityEventPreview CurrentCommunityPreview()
     {
@@ -150,7 +179,8 @@ public partial class MainScene
         var organizationId = GetSelectedOrganization().Id;
         ShowCommunityPreview();
         _communityArchive.Clear();
-        _communityArchive.AddItem(CommunityUi("standing", _simulator.CommunityStanding(organizationId)));
+        _standingLine.Text = CommunityUi("standing", _simulator.CommunityStanding(organizationId));
+        _communityArchive.AddItem(_standingLine.Text);
         _communityArchive.SetItemSelectable(0, false);
         var selected = 1;
         foreach (var item in _simulator.CommunityEventsOf(organizationId).OrderByDescending(item => item.EventDate))
@@ -165,7 +195,8 @@ public partial class MainScene
             _communityArchive.SetItemMetadata(row, item.Id.Value.ToString());
             if (item.Id == _communityEventSelection) selected = row;
         }
-        if (_communityArchive.ItemCount > 1) _communityArchive.Select(selected);
+        _communityArchive.Visible = _communityArchive.ItemCount > 1;
+        if (_communityArchive.Visible) _communityArchive.Select(selected);
         ShowCommunityArchiveEntry(selected);
 
         _collectibleArchive.Clear();
@@ -298,11 +329,15 @@ public partial class MainScene
             var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             row.AddThemeConstantOverride("separation", 14);
             _tierBoard.AddChild(row);
-            var rung = EditorialLabel(row, tier.ToString(), 22, tier == PlayerTier.S ? Burgundy : Ink);
-            rung.CustomMinimumSize = new Vector2(26, 0);
+            var rung = EditorialLabel(row, tier.ToString(), 21, Sheet);
+            rung.CustomMinimumSize = new Vector2(48, 0);
+            rung.HorizontalAlignment = HorizontalAlignment.Center;
+            rung.AddThemeFontOverride("font", _figureFont);
+            TerracePresentation.UseStyle(rung, "normal", PaperStyle(tier == PlayerTier.S ? Burgundy : Ink, Ink, 3, 1));
             var names = candidates.Where(item => item.PlayerTier == tier).Select(item => item.Name).ToList();
             var items = OverviewLabel(row, names.Count == 0 ? "—" : string.Join(" · ", names), 19, names.Count == 0 ? MutedInk : Ink);
             items.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            items.VerticalAlignment = VerticalAlignment.Center;
             Rule(_tierBoard, RuleInk, 1);
         }
         ShowRankingEntry();

@@ -43,7 +43,8 @@ public partial class MainScene
         _exhibitionClose = AddButton(actions, ExhibitionUi("close"), CloseMuseumExhibition);
         _exhibitionClose.Name = "museum-exhibition-close";
 
-        _exhibitionRegister = new OptionButton { Name = "museum-exhibition-register" };
+        _exhibitionRegister = new OptionButton { Name = "museum-exhibition-register", FitToLongestItem = false,
+            ClipText = true, CustomMinimumSize = new Vector2(295, 0) };
         _exhibitionRegister.ItemSelected += _ =>
         {
             _shownExhibitionId = Guid.TryParse(DraftField(_exhibitionRegister), out var id) ? new EventId(id) : null;
@@ -143,6 +144,7 @@ public partial class MainScene
             link.Alignment = HorizontalAlignment.Left;
             var stamp = BoldLabel(line, MatchDate(item.AccessionedOn), 17, Ink);
             stamp.AutowrapMode = TextServer.AutowrapMode.Off;
+            stamp.AddThemeFontOverride("font", _figureFont);
             stamp.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         }
         _exhibitionObjects.Visible = false;

@@ -68,7 +68,8 @@ public partial class MainScene
         _roomTitleSize = 32;
         var spread = RoomBand();
         var room = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 3, 3), 2.66f);
-        var decision = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 14, 12), 1f);
+        var decision = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_dark", 13)
+            ?? PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 14, 12), 1f);
         decision.Name = "hq-journal";
         _roomFocusRoot = decision;
 
@@ -84,13 +85,22 @@ public partial class MainScene
         var place = Panel(follow, PlanSpreadStyle(), 1f);
         ((Control)place.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         BuildRoomPlace(place, organization, item, options, upcoming, withRail: false);
-        var trail = Panel(follow, EnvironmentMinutesStyle(), 1.12f);
-        ((Control)trail.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var paperwork = ColumnBody(follow, 1.12f);
+        paperwork.AddThemeConstantOverride("separation", 8);
+        var trail = DocumentSurface(paperwork, "archive_folder", Sheet, 1, 19, 13);
         BuildMinutesTrail(trail, organization, item, upcoming);
-        if (trail.GetChildCount() == 0) ((Control)trail.GetParent()).Visible = false;
-
-        var house = RoomBand();
-        var premises = Panel(house, PlanSpreadStyle(), 1f);
+        trail.GetParent<Control>().Visible = trail.GetChildCount() > 0;
+        var house = Columns(paperwork, 8);
+        var tenancy = _simulator.PreviewHeadquarters(organization.Id);
+        var roomPhoto = GD.Load<Texture2D>(rented ? "res://art/room-rented.jpg" : "res://art/room-informal.jpg");
+        var roomTitle = rented ? BiographyText("Weekly rent", "Аренда за неделю") : BiographyText("Moving in", "Аренда и залог");
+        var terms = MemberPrint(house, "hq-rent-summary", roomPhoto, roomTitle,
+            Money(rented ? tenancy.WeeklyRent : tenancy.CostToRent), 224, 52, .63f);
+        var available = rented && tenancy.NextRentDueOn is { } due
+            ? BiographyText("Due on ", "Следующий платёж  ") + MatchDate(due)
+            : BiographyText("Group balance  ", "В кассе группы  ") + Money(organization.Cash);
+        BoldLabel(terms, available, 19, Sheet);
+        var premises = Panel(house, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 15, 11), 1.55f);
         BuildPremisesDecision(premises, organization, leadingRule: false, stagedFurniture: true);
         BuildHqFront(organization, item, options, upcoming, rented, spread);
     }
@@ -398,6 +408,12 @@ public partial class MainScene
                 "members" => PhaseSixArt.Environment("meeting-room"),
                 _ => PhaseSixArt.Environment("print-workshop")
             };
+            picture ??= GD.Load<Texture2D>(key switch
+            {
+                "members" => "res://art/supporter-register.jpg",
+                "objects" => "res://art/room-rented.jpg",
+                _ => "res://art/room-informal.jpg"
+            });
             var target = key == "members" ? Workspace.Group : Workspace.Museum;
             var open = PhotoLink(band, "hq-strip-" + key, picture, label, value, () => ShowWorkspace(target), 116);
             var pair = open.GetChild<VBoxContainer>(0);
@@ -929,10 +945,4 @@ void fragment() {
         var target = FirstFocusable(root) ?? (root == _overview ? null : FirstFocusable(_overview));
         if (target is not null && target.IsVisibleInTree()) target.GrabFocus();
     }).CallDeferred();
-
-    private static StyleBoxFlat EnvironmentMinutesStyle()
-    {
-        var style = PaperStyle(Sheet, Ink, 24, 18);
-        return style;
-    }
 }

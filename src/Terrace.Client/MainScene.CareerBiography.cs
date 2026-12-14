@@ -385,22 +385,8 @@ public partial class MainScene
     /// <summary>A fold on paper: underlined when closed; marked by a bar at the left edge, not only by colour, when open.</summary>
     private static void StyleBiographyToggle(Button toggle)
     {
-        var closed = PaperStyle(Sheet, Ink, 12, 6);
-        closed.SetBorderWidthAll(0);
-        closed.BorderWidthBottom = 2;
-        var hover = PaperStyle(new Color("e2d7c6"), Ink, 12, 6);
-        hover.SetBorderWidthAll(0);
-        hover.BorderWidthBottom = 2;
-        var open = PaperStyle(new Color("ece4d2"), Ink, 12, 6);
-        open.SetBorderWidthAll(0);
-        open.BorderWidthLeft = 5;
-        open.BorderWidthBottom = 2;
-        toggle.AddThemeStyleboxOverride("normal", closed);
-        toggle.AddThemeStyleboxOverride("hover", hover);
-        toggle.AddThemeStyleboxOverride("pressed", open);
-        toggle.AddThemeStyleboxOverride("hover_pressed", open);
-        toggle.AddThemeColorOverride("font_pressed_color", Ink);
-        toggle.AddThemeColorOverride("font_hover_pressed_color", Ink);
+        toggle.Alignment = HorizontalAlignment.Left;
+        toggle.CustomMinimumSize = new Vector2(0, 42);
         toggle.AddThemeFontSizeOverride("font_size", 20);
     }
 

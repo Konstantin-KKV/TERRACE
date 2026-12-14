@@ -189,6 +189,156 @@ internal static partial class TerraceDesign
         return style;
     }
 
+    // The texture border is independent of the content inset. All states have
+    // the same measure, including keyboard focus and the no-library build.
+    internal static StyleBox Binding(string key, int horizontal, int vertical, Color fill, Color edge,
+        int left = 1, int bottom = 1, bool hollow = false)
+    {
+        if (TerraceKitArt.Skin(key, 7) is { } skin)
+        {
+            skin.ContentMarginLeft = skin.ContentMarginRight = horizontal;
+            skin.ContentMarginTop = skin.ContentMarginBottom = vertical;
+            skin.DrawCenter = !hollow;
+            return skin;
+        }
+        return hollow ? FocusStyle(Focus, 3) : WayfindingStyle(fill, edge, left, bottom, horizontal, vertical);
+    }
+
+    private static readonly string[] PressStates = { "normal", "hover", "pressed", "hover_pressed", "disabled" };
+    private static string TextKey(string state) => state == "normal" ? "font_color" : "font_" + state + "_color";
+
+    private static StyleBox CommandPlate(string family, string state, int x, int y)
+    {
+        var down = state is "pressed" or "hover_pressed";
+        var hot = state is "hover" or "hover_pressed";
+        var ground = family switch
+        {
+            "primary" => new Color("8c2731"),
+            "danger" => new Color("751e23"),
+            "tab" => new Color("222628"),
+            _ => Panel
+        };
+        var fill = state == "disabled" ? Base : down ? ground.Darkened(.22f) : hot ? ground.Lightened(.11f) : ground;
+        var slot = state == "hover_pressed" ? "pressed" : state;
+        var plate = Binding(family + "_" + slot, x, y, fill, hot ? Focus : Rule, 0, hot ? 3 : 1);
+        // A few of the supplied primary/danger states have the same red stock.
+        // Keep their down and hover feedback visible independently of the file.
+        if (plate is StyleBoxTexture texture)
+        {
+            texture.ModulateColor = down ? new Color("c9bfb7") : hot ? new Color(1.17f, 1.15f, 1.10f) : Colors.White;
+        }
+        return plate;
+    }
+
+    internal static void Command(Button target, string family, int x = 14, int y = 8)
+    {
+        target.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+        foreach (var state in PressStates)
+        {
+            TerracePresentation.UseStyle(target, state, CommandPlate(family, state, x, y));
+            target.AddThemeColorOverride(TextKey(state), state == "disabled" ? Muted : state == "hover" ? Colors.White : Text);
+        }
+        target.AddThemeColorOverride("font_focus_color", Colors.White);
+        TerracePresentation.UseStyle(target, "focus", FocusStyle(Focus, 3));
+    }
+
+    private static void RegisterCommand(Theme theme, string role, string family, Font label, int size, int x, int y)
+    {
+        if (role.StartsWith("Terrace", StringComparison.Ordinal)) theme.SetTypeVariation(role, "Button");
+        theme.SetFont("font", role, label);
+        theme.SetFontSize("font_size", role, size);
+        foreach (var state in PressStates)
+        {
+            TerracePresentation.UseStyle(theme, state, role, CommandPlate(family, state, x, y));
+            theme.SetColor(TextKey(state), role, state == "disabled" ? Muted : state == "hover" ? Colors.White : Text);
+        }
+        theme.SetColor("font_focus_color", role, Colors.White);
+        // Focus is composited on top of the control by Godot. Never paint a
+        // solid focus texture over the selected colour, label or icon.
+        TerracePresentation.UseStyle(theme, "focus", role, FocusStyle(Focus, 3));
+    }
+
+    internal const string PaperLink = "TerracePaperLink";
+    internal const string DeskLink = "TerraceDeskLink";
+
+    private static void RegisterLink(Theme theme, bool paper, Font label)
+    {
+        var role = paper ? PaperLink : DeskLink;
+        var ink = paper ? new Color("672129") : new Color("f5ce92");
+        var edge = paper ? new Color("973f3c") : new Color("a18156");
+        var fill = paper ? new Color("fff1cc61") : new Color("121719e8");
+        theme.SetTypeVariation(role, "Button");
+        theme.SetFont("font", role, label);
+        theme.SetFontSize("font_size", role, 19);
+        foreach (var state in PressStates)
+        {
+            bool down = state is "pressed" or "hover_pressed";
+            bool disabled = state == "disabled";
+            bool hover = state == "hover";
+            var plate = WayfindingStyle(down ? new Color("78212c") : hover ? new Color("f4d296") : fill,
+                down ? Focus : hover ? new Color("872b30") : disabled ? Colors.Transparent : edge,
+                hover ? 4 : 0, disabled ? 0 : 2, 9, 5);
+            TerracePresentation.UseStyle(theme, state, role, plate);
+            theme.SetColor(TextKey(state), role, down ? Colors.White : hover ? Base :
+                disabled ? (paper ? new Color("63594a") : Muted) : ink);
+        }
+        theme.SetColor("font_focus_color", role, ink);
+        TerracePresentation.UseStyle(theme, "focus", role, FocusStyle(paper ? new Color("075974") : Focus, 3));
+    }
+
+    private static Texture2D Glyph(int width, int height, string paths)
+    {
+        using var img = new Image();
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}'>{paths}</svg>";
+        if (img.LoadSvgFromString(svg) != Error.Ok) throw new InvalidOperationException("Invalid control glyph");
+        return ImageTexture.CreateFromImage(img);
+    }
+
+    private static void RegisterGlyphs(Theme theme)
+    {
+        // Stock cut-outs, square toggles and a folded corner. Outlines and
+        // the position of the moving piece remain readable without colour.
+        theme.SetIcon("arrow", "OptionButton", Glyph(16, 12, "<path d='M1 2h14l-7 8Z' fill='#e7c696'/>"));
+        theme.SetConstant("modulate_arrow", "OptionButton", 0);
+        theme.SetConstant("h_separation", "OptionButton", 9);
+        foreach (bool on in new[] { false, true })
+        foreach (bool disabled in new[] { false, true })
+        {
+            var slot = (on ? "checked" : "unchecked") + (disabled ? "_disabled" : "");
+            var tone = disabled ? "#95948c" : "#f1d398";
+            var block = on ? "#8f2632" : "#272c2d";
+            var mark = on ? $"<path d='M5 11l4 4 8-10' fill='none' stroke='{tone}' stroke-width='3'/>" : "";
+            theme.SetIcon(slot, "CheckBox", Glyph(22,22,
+                $"<rect x='1' y='1' width='20' height='20' stroke='{tone}' fill='{block}'/>" + mark));
+            theme.SetIcon(slot, "CheckButton", Glyph(39,20,
+                $"<rect x='1' y='1' width='37' height='18' stroke='{tone}' fill='{block}'/>" +
+                $"<rect x='{(on ? 22 : 4)}' y='4' width='13' height='12' fill='{tone}'/>"));
+        }
+        foreach (var state in new[] { "grabber", "grabber_highlight", "grabber_disabled" })
+        {
+            var tone = state == "grabber_disabled" ? "#a59f92" : state == "grabber" ? "#f2dbab" : "#ffffff";
+            theme.SetIcon(state, "HSlider", Glyph(16,24,
+                $"<path d='M1 1h14v16l-7 6-7-6Z' fill='{tone}' stroke='#181817'/><path d='M5 6h6M5 10h6' stroke='#6c352c' stroke-width='2'/>"));
+        }
+        foreach (var direction in new[] { "up", "down" })
+        {
+            var path = direction == "up" ? "M2 9l6-6 6 6Z" : "M2 3l6 6 6-6Z";
+            foreach (var state in new[] { "", "_pressed", "_hover", "_disabled" })
+            {
+                var colour = state == "_disabled" ? "#a5a299" : state == "_hover" ? "#ffffff" : "#f3d09a";
+                var background = state == "_hover" ? "_hovered" : state;
+                theme.SetIcon(direction + state, "SpinBox", Glyph(16, 12, $"<path d='{path}' fill='{colour}'/>"));
+                TerracePresentation.UseStyle(theme, direction + "_background" + background, "SpinBox",
+                    FlatStyle(state is "_hover" or "_pressed" ? new Color("7a2931") : Panel, Rule, 1, 0));
+            }
+        }
+        theme.SetConstant("buttons_width", "SpinBox", 24);
+        theme.SetConstant("buttons_vertical_separation", "SpinBox", 1);
+        theme.SetIcon("clear", "LineEdit", Glyph(18,18,"<path d='M4 4l10 10M4 14L14 4' stroke='#7c362d' stroke-width='3'/>"));
+        theme.SetIcon("folded_arrow", "FoldableContainer", Glyph(18,18,"<path d='M5 2l8 7-8 7Z' fill='#f1d398'/>"));
+        theme.SetIcon("expanded_arrow", "FoldableContainer", Glyph(18,18,"<path d='M2 5h14l-7 8Z' fill='#f1d398'/>"));
+    }
+
     // Keep platform controls and focus traversal. Only their printed surfaces change.
     internal static void PrintedControls(Theme theme, Font label, bool dark)
     {
@@ -199,34 +349,14 @@ internal static partial class TerraceDesign
         var active = new Color("73362f");
         var focus = dark ? Focus : new Color("035f78");
         void Paint(string role, string state, StyleBox box) => TerracePresentation.UseStyle(theme, state, role, box);
-        foreach (var role in new[] { "Button", "OptionButton", "CheckButton", "CheckBox" })
-        {
-            theme.SetFont("font", role, label);
-            theme.SetFontSize("font_size", role, dark ? 19 : 20);
-            foreach (var item in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
-            {
-                bool down = item is "pressed" or "hover_pressed";
-                bool hover = item is "hover" or "hover_pressed";
-                bool disabled = item == "disabled";
-                var fill = dark ? down ? PanelPressed : hover ? PanelHover : Panel
-                    : down ? active : disabled ? new Color("d6cfbf") : hover ? new Color("ecd3a1") : stock;
-                var text = dark || down ? disabled ? Muted : Text : disabled ? secondary : ink;
-                var rule = hover ? focus : dark ? Rule : down ? active : edge;
-                var flat = WayfindingStyle(fill, rule, role == "OptionButton" ? 2 : 0, down || hover ? 3 : 1, 11, 7);
-                var slot = item == "hover_pressed" ? "pressed" : item;
-                StyleBox skin = dark && role is ("Button" or "OptionButton") ? TerraceKitArt.Skin("secondary_" + slot, 6) : null;
-                if (skin != null)
-                {
-                    skin.ContentMarginLeft = skin.ContentMarginRight = 10;
-                    skin.ContentMarginTop = skin.ContentMarginBottom = 7;
-                    flat.Dispose();
-                }
-                Paint(role, item, skin ?? flat);
-                theme.SetColor(item == "normal" ? "font_color" : "font_" + item + "_color", role, text);
-            }
-            theme.SetColor("font_focus_color", role, dark ? Text : ink);
-            Paint(role, "focus", FocusStyle(focus, 3));
-        }
+        foreach (var role in new[] { "Button", "OptionButton", "CheckButton", "CheckBox", "MenuButton" })
+            RegisterCommand(theme, role, "secondary", label, dark ? 19 : 20, 10, 7);
+        RegisterCommand(theme, "TerracePrimary", "primary", label, 20, 14, 8);
+        RegisterCommand(theme, "TerraceDestructive", "danger", label, 20, 14, 8);
+        RegisterCommand(theme, "TerraceTool", "icon", label, 19, 8, 6);
+        RegisterLink(theme, true, label);
+        RegisterLink(theme, false, label);
+        RegisterGlyphs(theme);
         foreach (var type in new[] { "VScrollBar", "HScrollBar" })
         {
             bool vertical = type == "VScrollBar";
@@ -253,17 +383,30 @@ internal static partial class TerraceDesign
         theme.SetFont("font", "PopupMenu", label);
         theme.SetFontSize("font_size", "PopupMenu", 19);
         theme.SetConstant("v_separation", "PopupMenu", 9);
-        Paint("PopupMenu", "panel", FlatStyle(dark ? Panel : stock, dark ? Rule : edge, 10, 7));
-        Paint("PopupMenu", "hover", WayfindingStyle(dark ? PanelHover : new Color("ecd3a1"), focus, 4, 0, 10, 7));
-        theme.SetColor("font_color", "PopupMenu", dark ? Text : ink);
-        theme.SetColor("font_hover_color", "PopupMenu", dark ? Text : ink);
+        Paint("PopupMenu", "panel", Binding("panel_dark", 10, 7, Panel, Rule));
+        theme.SetColor("font_disabled_color", "PopupMenu", Muted);
+        theme.SetColor("font_accelerator_color", "PopupMenu", Muted);
+        Paint("PopupMenu", "hover", WayfindingStyle(new Color("7c2631"), Focus, 4, 0, 10, 7));
+        theme.SetColor("font_color", "PopupMenu", Text);
+        theme.SetColor("font_hover_color", "PopupMenu", Text);
         Paint("TooltipPanel", "panel", (StyleBox)TerraceKitArt.Skin("tooltip", 12) ?? FlatStyle(Panel, Rule, 12, 9));
         theme.SetColor("font_color", "TooltipLabel", Text);
         theme.SetFontSize("font_size", "TooltipLabel", 18);
+        foreach (var slot in new[] { "title_panel", "title_collapsed_panel", "title_hover_panel", "title_collapsed_hover_panel" })
+        {
+            bool hot = slot.Contains("hover");
+            Paint("FoldableContainer", slot, Binding(hot ? "tab_hover" : "tab_normal", 12, 7, hot ? PanelHover : Panel, Rule));
+        }
+        foreach (var state in new[] { "font_color", "hover_font_color", "collapsed_font_color", "collapsed_hover_font_color" })
+            theme.SetColor(state, "FoldableContainer", Text);
+        theme.SetFont("font", "FoldableContainer", label);
+        Paint("FoldableContainer", "focus", FocusStyle(Focus, 3));
         if (dark) return;
         foreach (var type in new[] { "LineEdit", "TextEdit" })
         {
-            Paint(type, "normal", WayfindingStyle(stock, edge, 0, 2, 12, 7));
+            Paint(type, "normal", WayfindingStyle(new Color("f6ecd4"), new Color("874037"), 3, 1, 12, 7));
+            theme.SetFont("font", type, label);
+            theme.SetColor("font_placeholder_color", type, secondary);
             Paint(type, "read_only", WayfindingStyle(new Color("ded6c4"), edge, 0, 1, 12, 7));
             Paint(type, "focus", FocusStyle(focus, 3));
             theme.SetColor("font_color", type, ink);
@@ -275,34 +418,27 @@ internal static partial class TerraceDesign
         foreach (var type in new[] { "TabContainer", "TabBar" })
         {
             theme.SetFont("font", type, label);
-            var tab = WayfindingStyle(active, active, 0, 3, 14, 8);
-            tab.CornerRadiusTopRight = 9;
-            Paint(type, "tab_selected", tab);
-            Paint(type, "tab_unselected", WayfindingStyle(new Color("dfd5bf"), edge, 0, 2, 14, 8));
-            Paint(type, "tab_hovered", WayfindingStyle(stock, focus, 0, 3, 14, 8));
-            theme.SetColor("font_selected_color", type, Text);
-            theme.SetColor("font_unselected_color", type, secondary);
-            theme.SetColor("font_hovered_color", type, ink);
+            Paint(type, "tab_selected", CommandPlate("primary", "normal", 14, 8));
+            Paint(type, "tab_unselected", CommandPlate("tab", "normal", 14, 8));
+            Paint(type, "tab_hovered", CommandPlate("tab", "hover", 14, 8));
+            Paint(type, "tab_disabled", CommandPlate("tab", "disabled", 14, 8));
+            Paint(type, "tab_focus", FocusStyle(Focus, 3));
+            theme.SetColor("font_selected_color", type, Colors.White);
+            theme.SetColor("font_unselected_color", type, Text);
+            theme.SetColor("font_hovered_color", type, new Color("ffdb9c"));
+            theme.SetColor("font_disabled_color", type, Muted);
         }
-        foreach (var state in new[] { "title_panel", "title_collapsed_panel", "title_hover_panel", "title_collapsed_hover_panel" })
-            Paint("FoldableContainer", state, WayfindingStyle(state.Contains("hover") ? PanelHover : Panel,
-                state.Contains("hover") ? Focus : Rule, state.Contains("collapsed") ? 0 : 4, 1, 12, 7));
-        foreach (var state in new[] { "font_color", "hover_font_color", "collapsed_font_color", "collapsed_hover_font_color" })
-            theme.SetColor(state, "FoldableContainer", Text);
-        theme.SetFont("font", "FoldableContainer", label);
         Paint("FoldableContainer", "panel", FlatStyle(new Color("e9dfc9"), edge, 12, 8, 0));
+        Paint("ProgressBar", "background", Binding("panel_inset", 3, 3, Panel, Rule));
+        Paint("ProgressBar", "fill", FlatStyle(new Color("803037"), new Color("a0503a"), 0, 3, 0));
+        theme.SetColor("font_color", "ProgressBar", Text);
         Paint("ItemList", "panel", WayfindingStyle(stock, edge, 2, 1, 10, 7));
         Paint("ItemList", "hovered", WayfindingStyle(new Color("b886452d"), active, 3, 0, 6, 2));
         theme.SetColor("font_hovered_color", "ItemList", ink);
-        foreach (var variation in new[] { "TerracePrimary", "TerraceDestructive" })
-        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
-        {
-            string key = (variation == "TerracePrimary" ? "primary_" : "danger_") + (state == "hover_pressed" ? "pressed" : state);
-            if (TerraceKitArt.Skin(key, 8) is not { } style) continue;
-            style.ContentMarginLeft = style.ContentMarginRight = 14;
-            Paint(variation, state, style);
-            theme.SetColor(state == "normal" ? "font_color" : "font_" + state + "_color", variation, Text);
-        }
+        Paint("ItemList", "selected", WayfindingStyle(active, Focus, 4, 0, 6, 2));
+        Paint("ItemList", "selected_focus", WayfindingStyle(new Color("782934"), Focus, 4, 0, 6, 2));
+        theme.SetFont("font", "ItemList", label);
+        theme.SetColor("font_selected_color", "ItemList", Colors.White);
     }
 
     internal static void ApplyShellFrameTheme(Theme frame)
@@ -345,8 +481,8 @@ internal static partial class TerraceDesign
         if (button is null || club is null) return;
         // Keep the club ink on the selected chapter even after keyboard focus moves.
         var selectedFill = club.Palette.Deep;
-        TerracePresentation.UseStyle(button, "normal", WayfindingStyle(Base, Rule, 0, 1, 9, 6));
-        TerracePresentation.UseStyle(button, "hover", WayfindingStyle(PanelHover, club.Palette.Accent, 0, 3, 9, 6));
+        TerracePresentation.UseStyle(button, "normal", Binding("nav_rail", 9, 6, Base, Rule, 0, 1));
+        TerracePresentation.UseStyle(button, "hover", Binding("tab_hover", 9, 6, PanelHover, club.Palette.Accent, 0, 3));
         TerracePresentation.UseStyle(button, "pressed", NavSelection(selectedFill, club.Palette.Accent));
         TerracePresentation.UseStyle(button, "hover_pressed", NavSelection(club.SelectedHoverFill, club.Palette.Accent));
         TerracePresentation.UseStyle(button, "disabled", WayfindingStyle(Base, Rule, 0, 1, 9, 6));

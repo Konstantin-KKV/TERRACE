@@ -22,8 +22,10 @@ public partial class MainScene
             Title = russian ? "Секторы эскиза на домашней стороне" : "Design sectors of the home end"
         };
         ground.AddChild(panel);
-        var board = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        panel.AddChild(board);
+        var board = DocumentSurface(panel, "document", Sheet, 1, 14, 11);
+        var gridTitle = BoldLabel(board, "", 20, Burgundy);
+        gridTitle.AddThemeFontOverride("font", _figureFont);
+        Rule(board, Burgundy, 2);
 
         var display = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         var committed = display?.Design;
@@ -37,6 +39,8 @@ public partial class MainScene
             OpenStandWorkshopForFixture(fixture.Id, selected.Id));
         open.Name = "stadium-open-sector-workshop";
         open.Visible = canDesign;
+        PrimaryStyle(open);
+        open.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 
         void ShowSector()
         {
@@ -49,16 +53,13 @@ public partial class MainScene
                             ? ResultLabel(result.Result) + " · " + (russian ? $"участвовали {result.Participants}" : $"{result.Participants} took part") + "\n"
                             : string.Empty
                     : russian ? "Эскиз подтверждён для другого сектора.\n" : "A design is confirmed for the other sector.\n";
+            gridTitle.Text = WorkshopSector(selected).ToUpper(UiCulture);
             summary.Text = russian
-                ? $"{WorkshopSector(selected)}\n"
-                    + $"Лист эскиза мастерской: сетка {selected.Rows} × {selected.Columns}, рассчитан на {selected.Capacity} держателей. "
-                    + "Это значения мастерской, а не места или вместимость стадиона.\n"
+                ? $"Эскиз {selected.Rows} × {selected.Columns} рассчитан на {selected.Capacity} держателей.\n"
                     + (roster is { } count ? $"Сегодня могут участвовать: {count}\n" : string.Empty)
                     + state
                     + (access ? "Для входа нужен Fan ID." : string.Empty)
-                : $"{WorkshopSector(selected)}\n"
-                    + $"Workshop design sheet: {selected.Rows} × {selected.Columns} grid, drawn for {selected.Capacity} holders. "
-                    + "These are workshop values, not seats or capacity of the ground.\n"
+                : $"Workshop grid {selected.Rows} × {selected.Columns} for {selected.Capacity} holders.\n"
                     + (roster is { } countEn ? $"{countEn} members could take part today\n" : string.Empty)
                     + state
                     + (access ? "Entry requires Fan ID." : string.Empty);

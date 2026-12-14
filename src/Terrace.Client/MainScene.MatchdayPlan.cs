@@ -68,8 +68,8 @@ public partial class MainScene
             return;
         }
 
-        var rail = new PanelContainer();
-        TerracePresentation.UseStyle(rail, "panel", PaperStyle(TerracePlanView.Spread, TerracePlanView.Spread, 18, 8));
+        var rail = new PanelContainer { Name = "fixture-binding" };
+        TerracePresentation.UseStyle(rail, "panel", (StyleBox)TerraceKitArt.Skin("panel_dark", 9) ?? PaperStyle(TerracePlanView.Spread, TerracePlanView.Spread, 18, 8));
         _matchdayGround.AddChild(rail);
         var header = Columns(rail, 10);
         var fixtureStrip = ColumnBody(header);
@@ -79,10 +79,11 @@ public partial class MainScene
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 10);
         _matchdayGround.AddChild(spread);
-        // The stadium comes first and takes the larger share: where the group stands, what was planned and what actually
-        // happened, then the design sectors. The ticket beside it keeps the title, date and status in the first screen at 1280×720.
+        // Place the terrace alongside the dated ticket. The survey beneath them
+        // gets a separate, full-width row for comparison and sector selection.
         var ground = Panel(spread, TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 6, 4), _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away ? 1.75f : 2.85f);
-        ((Control)ground.GetParent()).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        // Keep the photo backed by the same graphite even for a tall ticket.
+        ground.GetParent<Control>().SizeFlagsVertical = SizeFlags.Fill;
         var ticket = Panel(spread, PaperStyle(new Color("e9d4a9"), RuleInk, 20, 13), 1f);
         var stub = ticket.GetParent<PanelContainer>();
         stub.Name = "matchday-ticket-paper";
@@ -125,9 +126,8 @@ public partial class MainScene
                 }
             }
         }
-        BuildMatchdaySectors(ground, organization, fixture);
-        if (reading.CommittedSector is null) BuildGroundPlan(ground, reading);
         BuildTicket(ticket, organization, fixture);
+        BuildGroundSurvey(_matchdayGround, organization, fixture, reading);
         if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
             BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
         BindProgramme(header, organization, fixture, reading);
@@ -267,7 +267,11 @@ public partial class MainScene
         PrintPhoto(poster, art ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .31f, away ? .48f : .27f);
         var masthead = new HBoxContainer();
         masthead.AddThemeConstantOverride("separation", 17);
-        poster.AddChild(masthead);
+        var stack = new VBoxContainer();
+        poster.AddChild(stack);
+        var dateline = new HBoxContainer();
+        stack.AddChild(dateline);
+        stack.AddChild(masthead);
         if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var homeTeam)
             && _world.Clubs.TryGetValue(fixture.AwayClubId, out var awayTeam))
         {
@@ -290,10 +294,13 @@ public partial class MainScene
         var place = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         place.AddThemeConstantOverride("separation", 0);
         masthead.AddChild(place);
-        var venueLine = OverviewLabel(place, groundName.ToUpperInvariant() + "   ·   " +
+        var venueLine = OverviewLabel(dateline, groundName.ToUpperInvariant() + "   ·   " +
             AtlasCityLabel(city).ToUpperInvariant(), 18, new Color("f6ce8e"));
         venueLine.AddThemeFontOverride("font", _figureFont);
         venueLine.Name = "matchday-ground-name";
+        venueLine.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        venueLine.VerticalAlignment = VerticalAlignment.Center;
+        place.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var occasion = fixture.Kind switch
         {
             FootballFixtureKind.NationalFriendly => BiographyText("National friendly", "Товарищеский матч сборных"),
@@ -309,8 +316,9 @@ public partial class MainScene
             string round = BiographyText($"Round {placement.Round}", $"Тур {placement.Round}");
             occasion = (occasion.Length == 0 ? "" : occasion + "   /   ") + placement.Season.CompetitionName + "   ·   " + round;
         }
-        if (occasion.Length > 0) venueLine.Text += "    /    " + occasion.ToUpper(UiCulture);
-        var tie = EditorialLabel(place, FixtureLabel(fixture), 51, TerraceDesign.Text);
+        if (occasion.Length > 0) venueLine.Text += "  /  " + occasion.ToUpper(UiCulture);
+        var title = FixtureLabel(fixture);
+        var tie = EditorialLabel(place, title, title.Length > 31 ? 34 : 40, TerraceDesign.Text);
         tie.Uppercase = true;
         tie.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         tie.AddThemeColorOverride("font_shadow_color", Colors.Black);
@@ -333,7 +341,7 @@ public partial class MainScene
             outline.ContentMarginTop = outline.ContentMarginBottom = 4;
             end.AddThemeStyleboxOverride("panel", outline);
         }
-        masthead.AddChild(end);
+        dateline.AddChild(end);
         var ticketEnd = BiographyText(away ? "VISITING END" : "HOME END", away ? "ГОСТЕВАЯ СТОРОНА" : "ДОМАШНЯЯ СТОРОНА");
         var allocation = SpreadLabel(end, ticketEnd + "\n" + PhaseStamp(reading.Phase),
             18, away ? TerracePlanView.Pencil : TerracePlanView.Stock, bold: true);
@@ -469,6 +477,26 @@ public partial class MainScene
             }
         }
 
+    }
+
+    // The survey spans the whole desk below the stub. A short ticket must not
+    // reserve a blank column beside the plan, and a long one must keep its text.
+    private void BuildGroundSurvey(VBoxContainer parent, Organization organization, Fixture fixture, GroundReading reading)
+    {
+        var (groundName, _) = _world.VenueOf(fixture);
+        var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
+        var ground = DocumentSurface(parent, "panel_dark", TerraceDesign.Base, 1, 15, 11);
+        ground.Name = "matchday-ground-survey";
+        var mast = Columns(ground);
+        PressBand(mast, BiographyText("GROUND PLAN", "СХЕМА СТАДИОНА"), true);
+        var stadium = BoldLabel(mast, groundName, 22, TerracePlanView.Stock);
+        stadium.VerticalAlignment = VerticalAlignment.Center;
+        stadium.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var caption = BoldLabel(mast, MatchDate(fixture.Date), 18, TerracePlanView.Pencil);
+        caption.AddThemeFontOverride("font", _figureFont);
+        caption.AutowrapMode = TextServer.AutowrapMode.Off;
+        caption.VerticalAlignment = VerticalAlignment.Center;
+        Rule(ground, TerraceDesign.Rule, 1);
         var locator = new GroundLocator
         {
             Name = "matchday-ground-locator",
@@ -488,30 +516,34 @@ public partial class MainScene
                 away ? "Вымышленная схема: группа стоит на гостевой стороне." : "Вымышленная схема: группа стоит на домашней стороне.")
         };
         locator.SetMeta("phase", reading.Phase.ToString());
-        if (reading.CommittedSector is not null)
-        {
-            var print = Panel(ground, (StyleBox)TerraceKitArt.Skin("panel_inset", 10) ?? PlanSpreadStyle(), 1);
-            SpreadLabel(print, reading.Phase == GroundLocator.Phase.Actual
-                ? BiographyText("Stand return", "Отчёт сектора") : BiographyText("Confirmed stand design", "Утверждённый эскиз"),
-                21, TerracePlanView.Stock, bold: true).Name = "matchday-committed-design-head";
-            BuildGroundPlan(print, reading);
-        }
-
         var lowerSpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         lowerSpread.AddThemeConstantOverride("separation", 13);
         ground.AddChild(lowerSpread);
         locator.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        locator.SizeFlagsStretchRatio = 1.55f;
+        locator.SizeFlagsStretchRatio = 1.64f;
         lowerSpread.AddChild(locator);
-        var settlement = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        lowerSpread.AddChild(settlement);
+        var settlement = DocumentSurface(lowerSpread, "panel_inset", TerraceDesign.Base, 1, 13, 12);
         BuildPlannedAndActual(settlement, reading, fixture.Result is not null);
         _groundLocator = locator;
+        bool editableEnd = !away && fixture.Kind != FootballFixtureKind.NationalFriendly;
+        if (editableEnd || reading.Sketch != null || reading.PeopleText.Length > 0)
+        {
+            var proof = ColumnBody(lowerSpread, 1.36f);
+            if (editableEnd) BuildMatchdaySectors(proof, organization, fixture);
+            if (reading.CommittedSector is not null)
+                SpreadLabel(proof, reading.Phase == GroundLocator.Phase.Actual
+                    ? BiographyText("Stand return", "Отчёт сектора") : BiographyText("Confirmed stand design", "Утверждённый эскиз"),
+                    21, TerracePlanView.Stock, bold: true).Name = "matchday-committed-design-head";
+            // Today's availability can be named only before a commitment. Attendance and
+            // confirmed plans still use their own record, never the current roster.
+            var available = editableEnd && reading.Phase == GroundLocator.Phase.Open && reading.People > 0
+                ? _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id) : null;
+            BuildGroundPlan(proof, reading, available);
+        }
 
         // Outside a home display the group's end itself is the pressable part: it leads to the travel or allocation comparison
         // while the choice is open, otherwise to the booking details below. Home displays get their design sectors instead.
-        var displayFixture = !away && fixture.Kind != FootballFixtureKind.NationalFriendly;
-        if (!displayFixture)
+        if (!editableEnd)
         {
             var open = reading.Phase == GroundLocator.Phase.Open && fixture.Result is null;
             var label = away ? BiographyText("Visiting end", "Гостевая сторона") : BiographyText("Home end", "Домашняя сторона");
@@ -526,8 +558,8 @@ public partial class MainScene
         }
 
         var note = SpreadLabel(ground, BiographyText(
-            "Fictional plan. It shows only which end is the group's; block, row, seats and capacity of the ground are not known. Dots are people, not seats.",
-            "Вымышленная схема. Показана только сторона группы; блок, ряд, места и вместимость стадиона неизвестны. Точки — люди, а не места."),
+            "Illustrative plan. Dots show people. Seat numbers and ground capacity are unknown.",
+            "Условная схема. Точками показаны люди. Номера мест и вместимость стадиона неизвестны."),
             17, TerracePlanView.Pencil);
         note.Name = "matchday-ground-note";
     }
@@ -546,10 +578,11 @@ public partial class MainScene
             var column = new VBoxContainer { Name = name, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             column.AddThemeConstantOverride("separation", 2);
             strip.AddChild(column);
-            var head = SpreadLabel(column, heading, 16, current ? accent : TerracePlanView.Dim, bold: true);
+            var head = SpreadLabel(column, heading, 24, current ? accent : TerracePlanView.Pencil, bold: true);
+            head.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             head.AutowrapMode = TextServer.AutowrapMode.Off;
             Rule(column, current ? accent : TerracePlanView.Dim, current ? 3 : 1);
-            var text = SpreadLabel(column, body, current ? 21 : 18, current ? TerracePlanView.Stock : TerracePlanView.Pencil, serif: current);
+            var text = SpreadLabel(column, body, current ? 22 : 19, current ? TerracePlanView.Stock : TerracePlanView.Pencil, serif: current);
             if (current) text.Name = "matchday-ground-status";
         }
         var gold = new Color("dfbd79");
@@ -581,11 +614,21 @@ public partial class MainScene
     /// The group's own line below the stadium: the display pattern (planned in ink, actual as recorded) and the people counted
     /// for it, with their names once the day is recorded. Places are numbered in order, never as seats.
     /// </summary>
-    private void BuildGroundPlan(VBoxContainer ground, GroundReading reading)
+    private void BuildGroundPlan(VBoxContainer ground, GroundReading reading, IReadOnlyList<CharacterId> available)
     {
         if (reading.Sketch is null && reading.PeopleText.Length == 0) return;
         Rule(ground, TerracePlanView.Dim, 1);
-        if (reading.Sketch is { } sketch)
+        if (available is { Count: > 0 } && available.Count == reading.People)
+        {
+            var strip = new HFlowContainer { Name = "matchday-ground-sketch", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            ground.AddChild(strip);
+            foreach (var member in available.Take(5)) AddHolderPrint(strip, member);
+            var legend = string.Join(", ", available.Take(3).Select(id => CharacterName(id)));
+            if (available.Count > 3) legend += $" (+{available.Count - 3})";
+            SpreadLabel(ground, legend, 19, TerracePlanView.Stock, bold: true);
+            return;
+        }
+        else if (reading.Sketch is { } sketch)
         {
             var plan = new TerracePlanView
             {
@@ -597,6 +640,17 @@ public partial class MainScene
         }
         if (reading.PeopleText.Length > 0)
             SpreadLabel(ground, reading.PeopleText, 19, TerracePlanView.Stock).Name = "matchday-ground-people";
+    }
+
+    private void AddHolderPrint(Container parent, CharacterId id)
+    {
+        var name = CharacterName(id);
+        var face = new TextureRect { CustomMinimumSize = new Vector2(48, 56),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            Texture = DesignKitPreview.IdentityIcon(id), TooltipText = name, AccessibilityName = name,
+            MouseFilter = MouseFilterEnum.Pass };
+        face.SetMeta("member", id.Value.ToString());
+        parent.AddChild(face);
     }
 
     private string CancelledTravelText(MatchdayPlanCancellation cancellation) =>
@@ -680,7 +734,7 @@ public partial class MainScene
         {
             var without = members.Where(id => _world.RequiresIdentification(fixture, id)).ToList();
             MatchRecordField(ticket, Ui("matchday-access"), Ui("matchday-fan-id")
-                + (without.Count == 0 ? Ui("matchday-id-held") : $"Without one: {Names(without)}."));
+                + (without.Count == 0 ? Ui("matchday-id-held") : BiographyText($"Without one: {Names(without)}.", $"Без Fan ID: {Names(without)}.")));
         }
         Rule(ticket, TerracePlanView.Dim, 1);
 
@@ -883,9 +937,12 @@ public partial class MainScene
     {
         if (display is null)
             return fixture.Result is not null ? Ui("matchday-no-preparation") : Ui("matchday-pending");
-        var joint = display.Partner is { } partner
-            ? $" Jointly with {OrganizationName(display.OrganizationId == organization.Id ? partner.OrganizationId : display.OrganizationId)}."
-            : string.Empty;
+        var joint = string.Empty;
+        if (display.Partner is { } partner)
+        {
+            var name = OrganizationName(display.OrganizationId == organization.Id ? partner.OrganizationId : display.OrganizationId);
+            joint = BiographyText($" Jointly with {name}.", $" Совместно с {name}.");
+        }
         if (display.Outcome is { } outcome)
             return Ui("matchday-display-status", LayoutName(display.LayoutId, display.LayoutLabel), ResultLabel(outcome.Result), outcome.Participants, display.MinimumParticipants)
                 + (outcome.Quality is { } quality ? Ui("matchday-display-result-quality", quality) : string.Empty) + joint;
@@ -941,17 +998,12 @@ public partial class MainScene
         OverviewLabel(ticket, status, 20, Ink);
         if (action.Text is not null)
         {
-            var compare = RoomLink(ticket, action.Text, action.Go);
+            var compare = AddButton(ticket, action.Text + "  →", action.Go);
             compare.Name = "ticket-compare";
             compare.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             compare.AddThemeFontOverride("font", _displayFont);
             compare.AddThemeFontSizeOverride("font_size", 23);
-            compare.AddThemeColorOverride("font_color", Colors.White);
-            compare.AddThemeColorOverride("font_focus_color", Colors.White);
-            compare.AddThemeColorOverride("font_hover_color", Colors.White);
-            compare.AddThemeColorOverride("font_pressed_color", Colors.White);
-            foreach (var state in new[] { "normal", "pressed", "hover" })
-                compare.AddThemeStyleboxOverride(state, PaperStyle(state == "normal" ? new Color("942721") : Burgundy, Ink, 10, 7));
+            compare.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
         Rule(ticket, TerracePlanView.Dim, 1);
     }

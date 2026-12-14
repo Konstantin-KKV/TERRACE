@@ -35,8 +35,16 @@ public partial class MainScene
         var account = career.CharacterId.Value.ToString();
         var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToArray();
         var balance = _world.PersonalBalance(career.CharacterId);
-        EditorialLabel(page, Money(balance), 38, Ink);
-        OverviewLabel(page, BiographyText("Balance on ", "Остаток на ") + LongDate(_world.CurrentDate), 17, MutedInk);
+        var spread = DocumentSurface(page, "receipt", Sheet, 1, 21, 14);
+        var accountHead = Columns(spread);
+        var owner = ColumnBody(accountHead, 1.65f);
+        BoldLabel(owner, CharacterName(career.CharacterId), 24, Burgundy);
+        OverviewLabel(owner, BiographyText("Balance on ", "Остаток на ") + LongDate(_world.CurrentDate), 17, MutedInk);
+        var sum = EditorialLabel(accountHead, Money(balance), 36, Ink);
+        sum.AddThemeFontOverride("font", _figureFont);
+        sum.AutowrapMode = TextServer.AutowrapMode.Off;
+        sum.VerticalAlignment = VerticalAlignment.Center;
+        page = spread;
         Rule(page, Ink, 2);
         var header = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         page.AddChild(header);
@@ -46,6 +54,7 @@ public partial class MainScene
         {
             var cell = BoldLabel(parent, value, 18, colour);
             cell.AutowrapMode = TextServer.AutowrapMode.Off;
+            cell.AddThemeFontOverride("font", _figureFont);
             cell.CustomMinimumSize = new Vector2(104, 0);
             cell.HorizontalAlignment = HorizontalAlignment.Right;
         }
@@ -64,6 +73,7 @@ public partial class MainScene
             {
                 var sign = payment.Amount > 0 ? "+" : "−";
                 var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                row.AddThemeConstantOverride("separation", 6);
                 lines.AddChild(row);
                 OverviewLabel(row, OverviewDate(payment.Date), 18, MutedInk).CustomMinimumSize = new Vector2(115, 0);
                 OverviewLabel(row, PersonalPaymentLabel(payment.Category), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -89,14 +99,32 @@ public partial class MainScene
         fold.AddChild(page);
         var character = _world.Characters[career.CharacterId];
         var club = _world.Clubs[character.ClubAffinity];
-        FieldLine(page, CareerUi("supports"), club.Name);
-        FieldLine(page, CareerUi("lives-in"), AtlasCityLabel(character.Locality ?? club.City));
+        var application = DocumentSurface(page, "membership_card", Sheet, 1, 18, 12);
+        var spread = Columns(application, 24);
+        var subject = ColumnBody(spread, .46f);
+        subject.AddThemeConstantOverride("separation", 8);
+        var print = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        TerracePresentation.UseStyle(print, "panel", (StyleBox)TerraceKitArt.Skin("photo_frame", 8) ?? PaperStyle(Sheet, RuleInk, 7, 7));
+        subject.AddChild(print);
+        AddCareerPortrait(print, character, 222);
+        EditorialLabel(subject, character.Name, 31, Ink);
+        Rule(subject, Burgundy, 2);
+        var clubRow = Columns(subject, 11);
+        ClubPrint(clubRow, club, 55);
+        var lines = ColumnBody(clubRow);
+        BoldLabel(lines, club.Name.ToUpper(UiCulture), 19, Burgundy);
+        OverviewLabel(lines, AtlasCityLabel(character.Locality ?? club.City), 18, Ink);
+        page = ColumnBody(spread);
         OverviewLabel(page, BiographyText("Optional. Separate multiple entries with a semicolon.",
             "Заполняется по желанию. Несколько значений разделяются точкой с запятой."), 17, MutedInk);
         LineEdit Entry(string key, string heading, string text, int limit)
         {
             BoldLabel(page, heading, 17, Ink);
-            var field = new LineEdit { Name = key, Text = text, MaxLength = limit, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            var field = new LineEdit
+            {
+                Name = key, Text = text, MaxLength = limit, AccessibilityName = heading,
+                CustomMinimumSize = new Vector2(0, 40), SizeFlagsHorizontal = SizeFlags.ExpandFill
+            };
             page.AddChild(field);
             return field;
         }

@@ -23,6 +23,7 @@ public partial class MainScene
     private Label _atlasHomeMark = null!;
     private VBoxContainer _atlasFacts = null!;
     private VBoxContainer _atlasTrips = null!;
+    private Label _atlasFactTitle;
     private const int AtlasTripLimit = 5;
     private Label _atlasFixtureDate = null!;
     private Label _atlasFixtureTitle = null!;
@@ -56,7 +57,7 @@ public partial class MainScene
         var layers = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         mast.AddChild(layers);
         BuildAtlasLayers(layers);
-        _atlasLayerLegend.AddThemeColorOverride("font_color", TerracePlanView.Pencil);
+        _atlasLayerLegend.AddThemeColorOverride("font_color", new Color("dfd6bf"));
         // The week book lives lower on the page; the mast opens it on the current week without scanning the sections between.
         var weekBook = RoomLink(mast, AtlasUi("week-book"), OpenWeekBook);
         weekBook.Name = "world-atlas-week-book";
@@ -163,18 +164,28 @@ public partial class MainScene
         _atlasAwayButton.Alignment = HorizontalAlignment.Left;
         _atlasAwayButton.Hide();
 
-        // What the campaign records in the city, read after the decision.
-        BoldLabel(sheet, AtlasUi("recorded-here"), 17, MutedInk);
-        _atlasFacts = new VBoxContainer();
-        _atlasFacts.AddThemeConstantOverride("separation", 6);
+        // City and journey files use a separate spread. A season of visits must never leave
+        // a blank column below the map or push the club calendar down a multi-page sidebar.
+        var files = Columns(_atlasRoot, 8);
+        var cityFile = DocumentSurface(files, "document", Sheet, 1.18f, 18, 12);
+        var fileHead = Columns(cityFile);
+        _atlasFactTitle = EditorialLabel(fileHead, "", 30, Ink);
+        _atlasFactTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _atlasFactTitle.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        var index = BoldLabel(fileHead, AtlasUi("recorded-here").ToUpper(UiCulture), 16, Burgundy);
+        index.AutowrapMode = TextServer.AutowrapMode.Off;
+        index.VerticalAlignment = VerticalAlignment.Center;
+        Rule(cityFile, Burgundy, 3);
         _atlasLayerFacts = new VBoxContainer { Name = "atlas-layer-records" };
         sheet.AddChild(_atlasLayerFacts);
-        sheet.AddChild(_atlasFacts);
+        sheet.MoveChild(_atlasLayerFacts, _atlasHomeMark.GetIndex() + 1);
+        _atlasFacts = new VBoxContainer();
+        _atlasFacts.AddThemeConstantOverride("separation", 6);
+        cityFile.AddChild(_atlasFacts);
 
-        // The selected group's own matchdays as a route: each row selects its host city on the map.
-        _atlasTrips = new VBoxContainer { Name = "world-atlas-trips" };
+        _atlasTrips = DocumentSurface(files, "archive_folder", Sheet, 1f, 16, 12);
+        _atlasTrips.Name = "world-atlas-trips";
         _atlasTrips.AddThemeConstantOverride("separation", 4);
-        sheet.AddChild(_atlasTrips);
 
 
         _atlasUnplotted = OverviewLabel(_atlasRoot, string.Empty, 18, MutedInk);
@@ -291,7 +302,7 @@ public partial class MainScene
         if (foreign) BuildAtlasLeagueSheet(_world.Cities[city.Ids.Single()].CountryId);
 
         var organization = GetSelectedOrganization();
-        _atlasCityTitle.Text = AtlasCityLabel(city.Name);
+        _atlasFactTitle.Text = _atlasCityTitle.Text = AtlasCityLabel(city.Name);
         ShowAtlasLayer(city, organization);
 
         var clubs = _world.Clubs.Values
@@ -330,6 +341,7 @@ public partial class MainScene
             var known = RelationshipMapNode(_simulator.ViewIceberg(organization.Id, group.Id));
             if (known is null) continue;
             var inspect = RoomLink(_atlasFacts, group.Name + "   /   " + known.TierLabel, () => OpenRelationshipsFor(group.Id));
+            inspect.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             inspect.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             inspect.Alignment = HorizontalAlignment.Left;
             inspect.Name = $"atlas-dossier-{group.Id.Value:N}";
@@ -805,7 +817,7 @@ public partial class MainScene
                 && (shown is null || s.City == shown.Name))
             .GroupBy(s => s.FixtureId).Select(g => (Mark: g.First(), Visitors: g.Count()))
             .OrderByDescending(v => v.Mark.Date).ToArray();
-        _atlasTrips.Visible = trips.Count > 0 || visits.Length > 0;
+        _atlasTrips.GetParent<Control>().Visible = trips.Count > 0 || visits.Length > 0;
         if (visits.Length > 0)
         {
             Rule(_atlasTrips, RuleInk, 1);
@@ -836,8 +848,8 @@ public partial class MainScene
         }
         if (trips.Count == 0) return;
 
-        Rule(_atlasTrips, RuleInk, 1);
-        BoldLabel(_atlasTrips, AtlasUi("trips-title", organization.Name), 17, MutedInk);
+        BoldLabel(_atlasTrips, AtlasUi("trips-title", organization.Name), 21, Burgundy);
+        Rule(_atlasTrips, Ink, 2);
         var places = _atlasCities.Concat(_atlasDirectoryCities).ToList();
         foreach (var fixture in trips)
         {
@@ -860,6 +872,9 @@ public partial class MainScene
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 TooltipText = FixtureLabel(fixture)
             };
+            row.Icon = ClubBadge(fixture.HomeClubId);
+            row.AddThemeConstantOverride("icon_max_width", 26);
+            row.AddThemeConstantOverride("h_separation", 12);
             row.SetPressedNoSignal(here);
             row.AddThemeStyleboxOverride("normal", RowStyle(false));
             row.AddThemeStyleboxOverride("hover", RowStyle(true));

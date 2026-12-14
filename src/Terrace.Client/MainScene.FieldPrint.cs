@@ -31,8 +31,9 @@ public partial class MainScene
             }
             link.DrawRect(new Rect2(0, box.Size.Y * .49f, box.Size.X, box.Size.Y * .51f),
                 new Color(.04f, .045f, .05f, .56f));
-            if (link.HasFocus() || link.IsHovered())
-                link.DrawRect(box.Grow(-2), TerraceDesign.Focus, false, 3);
+            if (link.IsPressed()) link.DrawRect(box, new Color("75192270"));
+            if (link.IsHovered()) link.DrawLine(new Vector2(0, box.End.Y - 3), box.End - new Vector2(0,3), TerraceDesign.Focus, 5);
+            if (link.HasFocus()) link.DrawRect(box.Grow(-3), TerraceDesign.Focus, false, 3);
         };
         var labels = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         link.AddChild(labels);

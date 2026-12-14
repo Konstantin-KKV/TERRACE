@@ -244,7 +244,7 @@ public partial class PilotAtlasView : Control
                 else
                 {
                     var uv = Array.ConvertAll(polygon, point => point / Size);
-                    DrawPolygon(polygon, new[] { new Color("465c64") }, uv, paper);
+                    DrawPolygon(polygon, new[] { new Color("526974") }, uv, paper);
                 }
             }
             DrawPolyline(points, new Color("81b9ba22"), 12f, true);
@@ -252,6 +252,9 @@ public partial class PilotAtlasView : Control
             DrawPolyline(points, Coast, 1.25f, true);
         }
 
+        // Bands of shadow between folds give the printed map depth without inventing regional borders.
+        for (int panel = 1; panel < 6; panel += 2)
+            DrawRect(new Rect2(Size.X * panel / 6, 0, Size.X / 6, Size.Y), new Color("10110b20"));
         // The printer's grid belongs above both water and land. It has no geographic scale.
         DrawGrid(scale, offset);
         // Keep links below the city buttons so a crossing cannot strike out their captions.
@@ -291,8 +294,18 @@ public partial class PilotAtlasView : Control
             if (length > 132)
             {
                 var mark = from.Lerp(to, .6f);
-                var wing = direction.Orthogonal() * 5;
-                DrawPolyline([mark - direction * 10 + wing, mark, mark - direction * 10 - wing], Paper, 2, true);
+                if (TerraceKitArt.Photo("map_trip") is { } arrow)
+                {
+                    DrawCircle(mark, 13, Sea);
+                    DrawSetTransform(mark, direction.Angle(), Vector2.One);
+                    DrawTextureRect(arrow, new Rect2(-14, -14, 28, 28), false);
+                    DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                }
+                else
+                {
+                    var wing = direction.Orthogonal() * 5;
+                    DrawPolyline([mark - direction * 10 + wing, mark, mark - direction * 10 - wing], Paper, 2, true);
+                }
             }
         }
         for (int x = 1; x < 6; x++)
@@ -308,9 +321,21 @@ public partial class PilotAtlasView : Control
             DrawLine(new Vector2(x, Size.Y - tick), new Vector2(x, Size.Y), Paper with { A = .68f }, 1.4f);
         }
         var frame = new Rect2(Vector2.One * 0.5f, Size - Vector2.One);
-        DrawRect(frame, Paper with { A = 0.16f }, false, 1f);
+        DrawRect(frame, Paper with { A = 0.54f }, false, 1f);
+        // A two-colour north rose on the margin of the sheet.
+        var north = new Vector2(Size.X - 58, 68);
+        DrawCircle(north, 32, Sea with { A = .69f });
+        DrawArc(north, 27, 0, Mathf.Tau, 48, Paper, 1.2f, true);
+        for (int i = 0; i < 4; ++i)
+        {
+            var axis = Vector2.Up.Rotated(Mathf.Pi * .5f * i);
+            var tip = north + axis * (i == 0 ? 33 : 25);
+            var baseEdge = axis.Orthogonal() * 6;
+            DrawColoredPolygon([north, north + baseEdge, tip], i == 0 ? new Color("dc7050") : Paper);
+            DrawColoredPolygon([north, north - baseEdge, tip], i == 0 ? Selection : Coast);
+        }
         if (GetThemeDefaultFont() is { } font && ScopeCaption.Length > 0)
-            DrawString(font, new Vector2(16f, Size.Y - 16f), ScopeCaption, HorizontalAlignment.Left, Size.X - 32f, 14, Paper with { A = 0.52f });
+            DrawString(font, new Vector2(16f, Size.Y - 16f), ScopeCaption, HorizontalAlignment.Left, Size.X - 32f, 16, Paper with { A = .87f });
     }
 
     private void DrawGrid(float scale, Vector2 offset)
@@ -372,10 +397,10 @@ public partial class PilotAtlasView : Control
         switch (kind)
         {
             case LinkKind.Booked:
-                canvas.DrawLine(from, to, Paper, 2.5f, true);
+                canvas.DrawLine(from, to, new Color("efbc65"), 3.6f, true);
                 break;
             case LinkKind.Open:
-                canvas.DrawDashedLine(from, to, Paper with { A = 0.85f }, 2f, 3f);
+                canvas.DrawDashedLine(from, to, Paper, 2.3f, 5f);
                 break;
             default:
                 canvas.DrawDashedLine(from, to, DimPaper with { A = 0.6f }, 1.5f, 9f);
@@ -408,7 +433,9 @@ public partial class PilotAtlasView : Control
         canvas.DrawRect(box.Grow(2f), Sea);
         canvas.DrawRect(box, _accent);
         if (selected) canvas.DrawRect(box, Paper, false, 2f);
-        canvas.DrawCircle(point, 2.5f, Sea);
+        if (TerraceKitArt.Photo("map_hq") is { } stamp)
+            canvas.DrawTextureRect(stamp, box.Grow(1), false, Sea);
+        else canvas.DrawCircle(point, 2.5f, Sea);
     }
 
     private static void DrawVisited(CanvasItem canvas, Vector2 point) =>
