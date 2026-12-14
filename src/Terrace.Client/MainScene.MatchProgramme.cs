@@ -68,7 +68,7 @@ public partial class MainScene
         var key = journey && plan?.Cancellation == null && (rail || plan == null)
             ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
         Texture2D print = journey && plan?.Cancellation == null &&
-            plan?.OptionId is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach
+            plan?.OptionId is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
             ? CoachPrint() : null;
         if (game.Result is { } final && mark != null)
         {
@@ -108,6 +108,10 @@ public partial class MainScene
                 OverviewLabel(paper, line, 21, Ink);
             ProgrammePayment(paper, plan);
         }
+        var flags = Terrace.Application.EndAtmosphere.ClothAt(_world.Banners,group.Id,game.Id,played);
+        if (flags.Count > 0)
+            OverviewLabel(right, (played ? BiographyText("Raised", "Подняли") : BiographyText("Booked banners", "Заявили баннеры")) +
+                "  ·  " + string.Join("  /  ",flags.Select(b => b.Slogan)),19,TerraceDesign.Text).Name = "programme-banners";
         if (mark != null)
             VisitStub(right, mark, () => OpenVisit(game.Id), "programme-visit", BiographyText("Open visit album", "Открыть альбом"));
         else
@@ -334,7 +338,7 @@ public partial class MainScene
                         "Над сектором подняли наш баннер. На домашней трибуне — "),
                     MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail =>
                         BiographyText("On the train to the away end: ", "В гостевом секторе — "),
-                    MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach =>
+                    MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet =>
                         BiographyText("On the coach to the away end: ", "На выезде — "),
                     _ => BiographyText("In the stand: ", "На трибуне — ")
                 };

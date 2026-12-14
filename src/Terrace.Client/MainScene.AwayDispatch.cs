@@ -157,7 +157,15 @@ public partial class MainScene
                     MouseFilter = MouseFilterEnum.Ignore });
             var column = ColumnBody(columns);
             var option = fare.Option;
-            var key = AddButton(column, OptionLabel(option.Id), () => Choose(fare));
+            var key = AddButton(column, fares.Length <= 2 ? OptionLabel(option.Id) : option.Id switch
+            {
+                MatchdayPlanCatalog.AwayRail => BiographyText("Train", "Поезд"),
+                MatchdayPlanCatalog.AwayCharter => BiographyText("Minibus", "Микроавтобус"),
+                MatchdayPlanCatalog.InternationalRail => BiographyText("Intl. train", "Поезд"),
+                MatchdayPlanCatalog.InternationalCoach => BiographyText("Intl. coach", "Автобус"),
+                _ => OptionLabel(option.Id)
+            }, () => Choose(fare));
+            if (fares.Length > 2) key.CustomMinimumSize = new Vector2(0, 76);
             key.Name = "travel-preview-" + option.Id;
             key.ButtonGroup = keys;
             key.ToggleMode = true;
@@ -204,6 +212,8 @@ public partial class MainScene
             Rule(column, RuleInk, 1);
             Figure(BiographyText("Expected", "По прогнозу"), $"{fare.ProjectedAttendance} / {fare.EligibleRoster}", "count");
             Figure(BiographyText("Seat limit", "Мест"), option.Capacity?.ToString(UiCulture) ?? BiographyText("No limit", "Без лимита"), "seats");
+            if (option.Id is MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet)
+                Figure(BiographyText("Coaches", "Автобусы"), $"{option.Capacity / MatchdayPlanCatalog.CoachSeats} × {MatchdayPlanCatalog.CoachSeats}", "fleet");
             if (differentDeadlines)
                 Figure(BiographyText("Book through", "Бронь по"), OverviewDate(fixture.Date.AddDays(-fare.BookingDays)), "deadline");
             if (fare.UnavailableReason != null)
@@ -416,7 +426,7 @@ public partial class MainScene
     private string TravelOrStandName(string optionId) => optionId switch
     {
         MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Train", "Поезд"),
-        MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach => BiographyText("Coach", "Автобус"),
+        MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet => BiographyText("Coach", "Автобус"),
         MatchdayPlanCatalog.HomeBanner => BiographyText("Banner", "Баннер"),
         MatchdayPlanCatalog.NationalStand => BiographyText("Stand", "Сектор"),
         _ => OptionLabel(optionId)

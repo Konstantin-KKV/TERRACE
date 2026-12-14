@@ -377,6 +377,7 @@ func season_review() -> bool:
     root.content_scale_factor = 1.25 if OS.get_cmdline_user_args().has("--large-ui") else 1.0
     await settle()
     body = named("campaign-scroll") as ScrollContainer
+    if OS.get_cmdline_user_args().has("--visit-archive"): return await visit_archive()
     var news_only := OS.get_cmdline_user_args().has("--news-only")
     for area in NAV:
         if news_only and area != "records": continue
@@ -587,3 +588,132 @@ func finish() -> void:
     manifest.close()
     print("GODOT SCREEN CATALOGUE PASS · ", entries.size(), " · ", root.size)
     root.close_requested.emit()
+
+# --season-review --visit-archive, with the isolated 50-year regional benchmark.
+func visit_archive() -> bool:
+    var groups := named("campaign-group") as OptionButton
+    var found := false
+    for i in groups.item_count:
+        if groups.get_item_text(i) == "Breakwater Supporters' Union":
+            groups.select(i)
+            groups.item_selected.emit(i)
+            found = true
+            break
+    await settle()
+    if not need(found, "Unrecognized long-running reference campaign"): return false
+    if not await press(named("nav-museum") as Button) or not await press(named("read-visits") as Button): return false
+    var past := named("album-index") as ItemList
+    if not need(past != null and named("album-spread").is_visible_in_tree() and past.item_count == 287, "Large album not present"): return false
+    print("PASSPORT count ", past.item_count)
+    await season_photo("visits")
+    var roster := named("album-roster") as Button
+    var names := named("album-attendees") as Label
+    if not need(roster != null and not roster.button_pressed, "Expected long roster switch"): return false
+    var preview := names.text
+    roster.button_pressed = true
+    await settle()
+    if not need(names.text.length() > preview.length(), "Failed to show all 50 supporters"): return false
+    await season_photo("all-attendees")
+    roster.button_pressed = false
+    await settle()
+    if not need(names.text == preview, "Roster did not collapse"): return false
+    var filter := named("album-away") as CheckButton
+    if not need(filter != null and filter.visible, "No away filter"): return false
+    var initial := past.item_count
+    filter.button_pressed = true
+    await settle()
+    if not need(past.item_count < initial and past.item_count > 0, "Invalid away filter"): return false
+    print("AWAY count ", past.item_count)
+    await season_photo("away-only")
+    filter.button_pressed = false
+    await settle()
+    if not need(past.item_count == initial, "Initial album size changed"): return false
+    var finder := named("album-find") as Button
+    finder.grab_focus()
+    for down in [true, false]:
+        var toggle_find := InputEventKey.new()
+        toggle_find.keycode = KEY_SPACE
+        toggle_find.pressed = down
+        root.push_input(toggle_find)
+        await process_frame
+    await settle()
+    if not need(named("album-filters").is_visible_in_tree(),"Archive controls did not open"): return false
+    var started := Time.get_ticks_usec()
+    for field in ["year", "season", "competition", "venue", "event"]:
+        var box := named("album-"+field) as OptionButton
+        if not need(box != null and box.item_count >= 2, "Missing " + field): return false
+        var item := 2 if field == "event" else box.item_count-1
+        box.select(item)
+        box.item_selected.emit(item)
+        await settle()
+        if not need(past.item_count > 0 and past.item_count <= initial and
+                (field == "competition" or past.item_count < initial), "Unfiltered visit index: "+field): return false
+        print("VISIT FILTER ",field," ",past.item_count)
+        if field in ["year","venue","event"]: await season_photo("index-"+field)
+        box.select(0)
+        box.item_selected.emit(0)
+    var query := named("album-query") as LineEdit
+    query.text = "nothingshouldmatchthis"
+    query.text_changed.emit(query.text)
+    await settle()
+    if not need(past.item_count == 0 and named("album-open-match")==null, "Stale selection on empty search"): return false
+    await season_photo("empty-search")
+    if not await press(named("album-reset") as Button): return false
+    finder.grab_focus()
+    for down in [true, false]:
+        var toggle_find := InputEventKey.new()
+        toggle_find.keycode = KEY_SPACE
+        toggle_find.pressed = down
+        root.push_input(toggle_find)
+        await process_frame
+    await settle()
+    if not need(past.item_count == initial,"Reset did not restore tickets"): return false
+    print("VISIT SEARCH with screenshots ms=", (Time.get_ticks_usec()-started)/1000.0)
+    var sticker := named("visit-sticker-*") as Button
+    if not need(sticker != null, "Missing first-visit sticker"): return false
+    var id := str(sticker.name).trim_prefix("visit-sticker-")
+    if not await press(sticker): return false
+    await season_photo("sticker")
+    if not need(str(named("album-open-match").get_meta("fixture_id")) == id, "Sticker opened the wrong fixture"): return false
+    for recent in [true, false]:
+        past = named("album-index") as ItemList
+        past.grab_focus()
+        for down in [true, false]:
+            var event := InputEventKey.new()
+            event.keycode = KEY_HOME if recent else KEY_END
+            event.pressed = down
+            root.push_input(event)
+        await settle()
+        var expected: int = 0 if recent else initial-1
+        if not need(past.is_selected(expected), "Wrong chronological extreme"): return false
+        if not await press(named("album-open-match") as Button): return false
+        var members := named("ticket-roster") as Button
+        if not need((members != null) == recent, "Current membership bled into old ticket"): return false
+        await season_photo("ticket-new" if recent else "ticket-old")
+        if recent:
+            if not need("50" in members.text, "Wrong header on long roster"): return false
+            members.button_pressed = true
+            await settle()
+            await season_photo("expanded-ticket")
+            members.button_pressed = false
+        var programme := named("match-programme") as Button
+        programme.grab_focus()
+        for down in [true, false]:
+            var event := InputEventKey.new()
+            event.keycode = KEY_SPACE
+            event.pressed = down
+            root.push_input(event)
+            await process_frame
+        await settle()
+        await season_photo("report-new" if recent else "report-old")
+        var toggle := named("programme-roster") as Button
+        if not need((toggle != null) == recent, "Wrong attendance in match report"): return false
+        if recent:
+            toggle.button_pressed = true
+            await settle()
+            await season_photo("expanded-report")
+            toggle.button_pressed = false
+        if not await press(named("programme-visit") as Button): return false
+        if not need((named("album-index") as ItemList).is_selected(expected), "Round trip lost ticket"): return false
+    print("HISTORY PASSPORT TEST PASS")
+    return not failed

@@ -1049,6 +1049,8 @@ public partial class MainScene : Control
         MatchdayPlanCatalog.HomeBanner => Ui("banner"),
         MatchdayPlanCatalog.AwayRail => Ui("rail"),
         MatchdayPlanCatalog.AwayCharter => Ui("coach"),
+        MatchdayPlanCatalog.AwayFleet => BiographyText("Group charter", "На всю группу"),
+        MatchdayPlanCatalog.InternationalFleet => BiographyText("International fleet", "Автоколонна"),
         MatchdayPlanCatalog.InternationalRail => Ui("foreign-rail"),
         MatchdayPlanCatalog.InternationalCoach => Ui("foreign-coach"),
         MatchdayPlanCatalog.NationalStand => Ui("national"),
@@ -1225,7 +1227,7 @@ public partial class MainScene : Control
         {
             var caption = member.Character.Name;
             if (duplicates.TryGetValue(member.Character.Id, out var ordinal)) caption += $" · №{ordinal}";
-            var index = _memberList.AddItem($"{caption} - {MembershipStatusLabel(member.Status)}", DesignKitPreview.IdentityIcon(member.Character.Id));
+            var index = _memberList.AddItem($"{caption} - {MembershipStatusLabel(member.Status)}", SupporterMark(member.Character.Id));
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
             if (member.Character.Id != _shownMember) continue;
             _memberList.Select(index);
@@ -1396,12 +1398,7 @@ public partial class MainScene : Control
         _ledgerEntries = _world.Transactions
             .Where(transaction => transaction.Source == organizationId || transaction.Destination == organizationId)
             .Reverse().OrderByDescending(transaction => transaction.Date).ToList();
-        AddLedgerPostings(organization.Id);
-        if (_transactionList.ItemCount == 0)
-            _transactionList.SetItemSelectable(_transactionList.AddItem(Ui("ledger-no-transactions")), false);
-        var selected = Math.Max(0, _ledgerEntries.FindIndex(item => item.Id == _ledgerEntryId));
-        if (_ledgerEntries.Count > 0) _transactionList.Select(selected);
-        ShowLedgerEntry(selected, remember: false);
+        RefreshPostingIndex(organization);
     }
 
     private void RefreshHistory()

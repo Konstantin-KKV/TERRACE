@@ -94,9 +94,14 @@ public partial class MainScene
         if (_readingKey == "archive") CloseReading();
         var row = _ledgerEntries.FindIndex(item => item.Id == id);
         if (row < 0) return;
-        _transactionList.Select(row);
-        _transactionList.EnsureCurrentIsVisible();
-        ShowLedgerEntry(row);
+        // An archive link or refund may lead outside the active search or page.
+        var position = _ledgerMatches.IndexOf(row);
+        if (position < 0)
+        {
+            ResetPostingFilters();
+            FilterPostings(id);
+        }
+        else ShowPostingPage(position / PostingsPerPage, position % PostingsPerPage);
         _transactionList.GrabFocus();
         _campaignScroll.EnsureControlVisible(_transactionList);
     }

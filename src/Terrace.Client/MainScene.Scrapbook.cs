@@ -1,7 +1,9 @@
 using Godot;
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using Terrace.Core;
+using Terrace.Application;
 using Terrace.Simulation;
 
 public partial class MainScene
@@ -32,6 +34,21 @@ public partial class MainScene
             _albumAway = false;
         }
         var passport = _simulator.OrganizationPassport(group.Id);
+        var fixtures = _world.Fixtures.ToDictionary(f => f.Id);
+        var displays = _world.Choreographies.Where(c => c.Outcome != null &&
+            (c.OrganizationId == group.Id || c.Partner?.OrganizationId == group.Id))
+            .GroupBy(c => c.FixtureId).ToDictionary(part => part.Key, part => part.First().Outcome.Result);
+        string LocalMatch(PassportEntry item) => _russian && fixtures.TryGetValue(item.FixtureId, out var f)
+            ? FixtureLabel(f) : item.Match;
+        var archive = new VisitArchive(passport.Entries, _world.Seasons, displays,
+            v => LocalMatch(v) + " " + AtlasCityLabel(v.City),
+            id => fixtures.GetValueOrDefault(id)?.Kind switch
+            {
+                FootballFixtureKind.InternationalClubFriendly => BiographyText("International friendly", "Международный товарищеский матч"),
+                FootballFixtureKind.NationalFriendly => BiographyText("National friendly", "Товарищеский матч сборных"),
+                _ => BiographyText("Outside league records", "Вне реестра лиги")
+            });
+        var byMatch = archive.Pages.ToDictionary(p => p.Visit.FixtureId);
         var club = _world.Clubs[group.ClubId];
         bool roomy = GetViewportRect().Size.Y >= 970;
         var tray = new MarginContainer();
@@ -90,6 +107,42 @@ public partial class MainScene
         var choice = new CheckButton { Name = "album-away", Text = BiographyText("Away only", "Только выезды"),
             SizeFlagsVertical = SizeFlags.ShrinkCenter, ButtonPressed = _albumAway };
         actions.AddChild(choice);
+        var openIndex = RosterSwitch(index, "album-find", BiographyText("Find a ticket", "Найти билет"), true);
+        openIndex.Visible = archive.Pages.Count > 1;
+        var filters = new VBoxContainer { Name = "album-filters", Visible = false };
+        index.AddChild(filters);
+        var words = new LineEdit { Name = "album-query", ClearButtonEnabled = true, MaxLength = 100,
+            PlaceholderText = BiographyText("Club, city, score…", "Клуб, город, счёт…"),
+            CustomMinimumSize = new Vector2(0,44) };
+        words.AccessibilityName = words.PlaceholderText;
+        filters.AddChild(words);
+        var years = Columns(filters, 4);
+        OptionButton Filter(Container box, string name, string label, System.Collections.Generic.IEnumerable<string> options)
+        {
+            var control = StudyOptions(box, "album-" + name, label, options.Where(s => !string.IsNullOrEmpty(s))
+                .Distinct().Prepend(label).ToArray());
+            control.ClipText = true;
+            control.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            return control;
+        }
+        var year = Filter(years, "year", BiographyText("All years","Все годы"),
+            archive.Pages.Select(p => p.Visit.Date.Year.ToString()));
+        var season = Filter(years, "season", BiographyText("Season","Сезон"), archive.Pages.Select(p => p.Season?.DisplayName));
+        var fields = Columns(filters, 4);
+        var cup = Filter(fields, "competition", BiographyText("Competition","Турнир"), archive.Pages.Select(p => p.Competition));
+        var venue = Filter(fields,"venue",BiographyText("Ground","Стадион"),archive.Pages.Select(p => p.Visit.Ground));
+        var events = Columns(filters,4);
+        var history = Filter(events,"event",BiographyText("All visits","Все визиты"),
+            new [] { BiographyText("Home only","Только дома"), BiographyText("First visits","Первые визиты"),
+                BiographyText("Display records","Итоги показов") });
+        void Reset()
+        {
+            foreach (var filter in new[]{year,season,cup,venue,history}) filter.Select(0);
+            words.Text = "";
+            choice.SetPressedNoSignal(false);
+            _albumAway = false;
+            Populate();
+        }
         var tabs = Columns(index, 5);
         tabs.Name = "album-chapters";
         var list = NewList(50);
@@ -132,7 +185,12 @@ public partial class MainScene
             if (slot < 0 || slot >= entries.Length)
             {
                 chapter.Text = BiographyText("No tickets", "Нет билетов");
-                EmptyAlbumLeaf(leaf, group);
+                if (Filtered())
+                {
+                    BoldLabel(leaf, BiographyText("No matching tickets", "Таких билетов нет"), 26, TerraceDesign.Text);
+                    SeasonLink(leaf, BiographyText("Show all visits", "Все посещения"), "album-clear-search", Reset);
+                }
+                else EmptyAlbumLeaf(leaf, group);
                 return;
             }
             var visit = entries[slot];
@@ -155,16 +213,18 @@ public partial class MainScene
                     if (restoreTab && months[current] == row) tab.GrabFocus();
                 }
             }
-            var atGround = passport.Entries.Where(mark => mark.City == visit.City && mark.Ground == visit.Ground).ToList();
-            var ordinal = atGround.FindIndex(mark => mark.FixtureId == visit.FixtureId) + 1;
+            var record = byMatch[visit.FixtureId];
+            var ordinal = record.NumberHere;
             var returnLine = ordinal <= 1 ? BiographyText("First visit", "Первое посещение")
-                : BiographyText($"Visit {ordinal} · first here {MatchDate(atGround[0].Date)}",
-                    $"Визит № {ordinal} · впервые здесь {MatchDate(atGround[0].Date)}");
+                : BiographyText($"Visit {ordinal} · first here {MatchDate(record.FirstHere)}",
+                    $"Визит № {ordinal} · впервые здесь {MatchDate(record.FirstHere)}");
             AlbumDateline(leaf, visit.Date, AtlasCityLabel(visit.City), visit.Ground);
             var mounts = Columns(leaf, 23);
-            var order = passport.Entries.TakeWhile(e => e.FixtureId != visit.FixtureId).Count(e => e.Venue == visit.Venue);
+            var location = fixtures.GetValueOrDefault(visit.FixtureId);
+            var view = location == null ? null : StandSectionProof.ForFixture(_world.GroundIdOf(location)?.Value);
             var transport = _simulator.MatchdayPlanFor(group.Id, visit.FixtureId)?.OptionId;
-            var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, order, transport);
+            var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, record.Print, transport, view, record.Display, ordinal);
+            print.SetMeta("print_key",record.Print);
             var caption = EditorialLabel(print, returnLine, 20, Ink);
             caption.Name = "album-return";
             caption.HorizontalAlignment = HorizontalAlignment.Center;
@@ -172,6 +232,9 @@ public partial class MainScene
             var ticket = ColumnBody(mounts, 1);
             ticket.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             VisitStub(ticket, visit, () => OpenMatchday(visit.FixtureId), "album-open-match", Ui("nav-matchday"));
+            var raised = EndAtmosphere.ClothAt(_world.Banners,group.Id,visit.FixtureId,true);
+            if (raised.Count > 0) OverviewLabel(ticket, BiographyText("On the rail  ·  ","На ограде  ·  ") +
+                string.Join("  /  ",raised.Select(b => b.Slogan)),18,TerraceDesign.Text).Name = "album-banners";
             var party = _world.PassportStamps.Where(s => s.OrganizationId == group.Id && s.FixtureId == visit.FixtureId)
                 .Select(s => s.CharacterId).Distinct().Select(CharacterName).ToArray();
             if (party.Length > 0)
@@ -193,9 +256,16 @@ public partial class MainScene
                 }
             }
         }
+        string Value(OptionButton option) => option.Selected <= 0 ? null : option.GetItemText(option.Selected);
+        bool Filtered() => year.Selected > 0 || season.Selected > 0 || cup.Selected > 0 || history.Selected > 0
+            || venue.Selected > 0 || !string.IsNullOrWhiteSpace(words.Text);
         void Populate()
         {
-            entries = passport.Entries.Where(item => !_albumAway || item.Venue == MatchdayVenue.Away).Reverse().ToArray();
+            entries = archive.Find(int.TryParse(Value(year),out var n) ? n : null, Value(season), Value(cup), Value(venue),
+                _albumAway ? MatchdayVenue.Away : history.Selected == 1 ? MatchdayVenue.Home : null,
+                history.Selected == 2, history.Selected == 3, words.Text).Select(p => p.Visit).ToArray();
+            openIndex.Text = BiographyText($"Find a ticket   ·   {entries.Length} / {archive.Pages.Count}",
+                $"Найти билет   ·   {entries.Length} / {archive.Pages.Count}") + (Filtered() ? "  ●" : "");
             months = Enumerable.Range(0, entries.Length).DistinctBy(i => (entries[i].Date.Year, entries[i].Date.Month)).ToArray();
             list.Clear();
             ClearChildren(stickers);
@@ -205,7 +275,7 @@ public partial class MainScene
             foreach (var item in entries)
             {
                 int row = list.AddItem($" {item.Date:dd.MM.yy}     {item.Score}     {AtlasCityLabel(item.City)}");
-                list.SetItemTooltip(row, WorkshopMatch(item.FixtureId, item.Match) + "   /   " + item.Ground);
+                list.SetItemTooltip(row, LocalMatch(item) + "   /   " + item.Ground);
             }
             int selected = Math.Max(0, Array.FindIndex(entries, e => e.FixtureId == _albumMark));
             if (list.Visible)
@@ -223,7 +293,30 @@ public partial class MainScene
             Jump(key.Keycode == Key.Home ? 0 : entries.Length - 1);
         };
         list.ItemSelected += row => { PresentationAudio.Play(PresentationAudio.Cue.Stamp); Select((int)row); };
-        choice.Toggled += away => { _albumAway = away; Populate(); };
+        AddButton(events, BiographyText("Reset","Сбросить"), Reset).Name = "album-reset";
+        openIndex.Toggled += expanded =>
+        {
+            filters.Visible = expanded;
+            if (expanded) words.GrabFocus();
+        };
+        words.TextChanged += _ => Populate();
+        foreach (var filter in new[] {year,season,cup,venue,history})
+            filter.ItemSelected += _ =>
+            {
+                filter.TooltipText = filter.GetItemText(filter.Selected);
+                if (filter == history && history.Selected == 1)
+                {
+                    choice.SetPressedNoSignal(false);
+                    _albumAway = false;
+                }
+                Populate();
+            };
+        choice.Toggled += away =>
+        {
+            _albumAway = away;
+            if (away && history.Selected == 1) history.Select(0);
+            Populate();
+        };
         Populate();
     }
 
@@ -275,7 +368,8 @@ public partial class MainScene
         Rule(page, new Color("aa9b78"), 1);
     }
 
-    private VBoxContainer AlbumPrint(Container page, bool travel, int order, string transport = null)
+    private VBoxContainer AlbumPrint(Container page, bool travel, int order, string transport = null,
+        StandSectionProof.Sightline view = null, ChoreographyResult? display = null, int visit = 0)
     {
         var mount = ColumnBody(page, 1.12f);
         var frame = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -289,12 +383,14 @@ public partial class MainScene
         frame.AddChild(print);
         // A print illustrates the visit. A coach passenger should never get a train picture.
         Texture2D photograph;
-        if (transport is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach)
+        if (transport is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet)
             photograph = CoachPrint();
         else if (travel && transport is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
             photograph = TerraceKitArt.Photo((order % 3) switch {
                 0 => "world_station_platform", 1 => "world_station_hall", _ => "world_ground_gate" });
-        else if (travel) photograph = TerraceKitArt.Photo("world_ground_gate");
+        else if (travel) photograph = StandSectionProof.GroundPhoto(view) ?? TerraceKitArt.Photo("world_ground_gate");
+        else if (view != null && (visit % 4 == 2 || display.HasValue && visit % 2 == 1)) photograph =
+            StandSectionProof.GroundPhoto(view) ?? TerraceKitArt.Photo("world_ground_gate");
         else photograph = (order % 3) switch
         {
             0 => TerraceKitArt.Crop("ref02", new Rect2(565, 8, 692, 736)),
@@ -307,6 +403,14 @@ public partial class MainScene
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, CustomMinimumSize = new Vector2(0, printHeight),
             SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         print.AddChild(plate);
+        var source = BiographyText("Illustration", "Иллюстрация");
+        plate.AccessibilityName = source;
+        var stamp = new Label { Name = "album-credit", Text = source, MouseFilter = MouseFilterEnum.Ignore };
+        plate.AddChild(stamp);
+        stamp.AddThemeFontSizeOverride("font_size", 16);
+        stamp.AddThemeColorOverride("font_color", Sheet);
+        TerracePresentation.UseStyle(stamp,"normal",TerraceDesign.FlatStyle(new Color("131817dc"),Colors.Transparent,5,2));
+        stamp.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft,LayoutPresetMode.Minsize,8);
         var corners = new Control { MouseFilter = MouseFilterEnum.Ignore };
         plate.AddChild(corners);
         corners.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

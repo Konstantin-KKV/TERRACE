@@ -96,6 +96,29 @@ public partial class MainScene
         }
     }
 
+    private void ShowMovementLinks(FinancialTransaction[] items, int first, bool focus)
+    {
+        const int limit = 10;
+        ClearChildren(_cashbookMovements);
+        foreach (var entry in items.Skip(first).Take(limit))
+        {
+            var line = MatchDate(entry.Date) + "   /   " + _postingLabel(entry) + "   " + Signed(LedgerCashEffect(entry));
+            var link = RoomLink(_cashbookMovements, line, () => FocusPayment(entry.Id));
+            link.SetMeta("transaction_id", entry.Id.ToString("N"));
+        }
+        if (items.Length > limit)
+        {
+            var navigation = Columns(_cashbookMovements, 8);
+            var newer = AddButton(navigation, BiographyText("← Newer", "← Новее"), () => ShowMovementLinks(items, first - limit, true));
+            newer.Disabled = first == 0;
+            OverviewLabel(navigation, $"{first + 1}–{Math.Min(first + limit, items.Length)} / {items.Length}", 17, Ink);
+            var older = AddButton(navigation, BiographyText("Older →", "Старее →"), () => ShowMovementLinks(items, first + limit, true));
+            older.Disabled = first + limit >= items.Length;
+            older.Name = "cashbook-breakdown-older";
+        }
+        if (focus) _cashbookMovements.GetChild<Button>(0).GrabFocus();
+    }
+
     private void RefreshCashbookOpening(Organization organization)
     {
         _cashbookDate.Text = organization.Name + "    /    " + MatchDate(_world.CurrentDate);
@@ -122,8 +145,9 @@ public partial class MainScene
             var links = group.ToArray();
             var tab = new Button { Flat = true, Name = $"cash-day-{date:yyyy-MM-dd}",
                 MouseDefaultCursorShape = CursorShape.PointingHand, AccessibilityName = LongDate(date),
-                TooltipText = LongDate(date) + "\n" + string.Join("\n", links.Select(p =>
-                    LedgerCategoryText(p.Category) + "   " + Signed(LedgerCashEffect(p)))) };
+                TooltipText = LongDate(date) + "\n" + string.Join("\n", links.Take(6).Select(p =>
+                    LedgerCategoryText(p.Category) + "   " + Signed(LedgerCashEffect(p))))
+                    + (links.Length > 6 ? BiographyText($"\n+ {links.Length - 6} more", $"\nЕщё {links.Length - 6}") : "") };
             _cashbookPlot.AddChild(tab);
             tab.AnchorLeft = (date.Day - 1f) / _cashDays.Length;
             tab.AnchorRight = (float)date.Day / _cashDays.Length;
@@ -138,14 +162,7 @@ public partial class MainScene
                 ClearChildren(_cashbookMovements);
                 _cashbookMovements.SetMeta("column", tab.Name.ToString());
                 _cashbookMovements.Show();
-                foreach (var posting in links)
-                {
-                    var item = RoomLink(_cashbookMovements, MatchDate(date) + "   /   "
-                        + LedgerCategoryText(posting.Category) + "   " + Signed(LedgerCashEffect(posting)),
-                        () => FocusPayment(posting.Id));
-                    item.SetMeta("transaction_id", posting.Id.ToString("N"));
-                }
-                _cashbookMovements.GetChild<Button>(0).GrabFocus();
+                ShowMovementLinks(links, 0, true);
             };
         }
         _cashbookPlot.QueueRedraw();
@@ -166,12 +183,7 @@ public partial class MainScene
                 _cashbookMovements.Visible = !same;
                 if (same) return;
                 _cashbookMovements.SetMeta("column", key);
-                foreach (var entry in items)
-                {
-                    var line = MatchDate(entry.Date) + "   /   " + LedgerCategoryText(entry.Category) + "   " + Money(entry.Amount);
-                    var link = RoomLink(_cashbookMovements, line, () => FocusPayment(entry.Id));
-                    link.SetMeta("transaction_id", entry.Id.ToString("N"));
-                }
+                ShowMovementLinks(items, 0, false);
             });
             button.Name = "cashbook-" + key;
             button.Disabled = items.Length == 0;
@@ -372,8 +384,8 @@ public partial class MainScene
             budget.Name = "cashbook-review-budget";
         }
         OverviewLabel(sheet, free < group.Cash
-            ? BiographyText("Till less scheduled payments and plans. Preview only.", "Касса за вычетом платежей и планов. Без списания.")
-            : BiographyText("Till less plans. Preview only.", "Касса за вычетом планов. Без списания."), 17, MutedInk);
+            ? BiographyText("After bills due and estimates. Estimates do not reserve or debit cash.", "После обязательств и сметы. Смета не резервирует и не списывает деньги.")
+            : BiographyText("After estimates. No funds reserved or debited.", "После сметы. Без резерва и списания."), 17, MutedInk);
     }
 
     private void DrawDueDate(VBoxContainer page, IGrouping<DateOnly, CashbookPayment> payments, decimal? cash)

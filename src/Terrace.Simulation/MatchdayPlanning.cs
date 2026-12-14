@@ -13,6 +13,9 @@ public static class MatchdayPlanCatalog
     public const string AwayCharter = "away-charter";
     public const string InternationalRail = "international-rail";
     public const string InternationalCoach = "international-coach";
+    public const string AwayFleet = "away-fleet";
+    public const string InternationalFleet = "international-fleet";
+    public const int CoachSeats = 20;
     public const string NationalStand = "national-stand";
 
     public static IReadOnlyList<MatchdayPlanOption> PilotOptions { get; } = new[]
@@ -22,7 +25,7 @@ public static class MatchdayPlanCatalog
         new MatchdayPlanOption(AwayRail, "Group rail tickets", MatchdayVenue.Away, 90m, 3,
             "Cheap block booking on a scheduled train. Only 3 seats were secured; members beyond that stay home."),
         new MatchdayPlanOption(AwayCharter, "Chartered coach", MatchdayVenue.Away, 280m, 8,
-            "A hired coach with 8 seats. Costs considerably more but carries the whole pilot roster.")
+            "A hired minibus with 8 seats. Larger groups can also request a fleet quote.")
     };
 
     public static IReadOnlyList<MatchdayPlanOption> CrossBorderOptions { get; } = new[]
@@ -36,8 +39,15 @@ public static class MatchdayPlanCatalog
     public static MatchdayPlanOption NationalOption { get; } = new(NationalStand, "National supporters' allocation", MatchdayVenue.Home, 55m, 6,
         "Six places for local supporters at the national friendly. Club loyalties stay with their respective clubs.");
 
+    // A service unit is one 20-seat coach. The confirmed quote stores the resulting
+    // seats and amount in the existing plan. Reopening an old order never resizes it.
+    public static MatchdayPlanOption Fleet { get; } = new(AwayFleet, "Full group charter",
+        MatchdayVenue.Away, 500m, CoachSeats, "One or more 20-seat coaches booked as a single trip.");
+    public static MatchdayPlanOption ForeignFleet { get; } = new(InternationalFleet, "Cross-border group charter",
+        MatchdayVenue.Away, 590m, CoachSeats, "A fleet for the international trip. Allow three days.");
+
     public static MatchdayPlanOption? Find(string optionId) =>
-        PilotOptions.Concat(CrossBorderOptions).Append(NationalOption).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
+        PilotOptions.Concat(CrossBorderOptions).Append(NationalOption).Append(Fleet).Append(ForeignFleet).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
 }
 
 /// <summary>
@@ -352,11 +362,11 @@ public sealed partial class CampaignSimulator
     {
         var transport = option.Id switch
         {
-            MatchdayPlanCatalog.InternationalCoach => 3,
+            MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.InternationalFleet => 3,
             MatchdayPlanCatalog.InternationalRail => 2,
             _ => 1
         };
-        if (option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter && RegionalJourneyFor(owner, fixture) is { } route)
+        if (option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet && RegionalJourneyFor(owner, fixture) is { } route)
             return route.BookingDays;
         return option.Venue == MatchdayVenue.Away ? Math.Max(transport, InternationalVisitBookingDays(fixture, owner)) : transport;
     }
@@ -443,15 +453,31 @@ public sealed partial class CampaignSimulator
     {
         if (venue == MatchdayVenue.Home && fixture.Kind == FootballFixtureKind.NationalFriendly)
             return new[] { MatchdayPlanCatalog.NationalOption };
-        if (venue == MatchdayVenue.Away && _world.CountryOf(organization.ClubId) is { } origin
-            && _world.CountryOf(fixture) is { } destination && origin.Id != destination.Id)
-            return MatchdayPlanCatalog.CrossBorderOptions;
-        return MatchdayPlanCatalog.PilotOptions.Where(option => option.Venue == venue);
+        var domestic = MatchdayPlanCatalog.PilotOptions.Where(option => option.Venue == venue);
+        if (venue != MatchdayVenue.Away) return domestic;
+        bool foreign = _world.CountryOf(organization.ClubId) is { } origin
+            && _world.CountryOf(fixture) is { } destination && origin.Id != destination.Id;
+        var regular = foreign ? MatchdayPlanCatalog.CrossBorderOptions : domestic;
+        var fleet = foreign ? MatchdayPlanCatalog.ForeignFleet : MatchdayPlanCatalog.Fleet;
+        if (MatchdayPlanRecord(organization.Id,fixture.Id)?.OptionId == fleet.Id ||
+            (organization.Members.Count > 8 && FixtureRoster(organization,fixture).Count > 8))
+            return regular.Append(fleet);
+        return regular;
     }
 
     private MatchdayPlanOption QuoteMatchdayOption(Organization organization, MatchdayPlanOption option, Fixture? fixture = null)
     {
         var rates = _world.EconomyAt(organization.ClubId, _world.CurrentDate, organization.Id);
+        if (fixture is not null && option.Id is MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet)
+        {
+            if (MatchdayPlanRecord(organization.Id,fixture.Id) is { } filed && filed.OptionId == option.Id)
+                return option with { Cost = filed.Cost, Capacity = filed.Capacity };
+            const int seats = MatchdayPlanCatalog.CoachSeats;
+            int units = Math.Max(1, (FixtureRoster(organization,fixture).Count + seats - 1) / seats);
+            decimal each = option.Id == MatchdayPlanCatalog.AwayFleet && RegionalJourneyFor(organization.Id, fixture.Id) is { } regional
+                ? regional.Fare(MatchdayPlanCatalog.AwayCharter) * 1.8m : option.Cost;
+            return option with { Capacity = units * seats, Cost = rates.Quote(each * units, true) };
+        }
         var price = fixture is not null && option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
             && RegionalJourneyFor(organization.Id, fixture.Id) is { } route ? route.Fare(option.Id) : option.Cost;
         return option with { Cost = rates.Quote(price, option.Id != MatchdayPlanCatalog.HomeBanner) };

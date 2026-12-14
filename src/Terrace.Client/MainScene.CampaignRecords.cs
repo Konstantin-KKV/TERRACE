@@ -161,15 +161,14 @@ public partial class MainScene
 
     // Keep the index scannable at 125%. Detailed names and counterparties remain on the
     // selected receipt and in the native tooltip. The sign follows the recorded posting.
-    private void AddLedgerPostings(OrganizationId owner)
+    private Func<FinancialTransaction, string> LedgerPurposeIndex(OrganizationId owner)
     {
-        if (_ledgerEntries.Count == 0) return;
         var purposes = new Dictionary<Guid, string>();
         foreach (var order in _world.MatchdayPlans.Where(p => p.OrganizationId == owner))
             purposes[order.TransactionId] = order.OptionId switch
             {
                 MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Away · Rail", "Выезд · Поезд"),
-                MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach => BiographyText("Away · Coach", "Выезд · Автобус"),
+                MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet => BiographyText("Away · Coach", "Выезд · Автобус"),
                 MatchdayPlanCatalog.HomeBanner => BiographyText("Home banner", "Баннер на матч"),
                 _ => OptionLabel(order.OptionId)
             };
@@ -195,16 +194,21 @@ public partial class MainScene
                 "Allocation returned at split" => BiographyText("Returned grant", "Возврат средств"),
                 "Restriction released at split" => BiographyText("Funds released", "Снят запрет"),
                 "International program" => BiographyText("Exchange", "Обмен групп"),
-                "Organizational expense" => BiographyText("Group expense", "Расход группы"),
+                "Organizational expense" => LedgerCounterparty(entry, owner),
                 _ => LedgerCategoryText(entry.Category)
             };
-        var amountWidth = Math.Max(8, _ledgerEntries.Max(e => Signed(e.Amount).Length));
+        return Purpose;
+    }
+
+    private void AddLedgerPostings(OrganizationId owner, FinancialTransaction[] page)
+    {
+        var amountWidth = Math.Max(8, page.Max(e => Signed(e.Amount).Length));
         string Row(string date, string value, string reason) => $"{date.PadRight(10)} {value.PadLeft(amountWidth)}   {reason}";
         _ledgerColumns.Text = Row(BiographyText("DATE", "ДАТА"), BiographyText("AMOUNT", "СУММА"), BiographyText("PURPOSE", "НАЗНАЧЕНИЕ"));
-        foreach (var entry in _ledgerEntries)
+        foreach (var entry in page)
         {
             var date = entry.Date.ToString(_russian ? "dd.MM.yyyy" : "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var row = _transactionList.AddItem(Row(date, Signed(entry.Amount), Purpose(entry)));
+            var row = _transactionList.AddItem(Row(date, Signed(entry.Amount), _postingLabel(entry)));
             _transactionList.SetItemMetadata(row, entry.Id.ToString("N"));
             _transactionList.SetItemTooltip(row, $"{MatchDate(entry.Date)}  ·  {Signed(entry.Amount)}\n{LedgerCategoryText(entry.Category)}  ·  {LedgerCounterparty(entry, owner)}");
         }
@@ -224,6 +228,7 @@ public partial class MainScene
         var cashbook = DocumentSurface(spread, "panel_dark", new Color("20211f"), 1.16f, 14, 12);
         cashbook.GetParent<Control>().SizeFlagsVertical = SizeFlags.ShrinkBegin;
         EditorialLabel(cashbook, _russian ? "КНИГА ПРОВОДОК" : "CASH MOVEMENTS", 26, Sheet);
+        BuildPostingFilters(cashbook);
         _ledgerColumns = OverviewLabel(cashbook, "", 18, new Color("e6c690"));
         _ledgerColumns.Name = "cashbook-columns";
         _ledgerColumns.AddThemeFontOverride("font", _figureFont);
@@ -248,8 +253,9 @@ public partial class MainScene
             if (list.HasFocus()) list.DrawRect(new Rect2(Vector2.One * 1.5f, list.Size - Vector2.One * 3),
                 TerraceDesign.Focus, false, 3);
         };
-        _transactionList.ItemSelected += index => ShowLedgerEntry((int)index);
+        _transactionList.ItemSelected += index => ShowLedgerEntry(SourceForPosting((int)index));
         cashbook.AddChild(_transactionList);
+        BuildMonthlyAccounts(binding);
         var receipt = DocumentSurface(spread, "receipt", Sheet, 1.34f, 22, 12);
         _cashbookReceipt = receipt.GetParent<Control>();
         _cashbookReceipt.Name = "cashbook-receipt";
