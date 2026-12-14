@@ -339,7 +339,7 @@ func verify_veteran_career() -> bool:
             supporters.item_selected.emit(index)
             if not action(local("Begin as Pavel Morozov", "Начать за: Pavel Morozov")):
                 return false
-            if not visible_label(local("stepped back ", "отошёл от дел ")):
+            if not visible_label(local("stepped back 10 July 2027", "дата перехода 10 июля 2027")):
                 fail("Personal career did not recognize the veteran's past handover.")
                 return false
             if not action(local("Mentor", "Помочь освоиться")):
