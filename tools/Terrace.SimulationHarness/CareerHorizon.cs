@@ -170,7 +170,7 @@ internal static class CareerHorizon
                 () => game.DoCareerChoice(c.Kind, Group, c.Counterpart));
         foreach (var c in possible.Where(c => c.Kind is CareerCommitmentKind.Promote or CareerCommitmentKind.Apply or
                      CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor or
-                     CareerCommitmentKind.SpeakAtAssembly or CareerCommitmentKind.VouchForTrainee).Where(c => c.Outreach == null))
+                     CareerCommitmentKind.SpeakAtAssembly or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief).Where(c => c.Outreach == null))
             options.TryAdd(c.Kind.ToString(), () => game.DoCareerChoice(c.Kind, Group, c.Counterpart, c.Position));
         if (game.PersonalActivityUnavailableReason(PersonalActionKind.Study) == null)
             options.Add("Study", () => game.DoPersonalActivity(PersonalActionKind.Study));
@@ -202,7 +202,7 @@ internal static class CareerHorizon
         var priority = travel
             ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Teach", "Introduce", "Mentor" }
             : new[] { "Promote", "StandForOffice", "Apply", "SeekSponsor", "VouchForTrainee", "Vote", "SpeakAtAssembly", "Study", "Teach",
-                "Introduce", "Motion", "Mentor", "Issue", "Register", "Ticket" };
+                "Introduce", "MatchDebrief", "Motion", "Mentor", "Issue", "Register", "Ticket" };
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind) && (kind != "Issue" || tick % 3 == 0));
         s.Record(options.Keys, selected);
         if (selected != null) { options[selected](); s.Actions.Add(selected); }

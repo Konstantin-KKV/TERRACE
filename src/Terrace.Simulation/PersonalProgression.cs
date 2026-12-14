@@ -5,6 +5,7 @@ namespace Terrace.Simulation;
 public sealed record CareerChoice(string Label, string? UnavailableReason, CareerCommitmentKind Kind,
     CharacterId? Counterpart = null, PolicyPosition? Position = null)
 {
+    public MatchDebrief? Debrief { get; init; }
     public CareerOutreach? Outreach { get; init; }
 }
 
@@ -74,6 +75,11 @@ public sealed partial class CampaignSimulator
         }
         foreach (var learner in RecentTrainees(career, organization))
             Add(CareerCommitmentKind.VouchForTrainee, $"Vouch for {Name(learner)}", learner);
+        foreach (var review in DebriefOpportunities(career, organization))
+            choices.Add(new CareerChoice($"Review the match with {Name(review.Learner)}",
+                CareerChoiceBlockedReason(career, CareerCommitmentKind.MatchDebrief, organization,
+                    review.Learner, null, knownDebrief: review), CareerCommitmentKind.MatchDebrief, review.Learner)
+                { Debrief = review });
         return choices;
     }
 
@@ -89,6 +95,7 @@ public sealed partial class CampaignSimulator
         var summary = kind switch
         {
             CareerCommitmentKind.MeetSupporter => MeetCareerSupporter(supporter, counterpart!.Value),
+            CareerCommitmentKind.MatchDebrief => ReviewMatchWithTrainee(career, organization, counterpart!.Value, out subject),
             CareerCommitmentKind.VouchForTrainee => ProposeTrainee(career, organization, counterpart!.Value, out subject),
             CareerCommitmentKind.Apply => ApplyForPersonalMembership(organization, supporter, out subject),
             CareerCommitmentKind.SeekSponsor => SeekRecommendation(id, supporter, counterpart!.Value, allowed: true)
@@ -140,7 +147,7 @@ public sealed partial class CampaignSimulator
 
     private static int CareerCommitmentHours(CareerCommitmentKind kind) => kind switch
     {
-        CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor => 2,
+        CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor or CareerCommitmentKind.MatchDebrief => 2,
         CareerCommitmentKind.HelpGroup => 3,
         _ => 1
     };
@@ -149,11 +156,12 @@ public sealed partial class CampaignSimulator
         GetCharacter(career.CharacterId).ClubAffinity == organization.ClubId;
 
     private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
-        CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null)
+        CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null, MatchDebrief? knownDebrief = null)
     {
         if (_world.IsDissolved(organization.Id)) return "This association has dissolved.";
         if (!SameCareerClub(career, organization)) return "This group backs a different club.";
-        if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee)
+        if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee
+                or CareerCommitmentKind.MatchDebrief)
             || (position is not null) != (kind == CareerCommitmentKind.SpeakAtAssembly))
             return "This action needs its corresponding participant or position.";
         var hours = CareerCommitmentHours(kind);
@@ -173,6 +181,8 @@ public sealed partial class CampaignSimulator
         return kind switch
         {
             CareerCommitmentKind.MeetSupporter => otherIsMember ? null : "Choose another current supporter.",
+            CareerCommitmentKind.MatchDebrief => (knownDebrief?.Learner == other ||
+                DebriefOpportunities(career, organization).Any(d => d.Learner == other)) ? null : "No shared match left to review.",
             CareerCommitmentKind.VouchForTrainee => TraineeSponsorBlock(career, organization, other!.Value),
             CareerCommitmentKind.Apply => PersonalApplicationBlockedReason(career, organization),
             CareerCommitmentKind.SeekSponsor => otherIsMember

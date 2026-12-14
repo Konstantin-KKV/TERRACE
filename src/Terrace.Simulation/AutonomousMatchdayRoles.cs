@@ -7,7 +7,7 @@ public sealed partial class CampaignSimulator
     public const string NpcSupporterDutyType = "NpcSupporterMatchdayDuty";
     public const string NpcSupporterRoleType = "NpcSupporterRoleEarned";
 
-    private const int DutiesPerRole = 2;
+    public const int DutiesPerRole = 2;
 
     /// <summary>A generated, recommended member earns responsibilities by working alongside their sponsor at paid fixtures.</summary>
     private void AdvanceNpcMatchdayRoles(Fixture fixture)

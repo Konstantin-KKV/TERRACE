@@ -84,6 +84,50 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Equal(sponsorLeaves ? CandidacyStatus.Declined : CandidacyStatus.Admitted, result.Status);
             if (!sponsorLeaves) Assert.Equal(MembershipStatus.RegularMember, closed.Organizations[group].Members[guest]);
             Assert.Contains(CharacterSkill.Logistics, closed.Characters[guest].Skills);
+            if (!sponsorLeaves) CheckMatchResponsibilities(store, closed, group, guest, path);
         });
+    }
+
+    private static void CheckMatchResponsibilities(JsonCampaignStore store, WorldState world, OrganizationId group,
+        CharacterId guest, string path)
+    {
+        const CareerCommitmentKind review = CareerCommitmentKind.MatchDebrief;
+        var game = CampaignSimulator.ForLivePilot(world);
+        Assert.Throws<InvalidOperationException>(() => game.DoCareerChoice(review, group, guest));
+        for (int i = 1; i <= 4; i++)
+        {
+            // Reserve real home attendance in organization mode. The trainee
+            // cannot award themselves a role or spend the household account.
+            game.SetPersonalMode(false);
+            var fixture = game.UpcomingMatchdays(group).FirstOrDefault(f => f.HomeClubId == world.Organizations[group].ClubId);
+            if (fixture is null)
+            {
+                game.AdvanceTo(new DateOnly(world.CurrentDate.Year + 1, 7, 1));
+                fixture = game.UpcomingMatchdays(group).First(f => f.HomeClubId == world.Organizations[group].ClubId);
+            }
+            game.ConfirmMatchdayPlan(group, fixture.Id, MatchdayPlanCatalog.HomeBanner);
+            game.AdvanceTo(fixture.Date);
+            game.SetPersonalMode(true);
+            Assert.Throws<InvalidOperationException>(() => game.DoCareerChoice(review, group, guest));
+            game.AdvanceTo(fixture.Date.AddDays(1));
+            var offer = Assert.Single(game.PersonalProgressionChoices(group), c => c.Debrief?.Learner == guest);
+            Assert.Equal(fixture.Id, offer.Debrief!.Plan.FixtureId);
+            var hours = game.PersonalFreeHours(world.CurrentDate);
+            game.DoCareerChoice(review, group, guest);
+            Assert.Equal(hours - 2, game.PersonalFreeHours(world.CurrentDate));
+            store.Save(world, path);
+            world = store.Load(path);
+            game = CampaignSimulator.ForLivePilot(world);
+            game.AdvanceTo(world.CurrentDate.AddDays(1));
+            Assert.Throws<InvalidOperationException>(() => game.DoCareerChoice(review, group, guest));
+            Assert.Equal(i, world.History.Count(e => e.Type == "MatchdayDebrief"));
+            Assert.Equal(i < 2 ? MembershipStatus.RegularMember : i < 4 ? MembershipStatus.ActiveMember : MembershipStatus.Organizer,
+                world.Organizations[group].Members[guest]);
+        }
+        var entries = world.Career!.Commitments.Where(c => c.Kind == review).ToList();
+        var last = entries.Last();
+        world.Career.Commitments[world.Career.Commitments.IndexOf(last)] = last with { Subject = entries[0].Subject };
+        store.Save(world, path);
+        Assert.Throws<InvalidDataException>(() => store.Load(path));
     }
 }

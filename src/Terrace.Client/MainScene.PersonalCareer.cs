@@ -1050,7 +1050,7 @@ public partial class MainScene
         var ties = _world.Relationships.Where(item => item.From == id && item.IsKnown
                 && (organization.Members.ContainsKey(item.To) || introductions.Contains(item.To)))
             .GroupBy(item => item.To).ToDictionary(item => item.Key, item => item.Last());
-        var current = choices.Where(c => c.Outreach != null || !organization.Members.ContainsKey(c.Counterpart!.Value))
+        var current = choices.Where(c => c.Outreach != null || c.Debrief != null || !organization.Members.ContainsKey(c.Counterpart!.Value))
             .Select(c => c.Counterpart!.Value).ToHashSet();
         var people = choices.Select(item => item.Counterpart!.Value).Concat(ties.Keys).Distinct()
             .OrderByDescending(current.Contains)
@@ -1141,6 +1141,16 @@ public partial class MainScene
                     OverviewLabel(contact, BiographyText($"Until {until} · meetings {outreach.Meetings}/2",
                         $"До {until} · встреч {outreach.Meetings}/2"), 17, Burgundy);
                 }
+                else if (choice.Debrief is { } review)
+                {
+                    var game = OverviewDate(review.Plan.Outcome!.ResolvedOn);
+                    var fixture = _world.Fixtures.First(f => f.Id == review.Plan.FixtureId);
+                    var until = OverviewDate(review.Plan.Outcome.ResolvedOn.AddDays(PersonalCareer.DebriefDays));
+                    var nextRole = MembershipStatusLabel(review.NextRole);
+                    var progress = $"{review.Completed}/{CampaignSimulator.DutiesPerRole} → {nextRole}";
+                    OverviewLabel(contact, $"{game} · {FixtureLabel(fixture)}\n{progress}", 17, Burgundy);
+                    OverviewLabel(contact, BiographyText($"Review by {until}", $"Разобрать до {until}"), 17, MutedInk);
+                }
                 else if (choice.Kind == CareerCommitmentKind.VouchForTrainee)
                 {
                     var lesson = career.Commitments.Last(c => c.Kind == CareerCommitmentKind.Mentor
@@ -1150,7 +1160,10 @@ public partial class MainScene
                         $"До {until} · группа рассмотрит через 2 дня"), 17, Burgundy);
                 }
                 var button = AddButton(actions, caption, () => RunCareerAction(() =>
-                    _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position), key));
+                {
+                    var result = _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position);
+                    return CareerRecordText(career.Commitments[^1], id, result);
+                }, key));
                 button.Name = key;
                 button.TooltipText = caption + "   ·   " + CharacterName(person);
                 SetAvailability(button, CareerRestrictionText(choice.UnavailableReason));
@@ -1454,6 +1467,9 @@ public partial class MainScene
             "You have already done this today." => "Сегодня это занятие уже было.",
             "This is already on today's record." => "Сегодня это уже записано в дневнике.",
             "The logistics course is complete." => "Курс логистики пройден.",
+            "An organizer who does not hold office can ask for a decision." => "Выдвинуться может организатор, который ещё не занимает должность.",
+            "No shared match left to review." => "Нет совместных матчей для разбора.",
+            "No recent introduction and lesson for this candidate." => "Для поручительства нужны недавняя встреча и занятие с новичком.",
             "The sitting leader alone decides. A challenge needs an election or a vacancy." =>
                 "Решает действующий лидер. Для выдвижения нужны выборы или свободная должность.",
             "Your last challenge lost. Gain visible support or a stronger tie-break, or wait for a change of voters or leader." =>
@@ -1522,6 +1538,36 @@ public partial class MainScene
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
         var prefix = $"{CharacterName(owner)}: ";
         var caption = text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
+        if (_russian && commitment.Counterpart is { } person && commitment.OrganizationId is { } group)
+        {
+            var name = CharacterName(person);
+            switch (commitment.Kind)
+            {
+                case CareerCommitmentKind.MeetSupporter:
+                    return $"Встреча · {name}. Вы познакомились ближе.";
+                case CareerCommitmentKind.Mentor:
+                    var lesson = _simulator.HasTaughtNewcomer(group, person)
+                        && _world.Career.Commitments.FirstOrDefault(c => c.Kind == CareerCommitmentKind.Mentor
+                            && c.OrganizationId == group && c.Counterpart == person)?.RecordId == commitment.RecordId;
+                    return lesson ? $"Занятие · {name}. Вы научили планировать выезды."
+                        : $"Встреча с подопечным · {name}.";
+                case CareerCommitmentKind.VouchForTrainee:
+                    return $"Вы поручились за {name}. Начало рассмотрения · {OverviewDate(commitment.On.AddDays(2))}.";
+                case CareerCommitmentKind.MatchDebrief:
+                    var plan = _world.MatchdayPlans.FirstOrDefault(p => p.Id.Value == commitment.Subject && p.OrganizationId == group);
+                    var match = plan is null ? null : _world.Fixtures.FirstOrDefault(f => f.Id == plan.FixtureId);
+                    var heading = match is null ? "Разбор матча" : $"Разбор матча {FixtureLabel(match)}";
+                    var count = _world.Career.Commitments.Count(c => c.Kind == CareerCommitmentKind.MatchDebrief
+                        && c.OrganizationId == group && c.Counterpart == person && c.On <= commitment.On);
+                    var result = count switch
+                    {
+                        CampaignSimulator.DutiesPerRole => " Теперь в активе группы.",
+                        2 * CampaignSimulator.DutiesPerRole => " Новая роль в группе · организатор.",
+                        _ => ""
+                    };
+                    return $"{heading} · {name}.{result}";
+            }
+        }
         return CareerCommitmentCopy(commitment.Kind, caption);
     }
 
@@ -1536,6 +1582,7 @@ public partial class MainScene
     private string PersonActionLabel(CareerCommitmentKind kind) => kind switch
     {
         CareerCommitmentKind.MeetSupporter => BiographyText("Spend time", "Пообщаться"),
+        CareerCommitmentKind.MatchDebrief => BiographyText("Review match together · 2h", "Разобрать матч · 2 ч"),
         CareerCommitmentKind.VouchForTrainee => BiographyText("Vouch for admission · 1h", "Поручиться за новичка · 1 ч"),
         CareerCommitmentKind.SeekSponsor => BiographyText("Ask to vouch", "Просить рекомендацию"),
         CareerCommitmentKind.Mentor => BiographyText("Mentor", "Помочь освоиться"),

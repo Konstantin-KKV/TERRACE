@@ -319,6 +319,8 @@ public partial class MainScene
                 AddCareerPortrait(witness, other, 98);
                 var contact = ColumnBody(witness);
                 EditorialLabel(contact, other.Name, 24, Ink);
+                if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief)
+                    OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
                     PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));
             }

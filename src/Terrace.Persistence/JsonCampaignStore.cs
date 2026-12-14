@@ -61,7 +61,8 @@ public sealed partial class JsonCampaignStore
     internal const int WorkScheduleFormatVersion = 32;
     internal const int HouseholdBudgetFormatVersion = 33;
     internal const int SponsorshipFormatVersion = 34;
-    public const int CurrentFormatVersion = SponsorshipFormatVersion;
+    internal const int MatchDebriefFormatVersion = 35;
+    public const int CurrentFormatVersion = MatchDebriefFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -76,8 +77,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee) == true
-                ? SponsorshipFormatVersion
+            FormatVersion = world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true ? MatchDebriefFormatVersion
+                : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee) == true ? SponsorshipFormatVersion
                 : world.Career?.FirstHouseholdBill is not null ? HouseholdBudgetFormatVersion
                 : world.Career?.WorkChanges is { Count: > 0 } ? WorkScheduleFormatVersion
                 : world.Choreographies.Any(display => display.Cancellation is not null) ? ChoreographyCancellationFormatVersion
