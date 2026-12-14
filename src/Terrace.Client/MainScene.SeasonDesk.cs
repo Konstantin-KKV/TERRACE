@@ -9,12 +9,12 @@ public partial class MainScene
     private VBoxContainer _seasonDesk;
     private Button _seasonDeskLead;
 
-    private void BuildSeasonDesk(VBoxContainer world)
+    private void BuildSeasonDesk()
     {
         _seasonDesk = new VBoxContainer { Name = "season-desk", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _seasonDesk.AddThemeConstantOverride("separation", 6);
-        world.AddChild(_seasonDesk);
-        world.MoveChild(_seasonDesk, 0);
+        _atlasSide.AddChild(_seasonDesk);
+        _atlasSide.MoveChild(_seasonDesk, 0);
     }
 
     private void RefreshSeasonDesk()
@@ -28,12 +28,12 @@ public partial class MainScene
             .Where(item => item.HomeClubId == club.Id || item.AwayClubId == club.Id).OrderBy(item => item.Date).ToList();
         var next = dates.FirstOrDefault();
         var away = dates.FirstOrDefault(item => item.AwayClubId == club.Id);
-        var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var spread = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 8);
         _seasonDesk.AddChild(spread);
 
         var sheet = PhotographicSpread(spread, "ref13", new Rect2(484, 200, 866, 332),
-            "season-fixture-print", 1.6f, 255);
+            "season-fixture-print", 1f, 214);
         var week = _world.CurrentDate;
         // Long, locally entered club names can extend into the flag on the right of the print.
         // Keep a bright photographic edge while keeping legible stock behind the full measure of type.
@@ -50,7 +50,7 @@ public partial class MainScene
         };
         mount.AddChild(veil);
         mount.MoveChild(veil, sheet.GetParent().GetIndex());
-        BoldLabel(sheet, FanzineCopy("NEXT CLUB MATCH", "БЛИЖАЙШИЙ МАТЧ КЛУБА"), 18, TerracePlanView.Stock);
+        sheet.AddThemeConstantOverride("separation", 3);
         if (next is not null)
         {
             var venue = _world.VenueOf(next);
@@ -58,7 +58,12 @@ public partial class MainScene
             var side = next.HomeClubId == club.Id ? FanzineCopy("Home", "Дома") : FanzineCopy("Away", "В гостях");
             var date = BoldLabel(sheet, MatchDate(next.Date) + "   ·   " + side, 26, new Color("eabf8e"));
             date.Name = "season-next-date";
-            var title = EditorialLabel(sheet, FixtureLabel(next), 38, TerracePlanView.Stock);
+            var pairing = FixtureLabel(next);
+            var title = EditorialLabel(sheet, pairing, pairing.Length > 42 ? 22 : 31, TerracePlanView.Stock);
+            title.MaxLinesVisible = 3;
+            title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            title.TooltipText = pairing;
+            title.MouseFilter = MouseFilterEnum.Pass;
             title.Name = "season-next-clubs";
             title.AddThemeColorOverride("font_shadow_color", new Color("171715"));
             title.AddThemeConstantOverride("shadow_offset_x", 1);
@@ -70,22 +75,18 @@ public partial class MainScene
                 OverviewLabel(sheet, match.Season.DisplayName + "   ·   " + FanzineCopy($"Round {match.Round}", $"Тур {match.Round}"), 17, TerracePlanView.Stock);
             _seasonDeskLead = SeasonLink(sheet, FanzineCopy("Open matchday", "Открыть день матча"), "season-open-next", () => OpenMatchday(next.Id));
             _seasonDeskLead.SetMeta("fixture_id", next.Id.Value.ToString());
-            var following = dates.Skip(1).FirstOrDefault();
-            if (following is not null)
-            {
-                Rule(sheet, RuleInk, 1);
-                OverviewLabel(sheet, FanzineCopy("Then", "Далее") + "   " + OverviewDate(following.Date) + "   ·   " + FixtureLabel(following),
-                    18, TerracePlanView.Pencil).Name = "season-following-fixture";
-            }
         }
         else EditorialLabel(sheet, FanzineCopy("No club fixture scheduled", "Матчи клуба пока не назначены"), 27, TerracePlanView.Stock);
 
-        var stub = DocumentSurface(spread, "ticket", Sheet, 1f, 17, 12);
-        BoldLabel(stub, FanzineCopy("AWAY ENTRIES", "ВЫЕЗДНАЯ ВЕДОМОСТЬ"), 17, Burgundy);
+        var stub = DocumentSurface(spread, "ticket", Sheet, 1f, 14, 8);
+        stub.AddThemeConstantOverride("separation", 3);
         if (away is null)
             OverviewLabel(stub, FanzineCopy("No away date in the club calendar.", "В календаре клуба нет назначенного выезда."), 19, Ink);
         else BuildSeasonAway(stub, group, away);
 
+        if (dates.Skip(1).FirstOrDefault() is { } following)
+            OverviewLabel(_seasonDesk, FanzineCopy("Then", "Далее") + "   " + OverviewDate(following.Date) + "   ·   " + FixtureLabel(following),
+                18, Ink).Name = "season-following-fixture";
         var binding = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         binding.AddThemeConstantOverride("h_separation", 12);
         _seasonDesk.AddChild(binding);
@@ -110,7 +111,8 @@ public partial class MainScene
     private void BuildSeasonAway(Container paper, Organization group, Fixture fixture, string prefix = "season-away")
     {
         var venue = _world.VenueOf(fixture);
-        EditorialLabel(paper, AtlasCityLabel(venue.City), 29, Ink).Name = prefix + "-city";
+        var destination = prefix == "season-away" ? FanzineCopy("Away  /  ", "Выезд  /  ") : "";
+        EditorialLabel(paper, destination + AtlasCityLabel(venue.City), 28, Ink).Name = prefix + "-city";
         OverviewLabel(paper, MatchDate(fixture.Date) + "   ·   " + _world.Clubs[fixture.HomeClubId].Name, 19, Ink);
         Rule(paper, Burgundy, 1);
         var payment = _simulator.MatchdayPlanFor(group.Id, fixture.Id);
@@ -138,6 +140,7 @@ public partial class MainScene
         var action = SeasonLink(paper, open ? FanzineCopy("Compare travel and reserve", "Сравнить и заказать выезд")
             : FanzineCopy("Open travel record", "Открыть ведомость выезда"), prefix + "-action",
             () => { if (open) OpenRoomFor(fixture.Id); else OpenMatchday(fixture.Id); });
+        if (prefix == "season-away") paper.MoveChild(action, 1);
         action.SetMeta("fixture_id", fixture.Id.Value.ToString());
         action.SetMeta("booking_open", open);
     }
@@ -203,9 +206,10 @@ public partial class MainScene
         if (wasReviewing) RefreshWorldAtlas();
         _weekBook.Folded = false;
         RefreshDatedCalendar();
+        ShowSeasonColumn();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (!IsInsideTree() || !_seasonDesk.IsVisibleInTree()) return;
-        _campaignScroll.ScrollVertical = 0;
         _seasonDeskLead?.GrabFocus();
+        _campaignScroll.ScrollVertical = 0;
     }
 }

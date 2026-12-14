@@ -17,6 +17,7 @@ public partial class MainScene
     private VBoxContainer _atlasRoot = null!;
     private PilotAtlasView _atlasView = null!;
     private VBoxContainer _atlasPlot;
+    private VBoxContainer _atlasSide;
     private VBoxContainer _atlasDepartures;
     private Label _atlasCityTitle = null!;
     private Label _atlasHomeMark = null!;
@@ -114,17 +115,22 @@ public partial class MainScene
         spine.SetBorderWidthAll(0);
         spine.BorderWidthLeft = 4;
         inspector.AddThemeStyleboxOverride("panel", spine);
-        spread.AddChild(inspector);
+        _atlasSide = new VBoxContainer { Name = "world-match-column", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 1.65f };
+        spread.AddChild(_atlasSide);
+        _atlasSide.AddChild(inspector);
         var sheet = new VBoxContainer();
         sheet.AddThemeConstantOverride("separation", 8);
         inspector.AddChild(sheet);
+        RoomLink(sheet, BiographyText("Club fixtures", "Матчи клуба"), ShowSeasonColumn).Name = "atlas-club-fixtures";
         _atlasDirectory = new OptionButton { Name = "world-atlas-city-directory", ClipText = true, FitToLongestItem = false };
         _atlasDirectory.ItemSelected += index =>
         {
             if (index > 0) ChooseAtlasCity(_atlasDirectoryCities[(int)index - 1].Name);
             else ChooseAtlasCity(DefaultDomesticAtlasCity());
         };
-        sheet.AddChild(_atlasDirectory);
+        _atlasDirectory.CustomMinimumSize = new Vector2(296, 0);
+        directory.AddChild(_atlasDirectory);
         _atlasCityTitle = EditorialLabel(sheet, string.Empty, 34, Ink);
         _atlasCityTitle.Name = "world-atlas-city-title";
         _atlasHomeMark = BoldLabel(sheet, string.Empty, 18, Burgundy);
@@ -191,6 +197,13 @@ public partial class MainScene
             .OrderBy(city => city.Name, StringComparer.Ordinal)
             .Select(city => new AtlasCity(city.Name, new HashSet<CityId> { city.Id }, Vector2.Zero)).ToList();
         _atlasRoot.Visible = _atlasCities.Count > 0;
+        // A season remains playable even when the save has no plotted cities.
+        var deskParent = _atlasRoot.Visible ? _atlasSide : _atlasRoot.GetParent<VBoxContainer>();
+        if (_seasonDesk.GetParent() != deskParent)
+        {
+            _seasonDesk.Reparent(deskParent, false);
+            deskParent.MoveChild(_seasonDesk, 0);
+        }
         if (_atlasCities.Count == 0) return;
 
         FindAtlasPlaces(_atlasFind.Text);
@@ -244,12 +257,19 @@ public partial class MainScene
                 $"6 из {matches.Count} · Уточните запрос"), 18, TerraceDesign.Text);
     }
 
+    private void ShowSeasonColumn()
+    {
+        _seasonDesk.GetParent().MoveChild(_seasonDesk, 0);
+        _campaignScroll.ScrollVertical = 0;
+    }
+
     private void ChooseAtlasCity(string name) => ChooseAtlasCity(name, null);
 
     private void ChooseAtlasCity(string name, FixtureId? preferredFixture)
     {
         var directoryIndex = _atlasDirectoryCities.FindIndex(city => city.Name == name);
         if (directoryIndex < 0 && _atlasCities.All(city => city.Name != name)) return;
+        if (_seasonDesk.GetParent() == _atlasSide) _atlasSide.MoveChild(_seasonDesk, -1);
         _atlasCity = name;
         _atlasPreferredFixture = preferredFixture;
         _atlasView.Select(name);

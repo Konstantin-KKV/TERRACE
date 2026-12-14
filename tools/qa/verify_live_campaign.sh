@@ -31,6 +31,8 @@ run_godot season_continuation_route 'GODOT CONTINUATION PASS' "$log_dir/seasons.
 run_godot season_continuation_route 'GODOT CONTINUATION PASS' "$log_dir/seasons-ru.log" --language=ru
 run_godot npc_cohort_route 'GODOT NPC COHORT PASS' "$log_dir/npc-cohort.log"
 run_godot npc_cohort_route 'GODOT NPC COHORT PASS' "$log_dir/npc-cohort-ru.log" --language=ru
+run_godot club_departments_route 'GODOT CLUB DEPARTMENTS PASS' "$log_dir/departments-ru.log" --language=ru
+run_godot club_departments_route 'GODOT CLUB DEPARTMENTS PASS' "$log_dir/departments-en.log" --language=en --large-ui --without-local-kit
 run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-en.log"
 run_godot world_atlas_route 'GODOT ATLAS PASS' "$log_dir/atlas-ru.log" --language=ru
 run_godot relationship_iceberg_route 'GODOT ICEBERG PASS' "$log_dir/iceberg-en.log"

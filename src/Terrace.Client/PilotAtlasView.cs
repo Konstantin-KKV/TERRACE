@@ -48,8 +48,8 @@ public partial class PilotAtlasView : Control
 
     private const float Padding = 30f;
     private const float MarkerInset = 13f;
-    private const int TagFontSize = 14;
-    private const float TagLine = 17f;
+    private const int TagFontSize = 16;
+    private const float TagLine = 20f;
     /// <summary>Half the side of the square kept clear around every point when labels are placed.</summary>
     private const float PointClearance = 10f;
     /// <summary>Distance between a point and a label that has been moved above or below it.</summary>
@@ -100,7 +100,7 @@ public partial class PilotAtlasView : Control
     {
         MouseFilter = MouseFilterEnum.Pass;
         ClipContents = true;
-        CustomMinimumSize = new Vector2(0, 460);
+        CustomMinimumSize = new Vector2(0, 600);
         _buttonLayer = new Control { MouseFilter = MouseFilterEnum.Ignore };
         _buttonLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_buttonLayer);
@@ -160,14 +160,14 @@ public partial class PilotAtlasView : Control
             {
                 var key = place.Key;
                 button = new Button { Name = NamePrefix + key, FocusMode = FocusModeEnum.All, MouseDefaultCursorShape = CursorShape.PointingHand };
-                button.AddThemeFontSizeOverride("font_size", 19);
+                button.AddThemeFontSizeOverride("font_size", 21);
                 button.Pressed += () => PlaceChosen?.Invoke(key);
                 _buttonLayer.AddChild(button);
                 _buttons.Add(key, button);
             }
             button.Text = place.Label;
             button.Icon = place.Club;
-            button.AddThemeConstantOverride("icon_max_width", 32);
+            button.AddThemeConstantOverride("icon_max_width", 37);
             button.AddThemeConstantOverride("h_separation", 6);
             button.TooltipText = string.IsNullOrEmpty(place.Tip) ? ChooseTip(place.Label) : place.Tip;
             _buttonLayer.MoveChild(button, index);
@@ -257,6 +257,23 @@ public partial class PilotAtlasView : Control
         // Keep links below the city buttons so a crossing cannot strike out their captions.
         var locations = new Dictionary<string, Vector2>(StringComparer.Ordinal);
         foreach (var place in _places) locations[place.Key] = offset + (place.Point - _bounds.Position) * scale;
+        // These registration marks stay fixed in screen space, independent of the map scale.
+        foreach (var station in _places)
+        {
+            var centre = locations[station.Key];
+            var selected = station.Key == _selected;
+            var colour = selected ? new Color("dc7958") : station.Home ? new Color("edc57c") : new Color("9abfbc");
+            var radius = selected ? 73f : 45f;
+            DrawCircle(centre, radius, colour with { A = selected ? .15f : .07f });
+            DrawArc(centre, radius, 0, Mathf.Tau, 80, colour with { A = .62f }, 1.5f, true);
+            DrawArc(centre, radius - 5, 0, Mathf.Tau, 80, colour with { A = .35f }, 1, true);
+            if (!selected) continue;
+            for (var tick = 0; tick < 36; tick++)
+            {
+                var radial = Vector2.FromAngle(Mathf.Tau * tick / 36);
+                DrawLine(centre + radial * radius, centre + radial * (radius + (tick % 9 == 0 ? 13 : 4)), colour, 1.4f, true);
+            }
+        }
         // Links first, so every point and ring sits on top of the strokes that reach it.
         foreach (var link in _links)
         {
@@ -269,7 +286,7 @@ public partial class PilotAtlasView : Control
             var b = to - direction * LinkGap;
             if (link.To == _selected)
                 DrawLine(a, b, new Color("e6ad433d"), 12, true);
-            DrawLine(a, b, new Color("1520279c"), 6, true);
+            DrawLine(a, b, new Color("152027b9"), 8, true);
             StrokeLink(this, a, b, link.Kind);
             if (length > 132)
             {

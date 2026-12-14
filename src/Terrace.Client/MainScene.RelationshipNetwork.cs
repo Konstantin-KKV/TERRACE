@@ -20,6 +20,8 @@ public partial class MainScene
     private Control _networkDetailMount;
     private VBoxContainer _networkIndex;
     private Label _networkSheetNumber;
+    private Label _networkSummary;
+    private readonly Dictionary<RelationshipTier, Button> _tierKeys = new();
     private HBoxContainer _networkSheetTools;
     private Button _networkPrevious, _networkNext;
     private Button _returnToIceberg;
@@ -41,6 +43,33 @@ public partial class MainScene
         var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         page.AddThemeConstantOverride("separation", 6);
         _networkPanel.AddChild(page);
+        // The rail counts groups once, even when the same contact has evidence at several depths.
+        var tiers = Panel(page, PaperStyle(new Color("131a1c"), RuleInk, 12, 6), 1f);
+        PrintPhoto(tiers.GetParent<Control>(), TerraceKitArt.Photo("material_graphite"), .52f, .4f);
+        var key = new HBoxContainer { Name = "iceberg-tier-rail" };
+        key.AddThemeConstantOverride("separation", 6);
+        tiers.AddChild(key);
+        _networkSummary = EditorialLabel(key, "", 26, Sheet);
+        _networkSummary.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _networkSummary.VerticalAlignment = VerticalAlignment.Center;
+        if (_displayFont != null) _networkSummary.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        _tierKeys.Clear();
+        foreach (var tier in Enum.GetValues<RelationshipTier>())
+        {
+            var id = (int)tier + 1;
+            var button = AddButton(key, TierMark(tier), () =>
+            {
+                _networkTier.Select(_networkTier.GetSelectedId() == id ? 0 : _networkTier.GetItemIndex(id));
+                ApplyNetworkFilters();
+            });
+            button.Name = "iceberg-tier-" + tier;
+            button.TooltipText = TierName(tier);
+            button.AddThemeFontOverride("font", _figureFont);
+            button.AddThemeFontSizeOverride("font_size", 19);
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.SizeFlagsStretchRatio = .32f;
+            _tierKeys.Add(tier, button);
+        }
         var filters = new HFlowContainer { Name = "iceberg-toolbar", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         page.AddChild(filters);
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -195,6 +224,7 @@ public partial class MainScene
         if (dossier.Claims.Any(claim => claim.Status != ClaimStatus.Confirmed)) depths.Add(RelationshipNetworkView.Depth.Unverified);
         return new RelationshipNetworkView.Node(dossier.SubjectId.Value.ToString(), dossier.SubjectName,
             TierName(dossier.Tier.Visible), depths[0]) { KnownDepths = depths, Grade = TierMark(dossier.Tier.Visible),
+                Badge = ClubBadge(_world.Organizations[dossier.SubjectId].ClubId),
                 ShortTierLabel = dossier.Tier.Visible == RelationshipTier.Unknown ? BiographyText("Unrated", "Тир не определён") : null };
     }
 
@@ -204,10 +234,30 @@ public partial class MainScene
         var tierId = _networkTier.GetSelectedId();
         var depthId = _networkDepth.GetSelectedId();
         var tierLabel = tierId == 0 ? null : TierName((RelationshipTier)(tierId - 1));
-        var nodes = _networkNodes.Where(node => (tierLabel is null || node.TierLabel == tierLabel)
-            && (depthId == 0 || node.KnownDepths.Any(layer => (int)layer + 1 == depthId))
+        var matches = _networkNodes.Where(node => (depthId == 0 || node.KnownDepths.Any(layer => (int)layer + 1 == depthId))
             && (query.Length == 0 || UiCulture.CompareInfo.IndexOf(node.Title, query,
                 System.Globalization.CompareOptions.IgnoreCase) >= 0)).ToArray();
+        var nodes = matches.Where(node => tierLabel is null || node.TierLabel == tierLabel).ToArray();
+        _networkSummary.Text = BiographyText($"GROUPS BY TIER   /   {nodes.Length}", $"ГРУППЫ ПО ТИРАМ   /   {nodes.Length}");
+        foreach (var (tier, button) in _tierKeys)
+        {
+            var mark = TierMark(tier);
+            var count = matches.Count(node => node.Grade == mark);
+            var active = tierId == (int)tier + 1;
+            button.Text = $"{mark}   {count}";
+            button.AccessibilityName = $"{TierName(tier)} · {count}";
+            button.Disabled = !active && count == 0;
+            button.Flat = !active && count == 0;
+            button.AddThemeColorOverride("font_disabled_color", new Color("989991"));
+            button.AddThemeColorOverride("font_color", active ? Ink : Sheet);
+            var tint = tier switch
+            {
+                RelationshipTier.S or RelationshipTier.A or RelationshipTier.B => new Color("305849"),
+                RelationshipTier.E or RelationshipTier.F => Burgundy,
+                _ => new Color("443e34")
+            };
+            TerracePresentation.UseStyle(button, "normal", PaperStyle(active ? TerraceDesign.Focus : tint, Ink, 5, 3));
+        }
         var current = _disclosedNetworkSubject?.Value.ToString() ?? string.Empty;
         if (!nodes.Any(node => node.Id == current) || _disclosedNetworkSubject != _icebergSubjectId)
         {
@@ -234,10 +284,15 @@ public partial class MainScene
         if (selected is null)
         {
             ClearChildren(_networkIndex);
-            BoldLabel(_networkIndex, LongDate(_world.CurrentDate), 17, new Color("dcbd91"));
-            PressBand(_networkIndex, BiographyText("01  /  OBSERVER", "01  /  НАБЛЮДАТЕЛЬ"));
-            EditorialLabel(_networkIndex, BiographyText("Evidence register", "Журнал сведений"), 29, Sheet);
-            OverviewLabel(_networkIndex, GetSelectedOrganization().Name, 19, new Color("c7c6ba"));
+            var cover = Panel(_networkIndex, PaperStyle(Ink, Ink, 12, 10), 1f);
+            var file = cover.GetParent<Control>();
+            file.CustomMinimumSize = new Vector2(0, 130);
+            PrintPhoto(file, (Texture2D)TerraceKitArt.Crop("ref13", new Rect2(496,180,839,341))
+                ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .44f, .46f);
+            BoldLabel(cover, LongDate(_world.CurrentDate), 17, new Color("edcd96"));
+            var headingLabel = EditorialLabel(cover, BiographyText("FIELD NOTES", "ЖУРНАЛ СВЕДЕНИЙ"), 30, Sheet);
+            if (_displayFont != null) headingLabel.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+            OverviewLabel(cover, GetSelectedOrganization().Name, 19, Sheet);
             for (int i = 0; i < _networkDepthLabels.Length; i++)
             {
                 var layer = i;

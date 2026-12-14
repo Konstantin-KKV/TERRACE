@@ -103,7 +103,14 @@ public partial class MainScene
         TerracePresentation.UseStyle(mount, "panel", frame ?? PaperStyle(new Color("222522"), Ink, 3, 3));
         parent.AddChild(mount);
         var room = name == "museum-gallery" ? PhaseSixArt.Environment("gallery") : null;
-        if ((room ?? TerraceKitArt.Crop(key, crop)) is { } photograph)
+        var picture = room ?? (Texture2D)TerraceKitArt.Crop(key, crop);
+        picture ??= name switch
+        {
+            "museum-gallery" => GD.Load<Texture2D>("res://art/room-rented.jpg"),
+            "season-fixture-print" => GD.Load<Texture2D>("res://art/supporter-register.jpg"),
+            _ => null
+        };
+        if (picture is { } photograph)
         {
             mount.AddChild(new TextureRect
             {

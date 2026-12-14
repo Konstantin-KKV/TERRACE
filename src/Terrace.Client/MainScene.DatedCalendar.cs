@@ -23,7 +23,7 @@ public partial class MainScene
 
     private void BuildDatedCalendar(VBoxContainer world)
     {
-        BuildSeasonDesk(world);
+        BuildSeasonDesk();
         _weekBook = new FoldableContainer { Name = "dated-calendar", Folded = true,
             Title = FanzineCopy("The group's week book", "Недельник объединения") };
         world.AddChild(_weekBook);

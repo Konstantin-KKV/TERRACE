@@ -46,11 +46,11 @@ public partial class MainScene
         room.AddChild(spread);
         var table = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 3, 3), 2.5f);
         table.AddThemeConstantOverride("separation", 0);
-        // Keep the centre of the meeting table clear for the papers and sight lines.
+        // The room and its textiles remain visible behind the register.
         var art = OS.GetCmdlineUserArgs().Contains("--hq-shipped-art") ? null :
             PhaseSixArt.Environment("meeting-room") ?? TerraceKitArt.Crop("ref05", new Rect2(209, 154, 1034, 277));
         art ??= GD.Load<Texture2D>("res://art/room-informal.jpg");
-        var stage = new Control { Name = "council-stage", CustomMinimumSize = new Vector2(0, 656), SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        var stage = new Control { Name = "council-stage", CustomMinimumSize = new Vector2(0, 194), SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         table.AddChild(stage);
         var plate = TerraceKitArt.Plate(art, "council-meeting-photo");
         stage.AddChild(plate);
@@ -58,27 +58,33 @@ public partial class MainScene
             art == PhaseSixArt.Environment("meeting-room") ? RoomTextiles(plate, "meeting-room") : null;
         plate.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         plate.AccessibilityName = BiographyText("Illustration of the meeting table", "Иллюстрация стола собрания");
-        var heading = EditorialLabel(table, BiographyText("VOICES AND INFLUENCE", "ГОЛОСА И ВЛИЯНИЕ"), 38, TerraceDesign.Text);
-        if (_displayFont is not null) heading.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
-        var mast = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        table.AddChild(mast);
-        table.MoveChild(mast, 0);
-        heading.Reparent(mast, false);
+        var cover = Panel(table, PaperStyle(Ink, Ink, 24, 14), 1f);
+        var photograph = cover.GetParent<Control>();
+        photograph.Name = "council-assembly-print";
+        photograph.CustomMinimumSize = new Vector2(0, 348);
+        table.MoveChild(photograph, 0);
+        var scene = OS.GetCmdlineUserArgs().Contains("--hq-shipped-art") ? null :
+            TerraceKitArt.Crop("ref05", new Rect2(209, 154, 1034, 277));
+        PrintPhoto(photograph, (Texture2D)scene ?? GD.Load<Texture2D>("res://art/room-rented.jpg"), .79f, .52f);
+        var ribbon = Panel(cover, PaperStyle(new Color("13130fe3"), Ink, 16, 3), 1f);
+        ribbon.GetParent<Control>().SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        ribbon.GetParent<Control>().SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var heading = EditorialLabel(ribbon, BiographyText("GENERAL MEETING", "ОБЩЕЕ СОБРАНИЕ"), 42, TerraceDesign.Text);
         heading.AutowrapMode = TextServer.AutowrapMode.Off;
-        var section = OverviewLabel(mast, BiographyText("03  /  THE COUNCIL", "03  /  СОБРАНИЕ"), 16, TerraceDesign.Muted);
-        section.AddThemeFontOverride("font", _figureFont);
-        section.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        section.VerticalAlignment = VerticalAlignment.Center;
-        mast.MoveChild(section, 0);
-        var right = OverviewLabel(mast, BiographyText("MEETING ROOM", "КОМНАТА ПЕРЕГОВОРОВ"), 16, TerraceDesign.Muted);
-        right.HorizontalAlignment = HorizontalAlignment.Right;
-        right.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        right.VerticalAlignment = VerticalAlignment.Center;
-        Rule(table, TerraceDesign.Rule, 2);
+        if (_displayFont is not null) heading.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        Rule(table, Burgundy, 5);
+        table.MoveChild(table.GetChild(-1), 1);
         var minutes = new PanelContainer { Name = "council-table-paper", MouseFilter = MouseFilterEnum.Ignore };
         TerracePresentation.UseStyle(minutes, "panel", (StyleBox)TerraceKitArt.Skin("document", 12)
             ?? PaperStyle(new Color("dbceb4"), RuleInk, 12, 9));
-        stage.AddChild(minutes);
+        cover.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+        minutes.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        minutes.CustomMinimumSize = new Vector2(245, 0);
+        cover.AddChild(minutes);
+        // Keep the seat labels legible against light windows and displayed textiles.
+        var wash = new ColorRect { Color = new Color("100f0ece"), MouseFilter = MouseFilterEnum.Ignore };
+        stage.AddChild(wash);
+        wash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _ballotPaper = OverviewLabel(minutes, "", 17, Ink);
         _ballotPaper.AddThemeFontOverride("font", _figureFont);
         _ballotPaper.HorizontalAlignment = HorizontalAlignment.Center;
@@ -89,7 +95,7 @@ public partial class MainScene
         _assemblyPortraits.Resized += ArrangeCouncilSeats;
 
         var journal = Panel(spread, PaperStyle(TerraceDesign.Panel, TerraceDesign.Rule, 10, 10), 1f);
-        PressBand(journal, BiographyText("01   /   AGENDA", "01   /   ПОВЕСТКА"));
+        PressBand(journal, BiographyText("ON THE AGENDA", "ПОВЕСТКА ДНЯ"));
         var docket = Panel(journal, PaperStyle(TerraceDesign.Paper, TerraceDesign.Rule, 16, 12), 1f);
         docket.GetParent<Control>().SizeFlagsVertical = SizeFlags.ShrinkBegin;
         docket.Name = "council-agenda";
@@ -380,7 +386,7 @@ public partial class MainScene
                 Texture = DesignKitPreview.IdentityIcon(id),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                CustomMinimumSize = new Vector2(72, 76), SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                CustomMinimumSize = new Vector2(96, 104), SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 TooltipText = CharacterName(id), AccessibilityName = CharacterName(id)
             };
             frame.SetMeta("portrait_id", id.Value.ToString());
@@ -405,7 +411,7 @@ public partial class MainScene
                 }
                 person.DrawRect(new Rect2(new Vector2(-4, -3), person.Size + new Vector2(7, 9)), new Color("08090aa8"));
                 person.DrawRect(new Rect2(new Vector2(-3, -2), person.Size + new Vector2(3, 4)), new Color("13191c"));
-                person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 80) / 2), new Vector2(76, 80)), new Color("c2b9a2"));
+                person.DrawRect(new Rect2(new Vector2(-2, (person.Size.Y - 108) / 2), new Vector2(100, 108)), new Color("c2b9a2"));
             };
             person.Resized += person.QueueRedraw;
             var plate = new PanelContainer();
@@ -512,60 +518,24 @@ public partial class MainScene
         if (!IsInstanceValid(_assemblyPortraits) || !_assemblyPortraits.IsInsideTree()) return;
         var seats = _assemblyPortraits.GetChildren().OfType<Control>().ToArray();
         var area = _assemblyPortraits.Size;
-        var minutes = _ballotPaper.GetParent<Control>();
-        minutes.Visible = false;
         if (area.X < 1 || seats.Length == 0) return;
         var widest = seats.Max(seat => seat.GetCombinedMinimumSize().X);
         var height = seats.Max(seat => seat.GetCombinedMinimumSize().Y);
-        var columns = seats.Length >= 7 && area.X >= widest * 3 + 72 ? 3 :
-            area.X >= widest * 2 + 72 ? 2 : 1;
+        const int gutter = 36;
+        var columns = Math.Clamp((int)(area.X / (widest + gutter)), 1, 3);
         var rows = (seats.Length + columns - 1) / columns;
-        minutes.Visible = seats.Length <= 2 && columns == 2 && area.X >= 2*widest + 440;
-        if (minutes.Visible)
-        {
-            minutes.Size = new Vector2(221, Math.Max(106, minutes.GetCombinedMinimumSize().Y));
-            minutes.PivotOffset = minutes.Size / 2;
-            minutes.Position = area * new Vector2(.5f,.64f) - minutes.Size/2;
-            minutes.Rotation = -.086f;
-        }
         var stage = _assemblyPortraits.GetParent<Control>();
-        stage.CustomMinimumSize = new Vector2(0, Math.Max(704, rows * (height + 32) + 64));
+        var rowHeight = height + 42;
+        stage.CustomMinimumSize = new Vector2(0, Math.Max(194, rows * rowHeight + 20));
         for (int i = 0; i < seats.Length; i++)
         {
             var seat = seats[i];
-            var size = seat.GetCombinedMinimumSize();
-            seat.Size = size;
-            seat.PivotOffset = size / 2;
-            seat.Rotation = seats.Length <= 5 && area.X > widest * 2.7f && area.Y > height * 3.2f
-                ? (i % 3 == 0 ? -.044f : i % 3 == 1 ? .033f : -.017f) : 0;
-            if (columns == 3)
-            {
-                var slot = area.X / 3;
-                seat.Position = new Vector2((i % 3 + .5f) * slot - size.X / 2,
-                    (i / 3 + .5f) * area.Y / rows - size.Y / 2);
-                continue;
-            }
-            var right = columns == 2 && i % 2 != 0;
-            var inset = Math.Min(Math.Min(88, area.X * 0.075f), Math.Max(6, (area.X - columns * widest - 16) / 2));
-            if (columns == 2 && seats.Length >= 3 && seats.Length <= 5 && height * 5 + 60 < area.Y && widest * 2.7f < area.X)
-            {
-                Vector2[] anchors = { new(.20f,.61f), new(.81f,.42f), new(.41f,.21f),
-                    new(.29f,.85f), new(.79f,.84f) };
-                var desired = anchors[i] * area;
-                seat.Position = new Vector2(Math.Clamp(desired.X - size.X / 2, 8, area.X - size.X - 8),
-                    Math.Clamp(desired.Y - size.Y / 2, 8, area.Y - size.Y - 8));
-                continue;
-            }
-            if (columns == 2 && seats.Length == 2 && area.X > widest * 2.9f)
-            {
-                var centre = area * (right ? new Vector2(.78f, .43f) : new Vector2(.22f, .66f));
-                seat.Position = centre - size / 2;
-                continue;
-            }
-            var fraction = rows == 1 ? (right ? 0.43f : 0.67f)
-                : (i / columns + (right ? 0.52f : 0.68f)) / rows;
-            seat.Position = new Vector2(right ? area.X - size.X - inset : inset,
-                Math.Clamp(area.Y * fraction - size.Y / 2, 8, Math.Max(8, area.Y - size.Y - 8)));
+            seat.Size = seat.GetCombinedMinimumSize();
+            var row = i / columns;
+            var count = Math.Min(columns, seats.Length - row * columns);
+            var centre = area.X / 2 + (i % columns - (count - 1) / 2f) * (widest + gutter);
+            seat.Position = new Vector2(centre - seat.Size.X / 2,
+                (area.Y - (rows - 1) * rowHeight - seat.Size.Y) / 2 + row * rowHeight);
         }
     }
 }

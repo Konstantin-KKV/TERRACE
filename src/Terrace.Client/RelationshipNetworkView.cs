@@ -15,6 +15,7 @@ public partial class RelationshipNetworkView : Control
 
     public sealed record Node(string Id, string Title, string TierLabel, Depth Layer)
     {
+        public Texture2D Badge { get; init; }
         public string Grade { get; init; } = "?";
         public string ShortTierLabel { get; init; }
         public IReadOnlyList<Depth> KnownDepths { get; init; } = [Layer];
@@ -248,7 +249,7 @@ public partial class RelationshipNetworkView : Control
     private void FitHeight()
     {
         var height = GetViewportRect().Size.Y;
-        CustomMinimumSize = new Vector2(330, Mathf.Clamp(height * (height < 930 ? .45f : .54f), 370, 650));
+        CustomMinimumSize = new Vector2(330, Mathf.Clamp(height * (height < 930 ? .52f : .50f), 400, 640));
     }
 
     private void DrawGlacier(Vector2 tip, float water, Vector2 keel)
@@ -310,8 +311,9 @@ public partial class RelationshipNetworkView : Control
                 var width = Math.Min(Size.X - 2 * Margin, stampFont.GetStringSize(label, fontSize: 21).X + 16);
                 DrawLine(new Vector2(Margin - 4, top+37), new Vector2(Margin+width-4, top+37),
                     band == 0 ? new Color("b1cdc9") : band == 1 ? new Color("7ca6b7") : new Color("a45a4a"), 3);
-                DrawRect(new Rect2(Margin - 4, top + 8, width, 28), new Color("131c21ed"));
-                DrawString(stampFont, new Vector2(Margin + 3, top + 29), label, HorizontalAlignment.Left, width - 10, 21, Paper);
+                var tab = band == 0 ? new Color("ded4b9") : band == 1 ? new Color("264859") : new Color("672d2c");
+                DrawRect(new Rect2(Margin - 4, top + 8, width, 28), tab);
+                DrawString(stampFont, new Vector2(Margin + 3, top + 29), label, HorizontalAlignment.Left, width - 10, 21, band == 0 ? Ink : Paper);
             }
         }
 
@@ -330,15 +332,15 @@ public partial class RelationshipNetworkView : Control
             if (placed.Sheet != _sheet) continue;
             var target = new Vector2(placed.Box.GetCenter().X, placed.Box.Position.Y);
             var ink = ContactInk(placed.Source);
-            Rule(observer, target, placed.Source.Layer, ink with { A = selected ? 1 : .72f }, selected ? 2f : .5f);
+            Rule(observer, target, placed.Source.Layer, ink with { A = selected ? 1 : .72f }, selected ? 2.5f : 1.4f);
             DrawCircle(target, selected ? 6 : 4, ink);
         }
 
-        DrawCircle(observer, 22, Ink);
-        DrawArc(observer, 19, 0, Mathf.Tau, 48, Paper, 2, true);
-        DrawArc(observer, 14, 0, Mathf.Tau, 36, Dim, 1, true);
+        DrawCircle(observer, 37, Ink);
+        DrawArc(observer, 35, 0, Mathf.Tau, 48, Paper, 2, true);
+        DrawArc(observer, 31, 0, Mathf.Tau, 36, Dim, 1, true);
         if (ObserverBadge is not null)
-            DrawTextureRect(ObserverBadge, new Rect2(observer - new Vector2(20,20), new Vector2(40,40)), false);
+            DrawTextureRect(ObserverBadge, new Rect2(observer - new Vector2(30,30), new Vector2(60,60)), false);
         else if (font is not null)
         {
             var initials = string.Concat(Array.ConvertAll(_title.Split(' ', StringSplitOptions.RemoveEmptyEntries),
@@ -348,7 +350,7 @@ public partial class RelationshipNetworkView : Control
             DrawString(PlateFont ?? font, observer + new Vector2(-17, 7), initials, HorizontalAlignment.Center, 34, 20, Paper);
         }
         var anchorWidth = _titleLine.GetSize().X + 18;
-        var anchor = new Rect2(-anchorWidth / 2, observer.Y + 22, anchorWidth, 29);
+        var anchor = new Rect2(-anchorWidth / 2, observer.Y + 36, anchorWidth, 29);
         DrawRect(anchor, new Color("14222a"));
         _titleLine.Draw(GetCanvasItem(), anchor.Position + new Vector2(9, 1), Paper);
 
@@ -373,12 +375,19 @@ public partial class RelationshipNetworkView : Control
             }
             if (HasFocus() && id == _keyboardId && placed.Source.Layer == _keyboardDepth)
                 DrawRect(placed.Box.Grow(3f), Paper, false, 2f);
-            var stamp = placed.Box.Position + new Vector2(22, BoxH / 2);
+            var stamp = placed.Box.Position + new Vector2(24, BoxH / 2);
+            if (placed.Source.Badge is { } badge)
+            {
+                DrawCircle(stamp, 22, Ink);
+                DrawArc(stamp, 21, 0, Mathf.Tau, 48, ContactInk(placed.Source), 2f, true);
+                DrawTextureRect(badge, new Rect2(stamp - Vector2.One * 18, Vector2.One * 36), false);
+                stamp.X += 39;
+            }
             DrawCircle(stamp, 16, ContactInk(placed.Source));
             DrawArc(stamp, 13, 0, Mathf.Tau, 32, Ink, 1, true);
             if (font is not null) DrawString(PlateFont ?? font, stamp + new Vector2(-12, 7), placed.Source.Grade,
                 HorizontalAlignment.Center, 24, 21, Ink);
-            var text = placed.Box.Position + new Vector2(44, 3);
+            var text = placed.Box.Position + new Vector2(TitleInset(placed.Source), 3);
             placed.Title.Draw(GetCanvasItem(), text, Paper);
             placed.SecondLine.Draw(GetCanvasItem(), text + new Vector2(0, 22f), placed.Wrapped || selected ? Paper : Dim);
         }
@@ -422,7 +431,7 @@ public partial class RelationshipNetworkView : Control
                 if (members.Count == 1) y = _bandTop[band] + Math.Max(40, (span - BoxH) * .68f);
                 var node = members[index];
                 var tier = node.TierLabel.Split(" · ", 2);
-                var textWidth = Math.Max(1, boxWidth - 48);
+                var textWidth = Math.Max(1, boxWidth - TitleInset(node) - 4);
                 var title = node.Title;
                 var secondLine = node.ShortTierLabel ?? tier[^1];
                 var wrapped = font is not null && font.GetStringSize(title, fontSize: 19).X > textWidth;
@@ -472,6 +481,8 @@ public partial class RelationshipNetworkView : Control
     }
 
     // Affinity comes only from the displayed grade. A rumour never changes the contact ink.
+    private static int TitleInset(Node node) => node.Badge is null ? 46 : 84;
+
     private static Color ContactInk(Node contact) => contact.Layer == Depth.Unverified ? new Color("c9c1aa") :
         contact.Grade switch
         {
