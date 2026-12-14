@@ -74,6 +74,8 @@ run_godot workshop_transforms_route 'GODOT WORKSHOP TRANSFORM PASS' "$log_dir/wo
 run_godot room_environment_route 'GODOT ROOM ENVIRONMENT PASS' "$log_dir/room-environment.log" --hq-shipped-art
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-en.log"
 run_godot campaign_folios_route 'GODOT GROUP FOLIOS PASS' "$log_dir/folios-ru.log" --language=ru
+run_godot matchday_pointer_route 'GODOT DESK POINTER PASS' "$log_dir/desk-pointer-en.log" --desk-pointer --language=en --large-ui --without-local-kit
+run_godot matchday_pointer_route 'GODOT DESK POINTER PASS' "$log_dir/desk-pointer-ru.log" --desk-pointer --language=ru
 run_godot matchday_pointer_route 'GODOT WEEK AND PAPER PASS' "$log_dir/week-paper-en.log" --week-paper
 run_godot matchday_pointer_route 'GODOT WEEK AND PAPER PASS' "$log_dir/week-paper-ru.log" --week-paper --language=ru
 run_godot matchday_pointer_route 'GODOT AUDIO ACCESS PASS' "$log_dir/audio-en.log" --audio-accessibility-check
@@ -102,6 +104,9 @@ run_godot document_reading_route 'GODOT DOCUMENT READING PASS' "$log_dir/documen
 
 run_godot document_reading_route 'GODOT DOCUMENT READING PASS RU' "$log_dir/inner-ru.log" --inner --language=ru --without-local-kit
 run_godot document_reading_route 'GODOT DOCUMENT READING PASS EN' "$log_dir/inner-en.log" --inner --language=en --without-local-kit --large-ui
+
+run_godot document_reading_route 'GODOT DOCUMENT READING PASS RU' "$log_dir/pages-ru.log" --pages --language=ru --without-local-kit
+run_godot document_reading_route 'GODOT DOCUMENT READING PASS EN' "$log_dir/pages-en.log" --pages --language=en --large-ui --without-local-kit
 
 run_godot resolution_minutes_route 'GODOT RESOLUTION MINUTES PASS' "$log_dir/resolution-minutes.log" --language=ru --without-local-kit
 run_godot assembly_table_route 'GODOT ASSEMBLY TABLE PASS' "$log_dir/assembly-table.log" --without-local-kit --nonvoter

@@ -397,7 +397,7 @@ func run() -> void:
         await explore(body)
         if key == "world":
             var papers := named("world-supplement") as TabContainer
-            for id in ["world-open-table", "world-open-exchange", "world-open-rules", "world-open-economy"]:
+            for id in ["world-open-table", "world-open-exchange", "world-open-rules", "world-open-economy", "world-open-week", "world-open-grounds"]:
                 var link := named(id) as Button
                 if not link.is_visible_in_tree(): continue
                 if not await press(link): quit(1); return

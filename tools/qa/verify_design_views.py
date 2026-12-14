@@ -1,4 +1,4 @@
-"""Render primary or inner native views for each locale, resolution and art mode in isolated Godot campaigns."""
+"""Render primary, inner or document native views for each locale, resolution and art mode in isolated Godot campaigns."""
 import argparse
 import csv
 import hashlib
@@ -23,12 +23,22 @@ INNER = ("voters", "prospects", "branches", "standings", "exchange", "club", "ec
          "hanging-plan", "open", "filed", "council", "ballot", "ownership", "depot")
 
 
+PAGES = ("01-constitution", "02-leadership", "03-admissions", "04-branches", "05-iceberg",
+         "06-dossier", "07-chronicle", "08-internal", "09-bench-0", "10-bench-1",
+         "11-bench-2", "12-bench-3", "13-bench-4", "14-programme", "15-ranking",
+         "16-receipts", "17-audit", "18-archive", "19-newspaper", "20-display",
+         "21-register", "22-exhibitions", "23-week", "24-grounds", "25-day",
+         "26-duties", "27-personal-money", "28-travel-book", "29-membership", "30-personal-log",
+         "31-duty-printed", "32-proof", "32-proof-printed", "33-editions", "34-paid",
+         "35-index", "36-vote")
+
+
 def capture(args, mode, size, lang, route, scale):
     suffix = "" if scale == 100 else f"-{scale}"
     folder = args.output / f"{mode}-{size}-{lang}{suffix}" / route
     folder.mkdir(parents=True, exist_ok=False)
-    if route == "inner":
-        script, option, marker = "document_reading_route", "--inner", "GODOT DOCUMENT READING PASS " + lang.upper()
+    if route in ("inner", "pages"):
+        script, option, marker = "document_reading_route", "--" + route, "GODOT DOCUMENT READING PASS " + lang.upper()
     elif route == "ui":
         script, option, marker = "screen_catalogue", "--primary", "GODOT SCREEN CATALOGUE PASS"
     else:
@@ -38,7 +48,7 @@ def capture(args, mode, size, lang, route, scale):
                "--audio-driver", "Dummy", "--max-fps", "100", "--script",
                str(ROOT / "tools/qa" / (script + ".gd")), "--quit-after", "9000",
                "--", "--language=" + lang, option]
-    if args.jobs > 1 or route == "inner":
+    if args.jobs > 1 or route in ("inner", "pages"):
         command.append("--qa-draw")
     if scale == 125:
         command.append("--large-ui")
@@ -53,8 +63,9 @@ def capture(args, mode, size, lang, route, scale):
     if (result.returncode or marker not in output or re.search(r"ERROR:|Unhandled exception|Missing interface key:", output)
             or ("TERRACE local art catalog ready" in output) != (mode == "kit")):
         raise RuntimeError(f"Check Godot log {log} (exit {result.returncode})")
-    if route == "inner":
-        screens = {name: folder / f"{i:02}-{name}.png" for i, name in enumerate(INNER, 1)}
+    if route in ("inner", "pages"):
+        stems = PAGES if route == "pages" else [f"{i:02}-{name}" for i, name in enumerate(INNER, 1)]
+        screens = {stem if route == "pages" else stem[3:]: folder / f"{stem}.png" for stem in stems}
         if set(folder.glob("*.png")) != set(screens.values()):
             raise RuntimeError(f"Incomplete or unexpected captures in {folder}")
     elif route == "ui":
@@ -67,10 +78,10 @@ def capture(args, mode, size, lang, route, scale):
         if data[:8] != b"\x89PNG\r\n\x1a\n" or "%dx%d" % struct.unpack(">II", data[16:24]) != size:
             raise RuntimeError(f"Invalid frame or resolution in {png}")
         frame = mode, lang, size, key, png.relative_to(args.output), hashlib.sha256(data).hexdigest()
-        if route == "inner" and frame[-1] in seen:
-            raise RuntimeError(f"Duplicated inner view in {png}")
+        if route in ("inner", "pages") and frame[-1] in seen:
+            raise RuntimeError(f"Duplicated view in {png}")
         seen.add(frame[-1])
-        yield (*frame, scale) if args.extended or args.inner else frame
+        yield (*frame, scale) if args.both_scales else frame
 
 
 def main():
@@ -79,17 +90,23 @@ def main():
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN", "godot"))
     parser.add_argument("--jobs", type=int, default=1, choices=range(1, 5))
     parser.add_argument("--extended", action="store_true", help="Five desktop sizes at 100 and 125 percent")
-    parser.add_argument("--inner", action="store_true", help="Exercise secondary pages at both UI scales")
+    parser.add_argument("--resolution", choices=(*SIZES, "1366x768", "1600x900"), help="Limit checks to a single size")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--pages", action="store_true", help="Exercise document navigation and actions at both scales")
+    group.add_argument("--inner", action="store_true", help="Exercise secondary pages at both UI scales")
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     sizes = ("1280x720", "1366x768", "1600x900", *SIZES[1:]) if args.extended else SIZES
-    routes = ("inner",) if args.inner else ("ui", "print")
+    if args.resolution:
+        sizes = (args.resolution,)
+    routes = ("pages",) if args.pages else ("inner",) if args.inner else ("ui", "print")
+    args.both_scales = args.extended or args.inner or args.pages
     cases = itertools.product(("kit", "base"), sizes, ("ru", "en"), routes,
-                              (125, 100) if args.extended or args.inner else (100,))
+                              (125, 100) if args.both_scales else (100,))
     with ThreadPoolExecutor(max_workers=args.jobs) as pool, (args.output / "frames.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["mode", "language", "size", "screen", "file", "sha256"] + (["scale"] if args.extended or args.inner else []))
+        writer.writerow(["mode", "language", "size", "screen", "file", "sha256"] + (["scale"] if args.both_scales else []))
         total = 0
         for group in pool.map(lambda case: list(capture(args, *case)), cases):
             writer.writerows(group)

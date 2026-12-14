@@ -186,6 +186,110 @@ func exhibits(mature := false) -> void:
         if not await press(str(shelf.get_child(0).name)): return
         if not expect(str(named("museum-record").get_meta("object_id")) == item, "Shelf selected another accession"): return
 
+func page_tour() -> void:
+    var number := 0
+    for route in [
+        ["group", "council", ["constitution", "leadership", "admissions", "branches"]],
+        ["relationships", "evidence", ["iceberg", "dossier", "chronicle", "internal"]],
+        ["culture", "workshop", ["bench", "programme", "ranking"]],
+        ["records", "accounts", ["receipts", "audit", "archive", "newspaper"]]
+    ]:
+        if not await press("nav-" + route[0]): return
+        var back := named(route[1] + "-back")
+        for file in route[2]:
+            if not await press("read-" + file): return
+            if not expect(back.is_visible_in_tree() and named(route[1] + "-page").is_visible_in_tree(), "Missing page " + file): return
+            if file == "bench":
+                var tabs := named("workshop-tabs") as TabContainer
+                for tab in 5:
+                    tabs.current_tab = tab
+                    await process_frame
+                    number += 1
+                    if tab == 2 and not expect(named("workshop-upcoming").is_visible_in_tree() and named("workshop-upcoming").get_child_count() > 0, "Empty passport lost upcoming fixtures"): return
+                    await shot("%02d-bench-%d" % [number,tab],back)
+            else:
+                number += 1
+                await shot("%02d-%s" % [number,file],back)
+        if not await press(route[1] + "-back"): return
+        if not expect(not back.is_visible_in_tree() and named(route[1] + "-summary").is_visible_in_tree(), "Return failed " + route[1]): return
+    if not await press("nav-museum") or not await press("museum-first-banner"): return
+    var title := named("banner-name-input") as LineEdit
+    title.text = local("The railway end", "У железной дороги")
+    title.text_changed.emit(title.text)
+    var slogan := named("banner-lettering-input") as LineEdit
+    slogan.text = local("DEPOT", "ДЕПО")
+    slogan.text_changed.emit(slogan.text)
+    if not await press("banner-make") or not await press("nav-museum"): return
+    for tab in ["display","register","exhibitions"]:
+        if not await press("museum-tab-" + tab): return
+        if tab == "exhibitions":
+            if not await press("museum-exhibition-pick") or not await press("museum-exhibition-open"): return
+        number += 1
+        await shot("%02d-%s" % [number,tab],named("collection-back"))
+    if not await press("collection-back"): return
+    if not await press("nav-world"): return
+    for tab in ["week","grounds"]:
+        if not await press("world-open-" + tab): return
+        number += 1
+        await shot("%02d-%s" % [number,tab],named("world-back-map"))
+    if not await press("world-back-map"): return
+    if not await press("campaign-career-mode"): return
+    var candidates := named("career-candidate") as OptionButton
+    for i in candidates.item_count:
+        if candidates.get_item_text(i).begins_with("Elena Sokolova"):
+            candidates.select(i)
+            candidates.item_selected.emit(i)
+            break
+    await process_frame
+    if not await press_caption("Begin as Elena Sokolova", "Начать за: Elena Sokolova"): return
+    for file in ["day","duties","personal-money","travel-book","membership","personal-log"]:
+        if not await press("read-" + file): return
+        number += 1
+        await shot("%02d-%s" % [number,file],named("journal-back"))
+    if not await press("journal-back"): return
+    if not await press("read-travel-book"): return
+    var plans := named("journal-page").find_children("passport-plan-*", "Button", true, false)
+    if not expect(plans.size() > 0, "Passport has no next trip"): return
+    if not await press(plans[0].name): return
+    if not expect(named("career-fixture-page").is_visible_in_tree() and named("journal-back").is_visible_in_tree(), "Passport lost schedule"): return
+    if not await press("read-duties"): return
+    var kind := named("career-duty-kind") as OptionButton
+    kind.select(1)
+    kind.item_selected.emit(1)
+    var issue := named("career-duty-title") as LineEdit
+    var copy := named("career-duty-copy") as TextEdit
+    issue.text = local("From the terrace", "С трибуны")
+    issue.text_changed.emit(issue.text)
+    copy.text = local("An entry from the first day.", "Первая запись с трибуны.")
+    copy.text_changed.emit()
+    if not await press("read-day") or not await press("read-duties"): return
+    if not expect(is_instance_valid(issue) and issue.is_visible_in_tree() and issue.text == local("From the terrace", "С трибуны"), "Changing pages lost the draft"): return
+    if not await press("career-duty-print"): return
+    if not expect(named("journal-back").is_visible_in_tree() and named("career-duty-paper").is_visible_in_tree(), "Lost duties after printing"): return
+    await shot("31-duty-printed",named("journal-back"))
+    if not await press("campaign-career-mode"): return
+    if not await press("nav-culture") or not await press("read-bench"): return
+    if not await print_issue(local("Summer trains", "Летние электрички"), local("A page for the away train.", "На выезд по железной дороге."), "32-proof"): return
+    if not await press("nav-museum") or not await press("museum-tab-editions"): return
+    await shot("33-editions",named("collection-back"))
+    if not await press("nav-records") or not await press("read-receipts"): return
+    if not expect(named("cashbook-receipt").is_visible_in_tree(), "Missing paid receipt"): return
+    await shot("34-paid",named("accounts-back"))
+    if not await press("read-archive"): return
+    var search := named("archive-search") as LineEdit
+    search.text = "2099-12-30"
+    search.text_changed.emit(search.text)
+    if not await press("read-audit") or not await press("read-archive"): return
+    if not expect(search.text == "2099-12-30", "Lost query while switching books"): return
+    if not await press("archive-clear-filters"): return
+    await shot("35-index",named("accounts-back"))
+    await key(KEY_ESCAPE)
+    if not expect(named("accounts-summary").is_visible_in_tree(), "Escape failed to return from archive"): return
+    if not await press("nav-group") or not await press("assembly-raise-club-funded-materials"): return
+    if not await press("assembly-review-action") or not await press("read-leadership"): return
+    if not expect(named("assembly-policy-commitment").is_visible_in_tree(), "Missing leadership terms"): return
+    await shot("36-vote",named("council-back"))
+
 func inner_pages() -> void:
     if not await press("nav-group"): return
     var admin := named("assembly-administration") as FoldableContainer
@@ -397,6 +501,8 @@ func run() -> void:
             if status and status.text in ["Campaign loaded.", "Кампания загружена."]: break
             await process_frame
         await long_walk()
+    elif OS.get_cmdline_user_args().has("--pages"):
+        await page_tour()
     elif OS.get_cmdline_user_args().has("--inner"):
         await inner_pages()
     elif OS.get_cmdline_user_args().has("--objects"):

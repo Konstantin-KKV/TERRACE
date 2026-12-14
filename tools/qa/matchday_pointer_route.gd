@@ -234,6 +234,9 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--design-review"):
         await design_review()
         return
+    if OS.get_cmdline_user_args().has("--desk-pointer"):
+        await desk_pointer_route()
+        return
     if OS.get_cmdline_user_args().has("--week-paper"):
         await week_paper_route()
         return
@@ -1235,6 +1238,27 @@ func design_review() -> void:
             if not await click(page[0], true) or not await capture(page[1] + ".png"):
                 return
     print("GODOT DESIGN REVIEW PASS")
+    root.close_requested.emit()
+
+func desk_pointer_route() -> void:
+    if not await click(choose("New campaign", "Новая кампания")): return
+    for route in [
+        ["group", "council-back", ["read-constitution", "read-admissions", "read-branches", "read-leadership"]],
+        ["relationships", "evidence-back", ["read-iceberg", "read-dossier", "read-chronicle", "read-internal"]],
+        ["culture", "workshop-back", ["read-bench", "read-programme", "read-ranking"]],
+        ["records", "accounts-back", ["read-receipts", "cash-go-budget", "read-newspaper", "news-open-index"]],
+        ["museum", "collection-back", ["museum-tab-register", "museum-tab-display"]],
+        ["world", "world-back-map", ["world-open-week", "world-open-grounds"]]
+    ]:
+        if not await click("nav-" + route[0], true): return
+        for action in route[2]:
+            if not await click(action, true): return
+            var selected: String = {"cash-go-budget": "read-audit", "news-open-index": "read-archive"}.get(action, action)
+            var link := find_button(selected, true)
+            if not check(link != null and link.button_pressed, "Pointer did not open " + selected): return
+        if not await click(route[1], true): return
+        if not check(find_button(route[1], true) == null, "Pointer did not close " + route[0]): return
+    print("GODOT DESK POINTER PASS")
     root.close_requested.emit()
 
 func week_paper_route() -> void:
