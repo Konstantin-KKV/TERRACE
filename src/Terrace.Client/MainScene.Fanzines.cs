@@ -19,6 +19,7 @@ public partial class MainScene
     private CharacterId? _fanzineEditor;
     private OptionButton _fanzineByline = null!;
     private Label _pressEstimate;
+    private Label _editionInterval;
     private readonly Dictionary<int, Label> _pressBalances = new();
     private Label _fanzineQuote = null!;
     private Button _fanzinePrint = null!;
@@ -343,6 +344,8 @@ public partial class MainScene
         _fanzineFile.Name = "fanzine-edition-file";
         _fanzinePrintedOn = MuseumField(file, EditionUi("field-run"), 18);
         _fanzinePrintedOn.Name = "fanzine-edition-run";
+        _editionInterval = OverviewLabel(file, "", 17, MutedInk);
+        _editionInterval.Name = "fanzine-print-terms";
         Rule(file, RuleInk, 1);
         _fanzineRecordLine = MuseumField(file, EditionUi("field-record"), 18);
         _fanzineReceipt = RoomLink(file, FanzineCopy("Open the printing receipt", "Открыть запись об оплате тиража"), () =>
@@ -418,6 +421,7 @@ public partial class MainScene
             _fanzineSelected = null;
             ClearEditionPlate(_fanzinePlate);
             _fanzinePrintedOn.Text = _fanzineRecordLine.Text = string.Empty;
+            _editionInterval.Text = "";
             _fanzineArchive.SetItemSelectable(_fanzineArchive.AddItem(FanzineCopy("No printed issues yet", "Пока нет отпечатанных номеров")), false);
         }
         ShowFanzineMode();
@@ -557,6 +561,16 @@ public partial class MainScene
         FillEditionPlate(_fanzinePlate, issue, _fanzineEntries.Count - row, group.Name);
 
         _fanzinePrintedOn.Text = EditionRun(issue);
+        // The receipt belongs to the selected issue. The current press interval
+        // always starts at the most recent run, even while reading an older one.
+        var next = FanzineCatalog.NextIssueDate(_fanzineEntries[0].PublishedOn);
+        var unit = (issue.Cost / issue.Copies).ToString("0.00", UiCulture);
+        _editionInterval.Text = FanzineCopy($"{unit} per copy", $"{unit} за экз.");
+        if (next > _world.CurrentDate)
+            _editionInterval.Text += "\n" + FanzineCopy($"Next run from {MatchDate(next)}", $"Следующая печать с {MatchDate(next)}");
+        var payment = EditionPayment(issue);
+        if (payment != null)
+            _editionInterval.Text += "\n" + FanzineCopy("Print docket", "Наряд на печать") + "   № " + PaperNumber(payment.Id);
         // The receipt link is offered only when the group's archive actually holds this edition's publication record.
         var record = _simulator.VisibleHistory(group.Id).FirstOrDefault(entry => entry.Id == issue.HistoryId);
         _fanzineRecordLine.Text = record is null ? EditionUi("record-missing") : EditionUi("record", MatchDate(record.Date));

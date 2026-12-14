@@ -165,6 +165,15 @@ public partial class MainScene
         });
         PaperLink(desk, "newspaper", "Terrace paper", "Газета трибуны", page =>
         {
+            if (_newsPinned is not null)
+            {
+                // A dated cutting has no current fixture list or cashbook panels.
+                var clipping = DocumentSurface(page, "fanzine", Sheet, 1, 28, 19);
+                _putBack.Push(() => _newsPinned = null);
+                UnfoldPaper(clipping, _newsFold);
+                RefreshNewsDesk();
+                return;
+            }
             var spread = Columns(page);
             var paper = DocumentSurface(spread, "fanzine", Sheet, 1.75f, 28, 19);
             var press = ColumnBody(spread);

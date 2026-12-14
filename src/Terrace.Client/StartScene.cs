@@ -44,7 +44,9 @@ public partial class StartScene : Control
             ["continue"] = ("Continue campaign", "Продолжить кампанию"),
             ["saved"] = ("Saved {0}", "Сохранено {0}"),
             ["summary-match"] = ("Next · {0}   /   {1} — {2}", "Далее · {0}   /   {1} — {2}"),
-            ["slot-retry"] = ("Last load failed. Check this file or choose another slot.", "Загрузить не удалось. Проверьте файл или выберите другую ячейку."),
+            ["slot-retry"] = ("Last load failed. Retry or select a different slot.", "Не удалось загрузить. Повторите попытку или выберите другую ячейку."),
+            ["summary-missing"] = ("Campaign details available after loading.", "Подробности кампании появятся после загрузки."),
+            ["summary-personal"] = ("Personal career · {0}", "Личная карьера · {0}"),
             ["slot-used"] = ("A new campaign asks before replacing this save.", "Перед заменой записи игра запросит подтверждение."),
             ["slot-empty"] = ("This slot is ready for its first season.", "Здесь можно начать первый сезон."),
             ["summary-unsupported"] = ("This save is from a newer version.", "Сохранение из более новой версии игры."),
@@ -439,6 +441,19 @@ public partial class StartScene : Control
         _registrationTitle.Text = _russian ? "Книга сезонов" : "Season register";
         _presentationSettings.Text = T("settings");
         _slotLabel.Text = T("slot");
+        var store = new JsonCampaignStore();
+        CampaignSaveSummary selected = null;
+        string Describe(CampaignSaveSummary summary)
+        {
+            string text = summary.Date.ToString("d MMMM yyyy", UiCulture);
+            if (summary.Organization is { } organization) text += "  /  " + organization;
+            if (summary.Supporter is { } supporter) text += "\n" + T("summary-personal", supporter);
+            if (summary.NextMatch is { } next)
+                text += "\n" + T("summary-match", next.Date.ToString("d MMM", UiCulture), next.Home, next.Away);
+            if (summary.FormatVersion > JsonCampaignStore.CurrentFormatVersion)
+                text += "\n" + T("summary-unsupported");
+            return text;
+        }
         for (var index = 0; index < _slotPicker.ItemCount; index++)
         {
             var slot = _slotPicker.GetItemId(index);
@@ -450,9 +465,20 @@ public partial class StartScene : Control
             if (changed > 0) caption += "   /   " + DateTimeOffset.FromUnixTimeSeconds((long)changed)
                 .LocalDateTime.ToString("dd.MM.yy HH:mm", UiCulture);
             _slotPicker.SetItemText(index, caption);
-            _slotPicker.GetPopup().SetItemTooltip(index, changed > 0
+            // Read only validated, bounded sidecars. Show the organization and
+            // current season before selecting a different slot or opening a save.
+            var hint = changed > 0
                 ? T("saved", DateTimeOffset.FromUnixTimeSeconds((long)changed).LocalDateTime.ToString("d MMMM yyyy, HH:mm", UiCulture))
-                : T("slot-item-empty", label));
+                : occupied ? T("slot-item", label) : T("slot-item-empty", label);
+            var path = ProjectSettings.GlobalizePath(file);
+            if (occupied && store.ReadSummary(path) is { } summary)
+            {
+                hint += "\n" + Describe(summary);
+                if (slot == _slot) selected = summary;
+            }
+            if (occupied && FailedLoads.TryGetValue(path, out var stamp) && stamp == changed)
+                hint += "\n" + T("slot-retry");
+            _slotPicker.GetPopup().SetItemTooltip(index, hint);
         }
 
         _continue.Text = T("continue");
@@ -461,21 +487,15 @@ public partial class StartScene : Control
         _slotNotice.Text = T(failed ? "slot-retry" : _continue.Visible ? "slot-used" : "slot-empty");
         _slotNotice.AddThemeColorOverride("font_color", failed ? new Color("ffac8d") : TerracePresentation.QuietText);
         _savedDetail.Text = string.Empty;
-        if (_savedDetail.Visible)
+        if (_savedDetail.Visible && selected != null) _savedDetail.Text = Describe(selected);
+        else if (_savedDetail.Visible)
         {
             var stamp = DateTimeOffset.FromUnixTimeSeconds((long)FileAccess.GetModifiedTime(SelectedSavePath)).LocalDateTime;
             _savedDetail.Text = T("saved", stamp.ToString("d MMMM yyyy, HH:mm", UiCulture));
-            if (new JsonCampaignStore().ReadSummary(ProjectSettings.GlobalizePath(SelectedSavePath)) is { } summary)
-            {
-                _savedDetail.Text = summary.Date.ToString("d MMMM yyyy", UiCulture);
-                if (summary.Organization is { } organization) _savedDetail.Text += "  /  " + organization;
-                if (summary.Supporter is { } supporter) _savedDetail.Text += "\n" + supporter;
-                if (summary.NextMatch is { } next)
-                    _savedDetail.Text += "\n" + T("summary-match", next.Date.ToString("d MMM", UiCulture), next.Home, next.Away);
-                if (summary.FormatVersion > JsonCampaignStore.CurrentFormatVersion)
-                    _savedDetail.Text += "\n" + T("summary-unsupported");
-            }
+            if (!failed) _savedDetail.Text += "\n" + T("summary-missing");
         }
+        _continue.AccessibilityDescription = _slotNotice.Text + " " + _savedDetail.Text;
+        _slotPicker.AccessibilityDescription = _slotPicker.GetPopup().GetItemTooltip(_slotPicker.Selected);
 
         _new.Text = T("new");
         _setup.Title = _russian ? "Настроить новую кампанию" : "Set up a new campaign";

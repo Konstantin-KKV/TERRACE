@@ -20,6 +20,11 @@ public partial class MainScene
     private string _editionSigner = EditionSignerAll;
     private OrganizationId? _editionOwner;
     private List<FanzineIssue> _editionPrinted = new();
+    private LineEdit _editionSearch;
+    private OptionButton _editionYear;
+    private Label _editionTotals;
+    private string _editionQuery = "";
+    private int _editionPeriod;
 
     private Control _editionArchive;
     private Button _editionTab;
@@ -43,6 +48,8 @@ public partial class MainScene
         _editionSelected = null;
         _editionSigner = EditionSignerAll;
         _editionOwner = null;
+        _editionQuery = "";
+        _editionPeriod = 0;
     }
 
     private void BuildEditionArchive(VBoxContainer museum)
@@ -73,6 +80,25 @@ public partial class MainScene
         var index = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(280, 0) };
         index.AddThemeConstantOverride("separation", 8);
         spread.AddChild(index);
+        _editionSearch = new LineEdit
+        {
+            Name = "museum-edition-search", ClearButtonEnabled = true, Text = _editionQuery,
+            PlaceholderText = FanzineCopy("Title, text or signature", "Заголовок, текст или подпись")
+        };
+        _editionSearch.AccessibilityName = _editionSearch.PlaceholderText;
+        index.AddChild(_editionSearch);
+        _editionSearch.TextChanged += query =>
+        {
+            _editionQuery = query;
+            FilterEditionArchive();
+        };
+        _editionYear = new OptionButton { Name = "museum-edition-year", AccessibilityName = FanzineCopy("Year of publication", "Год выпуска") };
+        index.AddChild(_editionYear);
+        _editionYear.ItemSelected += _ =>
+        {
+            _editionPeriod = _editionYear.GetSelectedId();
+            FilterEditionArchive();
+        };
         // The signer filter only earns its place once more than one hand has signed an edition.
         var signerRow = new HBoxContainer();
         _editionSignerRow = signerRow;
@@ -88,6 +114,8 @@ public partial class MainScene
             _editionSignerPick.GrabFocus();
         };
         Rule(index, Ink, 2);
+        _editionTotals = OverviewLabel(index, "", 17, Sheet);
+        _editionTotals.Name = "museum-edition-totals";
         _editionList = NewList(170);
         StyleRegisterIndex(_editionList);
         _editionList.Name = "museum-edition-list";
@@ -137,8 +165,11 @@ public partial class MainScene
             _editionOwner = group.Id;
             _editionSelected = null;
             _editionSigner = EditionSignerAll;
+            _editionPeriod = 0;
+            _editionQuery = "";
         }
 
+        if (_editionSearch.Text != _editionQuery) _editionSearch.Text = _editionQuery;
         _editionPrinted = _simulator.FanzineIssuesOf(group.Id).Where(issue => issue.OrganizationId == group.Id).ToList();
         var hasEditions = _editionPrinted.Count > 0;
         _editionArchive.Visible = hasEditions;
@@ -147,9 +178,19 @@ public partial class MainScene
         if (!hasEditions)
         {
             _editionSelected = null;
+            _editionTotals.Text = "";
+            _editionYear.Clear();
+            _editionSignerPick.Clear();
             ShowEdition(null);
             return;
         }
+        var years = _editionPrinted.Select(issue => issue.PublishedOn.Year).Distinct().OrderDescending().ToArray();
+        _editionYear.Clear();
+        _editionYear.AddItem(FanzineCopy("All years", "Все годы"), 0);
+        foreach (var year in years) _editionYear.AddItem(year.ToString(UiCulture), year);
+        if (!years.Contains(_editionPeriod)) _editionPeriod = 0;
+        _editionYear.Select(_editionYear.GetItemIndex(_editionPeriod));
+        _editionYear.Visible = years.Length > 1;
 
         // Only people who actually signed one of these editions are offered; the collective only if it signed one.
         var signers = _editionPrinted.Where(issue => issue.EditorId is not null)
@@ -165,20 +206,44 @@ public partial class MainScene
         Fill(_editionSignerPick, options, _editionSigner);
         // With a single signer, "every edition" and "that signer" are the same list: the filter would only be noise.
         _editionSignerRow.Visible = options.Count > 2;
+        FilterEditionArchive();
+    }
 
-        var shown = _editionPrinted.Where(issue => _editionSigner switch
+    private void FilterEditionArchive()
+    {
+        _editionList.Clear();
+        string term = _editionQuery.Trim();
+        // Number the chronological collection before filtering. The original
+        // number is stable across searches and selection remains keyed by ID.
+        var shown = _editionPrinted.Select((issue, i) => (Issue: issue, Number: i + 1))
+            .Where(item => _editionPeriod == 0 || item.Issue.PublishedOn.Year == _editionPeriod)
+            .Where(item => _editionSigner switch
+            {
+                EditionSignerAll => true,
+                EditionSignerCollective => item.Issue.EditorId is null,
+                _ => item.Issue.EditorId?.Value.ToString() == _editionSigner
+            })
+            .Where(item => term.Length == 0 || item.Issue.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || item.Issue.Text.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || EditionSignature(item.Issue).Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (shown.Count == 0)
         {
-            EditionSignerAll => true,
-            EditionSignerCollective => issue.EditorId is null,
-            _ => issue.EditorId?.Value.ToString() == _editionSigner
-        }).ToList();
-        if (_editionSelected is { } kept && shown.All(issue => issue.Id != kept)) _editionSelected = null;
-        _editionSelected ??= shown.Last().Id;
+            _editionTotals.Text = FanzineCopy("No matching issues", "Номеров не найдено");
+            _editionSelected = null;
+            ShowEdition(null);
+            return;
+        }
+        long copies = shown.Sum(item => (long)item.Issue.Copies);
+        string total = Money(shown.Sum(item => item.Issue.Cost));
+        _editionTotals.Text = FanzineCopy($"Issues {shown.Count}   /   copies {copies}   /   printing {total}",
+            $"Номеров {shown.Count}   /   экз. {copies}   /   печать {total}");
+        if (_editionSelected is { } kept && shown.All(item => item.Issue.Id != kept)) _editionSelected = null;
+        _editionSelected ??= shown.Last().Issue.Id;
 
         // Newest first, as on the fanzine shelf; the number is the edition's place in the group's own publication order.
-        foreach (var issue in Enumerable.Reverse(shown))
+        foreach (var (issue, number) in Enumerable.Reverse(shown))
         {
-            var row = _editionList.AddItem(EditionUi("row", EditionNumber(issue), FormatDate(issue.PublishedOn), issue.Title));
+            var row = _editionList.AddItem(EditionUi("row", number, FormatDate(issue.PublishedOn), issue.Title));
             _editionList.SetItemMetadata(row, issue.Id.Value.ToString());
             _editionList.SetItemTooltip(row, $"{MatchDate(issue.PublishedOn)} · {issue.Title} · {EditionSignature(issue)}");
             if (issue.Id == _editionSelected)
@@ -249,10 +314,13 @@ public partial class MainScene
         // Settle ownership first so the refresh does not treat this as a change of group and drop the selection.
         _editionOwner = group.Id;
         _editionSelected = id;
+        _editionPeriod = 0;
+        _editionQuery = "";
         _editionSigner = issue.EditorId is { } editor ? editor.Value.ToString() : EditionSignerCollective;
         ShowWorkspace(Workspace.Museum);
-        if (_editionTab?.ButtonGroup is { } sections)
-            foreach (var tab in sections.GetButtons()) tab.SetPressedNoSignal(tab == _editionTab);
+        // Use the museum's actual reading page. Highlighting the tab alone
+        // left the room summary and empty-collection prompts above the issue.
+        ReadPaper(_collectionBook, "editions");
         _statusLabel.Text = EditionUi("opened", issue.Title);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (IsInsideTree() && _editionSelected == id && IsInstanceValid(_editionList) && _editionList.IsVisibleInTree())

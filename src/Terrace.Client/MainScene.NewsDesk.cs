@@ -13,15 +13,16 @@ public partial class MainScene
         if (_simulator.PublishedNewsItem(GetSelectedOrganization().Id, id) is null) return;
         if (_readingKey == "archive") CloseReading();
         _newsPinned = id;
-        _newsFold.Folded = false;
-        RefreshNewsDesk();
-        if (_newsColumns.GetNodeOrNull<Button>($"news-record-{id.Value:N}") is { } headline)
-        {
-            headline.GrabFocus();
-            _campaignScroll.EnsureControlVisible(headline);
-        }
+        ReadPaper(_accounts, "newspaper");
+        RevealNewsArticle();
     }
 
+    private void RevealNewsArticle()
+    {
+        if (_newsColumns.FindChild("news-record-*", false, false) is not Button headline) return;
+        headline.GrabFocus();
+        _campaignScroll.ScrollVertical = 0;
+    }
 
     private void BuildNewsDesk(VBoxContainer records)
     {
@@ -40,16 +41,20 @@ public partial class MainScene
     {
         if (_newsFold is null || _newsFold.Folded) return;
         ClearChildren(_newsColumns);
+        var observer = GetSelectedOrganization().Id;
+        var clipping = _newsPinned is { } id ? _simulator.PublishedNewsItem(observer, id) : null;
         var mast = new HBoxContainer { Name = "news-masthead" };
         _newsColumns.AddChild(mast);
         PressName(mast, _russian ? "С ТРИБУН" : "FROM THE STANDS", _russian ? 74 : 52);
         var dispatch = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         mast.AddChild(dispatch);
-        var runningTitle = BoldLabel(dispatch, BiographyText("TERRACE   /   CHRONICLE", "TERRACE   /   ХРОНИКА"), 18, Ink);
+        var runningTitle = BoldLabel(dispatch, clipping is null
+            ? BiographyText("TERRACE   /   CHRONICLE", "TERRACE   /   ХРОНИКА")
+            : BiographyText("ARCHIVE   /   CLIPPING", "АРХИВ   /   ВЫРЕЗКА"), 18, Ink);
         runningTitle.AutowrapMode = TextServer.AutowrapMode.Off;
         runningTitle.AddThemeFontOverride("font", _figureFont);
         Rule(dispatch, Ink, 2);
-        var dateLine = OverviewLabel(dispatch, MatchDate(_world.CurrentDate), 18, Burgundy);
+        var dateLine = OverviewLabel(dispatch, MatchDate(clipping?.Date ?? _world.CurrentDate), 18, Burgundy);
         dateLine.HorizontalAlignment = HorizontalAlignment.Right;
         dateLine.Name = "news-date";
         dateLine.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -57,11 +62,20 @@ public partial class MainScene
         dateLine.VerticalAlignment = VerticalAlignment.Center;
         Rule(_newsColumns, Ink, 6);
         Rule(_newsColumns, Ink, 1);
-        var observer = GetSelectedOrganization().Id;
-        var news = _simulator.PublicNews(observer).ToList();
-        if (_newsPinned is { } id && news.All(article => article.Id != id)
-            && _simulator.PublishedNewsItem(observer, id) is { } pinned)
-            news.Insert(0, pinned);
+        // An archived article has its own date and cannot acquire later quotes,
+        // fixtures or today's headline just because it was opened from history.
+        var news = clipping is null ? _simulator.PublicNews(observer).ToArray() : new[] { clipping };
+        if (clipping != null)
+        {
+            var recent = RoomLink(mast, BiographyText("Latest edition", "Свежий выпуск"), () =>
+            {
+                _newsPinned = null;
+                ReadPaper(_accounts, "newspaper");
+                RevealNewsArticle();
+            });
+            recent.Name = "news-return-to-current";
+            recent.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        }
         // Illustrate only the already-published lead. The same issue keeps its plate
         // until another story leads, regardless of which observer has opened the desk.
         var photo = PressPrint(_newsColumns, "news-terrace-print", 225);
@@ -77,7 +91,7 @@ public partial class MainScene
             "CommunityEventResolved" or "CommunityTraditionEstablished" => PhaseSixArt.Environment("gallery"),
             _ => null
         }) ?? photo.Texture;
-        if (news.Count == 0)
+        if (news.Length == 0)
             OverviewLabel(_newsColumns, _russian ? "Публичных сообщений пока нет." : "No public dispatches yet.", 19, MutedInk);
         bool lead = true;
         foreach (var article in news)
@@ -103,10 +117,10 @@ public partial class MainScene
             headline.Alignment = HorizontalAlignment.Left;
             headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             Rule(_newsColumns, TerracePresentation.Rule, 1);
-            if (lead) PrintOtherStands();
+            if (lead && clipping == null) PrintOtherStands();
             lead = false;
         }
-        if (news.Count == 0) PrintOtherStands();
+        if (news.Length == 0) PrintOtherStands();
     }
 
     // Keep an attributed public quote separate from the dated news feed. In particular,

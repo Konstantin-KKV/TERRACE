@@ -36,7 +36,7 @@ public partial class MainScene
         page.AddChild(strip);
         AddButton(strip, FanzineCopy("− Month", "− Месяц"), () => StepCalendarMonth(-1)).Name = "week-book-month-back";
         AddButton(strip, FanzineCopy("Previous week", "Предыдущая неделя"), () => StepCalendarWeek(-7)).Name = "week-book-previous";
-        _weekToday = AddButton(strip, FanzineCopy("Today", "Сегодня"), () => { _pinnedWeek = null; RefreshDatedCalendar(); });
+        _weekToday = AddButton(strip, FanzineCopy("Today", "Сегодня"), () => { _pinnedWeek = null; TurnWeekPage(); });
         _weekToday.Name = "week-book-today";
         AddButton(strip, FanzineCopy("Next week", "Следующая неделя"), () => StepCalendarWeek(7)).Name = "week-book-next";
         AddButton(strip, FanzineCopy("+ Month", "+ Месяц"), () => StepCalendarMonth(1)).Name = "week-book-month-forward";
@@ -76,7 +76,22 @@ public partial class MainScene
     {
         var current = _pinnedWeek ?? _world.CurrentDate;
         _pinnedWeek = DateOnly.FromDayNumber(Math.Clamp(current.DayNumber + days, 0, DateOnly.MaxValue.DayNumber));
+        TurnWeekPage();
+    }
+
+    private void TurnWeekPage()
+    {
         RefreshDatedCalendar();
+        // Opening a busy week can change the height by several screens. Align
+        // the embedded book with the reading area so its next/previous controls
+        // remain reachable after Godot has measured the new entries.
+        if (_worldInsert == _weekBook) return;
+        Callable.From(() =>
+        {
+            if (!IsInsideTree() || !IsInstanceValid(_weekBook) || !_weekBook.IsVisibleInTree()
+                || _worldInsert == _weekBook || _weekBook.Folded) return;
+            _campaignScroll.ScrollVertical += (int)Math.Round(_weekBook.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
+        }).CallDeferred();
     }
 
     /// <summary>From the atlas mast: unfold the book on the current week, bring it into view and focus its first entry.</summary>
@@ -131,7 +146,7 @@ public partial class MainScene
                 Detail: Money(charge.Amount)));
         var obligations = _simulator.CashbookPaymentsOf(organization.Id);
         var balance = organization.Cash;
-        foreach (var date in obligations.GroupBy(p => p.Due))
+        foreach (var date in obligations.GroupBy(p => p.Due).OrderBy(g => g.Key))
         {
             balance -= date.Sum(p => p.Amount);
             if (!InWeek(date.Key)) continue;
@@ -159,10 +174,24 @@ public partial class MainScene
                     var title = BiographyText(travel ? "Last booking day" : "Last preparation day",
                         travel ? "Последний день брони" : "Последний день для заказа оформления");
                     var choices = string.Join("   /   ", cutoff.Select(p => $"{p.Plan} · {Money(p.Price)}"));
+                    // This is a forecast only. A quote creates no debit. Show
+                    // pressure on the cheapest choice after known payments.
+                    decimal after = organization.Cash - obligations.Where(p => p.Due <= cutoff.Key).Sum(p => p.Amount)
+                        - cutoff.Min(p => p.Price);
+                    if (after < 0)
+                        choices += "   /   " + BiographyText($"After scheduled payments, short by {Money(-after)} for the cheapest option.",
+                            $"После обязательных платежей на самый дешёвый вариант не хватит {Money(-after)}.");
                     entries.Add(new(cutoff.Key, title + "   /   " + FixtureLabel(game), Fixture: game.Id, Deadline: true,
                         Detail: MatchDate(game.Date) + "   ·   " + choices));
                 }
             }
+        }
+        foreach (var issue in _simulator.FanzineIssuesOf(organization.Id).Where(issue => InWeek(issue.PublishedOn)))
+        {
+            string press = FanzineCopy($"Printed {issue.Copies} copies · paid {Money(issue.Cost)}",
+                $"Тираж {issue.Copies} экз. · оплачено {Money(issue.Cost)}");
+            entries.Add(new(issue.PublishedOn, FanzineCopy("Fanzine", "Фанзин") + "   /   " + issue.Title,
+                Record: issue.HistoryId, Recorded: true, Detail: $"{EditionSignature(issue)}   /   {press}"));
         }
         foreach (var item in _world.CommunityEvents.Where(item => item.OrganizationId == organization.Id && InWeek(item.EventDate)))
         {
@@ -184,12 +213,20 @@ public partial class MainScene
         {
             var settled = !item.IsOpen;
             entries.Add(new(item.RaisedOn, PolicyTitle(item.PolicyId, item.Title),
-                Record: settled ? item.SettledHistoryId ?? item.RaisedHistoryId : item.RaisedHistoryId, Recorded: settled,
+                Record: item.RaisedHistoryId, Recorded: settled,
                 Detail: settled
                     ? (item.SettledOn is { } settledOn ? FanzineCopy($"Settled {MatchDate(settledOn)}", $"Решено {MatchDate(settledOn)}")
                         : FanzineCopy("Closed", "Закрыто"))
                     : FanzineCopy("Open for the assembly", "Вынесено на собрание")));
         }
+        // A decision may happen weeks after the question was raised. Keep its
+        // signed record on the actual decision date, even outside the first week.
+        foreach (var item in _world.PolicyDisputes.Where(item => item.OrganizationId == organization.Id
+            && !item.IsOpen && item.SettledOn is { } date && InWeek(date) && item.SettledHistoryId.HasValue))
+            entries.Add(new(item.SettledOn.GetValueOrDefault(),
+                FanzineCopy("Council decision", "Решение совета") + "   /   " + PolicyTitle(item.PolicyId, item.Title),
+                Record: item.SettledHistoryId, Recorded: true,
+                Detail: FanzineCopy("Raised ", "Внесено ") + MatchDate(item.RaisedOn)));
 
         int filed = entries.Count(item => item.Recorded);
         _weekTotals.Text = BiographyText($"Upcoming  {entries.Count - filed}   /   Recorded  {filed}",

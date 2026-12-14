@@ -12,6 +12,9 @@ public partial class MainScene
         if (_workspaces.Count == 0 || !_organizationMode.Visible)
             return (PresentationAudio.Context.Silence, 0);
         if (_workspaces[Workspace.Overview].Visible) return (PresentationAudio.Context.Headquarters, 0.35f);
+        if (_workspaces[Workspace.Culture].Visible) return (PresentationAudio.Context.Workshop, 0.35f);
+        if (_workspaces[Workspace.Museum].Visible || _workspaces[Workspace.Records].Visible)
+            return (PresentationAudio.Context.Archive, 0.25f);
         if (_journeyRail && _journeyPrint?.IsVisibleInTree() == true)
             return (PresentationAudio.Context.Travel, 0.35f);
         if (_workspaces[Workspace.Matchday].Visible)
@@ -35,6 +38,7 @@ public partial class MainScene
     private OptionButton _chantFixture = null!;
     private OptionButton _chantMotif = null!;
     private Label _chantPreview = null!;
+    private Button _chantMatch;
     private Button _rehearseChant = null!;
     private ItemList _chantArchive = null!;
     private Label _chantTraditions = null!;
@@ -122,6 +126,12 @@ public partial class MainScene
         }
         Rule(rehearsal, Burgundy, 1);
         _chantPreview = OverviewLabel(rehearsal, "", 20, Ink);
+        _chantMatch = AddButton(rehearsal, BiographyText("Plan attendance →", "Оформить участие →"), () =>
+        {
+            if (Guid.TryParse(DraftField(_chantFixture), out var id)) OpenMatchday(new FixtureId(id));
+        });
+        _chantMatch.Name = "chant-open-match";
+        _chantMatch.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         // The confirmation belongs to the tab, after both the score and its quote.
         _rehearseChant = AddButton(section, ChantUi("confirm"), RehearseChant);
         _rehearseChant.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
@@ -234,6 +244,7 @@ public partial class MainScene
 
     private void ShowChantPreview()
     {
+        _chantMatch.Visible = false;
         MarkChant(DraftField(_chantMotif));
         _chantFixture.TooltipText = _chantFixture.Text;
         if (!Guid.TryParse(DraftField(_chantFixture), out var fixtureId))
@@ -257,7 +268,19 @@ public partial class MainScene
         _chantPreview.Text = $"{ChantDescription(preview.Motif)}\n"
             + ChantUi("preview", preview.Motif.RehearsalDays, preview.Motif.Cost, preview.ProjectedVoices, preview.RequiredVoices)
             + (preview.EstablishedTradition ? $" | {ChantUi("established")}" : string.Empty);
-        SetAvailability(_rehearseChant, preview.UnavailableReason);
+        string reason = preview.UnavailableReason;
+        if (reason != null)
+        {
+            _chantMatch.Visible = _simulator.MatchdayPlanFor(organizationId, fixture) is null;
+            var explanation = _chantMatch.Visible ? "Сначала оформите участие группы в матче."
+                : reason.StartsWith("Rehearsal costs", StringComparison.Ordinal) ? $"В кассе не хватает средств на репетицию. Нужно {Money(preview.Motif.Cost)}."
+                : reason.Contains("day(s)",StringComparison.Ordinal) ? $"До матча нужно дней на репетицию — {preview.Motif.RehearsalDays}."
+                : reason.StartsWith("Only",StringComparison.Ordinal) ? "Назначить репетицию может только своя группа."
+                : "Матч уже начался.";
+            reason = BiographyText(reason,explanation);
+            _chantPreview.Text += "\n" + reason;
+        }
+        SetAvailability(_rehearseChant, reason);
     }
 
     private void RehearseChant() => RunCultureAction(() =>

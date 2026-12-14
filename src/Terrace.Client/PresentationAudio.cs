@@ -29,7 +29,7 @@ public partial class PresentationAudio : Node
 {
     internal enum Channel { Interface, Environment, Stadium, Travel }
 
-    internal enum Context { Silence, Headquarters, Stadium, Travel }
+    internal enum Context { Silence, Headquarters, Stadium, Travel, Workshop, Archive }
 
     internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp, Till, Print }
 
@@ -415,6 +415,8 @@ public partial class PresentationAudio : Node
             Context.Headquarters => 0.20f,
             Context.Stadium => 0.16f + 0.22f * _intensity,
             Context.Travel => 0.24f,
+            Context.Workshop => 0.14f,
+            Context.Archive => 0.085f,
             _ => 0f
         };
         return _ducked ? level * DuckGain : level;
@@ -450,6 +452,7 @@ public partial class PresentationAudio : Node
             LoopEnd = loop.Frames
         };
         stream.SetMeta("source", loop.Source);
+        stream.SetMeta("context", context.ToString());
         Beds[context] = stream;
         return stream;
     }
@@ -598,9 +601,60 @@ public partial class PresentationAudio : Node
         {
             Context.Stadium => StadiumBed(frames, fade),
             Context.Travel => TravelBed(frames, fade),
+            Context.Workshop => PaperRoom(frames, fade, press: true),
+            Context.Archive => PaperRoom(frames, fade, press: false),
             _ => RoomBed(frames, fade)
         };
         return Encode(bed, 1, MixRate, "procedural", maxGain: 64.0);
+    }
+
+    // Both spaces use the room bus. A distant print roller feeds paper in the
+    // workshop. In the archive there is only air and the occasional page turn.
+    // These are synthesized from noise, with no imported recordings or vocals.
+    private static float[] PaperRoom(int frames, int fade, bool press)
+    {
+        var noise = new Noise(press ? 0x6E27_1357u : 0x6E27_A128u);
+        var floor = new float[frames + fade];
+        float air = 0, motor = 0;
+        for (int i = 0; i < floor.Length; i++)
+        {
+            double t = (double)i / MixRate;
+            air += 0.038f * (noise.Next() - air);
+            motor += 0.13f * (noise.Next() - motor);
+            floor[i] = 0.35f * air;
+            if (press)
+                floor[i] += (float)((0.18 + 0.09 * Math.Cos(Math.Tau * 1.5 * t)) * motor
+                    + 0.026 * Math.Sin(Math.Tau * 97 * t + 0.4 * Math.Sin(Math.Tau * 3 * t)));
+        }
+        var result = CrossfadeLoop(floor, 1, frames, fade);
+        void Sheet(double at, double duration)
+        {
+            float previous = 0;
+            AddEvent(result, at, duration, (time, _) =>
+            {
+                var sample = noise.Next();
+                double envelope = Math.Sin(Math.PI * time / duration);
+                var rub = (sample - previous) * envelope * envelope * (0.024 + 0.011 * Math.Cos(time * 73));
+                previous = sample;
+                return rub;
+            });
+        }
+        if (press)
+        {
+            foreach (var t in new[] { 0.7, 2.03, 3.36, 7.5, 8.83 })
+            {
+                Sheet(t, 0.5);
+                AddEvent(result, t + 0.38, 0.16, (time, _) =>
+                    (Math.Sin(Math.Tau * 132 * time) + 0.27 * noise.Next()) * Math.Min(1, time * 250) * Math.Exp(-time * 37) * 0.105);
+            }
+        }
+        else
+        {
+            Sheet(2.2, 0.56);
+            Sheet(8.7, 0.39);
+            Sheet(9.2, 0.21);
+        }
+        return result;
     }
 
     // Headquarters: still room air, a muffled street beyond the window and the odd chair creak.

@@ -38,6 +38,9 @@ func pick_slot(number: int, occupied: bool, expect_summary := true) -> bool:
     var description := current_scene.find_child("start-continue-saved", true, false) as Label
     if not check(description != null and description.visible, "The slot is missing its save detail."):
         return false
+    var hint := picker.get_popup().get_item_tooltip(index)
+    if not check(hint.contains("North Stand Collective")==expect_summary and picker.accessibility_description==hint,
+        "Save picker preview or accessible name describes a different file."):return false
     return check(description.text.contains("North Stand Collective") == expect_summary,
         "The slot displayed the wrong summary for its current file.")
 
@@ -158,6 +161,8 @@ func run() -> void:
     file.close()
     if not pick_slot(3, true) or not pick_slot(2, true, false):
         return
+    if not check(description.text.contains("Подробности кампании" if russian else "Campaign details"),
+            "An absent or stale summary should not be presented as a failed load."):return
     if not press("Continue campaign", "Продолжить кампанию"):
         return
     await scene_changed
