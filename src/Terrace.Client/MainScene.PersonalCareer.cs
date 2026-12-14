@@ -960,7 +960,7 @@ public partial class MainScene
         else standing.Add(BiographyText("Not on the register", "В списках группы нет"));
         var retirement = career.CurrentRetirement()?.On;
         if ((retirement ?? (status == MembershipStatus.Veteran ? _world.Characters[id].SteppedBackOn : null)) is { } steppedBack)
-            standing.Add(BiographyText($"stepped back {OverviewDate(steppedBack)}", $"отошёл от дел {OverviewDate(steppedBack)}"));
+            standing.Add(BiographyText($"stepped back {MatchDate(steppedBack)}", $"дата перехода {MatchDate(steppedBack)}"));
         BoldLabel(desk, string.Join(" · ", standing), 20, Ink);
         Rule(desk, Ink, 1);
 
@@ -984,14 +984,20 @@ public partial class MainScene
                         + string.Join(", ", bid.Refusals.Select(item => CharacterName(item.MemberId))) + "."
                     : string.Empty));
 
+        if (WorldState.IsCurrentMember(status) && organization.Members.ContainsKey(id))
+        {
+            var leader = organization.LeaderId is { } heldBy ? CharacterName(heldBy)
+                : BiographyText("Office vacant", "Должность свободна");
+            FieldLine(left, BiographyText("Leader today", "Лидер сейчас"), leader, "career-current-leader");
+        }
         var submitted = career.Commitments.LastOrDefault(item => item.Kind == CareerCommitmentKind.StandForOffice
             && item.OrganizationId == organization.Id);
         if (submitted is not null && _world.LeadershipDecisions.FirstOrDefault(item => item.Id.Value == submitted.Subject) is { } decision)
-            FieldLine(left, BiographyText("Leadership", "Руководство"), decision.Outcome is { } outcome
-                ? BiographyText($"Decided {OverviewDate(outcome.ConcludedOn)}: {CharacterName(outcome.LeaderId)} holds office.",
-                    $"Решено {OverviewDate(outcome.ConcludedOn)}: должность занимает {CharacterName(outcome.LeaderId)}.")
-                : BiographyText($"Requested {OverviewDate(submitted.On)}; the decision is pending.",
-                    $"Запрос от {OverviewDate(submitted.On)}; решения пока нет."));
+            FieldLine(left, BiographyText("Your last bid", "Ваши выборы"), decision.Outcome is { } outcome
+                ? BiographyText($"{MatchDate(outcome.ConcludedOn)} · elected {CharacterName(outcome.LeaderId)}",
+                    $"{MatchDate(outcome.ConcludedOn)} · выбор группы — {CharacterName(outcome.LeaderId)}")
+                : BiographyText($"Requested {MatchDate(submitted.On)} · awaiting a decision",
+                    $"Заявка от {MatchDate(submitted.On)} · ждём решения"));
 
         var choices = _simulator.PersonalProgressionChoices(organization.Id);
         var roles = choices.Where(item => item.Counterpart is null)
@@ -1479,6 +1485,9 @@ public partial class MainScene
             "Give the newcomer a day after the lesson." => "Поручиться можно со следующего дня после занятия.",
             "Your position does not carry a recommendation under these rules." => "По правилам группы ваша роль не даёт права поручиться.",
             "Both supporters must trust each other before sponsorship." => "Для поручительства нужно взаимное доверие.",
+            "The newcomer is ready to work independently." => "Подопечный готов работать самостоятельно.",
+            "Meet at another match or community event before the next session." =>
+                "Перед новым занятием сходите вместе на следующий матч или мероприятие группы.",
             "Start the lesson on a later day." => "Проведите занятие в другой день.",
             "Only an organizer or veteran trained in logistics can teach this lesson." =>
                 "Проводить занятие может организатор или ветеран со знанием логистики.",

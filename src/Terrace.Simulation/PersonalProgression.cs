@@ -198,7 +198,7 @@ public sealed partial class CampaignSimulator
             CareerCommitmentKind.ReturnToActivity => CareerReturnBlockedReason(career),
             CareerCommitmentKind.Mentor => status == MembershipStatus.Veteran && otherIsMember
                 && organization.Members[other!.Value] is MembershipStatus.NewMember or MembershipStatus.RegularMember
-                ? null : "Choose a newcomer to mentor as a veteran.",
+                ? FollowUpBlock(career, organization, other.Value) : "Choose a newcomer to mentor as a veteran.",
             _ => "That personal action is unavailable here."
         };
     }
@@ -311,6 +311,23 @@ public sealed partial class CampaignSimulator
             ChangeMembershipStatus(organization.Id, supporter, MembershipStatus.Veteran);
         if (organization.LeaderId == supporter) VacateLeadership(organization);
         return $"You stepped back from active duties and can mentor newer members of {organization.Name}.";
+    }
+
+    private string? FollowUpBlock(PersonalCareer career, Organization group, CharacterId learner)
+    {
+        var previous = career.Commitments.LastOrDefault(c => c.Kind == CareerCommitmentKind.Mentor
+            && c.Counterpart == learner && c.OrganizationId == group.Id);
+        if (previous is null) return null;
+        if (_world.Relationships.Any(tie => tie.From == learner && tie.To == career.CharacterId
+            && tie.IsKnown && tie.Trust == 100))
+            return "The newcomer is ready to work independently.";
+        bool shared = _world.MatchdayPlans.Any(plan => plan.OrganizationId == group.Id
+            && plan.Outcome is { } visit && visit.ResolvedOn > previous.On
+            && visit.Attendees.Contains(learner) && visit.Attendees.Contains(career.CharacterId))
+            || _world.CommunityEvents.Any(meeting => meeting.OrganizationId == group.Id
+                && meeting.Outcome is { Result: CommunityEventResult.Completed } held && held.Date > previous.On
+                && held.Participants.Contains(learner) && held.Participants.Contains(career.CharacterId));
+        return shared ? null : "Meet at another match or community event before the next session.";
     }
 
     private string MentorCareerSupporter(Organization organization, CharacterId supporter, CharacterId newcomer)

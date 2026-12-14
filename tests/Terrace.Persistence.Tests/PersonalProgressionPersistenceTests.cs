@@ -143,7 +143,20 @@ public sealed class PersonalProgressionPersistenceTests
             Assert.False(election.IsEligibleLeader(North, Nikita));
             Assert.Equal(2, election.IndividualPassport(Nikita).Matches);
             store.Save(electionWorld, path);
-            Assert.True(store.Load(path).Career!.IsRetired);
+            var retired = store.Load(path);
+            Assert.True(retired.Career!.IsRetired);
+            var veteran = new CampaignSimulator(retired);
+            veteran.AdvanceTo(retired.CurrentDate.AddDays(1));
+            var before = (retired.IdentifierSequence, retired.Career.Commitments.Count, retired.History.Count);
+            Assert.Throws<InvalidOperationException>(() => veteran.DoCareerChoice(CareerCommitmentKind.Mentor, North, Aida));
+            Assert.Equal(before, (retired.IdentifierSequence, retired.Career.Commitments.Count, retired.History.Count));
+            var next = veteran.UpcomingMatchdays(North).First(f => f.HomeClubId == retired.Organizations[North].ClubId);
+            veteran.SetPersonalMode(false);
+            veteran.ConfirmMatchdayPlan(North, next.Id, MatchdayPlanCatalog.HomeBanner);
+            veteran.AdvanceTo(next.Date);
+            veteran.SetPersonalMode(true);
+            veteran.DoCareerChoice(CareerCommitmentKind.Mentor, North, Aida);
+            Assert.Equal(2, retired.Career.Commitments.Count(c => c.Kind == CareerCommitmentKind.Mentor));
         });
     }
 

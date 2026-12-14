@@ -879,9 +879,10 @@ public partial class MainScene
         label.HorizontalAlignment = HorizontalAlignment.Center;
     }
 
-    private void FieldLine(VBoxContainer parent, string field, string value)
+    private void FieldLine(VBoxContainer parent, string field, string value, string key = null)
     {
         var row = new HBoxContainer();
+        if (key != null) row.Name = key;
         row.AddThemeConstantOverride("separation", 14);
         parent.AddChild(row);
         var name = OverviewLabel(row, field, 19, MutedInk);

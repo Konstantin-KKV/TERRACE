@@ -1,0 +1,69 @@
+extends "career_path_route.gd"
+
+# A real 50-year handover, not a bulk-injected contact list. Use --career-horizon 50 2026 ... handover.
+var incumbent: String
+
+func read_veteran() -> Dictionary:
+    var bytes := FileAccess.get_file_as_bytes(save_path)
+    if bytes.size() > 2 and bytes[0] == 31 and bytes[1] == 139:
+        bytes = bytes.decompress_dynamic(128 * 1024 * 1024, FileAccess.COMPRESSION_GZIP)
+    return JSON.parse_string(bytes.get_string_from_utf8())
+
+func live_leader() -> bool:
+    var row := node("career-current-leader")
+    return check(row != null and row.is_visible_in_tree() and row.find_children("*", "Label", true, false).any(
+        func(label): return label.text == incumbent) and not text_visible(choose(
+            "Elena Sokolova holds office", "должность занимает Elena Sokolova")), "Prior mandate overwrote the current leader")
+
+func run() -> void:
+    var source := OS.get_environment("TERRACE_QA_CAREER_SLOT")
+    var dir := "terrace-veteran-" + Crypto.new().generate_random_bytes(12).hex_encode()
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", dir)
+    save_path = ProjectSettings.globalize_path("user://campaign-save.json")
+    if not check(source.is_absolute_path() and FileAccess.file_exists(source)
+        and save_path.get_base_dir().get_file() == dir and not FileAccess.file_exists(save_path), "Unsafe senior career slot"): return
+    var checksum := FileAccess.get_sha256(source)
+    if not check(DirAccess.make_dir_recursive_absolute(save_path.get_base_dir()) == OK
+        and DirAccess.copy_absolute(source, save_path) == OK, "Could not isolate veteran career"): return
+    var initial := read_veteran()
+    for entry in initial.Organizations:
+        if entry.Id == initial.SelectedOrganizationId:
+            for person in initial.Characters:
+                if person.Id == entry.LeaderId: incumbent = person.Name
+    if not check(not incumbent.is_empty() and incumbent != "Elena Sokolova", "The veteran did not hand over office"): return
+    initial = {}
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    if not check(change_scene_to_file("res://StartScene.tscn") == OK, "Missing menu"): return
+    await scene_changed
+    await process_frame
+    var start := Time.get_ticks_msec()
+    if not await click(choose("Continue campaign", "Продолжить кампанию")): return
+    var until := Time.get_ticks_msec() + 60000
+    while node("read-membership") == null and Time.get_ticks_msec() < until: await process_frame
+    if not check(node("read-membership") != null, "Missing personal diary"): return
+    print("VETERAN CONTINUE ms=", Time.get_ticks_msec()-start)
+    if not await click("read-membership", true): return
+    if not live_leader() or not await capture("01-veteran.png") or not await click("career-people-toggle", true): return
+    var page := node("career-people-range") as Label
+    if not check(page != null and page.visible, "No contact index"): return
+    var first := page.text
+    if not await click("career-people-next", true): return
+    if not check(page.text != first, "Page did not advance"): return
+    if not await capture_folio("02-page.png", node("career-people-grid")): return
+    var search := node("career-people-search") as LineEdit
+    search.text = "Nazarova"
+    search.text_changed.emit(search.text)
+    await process_frame
+    if not check(text_visible("Margarita Nazarova"), "The first generation of trainees cannot be found by surname."): return
+    if not await capture_folio("03-contact.png", node("career-people-grid")): return
+    if not await click("read-career-path", true) or not await capture("04-diary.png"): return
+    if not await click("campaign-advance-week", true) or not await click("campaign-save-command", true): return
+    if not await reload_career(): return
+    if not await click("read-membership", true) or not live_leader() or not await capture("05-reopened.png"): return
+    var data := read_veteran()
+    if not check(data.CurrentDate == "2076-07-08" and data.PersonalCareer.IsRetired and data.PersonalCareer.IsPersonalMode
+        and data.PersonalCareer.Commitments.filter(func(c): return c.Kind == 13).size() > 0
+        and FileAccess.get_sha256(source) == checksum, "Reload lost veteran history or touched the original checkpoint"): return
+    print("GODOT VETERAN PASS ", choose("EN", "RU"), " 2076 diary, contact pagination, name, next week, restart-safe save")
+    root.close_requested.emit()
