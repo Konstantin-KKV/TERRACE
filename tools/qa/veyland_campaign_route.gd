@@ -62,7 +62,9 @@ func run() -> void:
     var args := OS.get_cmdline_user_args()
     split_process = args.has("--prepare") or args.has("--continue")
     var continuing := args.has("--continue")
-    var identity := OS.get_environment("TERRACE_QA_RUN_ID") if split_process else str(OS.get_process_id())
+    # macOS reuses process ids. Keep intentional two-process restore runs paired,
+    # but never inherit a previous standalone campaign on a later test.
+    var identity := OS.get_environment("TERRACE_QA_RUN_ID") if split_process else Crypto.new().generate_random_bytes(12).hex_encode()
     var legal := RegEx.new()
     legal.compile("^[A-Za-z0-9_-]+$")
     if not check(legal.search(identity) != null, "The QA run identifier is missing or malformed."):

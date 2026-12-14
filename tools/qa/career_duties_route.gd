@@ -90,6 +90,12 @@ func run() -> void:
     if not found: fail("Missing common career supporter."); return
     await process_frame
     if not await press(choose("Begin as Elena Sokolova", "Начать за: Elena Sokolova")): return
+    # The pilot starts with seven hours and 100 personal units. Check both the visible fee
+    # and the keyboard-accessible projection before any group charges are made.
+    var study := scene.find_child("act-Study", true, false) as Button
+    if study == null or study.disabled or not study.text.contains(choose("3 h · 12 units", "3 ч · 12 ед.")) \
+            or not study.tooltip_text.contains(choose("4 h free and 88 units", "4 ч и 88 ед.")):
+        fail("The study action did not project the pilot's remaining time and personal funds."); return
     if OS.get_cmdline_user_args().has("--social-story"):
         # MainScene was opened directly, so use the same factor as the presentation dialog.
         root.content_scale_factor = 1.25 if OS.get_cmdline_user_args().has("--large-ui") else 1.0
@@ -119,7 +125,15 @@ func run() -> void:
     if not await press("duty-open-agenda", true): return
     if not await press("career-duty-club-funded-materials", true): return
     for day in 3:
-        if not await press("act-Study", true) or not await press(choose("+1 day", "+1 день")): return
+        if not await press("act-Study", true): return
+        var balance := str(100 - (day + 1) * 12) + choose(" · units in personal funds", " · ед. личных средств")
+        var posted := false
+        for line in scene.find_children("*", "Label", true, false):
+            if line.is_visible_in_tree() and line.text == balance:
+                posted = true
+                break
+        if not posted: fail("Study charges do not match the quote: " + balance); return
+        if not await press(choose("+1 day", "+1 день")): return
     select_kind(0)
     if not await capture("group-travel", scene.find_child("career-duty-away-rail", true, false)): return
     if not await press("career-duty-away-rail", true): return

@@ -138,6 +138,12 @@ TERRACE_QA_CAREER_SLOT="$log_dir/council-history.json" run_godot career_duties_r
 dotnet "$harness" --regional-benchmark 2 1403 > "$log_dir/regional-benchmark.txt"
 grep -Fq 'Full save after independent checkpoint replay · identical' "$log_dir/regional-benchmark.txt"
 
+run_godot campaign_months_walk 'GODOT 90 DAYS PASS' "$log_dir/quarter.log" --quarter --language=ru --without-local-kit
+run_godot document_reading_route 'GODOT PRESS AND PAPER PASS' "$log_dir/printing-ru.log" --press-and-paper --language=ru
+run_godot document_reading_route 'GODOT PRESS AND PAPER PASS' "$log_dir/printing-en.log" --press-and-paper --language=en --without-local-kit
+run_godot cashbook_decisions_route 'GODOT CASHBOOK DECISIONS PASS' "$log_dir/decisions-ru.log" --language=ru
+run_godot cashbook_decisions_route 'GODOT CASHBOOK DECISIONS PASS' "$log_dir/decisions-en.log" --language=en --large-ui --without-local-kit
+
 dotnet "$harness" --strategy-season > "$log_dir/strategies-domestic.txt"
 dotnet "$harness" --strategy-season --veyland > "$log_dir/strategies-veyland.txt"
 dotnet "$harness" --strategy-season --northern-circuit > "$log_dir/strategies-northern-circuit.txt"

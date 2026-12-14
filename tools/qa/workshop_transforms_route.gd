@@ -76,6 +76,47 @@ func draw_three_cards() -> bool:
     var layers := named("design-layers") as ItemList
     return expect(layers.item_count == 1, "Pointer did not place the three-card stencil")
 
+func try_materials() -> bool:
+    var offer := named("workshop-alternatives") as FoldableContainer
+    var cost := named("workshop-cut-price") as Label
+    var deadline := named("workshop-order-window") as Label
+    if not expect(offer != null and offer.is_visible_in_tree() and cost != null
+        and deadline != null and deadline.text.contains("2026"), "Selected layer has no comparisons or dated estimate"): return false
+    var original := cost.text
+    var scroll := named("campaign-scroll") as ScrollContainer
+    scroll.ensure_control_visible(offer)
+    await process_frame
+    var tab := offer.get_global_rect().get_center()
+    var motion := InputEventMouseMotion.new()
+    motion.position = tab
+    root.push_input(motion, true)
+    for down in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.position = tab
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.pressed = down
+        root.push_input(click, true)
+        await process_frame
+    await process_frame
+    if not expect(not offer.folded, "Could not open material quotations with pointer"): return false
+    var foil := named("workshop-compare-foil") as Button
+    var swatch := named("design-material-foil") as Button
+    if not expect(foil != null and foil.is_visible_in_tree() and foil.text.contains("/100")
+        and cost.text == original and swatch != null and not swatch.button_pressed,
+        "Quotation changed the draft or omitted the alternative quality: " + (foil.text if foil != null else "missing foil") + " / " + original + " -> " + cost.text): return false
+    scroll.ensure_control_visible(foil)
+    await process_frame
+    var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if not destination.is_empty() and DisplayServer.get_name() != "headless":
+        await RenderingServer.frame_post_draw
+        if not expect(root.get_texture().get_image().save_png(destination.path_join("material-comparison.png")) == OK,
+            "Could not capture material quotes"): return false
+    if not await activate(foil): return false
+    if not expect(swatch.button_pressed and cost.text != original, "Selecting foil did not change the cut or estimate"): return false
+    if not await activate(named("design-layer-undo")): return false
+    offer.folded = true
+    return expect(cost.text == original and not swatch.button_pressed, "Undo failed to restore the previous material and cost")
+
 func exercise() -> void:
     if not await activate(named("nav-culture")):
         return
@@ -88,7 +129,7 @@ func exercise() -> void:
             kind.select(index)
             kind.item_selected.emit(index)
             break
-    if not await draw_three_cards() or not await activate(named("design-layer-rotate")):
+    if not await draw_three_cards() or not await try_materials() or not await activate(named("design-layer-rotate")):
         return
     if not await activate(named("design-layer-duplicate")):
         return
@@ -129,7 +170,7 @@ func exercise() -> void:
         return
     if not await activate(find_button("Загрузить" if russian else "Load")):
         return
-    print("GODOT WORKSHOP TRANSFORM PASS: pointer draws three seats, keyboard rotation, duplication, half coverage, undo/redo, native save and reload, ", "RU" if russian else "EN")
+    print("GODOT WORKSHOP TRANSFORM PASS: pointer draws three seats, material quotation and undo, keyboard rotation, duplication, half coverage, undo/redo, native save and reload, ", "RU" if russian else "EN")
 
 func lettering() -> void:
     if not await activate(named("nav-culture")): return
@@ -174,6 +215,10 @@ func run() -> void:
         return
     await scene_changed
     game = current_scene
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor = 1.25
+        await process_frame
+        await process_frame
     await process_frame
     if OS.get_cmdline_user_args().has("--lettering"):
         await lettering()

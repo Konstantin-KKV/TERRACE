@@ -62,12 +62,21 @@ func click_button(button: Button) -> bool:
         scroller = scroller.get_parent()
     if scroller != null:
         var viewport: Rect2 = scroller.get_global_rect()
-        for attempt in range(18):
+        # A long forecast at 125% may be several viewports below the programme.
+        # Use real wheel events and a bounded travel budget proportional to the document.
+        var scroll := scroller as ScrollContainer
+        var pages := scroll.get_v_scroll_bar().max_value / maxf(1, viewport.size.y)
+        var budget := clampi(ceili(pages * 12), 18, 96)
+        var stalled := 0
+        for attempt in range(budget):
+            var before := scroll.scroll_vertical
             var bounds := button.get_global_rect()
             if viewport.encloses(bounds):
                 break
             var wheel := InputEventMouseButton.new()
             wheel.position = viewport.get_center()
+            # A list inside the document can consume the wheel until its own first row.
+            if stalled >= 2: wheel.position.x = viewport.position.x + 5
             wheel.global_position = wheel.position
             wheel.button_index = MOUSE_BUTTON_WHEEL_UP if bounds.position.y < viewport.position.y else MOUSE_BUTTON_WHEEL_DOWN
             wheel.pressed = true
@@ -76,7 +85,10 @@ func click_button(button: Button) -> bool:
             released.pressed = false
             root.push_input(released, true)
             await process_frame
-        if not check(viewport.has_point(button.get_global_rect().get_center()), "Control outside the scroll area: " + button.text):
+            stalled = stalled + 1 if scroll.scroll_vertical == before else 0
+            if attempt == 17:
+                print("POINTER long scroll ", button.name, " offset=", scroll.scroll_vertical, " remaining=", button.global_position.y - viewport.position.y)
+        if not check(viewport.has_point(button.get_global_rect().get_center()), "Control outside the scroll area: %s (%s in %s)" % [button.text, button.get_global_rect(), viewport]):
             return false
     var point := button.get_global_rect().get_center()
     if not check(root.get_visible_rect().has_point(point), "Control outside the viewport: %s %s %s" % [button.name, button.text, button.get_global_rect()]):
@@ -120,6 +132,15 @@ func capture(filename: String) -> bool:
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if destination.is_empty() or DisplayServer.get_name() == "headless":
         return true
+    # Leave the intentional mid-replay frame alone. Printed spreads should be flat and readable.
+    if filename != "04-chant.png":
+        var curl := current_scene.find_child("paper-curl", true, false) as Control
+        if curl != null and curl.visible:
+            var deadline := Time.get_ticks_msec() + 2000
+            while is_instance_valid(curl) and curl.visible and Time.get_ticks_msec() < deadline:
+                await process_frame
+            if not check(not is_instance_valid(curl) or not curl.visible, "Sheet turn did not finish in " + filename): return false
+            await process_frame
     if OS.get_cmdline_user_args().has("--qa-draw"):
         RenderingServer.force_draw(false)
     else:
@@ -1248,8 +1269,41 @@ func page_print(id: String) -> bool:
     await process_frame
     return await capture(id + ".png")
 
+func review_away_fares() -> bool:
+    var before := await read_pointer_save()
+    if before.is_empty() or not await click("travel-preview-away-charter", true): return false
+    var fares := current_scene.find_child("travel-fare-book", true, false) as Control
+    var party := current_scene.find_child("travel-party-forecast", true, false) as Label
+    var warning := current_scene.find_child("travel-fare-warning", true, false) as Label
+    var date := current_scene.find_child("travel-booking-date", true, false) as Label
+    if not check(fares != null and fares.get_meta("option") == "away-charter" and party != null
+        and party.text.contains("Karimova") and party.text.contains("Orlov")
+        and warning != null and warning.is_visible_in_tree() and warning.text.contains("190")
+        and date != null and date.text.contains("620"), "Charter projection, fare difference or balance incorrect"): return false
+    var scroll := current_scene.find_child("campaign-scroll", true, false) as ScrollContainer
+    var cash := current_scene.find_child("travel-cash", true, false) as Label
+    if not check(cash != null and cash.get_line_count() == 1, "The group balance wrapped vertically"): return false
+    scroll.ensure_control_visible(fares)
+    if not await page_print("06a-charter"): return false
+    if not check(scroll.get_global_rect().encloses(warning.get_global_rect())
+        and scroll.get_global_rect().encloses(cash.get_global_rect()), "Fare forecast is not in the frame"): return false
+    if not await click("travel-preview-away-rail", true): return false
+    if not check(fares.get_meta("option") == "away-rail" and date.text.contains("810")
+        and not warning.is_visible_in_tree(), "Rail projection did not replace charter figures"): return false
+    if not await click("travel-focus-fare", true): return false
+    var target := find_button("matchday-book-in-details-away-rail", true)
+    if not check(target != null and root.gui_get_focus_owner() == target, "Wrong booking action after fare review"): return false
+    var after := await read_pointer_save()
+    return check(not after.is_empty() and after["MatchdayPlans"] == before["MatchdayPlans"]
+        and after["Transactions"] == before["Transactions"] and after["CurrentDate"] == before["CurrentDate"],
+        "Reviewing fares changed attendance, payments or the campaign date")
+
 func programme_route() -> void:
     if not await click(choose("New campaign", "Новая кампания")): return
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor = 1.25
+        await process_frame
+        await process_frame
     if not await page_print("01-room") or not await click("hq-cash-proof", true): return
     if not check(find_button("read-audit", true).button_pressed, "Rent projection missed the budget"): return
     if not await click("nav-museum", true) or not await click("read-visits", true): return
@@ -1289,6 +1343,7 @@ func programme_route() -> void:
     if not check(match_link != null and str(match_link.get_meta("fixture_id")) == fixture, "Album changed fixture"): return
     if not await click("album-open-match", true): return
     if not await click(choose("24 Jul", "24 июля"), false, true): return
+    if not await review_away_fares(): return
     if not await click("match-programme", true) or not await page_print("06-away"): return
     if not await click("programme-options", true) or not await click("matchday-book-in-details-away-rail", true): return
     if not await click("nav-overview", true) or not await click("nav-matchday", true): return

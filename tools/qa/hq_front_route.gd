@@ -33,6 +33,77 @@ func click(id: String) -> bool:
     await settle()
     return true
 
+func activate(id: String) -> bool:
+    var button := named(id) as Button
+    if not expect(button != null and button.is_visible_in_tree() and not button.disabled, "No action " + id):
+        return false
+    button.grab_focus()
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = KEY_SPACE
+        event.pressed = down
+        root.push_input(event)
+        await process_frame
+    await settle()
+    return true
+
+# Read the same till, charge and remainder that the room ledger prints. No charge is made here.
+func check_cover_quote() -> bool:
+    var lease := named("hq-lease-proof")
+    var cover := named("front-room") as Button
+    var photo := named("hq-front-plate") as TextureRect
+    if not expect(lease != null and cover != null and photo != null and photo.texture != null, "Room cover is incomplete"):
+        return false
+    if not expect(lease.get_child_count() > 0 and lease.get_child(0) is Label and named("hq-cash") is Label,
+            "The rent calculation or cash figure is missing"): return false
+    var proof := (lease.get_child(0) as Label).text.split(" − ")
+    if not expect(proof.size() == 2, "Missing rent subtraction"): return false
+    var amounts := proof[1].split(" = ")
+    var cash := (named("hq-cash") as Label).text
+    return expect(amounts.size() == 2 and proof[0].ends_with(cash) and amounts[0].to_int() > 0
+        and cash.to_int() - amounts[0].to_int() == amounts[1].to_int()
+        and cover.tooltip_text.contains(amounts[0]) and cover.tooltip_text.contains(amounts[1]),
+        "Cover and room do not quote the same payment: " + cover.tooltip_text)
+
+func check_keepsakes() -> bool:
+    if not check_cover_quote(): return false
+    var before := (named("hq-cash") as Label).text.to_int()
+    var initial := named("front-keepsake") as Button
+    if not expect(initial != null and initial.is_visible_in_tree(), "Missing group profile on a new cover"): return false
+    var byline := initial.tooltip_text
+    if not await activate("front-keepsake"): return false
+    var profile := named("assembly-member-profile") as Label
+    if not expect(profile != null and profile.is_visible_in_tree() and byline.contains(profile.text.get_slice(" | ", 0)),
+            "Cover did not select the named member: " + byline): return false
+    if not await click("nav-overview") or not await click("front-editor"): return false
+    var title := named("fanzine-title") as LineEdit
+    var copy := named("fanzine-text") as TextEdit
+    var issue := "North Bank No. 1"
+    var story := "The first train from the North Bank."
+    if not expect(title != null and copy != null and title.is_visible_in_tree(), "Cannot write a keepsake"): return false
+    title.text = issue
+    title.text_changed.emit(issue)
+    copy.text = story
+    copy.text_changed.emit()
+    var signature := named("fanzine-byline") as OptionButton
+    if not expect(signature != null and signature.item_count > 1, "Missing a member byline"): return false
+    signature.select(1)
+    signature.item_selected.emit(1)
+    var quoted := (named("fanzine-print") as Button).text.rsplit(" ", false, 1)[-1].to_int()
+    if not expect(quoted > 0, "The printer did not quote a cost"): return false
+    if not await activate("fanzine-print") or not await click("nav-overview"): return false
+    var after := (named("hq-cash") as Label).text
+    if not expect(after.to_int() == before - quoted, "The till does not match the print order"): return false
+    var pinned := named("front-keepsake") as Button
+    if not check_cover_quote() or not expect(pinned != null and pinned.tooltip_text.contains(issue),
+            "The printed issue did not replace the first-day profile"): return false
+    if not await click("front-keepsake"): return false
+    var reader := named("fanzine-issue-detail") as Label
+    if not expect(reader != null and reader.is_visible_in_tree() and reader.text.contains(story),
+            "The keepsake did not open the printed story"): return false
+    if not await click("nav-overview"): return false
+    return expect((named("hq-cash") as Label).text == after, "Reading the pinned issue charged the till again")
+
 func capture(id: String) -> void:
     var directory := OS.get_environment("TERRACE_CAPTURE_DIR")
     if directory.is_empty() or DisplayServer.get_name() == "headless":
@@ -136,6 +207,9 @@ func run() -> void:
             expect((named("nav-" + tab[destination]) as Button).button_pressed, "Wrong destination " + destination)
             if not await click("nav-overview"):
                 break
+    if not failed and not compare and not await check_keepsakes():
+        quit(1)
+        return
     if not failed and not compare and await click("front-paper"):
         var first := current_scene.find_child("news-fixture-*", true, false) as Button
         if expect(first != null, "Missing first fixture"):

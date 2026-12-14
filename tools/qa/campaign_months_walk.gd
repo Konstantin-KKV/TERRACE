@@ -44,7 +44,8 @@ func page(id: String, shot: String) -> bool:
 func capture(title: String) -> bool:
     if directory.is_empty() or DisplayServer.get_name() == "headless": return true
     await process_frame
-    await RenderingServer.frame_post_draw
+    if OS.get_cmdline_user_args().has("--qa-draw"): RenderingServer.force_draw(false)
+    else: await RenderingServer.frame_post_draw
     if not check(root.get_texture().get_image().save_png(directory.path_join(title + ".png")) == OK, "Could not capture " + title): return false
     if OS.get_cmdline_user_args().has("--film"):
         for frame in 20: await process_frame
@@ -68,6 +69,19 @@ func first_month() -> void:
     var saved := await state()
     if not check(saved.get("CurrentDate") == "2026-08-05", "Expected five playable weeks"): return
     if not await page("overview", "10-august-room"): return
+    if OS.get_cmdline_user_args().has("--quarter"):
+        # Thirty-five days already played. Add seven weeks and six individual days.
+        for week in 7:
+            if not await press(button("+7 days", "+7 дней")): return
+            if week == 2 and not await page("world", "11-late-august"): return
+            if week == 5 and not await page("records", "12-september-ledger"): return
+        for day in 6:
+            if not await press(button("+1 day", "+1 день")): return
+        var quarter := await state()
+        if not check(quarter.get("CurrentDate") == "2026-09-29"
+                and quarter["History"].size() > saved["History"].size(), "Expected 90 played days and new records"): return
+        if not await page("overview", "13-autumn-room"): return
+        print("GODOT 90 DAYS PASS ", quarter["CurrentDate"])
     print("MONTH WALK PASS · ", saved["CurrentDate"], " · history ", saved["History"].size())
 
 func history() -> void:

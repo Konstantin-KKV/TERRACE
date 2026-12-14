@@ -124,6 +124,14 @@ func visible_controls() -> Array:
 func photograph(caption: String) -> void:
     if failed: return
     await settle()
+    # Capture the finished document. The motion route samples the moving edge separately.
+    var curl := named("paper-curl") as Control
+    if curl and curl.visible:
+        var deadline := Time.get_ticks_msec() + 2000
+        while curl.visible and Time.get_ticks_msec() < deadline:
+            await process_frame
+        if not need(not curl.visible, "Sheet turn did not finish in " + section): return
+        await settle()
     var compact := OS.get_cmdline_user_args().has("--compact")
     var file := "%03d-%s.%s" % [entries.size() + 1, section, "jpg" if compact else "png"]
     var img := root.get_texture().get_image()

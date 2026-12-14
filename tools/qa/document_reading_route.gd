@@ -45,6 +45,12 @@ func shot(name: String, anchor: Control) -> void:
     await process_frame
     if folder.is_empty() or DisplayServer.get_name() == "headless":
         return
+    var curl := named("paper-curl")
+    for frame in 120:
+        if not curl or not curl.visible: break
+        await process_frame
+    if not expect(not curl or not curl.visible, "Sheet turn did not end"):
+        return
     if OS.get_cmdline_user_args().has("--qa-draw"):
         RenderingServer.force_draw(false)
     else:
@@ -479,6 +485,66 @@ func long_walk() -> void:
     if not expect(records.has_focus(), "Escape did not return to original index"): return
     await shot("06-back-to-dated-index", named("archive-desk"))
 
+func press_and_paper() -> void:
+    (named("start-new") as Button).pressed.emit()
+    await scene_changed
+    await process_frame
+    if not await press("nav-records") or not await press("read-newspaper"): return
+    var edge := named("paper-curl")
+    if not expect(edge and edge.visible and edge.size.x > 0 and edge.size.y > 0
+            and edge.mouse_filter == Control.MOUSE_FILTER_IGNORE and edge.focus_mode == Control.FOCUS_NONE,
+            "The moving page is absent or blocks input"): return
+    if not folder.is_empty() and DisplayServer.get_name() != "headless":
+        RenderingServer.force_draw(false)
+        if not expect(root.get_texture().get_image().save_png(folder.path_join("01-turn.png")) == OK, "Could not capture page edge"): return
+    if not await press("read-archive"): return
+    await process_frame
+    await process_frame
+    await key(KEY_ESCAPE)
+    await process_frame
+    if not expect(not edge.visible and not named("accounts-page").visible, "Abandoned page still covers records, edge=%s page=%s focus=%s" % [edge.visible, named("accounts-page").visible, root.gui_get_focus_owner()]): return
+    if not await press("nav-culture"): return
+    (named("workshop-tabs") as TabContainer).current_tab = 3
+    await process_frame
+    var printer := root.find_child("PresentationCuePrint", true, false) as AudioStreamPlayer
+    if not expect(printer and printer.stream.get_length() > .32 and not printer.playing,
+            "Missing printing cue or premature payment sound"): return
+    var select := named("fanzine-copies") as OptionButton
+    var estimate := named("press-estimate") as Label
+    for run in [20, 50, 100]:
+        select.select(select.get_item_index(run))
+        select.item_selected.emit(select.selected)
+        var row := named("press-balance-" + str(run)) as Label
+        var unit := "%.2f" % ((run + 10.0) / run)
+        if ru: unit = unit.replace(".", ",")
+        if not expect(estimate.text.contains(row.text) and row.text.contains(str(990 - run))
+                and row.text.contains(unit) and (named("fanzine-print") as Button).disabled,
+                "Invalid quote for %d copies before entering the article: %s" % [run, estimate.text]): return
+    var heading := named("fanzine-title") as LineEdit
+    var article := named("fanzine-text") as TextEdit
+    heading.text = local("Behind the goal", "За воротами")
+    heading.text_changed.emit(heading.text)
+    article.text = local("Our first away day.", "Первый выезд группы.")
+    article.text_changed.emit()
+    await shot("02-order", named("fanzine-print-order"))
+    if not await press("fanzine-print"): return
+    if not expect(printer.playing and (named("fanzine-edition-cover") as Button).has_focus(),
+            "Print success did not play or return focus to the issue"): return
+    await shot("03-copy", named("fanzine-reader"))
+    if not await press("fanzine-write"): return
+    if not expect(estimate.text.contains("890"), "Printing did not debit the selected run exactly once"): return
+    if not await press("presentation-open"): return
+    var dialog := current_scene.find_child("presentation-settings", true, false) as ConfirmationDialog
+    if not expect(dialog != null, "Display settings unavailable"): return
+    (dialog.find_child("presentation-reduced-motion", true, false) as CheckButton).button_pressed = true
+    dialog.get_ok_button().pressed.emit()
+    await process_frame
+    await process_frame
+    if not await press("nav-records") or not await press("read-newspaper"): return
+    if not expect(not edge.visible and named("accounts-page").visible, "Reduced motion still animated the newspaper"): return
+    await shot("04-static", named("accounts-page"))
+    print("GODOT PRESS AND PAPER PASS")
+
 func run() -> void:
     ru = OS.get_cmdline_user_args().has("--language=ru")
     folder = OS.get_environment("TERRACE_CAPTURE_DIR")
@@ -496,12 +562,15 @@ func run() -> void:
         if not expect(source.is_absolute_path() and DirAccess.copy_absolute(source, path) == OK, "Copy a prepared archive slot first"):
             quit(1)
             return
-    change_scene_to_file("res://StartScene.tscn" if long else "res://MainScene.tscn")
+    var effects := OS.get_cmdline_user_args().has("--press-and-paper")
+    change_scene_to_file("res://StartScene.tscn" if long or effects else "res://MainScene.tscn")
     await scene_changed
     if OS.get_cmdline_user_args().has("--large-ui"):
         root.content_scale_factor = 1.25
         await process_frame
-    if long:
+    if effects:
+        await press_and_paper()
+    elif long:
         await press("start-continue")
         var deadline := Time.get_ticks_msec() + 60000
         while Time.get_ticks_msec() < deadline:
@@ -519,6 +588,11 @@ func run() -> void:
         await working_day()
     if OS.get_cmdline_user_args().has("--large-ui"):
         expect(is_equal_approx(root.content_scale_factor, 1.25), "UI scale changed during the route")
+    if not failed and (effects or long):
+        # The menu installed the audio host. Close through its normal shutdown path.
+        print("GODOT DOCUMENT READING PASS ", local("EN","RU"), " long=", long)
+        root.close_requested.emit()
+        return
     if current_scene != null:
         current_scene.queue_free()
         await process_frame
