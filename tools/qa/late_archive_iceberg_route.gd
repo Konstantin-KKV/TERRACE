@@ -10,6 +10,24 @@ func fail(reason: String) -> void:
     printerr("Late-career route: " + reason)
     quit(1)
 
+func click_at(control: Control, point: Vector2) -> void:
+    var at := control.get_global_transform_with_canvas() * point
+    var hover := InputEventMouseMotion.new()
+    hover.position = at
+    hover.global_position = at
+    root.push_input(hover, true)
+    # Dispatch one tap as a pair so unrelated desktop motion cannot turn it into a drag.
+    for down in [true, false]:
+        var mouse := InputEventMouseButton.new()
+        mouse.position = at
+        mouse.global_position = at
+        mouse.button_index = MOUSE_BUTTON_LEFT
+        mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+        mouse.pressed = down
+        root.push_input(mouse, true)
+    await process_frame
+    await process_frame
+
 func key(code: Key) -> void:
     var event := InputEventKey.new()
     event.keycode = code
@@ -131,7 +149,27 @@ func run() -> void:
         for i in list.item_count:
             if hidden_name in list.get_item_text(i) or hidden_name in list.get_item_tooltip(i) or hidden_name in str(list.get_item_metadata(i)):
                 fail("Unrelated cohort member in list, tooltip or metadata."); return
+        var strip: Rect2 = chart.call("ContactIndexBounds")
+        if int(chart.call("IndexedDepthCount", 0)) != known or (known <= 12 and strip.has_area()):
+            fail("Evidence summary counted a sheet or added an index for a small cohort."); return
         if known > 12:
+            if DisplayServer.get_name() != "headless":
+                if not strip.has_area():
+                    fail("No direct index for the large network."); return
+                var right := Vector2(strip.end.x - 3, strip.get_center().y)
+                var left := Vector2(strip.position.x + 3, strip.get_center().y)
+                if not chart.get_tooltip(right).ends_with(last_name):
+                    fail("Direct index does not represent exactly the eligible contacts."); return
+                await click_at(chart, right)
+                var picked := list.get_selected_items()
+                if picked.size() != 1 or not list.get_item_text(picked[0]).begins_with(last_name) or not chart.has_focus():
+                    fail("Clicking the final index mark did not focus the last eligible contact."); return
+                var mark: Rect2 = chart.call("ConnectionBounds", str(list.get_item_metadata(picked[0])))
+                if not mark.has_area() or int(chart.call("IndexedDepthCount", 0)) != known:
+                    fail("Jump lost the target or reset the evidence total to a single sheet."); return
+                await click_at(chart, left)
+                if not list.is_selected(0) or not list.get_item_text(0).begins_with(first_name):
+                    fail("The first index mark did not restore the first eligible contact."); return
             var end := ranges.item_count - 1
             ranges.select(end)
             ranges.item_selected.emit(end)
@@ -148,6 +186,9 @@ func run() -> void:
         await type_into(search, hidden_name)
         if list.item_count or ranges.visible or current_scene.find_child("iceberg-file-*", true, false):
             fail("An unknown contact survived text filtering."); return
+        var empty_strip: Rect2 = chart.call("ContactIndexBounds")
+        if empty_strip.has_area() or int(chart.call("IndexedDepthCount", 0)) or "Archive terrace" in chart.get_tooltip(strip.get_center()):
+            fail("Hidden search retained index counts or hover names."); return
         await snap("02-unknown")
         print("GODOT OBSERVER NETWORK PASS ", known)
         root.close_requested.emit()

@@ -165,6 +165,15 @@ public partial class MainScene
         key.AddChild(magnification);
         _networkChart.NodeHighlighted += (id, layer) => PreviewContact(id, layer);
         _networkChart.NodeChosen += ChooseRelationshipNetworkNode;
+        _networkChart.IndexChosen += (position, id) =>
+        {
+            _rangeStart = position / ContactsPerRange * ContactsPerRange;
+            _mapCursor = id;
+            _mapLayer = null;
+            _disclosedNetworkSubject = null;
+            ShowRelationshipNetwork();
+            _networkChart.GrabFocus();
+        };
         _networkChart.ReturnRequested += ReturnToIceberg;
         _networkChart.SheetChanged += RefreshIcebergSheet;
         zoomOut.TooltipText = RelationshipUi("network.zoom-out");
@@ -334,6 +343,7 @@ public partial class MainScene
         _contactRange.TooltipText = _contactRange.Text;
         if (_rangeStart >= 0)
             _contactRange.Text = $"{_rangeStart + 1}–{Math.Min(nodes.Length, _rangeStart + ContactsPerRange)} / {nodes.Length}";
+        _networkChart.BindIndex(nodes, ContactsPerRange, depthId);
         if (_rangeStart >= 0) nodes = nodes.Skip(_rangeStart).Take(ContactsPerRange).ToArray();
         RefreshIcebergSheet();
         _filteredContacts = nodes;

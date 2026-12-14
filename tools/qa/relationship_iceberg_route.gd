@@ -173,6 +173,13 @@ func run() -> void:
     var source := scene.find_child("relationship-claim-source", true, false) as Label
     if not source or not source.is_visible_in_tree() or not source.text.contains("2026"):
         fail("The selected report lost its observer-visible dated source."); return
+    var target := str(list.get_item_metadata(0))
+    var depth := scene.find_child("relationship-network-depth", true, false) as OptionButton
+    var report: Rect2 = graph.call("ConnectionBounds", target)
+    if int(graph.call("IndexedDepthCount", 0)) != 1 or int(graph.call("IndexedDepthCount", 2)) != 1:
+        fail("One contact with two kinds of evidence must count once in each relevant band."); return
+    if not report.has_area() or not graph.get_tooltip(report.get_center()).ends_with(depth.get_item_text(3)):
+        fail("The report tooltip showed the public layer of the same contact."); return
     if not await capture("iceberg-report-source"): return
     list_mode.button_pressed = true
     if not list.visible or list.item_count != 1 or not list.get_item_text(0).contains("Railway Terrace Group"):
@@ -216,6 +223,8 @@ func run() -> void:
     if list.item_count != 1 or not list.get_item_text(0).contains("North Stand Collective"):
         fail("The network still used the previous observer.")
         return
+    if int(graph.call("IndexedDepthCount", 2)) > 0 or int(graph.call("IndexedDepthCount", 0)) != 1:
+        fail("Private source counts crossed observer boundaries."); return
     scene.queue_free()
     await process_frame
     await process_frame

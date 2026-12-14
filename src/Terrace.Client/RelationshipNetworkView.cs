@@ -67,11 +67,76 @@ public partial class RelationshipNetworkView : Control
     public event Action<string> NodeChosen;
     public event Action<string, Depth> NodeHighlighted;
     public event Action ReturnRequested;
+    internal event Action<int, string> IndexChosen;
+    private Node[] _index = [];
+    private readonly int[] _depthCounts = new int[3];
+    private int _rangeSize;
+    private readonly Dictionary<string, int> _positions = new();
+
+    // A single position per known contact, independent of how many evidence
+    // bands or print sheets the contact occupies. Never retain a previous filter.
+    internal void BindIndex(Node[] contacts, int rangeSize, int depthId)
+    {
+        _index = contacts;
+        _rangeSize = rangeSize;
+        _positions.Clear();
+        Array.Clear(_depthCounts);
+        for (int i = 0; i < contacts.Length; i++)
+        {
+            _positions.Add(contacts[i].Id, i);
+            foreach (var depth in contacts[i].KnownDepths)
+                if (depthId == 0 || depthId == (int)depth + 1) _depthCounts[(int)depth]++;
+        }
+        _pressed = _dragging = false;
+        _pressId = _hoverId = null;
+    }
+
+    public int IndexedDepthCount(int band) => _depthCounts[band];
+
+    // The graduated index shares the first band header at natural size.
+    // Zooming or dragging frees the entire surface for the moving chart.
+    public Rect2 ContactIndexBounds()
+    {
+        if (_index.Length <= _rangeSize || !Mathf.IsEqualApprox(_zoom, 1) || !_pan.IsZeroApprox()) return default;
+        var left = Math.Max(275, Size.X * .47f);
+        var width = Size.X - left - 108 - Margin;
+        return width >= 95 ? new Rect2(left, 7, width, 30) : default;
+    }
+
+    private int ContactAt(Vector2 point)
+    {
+        var rect = ContactIndexBounds();
+        if (!rect.HasPoint(point)) return -1;
+        var fraction = (point.X - rect.Position.X - 6) / (rect.Size.X - 12);
+        return (int)Math.Round(Mathf.Clamp(fraction, 0, 1) * (_index.Length - 1));
+    }
+
+    private void DrawIndex(Font font)
+    {
+        var rect = ContactIndexBounds();
+        if (!rect.HasArea() || _selectedId is null || !_positions.TryGetValue(_selectedId, out int position)) return;
+        var total = _index.Length;
+        var step = (rect.Size.X - 12) / (total - 1);
+        var y = rect.GetCenter().Y;
+        float X(int n) => rect.Position.X + 6 + n * step;
+        DrawRect(rect.GrowSide(Side.Right, 108), new Color("192b34ed"));
+        DrawLine(new Vector2(X(0), y), new Vector2(X(total - 1), y), Dim, 1);
+        var interval = _rangeSize * (int)Math.Ceiling(5 / (_rangeSize * step));
+        for (int i = 0; i < total; i += interval)
+            DrawLine(new Vector2(X(i), y - 5), new Vector2(X(i), y + 5), Paper);
+        var start = position / _rangeSize * _rangeSize;
+        DrawLine(new Vector2(X(start), y), new Vector2(X(Math.Min(total - 1, start + _rangeSize - 1)), y),
+            new Color("8cb7c8"), 5);
+        DrawLine(new Vector2(X(position), y - 10), new Vector2(X(position), y + 10), new Color("f6c455"), 4);
+        DrawString(font, new Vector2(rect.End.X, y + 6), $"{position + 1} / {total}", HorizontalAlignment.Center, 108, 16, Paper);
+    }
     public Depth? FocusedLayer(string id) => _keyboardId == id ? _keyboardDepth : null;
     public Texture2D IceIllustration() => _icePhotograph;
     public Rect2 ConnectionBounds(string id)
     {
-        var node = _placed.Find(p => p.Sheet == _sheet && p.Source.Id == id);
+        var focused = KeyboardNode();
+        var node = focused?.Source.Id == id && focused?.Sheet == _sheet
+            ? focused : _placed.Find(p => p.Sheet == _sheet && p.Source.Id == id);
         return node is null ? default : new Rect2(Origin + node.Box.Position * _zoom, node.Box.Size * _zoom);
     }
 
@@ -134,8 +199,14 @@ public partial class RelationshipNetworkView : Control
         else if (what == NotificationMouseExit && _hoverId is not null && !_pressed) { _hoverId = null; QueueRedraw(); }
     }
 
-    public override string _GetTooltip(Vector2 atPosition) =>
-        !_dragging && Find(HitId(atPosition)) is { } hit ? $"{hit.Source.Title}\n{hit.Source.TierLabel} · {_layerLabels[(int)hit.Source.Layer]}" : TooltipText;
+    public override string _GetTooltip(Vector2 atPosition)
+    {
+        if (_dragging) return TooltipText;
+        int index = ContactAt(atPosition);
+        if (index >= 0) return $"{index + 1} / {_index.Length}   →   {_index[index].Title}";
+        return HitNode(atPosition) is { } hit
+            ? $"{hit.Source.Title}\n{hit.Source.TierLabel} · {_layerLabels[(int)hit.Source.Layer]}" : TooltipText;
+    }
 
     public override void _GuiInput(InputEvent @event)
     {
@@ -148,22 +219,28 @@ public partial class RelationshipNetworkView : Control
                 ZoomAt(wheel.Position, _zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.1f : 1f / 1.1f));
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when button.Pressed:
+                int index = ContactAt(button.Position);
+                if (index >= 0)
+                {
+                    IndexChosen?.Invoke(index, _index[index].Id);
+                    break;
+                }
                 _pressed = true;
                 _dragging = false;
                 _pressAt = _lastDrag = GetGlobalTransformWithCanvas() * button.Position;
-                var pressedNode = _placed.Find(p => p.Sheet == _sheet && p.Box.HasPoint((button.Position - Origin) / _zoom));
+                var pressedNode = HitNode(button.Position);
                 _pressId = pressedNode?.Source.Id;
                 _pressDepth = pressedNode?.Source.Layer ?? Depth.Public;
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when _pressed:
                 // Keyboard focus can scroll the parent between press and release while the pointer stays still.
                 var releaseAt = GetGlobalTransformWithCanvas() * button.Position;
-                var chosen = !_dragging && releaseAt.DistanceTo(_pressAt) <= DragSlop ? _pressId : HitId(button.Position);
+                var chosen = !_dragging && releaseAt.DistanceTo(_pressAt) <= DragSlop ? _pressId : HitNode(button.Position)?.Source.Id;
                 if (_dragging) chosen = null;
                 _pressed = _dragging = false;
                 if (chosen is not null && chosen == _pressId)
                 {
-                    _keyboardId = chosen;
+                    _selectedId = _keyboardId = chosen;
                     _keyboardDepth = _pressDepth;
                     NodeChosen?.Invoke(chosen);
                 }
@@ -366,8 +443,7 @@ public partial class RelationshipNetworkView : Control
             if (font is not null && label.Length > 0)
             {
                 var stampFont = PlateFont ?? font;
-                var layer = (Depth)band;
-                var count = _placed.Count(item => item.Source.Layer == layer && item.Sheet == _sheet);
+                var count = IndexedDepthCount(band);
                 if (count > 0) label = $"{label}   /   {count}";
                 var width = Math.Min(Size.X - 2 * Margin, stampFont.GetStringSize(label, fontSize: 21).X + 16);
                 DrawLine(new Vector2(Margin - 4, top+37), new Vector2(Margin+width-4, top+37),
@@ -378,6 +454,7 @@ public partial class RelationshipNetworkView : Control
             }
         }
 
+        if (font is not null) DrawIndex(font);
         var unknownY = ScreenY(_bandTop[3]);
         if (font is not null && unknownY < Size.Y)
         {
@@ -595,16 +672,16 @@ public partial class RelationshipNetworkView : Control
         return null;
     }
 
-    private string HitId(Vector2 screen)
+    private Placed HitNode(Vector2 screen)
     {
         if (screen.Y <= TopBar) return null;
         var world = (screen - Origin) / _zoom;
         for (var index = _placed.Count - 1; index >= 0; index--)
-            if (_placed[index].Sheet == _sheet && _placed[index].Box.HasPoint(world)) return _placed[index].Source.Id;
+            if (_placed[index].Sheet == _sheet && _placed[index].Box.HasPoint(world)) return _placed[index];
         var observer = new Vector2(0, ObserverY);
         if (world.DistanceTo(observer) < 18) return null;
         var nearest = 5f / _zoom;
-        string edge = null;
+        Placed edge = null;
         foreach (var point in _placed)
         {
             if (point.Sheet != _sheet) continue;
@@ -612,15 +689,15 @@ public partial class RelationshipNetworkView : Control
             var distance = Geometry2D.GetClosestPointToSegment(world, observer, end).DistanceTo(world);
             if (distance >= nearest) continue;
             nearest = distance;
-            edge = point.Source.Id;
+            edge = point;
         }
         return edge;
     }
 
     private void Hover(Vector2 screen)
     {
-        var hover = _dragging ? null : HitId(screen);
-        MouseDefaultCursorShape = _dragging ? CursorShape.Drag : hover is null ? CursorShape.Arrow : CursorShape.PointingHand;
+        var hover = _dragging ? null : HitNode(screen)?.Source.Id;
+        MouseDefaultCursorShape = _dragging ? CursorShape.Drag : hover is null && ContactAt(screen) < 0 ? CursorShape.Arrow : CursorShape.PointingHand;
         if (hover == _hoverId) return;
         _hoverId = hover;
         QueueRedraw();
