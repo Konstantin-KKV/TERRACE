@@ -935,7 +935,7 @@ public partial class MainScene : Control
         }
         if (_simulator.MatchdayPlanFor(organization.Id, fixture.Id) is { } plan)
         {
-            _matchdayDetails.Text = Ui("matchday-booking-confirmed", OptionLabel(plan.OptionId), MatchDate(plan.ConfirmedOn));
+            _matchdayDetails.Text = Ui("matchday-booking-confirmed", TravelContract(plan.OptionId, plan.Capacity), MatchDate(plan.ConfirmedOn));
             return;
         }
 
@@ -943,7 +943,7 @@ public partial class MainScene : Control
         foreach (var preview in _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id))
         {
             var seats = preview.Option.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit");
-            lines.Add(Ui("matchday-booking-estimate", OptionLabel(preview.Option.Id), Money(preview.Option.Cost), seats,
+            lines.Add(Ui("matchday-booking-estimate", TravelContract(preview.Option.Id, preview.Option.Capacity), Money(preview.Option.Cost), seats,
                 preview.ProjectedAttendance, preview.EligibleRoster, Money(preview.BalanceAfter), MatchDate(fixture.Date.AddDays(-preview.BookingDays))));
             if (preview.UnavailableReason is { } reason) lines.Add(MatchdayBookingReason(reason, fixture, preview));
             AddMatchdayBookingButton(_matchdayButtons, fixture, preview, "matchday-book-in-details");
@@ -1004,7 +1004,7 @@ public partial class MainScene : Control
                   + (outcome.LeftBehind.Count > 0
                       ? Ui("matchday-left", Names(outcome.LeftBehind))
                       : string.Empty);
-            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {OptionLabel(plan.OptionId)} ({plan.Cost:0.00})  |  {detail}");
+            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {TravelContract(plan.OptionId, plan.Capacity)} ({plan.Cost:0.00})  |  {detail}");
         }
 
         _matchdayOutcomes.Text = string.Join("\n", lines);
@@ -1056,6 +1056,8 @@ public partial class MainScene : Control
         MatchdayPlanCatalog.AwayCharter => Ui("coach"),
         MatchdayPlanCatalog.AwayFleet => BiographyText("Group charter", "На всю группу"),
         MatchdayPlanCatalog.InternationalFleet => BiographyText("International fleet", "Автоколонна"),
+        CombinedTravel.Domestic => BiographyText("Combined fare", "Сборный тариф"),
+        CombinedTravel.International => BiographyText("Combined international fare", "Сборный тариф за рубеж"),
         MatchdayPlanCatalog.InternationalRail => Ui("foreign-rail"),
         MatchdayPlanCatalog.InternationalCoach => Ui("foreign-coach"),
         MatchdayPlanCatalog.NationalStand => Ui("national"),

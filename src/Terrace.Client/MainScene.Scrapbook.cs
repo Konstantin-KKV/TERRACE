@@ -383,7 +383,8 @@ public partial class MainScene
         frame.AddChild(print);
         // A print illustrates the visit. A coach passenger should never get a train picture.
         Texture2D photograph;
-        if (transport is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet)
+        if (transport is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
+            or CombinedTravel.Domestic or CombinedTravel.International)
             photograph = CoachPrint();
         else if (travel && transport is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
             photograph = TerraceKitArt.Photo((order % 3) switch {

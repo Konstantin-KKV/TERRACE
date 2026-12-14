@@ -3,6 +3,21 @@ extends "assembly_table_route.gd"
 # Use the same isolated member fixtures as the council register. Let the normal
 # simulation generate every travel quote, payment, identifier and party.
 const SAVE := "user://campaign-save.json"
+const MIXED := {
+    10: [11,370,"8+3"], 11: [11,370,"8+3"],
+    21: [23,590,"1×20+3"], 25: [28,780,"1×20+8"],
+    30: [31,870,"1×20+8+3"], 50: [51,1370,"2×20+8+3"]
+}
+
+func shot(name: String) -> void:
+    if not OS.get_cmdline_user_args().has("--qa-draw"):
+        await super.shot(name)
+        return
+    for frame in 3: await process_frame
+    var folder := OS.get_environment("TERRACE_CAPTURE_DIR")
+    if folder != "" and DisplayServer.get_name() != "headless":
+        RenderingServer.force_draw(false)
+        check(root.get_texture().get_image().save_png(folder.path_join(name + ".png")) == OK, "Could not capture trip")
 
 func read_state() -> Dictionary:
     if not await press_text("Save","Сохранить"): return {}
@@ -59,9 +74,14 @@ func inspect_offer(total: int, option: String, seats: int, price: int, cash: int
     if option == "away-fleet":
         if not check(figure("fleet",option) == "%d × 20" % ceili(total/20.0), "Coach multiple mismatch"):return false
         await shot("fleet-%03d" % total)
+    if option == "away-combined":
+        if not check(figure("blocks",option) == MIXED[total][2], "Combined allocation " + figure("blocks",option)):return false
+        if not check((("Поезд" if ru else "Rail") in detail) == (total != 25) and
+            (("Микроавтобус" if ru else "Minibus") in detail) == (total != 21), "Wrong contract " + detail):return false
+        await shot("combined-%03d" % total)
     return true
 
-func cancel_fleet(paid: Dictionary) -> bool:
+func cancel_fleet(paid: Dictionary, refund: int) -> bool:
     if not await select_trip() or not await activate("matchday-cancel-travel"):return false
     var dialog := current_scene.find_child("cancel-away-travel-dialog",true,false) as ConfirmationDialog
     if not check(dialog != null and dialog.visible,"No cancellation confirmation"):return false
@@ -69,9 +89,9 @@ func cancel_fleet(paid: Dictionary) -> bool:
     for frame in 4: await process_frame
     var cancelled := await read_state()
     var credit: Dictionary = cancelled.Transactions.back()
-    if not check(cancelled.Transactions.size() == paid.Transactions.size()+1 and credit.Amount == 250
-        and balance(cancelled) == balance(paid)+250 and cancelled.MatchdayPlans.back().Cancellation.RefundTransactionId == credit.Id,
-        "Expected a single refund for half the coach price"):return false
+    if not check(cancelled.Transactions.size() == paid.Transactions.size()+1 and credit.Amount == refund
+        and balance(cancelled) == balance(paid)+refund and cancelled.MatchdayPlans.back().Cancellation.RefundTransactionId == credit.Id,
+        "Expected one refund for half the contract"):return false
     if not await activate("nav-records") or not await activate("read-receipts"):return false
     var category := named("cashbook-category") as OptionButton
     for i in category.item_count:
@@ -109,16 +129,18 @@ func trip(baseline: String,total: int) -> bool:
     var fares := {"away-rail":[3,90], "away-charter":[8,280]}
     if total > 8:
         fares["away-fleet"] = [units * 20,units * 500]
+        if MIXED.has(total): fares["away-combined"] = MIXED[total]
         for field in ["price","balance","count","seats"]:
             var row := named("travel-" + field + "-away-rail")
-            for other in ["away-charter","away-fleet"]:
+            for other in fares:
                 var peer := named("travel-" + field + "-" + other)
                 if not check(row != null and peer != null and absf(row.global_position.y-peer.global_position.y) <= 2,
                     "Misaligned comparison row " + field):return false
     elif not check(named("travel-preview-away-fleet") == null, "Small party has an unnecessary fleet quote"): return false
+    if not check((named("travel-preview-away-combined") != null) == MIXED.has(total),"Wrong mixed fare availability"):return false
     for option in fares:
         if not await inspect_offer(total,option,fares[option][0],fares[option][1],cash):return false
-    var chosen := "away-fleet" if total == 10 else "away-charter" if total in [8,50] else "away-rail"
+    var chosen := "away-combined" if total in [11,21] else "away-fleet" if total == 10 else "away-charter" if total in [8,50] else "away-rail"
     var expected: Array = fares[chosen]
     if not await pointer("travel-preview-" + chosen) or not await pointer("travel-focus-fare"):return false
     var book := "matchday-book-in-details-" + chosen
@@ -137,7 +159,13 @@ func trip(baseline: String,total: int) -> bool:
     var saved := await read_state()
     if not check(saved.MatchdayPlans == paid.MatchdayPlans and saved.Transactions == paid.Transactions and balance(saved) == balance(paid),
         "Reload changed seats, money or booking"):return false
-    if total == 10 and not await cancel_fleet(saved):return false
+    if chosen == "away-combined":
+        if not await select_trip():return false
+        var terms := named("travel-paid-detail") as Label
+        if not check(terms != null and str(expected[1]) in terms.text and ("Поезд" if ru else "Rail") in terms.text,
+            "Reload lost the filed allocation"):return false
+        await shot("paid-combined-%03d" % total)
+    if total in [10,11,21] and not await cancel_fleet(saved,int(expected[1])/2):return false
     print("GODOT AWAY PARTY ",total," paid ",chosen," seats=",plan.Capacity," cost=",plan.Cost)
     return true
 
@@ -156,9 +184,9 @@ func run() -> void:
         quit(1)
         return
     var baseline := FileAccess.get_file_as_string(SAVE)
-    for total in [10,50,200,3,8]:
+    for total in [10,11,21,25,30,50,200,3,8]:
         if not await trip(baseline,total):
             quit(1)
             return
-    if not failed: print("GODOT TRAVEL CAPACITY PASS ", "RU" if ru else "EN", " 3, 8, 10, 50, 200 · rail, minibus, fleet, shortage, payment, refund and reload")
+    if not failed: print("GODOT TRAVEL CAPACITY PASS ", "RU" if ru else "EN", " 3, 8, 10, 11, 21, 25, 30, 50, 200 · rail, minibus, fleet, combined, shortage, payment, refund and reload")
     quit(1 if failed else 0)

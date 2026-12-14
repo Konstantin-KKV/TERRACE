@@ -70,9 +70,10 @@ public partial class MainScene
         var club = _world.Clubs[group.ClubId];
         var livery = TerraceDesign.ResolveClubTheme(club);
         var selected = fares.Where(q => q.UnavailableReason == null).OrderBy(q => q.Option.Cost).FirstOrDefault() ?? fares[0];
-        var columns = Columns(row, 18);
+        var compact = fares.Length > 3;
+        var columns = Columns(row, compact ? 8 : 18);
         columns.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        columns.SizeFlagsStretchRatio = 2.15f;
+        columns.SizeFlagsStretchRatio = compact ? 2.45f : 2.15f;
         var tear = new Control { CustomMinimumSize = new Vector2(10, 0), MouseFilter = MouseFilterEnum.Ignore };
         row.AddChild(tear);
         tear.Resized += tear.QueueRedraw;
@@ -137,6 +138,8 @@ public partial class MainScene
             detail.Text = shortfall > 0
                 ? BiographyText($"Without seats · {shortfall}", $"Без мест · {shortfall}")
                 : BiographyText("Seats for everyone", "Мест хватит всем");
+            if (CombinedTravel.FromReceipt(quote.Option.Id, quote.Option.Capacity) is { } units)
+                detail.Text += "\n" + TravelAllocation(units);
             names.Text = TravelNames(roster.Take(count), roster.Skip(count), true);
             if (roster.Count <= 4) names.Visible = names.Text.Length > 0;
             var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
@@ -163,6 +166,7 @@ public partial class MainScene
                 MatchdayPlanCatalog.AwayCharter => BiographyText("Minibus", "Микроавтобус"),
                 MatchdayPlanCatalog.InternationalRail => BiographyText("Intl. train", "Поезд"),
                 MatchdayPlanCatalog.InternationalCoach => BiographyText("Intl. coach", "Автобус"),
+                CombinedTravel.Domestic or CombinedTravel.International => BiographyText("Combined", "Сборный"),
                 _ => OptionLabel(option.Id)
             }, () => Choose(fare));
             if (fares.Length > 2) key.CustomMinimumSize = new Vector2(0, 76);
@@ -171,7 +175,7 @@ public partial class MainScene
             key.ToggleMode = true;
             key.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             key.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            key.AccessibilityName = OptionLabel(option.Id) + "   /   " + Money(option.Cost);
+            key.AccessibilityName = TravelContract(option.Id, option.Capacity) + "   /   " + Money(option.Cost);
             key.TooltipText = key.AccessibilityName + "\n" + BiographyText("Compare route and forecast. No payment.", "Сравнить условия и прогноз без оплаты.");
             key.SetPressedNoSignal(fare == selected);
             key.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
@@ -188,32 +192,44 @@ public partial class MainScene
                     down ? livery.TextOnDeep : TerraceDesign.Text);
             }
             var rail = option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail;
-            key.Draw += () => DrawTravelMark(key, rail, key.ButtonPressed ? livery.TextOnDeep : TerraceDesign.Text);
+            var allocation = CombinedTravel.FromReceipt(option.Id, option.Capacity);
+            key.Draw += () =>
+            {
+                var ink = key.ButtonPressed ? livery.TextOnDeep : TerraceDesign.Text;
+                if (allocation == null) DrawTravelMark(key, rail, ink);
+                else
+                {
+                    DrawTravelMark(key, false, ink, -16);
+                    DrawTravelMark(key, allocation.RailSeats > 0, ink, 16);
+                }
+            };
             var stripe = new ColorRect { CustomMinimumSize = new Vector2(0, 4), MouseFilter = MouseFilterEnum.Ignore };
             column.AddChild(stripe);
             strips.Add(option.Id, stripe);
             void Figure(string caption, string value, string field, bool large = false)
             {
-                var line = Columns(column, 10);
-                var legend = OverviewLabel(line, caption, 19, Ink);
+                var line = Columns(column, compact ? 5 : 10);
+                var legend = OverviewLabel(line, caption, compact ? 17 : 19, Ink);
                 legend.VerticalAlignment = VerticalAlignment.Center;
                 legend.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                var figure = BoldLabel(line, value, large ? 42 : 21, large || fare.BalanceAfter < 0 && field == "balance" ? Burgundy : Ink);
+                var figure = BoldLabel(line, value, large ? 42 : compact ? 19 : 21, large || fare.BalanceAfter < 0 && field == "balance" ? Burgundy : Ink);
                 figure.Name = "travel-" + field + "-" + option.Id;
                 figure.AutowrapMode = TextServer.AutowrapMode.Off;
                 figure.AddThemeFontOverride("font", large ? TerraceDesign.BoldCondensed(_displayFont) : _figureFont);
                 figure.VerticalAlignment = VerticalAlignment.Center;
             }
             Figure(BiographyText("Group fare", "За группу"), Money(option.Cost), "price", true);
-            Figure(BiographyText("Per person", "На человека"), fare.ProjectedAttendance > 0
+            Figure(compact ? BiographyText("Each", "На чел.") : BiographyText("Per person", "На человека"), fare.ProjectedAttendance > 0
                 ? "≈ " + Money(decimal.Round(option.Cost / fare.ProjectedAttendance, 2)) : "—", "unit");
             Figure(fare.BalanceAfter < 0 ? BiographyText("Short", "Не хватает") : BiographyText("Cash left", "Останется"),
                 Money(Math.Abs(fare.BalanceAfter)), "balance");
             Rule(column, RuleInk, 1);
-            Figure(BiographyText("Expected", "По прогнозу"), $"{fare.ProjectedAttendance} / {fare.EligibleRoster}", "count");
+            Figure(compact ? BiographyText("Party", "Едут") : BiographyText("Expected", "По прогнозу"), $"{fare.ProjectedAttendance} / {fare.EligibleRoster}", "count");
             Figure(BiographyText("Seat limit", "Мест"), option.Capacity?.ToString(UiCulture) ?? BiographyText("No limit", "Без лимита"), "seats");
             if (option.Id is MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet)
                 Figure(BiographyText("Coaches", "Автобусы"), $"{option.Capacity / MatchdayPlanCatalog.CoachSeats} × {MatchdayPlanCatalog.CoachSeats}", "fleet");
+            else if (allocation is { } package)
+                Figure(BiographyText("Split", "Блоки"), TravelAllocation(package, true), "blocks");
             if (differentDeadlines)
                 Figure(BiographyText("Book through", "Бронь по"), OverviewDate(fixture.Date.AddDays(-fare.BookingDays)), "deadline");
             if (fare.UnavailableReason != null)
@@ -253,9 +269,9 @@ public partial class MainScene
     }
 
     // Two single-ink transport signs. Drawing on the selector keeps the entire face clickable.
-    private static void DrawTravelMark(Button key, bool rail, Color ink)
+    private static void DrawTravelMark(Button key, bool rail, Color ink, float offset = 0)
     {
-        var at = new Vector2(26, Mathf.Round(key.Size.Y * .5f));
+        var at = new Vector2(26, Mathf.Round(key.Size.Y * .5f) + offset);
         void Stroke(float x, float y, float toX, float toY) =>
             key.DrawLine(at + new Vector2(x, y), at + new Vector2(toX, toY), ink, 2, true);
         if (rail)
@@ -423,9 +439,25 @@ public partial class MainScene
     // Only the night coach photograph from the supplied plate, without its UI.
     private static Texture2D CoachPrint() => TerraceKitArt.Crop("ref16", new Rect2(903, 735, 181, 162));
 
+    private string TravelContract(string id, int? seats) => CombinedTravel.FromReceipt(id, seats) is { } package
+        ? TravelAllocation(package) : OptionLabel(id);
+
+    private string TravelAllocation(CombinedTravel package, bool compact = false)
+    {
+        var parts = new List<string>();
+        if (package.Coaches > 0)
+            parts.Add((compact ? "" : BiographyText("Coach ", "Автобус ")) + $"{package.Coaches}×{CombinedTravel.CoachSeats}");
+        if (package.SmallCharter)
+            parts.Add((compact ? "" : BiographyText("Minibus ", "Микроавтобус ")) + CombinedTravel.SmallSeats);
+        if (package.RailSeats > 0)
+            parts.Add((compact ? "" : BiographyText("Rail ", "Поезд ")) + package.RailSeats);
+        return string.Join(compact ? "+" : " + ", parts.Select(piece => piece.Replace(' ', '\u00A0')));
+    }
+
     private string TravelOrStandName(string optionId) => optionId switch
     {
         MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Train", "Поезд"),
+        CombinedTravel.Domestic or CombinedTravel.International => BiographyText("Combined fare", "Сборный тариф"),
         MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet => BiographyText("Coach", "Автобус"),
         MatchdayPlanCatalog.HomeBanner => BiographyText("Banner", "Баннер"),
         MatchdayPlanCatalog.NationalStand => BiographyText("Stand", "Сектор"),
@@ -596,7 +628,7 @@ public partial class MainScene
         OverviewLabel(terms, destination.Ground + "  /  " + trace, 17, Ink).Name = "travel-grounds";
         if (booking != null)
         {
-            string paid = OptionLabel(booking.OptionId) + "   /   " + Money(booking.Cost);
+            string paid = TravelContract(booking.OptionId, booking.Capacity) + "   /   " + Money(booking.Cost);
             if (journey != null) paid += BiographyText($"   ·   {journey.Kilometres} km", $"   ·   {journey.Kilometres} км");
             OverviewLabel(terms, paid, 17, MutedInk).Name = "travel-paid-detail";
         }

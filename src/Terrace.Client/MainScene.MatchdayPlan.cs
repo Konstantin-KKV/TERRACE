@@ -943,7 +943,7 @@ public partial class MainScene
         if (chant != null)
             payments.Add((BiographyText("Chant rehearsal", "Репетиция заряда"), chant.Cost, chant.ConfirmedOn));
         if (booking is not null)
-            payments.Add((OptionLabel(booking.OptionId), booking.Cost, booking.ConfirmedOn));
+            payments.Add((TravelContract(booking.OptionId, booking.Capacity), booking.Cost, booking.ConfirmedOn));
         if (display?.Outcome is { } execution)
         {
             var resultHeading = BoldLabel(ticket, BiographyText("DISPLAY CREW", "УЧАСТНИКИ ПОКАЗА"), 22, TerraceDesign.Text);

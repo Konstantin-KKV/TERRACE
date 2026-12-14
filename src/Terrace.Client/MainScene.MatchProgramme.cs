@@ -69,6 +69,7 @@ public partial class MainScene
             ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
         Texture2D print = journey && plan?.Cancellation == null &&
             plan?.OptionId is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
+                or CombinedTravel.Domestic or CombinedTravel.International
             ? CoachPrint() : null;
         if (game.Result is { } final && mark != null)
         {
@@ -338,6 +339,8 @@ public partial class MainScene
                         "Над сектором подняли наш баннер. На домашней трибуне — "),
                     MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail =>
                         BiographyText("On the train to the away end: ", "В гостевом секторе — "),
+                    CombinedTravel.Domestic or CombinedTravel.International =>
+                        TravelContract(plan.OptionId, plan.Capacity) + "  ·  ",
                     MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet =>
                         BiographyText("On the coach to the away end: ", "На выезде — "),
                     _ => BiographyText("In the stand: ", "На трибуне — ")
@@ -466,7 +469,7 @@ public partial class MainScene
     private void ProgrammePayment(Container parent, MatchdayPlan plan)
     {
         OrderReceipt(parent, "programme-receipt", TravelOrStandName(plan.OptionId), plan.ConfirmedOn, plan.Cost,
-            plan.TransactionId, OptionLabel(plan.OptionId));
+            plan.TransactionId, TravelContract(plan.OptionId, plan.Capacity));
         if (plan.Cancellation is { } refund)
             OverviewLabel(parent, BiographyText($"Refund {Money(refund.Refund)} · Net {Money(plan.Cost - refund.Refund)}",
                 $"Возврат {Money(refund.Refund)} · Расход {Money(plan.Cost - refund.Refund)}"), 19, Burgundy);

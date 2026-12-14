@@ -14,15 +14,27 @@ public class MatchdayPlanPersistenceTests
     private static readonly CharacterId Sofia = new(Guid.Parse("30000000-0000-0000-0000-000000000006"));
 
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(1, false)]
-    public void Cancelling_away_travel_keeps_the_receipt_and_only_refunds_before_the_deadline(int notice, bool refundable)
+    [InlineData(2, true, MatchdayPlanCatalog.AwayRail)]
+    [InlineData(1, false, MatchdayPlanCatalog.AwayRail)]
+    [InlineData(2, true, CombinedTravel.Domestic)]
+    [InlineData(1, false, CombinedTravel.Domestic)]
+    public void Cancelling_away_travel_keeps_the_receipt_and_only_refunds_before_the_deadline(int notice, bool refundable, string option)
     {
         var world = CampaignFactory.CreateNewCampaign();
         var player = world.SelectedOrganizationId!.Value;
         var simulator = new CampaignSimulator(world);
         var fixture = world.Fixtures.Single(item => item.Id == AwayFixture);
-        var booking = simulator.ConfirmMatchdayPlan(player, AwayFixture, MatchdayPlanCatalog.AwayRail);
+        if (option == CombinedTravel.Domestic)
+        {
+            var group = world.Organizations[player];
+            for (var i = 0; i < 8; i++)
+            {
+                var member = new CharacterId(Guid.NewGuid());
+                world.Characters.Add(member, new Character(member, $"Traveller {i}", new DateOnly(1992, 1, 1), group.ClubId));
+                group.Members[member] = MembershipStatus.RegularMember;
+            }
+        }
+        var booking = simulator.ConfirmMatchdayPlan(player, AwayFixture, option);
         simulator.AdvanceTo(fixture.Date.AddDays(-notice));
         var refund = refundable ? booking.Cost / 2m : 0m;
         var balance = world.Organizations[player].Cash;
@@ -60,6 +72,22 @@ public class MatchdayPlanPersistenceTests
             store.Save(loaded, path);
             var snapshot = JsonNode.Parse(File.ReadAllText(path))!;
             Assert.Equal(23, snapshot["FormatVersion"]!.GetValue<int>());
+            if (option == CombinedTravel.Domestic)
+            {
+                var contract = snapshot["MatchdayPlans"]![0]!;
+                // 23 is a real allocation but is not the one paid for on this receipt.
+                foreach (var seats in new[] { -1, 10, 23, int.MaxValue })
+                {
+                    contract["Capacity"] = seats;
+                    File.WriteAllText(path, snapshot.ToJsonString());
+                    Assert.Throws<InvalidDataException>(() => store.Load(path));
+                }
+                contract["Capacity"] = booking.Capacity!.Value;
+                contract["Cost"] = booking.Cost + 1m;
+                File.WriteAllText(path, snapshot.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+                contract["Cost"] = booking.Cost;
+            }
             snapshot["FormatVersion"] = 22;
             File.WriteAllText(path, snapshot.ToJsonString());
             Assert.Throws<InvalidDataException>(() => store.Load(path));

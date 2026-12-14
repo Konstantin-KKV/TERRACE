@@ -1092,6 +1092,23 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Matchday plan {plan.Id} uses the wrong side of its fixture.");
         if (index.Bookings[(organizationId, fixtureId)].Count > 0)
             throw new InvalidDataException($"Matchday plan {plan.Id} duplicates an existing plan for the same organization and fixture.");
+        if (plan.OptionId is CombinedTravel.Domestic or CombinedTravel.International)
+        {
+            var paid = index.Transactions[plan.TransactionId];
+            var events = index.History[new EventId(plan.ConfirmationHistoryId)];
+            if (plan.Venue != MatchdayVenue.Away || plan.Cost <= 0 || plan.ConfirmedOn > world.CurrentDate
+                || fixture.Date.DayNumber - plan.ConfirmedOn.DayNumber < (plan.OptionId == CombinedTravel.International ? 3 : 1)
+                || CombinedTravel.FromReceipt(plan.OptionId, plan.Capacity) is not { } bundle
+                || paid.Count != 1 || paid[0].Amount != -plan.Cost || paid[0].Date != plan.ConfirmedOn
+                || paid[0].Source != plan.OrganizationId.ToString() || paid[0].Destination != bundle.ReceiptLabel
+                || paid[0].Category != AwayTravelLedgerCategory
+                || events.Count != 1 || events[0].Type != MatchdayPlanConfirmedHistoryType || events[0].Date != plan.ConfirmedOn
+                || events[0].RelatedEntityIds is not { } refs
+                || new[] { plan.Id, plan.OrganizationId, plan.FixtureId, plan.TransactionId }.Any(id => !refs.Contains(id))
+                || plan.Outcome is { } result && (result.AttendeeIds.Count > bundle.Capacity
+                    || result.AttendeeIds.Distinct().Count() != result.AttendeeIds.Count))
+                throw new InvalidDataException($"Combined booking {plan.Id} does not match its fare, seat blocks, payment or confirmation.");
+        }
         return new MatchdayPlan(new MatchdayPlanId(plan.Id), organizationId, fixtureId, plan.OptionId, plan.Venue, plan.Cost, plan.Capacity,
             plan.ConfirmedOn, plan.TransactionId, new EventId(plan.ConfirmationHistoryId))
         {

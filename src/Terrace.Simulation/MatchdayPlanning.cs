@@ -15,24 +15,24 @@ public static class MatchdayPlanCatalog
     public const string InternationalCoach = "international-coach";
     public const string AwayFleet = "away-fleet";
     public const string InternationalFleet = "international-fleet";
-    public const int CoachSeats = 20;
+    public const int CoachSeats = CombinedTravel.CoachSeats;
     public const string NationalStand = "national-stand";
 
     public static IReadOnlyList<MatchdayPlanOption> PilotOptions { get; } = new[]
     {
         new MatchdayPlanOption(HomeBanner, "Banner and stand materials", MatchdayVenue.Home, 80m, null,
             "Paint a group banner and prepare basic stand materials. Every available member attends the home match."),
-        new MatchdayPlanOption(AwayRail, "Group rail tickets", MatchdayVenue.Away, 90m, 3,
+        new MatchdayPlanOption(AwayRail, "Group rail tickets", MatchdayVenue.Away, 90m, CombinedTravel.DomesticRailSeats,
             "Cheap block booking on a scheduled train. Only 3 seats were secured; members beyond that stay home."),
-        new MatchdayPlanOption(AwayCharter, "Chartered coach", MatchdayVenue.Away, 280m, 8,
+        new MatchdayPlanOption(AwayCharter, "Chartered coach", MatchdayVenue.Away, 280m, CombinedTravel.SmallSeats,
             "A hired minibus with 8 seats. Larger groups can also request a fleet quote.")
     };
 
     public static IReadOnlyList<MatchdayPlanOption> CrossBorderOptions { get; } = new[]
     {
-        new MatchdayPlanOption(InternationalRail, "Cross-border rail", MatchdayVenue.Away, 200m, 4,
+        new MatchdayPlanOption(InternationalRail, "Cross-border rail", MatchdayVenue.Away, 200m, CombinedTravel.InternationalRailSeats,
             "Four seats aboard the international train. Book at least two days ahead."),
-        new MatchdayPlanOption(InternationalCoach, "Cross-border charter", MatchdayVenue.Away, 310m, 8,
+        new MatchdayPlanOption(InternationalCoach, "Cross-border charter", MatchdayVenue.Away, 310m, CombinedTravel.SmallSeats,
             "A coach with eight seats. Book at least three days ahead.")
     };
 
@@ -45,9 +45,19 @@ public static class MatchdayPlanCatalog
         MatchdayVenue.Away, 500m, CoachSeats, "One or more 20-seat coaches booked as a single trip.");
     public static MatchdayPlanOption ForeignFleet { get; } = new(InternationalFleet, "Cross-border group charter",
         MatchdayVenue.Away, 590m, CoachSeats, "A fleet for the international trip. Allow three days.");
+    public static MatchdayPlanOption Combined { get; } = CombinedOption(CombinedTravel.Domestic, "Combined group travel", PilotOptions);
+    public static MatchdayPlanOption ForeignCombined { get; } = CombinedOption(CombinedTravel.International, "Combined international travel", CrossBorderOptions);
+
+    private static MatchdayPlanOption CombinedOption(string id, string label, IReadOnlyList<MatchdayPlanOption> options)
+    {
+        var blocks = options.Where(item => item.Venue == MatchdayVenue.Away).ToArray();
+        return new(id, label, MatchdayVenue.Away, blocks.Sum(item => item.Cost), blocks.Sum(item => item.Capacity),
+            "One booking for the whole party, using complete transport allocations.");
+    }
 
     public static MatchdayPlanOption? Find(string optionId) =>
-        PilotOptions.Concat(CrossBorderOptions).Append(NationalOption).Append(Fleet).Append(ForeignFleet).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
+        PilotOptions.Concat(CrossBorderOptions).Append(NationalOption).Append(Fleet).Append(ForeignFleet)
+            .Append(Combined).Append(ForeignCombined).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
 }
 
 /// <summary>
@@ -260,7 +270,7 @@ public sealed partial class CampaignSimulator
         var fixture = GetFixture(fixtureId);
         var index = _world.MatchdayPlans.FindIndex(plan => plan.OrganizationId == organizationId && plan.FixtureId == fixtureId);
         var booking = _world.MatchdayPlans[index];
-        var label = MatchdayPlanCatalog.Find(booking.OptionId)?.Label ?? booking.OptionId;
+        var label = FiledTransportLabel(booking);
         var refund = preview.Refund;
         var related = new List<Guid>
         {
@@ -362,11 +372,12 @@ public sealed partial class CampaignSimulator
     {
         var transport = option.Id switch
         {
-            MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.InternationalFleet => 3,
+            MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.InternationalFleet or CombinedTravel.International => 3,
             MatchdayPlanCatalog.InternationalRail => 2,
             _ => 1
         };
-        if (option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet && RegionalJourneyFor(owner, fixture) is { } route)
+        if (option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or CombinedTravel.Domestic
+            && RegionalJourneyFor(owner, fixture) is { } route)
             return route.BookingDays;
         return option.Venue == MatchdayVenue.Away ? Math.Max(transport, InternationalVisitBookingDays(fixture, owner)) : transport;
     }
@@ -393,7 +404,7 @@ public sealed partial class CampaignSimulator
             var capacityExcluded = eligible.Skip(seats).ToArray();
             var accessExcluded = roster.Except(eligible).ToArray();
             var leftBehind = roster.Except(attendees).ToArray();
-            var label = MatchdayPlanCatalog.Find(plan.OptionId)?.Label ?? plan.OptionId;
+            var label = FiledTransportLabel(plan);
 
             // The plan was paid on confirmation and is not refunded, but the record must only claim what actually happened.
             var description = (plan.Venue, attendees.Length) switch
@@ -447,6 +458,10 @@ public sealed partial class CampaignSimulator
 
     private static int SeatsFor(int? capacity, int roster) => capacity is { } limit ? Math.Min(limit, roster) : roster;
 
+    private static string FiledTransportLabel(MatchdayPlan plan) =>
+        CombinedTravel.FromReceipt(plan.OptionId, plan.Capacity)?.ReceiptLabel
+        ?? MatchdayPlanCatalog.Find(plan.OptionId)?.Label ?? plan.OptionId;
+
     private MatchdayVenue? VenueOf(Organization organization, Fixture fixture) => _world.SupporterVenueOf(organization, fixture);
 
     private IEnumerable<MatchdayPlanOption> AvailableMatchdayOptions(Organization organization, Fixture fixture, MatchdayVenue venue)
@@ -459,23 +474,43 @@ public sealed partial class CampaignSimulator
             && _world.CountryOf(fixture) is { } destination && origin.Id != destination.Id;
         var regular = foreign ? MatchdayPlanCatalog.CrossBorderOptions : domestic;
         var fleet = foreign ? MatchdayPlanCatalog.ForeignFleet : MatchdayPlanCatalog.Fleet;
-        if (MatchdayPlanRecord(organization.Id,fixture.Id)?.OptionId == fleet.Id ||
-            (organization.Members.Count > 8 && FixtureRoster(organization,fixture).Count > 8))
-            return regular.Append(fleet);
-        return regular;
+        var mixed = foreign ? MatchdayPlanCatalog.ForeignCombined : MatchdayPlanCatalog.Combined;
+        var filed = MatchdayPlanRecord(organization.Id, fixture.Id);
+        var count = organization.Members.Count > CombinedTravel.SmallSeats ? FixtureRoster(organization, fixture).Count : 0;
+        var offers = count > CombinedTravel.SmallSeats || filed?.OptionId == fleet.Id ? regular.Append(fleet) : regular;
+        if (filed is not null) return filed.OptionId == mixed.Id ? offers.Append(mixed) : offers;
+        if (CombinedTravel.ForRoster(mixed.Id, count) is null) return offers;
+        var bundle = QuoteMatchdayOption(organization, mixed, fixture);
+        return bundle.Cost < QuoteMatchdayOption(organization, fleet, fixture).Cost ? offers.Append(mixed) : offers;
     }
 
     private MatchdayPlanOption QuoteMatchdayOption(Organization organization, MatchdayPlanOption option, Fixture? fixture = null)
     {
         var rates = _world.EconomyAt(organization.ClubId, _world.CurrentDate, organization.Id);
-        if (fixture is not null && option.Id is MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet)
+        if (fixture is not null && option.Id is MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
+            or CombinedTravel.Domestic or CombinedTravel.International)
         {
             if (MatchdayPlanRecord(organization.Id,fixture.Id) is { } filed && filed.OptionId == option.Id)
-                return option with { Cost = filed.Cost, Capacity = filed.Capacity };
+                return option with { Cost = filed.Cost, Capacity = filed.Capacity, Label = FiledTransportLabel(filed) };
             const int seats = MatchdayPlanCatalog.CoachSeats;
-            int units = Math.Max(1, (FixtureRoster(organization,fixture).Count + seats - 1) / seats);
-            decimal each = option.Id == MatchdayPlanCatalog.AwayFleet && RegionalJourneyFor(organization.Id, fixture.Id) is { } regional
-                ? regional.Fare(MatchdayPlanCatalog.AwayCharter) * 1.8m : option.Cost;
+            var count = FixtureRoster(organization, fixture).Count;
+            var foreign = option.Id is MatchdayPlanCatalog.InternationalFleet or CombinedTravel.International;
+            var fleet = foreign ? MatchdayPlanCatalog.ForeignFleet : MatchdayPlanCatalog.Fleet;
+            decimal each = !foreign && RegionalJourneyFor(organization.Id, fixture.Id) is { } regional
+                ? regional.Fare(MatchdayPlanCatalog.AwayCharter) * 1.8m : fleet.Cost;
+            if (option.Id is CombinedTravel.Domestic or CombinedTravel.International)
+            {
+                // Invalid combinations never appear in AvailableMatchdayOptions. A direct
+                // command still goes through that gate before any debit or identifier.
+                if (CombinedTravel.ForRoster(option.Id, count) is not { } bundle) return option;
+                var priceForGroup = rates.Quote(each * bundle.Coaches, true);
+                if (bundle.SmallCharter)
+                    priceForGroup += QuoteMatchdayOption(organization, GetOption(foreign ? MatchdayPlanCatalog.InternationalCoach : MatchdayPlanCatalog.AwayCharter), fixture).Cost;
+                if (bundle.RailSeats > 0)
+                    priceForGroup += QuoteMatchdayOption(organization, GetOption(foreign ? MatchdayPlanCatalog.InternationalRail : MatchdayPlanCatalog.AwayRail), fixture).Cost;
+                return option with { Capacity = bundle.Capacity, Cost = priceForGroup, Label = bundle.ReceiptLabel };
+            }
+            int units = Math.Max(1, (count + seats - 1) / seats);
             return option with { Capacity = units * seats, Cost = rates.Quote(each * units, true) };
         }
         var price = fixture is not null && option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
