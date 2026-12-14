@@ -9,7 +9,8 @@ mkdir -p "$destination"
 destination="$(cd "$destination" && pwd -P)"
 managed="$destination/data_Terrace.Client_windows_x86_64"
 
-for existing in "$destination/TERRACE.exe" "$destination/TERRACE.pck" "$managed"; do
+manifest="${destination}.sha256.json"
+for existing in "$destination/TERRACE.exe" "$destination/TERRACE.pck" "$managed" "$manifest"; do
     if [[ -e "$existing" ]]; then
         printf 'Build output already exists at %s. Use a fresh output directory.\n' "$existing" >&2
         exit 1
@@ -63,3 +64,7 @@ case "$probe_output" in
     *"GODOT PACK PASS"*) printf 'Windows QA output at %s\n' "$destination" ;;
     *) printf 'The exported resource pack probe did not finish.\n' >&2; exit 1 ;;
 esac
+
+# Keep the original digests separate so a copied game can be checked against them.
+python3 "$root/tools/qa/verify_windows_export.py" "$destination" "$manifest" --create
+printf 'Trusted transfer manifest at %s\n' "$manifest"
