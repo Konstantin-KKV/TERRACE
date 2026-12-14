@@ -228,6 +228,43 @@ public class RecurringPilotSeasonPersistenceTests
         });
     }
 
+    [Fact]
+    public void Reopened_foreign_mandates_preserve_the_old_crisis_and_match_uninterrupted_successions()
+    {
+        var world = VeylandCampaign.Create();
+        var bureau = world.Organizations.Values.Single(item => item.Name == "The Signal Box");
+        var game = CampaignSimulator.ForLivePilot(world);
+        game.SetLeadershipConfidence(bureau.Id, 10);
+        game.AdvanceTo(world.CurrentDate.AddDays(1));
+        var next = world.Organizations[bureau.Id].LeaderId!.Value;
+        Assert.NotEqual(bureau.LeaderId, next);
+        var store = new JsonCampaignStore();
+        WithTempFile("npc-mandate", path =>
+        {
+            store.Save(world, path, compress: true);
+            var resumed = store.Load(path);
+            foreach (var run in new[] { world, resumed })
+            {
+                var simulator = CampaignSimulator.ForLivePilot(run);
+                simulator.SetLeadershipConfidence(bureau.Id, 10);
+                simulator.AdvanceTo(run.CurrentDate.AddDays(6));
+                Assert.Equal(bureau.LeaderId, run.Organizations[bureau.Id].LeaderId);
+                var decisions = run.TriggeredEvents.Where(item => item.OrganizationId == bureau.Id
+                    && item.DefinitionId.Value == "leadership-crisis").ToArray();
+                Assert.Equal(2, decisions.Length);
+                Assert.All(decisions, item => Assert.Equal("elect-successor", item.SelectedChoiceId));
+                Assert.NotEqual(decisions[0].TriggeringHistoryId, decisions[1].TriggeringHistoryId);
+                var causes = decisions.Select(item => run.History.Single(record => record.Id == item.TriggeringHistoryId)).ToList();
+                Assert.Contains(bureau.LeaderId!.Value.Value, causes[0].RelatedEntityIds);
+                Assert.Contains(next.Value, causes[1].RelatedEntityIds);
+            }
+            store.Save(world, path);
+            var expected = File.ReadAllBytes(path);
+            store.Save(resumed, path);
+            Assert.Equal(expected, File.ReadAllBytes(path));
+        });
+    }
+
     private static void WithTempFile(string label, Action<string> body)
     {
         var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");

@@ -5,6 +5,69 @@ namespace Terrace.Simulation;
 public sealed partial class CampaignSimulator
 {
     private const int RetirementCrisisAge = 65;
+    private const int LeadershipCrisisConfidence = 35;
+
+    // Eligibility to fill an empty office is broader than readiness to take
+    // over from a sitting leader. Never skip the ordinary first successor.
+    private CharacterId? PreparedSuccessor(Organization organization, DateOnly date)
+    {
+        var candidates = SuccessionCandidates(organization);
+        if (candidates.Count == 0) return null;
+        var first = candidates[0];
+        return organization.Members[first] is MembershipStatus.ActiveMember or MembershipStatus.Organizer
+            && GetCharacter(first).Age(date) < RetirementCrisisAge ? first : null;
+    }
+
+    private bool LeadershipQuestionPending(OrganizationId group) =>
+        OpenLeadershipDecision(group) is not null || _world.TriggeredEvents.Any(item =>
+            item.OrganizationId == group && item.ResolvedOn is null
+            && _world.EventDefinitions.TryGetValue(item.DefinitionId, out var definition)
+            && definition.Trigger == EventTriggerKind.LeadershipCrisis);
+
+    // Confidence belongs to the incumbent's current mandate. Compare the
+    // causal records in journal order, since a decision and appointment can
+    // share one date and an earlier leader can return for a later term.
+    private bool MayRaiseLeadershipCrisis(Organization organization)
+    {
+        if (_autonomousSuccession && (LeadershipQuestionPending(organization.Id)
+            || OpenDispute(organization.Id) is not null)) return false;
+        var prior = _world.TriggeredEvents.LastOrDefault(item =>
+            item.OrganizationId == organization.Id && item.DefinitionId == LeadershipCrisisDefinition);
+        if (prior is null) return true;
+        // After a retirement discussion, age alone cannot trigger a cycle of
+        // appointments between seniors. The normal handover still runs daily.
+        if (!_autonomousSuccession || prior.ResolvedOn is null
+            || organization.LeadershipConfidence > LeadershipCrisisConfidence) return false;
+        for (var index = _world.History.Count - 1; index >= 0; index--)
+        {
+            var record = _world.History[index];
+            if (record.Id == prior.TriggeringHistoryId) return false;
+            if (record.Type == "LeadershipSuccession" && record.RelatedEntityIds.Contains(organization.Id.Value))
+                return organization.LeaderId is { } incumbent && record.RelatedEntityIds.Contains(incumbent.Value);
+        }
+        return false;
+    }
+
+    private EventChoice NpcLeadershipChoice(Organization group, IReadOnlyList<EventChoice> available)
+    {
+        var elect = available.FirstOrDefault(choice => choice.Id == "elect-successor");
+        var renew = available.FirstOrDefault(choice => choice.Id == "renew-confidence");
+        if (elect is null) return available[0];
+        if (renew is null || !_autonomousSuccession || group.LeaderId is not { } leader
+            || !CanSimulateMembershipFor(group)) return elect;
+        if (PreparedSuccessor(group, _world.CurrentDate) is not { } successor) return renew;
+
+        // A collapsed mandate or a planned retirement needs a handover.
+        // Otherwise allow the incumbent to retain a clear majority of the
+        // other voters using only the council's publicly known evidence.
+        if (group.LeadershipConfidence <= GovernancePolicy.MinimumResultingConfidence
+            || GetCharacter(leader).Age(_world.CurrentDate) >= RetirementCrisisAge) return elect;
+        var context = Politics(group);
+        var otherVoters = context.Voting.Where(voter => voter != leader).ToList();
+        var backing = otherVoters.Count(voter =>
+            Support(context, voter, leader, knownOnly: true) > Support(context, voter, successor, knownOnly: true));
+        return backing * 2 > otherVoters.Count ? renew : elect;
+    }
 
     /// <summary>Step back if the normal vacancy process already has a prepared member first in line.</summary>
     private bool TryStepBackNpcLeader(Organization organization, Character leader, DateOnly date)
@@ -15,22 +78,11 @@ public sealed partial class CampaignSimulator
             || !CanSimulateMembershipFor(organization))
             return false;
 
-        if (!_world.Seasons.Any(season => season.CompetitionId == PilotLeagueCalendar.CompetitionId
-                && season.Id != PilotLeagueCalendar.FoundingSeasonId && season.Participants.Contains(organization.ClubId)))
-            return false;
-
-        // A pending crisis or a formal review already owns the transition.
-        if (OpenLeadershipDecision(organization.Id) is not null
-            || _world.TriggeredEvents.Any(item => item.OrganizationId == organization.Id && item.ResolvedOn is null
-                && _world.EventDefinitions.TryGetValue(item.DefinitionId, out var definition)
-                && definition.Trigger == EventTriggerKind.LeadershipCrisis))
-            return false;
-
-        var successors = SuccessionCandidates(organization);
-        if (successors.Count == 0) return false;
-        var successor = successors[0];
-        if (organization.Members[successor] is not (MembershipStatus.ActiveMember or MembershipStatus.Organizer)
-            || GetCharacter(successor).Age(date) >= RetirementCrisisAge)
+        // Use the same enrolment and generated-season checks as recruitment,
+        // including both divisions, foreign leagues and regional pyramids.
+        if (LeadershipQuestionPending(organization.Id) || OpenDispute(organization.Id) is not null
+            || PreparedSuccessor(organization, date) is null
+            || !SupportedIntakeSeasons().Any(entry => entry.Season.Participants.Contains(organization.ClubId)))
             return false;
 
         _world.Characters[leader.Id] = leader with { SteppedBackOn = date };

@@ -555,28 +555,31 @@ public sealed partial class CampaignSimulator
         var appointment = RecordOrganizationEvent(organization, "LeadershipSuccession",
             description ?? $"{character.Name} succeeded to leadership of {organization.Name}.",
             new[] { characterId.Value, organization.Id.Value }, new[] { characterId });
-        SupersedePendingVacancyEvents(organization, appointment);
+        SupersedePendingOfficeEvents(organization, appointment);
         return appointment;
     }
 
     /// <summary>
-    /// Once the office is filled, still-pending events raised by a vacancy no longer describe the world. They are closed
-    /// with no selected choice (ResolvedOn set, SelectedChoiceId null) and an EventSuperseded record that links the event,
-    /// its original vacancy cause, and the appointment that filled the office. The event's own fields are otherwise kept.
+    /// Once the office is filled, a vacancy question and, in live play, a confidence question about
+    /// the previous mandate no longer apply. Preserve the cause, the replacement and the absence of a vote.
     /// </summary>
-    private void SupersedePendingVacancyEvents(Organization organization, HistoricalEvent appointment)
+    private void SupersedePendingOfficeEvents(Organization organization, HistoricalEvent appointment)
     {
-        var vacancyCauses = _world.History.Where(h => h.Type == "LeadershipVacancyDetected").Select(h => h.Id).ToHashSet();
         foreach (var stale in _world.TriggeredEvents
-                     .Where(e => e.OrganizationId == organization.Id && e.ResolvedOn is null && vacancyCauses.Contains(e.TriggeringHistoryId))
+                     .Where(e => e.OrganizationId == organization.Id && e.ResolvedOn is null)
                      .OrderBy(e => e.Id.Value)
                      .ToList())
         {
+            var cause = _world.History.FindLast(h => h.Id == stale.TriggeringHistoryId);
+            var vacancy = cause?.Type == "LeadershipVacancyDetected";
+            if (!vacancy && !(_autonomousSuccession && stale.DefinitionId == LeadershipCrisisDefinition
+                && cause?.Type == "LeadershipCrisisDetected")) continue;
             var index = _world.TriggeredEvents.IndexOf(stale);
             _world.TriggeredEvents[index] = stale with { ResolvedOn = _world.CurrentDate };
             var title = _world.EventDefinitions.TryGetValue(stale.DefinitionId, out var definition) ? definition.Title : stale.DefinitionId.Value;
             var history = AddHistory(_world.CurrentDate, "EventSuperseded",
-                $"{title}: closed without a decision because the vacant office was filled.",
+                vacancy ? $"{title}: closed without a decision because the vacant office was filled."
+                    : $"{title}: closed without a decision because a new leader took office.",
                 stale.Id.Value, organization.Id.Value, stale.TriggeringHistoryId.Value, appointment.Id.Value);
             AddMemories(stale.EligibleCharacters, history, "The leadership question was settled by an appointment.", 2, true);
         }
@@ -722,33 +725,27 @@ public sealed partial class CampaignSimulator
                 CheckLeadershipVacancy(date, GetOrganization(organization.Id));
                 continue;
             }
-            if (organization.LeadershipConfidence > 35 && leader.Age(date) < RetirementCrisisAge)
+            if (organization.LeadershipConfidence > LeadershipCrisisConfidence && leader.Age(date) < RetirementCrisisAge)
                 continue;
             if (!organization.Members.Any(entry => WorldState.IsCurrentMember(entry.Value)))
                 continue;
-            if (_world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id
-                    && e.DefinitionId == new EventDefinitionId("leadership-crisis")))
-                continue;
+            if (!MayRaiseLeadershipCrisis(organization)) continue;
 
             var history = AddHistory(date, "LeadershipCrisisDetected",
                 $"{organization.Name} faced a leadership confidence or retirement crisis.", organization.Id.Value, leaderId.Value);
-            TriggerEvents(EventTriggerKind.LeadershipCrisis, history, organization.Id);
+            TriggerEvents(EventTriggerKind.LeadershipCrisis, history, organization.Id, repeatAfterResolution: _autonomousSuccession);
         }
     }
 
     /// <summary>
     /// A vacant office raises a leadership event only when someone can fill it and no leadership event is already pending.
-    /// Unlike the one-time confidence/retirement crisis, vacancies may recur after earlier crises were resolved.
+    /// A vacancy can recur independently of confidence in the previous officeholder.
     /// </summary>
     private void CheckLeadershipVacancy(DateOnly date, Organization organization)
     {
         if (SuccessionCandidates(organization).Count == 0) return;
         // An open leadership decision is already the pending process for filling the office.
-        if (OpenLeadershipDecision(organization.Id) is not null) return;
-        if (_world.TriggeredEvents.Any(e => e.OrganizationId == organization.Id && e.ResolvedOn is null
-                && _world.EventDefinitions.TryGetValue(e.DefinitionId, out var definition)
-                && definition.Trigger == EventTriggerKind.LeadershipCrisis))
-            return;
+        if (LeadershipQuestionPending(organization.Id)) return;
 
         var history = AddHistory(date, "LeadershipVacancyDetected",
             $"{organization.Name} has a vacant leadership office.", organization.Id.Value);
@@ -855,10 +852,12 @@ public sealed partial class CampaignSimulator
             if (pending.ResolvedOn is not null) continue;
 
             var definition = _world.EventDefinitions[pending.DefinitionId];
+            if (_autonomousSuccession && definition.Id == LeadershipCrisisDefinition
+                && OpenLeadershipDecision(pending.OrganizationId) is not null) continue;
             var available = definition.Choices.Where(choice => ChoiceUnavailableReason(pending, choice) is null).ToList();
             if (available.Count == 0) continue; // stays pending until a choice becomes viable (e.g. a member becomes eligible)
-            var preferredChoice = definition.Id.Value == "leadership-crisis"
-                ? available.FirstOrDefault(choice => choice.Id == "elect-successor") ?? available[0]
+            var preferredChoice = definition.Id == LeadershipCrisisDefinition
+                ? NpcLeadershipChoice(GetOrganization(pending.OrganizationId), available)
                 : available[0];
             ResolveEvent(pending.Id, preferredChoice.Id, automatic: true);
         }
