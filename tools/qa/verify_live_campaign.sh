@@ -129,11 +129,18 @@ for language in en ru; do
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-$language.log" "--language=$language"
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-low-$language.log" "--language=$language" --low-cash
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-event-$language.log" "--language=$language" --pending-event
+    run_godot personal_work_route 'GODOT PERSONAL PAY PASS' "$log_dir/shifts-$language.log" "--language=$language"
+    run_godot personal_work_route 'GODOT HOUSEHOLD PASS' "$log_dir/budget-$language.log" "--language=$language" --household
+    run_godot matchday_pointer_route 'GODOT AUDIO ACCESS PASS' "$log_dir/chorus-$language.log" "--language=$language" --audio-accessibility-check --pair-practice
     run_godot career_duties_route 'GODOT CAREER DUTIES PASS' "$log_dir/duties-$language.log" "--language=$language"
     run_godot veyland_campaign_route 'SERRANDIA_PYRAMID_ROUTE_PASS' "$log_dir/serrandia-$language.log" "--language=$language" --serrandia-pyramid
 done
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
+dotnet "$harness" --trainee-slot "$log_dir/learner.json"
+for language in en ru; do
+    TERRACE_QA_CAREER_SLOT="$log_dir/learner.json" run_godot trainee_route 'GODOT DEBRIEF PASS' "$log_dir/learner-$language.log" "--language=$language" --debrief
+done
 dotnet "$harness" --career-comparison 3 2026 --save-council-career "$log_dir/council-history.json" > "$log_dir/career-comparison.txt"
 grep -Fq 'CAREER COMPARISON PASS' "$log_dir/career-comparison.txt"
 TERRACE_QA_CAREER_SLOT="$log_dir/council-history.json" run_godot career_duties_route 'GODOT ANNUAL MINUTES PASS' "$log_dir/annual-minutes.log" --annual-minutes --without-local-kit
