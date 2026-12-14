@@ -90,6 +90,7 @@ public partial class StartScene : Control
     private Button _new = null!;
     private FoldableContainer _setup = null!;
     private Label _formatLabel = null!;
+    private TextureRect _formatPlate;
     private Label _formatTitle = null!;
     private Label _formatDetail = null!;
     private OptionButton _format = null!;
@@ -225,7 +226,7 @@ public partial class StartScene : Control
         page.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 52);
+        row.AddThemeConstantOverride("separation", 40);
         page.AddChild(row);
         var sheet = new PanelContainer { CustomMinimumSize = new Vector2(640, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
         TerracePresentation.UseStyle(sheet, "panel", Flat(Stock, Stock, 0, 52, 44));
@@ -239,10 +240,15 @@ public partial class StartScene : Control
         dossier.AddThemeConstantOverride("separation", 8);
         dossierMount.AddChild(dossier);
         _formatTitle = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _formatTitle.AddThemeFontOverride("font", _serif);
+        _formatTitle.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald", _serif));
         _formatTitle.AddThemeFontSizeOverride("font_size", 47);
         _formatTitle.AddThemeColorOverride("font_color", TerracePresentation.Text);
         dossier.AddChild(_formatTitle);
+        _formatPlate = new TextureRect { Name = "start-format-plate", CustomMinimumSize = new Vector2(0, 126),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            MouseFilter = MouseFilterEnum.Ignore };
+        dossier.AddChild(_formatPlate);
+        dossier.MoveChild(_formatPlate, 0);
         _setup = new FoldableContainer { Name = "start-setup", Folded = true, FocusMode = FocusModeEnum.All,
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _setup.AddThemeFontOverride("font", _sans);
@@ -369,7 +375,12 @@ public partial class StartScene : Control
         content.AddChild(_error);
         _formatLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         _seedLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
-        _setup.FoldingChanged += folded => { _formatTitle.Visible = folded; LinkFocus(); };
+        _setup.FoldingChanged += folded =>
+        {
+            _formatTitle.Visible = folded;
+            _formatPlate.Visible = folded && _formatPlate.Texture != null;
+            LinkFocus();
+        };
     }
 
     private void RefreshContinue()
@@ -443,6 +454,13 @@ public partial class StartScene : Control
         };
         _formatTitle.Text = _format.GetItemText(_format.Selected);
         _formatDetail.Text = T(key);
+        _formatPlate.Texture = TerraceKitArt.Photo((CampaignFormat)_format.GetSelectedId() switch
+        {
+            CampaignFormat.SerrandiaPyramid or CampaignFormat.RegionalCircuit => "world_station_hall",
+            CampaignFormat.Veyland or CampaignFormat.NorthernCircuit => "world_station_platform",
+            _ => "world_ground_gate"
+        });
+        _formatPlate.Visible = _setup.Folded && _formatPlate.Texture != null;
     }
 
     private void LinkFocus()

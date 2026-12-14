@@ -102,6 +102,40 @@ public partial class MainScene
             $"{MatchDate(date)}   {Signed(_cashDays[date.Day-1])}");
         _cashbookPlot.TooltipText = _cashbookPlot.AccessibilityDescription = heading + "\n" + string.Join("\n", days);
         _cashbookPlot.AccessibilityName = heading;
+        ClearChildren(_cashbookPlot);
+        // Keep the entire accounting day clickable even if receipts cancel out to zero.
+        foreach (var group in postings.GroupBy(x => x.Date).OrderBy(x => x.Key))
+        {
+            var date = group.Key;
+            var links = group.ToArray();
+            var tab = new Button { Flat = true, Name = $"cash-day-{date:yyyy-MM-dd}",
+                MouseDefaultCursorShape = CursorShape.PointingHand, AccessibilityName = LongDate(date),
+                TooltipText = LongDate(date) + "\n" + string.Join("\n", links.Select(p =>
+                    LedgerCategoryText(p.Category) + "   " + Signed(LedgerCashEffect(p)))) };
+            _cashbookPlot.AddChild(tab);
+            tab.AnchorLeft = (date.Day - 1f) / _cashDays.Length;
+            tab.AnchorRight = (float)date.Day / _cashDays.Length;
+            tab.AnchorBottom = 1;
+            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+                TerracePresentation.UseStyle(tab, state, TerraceDesign.FlatStyle(
+                    state == "normal" ? Colors.Transparent : new Color("a96d2844"), Ink, 0, 0, 0));
+            TerracePresentation.UseStyle(tab, "focus", TerraceDesign.FocusStyle(Burgundy, 2));
+            tab.Pressed += () =>
+            {
+                if (links.Length == 1) { FocusPayment(links[0].Id); return; }
+                ClearChildren(_cashbookMovements);
+                _cashbookMovements.SetMeta("column", tab.Name.ToString());
+                _cashbookMovements.Show();
+                foreach (var posting in links)
+                {
+                    var item = RoomLink(_cashbookMovements, MatchDate(date) + "   /   "
+                        + LedgerCategoryText(posting.Category) + "   " + Signed(LedgerCashEffect(posting)),
+                        () => FocusPayment(posting.Id));
+                    item.SetMeta("transaction_id", posting.Id.ToString("N"));
+                }
+                _cashbookMovements.GetChild<Button>(0).GrabFocus();
+            };
+        }
         _cashbookPlot.QueueRedraw();
         // Fund deposits and spending have no impact on the ordinary cash account.
         var refunds = _world.MatchdayPlans.Where(p => p.OrganizationId == organization.Id)
@@ -139,6 +173,13 @@ public partial class MainScene
         Column("inflow", BiographyText("In", "Приход"), e => e.Amount > 0 && !refunds.Contains(e.Id));
         Column("outflow", BiographyText("Out", "Расход"), e => e.Amount < 0);
         Column("refunds", BiographyText("Travel refunds", "Возвраты за выезды"), e => refunds.Contains(e.Id));
+        var net = _cashDays.Sum();
+        var summary = BoldLabel(_cashbookMonth, BiographyText("Net  ", "Итого  ") + Signed(net), 21,
+            net < 0 ? new Color("f5ac99") : net == 0 ? TerraceDesign.Muted : new Color("acd9b3"));
+        summary.Name = "cashbook-month-net";
+        summary.AutowrapMode = TextServer.AutowrapMode.Off;
+        summary.VerticalAlignment = VerticalAlignment.Center;
+        summary.AddThemeFontOverride("font", _figureFont);
         var latest = _ledgerEntries.FirstOrDefault();
         _cashbookLatestTransaction = latest?.Id;
         _cashbookLatest.Visible = latest is not null;
@@ -154,6 +195,14 @@ public partial class MainScene
         {
             EditorialLabel(_cashbookDue, _russian ? "Назначенных платежей нет" : "No payments due", 25, Ink)
                 .Name = "cashbook-no-payment";
+            Rule(_cashbookDue, RuleInk, 1);
+            var paidDays = postings.Select(p => p.Date).Distinct().Count();
+            var count = BiographyText($"Days with entries   {paidDays} / {today.Day}",
+                $"Дней с проводками   {paidDays} / {today.Day}");
+            OverviewLabel(_cashbookDue, count, 18, MutedInk).AddThemeFontOverride("font", _figureFont);
+            if (postings.Length > 0)
+                RoomLink(_cashbookDue, BiographyText("Last receipt", "Последняя квитанция"),
+                    () => FocusPayment(postings.OrderByDescending(p => p.Date).First().Id));
             return;
         }
         var dates = due.GroupBy(payment => payment.Due).ToList();

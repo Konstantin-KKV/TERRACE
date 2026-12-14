@@ -159,7 +159,8 @@ public partial class MainScene
         for (var n = start.DayNumber; n <= end.DayNumber; n++)
         {
             var date = DateOnly.FromDayNumber(n);
-            var count = entries.Count(entry => entry.On == date);
+            var events = entries.Where(entry => entry.On == date).ToArray();
+            var count = events.Length;
             var block = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             var ink = date == _world.CurrentDate ? TerraceDesign.Focus : count > 0 ? new Color("903b38") : TerraceDesign.Panel;
             TerracePresentation.UseStyle(block, "panel", TerraceDesign.FlatStyle(ink, ink, 10, 6));
@@ -187,6 +188,8 @@ public partial class MainScene
             tab.AddThemeColorOverride("font_color", TerraceDesign.ReadableTextOn(ink));
             tab.AddThemeColorOverride("font_disabled_color", TerraceDesign.ReadableTextOn(ink));
             tab.Disabled = count == 0;
+            tab.TooltipText = string.Join("\n", new[] { LongDate(date) }.Concat(events.Select(e => e.Title)));
+            tab.AccessibilityDescription = tab.TooltipText;
             tab.Pressed += () =>
             {
                 if (_weekRows.FindChild($"week-book-day-{date:yyyy-MM-dd}", false, false) is not Control day) return;
@@ -197,6 +200,32 @@ public partial class MainScene
             column.AddChild(tab);
             label.Text = date.ToString("ddd", UiCulture).ToUpper(UiCulture) + (count > 0 ? $" · {count}" : "");
             column.AddChild(label);
+        }
+        var games = _world.Fixtures.Where(f => f.Date >= start && _world.SupporterVenueOf(organization, f) is not null)
+            .OrderBy(f => f.Date).ThenBy(f => f.Id.Value).ToList();
+        var thisWeek = games.Where(f => f.Date <= end).Take(3).ToArray();
+        // Keep the empty week truthful while giving the player a route to the next date.
+        if (games.Count > 0)
+        {
+            var films = new HBoxContainer { Name = "week-itinerary" };
+            _weekRows.AddChild(films);
+            foreach (var match in thisWeek.Length == 0 ? games.Take(1) : thisWeek)
+            {
+                bool away = _world.SupporterVenueOf(organization, match) == MatchdayVenue.Away;
+                var (_, city) = _world.VenueOf(match);
+                string place = (away ? AtlasUi("trip-away") : AtlasUi("trip-home")) + "  /  " + AtlasCityLabel(city);
+                var art = away ? TerraceKitArt.Photo("world_station_platform")
+                    : StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
+                string heading = (match.Date > end ? BiographyText("After this week   ", "После этой недели   ") : "")
+                    + MatchDate(match.Date) + "   ·   " + place;
+                string detail = FixtureLabel(match);
+                if (match.Result is { } result) detail += $"   {result.HomeGoals}–{result.AwayGoals}";
+                else if (away && plans[match.Id].FirstOrDefault(p => p.Cancellation == null) is { } reservation)
+                    detail += "   /   " + OptionLabel(reservation.OptionId);
+                var go = PhotoLink(films, "week-match-" + match.Id.Value.ToString("N"), art, heading, detail,
+                    () => OpenMatchday(match.Id), 128);
+                go.AccessibilityDescription = BiographyText("Open matchday", "Открыть день матча");
+            }
         }
         if (entries.Count == 0)
         {
