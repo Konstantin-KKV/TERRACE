@@ -370,7 +370,7 @@ public partial class MainScene
         var plan = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);
         if (plan != null) records.Add(OptionLabel(plan.OptionId));
         var display = _simulator.ChoreographyFor(organization.Id, fixture.Id);
-        if (display != null) records.Add(BiographyText("Choreography", "Хореография"));
+        if (display is { Cancellation: null }) records.Add(BiographyText("Choreography", "Хореография"));
         if (_world.ChantPlans.Any(song => song.OrganizationId == organization.Id && song.FixtureId == fixture.Id))
             records.Add(BiographyText("Chant rehearsal", "Репетиция заряда"));
         if (records.Count > 0)
@@ -381,6 +381,14 @@ public partial class MainScene
                 : BiographyText("Display", "Показ");
             ClockSegment("clock-arrangement", ClockUi("arranged"), value, TerracePresentation.Text, shortValue: shortValue);
             return $"{ClockUi("arranged")}: {value}.";
+        }
+
+        if (display?.Cancellation is { } stopped)
+        {
+            var text = DisplayCalledOff(stopped);
+            ClockSegment("clock-arrangement", ClockUi("closed"), text, TerracePresentation.QuietText,
+                shortValue: BiographyText("No display","Без показа"));
+            return text;
         }
 
         // A cancelled booking cannot be replaced, so no deadline is offered for that fixture.

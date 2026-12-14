@@ -14,6 +14,133 @@ public class ChoreographyPersistenceTests
     private static readonly OrganizationId RailwayTerrace = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
     private static readonly DateOnly Matchday = new(2026, 7, 10);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Cancelled_revision_survives_reload_on_both_sides_of_kickoff(bool compress)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var layer = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card);
+        var design = sim.SaveStandDesign(NorthStand, null, "North end", StandDesignCatalog.LowerBlock, [layer]);
+        var layout = StandDesignCatalog.LayoutIdFor(design.Id, 1);
+        var paid = sim.ConfirmChoreography(NorthStand, HomeFixture, layout);
+        WithTempFile("withdrawn-design", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var old = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.True(old["FormatVersion"]!.GetValue<int>() < 31);
+            Assert.False(old["Choreographies"]![0]!.AsObject().ContainsKey("Cancellation"));
+            var migrated = store.Load(path);
+            var resumed = new CampaignSimulator(migrated);
+            Assert.Null(resumed.ChoreographyFor(NorthStand, HomeFixture)!.Cancellation);
+            resumed.AdvanceTo(Matchday.AddDays(-2));
+            var withdrawn = resumed.CancelChoreography(NorthStand, HomeFixture, "Переносим показ на следующий матч");
+            resumed.SaveStandDesign(NorthStand, design.Id, design.Name, StandDesignCatalog.LowerBlock,
+                [layer with { Colour = DesignColour.Red }]);
+            store.Save(migrated, path, compress: compress);
+            if (!compress) Assert.Equal(31, JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
+            var before = store.Load(path);
+            var replay = new CampaignSimulator(before);
+            Assert.Throws<InvalidOperationException>(() => replay.ConfirmChoreography(NorthStand, HomeFixture, layout));
+            replay.AdvanceTo(Matchday);
+            store.Save(before, path, compress: compress);
+            var after = store.Load(path);
+            var record = Assert.Single(after.Choreographies);
+            Assert.Equal(withdrawn.Cancellation, record.Cancellation);
+            Assert.Equal(paid.ConfirmationHistoryId, record.ConfirmationHistoryId);
+            Assert.Equal(paid.Design, record.Design);
+            Assert.Equal(paid.Pattern, record.Pattern);
+            Assert.Null(record.Outcome);
+            Assert.Single(after.Transactions.Where(item => item.Id == paid.TransactionId && item.Amount == -paid.Cost));
+            var use = Assert.Single(new CampaignSimulator(after).StandDesignUses(design.Id));
+            Assert.Equal(1, use.Revision);
+            Assert.Equal(withdrawn.Cancellation, use.Cancellation);
+            Assert.Null(use.Result);
+            Assert.Null(use.Participants);
+            Assert.Null(use.Quality);
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_joint_display_cannot_be_loaded_as_a_cancelled_solo_order(bool dropPartner)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var simulator = new CampaignSimulator(world);
+        var proposal = simulator.ProposeJointChoreography(NorthStand, HomeFixture, ChoreographyCatalog.CardStripes, RailwayTerrace);
+        Assert.Equal(ProposalResponse.Accepted, proposal.Response);
+        WithTempFile("withdrawn-partnership", path =>
+        {
+            var store = new JsonCampaignStore();
+            Mutate(store, world, path, json =>
+            {
+                var order = json["Choreographies"]![0]!;
+                json["FormatVersion"] = 31;
+                if (dropPartner) order["Partner"] = null;
+                order["Cancellation"] = new JsonObject
+                {
+                    ["CancelledOn"] = "2026-07-01", ["Reason"] = "No consent", ["HistoryId"] = Guid.NewGuid()
+                };
+            });
+            var exception = Assert.Throws<InvalidDataException>(() => store.Load(path));
+            Assert.Contains("does not permit this cancellation", exception.Message, StringComparison.Ordinal);
+        });
+    }
+
+    [Theory]
+    [InlineData("old-version")]
+    [InlineData("no-record")]
+    [InlineData("orphaned")]
+    [InlineData("missing-payment")]
+    [InlineData("wrong-confirmation")]
+    [InlineData("lost-reason")]
+    [InlineData("changed-reason")]
+    [InlineData("wrong-date")]
+    [InlineData("matchday")]
+    [InlineData("false-result")]
+    [InlineData("duplicate-record")]
+    public void Cancelled_display_requires_its_original_order_and_one_matching_decision(string issue)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var paid = sim.ConfirmChoreography(NorthStand, HomeFixture, ChoreographyCatalog.CardStripes);
+        sim.AdvanceTo(Matchday.AddDays(-2));
+        sim.CancelChoreography(NorthStand, HomeFixture, "Crew unavailable");
+        WithTempFile("damaged-withdrawal", path =>
+        {
+            var store = new JsonCampaignStore();
+            Mutate(store, world, path, json =>
+            {
+                var order = json["Choreographies"]![0]!;
+                var saved = order["Cancellation"]!;
+                var history = json["History"]!.AsArray();
+                var record = history.Single(h => h!["Type"]!.GetValue<string>() == ChoreographyCancellation.HistoryType)!;
+                switch (issue)
+                {
+                    case "old-version": json["FormatVersion"] = 30; break;
+                    case "no-record": history.Remove(record); break;
+                    case "orphaned": order["Cancellation"] = null; break;
+                    case "missing-payment": order["TransactionId"] = Guid.NewGuid(); break;
+                    case "wrong-confirmation": order["ConfirmationHistoryId"] = saved["HistoryId"]!.DeepClone(); break;
+                    case "lost-reason": saved["Reason"] = " "; break;
+                    case "changed-reason": saved["Reason"] = "Someone else"; break;
+                    case "wrong-date": saved["CancelledOn"] = paid.ConfirmedOn.AddDays(-1).ToString("yyyy-MM-dd"); break;
+                    case "matchday": saved["CancelledOn"] = "2026-07-10"; break;
+                    case "false-result": order["Outcome"] = new JsonObject(); break;
+                    case "duplicate-record":
+                        var duplicate = record.DeepClone();
+                        duplicate["Id"] = Guid.NewGuid();
+                        history.Add(duplicate);
+                        break;
+                }
+            });
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
     [Fact]
     public void Headquarters_uses_its_own_committed_preparation_and_recent_display()
     {

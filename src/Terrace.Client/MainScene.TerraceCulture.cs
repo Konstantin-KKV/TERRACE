@@ -918,7 +918,8 @@ public partial class MainScene
         RefreshReviewSavedStand(organization, fixture);
         _designRecord.Text = _editedDesign is { } id
             ? WorkshopUi("design-revision", _simulator.GetStandDesign(id).Latest.Number) + "\n" + string.Join("\n",
-                _simulator.StandDesignUses(id).Select(use => WorkshopUi("design-use", FormatDate(use.FixtureDate), WorkshopMatch(use.FixtureId, use.Match), use.Revision)))
+                _simulator.StandDesignUses(id).Select(use => WorkshopUi("design-use", FormatDate(use.FixtureDate), WorkshopMatch(use.FixtureId, use.Match), use.Revision)
+                    + (use.Cancellation is { } stopped ? " · " + DisplayCalledOff(stopped) : string.Empty)))
             : string.Empty;
     }
 

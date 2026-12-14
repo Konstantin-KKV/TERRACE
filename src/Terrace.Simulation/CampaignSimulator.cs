@@ -110,6 +110,9 @@ public sealed partial class CampaignSimulator
             case ConfirmChoreographyCommand choreography:
                 ConfirmChoreography(choreography.OrganizationId, choreography.FixtureId, choreography.LayoutId);
                 break;
+            case CancelChoreographyCommand withdrawal:
+                CancelChoreography(withdrawal.OrganizationId, withdrawal.FixtureId, withdrawal.Reason);
+                break;
             case ProposeJointChoreographyCommand proposal:
                 ProposeJointChoreography(proposal.OrganizationId, proposal.FixtureId, proposal.LayoutId, proposal.PartnerOrganizationId);
                 break;

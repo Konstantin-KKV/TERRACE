@@ -314,6 +314,8 @@ public sealed record Choreography(
 {
     public ChoreographyPartnerTerms? Partner { get; init; }
     public ChoreographyOutcome? Outcome { get; init; }
+    /// <summary>A withdrawn solo print retains its payment and can never receive an outcome.</summary>
+    public ChoreographyCancellation? Cancellation { get; init; }
     /// <summary>
     /// The stand design revision this display was confirmed with, and the capacity, preparation, and quality estimate copied on
     /// that day. Null for the preset layouts and for every choreography from before designs existed.
@@ -321,6 +323,16 @@ public sealed record Choreography(
     public ChoreographyDesignTerms? Design { get; init; }
 
     public bool Involves(OrganizationId organizationId) => OrganizationId == organizationId || Partner?.OrganizationId == organizationId;
+}
+
+public sealed record ChoreographyCancellation(DateOnly CancelledOn, string Reason, EventId HistoryId)
+{
+    public const string HistoryType = "ChoreographyCancelled";
+    public const int MaximumReasonLength = 240;
+
+    public static bool IsValidReason(string? reason) =>
+        !string.IsNullOrWhiteSpace(reason) && reason.Length <= MaximumReasonLength
+        && reason == reason.Trim() && !reason.Any(char.IsControl);
 }
 
 /// <summary>

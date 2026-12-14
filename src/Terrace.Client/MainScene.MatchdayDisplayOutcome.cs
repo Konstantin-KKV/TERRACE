@@ -48,10 +48,14 @@ public partial class MainScene
         spread.SetMeta("sector_id", terms.SectorId);
         var proof = DocumentSurface(spread, "panel_dark", new Color("292b28"), 1.18f, 18, 12);
         var result = DocumentSurface(spread, "receipt", Sheet, 1, 18, 12);
-        var imprint = new HBoxContainer { Name = "home-display-imprint" };
+        var imprint = new HBoxContainer { Name = "home-display-imprint", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         proof.AddChild(imprint);
         ClubPrint(imprint, _world.Clubs[_world.Organizations[observer].ClubId], 49);
-        BoldLabel(imprint, BiographyText("APPROVED ARTWORK", "УТВЕРЖДЁННЫЙ ЭСКИЗ") + "  ·  " + MatchDate(display.ConfirmedOn), 16, Sheet);
+        var approval = BoldLabel(imprint, BiographyText("APPROVED ARTWORK", "УТВЕРЖДЁННЫЙ ЭСКИЗ") + "  ·  " +
+            MatchDate(display.ConfirmedOn), 18, Sheet);
+        approval.Name = "display-approval-stamp";
+        approval.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        approval.VerticalAlignment = VerticalAlignment.Center;
         EditorialLabel(proof, design.Name, 33, Sheet).Name = "home-display-design";
         var edition = BiographyText($"Revision {terms.Revision}  ·  {sectorName}", $"Версия {terms.Revision}  ·  {sectorName}");
         OverviewLabel(proof, edition, 18, Sheet).Name = "home-display-revision";

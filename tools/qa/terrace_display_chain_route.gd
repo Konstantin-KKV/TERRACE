@@ -242,6 +242,10 @@ func replay_journey() -> void:
         if named("campaign-loading") == null: break
     if not need(named("campaign-status").text == local("Campaign loaded.","Кампания загружена."),"Restart failed"):return
     var after := await snapshot()
+    if OS.get_cmdline_user_args().has("--withdraw-display"):
+        if not await restored_withdrawal(before,after,"08-withdrawn-restarted"): return
+        print("GODOT DISPLAY WITHDRAWAL RESTART PASS ",local("EN","RU")," · debit ",after.Choreographies[0].TransactionId)
+        return
     for field in ["Choreographies","StandDesigns","PolicyDisputes","Transactions","Organizations","MatchdayPlans","History","CurrentDate"]:
         if not need(before[field] == after[field], "Changed on restart: "+field):return
     var order: Dictionary = after.Choreographies[0]
@@ -339,6 +343,48 @@ func check_batch(list: ItemList) -> bool:
     if not await activate(undo) or not await activate(undo) or not need(list.item_count == 4, "Undo pair"): return false
     return true
 
+# The stress case changes the view only. It never writes additional spectators or
+# changes an order. The archived result and the exact slot are checked afterwards.
+func profile_stand(stage: Control, people: int, extent: float, label: String) -> bool:
+    if not need(stage.has_method("Stage") and stage.has_method("ReplayDeployment"), "Stand cannot be profiled"): return false
+    var started := Time.get_ticks_usec()
+    stage.call("Stage", people, extent, false, mini(7, people))
+    await process_frame
+    await present_frame()
+    var first := Time.get_ticks_usec() - started
+    if not need(stage.get_meta("rendered_people",0) == people, "Stress projection lost spectators"): return false
+    var times: Array[int] = []
+    var calls: Array[int] = []
+    var rendered: Array[int] = []
+    var observe := func(): rendered.append(Time.get_ticks_usec())
+    stage.draw.connect(observe)
+    var begin := Time.get_ticks_usec()
+    var previous := begin
+    stage.call("ReplayDeployment")
+    while stage.get_meta("playing", false) and Time.get_ticks_usec() - begin < 12000000:
+        await process_frame
+        await present_frame()
+        var tick := Time.get_ticks_usec()
+        times.append(tick - previous)
+        calls.append(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+        previous = tick
+    stage.draw.disconnect(observe)
+    if not need(not stage.get_meta("playing",false) and times.size() > 0 and rendered.size() > 0, "Replay never completed"): return false
+    var ms := (previous - begin) / 1000.0
+    var first_draw := (rendered[0] - begin) / 1000.0
+    var longest_gap := 0
+    for i in range(1,rendered.size()):
+        longest_gap = maxi(longest_gap,rendered[i]-rendered[i-1])
+    times.sort()
+    print("TERRACE STAND PROFILE ",JSON.stringify({
+        "label":label,"window":str(root.size),"stage":str(stage.size),"people":people,"extent":extent,
+        "first_frame_ms":first / 1000.0,"replay_ms":ms,"first_draw_ms":first_draw,"frames":times.size(),
+        "stage_draws":rendered.size(),"mean_frame_ms":ms/times.size(),"median_ms":times[times.size()/2]/1000.0,
+        "p95_ms":times[int(times.size()*.95)]/1000.0,"max_frame_ms":times.max()/1000.0,
+        "max_stage_gap_ms":longest_gap/1000.0,"peak_frame_draw_calls":calls.max()
+    }))
+    return need(stage.get_meta("rendered_people") == people and is_equal_approx(stage.get_meta("visible_extent"), extent), "Profile did not restore extent")
+
 func club_print() -> void:
     var list := named("design-layers") as ItemList
     var proof := named("design-sector-proof")
@@ -378,9 +424,28 @@ func club_print() -> void:
         if not need(writing != null, "Missing receipt field"): return
         for line in writing.find_children("*","Label",true,false):
             if line.is_visible_in_tree() and not need(line.size.x > 50 and line.get_line_count() <= 3, "Payment column collapsed: " + line.text): return
+    var profile := OS.get_cmdline_user_args().has("--profile-stand")
+    var cold_started := Time.get_ticks_usec()
+    var cold: Dictionary = {}
+    var capture_entry := func(item: Node):
+        if item.name != "matchday-stand-stage" or not item is Control: return
+        var born := Time.get_ticks_usec()
+        var identity := item.get_instance_id()
+        item.draw.connect(func(): cold[identity] = [born,Time.get_ticks_usec()], CONNECT_ONE_SHOT)
+    if profile: node_added.connect(capture_entry)
     if not await activate(button("To next fixture", "К матчу")): return
     var result := await snapshot()
     var stage := named("matchday-stand-stage")
+    if profile:
+        node_added.disconnect(capture_entry)
+        await process_frame
+        await present_frame()
+        if not need(stage != null and cold.has(stage.get_instance_id()), "Missing first fixture draw"): return
+        var entry: Array = cold[stage.get_instance_id()]
+        print("TERRACE STAND ENTRY ", JSON.stringify({
+            "window":str(root.size),"gpu":RenderingServer.get_video_adapter_name(),"max_fps":Engine.max_fps,
+            "navigation_to_draw_ms":(entry[1]-cold_started)/1000.0,"attach_to_draw_ms":(entry[1]-entry[0])/1000.0
+        }))
     if not need(stage != null and stage.accessibility_description == proof.accessibility_description and
         result.StandDesigns == saved.StandDesigns, "Different paid art at kickoff"):return
     var count: int = result.Choreographies[0].Outcome.OrganizerParticipantIds.size()
@@ -388,6 +453,16 @@ func club_print() -> void:
     if OS.get_cmdline_user_args().has("--studies") and not await inspect_stand(stage,count):return
     if not need(count > 0 and stage.get_meta("positioned_holders",0) == count, "Holders missing from deployed cloth edge"):return
     if not await shot("03-match", stage,.18):return
+    if profile:
+        var extent := float(stage.get_meta("coverage"))
+        var night := bool(stage.get_meta("night"))
+        for people in [count, 1008]:
+            for attempt in ["first","repeat"]:
+                if not await profile_stand(stage, people, extent if people == count else 1.0, attempt): return
+        stage.call("Stage", count, extent, night, count)
+        await process_frame
+        await present_frame()
+        if not need(await snapshot() == result, "The performance run changed the save"): return
     if OS.get_cmdline_user_args().has("--unfurl"):
         var fixed: float = stage.get_meta("coverage")
         var original_cells := int(stage.get_meta("deployed_cells", -1))
@@ -406,11 +481,102 @@ func club_print() -> void:
         if not need(after == result, "The replay modified the save"): return
     print("GODOT CLUB PRINT PASS ", order.Cost, " paid, holders ",count, "/", order.MinimumParticipants)
 
+func choose_withdrawal(confirm: bool, price: int) -> bool:
+    if not await activate(named("matchday-cancel-display") as Button): return false
+    var dialog := current_scene.find_child("display-withdraw-confirm", true, false) as ConfirmationDialog
+    if not need(dialog != null and dialog.visible and dialog.get_ok_button().name == "confirm-withdraw-display"
+        and str(price) in dialog.dialog_text and local("No refund","Возврата нет") in dialog.dialog_text,
+        "Missing withdrawal confirmation, cost or refund warning"): return false
+    if confirm:
+        if not await shot("04-withdraw-confirm"): return false
+        if not dialog.is_embedded() and not folder.is_empty() and DisplayServer.get_name() != "headless":
+            if not need(dialog.get_texture().get_image().save_png(folder.path_join("04-withdraw-dialog.png")) == OK,
+                "Could not capture the native confirmation"): return false
+    var action := dialog.get_ok_button() if confirm else dialog.get_cancel_button()
+    if not need(action.is_visible_in_tree() and not action.disabled, "Unavailable dialog choice"): return false
+    action.grab_focus()
+    await process_frame
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = KEY_SPACE
+        event.pressed = down
+        dialog.push_input(event, true)
+        await process_frame
+    for i in 3: await process_frame
+    return need(not is_instance_valid(dialog) or not dialog.visible, "Withdrawal confirmation did not close")
+
+func withdrawn_stage(key: String) -> bool:
+    var stage := named("matchday-stand-stage")
+    if not need(stage != null and stage.is_visible_in_tree() and stage.get_meta("display_withdrawn",false)
+        and stage.get_meta("coverage",-1.0) == 0.0, "Cancelled display still deployed: "+key): return false
+    for id in ["matchday-choreography-commit","matchday-cancel-display"]:
+        var action := named(id) as Button
+        if not need(action == null or not action.is_visible_in_tree() or action.disabled,
+            "Repeated action after withdrawal: "+id): return false
+    return await shot(key,stage,0.40)
+
+func restored_withdrawal(played: Dictionary, resumed: Dictionary, key: String) -> bool:
+    if not need(played.FormatVersion == 31 and played.Choreographies.size() == 1
+        and played.Choreographies[0].get("Cancellation") != null and played.Choreographies[0].get("Outcome") == null,
+        "Expected a withdrawn ticket for a played fixture"): return false
+    for field in ["FormatVersion","Choreographies","StandDesigns","Transactions","Organizations","History","CurrentDate","Fixtures"]:
+        if not need(played[field] == resumed[field], "Withdrawal changed on load: "+field): return false
+    var order: Dictionary = played.Choreographies[0]
+    if not await activate(named("nav-matchday") as Button): return false
+    var dates := named("fixture-binding").find_children("*","Button",true,false).filter(
+        func(b): return gid(b.get_meta("fixture_id","")) == gid(order.FixtureId))
+    if not need(dates.size() == 1,"Missing withdrawn fixture in date strip") or not await activate(dates[0]): return false
+    return await withdrawn_stage(key)
+
+func withdraw_display(paid: Dictionary) -> void:
+    if not need(paid.Choreographies[0].get("Cancellation") == null, "Expected an active paid display"): return
+    var price := int(paid.Choreographies[0].Cost)
+    if not await choose_withdrawal(false, price): return
+    if not need(await snapshot() == paid, "Dismissing withdrawal altered the order or the campaign"): return
+    if not await choose_withdrawal(true, price) or not await withdrawn_stage("05-withdrawn"): return
+    var cancelled := await snapshot()
+    if not need(paid.FormatVersion < 31 and cancelled.FormatVersion == 31, "Expected version 31 only after withdrawal"): return
+    if not need(cancelled.Choreographies.size() == 1 and cancelled.Choreographies[0].get("Cancellation") is Dictionary
+        and cancelled.Choreographies[0].get("Outcome") == null and cancelled.Transactions == paid.Transactions
+        and cancelled.Organizations == paid.Organizations, "Withdrawal changed the debit, group or performance"): return
+    var order: Dictionary = cancelled.Choreographies[0]
+    for field in ["Id","FixtureId","ConfirmationHistoryId","TransactionId","Design","Cost"]:
+        if not need(order[field] == paid.Choreographies[0][field], "Changed paid term: "+field): return
+    var notice: Array = cancelled.History.filter(func(h): return h.Type == "ChoreographyCancelled")
+    if not need(notice.size() == 1 and notice[0].Id == order.Cancellation.HistoryId
+        and notice[0].Date == paid.CurrentDate and order.Cancellation.CancelledOn == paid.CurrentDate
+        and notice[0].RelatedEntityIds.has(order.TransactionId) and notice[0].RelatedEntityIds.has(order.ConfirmationHistoryId)
+        and notice[0].RelatedEntityIds.has(order.Id) and notice[0].RelatedEntityIds.has(order.FixtureId),
+        "Cancellation missing its original order, date, confirmation or debit"): return
+    if not await activate(button("To next fixture", "К матчу")): return
+    if not await withdrawn_stage("06-withdrawn-after-match"): return
+    var played := await snapshot()
+    var fixtures: Array = played.Fixtures.filter(func(f): return f.Id == order.FixtureId and f.get("Result") != null)
+    if not need(fixtures.size() == 1 and played.Choreographies == cancelled.Choreographies
+        and played.Transactions.filter(func(t): return t.Category == "Choreography") == paid.Transactions.filter(func(t): return t.Category == "Choreography"),
+        "Playing the match charged, replaced or resolved the withdrawn display"): return
+    # Optional second process: use the same receipt with --replay-journey --withdraw-display.
+    var receipt := OS.get_environment("TERRACE_RECEIPT")
+    if not receipt.is_empty() and not need(receipt.is_absolute_path() and not FileAccess.file_exists(receipt)
+        and DirAccess.copy_absolute(ProjectSettings.globalize_path("user://campaign-save.json"),receipt) == OK,
+        "Expected a fresh withdrawal receipt path"): return
+    if not await activate(button("+1 day","+1 день")) or not await activate(button("Load","Загрузить")): return
+    for i in 900:
+        await process_frame
+        if named("campaign-loading") == null: break
+    if not need(named("campaign-status").text == local("Campaign loaded.","Кампания загружена."),"Reload failed"): return
+    if not await restored_withdrawal(played,await snapshot(),"07-withdrawn-reloaded"): return
+    print("GODOT DISPLAY WITHDRAWAL PASS ", local("EN","RU"), " · ", order.Cost,
+        " paid once · dismissed, withdrawn, played, reloaded · debit ", order.TransactionId)
+
 func exercise() -> void:
     var start := button("New campaign", "Новая кампания")
     if not need(start != null, "Missing launcher action"): return
     start.pressed.emit()
     await scene_changed
+    if OS.get_cmdline_user_args().has("--large-ui") or OS.get_cmdline_user_args().has("--extra-large"):
+        root.content_scale_factor = 1.5 if OS.get_cmdline_user_args().has("--extra-large") else 1.25
+        await process_frame
     if OS.get_cmdline_user_args().has("--replay-journey"):
         await replay_journey()
         return
@@ -418,9 +584,6 @@ func exercise() -> void:
     if OS.get_cmdline_user_args().has("--attendance"):
         await attendance()
         return
-    if OS.get_cmdline_user_args().has("--large-ui") or OS.get_cmdline_user_args().has("--extra-large"):
-        root.content_scale_factor = 1.5 if OS.get_cmdline_user_args().has("--extra-large") else 1.25
-        await process_frame
     var order := named("hq-workshop-order") as Button
     if not need(order != null and order.is_visible_in_tree(), "Missing home stand plan on the headquarters table"): return
     if not await shot("01-headquarters"): return
@@ -573,6 +736,9 @@ func exercise() -> void:
     if not need(receipts.size() == 1, "Missing the group's exact display payment"): return
     if not need(named("matchday-stand-stage").get_meta("coverage") == 1.0, "Paid preview missing"): return
     if not await shot("03-paid-matchday"): return
+    if OS.get_cmdline_user_args().has("--withdraw-display"):
+        await withdraw_display(commitment)
+        return
     if journey:
         print("E03 09-16 order=",displays[0].Id," debit=",pay_id," required=",displays[0].MinimumParticipants)
         if not await activate(named("nav-overview") as Button) or not await activate(named("hq-priority-travel") as Button): return

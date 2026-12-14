@@ -380,7 +380,7 @@ public sealed partial class CampaignSimulator
             if (fixture.Date.DayNumber > horizon) break;
             if (MatchdayPlanFor(organizationId, fixture.Id) is { Outcome: null } plan)
                 return new(HeadquartersSituation.Preparing, fixture.Date, plan.ConfirmationHistoryId);
-            if (ChoreographyFor(organizationId, fixture.Id) is { Outcome: null } pending)
+            if (ChoreographyFor(organizationId, fixture.Id) is { Outcome: null, Cancellation: null } pending)
                 return new(HeadquartersSituation.Preparing, fixture.Date, pending.ConfirmationHistoryId);
         }
 

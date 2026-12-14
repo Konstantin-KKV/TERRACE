@@ -242,7 +242,7 @@ public partial class MainScene
         if (item is null)
         {
             // No open fixture decision: show what is already committed for the next home display, if anything.
-            var next = upcoming.FirstOrDefault(fixture => _simulator.ChoreographyFor(organization.Id, fixture.Id) is not null);
+            var next = upcoming.FirstOrDefault(fixture => _simulator.ChoreographyFor(organization.Id, fixture.Id) is { Cancellation: null });
             if (next is not null && _simulator.ChoreographyFor(organization.Id, next.Id) is { } committed)
             {
                 var projected = ProjectedHolders(organization, next, committed);
@@ -673,6 +673,12 @@ public partial class MainScene
             if (_simulator.ChoreographyFor(organization.Id, fixture.Id) is { } display)
             {
                 var paid = display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost;
+                if (display.Cancellation is { } stopped)
+                {
+                    yield return (FixtureLabel(fixture) + " · " + DisplayCalledOff(stopped),
+                        RoomText("record.stamp", Money(paid), OverviewDate(display.ConfirmedOn)), fixture);
+                    continue;
+                }
                 var projected = ProjectedHolders(organization, fixture, display);
                 var with = display.Partner is { } partner
                     ? RoomText("record.jointly", OrganizationName(display.OrganizationId == organization.Id ? partner.OrganizationId : display.OrganizationId))

@@ -6,7 +6,39 @@ using Terrace.Application;
 public partial class StandSectionProof
 {
     private StandDeployment _sheet;
-    private readonly Color[] _tones = new Color[4];
+    private const int MaxFolds = 12;
+    private readonly Vector2[] _folds = new Vector2[2 * MaxFolds + 2], _clothUv = new Vector2[2 * MaxFolds + 2];
+    private readonly Color[] _tones = new Color[2 * MaxFolds + 2];
+    private static readonly int[] ClothTriangles = MakeTriangles(MaxFolds);
+    private static readonly Color[] Weave = { new(1, 1, 1, .10f) };
+
+    private static int[] MakeTriangles(int strips)
+    {
+        var index = new int[strips * 6];
+        for (int i = 0; i < strips; i++)
+        {
+            int root = i * 2;
+            index[i * 6] = root;
+            index[i * 6 + 1] = root + 2;
+            index[i * 6 + 2] = index[i * 6 + 3] = root + 1;
+            index[i * 6 + 4] = root + 2;
+            index[i * 6 + 5] = root + 3;
+        }
+        return index;
+    }
+
+    private void PaintStrip(int steps, Texture2D texture)
+    {
+        var canvas = GetCanvasItem();
+        int vertices = steps * 2 + 2;
+        var triangles = ClothTriangles.AsSpan(0, 6 * steps);
+        var points = _folds.AsSpan(0, vertices);
+        RenderingServer.CanvasItemAddTriangleArray(canvas, triangles, points, _tones.AsSpan(0, vertices),
+            ReadOnlySpan<Vector2>.Empty, ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, default, -1);
+        if (texture != null)
+            RenderingServer.CanvasItemAddTriangleArray(canvas, triangles, points, Weave, _clothUv.AsSpan(0, vertices),
+                ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, texture.GetRid(), -1);
+    }
     private readonly float[] _gripHeights = new float[16];
     private float _openedLeft, _openedRight;
     private int _drawnPieces = -1;
@@ -121,7 +153,7 @@ public partial class StandSectionProof
                 }
                 if (flag)
                     DrawLine(corners[0], project(u, (row + 1.22f) / rows), new Color("d8c099"), 1.3f);
-                int steps = cloth ? Math.Clamp((int)(corners[0].DistanceTo(corners[1]) / 4), 2, 12) : flag ? 4 : 1;
+                int steps = cloth ? Math.Clamp((int)(corners[0].DistanceTo(corners[1]) / 4), 2, MaxFolds) : flag ? 4 : 1;
                 float Reflect(float x, float y)
                 {
                     if (material == DesignMaterial.Foil)
@@ -134,20 +166,23 @@ public partial class StandSectionProof
                     return .85f + .11f * MathF.Cos(x * 72 + y * 4) + .10f * MathF.Cos(x * 148 - y * 3 + wind * .3f)
                         + .05f * MathF.Sin(x * 269 + y * 4);
                 }
-                for (int i = 0; i < steps; i++)
+                // Submit the folded strip once per pass. Adjacent slices share their
+                // positions, illumination and UVs, including at a clipped roll edge.
+                for (int i = 0; i <= steps; i++)
                 {
-                    float a = Mathf.Lerp(u, end, (float)i / steps), b = Mathf.Lerp(u, end, (i + 1f) / steps);
-                    _strip[0] = i == 0 ? corners[0] : _strip[1]; _strip[3] = i == 0 ? corners[3] : _strip[2];
-                    _strip[1] = i == steps - 1 ? corners[1] : At(b, v); _strip[2] = i == steps - 1 ? corners[2] : At(b, foot);
-                    _uv[0] = new(a, v); _uv[1] = new(b, v); _uv[2] = new(b, foot); _uv[3] = new(a, foot);
-                    for (int k = 0; k < 4; k++)
+                    int top = i * 2;
+                    float x = Mathf.Lerp(u, end, (float)i / steps);
+                    _folds[top] = i == 0 ? corners[0] : i == steps ? corners[1] : At(x, v);
+                    _folds[top + 1] = i == 0 ? corners[3] : i == steps ? corners[2] : At(x, foot);
+                    _clothUv[top] = new(x, v);
+                    _clothUv[top + 1] = new(x, foot);
+                    for (int k = top; k < top + 2; k++)
                     {
-                        float reflect = Reflect(_uv[k].X, _uv[k].Y) * light;
+                        float reflect = Reflect(x, _clothUv[k].Y) * light;
                         _tones[k] = new Color(ink.R * reflect, ink.G * reflect, ink.B * reflect);
                     }
-                    DrawPolygon(_strip, _tones);
-                    if (texture != null) DrawColoredPolygon(_strip, new Color(1, 1, 1, .10f), _uv, texture);
                 }
+                PaintStrip(steps, texture);
                 if (cloth && !Open(row - 1, col))
                 {
                     DrawLine(corners[0], corners[1], new Color(1, 1, 1, .57f), 1.2f);

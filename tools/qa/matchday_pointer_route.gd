@@ -1129,6 +1129,32 @@ func fanzine_route() -> void:
     var issues: Array = save.get("FanzineIssues", [])
     if not check(issues.size() == 1 and issues[0].get("Cost") == 30 and issues[0].get("EditorId") != null and save.get("FormatVersion") == 26, "The signed issue was absent from save v26."):
         return
+    var terms := current_scene.find_child("fanzine-print-terms",true,false) as Label
+    var docket := str(issues[0]["TransactionId"]).replace("-","").left(8).to_upper()
+    if not check(terms!=null and terms.text.contains(docket) and terms.text.contains(choose("Next run","Следующая печать")),
+        "Missing original print order or press interval."):return
+    if not await click("fanzine-edition-archive",true):return
+    if not check(find_button("collection-back",true)!=null and current_scene.find_child("collection-page",true,false).is_visible_in_tree(),
+        "Publication shortcut highlighted a tab without opening its reading page"):return
+    var index := current_scene.find_child("museum-edition-list",true,false) as ItemList
+    var query := current_scene.find_child("museum-edition-search",true,false) as LineEdit
+    var totals := current_scene.find_child("museum-edition-totals",true,false) as Label
+    if not check(query!=null and query.is_visible_in_tree() and index.item_count==1 and totals.text.contains("30"),"Missing publication file or terms"):return
+    for key in ["no such copy",issue_text.to_upper(),editor_name,issue_title]:
+        query.text = key
+        query.text_changed.emit(key)
+        await process_frame
+        if key=="no such copy":
+            if not check(index.item_count==0 and not text_visible(issue_text),"Empty filter retained a previous issue"):return
+        elif not check(index.item_count==1 and str(index.get_item_metadata(0))==issues[0]["Id"]["Value"],
+            "Wrong publication after search for "+key):return
+    if not await capture("03-fanzine-index.png") or not await click("clock-open-week",true):return
+    var event_id: Variant = issues[0]["HistoryId"]
+    if event_id is Dictionary: event_id = event_id["Value"]
+    var publication := current_scene.find_child("week-book-record-"+str(event_id).replace("-",""),true,false) as Control
+    if not check(publication!=null and publication.is_visible_in_tree(),"Signed publication is absent from the week book"):return
+    if not await click_button(publication.find_children("*","Button",true,false)[0]):return
+    if not check(find_button("archive-open-fanzine",true)!=null,"Week book lost original publication receipt"):return
     if not await click(choose("Load", "Загрузить")) or not await click("nav-records", true):
         return
     var search := current_scene.find_child("archive-search", true, false) as LineEdit
@@ -1425,6 +1451,27 @@ func programme_route() -> void:
     if not await click("match-programme", true) or not await page_print("07-rail"): return
     if not check(find_button("programme-visit", true) == null, "A reservation was incorrectly stamped"): return
     if not await click(choose("To next fixture", "К матчу")) or not await click("match-programme", true): return
+    if OS.get_cmdline_user_args().has("--inspect-ends"):
+        if not await click("match-programme", true) or not await click("travel-open-end",true): return
+        await process_frame
+        await process_frame
+        var visiting := current_scene.find_child("matchday-stand-stage",true,false) as Control
+        var light := current_scene.find_child("matchday-light",true,false) as OptionButton
+        if not check(visiting != null and visiting.is_visible_in_tree() and light != null and
+                visiting.get_meta("visiting_view",false) and visiting.get_meta("known_group",-1) == 2,
+                "Visitor replay did not use the paid trip outcome"): return
+        var before := await read_pointer_save()
+        for value in [0,1,2,3,4,5]:
+            light.select(value)
+            light.item_selected.emit(value)
+            (current_scene.find_child("campaign-scroll",true,false) as ScrollContainer).ensure_control_visible(visiting)
+            if not await page_print("08-visitor-"+str(value)): return
+            if not check(visiting.get_meta("weather_study",-1)==value and visiting.get_meta("known_group",-1)==2,
+                    "Light study changed the group"): return
+        if not await click("matchday-replay",true): return
+        var after := await read_pointer_save()
+        if not check(not before.is_empty() and after == before,"Inspection modified the campaign"): return
+        if not await click("match-programme",true): return
     if not await page_print("08-full-time") or not await click("programme-return", true): return
     if not await page_print("09-return") or not await click("hq-visit-", true, true): return
     if not await page_print("10-visits"): return
@@ -1541,5 +1588,13 @@ func week_paper_route() -> void:
     if not check(date != null and date.get_line_count() == 1 and date.size.x > date.size.y * 2,
         "An archive date wrapped one character per line."):
         return
+    if not await click("archive-open-news-desk",true):return
+    var clipping := current_scene.find_child("news-edition",true,false)
+    if not check(clipping.find_children("news-record-*","Button",true,false).size()==1
+        and not clipping.find_child("news-other-stands",true,false),"Archived clipping mixed with current news"):return
+    if not check(root.get_visible_rect().has_point(clipping.find_child("news-record-*",true,false).get_global_rect().get_center()),
+        "Archive shortcut left the requested headline below the viewport"):return
+    if not await capture("archived-clipping.png") or not await click("news-return-to-current",true):return
+    if not check(clipping.find_child("news-other-stands",true,false)!=null,"Current edition not restored"):return
     print("GODOT WEEK AND PAPER PASS")
     root.close_requested.emit()

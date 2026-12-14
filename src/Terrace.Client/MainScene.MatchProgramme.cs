@@ -160,7 +160,7 @@ public partial class MainScene
             var partner = show.OrganizationId == group.Id ? null : show.Partner;
             OrderReceipt(right, "programme-production", BiographyText("Display", "Показ"), show.ConfirmedOn,
                 partner?.Cost ?? show.Cost, partner?.TransactionId ?? show.TransactionId, LayoutName(show.LayoutId, show.LayoutLabel));
-            var display = played ? BiographyText("See the display", "Посмотреть перформанс") :
+            var display = show.Cancellation is { } stopped ? DisplayCalledOff(stopped) : played ? BiographyText("See the display", "Посмотреть перформанс") :
                 LayoutName(show.LayoutId, show.LayoutLabel) + "   /   " +
                     BiographyText($"Needed {show.MinimumParticipants}", $"Нужно {show.MinimumParticipants}");
             SeasonLink(right, display, "programme-display", () => _journeySwitch.ButtonPressed = false);
@@ -396,8 +396,9 @@ public partial class MainScene
                 ReportNames(BiographyText("Stayed behind: ", "Пропустили матч — "), "programme-absent", party.LeftBehind);
         }
         else if (plan?.Cancellation is { } cancelled) Copy(CancelledTravelText(cancelled));
-        else if (show?.Outcome == null)
+        else if (show?.Outcome == null && show?.Cancellation == null)
             Copy(BiographyText("The group made no booking for this fixture.", "На эту игру группа ничего не бронировала."));
+        if (show?.Cancellation != null) Copy(DisplayCalledOff(show.Cancellation));
         if (show?.Outcome is { } actual)
         {
             var layout = LayoutName(show.LayoutId, show.LayoutLabel);

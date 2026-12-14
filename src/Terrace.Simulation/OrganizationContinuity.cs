@@ -54,7 +54,7 @@ public sealed partial class CampaignSimulator
             || _world.RestrictedFunds.Any(fund => fund.IsOpen && fund.Balance > 0 && (fund.HolderId == id || fund.GrantorId == id))
             || _world.RelationshipFacts.Any(fact => fact.IsOpen && fact.Kind == RelationshipFactKind.Obligation && (fact.From == id || fact.To == id))
             || _world.MatchdayPlans.Any(plan => plan.OrganizationId == id && plan.Outcome is null && plan.Cancellation is null)
-            || _world.Choreographies.Any(display => display.Involves(id) && display.Outcome is null)
+            || _world.Choreographies.Any(display => display.Involves(id) && display.Outcome is null && display.Cancellation is null)
             || _world.CommunityEvents.Any(item => item.OrganizationId == id && item.Outcome is null)
             || _world.InternationalPrograms.Any(item => item.Outcome is null && (item.OrganizerId == id || item.PartnerId == id))
             || _world.TriggeredEvents.Any(item => item.OrganizationId == id && item.ResolvedOn is null)

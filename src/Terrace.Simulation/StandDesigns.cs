@@ -128,7 +128,10 @@ public sealed record StandDesignEstimate(
 
 /// <summary>One use of a design at a fixture: which revision, on what terms, and how it went.</summary>
 public sealed record StandDesignUse(ChoreographyId ChoreographyId, FixtureId FixtureId, DateOnly FixtureDate, string Match, int Revision,
-    decimal Paid, int MinimumParticipants, ChoreographyResult? Result, int? Participants, int? Quality);
+    decimal Paid, int MinimumParticipants, ChoreographyResult? Result, int? Participants, int? Quality)
+{
+    public ChoreographyCancellation? Cancellation { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -249,7 +252,7 @@ public sealed partial class CampaignSimulator
             .ThenBy(entry => entry.Item.Id.Value)
             .Select(entry => new StandDesignUse(entry.Item.Id, entry.Fixture.Id, entry.Fixture.Date, FixtureLabel(entry.Fixture), entry.Item.Design!.Revision,
                 entry.Item.Cost + (entry.Item.Partner?.Cost ?? 0m), entry.Item.MinimumParticipants, entry.Item.Outcome?.Result,
-                entry.Item.Outcome?.Participants, entry.Item.Outcome?.Quality))
+                entry.Item.Outcome?.Participants, entry.Item.Outcome?.Quality) { Cancellation = entry.Item.Cancellation })
             .ToList();
     }
 

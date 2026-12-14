@@ -44,11 +44,34 @@ public partial class StandSectionProof
     private Color _endColour;
     private EndAtmosphere? _audience;
     private int _seasonMonth;
+    private bool _visitorSide;
+
+    // An unprofiled ground gets a consistent architectural study for every
+    // ticket and camera. This has no authority over the venue or its capacity.
+    internal static Sightline IllustrativeView(Guid? venue, string ground)
+    {
+        uint code = 2166136261;
+        foreach (var c in venue?.ToString("N") ?? ground ?? string.Empty)
+            code = unchecked((code ^ c) * 16777619u);
+        return Venues[(int)(code % (uint)Venues.Length)];
+    }
+
+    internal void StudyLight(int light)
+    {
+        _weather = Math.Clamp(light, 0, 5);
+        _night = light == 5;
+        SetMeta("weather_study", _weather);
+        SetMeta("night", _night);
+        QueueRedraw();
+    }
     private string _illustrationLabel;
-    internal void MatchEnvironment(EndAtmosphere audience, int month, string illustration)
+    internal void MatchEnvironment(EndAtmosphere audience, int month, string illustration, bool visitors = false)
     {
         _audience = audience;
         _seasonMonth = month;
+        _visitorSide = visitors;
+        SetMeta("visiting_view",visitors);
+        SetMeta("known_partner_holders", audience.PartnerHolders ?? -1);
         _illustrationLabel = illustration;
         SetMeta("crowd_is_illustrative", true);
         SetMeta("event_seed", audience.Seed);
@@ -81,12 +104,12 @@ public partial class StandSectionProof
     private void PaintPublic(Func<float,float,Vector2> project)
     {
         if (_audience is not { } publicView || _view == null || _cutouts == null) return;
-        float density = publicView.Density(IsResult ? EndPhase.Match : EndPhase.Arrival, false);
+        float density = publicView.Density(IsResult ? EndPhase.Match : EndPhase.Arrival, _visitorSide);
         if (_replayTime >= 0)
         {
             float t = (float)_replayTime;
-            density = Mathf.Lerp(publicView.Density(EndPhase.Arrival,false),density,Mathf.SmoothStep(0,.92f,t));
-            density = Mathf.Lerp(density,publicView.Density(EndPhase.Departure,false),Mathf.SmoothStep(2.98f,3.48f,t));
+            density = Mathf.Lerp(publicView.Density(EndPhase.Arrival,_visitorSide),density,Mathf.SmoothStep(0,.92f,t));
+            density = Mathf.Lerp(density,publicView.Density(EndPhase.Departure,_visitorSide),Mathf.SmoothStep(2.98f,3.48f,t));
         }
         var (rows, seats, rise, aisle, edge) = _view.Key switch
         {
@@ -130,6 +153,8 @@ public partial class StandSectionProof
                 if (_view.Key is "balkan-terrace" or "compact-english" && (x is > -.11f and < .01f || x is > .99f and < 1.12f)) continue;
                 float limit = _view.Key switch { "balkan-terrace" => .18f, "compact-english" => .30f, _ => .51f };
                 if (x < -limit+edge || x > 1+limit-edge) continue;
+                if (_view.Key == "italian-curved" && (Math.Abs(x-.5f) < .016f ||
+                    Math.Abs(Math.Abs(x-.5f)-.253f) < .017f)) continue;
                 var feet = project(x,depth);
                 if (feet.X < -height || feet.X>bounds.X+height || feet.Y < -1 || feet.Y>bounds.Y+height) continue;
                 float mood = Finale(variation);

@@ -682,7 +682,8 @@ public partial class MainScene
         if (transaction.Category == CampaignSimulator.OperatingCostLedgerCategory) return Ui("ledger-operations-recurring");
         if (transaction.Category == ChoreographyCatalog.LedgerCategory && _world.Choreographies.FirstOrDefault(item =>
                 item.TransactionId == transaction.Id || item.Partner?.TransactionId == transaction.Id) is { } display)
-            return LayoutName(display.LayoutId, display.LayoutLabel);
+            return LayoutName(display.LayoutId, display.LayoutLabel) +
+                (display.Cancellation is { } cancelled ? " · " + DisplayCalledOff(cancelled) : string.Empty);
         if (transaction.Category is "Away travel" or "Matchday preparation"
             && _world.MatchdayPlans.FirstOrDefault(item => item.TransactionId == transaction.Id) is { } plan)
             return OptionLabel(plan.OptionId);
@@ -810,6 +811,7 @@ public partial class MainScene
         "LeadershipSuccession" => BiographyText("Leadership succession", "Смена руководства"),
         "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
         "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
+        "ChoreographyCancelled" => BiographyText("Stand display withdrawn", "Показ на трибуне отменён"),
         "ChoreographyOutcome" => BiographyText("Stand display result", "Итог оформления трибуны"),
         "StandDesignCreated" => BiographyText("Stand design created", "Эскиз создан"),
         "StandDesignRevised" => BiographyText("Stand design revised", "Новая версия эскиза"),
@@ -872,6 +874,10 @@ public partial class MainScene
                 + $"{MatchDate(improvement.ReadyOn)}. Вместимость вырастет на {improvement.IndoorCapacityBonus} до конца аренды.";
         if (_russian && ArchivedFanzine(entry) is { } issue)
             return $"Отпечатано {issue.Copies} экз. «{issue.Title}» за {Money(issue.Cost)}.";
+        if (_russian && entry.Type == "ChoreographyCancelled" &&
+            _world.Choreographies.FirstOrDefault(x => x.Cancellation?.HistoryId == entry.Id) is { } stopped)
+            return DisplayCalledOff(stopped.Cancellation) + " · " + LayoutName(stopped.LayoutId,stopped.LayoutLabel) +
+                $" · Материалы оплачены, возврата нет ({Money(stopped.Cost)}).";
         if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
         if (display is null || display.Partner is not null) return entry.Text;

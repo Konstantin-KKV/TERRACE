@@ -28,7 +28,7 @@ public partial class MainScene
         Rule(board, Burgundy, 2);
 
         var display = _simulator.ChoreographyFor(organization.Id, fixture.Id);
-        var committed = display?.Design;
+        var committed = display?.Cancellation == null ? display?.Design : null;
         var selected = StandDesignCatalog.FindSector(committed?.SectorId ?? StandDesignCatalog.LowerBlock)!;
         var summary = RelationshipBody(board);
         summary.Name = "stadium-sector-detail";
@@ -44,7 +44,7 @@ public partial class MainScene
 
         void ShowSector()
         {
-            var state = committed is null
+            var state = display?.Cancellation is { } stopped ? DisplayCalledOff(stopped) + "\n" : committed is null
                 ? display is null ? string.Empty : russian ? "Оформление оплачено без эскиза сектора.\n" : "The display is paid without a sector design.\n"
                 : committed.SectorId == selected.Id
                     ? fixture.Result is null

@@ -195,7 +195,7 @@ public sealed partial class CampaignSimulator
 
     /// <summary>
     /// Independent preparation. Same commitment policy as other matchday plans: validated in full, then paid immediately and
-    /// exactly once through the ledger; one choreography per organization and fixture; not changeable or refundable in this slice.
+    /// exactly once through the ledger. Materials stay paid if the organization later withdraws.
     /// </summary>
     public Choreography ConfirmChoreography(OrganizationId organizationId, FixtureId fixtureId, string layoutId)
     {
@@ -205,6 +205,56 @@ public sealed partial class CampaignSimulator
         if (ChoreographyUnavailableReason(organization, fixture, layout, null) is { } reason)
             throw new InvalidOperationException(reason);
         return CommitChoreography(organization, fixture, layout, null, null);
+    }
+
+    public string? ChoreographyCancellationUnavailableReason(OrganizationId organizationId, FixtureId fixtureId)
+    {
+        if (!IsPlayerControlled(organizationId)) return "Only the selected organization can withdraw its own display.";
+        var fixture = GetFixture(fixtureId);
+        var order = ChoreographyFor(organizationId, fixtureId);
+        if (order is null || order.OrganizationId != organizationId) return "There is no solo order by this organization.";
+        if (order.Partner is not null || _world.ChoreographyProposals.Any(proposal => proposal.FixtureId == fixtureId
+            && proposal.Response == ProposalResponse.Accepted && (proposal.ProposerId == organizationId || proposal.PartnerId == organizationId)))
+            return "A joint display cannot be cancelled by one side.";
+        if (order.Cancellation is not null) return "This display has already been cancelled.";
+        if (order.Outcome is not null || fixture.Result is not null || fixture.Date <= _world.CurrentDate)
+            return "A display must be cancelled before matchday.";
+        if (fixture.Kind == FootballFixtureKind.NationalFriendly || VenueOf(GetOrganization(organizationId), fixture) != MatchdayVenue.Home)
+            return "Only a home display can be cancelled.";
+        // A legacy order may not have enough evidence to authorize a new decision.
+        // Never create a withdrawal which cannot be verified on the next load.
+        var payments = _world.Transactions.Where(entry => entry.Id == order.TransactionId).Take(2).ToArray();
+        if (order.ConfirmedOn > _world.CurrentDate || order.Cost <= 0 || payments.Length != 1
+            || payments[0].Date != order.ConfirmedOn || payments[0].Amount != -order.Cost
+            || payments[0].Source != organizationId.Value.ToString() || payments[0].Category != ChoreographyCatalog.LedgerCategory)
+            return "This order has no matching materials payment.";
+        var confirmation = _world.History.LastOrDefault(entry => entry.Id == order.ConfirmationHistoryId);
+        if (confirmation?.Type != "ChoreographyConfirmed" || confirmation.Date != order.ConfirmedOn
+            || confirmation.RelatedEntityIds is not { } links || !links.ToHashSet().SetEquals(
+                [order.Id.Value, organizationId.Value, fixtureId.Value, order.TransactionId])
+            || order.Design is { } design && order.LayoutId != StandDesignCatalog.LayoutIdFor(design.DesignId, design.Revision))
+            return "This order has no matching solo confirmation.";
+        return null;
+    }
+
+    /// <summary>Withdraw the display only. Keep the order, expense, print revision and any separate attendance plan.</summary>
+    public Choreography CancelChoreography(OrganizationId organizationId, FixtureId fixtureId, string reason)
+    {
+        if (ChoreographyCancellationUnavailableReason(organizationId, fixtureId) is { } blocked)
+            throw new InvalidOperationException(blocked);
+        var note = reason?.Trim();
+        if (!ChoreographyCancellation.IsValidReason(note))
+            throw new ArgumentException($"Provide a reason of 1–{ChoreographyCancellation.MaximumReasonLength} characters on one line.", nameof(reason));
+        var organization = GetOrganization(organizationId);
+        var fixture = GetFixture(fixtureId);
+        var index = _world.Choreographies.FindIndex(item => item.FixtureId == fixtureId && item.OrganizationId == organizationId);
+        var order = _world.Choreographies[index];
+        var record = RecordOrganizationEvent(organization, ChoreographyCancellation.HistoryType,
+            FormattableString.Invariant($"{organization.Name} cancelled {order.LayoutLabel} for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}. Materials remain paid ({order.Cost:0.00} units). Reason: {note}"),
+            [order.Id.Value, organizationId.Value, fixtureId.Value, order.TransactionId, order.ConfirmationHistoryId.Value]);
+        var cancelled = order with { Cancellation = new ChoreographyCancellation(_world.CurrentDate, note!, record.Id) };
+        _world.Choreographies[index] = cancelled;
+        return cancelled;
     }
 
     /// <summary>
@@ -280,9 +330,12 @@ public sealed partial class CampaignSimulator
         if (fixture.Result is not null || fixture.Date <= _world.CurrentDate)
             return "A choreography must be confirmed before matchday.";
         if (ChoreographyFor(organization.Id, fixture.Id) is { } existing)
+        {
+            if (existing.Cancellation is not null) return "Materials for the cancelled display have already been paid for.";
             return existing.OrganizationId == organization.Id
                 ? $"{organization.Name} has already confirmed a choreography for this fixture."
                 : $"{organization.Name} has already joined {GetOrganization(existing.OrganizationId).Name}'s choreography for this fixture.";
+        }
 
         if (partner is not null)
         {
@@ -360,7 +413,7 @@ public sealed partial class CampaignSimulator
     {
         var pending = _world.Choreographies
             .Select((item, index) => (Item: item, Index: index))
-            .Where(entry => entry.Item.FixtureId == fixture.Id && entry.Item.Outcome is null)
+            .Where(entry => entry.Item.FixtureId == fixture.Id && entry.Item.Outcome is null && entry.Item.Cancellation is null)
             .OrderBy(entry => entry.Item.Id.Value)
             .ToList();
         // Matchday plans have already settled. Where there was no separate booking,

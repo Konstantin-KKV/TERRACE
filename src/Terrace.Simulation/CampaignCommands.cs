@@ -16,6 +16,7 @@ public sealed record ResolveEventCommand(TriggeredEventId EventId, string Choice
 public sealed record ConfirmMatchdayPlanCommand(OrganizationId OrganizationId, FixtureId FixtureId, string OptionId) : CampaignCommand;
 /// <summary>Confirms and pays for a choreography the organization prepares on its own.</summary>
 public sealed record ConfirmChoreographyCommand(OrganizationId OrganizationId, FixtureId FixtureId, string LayoutId) : CampaignCommand;
+public sealed record CancelChoreographyCommand(OrganizationId OrganizationId, FixtureId FixtureId, string Reason) : CampaignCommand;
 /// <summary>Proposes a joint choreography to another organization; an accepted proposal confirms and pays for it on both sides.</summary>
 public sealed record ProposeJointChoreographyCommand(OrganizationId OrganizationId, FixtureId FixtureId, string LayoutId, OrganizationId PartnerOrganizationId) : CampaignCommand;
 /// <summary>The observer pays for discreet inquiries about another organization and learns one new unconfirmed claim.</summary>

@@ -507,7 +507,9 @@ public partial class MainScene : Control
                 : Ui("matchday-display-self-paid", Money(confirmed.Cost));
             _choreoDetails.Text = Ui("matchday-display-receipt", LayoutName(confirmed.LayoutId, confirmed.LayoutLabel),
                 MatchDate(confirmed.ConfirmedOn), confirmed.MinimumParticipants, who);
-            RenderChoreographyPattern(confirmed.Pattern, 1f, confirmed.Design);
+            if (confirmed.Cancellation != null)
+                _choreoDetails.Text += "\n" + DisplayCalledOff(confirmed.Cancellation);
+            RenderChoreographyPattern(confirmed.Pattern, confirmed.Cancellation == null ? 1f : 0f, confirmed.Design);
             _choreoPreview.Text = string.Join("\n", exchanged);
             return;
         }
@@ -651,7 +653,7 @@ public partial class MainScene : Control
         {
             var score = fixture!.Result is { } result ? $" {result.HomeGoals}-{result.AwayGoals}" : string.Empty;
             var paid = item.OrganizationId == organization.Id ? item.Cost : item.Partner!.Cost;
-            var detail = item.Outcome is { } outcome
+            var detail = item.Cancellation is { } stopped ? DisplayCalledOff(stopped) : item.Outcome is { } outcome
                 ? $"{ResultLabel(outcome.Result)}. {HistoryText(outcome.HistoryId)}"
                 : Ui("matchday-record-awaiting");
             lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {LayoutName(item.LayoutId, item.LayoutLabel)} ({Money(paid)})  |  {detail}");

@@ -253,7 +253,9 @@ public partial class StandSectionProof : Control
                 drop * (.023f + v + (1 - .8f*v)*.052f*sag + v*fold));
         }
         var cloth = TerraceKitArt.Photo("material_cloth");
-        var linen = RailType ?? ClubTrim.Lerp(new Color("ceb999"), .44f);
+        // The shorthand rail print uses contrasting stock. A player's specified
+        // inks on a historical banner are never substituted.
+        var linen = RailType ?? (ClubInk.Luminance > .37f ? new Color("10161a") : new Color("fff0d4"));
         var shade = new Vector2(.041f, .073f) * drop;
         const int strips = 44;
         for (int i = 0; i < strips; ++i)
@@ -482,6 +484,50 @@ public partial class StandSectionProof : Control
     // A single shuffled ordering keeps empty places from forming diagonal lines.
     // Allocate regular seats first. Extra people may stand in aisles after that.
     private const int DeckRows = 18, SeatsPerRow = 56;
+    private const int ShadowEdges = 12;
+    private readonly (Vector2 Feet, float Height, int Pose, float Shade, bool Mirror)[] _rowFigures =
+        new (Vector2, float, int, float, bool)[SeatsPerRow];
+    private readonly Vector2[] _feetShadows = new Vector2[SeatsPerRow * ShadowEdges];
+    private readonly int[] _shadowTriangles = new int[SeatsPerRow * (ShadowEdges - 2) * 3];
+    private static readonly Color[] ShadowInk = { new(0, 0, 0, .26f) };
+    private static readonly Vector2[] ShadowRing = MakeShadowRing();
+    private static Vector2[] MakeShadowRing()
+    {
+        var points = new Vector2[ShadowEdges];
+        for (int i = 0; i < ShadowEdges; i++)
+            points[i] = Vector2.Right.Rotated(Mathf.Tau * i / ShadowEdges) * new Vector2(.22f, .22f * .17f);
+        return points;
+    }
+
+    // Keep near rows and flags in front. Within a distant rank, submit all foot
+    // shadows in one pass so switching transforms never breaks the sprite batch.
+    private void PaintRank(int count)
+    {
+        int points = 0, indices = 0;
+        for (int i = 0; i < count; i++)
+        {
+            var figure = _rowFigures[i];
+            if (figure.Height < 18) continue;
+            int first = points;
+            for (int j = 0; j < ShadowEdges; j++)
+                _feetShadows[points++] = figure.Feet + ShadowRing[j] * figure.Height;
+            for (int j = 2; j < ShadowEdges; j++)
+            {
+                _shadowTriangles[indices++] = first;
+                _shadowTriangles[indices++] = first + j - 1;
+                _shadowTriangles[indices++] = first + j;
+            }
+        }
+        if (indices > 0)
+            RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), _shadowTriangles.AsSpan(0, indices),
+                _feetShadows.AsSpan(0, points), ShadowInk, ReadOnlySpan<Vector2>.Empty,
+                ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, default, -1);
+        for (int i = 0; i < count; i++)
+        {
+            var figure = _rowFigures[i];
+            Spectator(figure.Feet, figure.Height, figure.Pose, figure.Shade, figure.Mirror);
+        }
+    }
     private static readonly int[] ArrivalOrder = CreateArrivalOrder();
 
     private static int[] CreateArrivalOrder()
@@ -580,6 +626,8 @@ public partial class StandSectionProof : Control
         int end = gathered && _view != null ? front + 1 : rows;
         for (int r = first; r < end; r++)
         {
+            int queued = 0;
+            bool batch = !gathered && _view != null && _cutouts != null;
             float y = (r + .5f) / rows;
             var pitch = at(.5f,y).DistanceTo(at(.5f,y + 1f / rows));
             var width = at(0,y).DistanceTo(at(1,y)) / seats;
@@ -647,7 +695,7 @@ public partial class StandSectionProof : Control
                     if (reaction < 0) height *= 1 + .16f * reaction;
                     feet.X += width * .09f * MathF.Sin(_wind + r + grain * 4);
                 }
-                if (height >= 18 && (_view != null || _lens == 0))
+                if (!batch && height >= 18 && (_view != null || _lens == 0))
                 {
                     DrawSetTransform(feet, 0, new Vector2(1f, .17f));
                     DrawCircle(Vector2.Zero, height * .22f, shadow);
@@ -666,7 +714,10 @@ public partial class StandSectionProof : Control
                     if (atRail && rank < 2 && GroupBanner) facing = rank == 0 ? 9 : 4;
                     if (atRail && rank < 2 && singing) facing = rank == 0 ? 1 : 2;
                     if (reaction < -.12f && facing is 1 or 2 or 5 or 11) facing = 0;
-                    Spectator(feet, height, facing, .045f + .11f*grain, (rank / 5 % 2) != 0);
+                    if (batch)
+                        _rowFigures[queued++] = (feet, height, facing, .045f + .11f * grain, (rank / 5 % 2) != 0);
+                    else
+                        Spectator(feet, height, facing, .045f + .11f * grain, (rank / 5 % 2) != 0);
                 }
                 else if (closeFigure && RailPrint() is { } print)
                 {
@@ -698,17 +749,42 @@ public partial class StandSectionProof : Control
                 bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
                 if (pocketFlag || !gathered && flag is not null && (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5))
                 {
+                    if (queued > 0) { PaintRank(queued); queued = 0; }
                     float edge = height * (pocketFlag ? 1.53f : (flagsUp ? 2.85f : 2.1f) + grain * .62f);
                     DrawFlag(flag, feet, edge * (1 + MathF.Min(0, reaction) * .32f), _wind + rank * .72f, pocketFlag, reaction);
                 }
             }
+            if (queued > 0) PaintRank(queued);
         }
         if (_drawn != drawn) SetMeta("rendered_people", _drawn = drawn);
         if (_placed != positioned) SetMeta("positioned_holders", _placed = positioned);
         if (_night)
-            for (int i = 1; i <= 6; i++)
-                for (int k = 4; k > 0; k--)
-                    DrawCircle(new Vector2(Size.X * i / 7, Size.Y * .1f), k * Size.Y * .019f, new Color(.85f,.91f,1, .65f/(k*k)));
+        {
+            // Light banks are anchored at the roof. Attenuate towards the back
+            // rows and disperse at the edges instead of drawing solid cones.
+            float pitch = Size.X/7;
+            for (int i=1;i<=6;i++)
+            {
+                var socket = new Vector2(i*pitch,Size.Y*.054f);
+                if (!_wide && i is 1 or 6) continue;
+                float spread = Math.Min(pitch*.86f,Size.Y*.48f);
+                var target = new Vector2(Mathf.Lerp(socket.X,Size.X*.5f,.055f),Size.Y);
+                for (int band=0;band<12;band++)
+                {
+                    float inner = (band+.25f)/12;
+                    var shoulder = Vector2.Right*(spread*inner*.16f+6);
+                    var foot = Vector2.Right*spread*inner;
+                    var beam = new Color(.84f,.92f,1,.022f*(1-inner*inner));
+                    var haze = beam with { A = beam.A*.14f };
+                    DrawPolygon(new[]{socket-shoulder, socket+shoulder,target+foot,target-foot},
+                        new[]{beam,beam,haze,haze});
+                }
+                for (int r=9; r>0; r--) DrawCircle(socket, r * Size.Y*.008f, new Color(.80f,.90f,1,.21f/r));
+                DrawRect(new Rect2(socket-new Vector2(20,5),new Vector2(40,10)),new Color("302e2b"));
+                for (int bulb=-2;bulb<=2;bulb++)
+                    DrawRect(new Rect2(socket+new Vector2(bulb*7-3,-3),new Vector2(6,6)),new Color("fff7db"));
+            }
+        }
     }
 
     private void RaisedScarf(Vector2 feet, float height, int seat, int row, float grain)
@@ -792,6 +868,8 @@ public partial class StandSectionProof : Control
         ClipContents = true;
         DrawStand();
         DrawSetTransform(Vector2.Zero);
+        DrawWeather();
+        DrawSetTransform(Vector2.Zero);
         if (ClubMark != null && !string.IsNullOrEmpty(EndName) && Size.X > 160 && Size.Y > 100)
         {
             // A fixed woven label identifies the supporters. It is not part of the design or a seat allocation.
@@ -847,19 +925,25 @@ public partial class StandSectionProof : Control
             DrawRect(new Rect2(Size.X-width-12,where,width,26),new Color("101316db"));
             DrawString(face,new Vector2(Size.X-width-1,where+19),_illustrationLabel,HorizontalAlignment.Left,width-14,17,TerraceDesign.Text);
         }
-        if (_people >= 0 || _weather == 0) return;
+    }
+
+    // Optical studies apply to the scene alone. Captions, controls and archive
+    // figures remain legible and cannot be mistaken for a historical weather record.
+    private void DrawWeather()
+    {
+        if (_weather is 0 or 5 || Size.X < 1 || Size.Y < 1) return;
+        var points = new[] { Vector2.Zero, new Vector2(Size.X,0), Size, new Vector2(0,Size.Y) };
         if (_weather == 3 || _weather == 4)
         {
             var shade = _weather==3 ? new Color(.49f,.52f,.54f,.18f) : new Color(.025f,.055f,.13f,.46f);
-            DrawRect(new Rect2(Vector2.Zero,Size),shade);
+            var floor = shade with { A = shade.A * .36f };
+            DrawPolygon(points, new[] {shade, shade, floor, floor});
             return;
         }
         if (_weather == 1)
         {
-            for (int i = 0; i < 48; i++)
-                DrawRect(new Rect2(i*Size.X/48, 0, Size.X/48+.1f, Size.Y),
-                    new Color(.96f,.49f,.24f,.27f*(1-i/48f)));
-            DrawRect(new Rect2(Vector2.Zero, Size), new Color(.14f,.08f,.22f,.13f));
+            DrawPolygon(points, new[] { new Color(.96f,.49f,.24f,.28f), new Color(.24f,.12f,.29f,.22f),
+                new Color(.12f,.09f,.19f,.24f),new Color(.83f,.37f,.14f,.06f) });
             return;
         }
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(.12f,.21f,.31f,.29f));

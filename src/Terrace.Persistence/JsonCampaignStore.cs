@@ -9,7 +9,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
-    /// Versions 17-23 are written only by campaigns that hold the records they add; see the constants below.
+    /// Versions 17-31 are written only by campaigns that hold the records they add; see the constants below.
     /// Version 16 adds time-stamped career progression, membership requests, and personal Fan ID.
     /// Version 15 adds the supporter career, personal trips and independent passport stamps.
     /// Version 14 adds a regional economy and a dated depot crisis with selectable responses.
@@ -56,7 +56,9 @@ public sealed partial class JsonCampaignStore
     internal const int CareerDutyFormatVersion = 28;
     internal const int LayerIdentityFormatVersion = 29;
     internal const int MirrorFormatVersion = 30;
-    public const int CurrentFormatVersion = MirrorFormatVersion;
+    /// <summary>Earlier versions have no withdrawn solo displays. A v31 reader retains the original print and debit.</summary>
+    internal const int ChoreographyCancellationFormatVersion = 31;
+    public const int CurrentFormatVersion = ChoreographyCancellationFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -71,7 +73,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
+            FormatVersion = world.Choreographies.Any(display => display.Cancellation is not null) ? ChoreographyCancellationFormatVersion
+                : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
                     .Any(layer => layer.Mirrored) ? MirrorFormatVersion
                 : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
                     .Any(layer => layer.LayerId.HasValue || layer.Hidden) ? LayerIdentityFormatVersion
@@ -143,7 +146,9 @@ public sealed partial class JsonCampaignStore
                         outcome.OrganizerParticipants.Select(id => id.Value).ToList(), outcome.PartnerParticipants.Select(id => id.Value).ToList(),
                         outcome.HistoryId.Value, outcome.RelationshipHistoryId?.Value, outcome.Quality),
                 c.Design is not { } terms ? null : new DesignTermsSnapshot(terms.DesignId.Value, terms.Revision, terms.SectorId,
-                    terms.Capacity, terms.PreparationDays, terms.EstimatedQuality))).ToList(),
+                    terms.Capacity, terms.PreparationDays, terms.EstimatedQuality),
+                c.Cancellation is not { } withdrawal ? null :
+                    new ChoreographyCancellationSnapshot(withdrawal.CancelledOn, withdrawal.Reason, withdrawal.HistoryId.Value))).ToList(),
             StandDesigns = world.StandDesigns.Select(ToDesignSnapshot).ToList(),
             Banners = world.Banners.Select(ToBannerSnapshot).ToList(),
             PassportStamps = world.PassportStamps.Select(ToPassportSnapshot).ToList(),
@@ -424,7 +429,8 @@ public sealed partial class JsonCampaignStore
         foreach (var proposal in snapshot.ChoreographyProposals ?? new())
             world.ChoreographyProposals.Add(FromProposalSnapshot(proposal, world));
         foreach (var choreography in snapshot.Choreographies ?? new())
-            world.Choreographies.Add(FromChoreographySnapshot(choreography, world));
+            world.Choreographies.Add(FromChoreographySnapshot(choreography, world, snapshot.FormatVersion));
+        ValidateChoreographyCancellations(world, snapshot.FormatVersion);
         foreach (var relationship in snapshot.OrganizationRelationships ?? new())
             world.OrganizationRelationships.Add(FromOrganizationRelationshipSnapshot(relationship, world));
 
@@ -921,7 +927,7 @@ public sealed partial class JsonCampaignStore
     /// organization involved in two displays at one fixture, a partner without its accepted proposal, an outcome for an unplayed
     /// fixture, or a participant listed twice.
     /// </summary>
-    private static Choreography FromChoreographySnapshot(ChoreographySnapshot choreography, WorldState world)
+    private static Choreography FromChoreographySnapshot(ChoreographySnapshot choreography, WorldState world, int version)
     {
         var organizationId = new OrganizationId(choreography.OrganizationId);
         var fixtureId = new FixtureId(choreography.FixtureId);
@@ -954,6 +960,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Choreography {choreography.Id} duplicates another or involves an organization already committed at the same fixture.");
 
         var design = ValidateDesignTerms(choreography, world, organizationId, fixture);
+        var cancellation = ReadChoreographyCancellation(choreography, fixture, world, version);
         ChoreographyOutcome? outcome = null;
         if (choreography.Outcome is { } saved)
         {
@@ -975,6 +982,7 @@ public sealed partial class JsonCampaignStore
             choreography.TransactionId, new EventId(choreography.ConfirmationHistoryId))
         {
             Partner = partner,
+            Cancellation = cancellation,
             Outcome = outcome,
             Design = design
         };
@@ -1236,7 +1244,9 @@ public sealed partial class JsonCampaignStore
 
     private sealed record ChoreographySnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string LayoutId, string? LayoutLabel,
         List<string> Pattern, int MinimumParticipants, decimal Cost, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId,
-        ChoreographyPartnerSnapshot? Partner, ChoreographyOutcomeSnapshot? Outcome, DesignTermsSnapshot? Design = null);
+        ChoreographyPartnerSnapshot? Partner, ChoreographyOutcomeSnapshot? Outcome, DesignTermsSnapshot? Design = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChoreographyCancellationSnapshot? Cancellation = null);
+    private sealed record ChoreographyCancellationSnapshot(DateOnly CancelledOn, string Reason, Guid HistoryId);
     private sealed record ChoreographyPartnerSnapshot(Guid OrganizationId, Guid ProposalId, decimal Cost, Guid TransactionId);
     private sealed record ChoreographyOutcomeSnapshot(DateOnly ResolvedOn, ChoreographyResult Result, List<Guid> OrganizerParticipantIds,
         List<Guid> PartnerParticipantIds, Guid HistoryId, Guid? RelationshipHistoryId, int? Quality = null);

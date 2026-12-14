@@ -6,9 +6,10 @@ namespace Terrace.Application;
 public readonly record struct StandProjection(int People, float Extent)
 {
     public static StandProjection FromRecord(ChoreographyOutcome? outcome, int required, int projected,
-        IEnumerable<CharacterId> attendees, bool withdrawn)
+        IEnumerable<CharacterId> attendees, bool withdrawn, bool cancelled = false)
     {
         if (withdrawn) return new(0, 0);
+        if (cancelled) return new(attendees.Distinct().Count(), 0);
         if (outcome is null) return new(Math.Max(0, projected), 1);
         int people = attendees.Union(outcome.OrganizerParticipants).Union(outcome.PartnerParticipants).Count();
         float extent = outcome.Result switch
