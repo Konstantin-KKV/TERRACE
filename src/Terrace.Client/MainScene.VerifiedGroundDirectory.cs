@@ -13,6 +13,18 @@ public partial class MainScene
     private GroundDirectoryMap.MapScale _groundScale;
     private FoldableContainer _groundBook;
 
+    // Approximate great-circle distance between the directory's city points.
+    // It is neither a trip quote nor the distance between stadium entrances.
+    private static double CitySeparationKm(VerifiedGround first, VerifiedGround second)
+    {
+        const double radians = Math.PI / 180;
+        double lat = (second.Latitude - first.Latitude) * radians / 2;
+        double lon = (second.Longitude - first.Longitude) * radians / 2;
+        double chord = Math.Pow(Math.Sin(lat), 2) + Math.Cos(first.Latitude * radians) *
+            Math.Cos(second.Latitude * radians) * Math.Pow(Math.Sin(lon), 2);
+        return 2 * 6371 * Math.Asin(Math.Sqrt(Math.Clamp(chord, 0, 1)));
+    }
+
     private async void OpenVerifiedGroundBook()
     {
         if (_groundBook is null) return;
@@ -92,8 +104,8 @@ public partial class MainScene
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop
         };
         mapColumn.AddChild(atlas);
-        atlas.TooltipText = FanzineCopy("Wheel to zoom. Drag to move. Select a number to see its grounds.",
-            "Колесо меняет масштаб. Перетащите карту. Нажмите на число для просмотра стадионов.");
+        atlas.TooltipText = FanzineCopy("Wheel to zoom. Drag to move. Select a number to zoom in. Page Up / Down to browse grounds.",
+            "Колесо меняет масштаб. Перетащите карту. Нажмите на число для увеличения. Page Up / Down — листать стадионы.");
         var tools = new HBoxContainer();
         scales.AddChild(tools);
         AddButton(tools, "−", () => atlas.Zoom(1 / 1.5f)).Name = "ground-directory-out";
@@ -105,6 +117,7 @@ public partial class MainScene
         var list = NewList(125);
         list.Name = "ground-directory-list";
         StyleRegisterIndex(list);
+        RegisterEndKeys(list);
         list.CustomMinimumSize = new Vector2(220, 125);
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         register.AddChild(list);
@@ -121,7 +134,13 @@ public partial class MainScene
         foreach (var setting in new[] { "font_color", "font_focus_color", "font_hover_color", "font_pressed_color" })
             source.AddThemeColorOverride(setting, Burgundy);
         detail.AddChild(source);
+        var nearest = new LinkButton { Name = "ground-directory-nearest", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        foreach (var setting in new[] { "font_color", "font_focus_color", "font_hover_color", "font_pressed_color" })
+            nearest.AddThemeColorOverride(setting, Burgundy);
+        detail.AddChild(nearest);
         List<VerifiedGround> shown = new();
+        int neighbour = -1;
+        nearest.Pressed += () => SelectGround(neighbour);
 
         void SelectGround(int index)
         {
@@ -141,6 +160,22 @@ public partial class MainScene
                 ? $"{ground.City} · " + FanzineCopy("city centre · grounds in the directory", "центр города · стадионы в справочнике")
                     + $" · {all.Count(item => item.City == ground.City && item.Country == ground.Country)}"
                 : FanzineCopy("City centres · Natural Earth land outlines", "Отметки центров городов · контуры суши Natural Earth");
+            neighbour = -1;
+            double distance = double.PositiveInfinity;
+            for (int i = 0; i < shown.Count; i++)
+            {
+                if (shown[i].City == ground.City && shown[i].Country == ground.Country) continue;
+                var km = CitySeparationKm(ground, shown[i]);
+                if (km >= distance) continue;
+                neighbour = i;
+                distance = km;
+            }
+            nearest.Visible = neighbour >= 0;
+            nearest.Text = neighbour < 0 ? "" : $"{shown[neighbour].City}   ·   ≈ {distance:F0} " +
+                FanzineCopy("km straight-line", "км по прямой") + "   →";
+            nearest.TooltipText = neighbour < 0 ? "" : FanzineCopy(
+                "Closest other city in these results. Approximate distance between city centres.",
+                "Ближайший другой город в этой выборке. Примерное расстояние между центрами городов.");
             atlas.SetPlaces(shown, index, _groundScale);
         }
 
@@ -155,10 +190,14 @@ public partial class MainScene
             total.Text = BiographyText($"GROUNDS   /   {shown.Count}", $"СТАДИОНЫ   /   {shown.Count}");
             list.Clear();
             foreach (var ground in shown) list.AddItem($"{ground.City} · {ground.Ground}");
+            if (ReferenceEquals(_worldInsert, fold)) SetDirectorySize(true);
             var index = shown.FindIndex(item => item.Source + "|" + item.Ground == _directoryGround);
             detail.Visible = shown.Count > 0;
             if (shown.Count == 0)
             {
+                neighbour = -1;
+                nearest.Visible = false;
+                nearest.Text = nearest.TooltipText = string.Empty;
                 legend.Text = FanzineCopy("No matching grounds", "Стадионы не найдены");
                 atlas.SetPlaces(shown, -1, _groundScale);
                 source.Uri = source.TooltipText = title.Text = place.Text = location.Text = club.Text = string.Empty;

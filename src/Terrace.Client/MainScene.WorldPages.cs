@@ -65,10 +65,14 @@ public partial class MainScene
 
     private void SetDirectorySize(bool enlarged)
     {
+        // A 125% interface leaves about 864 logical pixels at 16:9.
+        // Leave the selected source and the next-city link on the same page.
+        var height = enlarged ? Mathf.Clamp(GetViewportRect().Size.Y - 440, 350, 565) : 365;
+        var rows = enlarged ? (int)Mathf.Clamp(height - 235, 115, 330) : 125;
         if (_groundBook.FindChild("ground-directory-map", true, false) is Control map)
-            map.CustomMinimumSize = new Vector2(0, enlarged ? 565 : 365);
+            map.CustomMinimumSize = new Vector2(0, height);
         if (_groundBook.FindChild("ground-directory-list", true, false) is ItemList list)
-            list.CustomMinimumSize = new Vector2(220, enlarged ? 330 : 125);
+            FitRegisterRows(list, rows);
     }
 
     private void OpenWorldPage(int page)

@@ -12,6 +12,24 @@ func fail(message: String) -> void:
     printerr(message)
     quit(1)
 
+func click_at(control: Control, point: Vector2) -> void:
+    var at := control.get_global_transform_with_canvas() * point
+    var hover := InputEventMouseMotion.new()
+    hover.position = at
+    hover.global_position = at
+    root.push_input(hover, true)
+    # Dispatch one tap as a pair so unrelated desktop motion cannot turn it into a drag.
+    for down in [true, false]:
+        var mouse := InputEventMouseButton.new()
+        mouse.position = at
+        mouse.global_position = at
+        mouse.button_index = MOUSE_BUTTON_LEFT
+        mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+        mouse.pressed = down
+        root.push_input(mouse, true)
+    await process_frame
+    await process_frame
+
 func press(label: String) -> bool:
     for button in scene.find_children("*", "Button", true, false):
         var action_text: String = button.tooltip_text if str(button.name).begins_with("nav-") else button.text
@@ -46,9 +64,24 @@ func run() -> void:
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     russian = OS.get_cmdline_user_args().has("--language=ru")
     capture_dir = OS.get_environment("TERRACE_CAPTURE_DIR")
-    scene = (load("res://MainScene.tscn") as PackedScene).instantiate()
-    root.add_child(scene)
+    var path := ProjectSettings.globalize_path("user://").trim_suffix("/")
+    if path.get_file() != isolated:
+        fail("Unsafe atlas QA directory."); return
+    var large_ui := OS.get_cmdline_user_args().has("--large-ui")
+    if large_ui:
+        DirAccess.make_dir_recursive_absolute(path)
+        var config := ConfigFile.new()
+        config.set_value("presentation", "interface_scale", "larger")
+        if config.save("user://presentation.cfg") != OK:
+            fail("Could not save isolated presentation scale."); return
+        change_scene_to_file("res://StartScene.tscn")
+        await scene_changed
+    change_scene_to_file("res://MainScene.tscn")
+    await scene_changed
+    scene = current_scene
     await process_frame
+    if not is_equal_approx(root.content_scale_factor, 1.25 if large_ui else 1.0):
+        fail("Atlas route did not apply the requested presentation size."); return
     if not press("Мир и календарь" if russian else "World & calendar"):
         return
     await process_frame
@@ -91,9 +124,20 @@ func run() -> void:
     var original_count := registered.item_count
     if DisplayServer.get_name() != "headless" and (int(view.call("MarkCount")) < 1 or int(view.call("MarkCount")) >= original_count):
         fail("World view did not merge nearby cities."); return
+    var nearest := scene.find_child("ground-directory-nearest", true, false) as LinkButton
+    if not nearest or not nearest.is_visible_in_tree() or not nearest.text.contains("Montevideo"):
+        fail("The nearest indexed city to Buenos Aires must be Montevideo."); return
+    var initial_source := official.uri
+    if DisplayServer.get_name() != "headless":
+        await click_at(nearest, nearest.size / 2)
+        if initial_source == official.uri or not nearest.text.contains("Buenos Aires"):
+            fail("The nearest-city link did not select a new sourced ground."); return
+        await click_at(nearest, nearest.size / 2)
+        if initial_source != official.uri:
+            fail("The return link lost the original city."); return
     search.text = "no such place zzz"
     search.text_changed.emit(search.text)
-    if registered.item_count != 0 or not official.uri.is_empty():
+    if registered.item_count != 0 or not official.uri.is_empty() or nearest.visible or nearest.text or int(view.call("MarkCount")) != 0:
         fail("Empty geographic search retained a stale location."); return
     search.text = ""
     search.text_changed.emit("")
@@ -129,7 +173,7 @@ func run() -> void:
     var selected_source := official.uri
     scale.select(3)
     scale.item_selected.emit(3)
-    if official.uri != selected_source or countries.selected == 0:
+    if official.uri != selected_source or countries.selected == 0 or nearest.visible:
         fail("Country view lost the sourced ground."); return
     for frame in 2: await process_frame
     campaign_scroll.scroll_vertical += roundi(scale.global_position.y - campaign_scroll.global_position.y) - 5
@@ -142,12 +186,61 @@ func run() -> void:
         return
     campaign_scroll.scroll_vertical += roundi(scale.global_position.y - campaign_scroll.global_position.y) - 5
     if not await capture("atlas-city-scale"): return
+    if DisplayServer.get_name() != "headless":
+        var neighbour: Rect2 = view.call("CityLabelBounds", 0)
+        if not bool(view.call("IsLocator")) or not neighbour.has_area() or not nearest.visible:
+            fail("City locator lacks a labelled nearby city."); return
+        await click_at(view, neighbour.get_center())
+        if not registered.is_selected(0) or official.uri == selected_source:
+            fail("Selecting a printed city label did not update its dossier."); return
+        view.grab_focus()
+        var event := InputEventKey.new()
+        event.keycode = KEY_PAGEUP
+        for down in [true, false]:
+            event.pressed = down
+            root.push_input(event)
+            await process_frame
+        if official.uri != selected_source or not registered.is_selected(registered.item_count - 1):
+            fail("Keyboard browsing did not wrap to the last indexed ground."); return
     scale.select(0)
     scale.item_selected.emit(0)
     if scope.selected != 0 or official.uri != selected_source:
         fail("Returning to world view lost the selected city or kept the regional filter.")
         return
     directory.folded = true
+    if DisplayServer.get_name() != "headless":
+        var full := scene.find_child("world-open-grounds", true, false) as Button
+        var back := scene.find_child("world-back-map", true, false) as Button
+        if not full or not back:
+            fail("Missing full directory tab or return button."); return
+        campaign_scroll.scroll_vertical = 0
+        for frame in 2: await process_frame
+        await click_at(full, full.size / 2)
+        for frame in 4: await process_frame
+        if not back.is_visible_in_tree() or official.uri != selected_source:
+            fail("Full directory did not preserve the mapped selection."); return
+        registered.grab_focus()
+        var home := InputEventKey.new()
+        home.keycode = KEY_HOME
+        for down in [true, false]:
+            home.pressed = down
+            root.push_input(home)
+            await process_frame
+        if not registered.is_selected(0) or official.uri != initial_source:
+            fail("Keyboard selection in the full directory lost its corresponding source."); return
+        # Wait for the short page turn so the native capture includes the full controls.
+        var curl := scene.find_child("paper-curl", true, false) as Control
+        for frame in 90:
+            if not curl or not curl.is_visible_in_tree(): break
+            await process_frame
+        if OS.get_cmdline_user_args().has("--qa-draw") and not await capture("atlas-ground-tab"): return
+        var workspace := root.get_visible_rect().intersection(campaign_scroll.get_global_rect())
+        if not workspace.encloses(nearest.get_global_rect()) or not workspace.encloses(view.get_global_rect()):
+            fail("The full directory pushes the map or nearest city below the screen."); return
+        await click_at(back, back.size / 2)
+        for frame in 4: await process_frame
+        if back.is_visible_in_tree():
+            fail("Could not return from the full directory to the campaign map."); return
     var layer := scene.find_child("world-atlas-layer", true, false) as OptionButton
     var layer_record := scene.find_child("atlas-layer-records", true, false) as Control
     if layer == null or layer.item_count != 9 or layer_record == null:
