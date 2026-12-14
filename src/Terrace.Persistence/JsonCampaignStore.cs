@@ -516,6 +516,7 @@ public sealed partial class JsonCampaignStore
             && (snapshot.FormatVersion < SerrandiaPyramidFormatVersion || !SerrandiaPyramid.HasConsistentDivisions(world)))
             throw new InvalidDataException("A two-tier Serrandia calendar requires two distinct four-club divisions for every year and save format 27 or later.");
         ValidateRegionalContinuity(world, snapshot.FormatVersion);
+        ValidateNpcAwayShortages(world);
         return world;
     }
 

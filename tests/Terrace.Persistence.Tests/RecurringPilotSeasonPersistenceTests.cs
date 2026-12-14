@@ -295,6 +295,48 @@ public class RecurringPilotSeasonPersistenceTests
         });
     }
 
+    [Fact]
+    public void Away_shortages_and_departures_must_match_private_paid_season_evidence()
+    {
+        var world = CampaignFactory.CreateNewCampaign(2026);
+        var npc = world.SelectedOrganizationId!.Value;
+        var player = world.Organizations.Keys.Single(id => id != npc);
+        world.SelectOrganization(player);
+        var live = CampaignSimulator.ForLivePilot(world);
+        live.BeginPersonalCareer(new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000004")));
+        live.AdvanceTo(new DateOnly(2032, 1, 1));
+        var departure = world.History.First(h => h.Type == "NpcAwayMemberLeft");
+        var reasons = departure.RelatedEntityIds.ToArray();
+        var incident = world.History.Single(h => h.Id.Value == reasons[3]);
+        var evidence = incident.RelatedEntityIds.ToArray();
+        var trip = world.MatchdayPlans.Single(p => p.Outcome?.HistoryId.Value == evidence[2]);
+        var passenger = trip.Outcome!.Attendees[0].Value;
+        WithTempFile("npc-seat-evidence", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            Assert.Contains(store.Load(path).History, record => record.Id == departure.Id);
+            void Reject(HistoricalEvent edited)
+            {
+                var index = world.History.FindIndex(h => h.Id == edited.Id);
+                var original = world.History[index];
+                world.History[index] = edited;
+                store.Save(world, path);
+                world.History[index] = original;
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            Reject(incident with { Date = incident.Date.AddDays(-1) });
+            Reject(incident with { RestrictedTo = [player] });
+            Reject(incident with { RelatedEntityIds = [npc.Value, world.Seasons[0].Id.Value, .. evidence.Skip(2)] });
+            Reject(incident with { RelatedEntityIds = [npc.Value, evidence[1], trip.ConfirmationHistoryId.Value, .. evidence.Skip(3)] });
+            Reject(incident with { RelatedEntityIds = [.. evidence.Take(3), passenger] });
+            Reject(incident with { RelatedEntityIds = [.. evidence, evidence[3]] });
+            Reject(departure with { RelatedEntityIds = [.. reasons.Take(5)] });
+            Reject(departure with { RelatedEntityIds = [.. reasons.Take(5), reasons[4]] });
+            Reject(departure with { RestrictedTo = null });
+        });
+    }
+
     private static void WithTempFile(string label, Action<string> body)
     {
         var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");
