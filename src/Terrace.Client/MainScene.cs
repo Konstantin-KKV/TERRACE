@@ -671,6 +671,9 @@ public partial class MainScene : Control
     // Use the observer-specific projection for public facts, private evidence and inquiry availability.
     private void RefreshIceberg()
     {
+        // RefreshAll, a meeting, a new lead and a changed dossier all enter here.
+        // Invalidate even while the chart is folded or its workspace is hidden.
+        _contactProjectionSource = null;
         var observer = GetSelectedOrganization();
         RefreshPolicyRelationships(observer);
         var subjects = _world.Organizations.Values.Where(item => item.Id != observer.Id).OrderBy(item => item.Name).ToList();

@@ -231,6 +231,12 @@ public partial class MainScene
         ShowRelationshipNetwork();
     }
 
+    // These are observer-safe labels and badges only. The dossier still reads
+    // live evidence. Re-entering an unchanged page must not scan decades of
+    // history once per organization. Never share a projection between scenes.
+    private CampaignSimulator _contactProjectionSource;
+    private bool _contactProjectionRussian;
+
     private void RefreshRelationshipNetwork()
     {
         if (_networkPanel.Folded || !_networkPanel.IsVisibleInTree()) return;
@@ -238,6 +244,7 @@ public partial class MainScene
         _networkChart.ObserverBadge = ClubBadge(GetSelectedOrganization().ClubId);
         if (_networkObserver != observer)
         {
+            _contactProjectionSource = null;
             _networkObserver = observer;
             _rangeStart = -1;
             _disclosedNetworkSubject = null;
@@ -248,10 +255,15 @@ public partial class MainScene
             _networkDepth.Select(0);
             _networkTier.Select(0);
         }
-        _networkNodes = _world.Organizations.Values.Where(subject => subject.Id != observer)
-            .Select(subject => _simulator.ViewIceberg(observer, subject.Id))
-            .Select(RelationshipMapNode).OfType<RelationshipNetworkView.Node>()
-            .OrderBy(node => node.Title, StringComparer.Create(UiCulture, ignoreCase: false)).ToArray();
+        if (!ReferenceEquals(_contactProjectionSource, _simulator) || _contactProjectionRussian != _russian)
+        {
+            _networkNodes = _world.Organizations.Values.Where(subject => subject.Id != observer)
+                .Select(subject => _simulator.ViewIceberg(observer, subject.Id))
+                .Select(RelationshipMapNode).OfType<RelationshipNetworkView.Node>()
+                .OrderBy(node => node.Title, StringComparer.Create(UiCulture, ignoreCase: false)).ToArray();
+            _contactProjectionSource = _simulator;
+            _contactProjectionRussian = _russian;
+        }
         ShowRelationshipNetwork();
     }
 

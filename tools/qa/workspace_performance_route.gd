@@ -149,12 +149,14 @@ func cycle_views() -> void:
             return
         var start := Time.get_ticks_usec()
         nav.pressed.emit()
+        var dispatched := Time.get_ticks_usec()
         await present()
         var view := current_scene.find_child(views[index], true, false) as Control
         if view == null or not view.is_visible_in_tree():
             fail("Missing workspace "+views[index])
             return
-        print("CYCLE ", i, " ", targets[index], " frame_ms=",(Time.get_ticks_usec()-start)/1000.0)
+        print("CYCLE ", i, " ", targets[index], " frame_ms=",(Time.get_ticks_usec()-start)/1000.0,
+            " action_ms=",(dispatched-start)/1000.0)
         if i == 4:
             await present()
             print("WARM godot_bytes=", OS.get_static_memory_usage(), " nodes=",get_node_count())
