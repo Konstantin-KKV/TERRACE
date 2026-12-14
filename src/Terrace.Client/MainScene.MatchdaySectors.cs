@@ -55,12 +55,12 @@ public partial class MainScene
                     : russian ? "Эскиз подтверждён для другого сектора.\n" : "A design is confirmed for the other sector.\n";
             gridTitle.Text = WorkshopSector(selected).ToUpper(UiCulture);
             summary.Text = russian
-                ? $"Эскиз {selected.Rows} × {selected.Columns} рассчитан на {selected.Capacity} держателей.\n"
+                ? $"Сетка {selected.Rows} × {selected.Columns} · сектор вмещает до {selected.Capacity} держателей.\n"
                     + (roster is { } count ? $"Сегодня могут участвовать: {count}\n" : string.Empty)
                     + state
                     + (access ? "Для входа нужен Fan ID." : string.Empty)
-                : $"Workshop grid {selected.Rows} × {selected.Columns} for {selected.Capacity} holders.\n"
-                    + (roster is { } countEn ? $"{countEn} members could take part today\n" : string.Empty)
+                : $"Grid {selected.Rows} × {selected.Columns} · sector fits up to {selected.Capacity} holders.\n"
+                    + (roster is { } countEn ? $"Eligible today: {countEn}\n" : string.Empty)
                     + state
                     + (access ? "Entry requires Fan ID." : string.Empty);
             summary.Text = summary.Text.TrimEnd('\n');

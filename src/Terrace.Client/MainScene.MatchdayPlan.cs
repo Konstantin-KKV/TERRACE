@@ -198,7 +198,7 @@ public partial class MainScene
             if (display.Outcome is { } outcome)
                 return new GroundReading(GroundLocator.Phase.Actual, outcome.Participants, needed,
                     BiographyText($"{outcome.Participants} of {needed} held it", $"Держали {outcome.Participants} из {needed}"),
-                    BiographyText($"{layout}: {needed} people needed. Paid {MatchDate(display.ConfirmedOn)}.",
+                    BiographyText($"{layout}: Required holders: {needed}. Paid {MatchDate(display.ConfirmedOn)}.",
                         $"{layout}: нужно участников — {needed}. Оплачено {MatchDate(display.ConfirmedOn)}."),
                     Ui("matchday-participated", outcome.Participants, needed) + $" · {ResultLabel(outcome.Result)}",
                     ParticipantLine(display, outcome) + (outcome.Result == ChoreographyResult.Complete ? string.Empty : Ui("matchday-outline")),

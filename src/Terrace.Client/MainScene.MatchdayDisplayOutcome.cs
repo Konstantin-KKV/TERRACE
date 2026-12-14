@@ -19,7 +19,7 @@ public partial class MainScene
         if (order.ConfirmationHistoryId == record.Id)
         {
             var paid = order.Partner is { } partner && partner.OrganizationId == observer ? partner.Cost : order.Cost;
-            var termsLine = BiographyText($"Paid {Money(paid)} · {order.MinimumParticipants} holders needed",
+            var termsLine = BiographyText($"Paid {Money(paid)} · Required holders: {order.MinimumParticipants}",
                 $"Оплачено {Money(paid)} · нужно держателей: {order.MinimumParticipants}");
             return new ReceiptPaper("order", BiographyText("Paid workshop order", "Оплаченный заказ мастерской"), heading + "\n" + termsLine);
         }
@@ -67,7 +67,7 @@ public partial class MainScene
             : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c),
             (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
             (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
-        OverviewLabel(proof, BiographyText($"{display.MinimumParticipants} holders needed · estimated quality {terms.EstimatedQuality}/100",
+        OverviewLabel(proof, BiographyText($"Required holders: {display.MinimumParticipants} · estimated quality {terms.EstimatedQuality}/100",
             $"По плану нужно держателей: {display.MinimumParticipants} · оценка качества {terms.EstimatedQuality}/100"), 16, Sheet)
             .Name = "home-display-plan";
 
