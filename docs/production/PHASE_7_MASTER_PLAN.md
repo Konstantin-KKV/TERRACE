@@ -1,0 +1,19 @@
+# Phase 7 · careers that change the world
+
+Work from the accepted internal Phase 6 tree at c5a1268 on mac/phase-6. mac/phase-7 carries the next verified increments. Keep the [acceptance matrix](PHASE_6_ACCEPTANCE_MATRIX.md), [campaign log](PHASE_6_CAMPAIGN_STATE.md) and their open items. No release or rights decision follows from a simulation result.
+
+## Dependencies and evidence
+
+The owner’s gameplay directive defines this phase. The [product specification](../product/MASTER_SPECIFICATION.md) still governs the scope. Keep one calendar, deterministic domain commands, limited visibility, stable IDs and versioned saves. Build on [personal careers](../architecture/PHASE_5_PERSONAL_CAREER.md), [multi-season cases](../qa/CAREER_MULTI_SEASON.md) and [simulation baselines](../qa/LONG_RUN_SIMULATION.md). Preserve legacy fixtures and simulation modes for comparisons. Never modify real saves to create evidence.
+
+| Order | Depends on | Work and acceptance |
+|---|---|---|
+| 7.0 | Internal Phase 6 | Preserve source, tested build, gallery, timing series, complete test log and verified offline restore before transitions. |
+| 7.1 | 7.0 | Personal obligations (§§5,48–52). Accrue work under the terms actually served. Exercise midweek job changes, work versus service, time, fatigue, independent wallets, reload during the week and import from the previous format. Retain membership, exit, return and leadership routes. |
+| 7.2 | 7.0 | Living organizations (§§58,81–83). Make leadership decisions depend on the incumbent, available successors and confidence. Exercise later mandates and clubs beyond the starting pair. Check independent recruitment, departures, cash, reputation, alliances and activity. Preserve disputed outcomes and the earlier leaders in history. |
+| 7.3 | 7.0 | Match preparation and transmission (§§41,81–83). Compare extra rehearsal against cost and deadline with the real travelling roster. Returning voices, absences and a new generation should affect the same repertoire. Keep booked terms, original founding event, performances, revival and memories through reload. No additional abstract currency. |
+| 7.4 | 7.1–3 | Play contrasting strategies at 5, 10, 25 and 50 calendar years (§§108–114,119–120). Separate choices offered, accepted, consequences, moves between roles, succession, income versus expenditure, stalled opportunities and history across reload. Compare outcomes with no intervention. Investigate plateaus even if every process exits successfully. |
+| 7.5 | Evidence from 7.4 | Address specific dead ends. Extend personal skills and alternative responsibilities, generational disputes, recurring traditions, financial pressure and delayed consequences where measured choices run out. Connect travel, attendance, creative production and group coordination without granting a private character control over organization funds. Record each trigger, eligible actor, cost, follow-up, cooldown and source event. No free-floating random event deck. |
+| 7.6 | Each coherent increment | Run targeted state and corruption tests, then integrated regressions, native localized interactions, export and restart. Keep a reproducible campaign record, commit and verify a recovery bundle. Inspect actual decisions and visual evidence. Human long-play assessment stays open until observed. |
+
+Independent tracks 7.1–3 share only the existing calendar and evidence contracts. The horizon harness can be developed concurrently. Carry forward all unresolved production and product requirements including §§129–130. Independent listening, hardware-specific runs, geographic expansion, OS service availability, third-party rights and commercial sign-off stay separate. Network failures belong in the recovery record. Avoid repeated service attempts. No Steam submission, commercial distribution, paid commitments or closed-alpha launch in this work.
