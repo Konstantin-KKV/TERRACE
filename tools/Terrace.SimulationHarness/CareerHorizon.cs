@@ -96,6 +96,14 @@ internal static class CareerHorizon
                     if (shortfall < 0) throw new InvalidDataException($"Household overpayment on {monday:yyyy-MM-dd}.");
                     if (shortfall > 0) { underpaid++; missed += shortfall; }
                 }
+            var approved = group.Members.Count(e => !original.Contains(e.Key) &&
+                e.Value is MembershipStatus.ActiveMember or MembershipStatus.Organizer);
+            var activeLeader = group.LeaderId is { } incumbent && !original.Contains(incumbent);
+            var rounds = (career.Duties ?? []).Where(d => d.Kind == CareerDutyKind.CouncilBallot)
+                .GroupBy(d => d.Subject).Select(g => g.Count()).DefaultIfEmpty().Max();
+            Console.WriteLine($"{key} | generatedActiveOrOrganizer={approved} generatedLeader={activeLeader} maxBallotsOneIssue={rounds}"
+                + $" distinctDebriefs={career.Commitments.Count(c => c.Kind == CareerCommitmentKind.MatchDebrief)}"
+                + $" exits={historyDelta.Count(h => h.Type == "NpcAwayMemberLeft")}");
             Console.WriteLine($"{key} | billsDue={due} essentialsPaid={bills.Values.Sum()} shortWeeks={underpaid} unmet={missed}");
             Console.WriteLine($"{key} | {end:yyyy-MM-dd} age={actor.Age(end)} job={career.Employment} savings={world.PersonalBalance(Actor)}"
                 + $" health={career.Health} family={career.FamilySupport} reputation={career.Reputation}"
@@ -155,9 +163,11 @@ internal static class CareerHorizon
     {
         var career = world.Career!;
         bool travel = path == "travel";
+        bool passive = path == "passive";
+        bool handover = path == "handover";
         decimal cash = world.PersonalBalance(Actor);
         var job = cash < 100 || !travel && cash < 400 ? PersonalEmployment.FullTime : PersonalEmployment.PartTime;
-        if (job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null
+        if (!passive && job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null
             && game.PreviewPersonalEmployment(job).ConflictDay == null)
         {
             game.ChangePersonalEmployment(job);
@@ -199,9 +209,19 @@ internal static class CareerHorizon
         }
         var policy = GovernancePolicy.PilotPolicies.FirstOrDefault(p => game.PersonalAgendaBlock(Group, p.Id) == null);
         if (policy != null) options.Add("Motion", () => game.TablePersonalQuestion(Group, policy.Id));
+        if (handover && world.Characters[Actor].Age(world.CurrentDate) >= 55 &&
+            possible.Any(c => c.Kind == CareerCommitmentKind.Retire) &&
+            world.Organizations[Group].Members.Any(m => m.Key != Actor && m.Value == MembershipStatus.Organizer
+                && game.HasTaughtNewcomer(Group, m.Key)))
+            options.Add("Handover", () => game.DoCareerChoice(CareerCommitmentKind.Retire, Group));
+        if (passive)
+        {
+            s.Record(options.Keys, null);
+            return;
+        }
         var priority = travel
             ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Teach", "Introduce", "Mentor" }
-            : new[] { "Promote", "StandForOffice", "Apply", "SeekSponsor", "VouchForTrainee", "Vote", "SpeakAtAssembly", "Study", "Teach",
+            : new[] { "Handover", "Promote", "StandForOffice", "Apply", "SeekSponsor", "VouchForTrainee", "Vote", "SpeakAtAssembly", "Study", "Teach",
                 "Introduce", "MatchDebrief", "Motion", "Mentor", "Issue", "Register", "Ticket" };
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind) && (kind != "Issue" || tick % 3 == 0));
         s.Record(options.Keys, selected);
