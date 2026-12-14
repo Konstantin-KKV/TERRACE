@@ -59,6 +59,7 @@ public partial class MainScene
     private ColorRect _bannerCloth = null!;
     private Label _bannerClothText = null!;
     private Label _bannerClothSize = null!;
+    private HFlowContainer _bannerActions = null!;
     private Label _bannerBookingReason = null!;
     private Button _bannerMatchdayLink = null!;
     private BannerId? _justMadeBanner;
@@ -138,7 +139,7 @@ public partial class MainScene
         _passportHolder.ItemSelected += _ => ShowPassport();
         var folio = new HBoxContainer { Name = "passport-spread" };
         passports.AddChild(folio);
-        var file = DocumentSurface(folio, "passport", Sheet, 1, 21, 17);
+        var file = DocumentSurface(folio, "document", Sheet, 1, 21, 17);
         var passportHead = Columns(file, 8);
         var stamp = new TextureRect { Name = "passport-club", CustomMinimumSize = new Vector2(56, 56),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
@@ -316,7 +317,7 @@ public partial class MainScene
         _designRecord.AddThemeColorOverride("font_color", TerraceDesign.Muted);
         _designQuote.AddThemeColorOverride("font_color", Ink);
         Rule(job, RuleInk, 1);
-        _designPicker = CultureSelect(files, WorkshopUi("saved-design"));
+        _designPicker = CultureSelect(files, WorkshopUi("saved-design"), stacked: true);
         _designPicker.ClipText = true;
         _designPicker.FitToLongestItem = false;
         _designPicker.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -566,7 +567,7 @@ public partial class MainScene
         var registerHead = EditorialLabel(register, WorkshopUi("register").ToUpper(UiCulture), 28, Ink);
         registerHead.AddThemeFontOverride("font", _displayFont);
         Rule(register, Ink, 2);
-        var archive = new HFlowContainer();
+        var archive = _bannerActions = new HFlowContainer { Visible = false };
         register.AddChild(archive);
         _bannerPicker = CultureSelect(archive, WorkshopUi("banner"));
         _bannerFixture = CultureSelect(archive, WorkshopUi("fixture"));
@@ -823,6 +824,7 @@ public partial class MainScene
     private void ShowBanner()
     {
         var organization = GetSelectedOrganization();
+        _bannerActions.Visible = _bannerBookingReason.Visible = _bannerPicker.ItemCount > 0;
         _bannerBookingReason.Text = string.Empty;
         _bannerMatchdayLink.Hide();
         if (!Guid.TryParse(DraftField(_bannerPicker), out var id))
@@ -998,9 +1000,9 @@ public partial class MainScene
         return label;
     }
 
-    private static OptionButton CultureSelect(Container parent, string label)
+    private static OptionButton CultureSelect(Container parent, string label, bool stacked = false)
     {
-        var group = new HBoxContainer();
+        BoxContainer group = stacked ? new VBoxContainer() : new HBoxContainer();
         parent.AddChild(group);
         group.AddChild(new Label { Text = label });
         var field = new OptionButton { AccessibilityName = label };

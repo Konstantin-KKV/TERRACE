@@ -102,6 +102,7 @@ internal static class PresentationSettingsDialog
         var face = body.Theme.DefaultFont;
         body.Theme.DefaultFontSize = 19;
         TerraceDesign.PrintedControls(body.Theme, TerraceKitArt.Typeface("ibm-plex-sans", face), true);
+        TerraceDesign.BindWindow(dialog, face, false);
         dialog.AddThemeStyleboxOverride("panel", TerraceDesign.Binding("modal", 24, 17, TerraceDesign.Panel, TerraceDesign.Rule));
         var heading = new Label { Text = T("01   /   SOUND MIX", "01   /   ЗВУК") };
         heading.AddThemeColorOverride("font_color", TerraceDesign.Focus);

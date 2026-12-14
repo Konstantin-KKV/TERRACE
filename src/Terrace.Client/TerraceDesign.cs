@@ -294,6 +294,35 @@ internal static partial class TerraceDesign
         return ImageTexture.CreateFromImage(img);
     }
 
+    // Embedded windows keep native dismissal, focus trapping and drag behaviour.
+    // The top strip is drawn outside the client rectangle by the parent viewport.
+    internal static void BindWindow(Window window, Font face, bool destructive)
+    {
+        const int height = 37;
+        var pigment = destructive ? new Color("812633") : new Color("32373b");
+        using var frame = new StyleBoxFlat { DrawCenter = false, BorderColor = pigment, ShadowSize = 9,
+            ShadowColor = new Color("00000088") };
+        frame.SetBorderWidthAll(3);
+        frame.BorderWidthTop = height;
+        frame.SetExpandMarginAll(3);
+        frame.ExpandMarginTop = height;
+        window.AddThemeStyleboxOverride("embedded_border", frame);
+        window.AddThemeStyleboxOverride("embedded_unfocused_border", frame);
+        window.AddThemeConstantOverride("title_height", height);
+        window.AddThemeConstantOverride("resize_margin", 3);
+        window.AddThemeConstantOverride("close_h_offset", 31);
+        window.AddThemeConstantOverride("close_v_offset", 30);
+        window.AddThemeFontOverride("title_font", TerraceKitArt.Typeface("oswald", face));
+        window.AddThemeFontSizeOverride("title_font_size", 22);
+        window.AddThemeColorOverride("title_color", Colors.White);
+        foreach (var slot in new[] { "close", "close_pressed" })
+        {
+            string colour = slot == "close" ? "#ffedcc" : "#f4b241";
+            using var cross = Glyph(23, 23, $"<path d='M4 4l15 15M4 19L19 4' stroke='{colour}' stroke-width='3'/>");
+            window.AddThemeIconOverride(slot, cross);
+        }
+    }
+
     private static void RegisterGlyphs(Theme theme)
     {
         // Stock cut-outs, square toggles and a folded corner. Outlines and

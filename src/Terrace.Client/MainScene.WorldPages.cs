@@ -68,7 +68,7 @@ public partial class MainScene
         if (_groundBook.FindChild("ground-directory-map", true, false) is Control map)
             map.CustomMinimumSize = new Vector2(0, enlarged ? 565 : 365);
         if (_groundBook.FindChild("ground-directory-list", true, false) is ItemList list)
-            list.CustomMinimumSize = new Vector2(220, enlarged ? 303 : 125);
+            list.CustomMinimumSize = new Vector2(220, enlarged ? 330 : 125);
     }
 
     private void OpenWorldPage(int page)

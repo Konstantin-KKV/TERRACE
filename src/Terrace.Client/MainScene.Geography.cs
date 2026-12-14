@@ -151,7 +151,7 @@ public partial class MainScene
             _programRecord.SetItemTooltip(index, text);
             if (_exchangeFixture == fixture.Id) selected = index;
         }
-        _exchangeRegisterLink.Visible = _programRecord.ItemCount > 0;
+        _programRecord.Visible = _exchangeRegisterLink.Visible = _programRecord.ItemCount > 0;
         if (_programRecord.ItemCount > 0) _programRecord.Select(selected);
         ShowExchangeRecord(selected);
     }

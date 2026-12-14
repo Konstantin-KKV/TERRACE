@@ -55,6 +55,11 @@ public partial class MainScene
     private void MuseumPages(VBoxContainer room, Control display)
     {
         var desk = _collectionBook = NewDesk(room, "collection", Ui("nav-museum"));
+        // Keep keyboard focus on the caption, but mark it in the margin like a catalogue entry.
+        TerracePresentation.UseStyle(_museumTitle, "focus", new StyleBoxFlat
+        {
+            DrawCenter = false, BorderColor = TerraceDesign.Focus, BorderWidthLeft = 5, ExpandMarginLeft = 10
+        });
         var exhibition = _exhibitionCaption.GetParent().GetParent<Control>();
         var inspect = PaperLink(desk, "display", "Display case", "Витрина", page =>
         {

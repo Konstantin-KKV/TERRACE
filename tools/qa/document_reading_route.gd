@@ -313,6 +313,10 @@ func inner_pages() -> void:
     var scroll := named("campaign-scroll") as ScrollContainer
     var origin := named("calendar-open-exchange")
     origin.grab_focus()
+    # On a tall viewport the calendar link can already be visible at offset zero.
+    # Deliberately leave the top before testing a return to a scrolled page.
+    scroll.scroll_vertical = 96
+    await process_frame
     scroll.ensure_control_visible(origin)
     await process_frame
     var from := scroll.scroll_vertical

@@ -249,7 +249,10 @@ public partial class RelationshipNetworkView : Control
     private void FitHeight()
     {
         var height = GetViewportRect().Size.Y;
-        CustomMinimumSize = new Vector2(330, Mathf.Clamp(height * (height < 930 ? .52f : .50f), 400, 640));
+        // The large type layout has room for a second line in the match clock.
+        // Leave the lower band and its hit targets above the status strip.
+        var depth = Mathf.Min(height - 490, height * .50f);
+        CustomMinimumSize = new Vector2(330, Mathf.Clamp(depth, 370, 640));
     }
 
     private void DrawGlacier(Vector2 tip, float water, Vector2 keel)

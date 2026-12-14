@@ -40,9 +40,31 @@ func named(id: String) -> Node:
 
 # Opt-in review evidence. Active popup contents are separate from the
 # obscured campaign. Keep both the full and clipped extents in viewport units.
+func pointer_reaches(control: Control, point: Vector2) -> bool:
+    var motion := InputEventMouseMotion.new()
+    var viewport := control.get_viewport()
+    if viewport != root:
+        point += Vector2(control.get_window().position)
+    motion.position = point
+    motion.global_position = point
+    root.push_input(motion, true)
+    var target := viewport.gui_get_hovered_control()
+    return target == control or (target != null and control.is_ancestor_of(target))
+
 func visible_controls() -> Array:
     var rows := []
+    var probe := OS.get_cmdline_user_args().has("--probe")
     var scope: Node = current_scene
+    # Native menu items belong to the popup, not the covered controls below it.
+    for field in current_scene.find_children("*", "OptionButton", true, false):
+        var popup: PopupMenu = field.get_popup()
+        if not popup.visible: continue
+        for i in popup.item_count:
+            rows.append({"name": str(field.name) + "/" + str(popup.get_item_id(i)),
+                    "class": "PopupMenuItem", "node": str(current_scene.get_path_to(field)),
+                    "window": str(field.name), "label": popup.get_item_text(i), "variation": "",
+                    "disabled": popup.is_item_disabled(i), "selected": popup.is_item_checked(i)})
+        return rows
     for candidate in current_scene.find_children("*", "Window", true, false):
         if candidate.visible and candidate.exclusive:
             scope = candidate
@@ -73,9 +95,30 @@ func visible_controls() -> Array:
                 var face: StyleBox = control.get_theme_stylebox(state)
                 row.states[state] = face.get_class() if face != null else "missing"
             row.local_style = control.has_theme_stylebox_override("normal")
-        if control is Button: row.label = control.text
+            # Move only, never activate a command in the catalogue. Destructive
+            # actions and save changes are tested on dedicated isolated routes.
+            if probe and not control.disabled and clipped.size.x >= 6 and clipped.size.y >= 6:
+                var centre := clipped.get_center()
+                row.centre = pointer_reaches(control, centre)
+                row.edge = pointer_reaches(control, Vector2(clipped.end.x - 3, centre.y))
+        if control is Button:
+            row.label = control.text
+            if control.autowrap_mode == TextServer.AUTOWRAP_OFF and not control.text.is_empty():
+                var font: Font = control.get_theme_font("font")
+                var pts: int = control.get_theme_font_size("font_size")
+                var text_size := font.get_multiline_string_size(control.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pts)
+                var active_style := "disabled" if control.disabled else ("pressed" if control.button_pressed else "normal")
+                var margin: Vector2 = control.get_theme_stylebox(active_style).get_minimum_size()
+                if control is OptionButton and control.has_theme_icon("arrow"):
+                    margin.x += control.get_theme_icon("arrow").get_width() + control.get_theme_constant("h_separation")
+                row.text_room = snappedf(rect.size.x - text_size.x - margin.x, 0.1)
         if control is FoldableContainer: row.label = control.title
         rows.append(row)
+    if probe:
+        var exit_motion := InputEventMouseMotion.new()
+        exit_motion.position = Vector2(-1, -1)
+        exit_motion.global_position = exit_motion.position
+        root.push_input(exit_motion, true)
     return rows
 
 func photograph(caption: String) -> void:
@@ -99,8 +142,12 @@ func press(button: Button) -> bool:
     if not need(button != null and button.is_visible_in_tree() and not button.disabled, "Unavailable command in " + section):
         return false
     button.grab_focus()
+    var start := Time.get_ticks_usec()
     button.pressed.emit()
+    var action := Time.get_ticks_usec() - start
     await settle()
+    if OS.get_cmdline_user_args().has("--controls") and is_instance_valid(button):
+        print("CATALOGUE COMMAND ", button.name, " action_ms=", action / 1000.0, " settled_ms=", (Time.get_ticks_usec() - start) / 1000.0)
     return true
 
 func caption_button(caption: String) -> Button:

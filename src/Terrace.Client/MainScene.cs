@@ -1185,7 +1185,7 @@ public partial class MainScene : Control
         _organizationSelector.TooltipText = organization.Name;
         var club = _world.Clubs[organization.ClubId];
         RefreshCampaignFrame(club);
-        _organizationDetails.Text = Ui("assembly-group-details", organization.Name, club.Name, club.City,
+        _organizationDetails.Text = Ui("assembly-group-details", organization.Name, club.Name, AtlasCityLabel(club.City),
             organization.Members.Count, GovernanceLabel(organization.Governance));
         var selectedGovernance = Array.IndexOf(GovernanceChoices, organization.Governance);
         _governanceSelector.Select(selectedGovernance);

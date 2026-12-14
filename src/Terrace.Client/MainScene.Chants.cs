@@ -93,7 +93,7 @@ public partial class MainScene
     private void BuildChantSection(VBoxContainer section)
     {
         var desk = Columns(section, 8);
-        var score = DocumentSurface(desk, "panel_dark", TerraceDesign.Panel, 1.5f, 9, 8);
+        var score = DocumentSurface(desk, "panel_dark", TerraceDesign.Panel, 1.20f, 9, 8);
         _chantMotifTitle = InnerMast(score, "chant-score-title", "stadium_mountain_ground",
             BiographyText("Rehearsal · eight beats", "Репетиция · восемь долей"), "", 168);
         _chantScore = new Control { Name = "chant-score", CustomMinimumSize = new Vector2(0, 130),
@@ -103,11 +103,11 @@ public partial class MainScene
         PressBand(rehearsal, BiographyText("REHEARSAL SHEET", "ЛИСТ РЕПЕТИЦИИ"));
         _chantScore.Draw += DrawChantScore;
         _chantScore.Resized += _chantScore.QueueRedraw;
-        var planner = new HFlowContainer();
+        var planner = new VBoxContainer();
         rehearsal.AddChild(planner);
-        _chantFixture = CultureSelect(planner, ChantUi("fixture"));
+        _chantFixture = CultureSelect(planner, ChantUi("fixture"), stacked: true);
         _chantFixture.Name = "chant-fixture";
-        _chantMotif = CultureSelect(planner, ChantUi("motif"));
+        _chantMotif = CultureSelect(planner, ChantUi("motif"), stacked: true);
         _chantMotif.Name = "chant-motif";
         Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (ChantName(motif.Id, motif.Name), motif.Id)), ChantCatalog.NorthBankPulse);
         _chantFixture.ItemSelected += _ => ShowChantPreview();
@@ -235,6 +235,7 @@ public partial class MainScene
     private void ShowChantPreview()
     {
         MarkChant(DraftField(_chantMotif));
+        _chantFixture.TooltipText = _chantFixture.Text;
         if (!Guid.TryParse(DraftField(_chantFixture), out var fixtureId))
         {
             _chantPreview.Text = ChantUi("no-fixture");

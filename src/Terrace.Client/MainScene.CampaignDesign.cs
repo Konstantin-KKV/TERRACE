@@ -133,6 +133,13 @@ public partial class MainScene
         var clubBand = TerraceDesign.WayfindingStyle(TerraceDesign.Panel, style.Palette.Accent, 4, 0, 9, 1);
         TerracePresentation.UseStyle(_clubStrip, "panel", clubBand);
         _campaignClub.AddThemeFontOverride("font", _displayFont);
+        var stacked = _displayFont.GetStringSize(club.Name.ToUpperInvariant(), fontSize: 23).X > 118;
+        _campaignClub.AddThemeFontSizeOverride("font_size", stacked ? 16 : 23);
+        _campaignClub.ClipText = !stacked;
+        _campaignClub.CustomMinimumSize = new Vector2(0, stacked ? 50 : 0);
+        _campaignClub.AutowrapMode = stacked ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        _campaignClub.MaxLinesVisible = 2;
+        _campaignClub.AddThemeConstantOverride("line_spacing", -2);
         _campaignClub.AddThemeColorOverride("font_color", TerraceDesign.Text);
         RefreshCampaignIdentity();
         foreach (var button in _navigationButtons.Values)
@@ -197,7 +204,9 @@ public partial class MainScene
         _campaignClub.ClipText = true;
         _campaignClub.AutowrapMode = TextServer.AutowrapMode.Off;
         _campaignClub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        _campaignClub.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        // Keep the crest and both lines of a long club name in the same band.
+        _campaignClub.SizeFlagsVertical = SizeFlags.Fill;
+        _campaignClub.VerticalAlignment = VerticalAlignment.Center;
 
         _department = EditorialLabel(masthead, string.Empty, 37, TerraceDesign.Text);
         _department.Name = "campaign-department";

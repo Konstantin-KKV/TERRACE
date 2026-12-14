@@ -264,7 +264,6 @@ public partial class StartScene : Control
         _formatDetail.AddThemeFontSizeOverride("font_size", 24);
         _formatDetail.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
 
-
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
         sheet.AddChild(content);
@@ -299,7 +298,7 @@ public partial class StartScene : Control
             var remaining = binding.Size.Y - sheet.GetCombinedMinimumSize().Y - 240;
             proof.Visible = remaining >= 100 && _formatPlate.Texture != null;
             if (proof.Visible)
-                _formatPlate.CustomMinimumSize = new Vector2(0, Mathf.Clamp(remaining - 18, 88, 270));
+                _formatPlate.CustomMinimumSize = new Vector2(0, Mathf.Clamp(remaining - 18, 88, 422));
         }
         binding.Resized += FitBook;
         sheet.MinimumSizeChanged += FitBook;
@@ -491,10 +490,12 @@ public partial class StartScene : Control
         _formatDetail.Text = T(key);
         _formatPlate.Texture = TerraceKitArt.Photo((CampaignFormat)_format.GetSelectedId() switch
         {
-            CampaignFormat.SerrandiaPyramid or CampaignFormat.RegionalCircuit => "world_station_hall",
+            CampaignFormat.SerrandiaPyramid => "stadium_mountain_ground",
+            CampaignFormat.RegionalCircuit => "world_station_hall",
             CampaignFormat.Veyland or CampaignFormat.NorthernCircuit => "world_station_platform",
             _ => "world_ground_gate"
         });
+        _formatPlate.Texture ??= GD.Load<Texture2D>("res://art/supporter-register.jpg");
         _formatPlate.Visible = _formatPlate.Texture != null;
     }
 

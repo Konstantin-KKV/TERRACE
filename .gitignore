@@ -19,6 +19,7 @@ TestResults/
 # Local build artifacts
 .build/
 artifacts/
+/tools/qa/__pycache__/
 
 # Local design library, reference archives, captures and transfer backups
 /Local-TERRACE/

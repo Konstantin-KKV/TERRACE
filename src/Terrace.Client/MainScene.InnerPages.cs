@@ -66,6 +66,7 @@ public partial class MainScene
 
     private void DecisionPaper(ConfirmationDialog dialog, string subject)
     {
+        TerraceDesign.BindWindow(dialog, _labelFont, true);
         dialog.AddThemeStyleboxOverride("panel", TerraceDesign.Binding("modal", 24, 22, TerraceDesign.Panel, Burgundy));
         var message = dialog.GetLabel();
         message.AddThemeFontOverride("font", _editorialFont);
@@ -74,7 +75,7 @@ public partial class MainScene
         message.AddThemeConstantOverride("line_spacing", 4);
         dialog.DialogAutowrap = true;
         dialog.DialogText = subject + "\n\n" + dialog.DialogText;
-        dialog.MinSize = new Vector2I(480, 208);
+        dialog.MinSize = new Vector2I(548, 216);
         var ok = dialog.GetOkButton();
         var cancel = dialog.GetCancelButton();
         foreach (var button in new[] { ok, cancel })

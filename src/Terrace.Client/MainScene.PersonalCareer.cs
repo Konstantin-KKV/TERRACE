@@ -554,10 +554,11 @@ public partial class MainScene
             var current = employment == career.Employment;
             if (current)
             {
-                var held = PaperStyle(new Color("ece4d2"), Ink, 12, 8);
+                var held = PaperStyle(Burgundy, TerraceDesign.Focus, 12, 8);
+                held.SetBorderWidthAll(0);
                 held.BorderWidthBottom = 3;
                 TerracePresentation.UseStyle(shift, "disabled", held);
-                shift.AddThemeColorOverride("font_disabled_color", Ink);
+                shift.AddThemeColorOverride("font_disabled_color", Sheet);
             }
             var reason = CareerRestrictionText(_simulator.PersonalEmploymentUnavailableReason(employment));
             SetAvailability(shift, reason);
@@ -636,7 +637,7 @@ public partial class MainScene
             _ => string.Empty
         };
         BoldLabel(page, $"{match.Date.ToString("dddd d MMMM", UiCulture)} · {CareerUi(venue == MatchdayVenue.Away ? "away" : "home")}", 20, Ink);
-        OverviewLabel(page, $"{ground}, {city}{kind}", 19, MutedInk);
+        OverviewLabel(page, $"{ground}, {AtlasCityLabel(city)}{kind}", 19, MutedInk);
 
         var ticket = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         StyleBox ticketStyle = (StyleBox)TerraceKitArt.Skin("ticket", 12) ?? TicketStyle();

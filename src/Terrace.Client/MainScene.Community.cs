@@ -20,6 +20,7 @@ public partial class MainScene
     private ItemList _collectibleArchive = null!;
     private Label _collectibleDescription = null!;
     private Button _collectibleMuseum = null!;
+    private Button _planFirstEvent = null!;
     private Control _collectionSection = null!;
     private OptionButton _rankingKind = null!;
     private ItemList _rankingList = null!;
@@ -92,6 +93,9 @@ public partial class MainScene
         _collectibleDescription.Name = "community-collectible-source";
         _collectibleMuseum = RoomLink(collection, CommunityUi("open-museum"), OpenSelectedCollectibleInMuseum);
         _collectibleMuseum.Name = "community-museum-link";
+        _planFirstEvent = RoomLink(collection, BiographyText("Choose an event", "Выбрать событие"),
+            () => FocusIntakeTarget(_communityKind));
+        _planFirstEvent.Name = "collection-choose-event";
 
         var ranks = DocumentSurface(registers, "document", Sheet, 1.45f, 16, 12);
         var boardHead = Columns(ranks, 12);
@@ -103,8 +107,7 @@ public partial class MainScene
         _rankingKind = CultureEnum<PlayerRankingKind>(boardHead, BiographyText("Register", "Реестр"), kind =>
             kind == PlayerRankingKind.TerraceAchievements ? BiographyText("Terrace achievements", "Дела трибуны") : BiographyText("Football seasons", "Футбольные сезоны"));
         _rankingKind.Name = "tier-board-kind";
-        _rankingKind.ClipText = true;
-        _rankingKind.FitToLongestItem = false;
+        _rankingKind.FitToLongestItem = true;
         _rankingKind.CustomMinimumSize = new Vector2(225, 0);
         Rule(ranks, Ink, 2);
         _tierBoard = new VBoxContainer { Name = "tier-board-rows", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -206,6 +209,7 @@ public partial class MainScene
             _collectibleArchive.SetItemMetadata(index, item.Id.Value.ToString());
         }
         _collectibleArchive.Visible = _collectibleArchive.ItemCount > 0;
+        _planFirstEvent.Visible = _collectibleArchive.ItemCount == 0;
         if (_collectibleArchive.ItemCount == 0)
         {
             _collectibleDescription.Text = CommunityUi("no-artifacts");
@@ -306,7 +310,7 @@ public partial class MainScene
             ["place"] = (" | Place {0}/4", " | Место {0} из 4"),
             ["tradition"] = (" | Tradition established", " | Стало традицией"),
             ["booked"] = ("Booked | {0} participants needed", "Запланировано | Нужно участников: {0}"),
-            ["no-artifacts"] = ("No collectibles have been earned.", "Коллекция пока пуста."),
+            ["no-artifacts"] = ("The collection is empty. Complete a supporter event to file its keepsake here with the date and place.", "Коллекция пока пуста. Проведите событие для болельщиков. Здесь появится памятная вещь с датой и местом встречи."),
             ["artifact-source"] = ("{0}\nSource: {1} · {2} · {3}", "{0}\nИсточник: {1} · {2} · {3}")
         };
 
