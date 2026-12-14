@@ -18,33 +18,48 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var id = organization.Id;
         var policy = _simulator.DomesticInstitutionOf(id);
+        InnerMast(_institutions, "club-notice", "world_ground_gate",
+            BiographyText("Club notice", "Объявление клуба") + "   /   " + MatchDate(_world.CurrentDate),
+            _world.Clubs[organization.ClubId].Name);
+        var notice = DocumentSurface(_institutions, "document", Sheet);
+        var desk = Columns(notice);
+        ClubPrint(desk, _world.Clubs[organization.ClubId], 52);
+        var statusPage = ColumnBody(desk);
+        EditorialLabel(statusPage, BiographyText("Ownership, access and licensing", "Владелец, пропуск и лицензия"), 25, Ink);
         if (policy is null)
         {
-            SetAvailability(AddButton(_institutions, "Follow the club ownership transfer", () => RunCultureAction(() =>
+            OverviewLabel(statusPage, BiographyText("Follow the transfer to see the date, admission conditions and federation decision.",
+                "Откройте дело о смене владельца. Здесь появятся сроки, условия прохода и решение федерации."), 19, MutedInk);
+            SetAvailability(AddButton(notice, BiographyText("Follow the club ownership transfer", "Следить за сменой владельца клуба"), () => RunCultureAction(() =>
             {
                 var transfer = _simulator.FollowClubTransition(id);
-                return $"Ownership transfer announced for {FormatDate(transfer.TransferOn)}.";
+                return BiographyText($"Ownership transfer announced for {FormatDate(transfer.TransferOn)}.", $"Смена владельца назначена на {MatchDate(transfer.TransferOn)}.");
             })), _simulator.ClubTransitionUnavailableReason(id));
             return;
         }
 
         var club = _world.Clubs[policy.ClubId];
         var owner = policy.TransferId is null ? policy.PreviousOwner : policy.IncomingOwner;
-        CultureLabel(_institutions).Text = $"{club.Name} | Owner: {owner}"
-            + (policy.TransferId is null ? $" | {policy.IncomingOwner} due to take control on {FormatDate(policy.TransferOn)}" : string.Empty);
-        var access = policy.TransferId is null ? "Trial announced"
-            : policy.Boycotts.Any(item => item.Result?.AccessSimplified == true) ? "Trial suspended for future matches"
-            : "Fan ID required at the club's stadium";
-        var international = policy.TransferId is null ? "Review announced"
-            : policy.Federation?.ClearanceId is not null ? "International club licence restored"
-            : "International club licence suspended. National friendlies continue.";
-        CultureLabel(_institutions).Text = $"Stadium access: {access}\nFederation: {international}\n"
-            + $"Your standing with this club administration: {_world.AdministrationStanding(id, policy.ClubId):+0;-0;0}";
+        OverviewLabel(statusPage, BiographyText("Owner · ", "Владелец · ") + owner, 19, Ink);
+        if (policy.TransferId is null)
+            OverviewLabel(statusPage, MatchDate(policy.TransferOn) + "   /   " + policy.IncomingOwner, 18, Burgundy);
+        var access = policy.TransferId is null ? BiographyText("Trial announced", "Анонсирован пробный режим")
+            : policy.Boycotts.Any(item => item.Result?.AccessSimplified == true)
+                ? BiographyText("Trial suspended for future matches", "Пробный режим приостановлен")
+                : BiographyText("Fan ID required at the club's stadium", "Для входа нужен паспорт болельщика");
+        var international = policy.TransferId is null ? BiographyText("Review announced", "Назначена проверка")
+            : policy.Federation?.ClearanceId is not null ? BiographyText("International club licence restored", "Лицензия восстановлена")
+            : BiographyText("International club licence suspended. National friendlies continue.", "Лицензия приостановлена. Товарищеские матчи сборных продолжаются.");
+        Rule(notice, Ink, 2);
+        OverviewLabel(notice, BiographyText("Stadium access", "Проход на стадион") + "   /   " + access, 19, Ink);
+        OverviewLabel(notice, BiographyText("Federation", "Федерация") + "   /   " + international, 19, Ink);
+        PrintLine(notice, BiographyText("Standing with the club", "Отношения с администрацией"),
+            _world.AdministrationStanding(id, policy.ClubId).ToString("+0;-0;0"));
         var pending = _simulator.PendingCredentials(id).Count;
-        SetAvailability(AddButton(_institutions, $"Sponsor Fan ID registration ({pending * ClubTransition.CredentialPrice:0.00} units)", () =>
+        SetAvailability(AddButton(_institutions, BiographyText($"Sponsor Fan ID registration ({pending * ClubTransition.CredentialPrice:0.00} units)", $"Оплатить паспорта болельщиков · {pending} шт. · {Money(pending * ClubTransition.CredentialPrice)}"), () =>
             RunCultureAction(() => $"{_simulator.RequestSupporterCredentials(id)} Fan ID registrations approved.")),
             _simulator.RequestCredentialsUnavailableReason(id));
-        SetAvailability(AddButton(_institutions, $"Request federation licensing review ({ClubTransition.ClearanceFee:0.00} units)", () =>
+        SetAvailability(AddButton(_institutions, BiographyText($"Request federation licensing review ({ClubTransition.ClearanceFee:0.00} units)", $"Подать документы в федерацию · {Money(ClubTransition.ClearanceFee)}"), () =>
             RunCultureAction(() =>
             {
                 _simulator.RequestFederationReview(id);
@@ -52,7 +67,7 @@ public partial class MainScene
             })), _simulator.FederationReviewUnavailableReason(id));
         var fixture = _simulator.NextBoycottFixture(id);
         SetAvailability(AddButton(_institutions,
-            fixture is null ? "Put a peaceful boycott to a vote" : $"Put a peaceful boycott to a vote for {FormatDate(fixture.Date)}", () =>
+            BiographyText("Put a peaceful boycott to a vote", "Голосовать за мирный бойкот") + (fixture is null ? "" : " · " + MatchDate(fixture.Date)), () =>
             RunCultureAction(() =>
             {
                 var vote = _simulator.ProposeBoycott(id);

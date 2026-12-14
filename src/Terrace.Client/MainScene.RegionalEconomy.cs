@@ -16,9 +16,25 @@ public partial class MainScene
         ClearChildren(_regionalEconomy);
         var organization = GetSelectedOrganization();
         var id = organization.Id;
+        var current = _world.EconomyAt(organization.ClubId, _world.CurrentDate, id);
+        var region = _world.CountryOf(organization.ClubId)?.Name ?? organization.Name;
+        InnerMast(_regionalEconomy, "depot-notice", "world_station_platform",
+            BiographyText("Transport bulletin", "Транспортный бюллетень") + "   /   " + MatchDate(_world.CurrentDate),
+            _russian && region == "Russia" ? "Россия" : region);
+        var columns = Columns(_regionalEconomy);
+        var tariffs = DocumentSurface(columns, "receipt", Sheet);
+        var notices = DocumentSurface(columns, "archive_folder", Sheet, 1.25f);
+        EditorialLabel(tariffs, BiographyText("Current rates", "Расценки на сегодня"), 24, Ink);
+        Rule(tariffs, Ink, 2);
+        PrintLine(tariffs, BiographyText("Travel", "Проезд"), current.Transport.ToString("P0", UiCulture));
+        PrintLine(tariffs, BiographyText("Materials", "Материалы"), current.Materials.ToString("P0", UiCulture));
+        PrintLine(tariffs, BiographyText("Pay", "Заработок"), current.HouseholdIncome.ToString("P0", UiCulture));
+        Rule(tariffs, Ink, 1);
+        PrintLine(tariffs, BiographyText("Monthly dues", "Взносы за месяц"), Money(_world.MonthlyDues(organization, _world.CurrentDate)));
+        EditorialLabel(notices, BiographyText("Depot dispatch", "Сводка из депо"), 24, Ink);
         if (_world.CountryOf(organization.ClubId) is { SimulatedEconomy: { } local } country)
         {
-            CultureLabel(_regionalEconomy).Text = _russian
+            OverviewLabel(notices, "", 18, Ink).Text = _russian
                 ? $"{country.Name} · местные расценки\nПроезд {local.Transport:P0} · материалы и аренда {local.Materials:P0}\n"
                     + $"Заработок {local.HouseholdIncome:P0} · взносы {local.DuesRate:P0} от базовой ставки"
                 : $"{country.Name} · local rates\nTravel {local.Transport:P0} · materials and room hire {local.Materials:P0}\n"
@@ -26,26 +42,24 @@ public partial class MainScene
         }
         if (_simulator.RegionalCrisisOf(id) is not { } crisis)
         {
-            SetAvailability(AddButton(_regionalEconomy, "Follow the regional depot funding dispute", () => RunCultureAction(() =>
+            OverviewLabel(notices, BiographyText("A funding dispute may affect future travel quotes.", "Спор о финансировании депо может изменить стоимость новых выездов."), 19, MutedInk);
+            SetAvailability(AddButton(notices, BiographyText("Follow the regional depot funding dispute", "Следить за спором о финансировании депо"), () => RunCultureAction(() =>
             {
                 var opening = _simulator.FollowRegionalCrisis(id);
-                return $"Depot disruption announced for {FormatDate(opening.StartsOn)}.";
+                return BiographyText($"Depot disruption announced for {FormatDate(opening.StartsOn)}.", $"Перебои начнутся {MatchDate(opening.StartsOn)}.");
             })), _simulator.RegionalCrisisStartUnavailableReason(id));
             return;
         }
 
-        var rates = _world.EconomyAt(organization.ClubId, _world.CurrentDate, id);
         var stage = crisis.StageOn(_world.CurrentDate);
-        var state = stage switch
+        BoldLabel(notices, _world.Cities[crisis.DepotCityId].Name, 19, Burgundy);
+        foreach (var (phase, date, label) in new[]
         {
-            EconomicStage.Announced => $"Service disruption starts {FormatDate(crisis.StartsOn)}.",
-            EconomicStage.Disrupted => $"Service disrupted. Reduced service expected {FormatDate(crisis.RecoversOn)}.",
-            EconomicStage.Recovering => $"Reduced service. Full reopening expected {FormatDate(crisis.EndsOn)}.",
-            _ => "Full service restored."
-        };
-        CultureLabel(_regionalEconomy).Text = $"{_world.Cities[crisis.DepotCityId].Name} depot | {state}\n"
-            + $"New travel quotes: {rates.Transport:P0} | Home materials: {rates.Materials:P0} | Household income: {rates.HouseholdIncome:P0}\n"
-            + $"Monthly group dues at today's rate: {_world.MonthlyDues(organization, _world.CurrentDate):0.00} units.";
+            (EconomicStage.Disrupted, crisis.StartsOn, BiographyText("Service disrupted", "Перебои")),
+            (EconomicStage.Recovering, crisis.RecoversOn, BiographyText("Reduced service", "Частичное движение")),
+            (EconomicStage.Stable, crisis.EndsOn, BiographyText("Full service", "Полное движение"))
+        })
+            PrintLine(notices, (stage == phase ? "→  " : "") + label, MatchDate(date), stage == phase ? Burgundy : Ink);
 
         if (crisis.Response is { } response && (crisis.OrganizerId == id || response.PartnerId == id))
         {
@@ -68,7 +82,7 @@ public partial class MainScene
             AddCrisisResponse(id, CrisisResponseKind.MutualAid, label, "The groups' shared travel contract is now active.");
         }
         CultureLabel(_regionalEconomy).Text = $"Hearing on {FormatDate(crisis.HearingOn)} | {_simulator.CrisisHearingEndorsements(id)} of 3 endorsements currently available.";
-        AddCrisisResponse(id, CrisisResponseKind.PublicHearing, "Request a regional hearing", "The authority will consider endorsements on the hearing date.");
+        AddCrisisResponse(id, CrisisResponseKind.PublicHearing, BiographyText("Request a regional hearing", "Запросить слушания"), BiographyText("The authority will consider endorsements on the hearing date.", "Поддержку рассмотрят в день слушаний."));
     }
 
     private void AddCrisisResponse(OrganizationId id, CrisisResponseKind kind, string label, string result)

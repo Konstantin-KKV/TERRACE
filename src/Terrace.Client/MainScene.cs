@@ -87,7 +87,7 @@ public partial class MainScene : Control
     private Button _nextFixtureButton = null!;
     private Control _seasonPanel = null!;
     private Label _seasonStatus = null!;
-    private ItemList _standingsList = null!;
+    private VBoxContainer _standingsList = null!;
     private OptionButton _competitionPicker = null!;
     private OptionButton _seasonPicker = null!;
     private CompetitionId? _tableCompetition;
@@ -293,7 +293,7 @@ public partial class MainScene : Control
             _calendarList.GrabFocus();
         });
 
-        var worldDetails = new TabContainer();
+        var worldDetails = new TabContainer { Name = "world-supplement" };
         world.AddChild(worldDetails);
         var seasonSection = AddDetailTab(worldDetails, Ui("calendar-table"));
         // Older saves can have no league season.
@@ -318,7 +318,8 @@ public partial class MainScene : Control
         _seasonStatus = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _seasonStatus.Name = "table-season-report";
         seasonSection.AddChild(_seasonStatus);
-        _standingsList = NewList(135);
+        _standingsList = new VBoxContainer { Name = "season-results-table" };
+        _standingsList.AddThemeConstantOverride("separation", 1);
         seasonSection.AddChild(_standingsList);
 
         var matchdaySection = AddSection(matchday, Ui("matchday-bookings-title"));
@@ -703,7 +704,7 @@ public partial class MainScene : Control
                 _ => "iceberg-confidence-high"
             }), view.Tier.Inputs.Evidence);
         _relationshipTierReasonsPanel.Visible = view.Tier.Reasons.Count > 0;
-        _relationshipTierReasons.Text = string.Join("\n", view.Tier.Reasons.Select(reason => $"- {reason}"));
+        _relationshipTierReasons.Text = string.Join("\n", view.Tier.Reasons.Select(reason => $"— {EvidenceReason(reason)}"));
         _icebergAbove.Text = Lines(view.AboveSurface, Ui("iceberg-no-public-records"));
         _icebergBelow.Text = Lines(view.BelowSurface, Ui("iceberg-no-own-records"));
         _icebergTheirView.Text = ObservedRelationshipText(view);
@@ -1244,7 +1245,7 @@ public partial class MainScene : Control
 
     private void RefreshSeason()
     {
-        _standingsList.Clear();
+        ClearChildren(_standingsList);
         var worldDetails = (TabContainer)_seasonPanel.GetParent();
         worldDetails.SetTabHidden(worldDetails.GetTabIdxFromControl(_seasonPanel), _world.Seasons.Count == 0);
         if (_world.Seasons.Count == 0)
@@ -1305,6 +1306,34 @@ public partial class MainScene : Control
                 status.NextRoundDate is { } next ? FormatDate(next) : "—", FormatDate(status.FinalRoundDate));
         }
 
+        void TableLine(ClubId? id, string place, string name, string description, params string[] stats)
+        {
+            bool ours = id == club;
+            var fill = id == null ? Ink : ours ? Burgundy : _standingsList.GetChildCount() % 2 == 0 ? Sheet : new Color("ddd3bd");
+            var ink = id == null || ours ? Sheet : Ink;
+            var box = new PanelContainer { TooltipText = description, AccessibilityName = description };
+            TerracePresentation.UseStyle(box, "panel", PaperStyle(fill, fill, 10, 4));
+            _standingsList.AddChild(box);
+            var line = Columns(box, 5);
+            void Stat(string text, int width, bool strong = false)
+            {
+                var cell = BoldLabel(line, text, strong ? 21 : 17, ink);
+                cell.AutowrapMode = TextServer.AutowrapMode.Off;
+                cell.AddThemeFontOverride("font", _figureFont);
+                cell.HorizontalAlignment = HorizontalAlignment.Center;
+                cell.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                cell.CustomMinimumSize = new Vector2(width,0);
+            }
+            Stat(place, 40);
+            if (id is { } team) ClubPrint(line, _world.Clubs[team], 28);
+            else line.AddChild(new Control { CustomMinimumSize = new Vector2(28,0) });
+            var label = BoldLabel(line, name, 19, ink);
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            for (var i = 0; i < stats.Length; i++) Stat(stats[i], i < 4 ? 44 : 68, i == 6);
+        }
+        TableLine(null, "№", BiographyText("Club", "Клуб"), season.DisplayName,
+            _russian ? new[] { "И", "В", "Н", "П", "Мячи", "+/−", "О" } : new[] { "P", "W", "D", "L", "GF:GA", "+/−", "Pts" });
         foreach (var row in status.Standings)
         {
             var position = row.SharedPosition ? $"={row.Position}" : $"{row.Position}.";
@@ -1312,8 +1341,10 @@ public partial class MainScene : Control
                 ? $"  |  {Ui(status.Champions.Count > 1 ? "table-shared-title" : "table-champion")}"
                 : string.Empty;
             var own = row.ClubId == club ? $"  ({Ui("table-your-club")})" : string.Empty;
-            _standingsList.AddItem(Ui("table-row", position, _world.Clubs[row.ClubId].Name, own,
-                row.Played, row.Won, row.Drawn, row.Lost, row.GoalsFor, row.GoalsAgainst, row.GoalDifference, row.Points) + marker);
+            TableLine(row.ClubId, position, _world.Clubs[row.ClubId].Name + own + marker, Ui("table-row", position, _world.Clubs[row.ClubId].Name, own,
+                row.Played, row.Won, row.Drawn, row.Lost, row.GoalsFor, row.GoalsAgainst, row.GoalDifference, row.Points) + marker,
+                $"{row.Played}", $"{row.Won}", $"{row.Drawn}", $"{row.Lost}", $"{row.GoalsFor}:{row.GoalsAgainst}",
+                $"{row.GoalDifference:+0;-0;0}", $"{row.Points}");
         }
     }
 

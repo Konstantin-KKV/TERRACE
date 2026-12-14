@@ -29,10 +29,12 @@ public partial class MainScene
     private void BuildInternationalSection(VBoxContainer section)
     {
         _exchangeSection = section;
+        InnerMast(section, "exchange-platform", "world_station_hall",
+            BiographyText("International desk", "Международный отдел"), ExchangeUi("heading"));
         _exchangeHeading = new HBoxContainer();
         _exchangeHeading.AddThemeConstantOverride("separation", 14);
         section.AddChild(_exchangeHeading);
-        EditorialLabel(_exchangeHeading, ExchangeUi("heading"), 37, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        BoldLabel(_exchangeHeading, BiographyText("Travel account", "Касса выездов"), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _exchangeCash = OverviewLabel(_exchangeHeading, string.Empty, 20, Ink);
         _exchangeCash.AutowrapMode = TextServer.AutowrapMode.Off;
         _exchangeCash.VerticalAlignment = VerticalAlignment.Center;

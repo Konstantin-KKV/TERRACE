@@ -12,6 +12,7 @@ using Terrace.Simulation;
 /// </summary>
 public partial class MainScene
 {
+    private Label _candidateName;
     private Label _recruitIntro = null!;
     private ItemList _candidateList = null!;
     private Label _candidateProfile = null!;
@@ -19,6 +20,7 @@ public partial class MainScene
     private Label _recruitError = null!;
     private CharacterId? _selectedSupporterId;
 
+    private VBoxContainer _authorityRows;
     private Label _authorityLabel = null!;
     private Label _factionLabel = null!;
     private VBoxContainer _assemblyQuestion = null!;
@@ -61,11 +63,15 @@ public partial class MainScene
         _candidateList.Name = "assembly-recruitment-list";
         _candidateList.FixedIconSize = new Vector2I(52, 52);
         _candidateList.ItemSelected += OnSupporterSelected;
+        StyleRegisterIndex(_candidateList);
         section.AddChild(_candidateList);
+        var slip = DocumentSurface(section, "membership_card", Sheet, marginX: 13);
+        _candidateName = EditorialLabel(slip, "", 24, Burgundy);
         _candidateProfile = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        section.AddChild(_candidateProfile);
+        slip.AddChild(_candidateProfile);
+        _candidateProfile.AddThemeColorOverride("font_color", Ink);
         _recruitButtons = new HFlowContainer();
-        section.AddChild(_recruitButtons);
+        slip.AddChild(_recruitButtons);
         _recruitError = NewErrorLabel(section);
     }
 
@@ -76,7 +82,8 @@ public partial class MainScene
         var listed = _simulator.PendingCandidates(organization.Id).Select(character => (Character: character, Candidate: true))
             .Concat(_simulator.RecruitmentProspects(organization.Id).Select(character => (Character: character, Candidate: false)))
             .ToList();
-        _candidateList.Visible = _candidateProfile.Visible = listed.Count > 0;
+        _candidateList.Visible = listed.Count > 0;
+        ((Control)_candidateProfile.GetParent().GetParent()).Visible = listed.Count > 0;
         _recruitIntro.Text = Ui(listed.Count == 0 ? "assembly-no-bids" : "assembly-bid-help");
         if (listed.Count == 0)
         {
@@ -113,9 +120,10 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewCandidacy(organization.Id, characterId);
         var character = _world.Characters[characterId];
+        _candidateName.Text = view.Name + "    /    " + character.Age(_world.CurrentDate);
         var lines = new List<string>
         {
-            $"{view.Name}  ·  {BiographyText("age", "возраст")} {character.Age(_world.CurrentDate)}  ·  {view.Stage}",
+            view.Stage.ToString(),
             BiographyText($"Rule: {view.Rule}", $"Правило приёма: {view.Rule}"),
             BiographyText("What the group knows", "Что известно группе")
         };
@@ -199,7 +207,14 @@ public partial class MainScene
 
         var authority = new FoldableContainer { Title = Ui("assembly-who-has-a-say"), Folded = true };
         section.AddChild(authority);
-        _authorityLabel = OverviewLabel(authority, string.Empty, 20, Ink);
+        authority.Name = "assembly-franchise";
+        var register = new VBoxContainer();
+        authority.AddChild(register);
+        _authorityRows = DocumentSurface(register, "document", Sheet, marginX: 12);
+        _authorityLabel = OverviewLabel(_authorityRows, string.Empty, 18, Ink);
+        var people = new VBoxContainer();
+        _authorityRows.AddChild(people);
+        _authorityRows = people;
         _governanceError = NewErrorLabel(section);
     }
 
@@ -382,20 +397,49 @@ public partial class MainScene
         })
         : deciders;
 
+    private string AuthorityCaption(string label) => !_russian ? label : label switch
+    {
+        "Standing" => "Статус в группе", "Participation" => "Участие в матчах",
+        "Achievements" => "Проведённые перформансы", "Community contribution" => "Работа в сообществе",
+        "Supporter duties" => "Поручения", "Regard of members" => "Доверие участников",
+        "Mentorship" => "Наставничество", "Leadership ability" => "Стратегия",
+        "Consistency with the rules" => "Соблюдение правил", _ => label
+    };
+
     private void RefreshGovernance()
     {
         var focus = GetViewport().GuiGetFocusOwner();
         var actionFocus = focus is Button && _policyButtons.IsAncestorOf(focus) ? focus.Name.ToString() : null;
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewGovernance(organization.Id);
-        _authorityLabel.Text = view.Authority.Count == 0
-            ? BiographyText("No voting members.", "У группы нет голосующих участников.")
-            : string.Join("\n", view.Authority.Select(item =>
-                $"{item.Name} ({MembershipStatusLabel(item.Status)}{(item.HoldsOffice ? BiographyText(", holds office", ", занимает должность") : string.Empty)}) · "
-                + BiographyText($"authority {item.Total}", $"авторитет {item.Total}")
-                + (item.Components.Count > 0
-                    ? $"  [{string.Join("; ", item.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"))}]"
-                    : string.Empty)));
+        _authorityLabel.Text = BiographyText($"Voting members  /  {view.Authority.Count}", $"С правом голоса  /  {view.Authority.Count}");
+        ClearChildren(_authorityRows);
+        foreach (var voter in view.Authority)
+        {
+            Rule(_authorityRows, RuleInk, 1);
+            var row = Columns(_authorityRows, 10);
+            DesignKitPreview.AddPortrait(row, voter.CharacterId, 48);
+            var details = ColumnBody(row);
+            var nameplate = Columns(details);
+            var profile = RoomLink(nameplate, voter.Name, () => OpenMemberProfile(voter.CharacterId));
+            profile.Name = $"franchise-person-{voter.CharacterId.Value:N}";
+            profile.Alignment = HorizontalAlignment.Left;
+            profile.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var role = MembershipStatusLabel(voter.Status) + (voter.HoldsOffice ? BiographyText(" · in office", " · руководитель") : "");
+            OverviewLabel(details, role, 16, MutedInk);
+            var score = BoldLabel(nameplate, BiographyText("Authority ", "Авторитет ") + voter.Total, 18, Burgundy);
+            score.AutowrapMode = TextServer.AutowrapMode.Off;
+            score.TooltipText = BiographyText("Authority", "Авторитет");
+            foreach (var component in voter.Components)
+            {
+                var metric = PrintLine(details, AuthorityCaption(component.Label), component.Points.ToString("+0;-0;0"));
+                foreach (var child in metric.GetChildren().OfType<Label>())
+                {
+                    child.TooltipText = component.Basis;
+                    child.MouseFilter = MouseFilterEnum.Pass;
+                }
+            }
+        }
 
         ClearChildren(_assemblyQuestion);
         _assemblyStatements.Visible = view.Dispute is not null;
@@ -582,10 +626,10 @@ public partial class MainScene
         _leadershipControls = new VBoxContainer();
         section.AddChild(_leadershipControls);
         _leadershipControls.AddChild(new HSeparator());
-        _leadershipControls.AddChild(new Label { Text = "Settle it by office, or negotiate: name the leader and the concessions" });
+        _leadershipControls.AddChild(new Label { Text = BiographyText("01   /   Settlement terms", "01   /   Условия соглашения") });
         var terms = new HFlowContainer();
         _leadershipControls.AddChild(terms);
-        terms.AddChild(new Label { Text = "Leader" });
+        terms.AddChild(new Label { Text = BiographyText("Leader", "Руководитель") });
         _termsLeaderSelector = new OptionButton();
         _termsLeaderSelector.ItemSelected += index =>
         {
@@ -593,7 +637,7 @@ public partial class MainScene
             RefreshLeadershipPreviews();
         };
         terms.AddChild(_termsLeaderSelector);
-        terms.AddChild(new Label { Text = "Policy commitment" });
+        terms.AddChild(new Label { Text = BiographyText("Policy commitment", "Обязательство") });
         _termsPolicySelector = new OptionButton { Name = "assembly-policy-commitment" };
         _termsPolicySelector.ItemSelected += index =>
         {
@@ -602,7 +646,7 @@ public partial class MainScene
             RefreshLeadershipPreviews();
         };
         terms.AddChild(_termsPolicySelector);
-        terms.AddChild(new Label { Text = "Organizer's role for" });
+        terms.AddChild(new Label { Text = BiographyText("Organizer's role for", "Организатор") });
         _termsRoleSelector = new OptionButton();
         _termsRoleSelector.ItemSelected += index =>
         {
@@ -615,16 +659,16 @@ public partial class MainScene
         _leadershipControls.AddChild(_settlementPreview);
         var settle = new HFlowContainer();
         _leadershipControls.AddChild(settle);
-        _decideButton = AddButton(settle, "Settle it by office", DecideLeadership);
+        _decideButton = AddButton(settle, BiographyText("Settle it by office", "Назначить решением руководителя"), DecideLeadership);
         _negotiateButton = AddButton(settle, Ui("assembly-negotiate"), NegotiateLeadership);
 
         _leadershipControls.AddChild(new HSeparator());
-        _leadershipControls.AddChild(new Label { Text = "Or put candidates to a vote (tick at least two)" });
+        _leadershipControls.AddChild(new Label { Text = BiographyText("02   /   Ballot · select at least two candidates", "02   /   Бюллетень · отметьте минимум двоих") });
         _ballotBoxes = new HFlowContainer();
         _leadershipControls.AddChild(_ballotBoxes);
         _votePreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _leadershipControls.AddChild(_votePreview);
-        _voteButton = AddButton(_leadershipControls, "Hold the vote", HoldLeadershipVote);
+        _voteButton = AddButton(_leadershipControls, BiographyText("Hold the vote", "Провести голосование"), HoldLeadershipVote);
         _voteButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _leadershipError = NewErrorLabel(section);
     }
@@ -655,8 +699,13 @@ public partial class MainScene
             {
                 var candidateSheet = new VBoxContainer { CustomMinimumSize = new Vector2(280, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
                 candidatesRow.AddChild(candidateSheet);
-                EditorialLabel(candidateSheet, candidate.Name, 23, candidate.IsIncumbent ? Burgundy : Ink);
-                OverviewLabel(candidateSheet, $"Authority {candidate.Authority}{(candidate.IsIncumbent ? " · in office" : string.Empty)}", 19, MutedInk);
+                var head = Columns(candidateSheet);
+                DesignKitPreview.AddPortrait(head, candidate.Id, 58);
+                var identity = ColumnBody(head);
+                EditorialLabel(identity, candidate.Name, 23, candidate.IsIncumbent ? Burgundy : Ink);
+                Rule(candidateSheet, RuleInk, 1);
+                OverviewLabel(identity, BiographyText("Authority ", "Авторитет ") + candidate.Authority
+                    + (candidate.IsIncumbent ? BiographyText(" · in office", " · руководитель") : ""), 18, MutedInk);
                 OverviewLabel(candidateSheet, $"{candidate.Platform} {string.Join(" ", candidate.Grounds)}", 20, Ink);
             }
             foreach (var approach in open.Approaches)
@@ -682,14 +731,14 @@ public partial class MainScene
 
             Fill(_termsLeaderSelector, open.Candidates.Select(candidate => (candidate.Name, candidate.Id.Value.ToString())), _termsLeaderId?.Value.ToString());
             var dispute = _simulator.OpenDispute(organization.Id);
-            var positions = new List<(string, string)> { ("None", string.Empty) };
+            var positions = new List<(string, string)> { (BiographyText("None", "Без обязательств"), string.Empty) };
             if (open.PolicyCommitmentAvailable && dispute is not null)
             {
                 positions.Add((PolicyPositionTitle(dispute.PolicyId, PolicyPosition.For, dispute.ForLabel), PolicyPosition.For.ToString()));
                 positions.Add((PolicyPositionTitle(dispute.PolicyId, PolicyPosition.Against, dispute.AgainstLabel), PolicyPosition.Against.ToString()));
             }
             Fill(_termsPolicySelector, positions, _termsPolicy?.ToString() ?? string.Empty);
-            Fill(_termsRoleSelector, new[] { ("Nobody", string.Empty) }.Concat(open.RoleOfferCandidates.Select(id => (CharacterName(id), id.Value.ToString()))),
+            Fill(_termsRoleSelector, new[] { (BiographyText("Nobody", "Никому"), string.Empty) }.Concat(open.RoleOfferCandidates.Select(id => (CharacterName(id), id.Value.ToString()))),
                 _termsRoleId?.Value.ToString() ?? string.Empty);
 
             ClearChildren(_ballotBoxes);

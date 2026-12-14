@@ -151,13 +151,18 @@ public partial class MainScene
         _icebergError.AddThemeColorOverride("font_color", new Color("773630"));
 
         // A public record sits on paper above the observer's private evidence.
-        var publicSheet = new PanelContainer();
+        var publicSheet = new PanelContainer { Name = "relationship-public-sheet" };
         TerracePresentation.UseStyle(publicSheet, "panel", PaperStyle(Sheet, RuleInk, 14, 11));
         evidence.AddChild(publicSheet);
         var publicEvidence = new VBoxContainer();
         publicEvidence.AddThemeConstantOverride("separation", 5);
         publicSheet.AddChild(publicEvidence);
-        RelationshipHeading(publicEvidence, RelationshipUi("public.title"), 26);
+        var publicTitle = Columns(publicEvidence);
+        var heading = RelationshipHeading(publicTitle, RelationshipUi("public.title"), 26);
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _dossierCount = BoldLabel(publicTitle, "", 18, Burgundy);
+        _dossierCount.AutowrapMode = TextServer.AutowrapMode.Off;
+        Rule(publicEvidence, RuleInk, 1);
         _icebergAbove = RelationshipBody(publicEvidence);
         _icebergAbove.Name = "relationship-public-record";
 
@@ -209,6 +214,7 @@ public partial class MainScene
         _icebergClaimList = NewList(90);
         _icebergClaimList.Name = "relationship-claims";
         _icebergClaimList.ItemSelected += OnIcebergClaimSelected;
+        StyleRegisterIndex(_icebergClaimList);
         privateEvidence.AddChild(_icebergClaimList);
         _icebergClaimDetails = RelationshipBody(privateEvidence);
         _icebergClaimDetails.Name = "relationship-claim-evidence";
@@ -220,6 +226,17 @@ public partial class MainScene
         workspace.AddChild(_internalPolicyPanel);
         _internalPolicyRecords = new VBoxContainer { Name = "relationship-internal-policy" };
         _internalPolicyPanel.AddChild(_internalPolicyRecords);
+    }
+
+    private Label _dossierCount;
+
+    private string EvidenceReason(string reason)
+    {
+        if (!_russian) return reason;
+        if (reason == "No dealings of our own are recorded yet, so our side of the assessment is neutral.")
+            return "Совместных дел пока нет. По собственным записям оценка нейтральна.";
+        return reason.Replace(" missed a repayment it owed us.", " пропустили срок возврата долга.")
+            .Replace(" joint display(s) carried out together.", " совместных перформансов.");
     }
 
     private void ResetDossierFilters()
@@ -237,6 +254,7 @@ public partial class MainScene
         _icebergClaimDetails.Text = string.Empty;
         // RefreshIceberg sets the dossier and then calls here, so the ladder and ledger always follow the subject shown.
         ShowRelationshipLedger(view);
+        _dossierCount.Text = view == null ? "" : view.AboveSurface.Count.ToString("00");
         if (view is null) return;
         MarkRelationshipTier(view.Tier.Visible, view.Tier.IfOpenClaimsHold);
 

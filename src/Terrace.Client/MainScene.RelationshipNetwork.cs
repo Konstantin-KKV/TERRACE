@@ -466,12 +466,13 @@ public partial class MainScene
 
     private void BuildRelationshipTimeline(VBoxContainer parent)
     {
-        var panel = new FoldableContainer { Title = RelationshipUi("network.timeline"), Folded = true };
+        var panel = new FoldableContainer { Name = "dossier-chronology", Title = RelationshipUi("network.timeline"), Folded = true };
         parent.AddChild(panel);
         var body = new VBoxContainer();
         panel.AddChild(body);
         _relationshipTimeline = NewList(98);
         _relationshipTimeline.Name = "relationship-timeline";
+        StyleRegisterIndex(_relationshipTimeline);
         body.AddChild(_relationshipTimeline);
         _timelineDetail = RelationshipBody(body);
         _relationshipTimeline.ItemSelected += row => _timelineDetail.Text = _relationshipTimeline.GetItemMetadata((int)row).AsString();
@@ -483,15 +484,21 @@ public partial class MainScene
         _timelineDetail.Text = string.Empty;
         if (view is null) return;
         var recorded = view.AboveSurface.Concat(view.BelowSurface).Where(entry => entry.Date.HasValue)
-            .Select(entry => (Date: entry.Date!.Value, Wording: IcebergEvidenceLine(entry)));
+            .Select(entry => (Date: entry.Date!.Value, Wording: IcebergEvidenceWording(entry) + " · " + IcebergEvidenceBasis(entry)));
         var claims = view.Claims.Select(claim => (Date: claim.LearnedOn,
             Wording: $"[{IcebergClaimLabel(claim.Status)}] {IcebergClaimStatement(claim.LeadId, claim.Statement)}"));
         foreach (var (date, wording) in recorded.Concat(claims).OrderByDescending(entry => entry.Date).Take(100))
         {
-            var row = _relationshipTimeline.AddItem($"{OverviewDate(date)} · {wording}");
-            _relationshipTimeline.SetItemMetadata(row, wording);
+            var row = _relationshipTimeline.AddItem($"{FormatDate(date)}    /    {wording}");
+            _relationshipTimeline.SetItemMetadata(row, LongDate(date) + "   /   " + wording);
+            _relationshipTimeline.SetItemTooltip(row, wording);
         }
-        if (_relationshipTimeline.ItemCount == 0)
+        if (_relationshipTimeline.ItemCount > 0)
+        {
+            _relationshipTimeline.Select(0);
+            _timelineDetail.Text = _relationshipTimeline.GetItemMetadata(0).AsString();
+        }
+        else
             _relationshipTimeline.SetItemSelectable(_relationshipTimeline.AddItem(RelationshipUi("network.no-history")), false);
     }
 }
