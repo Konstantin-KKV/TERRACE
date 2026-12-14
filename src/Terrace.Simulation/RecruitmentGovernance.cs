@@ -372,7 +372,9 @@ public sealed partial class CampaignSimulator
         };
         organization.Members[characterId] = MembershipStatus.RegularMember;
         var related = new[] { candidacy.Id.Value, organizationId.Value, characterId.Value };
-        if (trial is not null && PilotPyramid.IsEnrolled(_world)) related = [.. related, trial.Id.Value];
+        if (trial is not null && (PilotPyramid.IsEnrolled(_world) ||
+            _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
+                && c.Subject == candidacy.Id.Value) == true)) related = [.. related, trial.Id.Value];
         var history = RecordInternal(organization, "CandidateAdmitted",
             $"{Name(characterId)} was admitted to {organization.Name} {basis}.",
             new[] { characterId }, related);
@@ -452,7 +454,11 @@ public sealed partial class CampaignSimulator
             .Where(fixture => fixture.Result is not null && fixture.Date > candidacy.NominatedOn
                 && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId))
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value);
-        if (!PilotPyramid.IsEnrolled(_world)) return played.FirstOrDefault();
+        // Preserve the original pilot trial for old-style applications. A
+        // sponsored learner cannot inherit it from an unbooked club result.
+        if (!PilotPyramid.IsEnrolled(_world)
+            && _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
+                && c.Subject == candidacy.Id.Value) != true) return played.FirstOrDefault();
 
         var attended = _world.MatchdayPlans.Where(plan => plan.OrganizationId == organization.Id
                 && plan.Venue == MatchdayVenue.Home && plan.Outcome is { Attendees.Count: > 0 })

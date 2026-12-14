@@ -9,9 +9,10 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Trainee_sponsorship_survives_reload_and_depends_on_live_governance(bool sponsorLeaves)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Trainee_sponsorship_survives_reload_and_depends_on_live_governance(bool sponsorLeaves, bool unbookedGame)
     {
         var world = CampaignFactory.CreateNewCampaign();
         var group = new OrganizationId(Guid.Parse("20000000-0000-0000-0000-000000000002"));
@@ -37,6 +38,11 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Throws<InvalidOperationException>(() => game.DoCareerChoice(sponsor, group, guest));
         Assert.Null(game.OpenCandidacy(group, guest));
         game.AdvanceTo(world.CurrentDate.AddDays(1));
+        if (unbookedGame)
+        {
+            var next = game.UpcomingMatchdays(group).First();
+            game.AdvanceTo(next.Date.AddDays(-3));
+        }
         var free = game.PersonalFreeHours(world.CurrentDate);
         var cash = world.Organizations[group].Cash;
         var offer = Assert.Single(game.PersonalProgressionChoices(group), c => c.Kind == sponsor);
@@ -61,9 +67,17 @@ public sealed partial class PersonalCareerPersistenceTests
             File.WriteAllText(path, json.ToJsonString());
             Assert.Throws<InvalidDataException>(() => store.Load(path));
             if (sponsorLeaves) resumed.DoCareerChoice(CareerCommitmentKind.Resign, group);
+            if (unbookedGame) resumed.SetPersonalMode(false);
             resumed.AdvanceTo(bid.NominatedOn.AddDays(1));
             Assert.NotNull(resumed.OpenCandidacy(group, guest));
             resumed.AdvanceTo(bid.NominatedOn.AddDays(7));
+            if (unbookedGame)
+            {
+                var fixture = Assert.Single(loaded.Fixtures, f => f.Date == bid.NominatedOn.AddDays(3)
+                    && (f.HomeClubId == club || f.AwayClubId == club));
+                Assert.NotNull(fixture.Result);
+                Assert.Null(resumed.MatchdayPlanFor(group, fixture.Id));
+            }
             store.Save(loaded, path);
             var closed = store.Load(path);
             var result = Assert.Single(closed.MembershipCandidacies, item => item.Id == bid.Id);
