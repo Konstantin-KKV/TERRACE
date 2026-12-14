@@ -448,3 +448,7 @@ The [integration findings](GALLERY_121_REVIEW.md) supersede earlier references t
 | 10 · I01–K03 P6M01 | Automated suites, long simulation, profiling, bilingual native matrix, visual comparisons, Mac application and Windows transfer manifest. | See the updated matrix for platform scope. Keep independent visual, listening and licensing gates open. No Steam or external test distribution. |
 
 When the editorial and platform gates can be exercised, use the same saves and the 28 comparison topics. Prioritize a matched camera review of empty, sparse, full and blocked ends before accepting additional pose or projection changes. Measure the cold workshop frame separately from warm transitions on a second machine. A regression must reopen its original task ID.
+
+### Internal closure and transition
+
+Use the [closure boundary](PHASE_6_ACCEPTANCE_MATRIX.md) and [initialization measurements](MAC_PHASE_6_MEASUREMENTS.md) for the final 6.x review. Preserve the accepted navigation, screens, simulation, asset rules and versioned saves. Continue with playable career depth and the changing world. The original product specification §129 remains in scope for later content and release work. The owner has explicitly separated runtime hardware, wider geographic scope, independent audio, rights and unavailable services from the internal gate. Do not use this decision as clearance for distribution.

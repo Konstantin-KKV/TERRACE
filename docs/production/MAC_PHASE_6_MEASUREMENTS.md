@@ -121,3 +121,20 @@ For the diagnostic beginning 1 July 2026, the pilot advanced 18,263 days through
 | 50 | 3,843 | 27,645,298 | 3,329,404 | 1,119 / 464 | 855 / 479 |
 
 Compare the harness read times only with other harness loads. The visible Continue action also constructs the native interface and uses a different, populated regional save.
+
+## Internal closure · 15 December 2026
+
+Same Intel host and local kit as the integration sample. A fresh Godot 4.7.2 Mono process on OpenGL, Dummy audio and a 100 FPS cap loaded a disposable copy of the same regional 50-year fixture for each run. tools/qa/workspace_performance_route.gd opens the archive, career and map before the workshop. The first workshop view is cold relative to this process. The filesystem cache was not flushed. Two launches per size per version produced two first-frame and six return samples per row.
+
+| Window | Code | First open median ms | Return median ms | Continue to ready median ms |
+|---|---|---:|---:|---:|
+| 1280 × 720 | b1f7bc8 | 327.83 | 11.04 | 4656.5 |
+| 1280 × 720 | 265b080 workbench | 57.09 | 10.90 | 4929.0 |
+| 1920 × 1080 | b1f7bc8 | 324.74 | 10.24 | 4749.0 |
+| 1920 × 1080 | 265b080 workbench | 56.03 | 10.43 | 4766.5 |
+
+A separate instrumented pre-change process measured 327.501 ms from dispatch to first workshop frame. Dispatch itself took 0.934 ms. Crowd texture preparation took 284.252 ms. Reading the two sheets consumed 42.624 and 72.697 ms, dye 12.745 ms, edge repair 142.661 ms and mipmap creation plus upload 13.524 ms. The first attempt warmed the temporary world instead of the selected save. That attempt still took 316–326 ms and was rejected.
+
+The selected club now prepares a verified CPU-only image in the background. It retains edge repair, the original palette and mip levels. The main thread uploads the result, with a synchronous fallback when opened immediately. In the four measured processes preparation took 267–292 ms off the draw path. Visible transfer took 17.07–18.81 ms. First entry improved by about 83% at each size. The Continue samples rose by 272.5 and 17.5 ms respectively. The samples are too few to attribute the difference or claim a startup improvement. Later crowd contact refinements were checked separately, outside this paired sample.
+
+Local evidence is in Local-TERRACE/close6/profile and timings.csv. Set TERRACE_TRACE_BENCH=1 for preparation and first-visible timing. Retain the same fixture, screen sequence and frame limiter for comparisons.

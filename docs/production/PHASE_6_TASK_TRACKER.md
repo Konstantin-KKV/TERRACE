@@ -74,3 +74,7 @@ Production lead C assumes the inherited A assignments. The new priority order an
 * J01 has passing simulation, persistence, release-boundary, native interaction, saved-campaign and rendered cases. J02 and J03 retain review of stadium motion, generated identities, repetitive historical plates and cold UI entry. P6M01 was rechecked with both art modes.
 * K01 moved from BLOCKED to UNDER REVIEW after [Windows QA run 49414125173](https://github.com/Konstantin-KKV/TERRACE/actions/runs/49414125173). The hosted job ran the test-enabled exported executable and a windowed editor client. K02 now includes a fresh 197-file transfer check and a one-byte rejection case. The exact locally transferred executable still needs a normal Windows desktop launch. K03 covers only the requested development branch.
 * A03, F03 and H05 await asset clearance, geographic source expansion and listening. A successful internal QA check confers no distribution approval.
+
+### Phase 6 internal acceptance
+
+Internal development checkpoint accepted for the Phase 7 transition. Code 0feef79 follows the audited baseline b1f7bc8. The 46 historical IDs and P6M01 keep their original, wider criteria. Prior UNDER REVIEW and IN PROGRESS rows retain external, independent or extended-scope work. The separate internal decision is recorded in the [matrix](PHASE_6_ACCEPTANCE_MATRIX.md). No commercial or publishing approval is inferred.

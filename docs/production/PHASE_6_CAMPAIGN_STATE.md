@@ -1,6 +1,10 @@
 # Phase 6 campaign state
 
-## Current recovery point · 15 December 2026
+## Phase 6 internal baseline · 15 December 2026
+
+The Mac client was exported from 0feef796a9dcdb40fa7ad7f9d5d31aec11a6a63e. The matching launcher is Local-TERRACE/production6/mac.WvgIIu/Play Internal.command. Local-TERRACE/close6 contains paired startup samples, the 27-frame evidence archive, native passing logs, the verified branch bundle and recovery manifest. The registry remains at 183 development-only entries. Preserve the existing migration and publication history. Keep commercial clearance, independent listening, hardware, additional world coverage and the unavailable desktop input service separate from the next gameplay work.
+
+## Previous intermediate recovery point · 15 December 2026
 
 Branch `mac/phase-6` continues 15df0eb423b2363a4d2fdf9ed54f8e2ad00fa84e. The tested game source and internal Mac build are at 7adbc03415540843b8f709e5b7c1eb488dfe401d. Follow-ups 5521f68 and c89d62f concern the census, Godot UID and Windows transfer check. [Integration results and rejected states](GALLERY_121_REVIEW.md), [gates](PHASE_6_ACCEPTANCE_MATRIX.md), [tracker](PHASE_6_TASK_TRACKER.md) and [measurements](MAC_PHASE_6_MEASUREMENTS.md) supersede earlier current-status notes.
 
