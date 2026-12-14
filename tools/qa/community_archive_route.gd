@@ -111,10 +111,37 @@ func run() -> void:
         if event["Id"] == source_id:
             linked_event = event
             break
-    if linked_event.is_empty() or not museum_title.text.contains(artifact["Name"]) or not provenance.text.contains(linked_event["Name"]):
-        fail("The museum lost the saved name or provenance.")
+    if linked_event.is_empty():
+        fail("The museum artifact has no matching event in the saved slot.")
+        return
+    var names := {
+        "Stand story programme": "Программа вечера историй",
+        "Food drive thank-you card": "Благодарность за сбор продуктов",
+        "Five-a-side tournament badge": "Значок турнира"
+    }
+    var events_ru := {
+        "Stand story evening": "Вечер историй трибуны",
+        "Rail depot food drive": "Сбор продуктов у депо",
+        "Supporters' five-a-side cup": "Кубок болельщиков по мини-футболу"
+    }
+    var title: String = names.get(artifact.Name, artifact.Name) if russian else artifact.Name
+    var origin: String = events_ru.get(linked_event.Name, linked_event.Name) if russian else linked_event.Name
+    var record := scene.find_child("museum-record", true, false) as Control
+    if museum_title.text != title or not provenance.text.contains(origin) or not museum.get_item_text(selected[0]).contains(title):
+        fail("The accession title, register or event label has the wrong language.")
+        return
+    if str(record.get_meta("object_id")) != str(artifact.Id).replace("-", "") or str(provenance.get_meta("source_event")) != source_id.replace("-", "") \
+        or museum_title.get_meta("saved_name") != artifact.Name or provenance.get_meta("saved_origin") != linked_event.Name:
+        fail("The translated inscription lost the saved item, source or original names.")
         return
     if not press("Save", "Сохранить") or not press("Load", "Загрузить"):
+        return
+    var reloaded: Variant = JSON.parse_string(FileAccess.get_file_as_string(snapshot_path))
+    if not reloaded is Dictionary or not reloaded.Collectibles.has(artifact) or not reloaded.CommunityEvents.has(linked_event):
+        fail("Localising the museum changed the saved artifact or source event.")
+        return
+    if museum_title.text != title or not provenance.text.contains(origin) or str(provenance.get_meta("source_event")) != source_id.replace("-", ""):
+        fail("Reload lost the localized label or event identity.")
         return
     selected = museum.get_selected_items()
     if selected.size() != 1 or not str(museum.get_item_metadata(selected[0])).contains(artifact["Id"]):
@@ -134,7 +161,8 @@ func run() -> void:
         if str(museum.get_item_metadata(row)).contains(artifact["Id"]):
             fail("The museum showed another group's collectible.")
             return
-    if museum_title.text.contains(artifact["Name"]):
+    if museum_title.text == title or museum_title.text == artifact.Name or str(record.get_meta("object_id", "")) == str(artifact.Id).replace("-", "") \
+        or str(provenance.get_meta("source_event", "")) == source_id.replace("-", ""):
         fail("The previous group's object stayed open after switching groups.")
         return
     var register := scene.find_child("museum-exhibition-register", true, false) as OptionButton

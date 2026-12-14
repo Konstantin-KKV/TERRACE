@@ -7,6 +7,7 @@ internal partial class MuseumEmptyMount : Control
     internal Font Face { get; set; }
     internal bool Russian { get; set; }
     internal bool Programme { get; set; }
+    internal string EventDate { get; set; }
 
     public override void _Draw()
     {
@@ -22,6 +23,7 @@ internal partial class MuseumEmptyMount : Control
         var caption = Programme ? (Russian ? "ОБРАЗЕЦ БЛАНКА" : "BLANK PROGRAMME")
             : (Russian ? "ОБРАЗЕЦ КРОЯ" : "CUTTING PATTERN");
         var labelSize = Mathf.Clamp(Mathf.RoundToInt(Size.X / 18), 16, 22);
+        while (labelSize > 12 && Face.GetStringSize(caption, fontSize: labelSize).X > Size.X - 34) labelSize--;
         DrawString(Face, new Vector2(17, 15 + labelSize), caption, HorizontalAlignment.Left, -1, labelSize, new Color("eee5ce"));
         DrawLine(new Vector2(17, 23 + labelSize), new Vector2(Size.X - 17, 23 + labelSize), new Color("899188"));
 
@@ -31,7 +33,7 @@ internal partial class MuseumEmptyMount : Control
 
     private void DrawCloth(Color ink)
     {
-        var width = Mathf.Min(Size.X - 68, 2 * (Size.Y - 90));
+        var width = Mathf.Min(Size.X - 40, 2 * (Size.Y - 90));
         var height = width / 2;
         var left = (Size.X - width) / 2 - 7;
         var top = 60 + (Size.Y - 80 - height) / 2;
@@ -75,13 +77,33 @@ internal partial class MuseumEmptyMount : Control
 
     private void DrawProgramme(Color ink)
     {
-        var page = new Rect2(Size.X * 0.18f, 54, Size.X * 0.64f, Size.Y - 70);
-        DrawRect(page, new Color("e6ddc9"));
+        var width = Mathf.Min(Size.X - 40, (Size.Y - 83) * 1.8f);
+        var page = new Rect2((Size.X - width) / 2, 58, width, Size.Y - 78);
         var margin = page.Position.X + 12;
-        DrawString(Face, new Vector2(margin, 84), Russian ? "ПРОГРАММА" : "PROGRAMME", HorizontalAlignment.Left, -1, 19, ink);
-        for (var y = 98; y < page.End.Y - 10; y += 17)
-            DrawLine(new Vector2(margin, y), new Vector2(page.End.X - 12, y), new Color("ac9f86"));
-        DrawLine(new Vector2(page.Position.X + 6, page.Position.Y), new Vector2(page.Position.X + 6, page.End.Y), new Color("c5b99f"));
+        var wine = new Color("73283a");
+        DrawRect(new Rect2(page.Position + new Vector2(5, 6), page.Size), new Color("131511bb"));
+        DrawRect(page, new Color("e6ddc9"));
+        if (TerraceKitArt.Photo("material_paper") is { } grain)
+            DrawTextureRect(grain, page, false, new Color(1,1,1,.26f));
+        DrawRect(new Rect2(page.Position, new Vector2(width, 31)), wine);
+        DrawString(Face, new Vector2(margin, 80), Russian ? "ПРОГРАММА" : "PROGRAMME", HorizontalAlignment.Left,
+            width - 18, 19, new Color("f5ead1"));
+        var stub = page.End.X - width * .27f;
+        DrawDashedLine(new Vector2(stub, 89), new Vector2(stub, page.End.Y), new Color("998268"), 1, 4);
+        for (var y = 101; y < page.End.Y - 39; y += 14)
+            DrawLine(new Vector2(margin, y), new Vector2(stub - 9, y), new Color("ac9f86"));
+        for (int i = 1; i < 6; i++)
+        {
+            var x = stub + (page.End.X - stub) * i / 6;
+            DrawLine(new Vector2(x, 101), new Vector2(x, page.End.Y - 11), ink, i % 2 + 1);
+        }
+        if (!string.IsNullOrEmpty(EventDate))
+        {
+            var stamp = new Rect2(margin - 4, page.End.Y - 34, Mathf.Min(119, stub - margin - 1), 26);
+            DrawRect(stamp, wine, false, 1.5f);
+            DrawString(Face, stamp.Position + new Vector2(1, 19), EventDate, HorizontalAlignment.Center,
+                stamp.Size.X - 2, 17, wine);
+        }
     }
 
     public override void _Ready() => Resized += QueueRedraw;

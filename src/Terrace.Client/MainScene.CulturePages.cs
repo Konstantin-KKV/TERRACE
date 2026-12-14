@@ -84,6 +84,7 @@ public partial class MainScene
             PlacePaper(row, _museumRegister, .76f);
             PlacePaper(row, display, 2.05f);
             ExtendList(_museumList, 382);
+            FitRegisterRows(_museumList, 382);
             FocusIntakeTarget(_museumList.Visible ? _museumList : _museumRegister);
         });
         register.Name = "museum-tab-register";
@@ -94,6 +95,7 @@ public partial class MainScene
             PlacePaper(left, exhibition);
             PlacePaper(left, _museumRegister);
             ExtendList(_museumList, 158);
+            FitRegisterRows(_museumList, 158);
             PlacePaper(row, display, 1.55f);
             FocusIntakeTarget(_exhibitionPick.Visible ? _exhibitionPick : _exhibitionCaption);
         });
