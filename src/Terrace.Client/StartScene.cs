@@ -119,6 +119,9 @@ public partial class StartScene : Control
 
     public override void _Ready()
     {
+#if TERRACE_INTERNAL_QA
+        if (!SelectIsolatedProfile()) return;
+#endif
         ReadLanguage();
         ReadSlot();
         PresentationSettingsDialog.ApplySaved(GetTree().Root);
@@ -132,6 +135,9 @@ public partial class StartScene : Control
                 (_continue.Visible ? _continue : _new).GrabFocus();
         }).CallDeferred();
         GD.Print($"TERRACE start menu ready: slot={_slot} save={(_continue.Visible ? "present" : "absent")}");
+#if TERRACE_INTERNAL_QA
+        if (_exportCheck) CheckExport(GetTree(), _resumeCheck ? _continue : _new, _resumeCheck);
+#endif
     }
 
     /// <summary>Blank means "use the existing default" (null). Accepts an optional sign; rejects anything else.</summary>

@@ -12,7 +12,7 @@ app="$out/TERRACE.app"
 godot="${GODOT_BIN:-/Applications/Godot.app/Contents/MacOS/Godot}"
 git rev-parse HEAD >"$out/source.txt"
 python3 tools/qa/check_release_assets.py src/Terrace.Client docs/assets/RUNTIME_EXPORT_ALLOWLIST.json
-"$godot" --headless --path src/Terrace.Client --export-debug "macOS Internal" "$app" >"$out/export.log" 2>&1 ||
+TerraceInternalQa=1 "$godot" --headless --path src/Terrace.Client --export-debug "macOS Internal" "$app" >"$out/export.log" 2>&1 ||
     { tail -20 "$out/export.log"; exit 1; }
 if grep -Eq 'ERROR:|Failed to build project|error (CS|MSB|NU)[0-9]+' "$out/export.log"; then
     echo 'Export reported an error. Read export.log.' >&2
