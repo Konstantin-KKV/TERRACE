@@ -12,6 +12,8 @@ config_version=5
 
 config/name="TERRACE"
 config/use_custom_user_dir.macos.editor=true
+config/use_custom_user_dir.terrace_local_art=true
+config/custom_user_dir_name.terrace_local_art="TERRACE-Internal-Phase6"
 config/custom_user_dir_name="TERRACE-Mac-981ab7f-Local"
 run/main_scene="res://StartScene.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
@@ -26,3 +28,7 @@ window/stretch/aspect="expand"
 [dotnet]
 
 project/assembly_name="Terrace.Client"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
