@@ -1,6 +1,6 @@
 # TERRACE · Phase 6 master plan
 
-Current Mac delivery and open gates appear at the end of this plan. [Task tracker](PHASE_6_TASK_TRACKER.md) · [Acceptance matrix](PHASE_6_ACCEPTANCE_MATRIX.md) · [Review and missing assets](MAC_PHASE_6_REVIEW.md)
+Current Mac delivery and open gates appear at the end of this plan. [Task tracker](PHASE_6_TASK_TRACKER.md) · [Acceptance matrix](PHASE_6_ACCEPTANCE_MATRIX.md) · [Full-gallery integration](GALLERY_121_REVIEW.md) · [Earlier review and asset specifications](MAC_PHASE_6_REVIEW.md)
 
 ## Historical scope and audit · 13 December 2026
 
@@ -434,3 +434,17 @@ This adds checks to the original 89 sections. Preserve the existing gates, save 
 3. G01–G02. Make the individual identifiable throughout career transitions. F01–F04. Keep hidden relationships private while making the filtered 200-contact index usable. Test marker selection and location accuracy at multiple zoom levels.
 4. C01–C05, G03–G04, H01–H05. Preserve roster and finance scaling. Review repeated pages, dated artefacts, character variation, uncomfortable scroll lengths and remaining game actions against the earlier briefs.
 5. I01–K03 and P6M01. Exercise saved campaigns and version migration, rerun native paths and inspect changed states in both languages. Continue tracking external asset clearance, platform checks and independent sign-off separately. No public release.
+
+### Implementation after the full-gallery addendum
+
+The [integration findings](GALLERY_121_REVIEW.md) supersede earlier references to the twelve-pose limit, 264 reserved portrait cells, coach-only fleet options and page-only network totals. Keep the 46 original IDs and P6M01. The client code for this internal review is 7adbc03. Control census and portable verification additions follow at 5521f68 and c89d62f.
+
+| Priority | Implemented and exercised | Remaining acceptance work |
+|---|---|---|
+| 1–2 · D06–08 E01–03 | 36 audience poses, six plate masks, depth and seasonal variation, grips, shared surfaces and material studies. Full, partial, missing and withdrawn states remain distinct after restart. | Review hand contact, cadence and dense repeated poses independently. Retain the requested separate venue layers and cleared material scans in A03. |
+| 3 · D03–05 | Pinned live editing, revision navigation, visible layer proof, costs and full-window rehearsal. | Review long captions and nested compact drawers with native desktop input. Keep the 125% overlay regression. |
+| 4–6 · C03 G01–02 F01–04 | Personal sources and return, searchable contacts, 200-person roster, observer-safe 200 and 1,000 organization cases, centre-to-centre atlas. | Check generated person matching independently, secure dated geographic geometry and verify regional labels before widening beyond the pilot. |
+| 7–9 · G03–04 H01–05 | Paged books, signed totals, earliest and latest receipts, personal publication, dated exhibits, reserved portraits, cheaper combined bookings and refunds. | Assess adoption against live careers and cross-role succession. Historical imagery and audio still need clearance and editorial review. Preserve existing receipts and IDs. |
+| 10 · I01–K03 P6M01 | Automated suites, long simulation, profiling, bilingual native matrix, visual comparisons, Mac application and Windows transfer manifest. | See the updated matrix for platform scope. Keep independent visual, listening and licensing gates open. No Steam or external test distribution. |
+
+When the editorial and platform gates can be exercised, use the same saves and the 28 comparison topics. Prioritize a matched camera review of empty, sparse, full and blocked ends before accepting additional pose or projection changes. Measure the cold workshop frame separately from warm transitions on a second machine. A regression must reopen its original task ID.

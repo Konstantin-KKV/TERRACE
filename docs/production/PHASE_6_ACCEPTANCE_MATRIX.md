@@ -1,6 +1,6 @@
 # Phase 6 acceptance matrix
 
-The rightmost column below preserves historical findings. Current results at 14ef0bc are in the Mac matrix at the end and in [the review](MAC_PHASE_6_REVIEW.md).
+The rightmost column below preserves historical findings. The current checkpoint is the 15 December integration table and [full-gallery review](GALLERY_121_REVIEW.md). Results at 14ef0bc remain as historical Mac evidence.
 
 All criteria are cumulative. Scope numbers refer to the original directive. Evidence names are relative to outputs unless identified as Git commits. Pending means no final acceptance. Test names include required new coverage, not claims that those tests exist.
 
@@ -97,3 +97,22 @@ The [121-frame review](GALLERY_121_REVIEW.md) supplements the existing ID rows. 
 | F03 F04 | Geographic selection survives zoom and filters, labels remain legible on local detail | Directory passed, 090 loses geographic context |
 | G03 G04 H01 | Keep whole-party transport, monthly accounting and date-filtered historical retrieval usable with long histories | Fleet, cash and passport checks passed, review layouts separately |
 | I01 I02 I03 J01 J02 J03 P6M01 | Repeat on integrated build, verify reload and inspect changed screen states at target resolutions | Prior evidence only |
+
+## 15 December · retained and new checks, 7adbc03
+
+The baseline column in the previous table describes the inspection before edits. The table below replaces its current findings. Evidence is relative to Local-TERRACE/addendum15. The game code matches both the internal Mac export and the source of the Windows test workflow. Only the test catalogue, script UID, distribution checks and documentation follow the game checkpoint.
+
+| Tasks | Functional evidence | Visual or external decision |
+|---|---|---|
+| A01–04 B01–04 | 121 unique originals and 183 development asset hashes. Allowlist passed. 977 rendered catalogue frames in 12 configurations. Two live resize runs, 48 chapter changes each. | Keep historical approvals for their original scope. J02 covers the current screenshots. Release remains disabled for every staged asset. |
+| C01–05 | Linked HQ and political routes, annual minutes after reload, private assembly path, 10/50/200 register cases, three career paths. | Under review for political depth and portrait matching. Large diagnostic register size does not establish eligible voter count. |
+| D01–05 | Eight visible layers, live revisions, transform, undo, costs and full-screen proof in the workshop journeys. Hit census at 125% reconciled in audit15.log. | Retain pinned tools. Long fields, local scrolling and system cursor need another review. |
+| D06–08 E01–03 | Six cameras, raised and missing sections, distinct material supports, 36 poses and independent ordinary seating. RU/EN continuity-w.log and e03-w.log cover re-entry and one payment after restart. | Function exercised. Keep dense pose repetition, hand contact and projection under independent visual review. |
+| F01–04 | Both language runs at 200 and 1,000 contacts. Pointer and keyboard access with filtered totals. City and country detail, labelled neighbours, overlapping point and empty selection tests. | Geographic detail remains limited to the documented pilot and centre coordinates. F03 active. |
+| G01–02 | Personal provenance, receipt return, publication and paged contact search. Existing long save has 50/50 distinct photo locations in both languages. | Keep G01–02 under review for character continuity and sustained combined roles. |
+| G03–04 | Capacity cases from 3 to 200, mixed quote, shortage, charge once, cancellation and reload. 69 ledger entries and aggregate filtering, monthly totals and direct payment links. | Gameplay exercised. Rates provisional. Only a whole reservation can be cancelled. |
+| H01–05 | 287 tickets, oldest/newest lookup, four exhibits, 13 provenance entries, archive search, authored issue, calendar, slot handling, PCM, mute, shutdown and live window state. | More dated plates and listening review required. Dummy playback verifies the mixer path only. |
+| I01–03 J01–03 | 498 .NET tests, 8 asset/transfer checks, 107 headless routes, prepared economic checks, 30 rendered cases. Five horizons and independent regional replay. See [measurements](MAC_PHASE_6_MEASUREMENTS.md). | The 28 visual comparisons are available for J02. No automatic editorial approval. Remaining risks include the cold editor frame and the unavailable macOS desktop input service. |
+| P6M01 · Mac | Universal export, signature and two isolated save/reopen pairs. Four inspected screenshots in production6/mac.YO5x70/check.ylpn6T under Local-TERRACE. | Mac Intel qualification retained. Apple silicon hardware review remains open. |
+| K02–03 | A fresh Windows ZIP extraction matched 197 file hashes. The one-byte negative test failed as expected. Verify the exact Git tree and remote tip using RECOVERY.txt. | Development ref mac/phase-6 only. The Windows transfer manifest stays outside the archive. No publication or changes to default branch. |
+| K01 · Windows | [Windows QA run 49414125173](https://github.com/Konstantin-KKV/TERRACE/actions/runs/49414125173) passed at 7adbc03 on windows-2022. The instrumented export played and reopened the season in a fresh process in both languages and passed Serrandia. Both windowed input routes passed at 1280 × 720. | Host blocker cleared. Inspect the ordinary transferred executable with the default startup flow and full-resolution desktop presentation separately. |

@@ -1,6 +1,6 @@
 # Phase 6 task tracker
 
-Latest integration on `mac/phase-6` is the exported client at `14ef0bc`. See [the review](MAC_PHASE_6_REVIEW.md) and [measurements](MAC_PHASE_6_MEASUREMENTS.md). The historical approvals for B01–04 and C01–02 describe the original scope. Follow-up visual reviews remain open under J02. Task IDs and original dependencies are retained. The Mac supplement has its own acceptance boundary.
+Current integration on `mac/phase-6` is the exported client at `7adbc03`. See [the review](GALLERY_121_REVIEW.md) and [measurements](MAC_PHASE_6_MEASUREMENTS.md). The historical approvals for B01–04 and C01–02 describe the original scope. Follow-up visual reviews remain open under J02. Task IDs and original dependencies are retained. The Mac supplement has its own acceptance boundary.
 
 Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIED, BLOCKED. Only independent evidence permits VERIFIED. The initial rejection remains in the audit after rework begins.
 
@@ -49,7 +49,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, UNDER REVIEW, REJECTED, VERIFIE
 | J01 | Run final regression | UNDER REVIEW | I03 | C |
 | J02 | Independently accept visual set | IN PROGRESS | J01 | C |
 | J03 | Close defects and rerun | IN PROGRESS | J02 | A |
-| K01 | Build internal Windows release candidate | BLOCKED | J03 A03 | A |
+| K01 | Build internal Windows release candidate | UNDER REVIEW | J03 A03 | A |
 | K02 | Transfer and recover | UNDER REVIEW | K01 | C |
 | K03 | Publish authorized development refs when available | UNDER REVIEW | K02 | C |
 
@@ -67,3 +67,10 @@ Production lead C assumes the inherited A assignments. The new priority order an
 * F03 is active for additional verified geography. H05 remains active for listening and rights. J01 is the integration run, J02 is independent visual review, J03 tracks defects. These gates stay separate.
 * K01 needs a Windows test host. K02 has a successful Git restore and Mac build check, with Windows-specific recovery outstanding. K03 has a confirmed remote hash for mac/phase-6 only. The older 403 concerned an earlier attempt. No other ref was published.
 * P6M01 passed its Mac-only criteria. Its acceptance does not decide the Windows, licensing, editorial, or public distribution gates.
+
+### 15 December 2026 · progress since 15df0eb
+
+* The additive scope has been integrated. D03–08, E01–03, F01–04, G01–04 and H01–03 have new native evidence. Keep independent and hardware-specific criteria open as detailed in the [updated matrix](PHASE_6_ACCEPTANCE_MATRIX.md).
+* J01 has passing simulation, persistence, release-boundary, native interaction, saved-campaign and rendered cases. J02 and J03 retain review of stadium motion, generated identities, repetitive historical plates and cold UI entry. P6M01 was rechecked with both art modes.
+* K01 moved from BLOCKED to UNDER REVIEW after [Windows QA run 49414125173](https://github.com/Konstantin-KKV/TERRACE/actions/runs/49414125173). The hosted job ran the test-enabled exported executable and a windowed editor client. K02 now includes a fresh 197-file transfer check and a one-byte rejection case. The exact locally transferred executable still needs a normal Windows desktop launch. K03 covers only the requested development branch.
+* A03, F03 and H05 await asset clearance, geographic source expansion and listening. A successful internal QA check confers no distribution approval.

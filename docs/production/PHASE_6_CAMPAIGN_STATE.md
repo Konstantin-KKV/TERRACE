@@ -1,6 +1,15 @@
 # Phase 6 campaign state
 
-## Current recovery point · 14 December 2026
+## Current recovery point · 15 December 2026
+
+Branch `mac/phase-6` continues 15df0eb423b2363a4d2fdf9ed54f8e2ad00fa84e. The tested game source and internal Mac build are at 7adbc03415540843b8f709e5b7c1eb488dfe401d. Follow-ups 5521f68 and c89d62f concern the census, Godot UID and Windows transfer check. [Integration results and rejected states](GALLERY_121_REVIEW.md), [gates](PHASE_6_ACCEPTANCE_MATRIX.md), [tracker](PHASE_6_TASK_TRACKER.md) and [measurements](MAC_PHASE_6_MEASUREMENTS.md) supersede earlier current-status notes.
+
+* Local-TERRACE/addendum15 contains the offline comparisons, Lite and Full galleries, diagnostic evidence, Windows QA archive, transfer manifest and Git recovery records. Final branch tip, tree, bundle digests and client origin are recorded outside the commit in RECOVERY.txt. Restore only to a fresh directory.
+* Launch the Mac build via Local-TERRACE/production6/mac.YO5x70/Play Internal.command. Keep the adjacent application and external library available. The branch bundle does not replace the authorized external art library, exported app or isolated test fixtures.
+* Keep J02/J03 open with D06–08, F03, H05 and I02. Inspect contact, repeated faces, first editor draw and localized long fields on a second machine. Review staged art and audio with the rights holder before any distribution. The operating system control service could not start on this Mac.
+* No public alpha, Steam activity, paid services or distribution authorized by this checkpoint.
+
+## Previous recovery point · 14 December 2026
 
 Active branch `mac/phase-6`. Latest tested code and universal internal app derive from `14ef0bcfb60af3dfac0dcafa13af52d768407372`. The previous Mac boundary is e5e958d. Both 981ab7f and 10ec85c are ancestors. GitHub returned the complete code hash. The code bundle passed a fresh bare restore and full object check. The final documentation commit, branch tip, checksums and instructions are in Local-TERRACE/production6/RECOVERY.txt.
 

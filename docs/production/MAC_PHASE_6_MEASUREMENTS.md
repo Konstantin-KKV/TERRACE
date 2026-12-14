@@ -1,6 +1,6 @@
 # Phase 6 · macOS measurements · 14 December 2026
 
-The long regional save still takes 5.45–6.09 seconds to enter play. Relationships are the slowest warm transition in that save. Profile the observer projection and graph redraw separately before changing either. The stand has a much lower draw count, but an intermittent stall still needs investigation.
+For current timing see the 15 December integration section below. In the 14 December sample the long regional save took 5.45–6.09 seconds to enter play. Relationships are the slowest warm transition in that save. Profile the observer projection and graph redraw separately before changing either. The stand has a much lower draw count, but an intermittent stall still needs investigation.
 
 The test host was an Intel iMac, Core i5-10600 at 3.30 GHz, 16 GB RAM, AMD Radeon Pro 5300, macOS 14.3.1. The native project ran in Godot 4.7.2 Mono, OpenGL 4.1 compatibility mode with the local development library. The harness used .NET 8 Debug. The visual timings and geometry census predate the expanded portrait register. They cover the editor executable running the game, with no timing claims for the exported app, Apple silicon or Windows. Evidence paths below are relative to the local `Local-TERRACE/production6/` directory.
 
@@ -88,3 +88,36 @@ A follow-up isolated the navigation handler from presentation using the same reg
 | 1920×1080 after, rel-wide.log | 75.876 | 11.615, 11.618, 10.635 | 11.615 | 4.416 |
 
 Only the two new 720p runs form a directly paired comparison. Each row is a single process with three warm returns. The first activation still pays for the observer projection. Investigate indexing of source events for that first load before considering additional caching. The earlier unpaired table remains as historical evidence.
+
+## Integration on 15 December 2026 · 7adbc03
+
+The following measurements supersede the opening estimates for this checkpoint. Same Intel iMac, AMD Radeon Pro 5300, Godot 4.7.2 Mono, compatibility renderer and internal library. The frame limit was 100 FPS. Audio used the Dummy driver. Each workspace trace started in a fresh process with a disposable copy of the regional year-50 save. Times below are milliseconds from Local-TERRACE/addendum15. They describe this machine and workload.
+
+| Window | Menu | Continue to ready | Archive scroll p95 | Diary scroll p95 | Map scroll p95 | First workshop frame | First relationships frame | Three later relationships frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 1280 × 720 | 1,060 | 4,674 | 14.86 | 14.53 | 16.70 | 333.51 | 67.96 | 13.33 / 16.32 / 10.45 |
+| 1920 × 1080 | 1,047 | 4,573 | 14.77 | 16.90 | 17.20 | 316.00 | 71.82 | 26.28 / 9.94 / 16.68 |
+
+The first editor frame is still costly. The first workshop command itself consumed 1.28 and 0.80 ms. Measure layout and texture work before changing data retrieval. The first relationship command took 51.84 and 56.33 ms. The latter three activations in each trace cost 4.30–6.10 ms for the command alone. Each trace ran 20 workspace switches. The node count rose from 3,677 to 3,835 and stayed there after warm-up. Godot memory ended near 165 and 153 MB respectively. This small sample does not settle long-run memory behavior.
+
+| Window | Open to stand | First stress p95 | Repeat stress p95 | Worst stress frame | Highest stage gap | Peak draw calls |
+|---|---:|---:|---:|---:|---:|---:|
+| 1280 × 720 | 200.63 | 21.50 | 19.97 | 30.00 | 50.06 | 587 |
+| 1920 × 1080 | 205.52 | 20.87 | 20.53 | 28.13 | 63.98 | 589 |
+
+These 1,008-person cases are synthetic rendering stress, independent of the two participants in the normal scenario. Each playback is about 3.5 seconds. Stage redraws have their own cadence. No stall comparable to the prior isolated outlier was observed in these short runs. Keep other hardware and longer playback under review.
+
+### Simulation and persistence
+
+The live comparison covered domestic, Veyland, the Northern Circuit and three Northern seasons with seeds 2026 and 99. All four reports ended with zero rejected commands and zero consistency findings. This does not establish strategy balance. Both 50-season recurring runs and both five-year two-division runs matched their own repeat output byte for byte. The regional two-season replay matched its independent checkpoint and yielded 49 paid matchdays, four exchanges and twelve community bookings with NPC planning. Active personal paths were compared over three seasons.
+
+For the diagnostic beginning 1 July 2026, the pilot advanced 18,263 days through 1 July 2076 with player actions left pending. It produced 600 results, 50 completed seasons and 907 triggered events with 904 resolved. See horizon/1.log for the separate one-year deterministic run. The remaining figures are single harness samples, subject to concurrent work. The harness could not report peak working set.
+
+| Years | Advance ms | Plain bytes | Compact bytes | Write plain / compact ms | Read plain / compact ms |
+|---:|---:|---:|---:|---:|---:|
+| 5 | 551 | 631,925 | 106,236 | 792 / 28 | 186 / 12 |
+| 10 | 642 | 1,684,767 | 262,363 | 773 / 64 | 197 / 54 |
+| 25 | 1,586 | 7,742,591 | 1,033,676 | 849 / 152 | 362 / 210 |
+| 50 | 3,843 | 27,645,298 | 3,329,404 | 1,119 / 464 | 855 / 479 |
+
+Compare the harness read times only with other harness loads. The visible Continue action also constructs the native interface and uses a different, populated regional save.
