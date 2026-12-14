@@ -12,6 +12,14 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args.FirstOrDefault() == "--career-horizon")
+{
+    if (args.Length is not (4 or 5) || !int.TryParse(args[1], out var horizon) || horizon is not (5 or 10 or 25 or 50)
+        || !int.TryParse(args[2], out var horizonSeed) || args.Length == 5 && args[4] is not ("travel" or "council"))
+        return Fail("Use --career-horizon <5|10|25|50> <integer seed> <new directory> [travel|council].");
+    return CareerHorizon.Run(horizon, horizonSeed, args[3], args.ElementAtOrDefault(4));
+}
+
 if (args.FirstOrDefault() == "--career-comparison")
 {
     if (args.Length is not (3 or 5) || (args.Length == 5 && args[3] is not ("--save-press-career" or "--save-council-career")) || !int.TryParse(args[1], out var seasons) || seasons is < 2 or > 5 || !int.TryParse(args[2], out var careerSeed))

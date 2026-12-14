@@ -1,0 +1,265 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.SimulationHarness;
+
+/// <summary>
+/// A playable longitudinal sample. Only the player uses the personal action API.
+/// Never resolves events as a committee, injects cash, or creates fictional participants.
+/// </summary>
+internal static class CareerHorizon
+{
+    private static readonly CharacterId Actor = new(Guid.Parse("30000000-0000-0000-0000-000000000004"));
+    private static readonly OrganizationId Group = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
+
+    public static int Run(int years, int seed, string directory, string? strategy)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        try
+        {
+            if (Path.Exists(directory)) throw new IOException("Use a fresh output directory for this experiment.");
+            Directory.CreateDirectory(directory);
+            Console.WriteLine($"Career horizon | pilot | {years} years | seed {seed} | sample every 14 days from 1 July");
+            Console.WriteLine("Interval counts. Membership, leadership and balances sampled on visits and at checkpoints.");
+            Console.WriteLine("Primary options count available action kinds tested here. Preferred includes only this route's priorities at its chosen cadence.");
+            Console.WriteLine("Trips grouped by booking interval and status at the checkpoint. Passport counts are cumulative.");
+            foreach (string route in strategy == null ? new[] { "travel", "council" } : new[] { strategy })
+                Play(years, seed, directory, route);
+            Console.WriteLine("CAREER HORIZON PASS");
+            return 0;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or ArgumentException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    private static void Play(int years, int seed, string directory, string route)
+    {
+        var world = CampaignFactory.CreateNewCampaign(seed);
+        world.SelectOrganization(Group);
+        var game = CampaignSimulator.ForLivePilot(world);
+        game.BeginPersonalCareer(Actor);
+        var start = world.CurrentDate;
+        var store = new JsonCampaignStore();
+        var original = world.Characters.Keys.ToHashSet();
+        HashSet<string> seenOptions = new(), seenEvents = new();
+        int prior = 0, day = 0;
+        Console.WriteLine($"{route} | {world.Characters[Actor].Name} | {world.Organizations[Group].Name} | {world.Organizations.Count - 1} other groups");
+        foreach (var target in new[] { 5, 10, 25, 50 }.Where(y => y <= years))
+        {
+            var end = start.AddYears(target);
+            int history = world.History.Count, events = world.TriggeredEvents.Count;
+            int tripIndex = world.Career!.Trips.Count, people = world.Characters.Count;
+            int ledger = world.Transactions.Count;
+            var samples = new Samples(world.PersonalBalance(Actor));
+            var observations = world.Organizations.Values.Select(o => new Roster(o)).ToArray();
+            while (world.CurrentDate < end)
+            {
+                if (day % 14 == 0) Act(world, game, route, day / 14, samples);
+                int span = Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
+                game.AdvanceTo(world.CurrentDate.AddDays(span));
+                day += span;
+                samples.Low = Math.Min(samples.Low, world.PersonalBalance(Actor));
+                foreach (var roster in observations) roster.Observe(world.Organizations[roster.Id]);
+                if (game.SupporterIntakeProblem != null)
+                    throw new InvalidDataException(game.SupporterIntakeProblem);
+            }
+            var key = $"{route} Y{prior + 1}-{target}";
+            var career = world.Career!;
+            var actor = world.Characters[Actor];
+            var historyDelta = world.History.Skip(history).ToArray();
+            var triggers = world.TriggeredEvents.Skip(events).ToArray();
+            var contacts = career.Commitments.Where(c => c.Counterpart.HasValue).Select(c => c.Counterpart).Distinct().Count();
+            var group = world.Organizations[Group];
+            var account = Actor.Value.ToString();
+            var payments = world.Transactions.Skip(ledger).Where(t => t.Destination == account || t.Source == account).ToArray();
+            decimal income = payments.Where(t => t.Amount > 0).Sum(t => t.Amount);
+            decimal spent = -payments.Where(t => t.Amount < 0).Sum(t => t.Amount);
+            if (samples.Opening + income - spent != world.PersonalBalance(Actor))
+                throw new InvalidDataException($"Personal ledger mismatch at {key}.");
+            Console.WriteLine($"{key} | {end:yyyy-MM-dd} age={actor.Age(end)} job={career.Employment} savings={world.PersonalBalance(Actor)}"
+                + $" health={career.Health} family={career.FamilySupport} reputation={career.Reputation}"
+                + $" study={career.EducationSessions} contactsTotal={contacts}");
+            Console.WriteLine($"{key} | samples={samples.Ticks} noPrimary={samples.Empty} longestRunWithoutPrimary={samples.Longest}"
+                + $" atLeastTwoPrimary={samples.Alternatives} opportunities={Counts(samples.Offers)}"
+                + $" actions={Counts(samples.Actions)}");
+            Console.WriteLine($"{key} | noPreferred={samples.NoPreferred} longestRunWithoutPreferred={samples.LongestPreferredGap}"
+                + $" newPrimaryKinds={samples.Offers.Count(seenOptions.Add)}"
+                + $" newEventKinds={triggers.Count(t => seenEvents.Add(t.DefinitionId.Value))}"
+                + $" membership={group.Members.GetValueOrDefault(Actor, MembershipStatus.FormerMember)}"
+                + $" leader={group.LeaderId == Actor}"
+                + $" savingsOpenMinEnd={samples.Opening}/{samples.Low}/{world.PersonalBalance(Actor)} income={income} spent={spent}");
+            Console.WriteLine($"{key} | tripsBooked={Counts(career.Trips.Skip(tripIndex).Select(t => t.Result?.ToString() ?? "Pending"))}"
+                + $" passportTotal={game.IndividualPassport(Actor).Matches} newPeople={world.Characters.Count - people}"
+                + $" history={historyDelta.Length} types={historyDelta.Select(e => e.Type).Distinct().Count()}"
+                + $" eventDefinitions={Counts(triggers.Select(t => t.DefinitionId.Value))}"
+                + $" pendingTotal={world.TriggeredEvents.Count(t => t.ResolvedOn == null)}");
+            foreach (var roster in observations) roster.Print(key, world, original, start.AddYears(prior));
+            var slot = Path.Combine(directory, $"{route}-{target}.json");
+            store.Save(world, slot, compress: true);
+            string hash = Digest(slot);
+            world = store.Load(slot);
+            game = CampaignSimulator.ForLivePilot(world);
+            var copy = Path.Combine(directory, "reload.json");
+            store.Save(world, copy, compress: true);
+            if (Digest(copy) != hash || world.CurrentDate != end || world.Career?.CharacterId != Actor)
+                throw new InvalidDataException($"Save/reload mismatch at {key}.");
+            Console.WriteLine($"{key} | reload=identical bytes={new FileInfo(slot).Length} sha256={hash}");
+            prior = target;
+        }
+    }
+
+    private sealed class Samples(decimal opening)
+    {
+        public readonly decimal Opening = opening;
+        public decimal Low = opening;
+        public int Ticks, Empty, Longest, Alternatives, NoPreferred, LongestPreferredGap;
+        private int _gap, _preferredGap;
+        public List<string> Offers { get; } = new();
+        public List<string> Actions { get; } = new();
+
+        public void Record(IEnumerable<string> available, string? selected)
+        {
+            var kinds = available.Distinct().ToArray();
+            Ticks++;
+            Offers.AddRange(kinds);
+            if (kinds.Length == 0) { Empty++; Longest = Math.Max(Longest, ++_gap); }
+            else _gap = 0;
+            if (kinds.Length >= 2) Alternatives++;
+            if (selected == null) { NoPreferred++; LongestPreferredGap = Math.Max(LongestPreferredGap, ++_preferredGap); }
+            else _preferredGap = 0;
+        }
+    }
+
+    private static void Act(WorldState world, CampaignSimulator game, string path, int tick, Samples s)
+    {
+        var career = world.Career!;
+        bool travel = path == "travel";
+        decimal cash = world.PersonalBalance(Actor);
+        var job = cash < 100 || !travel && cash < 400 ? PersonalEmployment.FullTime : PersonalEmployment.PartTime;
+        if (job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null)
+        {
+            game.ChangePersonalEmployment(job);
+            s.Actions.Add(job.ToString());
+        }
+        var options = new Dictionary<string, Action>();
+        var possible = game.PersonalProgressionChoices(Group).Where(c => c.UnavailableReason == null).ToArray();
+        foreach (var c in possible.Where(c => c.Kind is CareerCommitmentKind.Promote or CareerCommitmentKind.Apply or
+                     CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor or
+                     CareerCommitmentKind.SpeakAtAssembly))
+            options.TryAdd(c.Kind.ToString(), () => game.DoCareerChoice(c.Kind, Group, c.Counterpart, c.Position));
+        if (game.PersonalActivityUnavailableReason(PersonalActionKind.Study) == null)
+            options.Add("Study", () => game.DoPersonalActivity(PersonalActionKind.Study));
+        if (game.PersonalRegistrationBlockedReason() == null)
+            options.Add("Register", () => game.RegisterPersonalCredential());
+        var trip = game.UpcomingPersonalFixtures().Where(f => f.Date <= world.CurrentDate.AddDays(28))
+            .SelectMany(f => game.PersonalTripOffers(f.Id)).FirstOrDefault(o => o.UnavailableReason == null);
+        if (trip != null) options.Add("Ticket", () => game.BookPersonalTrip(trip.FixtureId, trip.Travel));
+        if (game.PersonalDutyBlock(Group, CareerDutyKind.ArrangeTravel) == null)
+            foreach (var f in game.UpcomingMatchdays(Group).Where(f => game.MatchdayVenueFor(Group, f.Id) == MatchdayVenue.Away
+                         && game.MatchdayPlanFor(Group, f.Id) == null))
+            {
+                var offer = game.PersonalGroupTravelOffers(Group, f.Id).Where(o => o.UnavailableReason == null).MinBy(o => o.Option.Cost);
+                if (offer == null) continue;
+                options.Add("GroupTravel", () => game.ArrangePersonalGroupTravel(Group, f.Id, offer.Option.Id));
+                break;
+            }
+        var title = $"Railway dispatch {world.CurrentDate:yyyy-MM-dd}";
+        const string body = "Members are collecting memories of the latest season. Bring your notes to the station cafe.";
+        if (game.PersonalPrintQuote(Group, title, body, 20).UnavailableReason == null)
+            options.Add("Issue", () => game.EditPersonalIssue(Group, title, body, 20));
+        if (game.OpenDispute(Group) is { } dispute && game.PersonalBallotBlock(Group) == null)
+        {
+            var position = dispute.DeclaredStances.FirstOrDefault(p => p.CharacterId != Actor && p.Position != PolicyPosition.Uncommitted);
+            options.Add("Vote", () => game.VoteInPersonalCouncil(Group, position?.Position ?? PolicyPosition.For));
+        }
+        var policy = GovernancePolicy.PilotPolicies.FirstOrDefault(p => game.PersonalAgendaBlock(Group, p.Id) == null);
+        if (policy != null) options.Add("Motion", () => game.TablePersonalQuestion(Group, policy.Id));
+        var priority = travel ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Mentor" }
+            : new[] { "Promote", "StandForOffice", "Apply", "SeekSponsor", "Vote", "SpeakAtAssembly", "Study", "Motion", "Mentor", "Issue", "Register", "Ticket" };
+        var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind) && (kind != "Issue" || tick % 3 == 0));
+        s.Record(options.Keys, selected);
+        if (selected != null) { options[selected](); s.Actions.Add(selected); }
+        else if (tick % 4 == 0 && possible.FirstOrDefault(c => c.Kind == CareerCommitmentKind.MeetSupporter) is { } meet)
+        {
+            game.DoCareerChoice(meet.Kind, Group, meet.Counterpart, meet.Position);
+            s.Actions.Add("Meet");
+        }
+        var care = career.Health < 75 ? PersonalActionKind.Rest : PersonalActionKind.Family;
+        if ((career.Health < 75 || career.FamilySupport < 55) && game.PersonalActivityUnavailableReason(care) == null)
+        {
+            game.DoPersonalActivity(care);
+            s.Actions.Add(care.ToString());
+        }
+    }
+
+    private sealed class Roster
+    {
+        public OrganizationId Id { get; }
+        private HashSet<CharacterId> _members;
+        private CharacterId? _leader;
+        private int _joined, _departed, _changes, _vacancies;
+        private readonly decimal _opening;
+        private decimal _minimum;
+        private readonly int _size;
+        public Roster(Organization organization)
+        {
+            Id = organization.Id;
+            _members = Current(organization);
+            _size = _members.Count;
+            _leader = organization.LeaderId;
+            _minimum = _opening = organization.Cash;
+        }
+        private static HashSet<CharacterId> Current(Organization group) =>
+            group.Members.Where(m => WorldState.IsCurrentMember(m.Value)).Select(m => m.Key).ToHashSet();
+
+        public void Observe(Organization group)
+        {
+            var current = Current(group);
+            _joined += current.Count(id => !_members.Contains(id));
+            _departed += _members.Count(id => !current.Contains(id));
+            if (group.LeaderId != _leader)
+            {
+                if (group.LeaderId == null) _vacancies++; else _changes++;
+                _leader = group.LeaderId;
+            }
+            _minimum = Math.Min(_minimum, group.Cash);
+            _members = current;
+        }
+
+        public void Print(string key, WorldState world, HashSet<CharacterId> original, DateOnly start)
+        {
+            var o = world.Organizations[Id];
+            var fixtures = world.Fixtures.Where(f => f.Date > start && f.Date <= world.CurrentDate && f.Result != null)
+                .Select(f => f.Id).ToHashSet();
+            var visits = world.MatchdayPlans.Where(p => p.OrganizationId == Id && fixtures.Contains(p.FixtureId) && p.Outcome != null).ToList();
+            var ties = world.OrganizationRelationships.Where(t => t.From == Id).ToArray();
+            var people = _members.Select(id => world.Characters[id]).ToArray();
+            var fellowMembers = world.Relationships.Where(r => _members.Contains(r.From) && _members.Contains(r.To)).ToArray();
+            Console.WriteLine($"{key} | {o.Name} confidence={o.LeadershipConfidence} steppedBack={people.Count(p => p.SteppedBackOn != null)}"
+                + $" ageUnder26={people.Count(p => p.Age(world.CurrentDate) < 26)}"
+                + $" age65Plus={people.Count(p => p.Age(world.CurrentDate) >= 65)} memberTies={fellowMembers.Length}"
+                + $" memberTrustSum={fellowMembers.Sum(r => r.Trust)}");
+            Console.WriteLine($"{key} | {(Id == Group ? "own" : "npc")} {o.Name} {world.LifecycleStageOf(Id)} members={_size}->{_members.Count}"
+                + $" joins={_joined} exits={_departed} postStartMembers={_members.Count(id => !original.Contains(id))}"
+                + $" veterans={o.Members.Count(e => e.Value == MembershipStatus.Veteran)} leadersInstalled={_changes}"
+                + $" vacancies={_vacancies} newGenerationLeader={_leader is { } leader && !original.Contains(leader)}"
+                + $" cashOpenMinEnd={_opening}/{_minimum}/{o.Cash} matchOutcomes={visits.Count}"
+                + $" attendees={visits.Sum(p => p.Outcome!.Attendance)} outgoingTies={ties.Length} trustSum={ties.Sum(t => t.Trust)}");
+        }
+    }
+
+    private static string Counts(IEnumerable<string> series) => string.Join(",", series.GroupBy(v => v)
+        .OrderBy(x => x.Key, StringComparer.Ordinal).Select(g => $"{g.Key}={g.Count()}").DefaultIfEmpty("none"));
+    private static string Digest(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+    }
+}
