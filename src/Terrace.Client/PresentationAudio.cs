@@ -31,7 +31,7 @@ public partial class PresentationAudio : Node
 
     internal enum Context { Silence, Headquarters, Stadium, Travel }
 
-    internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp, Till }
+    internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp, Till, Print }
 
     internal const string NodeName = "presentation-audio";
     internal const float DefaultIntensity = 0.5f;
@@ -292,6 +292,7 @@ public partial class PresentationAudio : Node
             return;
         if (button is null || !button.IsVisibleInTree()) return;
         var key = button.Name.ToString();
+        if (!button.Disabled && key == "fanzine-print") return; // the press runs only on publication
         bool paper = key.StartsWith("nav-", StringComparison.Ordinal) || key.StartsWith("iceberg-file-", StringComparison.Ordinal)
             || key.EndsWith("-reading-copy", StringComparison.Ordinal) || key.EndsWith("-cover", StringComparison.Ordinal);
         paper |= key.StartsWith("read-", StringComparison.Ordinal) || key.StartsWith("world-open-", StringComparison.Ordinal)
@@ -744,6 +745,18 @@ public partial class PresentationAudio : Node
         double previous = 0, band = 0;
         Func<double, double> voice = cue switch
         {
+            // Paper travelling through a roller, then the short strike of the cutter.
+            Cue.Print => time =>
+            {
+                band += .31 * (noise.Next() - band);
+                previous += .07 * (band - previous);
+                var feed = Math.Sin(Math.PI * Math.Min(1, time / .245));
+                var roller = .24 + .12 * Math.Cos(Math.PI * 48 * time);
+                var t = Math.Max(0, time - .23);
+                var cut = (.25 * band + .10 * Math.Sin(2 * Math.PI * 178 * t))
+                    * Math.Min(1, t * 850) * Math.Exp(-t * 58);
+                return (band - previous) * feed * roller + cut;
+            },
             // A mechanical latch followed by the two short resonances of a till.
             Cue.Till => time =>
             {
@@ -812,7 +825,7 @@ public partial class PresentationAudio : Node
                 return band * Math.Sin(Math.PI * Math.Min(1, time / 0.24)) * 0.12;
             }
         };
-        var seconds = cue switch { Cue.Confirm => 0.20, Cue.Cancel => 0.12, Cue.Page or Cue.Cloth or Cue.Stamp or Cue.Till => 0.25, Cue.Toggle => 0.12, _ => 0.08 };
+        var seconds = cue switch { Cue.Print => .36, Cue.Confirm => 0.20, Cue.Cancel => 0.12, Cue.Page or Cue.Cloth or Cue.Stamp or Cue.Till => 0.25, Cue.Toggle => 0.12, _ => 0.08 };
         var frames = (int)(MixRate * seconds);
         var samples = new float[frames];
         for (var index = 0; index < frames; index++)

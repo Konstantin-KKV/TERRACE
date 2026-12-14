@@ -38,7 +38,7 @@ public partial class MainScene
 
     private ShaderMaterial _assemblyFabric;
     private Control _speakingSeat;
-    private Label _ballotPaper;
+    private Label _ballotPaper, _councilMarginTitle, _councilMargin;
     private void BuildAssemblyFront(VBoxContainer room)
     {
         var spread = new HBoxContainer { Name = "assembly-front", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -78,9 +78,18 @@ public partial class MainScene
         TerracePresentation.UseStyle(minutes, "panel", (StyleBox)TerraceKitArt.Skin("document", 12)
             ?? PaperStyle(new Color("dbceb4"), RuleInk, 12, 9));
         cover.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+        var foot = Columns(cover, 16);
+        foot.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        var margin = Panel(foot, PaperStyle(new Color("111517e6"), Ink, 15, 8), 1f);
+        margin.GetParent<Control>().SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        _councilMarginTitle = BoldLabel(margin, string.Empty, 17, new Color("efc58d"));
+        _councilMarginTitle.AddThemeFontOverride("font", _figureFont);
+        _councilMargin = OverviewLabel(margin, string.Empty, 20, Sheet);
+        _councilMargin.Name = "council-settlement-margin";
         minutes.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        minutes.SizeFlagsVertical = SizeFlags.ShrinkEnd;
         minutes.CustomMinimumSize = new Vector2(245, 0);
-        cover.AddChild(minutes);
+        foot.AddChild(minutes);
         // Keep the seat labels legible against light windows and displayed textiles.
         var wash = new ColorRect { Color = new Color("100f0ece"), MouseFilter = MouseFilterEnum.Ignore };
         stage.AddChild(wash);
@@ -278,9 +287,47 @@ public partial class MainScene
         return button;
     }
 
+    private void ShowCouncilMargin(Organization organization, GovernanceView view, PolicyDispute policy,
+        IReadOnlyDictionary<CharacterId, DeclaredStance> declarations)
+    {
+        // Declared policy positions belong to the people who made them. Compare ballot seats only,
+        // never infer that abstaining, remaining silent or supporting a policy is a vote for a leader.
+        var seats = view.BallotSeats;
+        if (policy != null)
+        {
+            var yes = seats.Count(id => declarations.TryGetValue(id, out var item) && item.Position == PolicyPosition.For);
+            var no = seats.Count(id => declarations.TryGetValue(id, out var item) && item.Position == PolicyPosition.Against);
+            _councilMarginTitle.Text = seats.Count > 0
+                ? BiographyText($"DECLARED BY VOTERS   /   FOR {yes}   AGAINST {no}",
+                    $"ПОЗИЦИИ ГОЛОСУЮЩИХ   /   ЗА {yes}   ПРОТИВ {no}")
+                : BiographyText("ON THE AGENDA", "НА ПОВЕСТКЕ");
+            _councilMargin.Text = policy.PolicyId == GovernancePolicy.ClubFundedMaterials
+                ? BiographyText("A funding agreement records your position. A payment must still be made separately.",
+                    "Соглашение закрепит позицию группы. Материалы оплачиваются отдельно.")
+                : BiographyText("A policy commitment takes effect only if the settlement is accepted.",
+                    "Обязательство по приёму вступит в силу только после принятия соглашения.");
+            return;
+        }
+        _councilMarginTitle.Text = BiographyText("LEADERSHIP TERMS", "СОГЛАШЕНИЕ О РУКОВОДСТВЕ");
+        if (view.SettlementVotesRequired is { } threshold)
+        {
+            var spare = seats.Count - threshold;
+            _councilMargin.Text = spare == 0
+                ? BiographyText("Every seat must agree. One refusal leaves the question open.",
+                    "Нужно согласие всех. Даже один отказ оставит вопрос открытым.")
+                : BiographyText($"Agreement needs {threshold} votes. At most {spare} can withhold consent.",
+                    $"Нужно голосов за соглашение — {threshold}. Без согласия могут остаться не более {spare}.");
+            return;
+        }
+        _councilMargin.Text = organization.Governance == GovernanceKind.SingleLeader
+            ? DecidersText(organization, view.Deciders)
+            : BiographyText("There are no voting seats in the current group.", "В группе пока нет участников с правом голоса.");
+    }
+
     private void RenderAssemblyDocket(Organization organization, GovernanceView view, PolicyDispute policy,
         PolicyDisputeView dispute, IReadOnlyDictionary<CharacterId, DeclaredStance> stances)
     {
+        ShowCouncilMargin(organization, view, policy, stances);
         _assemblyAgendaCaption.Text = BiographyText("MEETING AGENDA", "ПОВЕСТКА СОБРАНИЯ") + " · " + OverviewDate(_world.CurrentDate);
         _assemblyActionCaption.Text = dispute is null ? BiographyText("New business", "Внести вопрос") : BiographyText("On this question", "По этому вопросу");
         _assemblyPolicyTitle.Text = dispute is null ? BiographyText("No open question", "Открытых вопросов нет") : PolicyTitle(policy.PolicyId, dispute.Title);

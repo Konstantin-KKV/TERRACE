@@ -85,6 +85,7 @@ public partial class MainScene
         private readonly Control page;
         private readonly Organization group;
         private readonly FootballClub club;
+        private readonly TerraceDesign.ClubTheme colours;
         private readonly IReadOnlyList<Fixture> dates;
         private readonly IReadOnlyList<RoomOption> options;
         private readonly Fixture next, away, decision;
@@ -126,6 +127,7 @@ public partial class MainScene
             page = surface;
             group = owner;
             club = World.Clubs[group.ClubId];
+            colours = TerraceDesign.ResolveClubTheme(club);
             dates = fixtures;
             next = dates.FirstOrDefault();
             away = dates.FirstOrDefault(f => game._simulator.MatchdayVenueFor(group.Id, f.Id) == MatchdayVenue.Away);
@@ -161,9 +163,9 @@ public partial class MainScene
                 Link("paper", T("Terrace paper", "Газета трибуны"), 269, 245, () => game.OpenAccounts("newspaper"));
                 Link("archive", T("Club archive", "Архив группы"), 514, 236, () => game.OpenAccounts("archive"));
                 Text(World.CurrentDate.ToString("dd.MM.yyyy"),775,730,211,22,Dust,Mono);
-                Fill(1100,695,500,55,Red);
+                Fill(1100,695,500,55,colours.Palette.Deep);
             }
-            Text(T("Decisions & premises  ↓", "Журнал решений и помещение  ↓"), 1126, 732, 448, 26, Chalk, null, true);
+            Text(T("Decisions & premises  ↓", "Журнал решений и помещение  ↓"), 1126, 732, 448, 26, CompareHeadquarters ? Chalk : colours.TextOnDeep, null, true);
             Hit("journal", T("Read the journal", "Открыть журнал решений"), 1100, 695, 500, 55, () => read(null));
             page.Draw += () =>
             {

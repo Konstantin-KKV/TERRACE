@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -5,6 +7,108 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    // A route quote changes only the preview and keyboard focus. Payment stays on the dated booking action.
+    private void BuildTravelFares(Container sheet, Organization group, Fixture fixture)
+    {
+        var fares = _simulator.PreviewMatchdayOptions(group.Id, fixture.Id).Where(q => q.Option.Venue == MatchdayVenue.Away).ToArray();
+        if (fares.Length == 0) return;
+        var roster = _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
+        var book = DocumentSurface(sheet, "document", Sheet, 1, 16, 11);
+        book.Name = "travel-fare-book";
+        var mast = Columns(book, 10);
+        var label = BoldLabel(mast, BiographyText("GROUP FARES", "ТАРИФЫ ДЛЯ ГРУППЫ"), 23, Ink);
+        label.AddThemeFontOverride("font", _displayFont);
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        var balance = BoldLabel(mast, BiographyText("Cash  ", "Касса  ") + Money(group.Cash), 19, Burgundy);
+        balance.Name = "travel-cash";
+        balance.AutowrapMode = TextServer.AutowrapMode.Off;
+        balance.AddThemeFontOverride("font", _figureFont);
+        balance.VerticalAlignment = VerticalAlignment.Center;
+        var row = Columns(book, 8);
+        var groupKeys = new ButtonGroup();
+        var dates = OverviewLabel(book, "", 18, Burgundy);
+        dates.Name = "travel-booking-date";
+        var detail = OverviewLabel(book, "", 19, Ink);
+        detail.Name = "travel-fare-detail";
+        var names = OverviewLabel(book, "", 18, Ink);
+        names.Name = "travel-party-forecast";
+        var note = OverviewLabel(book, "", 18, Burgundy);
+        note.Name = "travel-fare-warning";
+        var selected = fares.Where(q => q.UnavailableReason == null).OrderBy(q => q.Option.Cost).FirstOrDefault() ?? fares[0];
+        var review = RoomLink(book, BiographyText("Review before paying", "Проверить перед оплатой"),
+            () => FocusBookingTerms(selected.Option.Id));
+        review.Name = "travel-focus-fare";
+        void Choose(MatchdayPlanPreview quote)
+        {
+            selected = quote;
+            book.SetMeta("option", quote.Option.Id);
+            var cost = quote.Option.Cost;
+            var count = quote.ProjectedAttendance;
+            var capacity = quote.Option.Capacity is { } seats
+                ? BiographyText($"{seats} seats  ·  ", $"Мест: {seats}  ·  ") : "";
+            var deadline = fixture.Date.AddDays(-quote.BookingDays);
+            dates.Text = (deadline < _world.CurrentDate ? BiographyText("Closed ", "Закрыта ")
+                : BiographyText("Book through ", "Бронь по ")) + MatchDate(deadline) + "   /   " + ProductionBalance(quote.BalanceAfter);
+            detail.Text = capacity + BiographyText($"Forecast {count} of {quote.EligibleRoster}", $"Прогноз: {count} из {quote.EligibleRoster}");
+            if (count > 0) detail.Text += BiographyText($"   ·   Per traveller ≈ {Money(decimal.Round(cost / count, 2))}",
+                $"   ·   На человека ≈ {Money(decimal.Round(cost / count, 2))}");
+            names.Text = TravelNames(roster.Take(count), roster.Skip(count), true);
+            names.Visible = names.Text.Length > 0;
+            var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
+            var simpler = fares.Where(q => q.UnavailableReason == null && q.ProjectedAttendance == count && q.Option.Cost < cost)
+                .OrderBy(q => q.Option.Cost).FirstOrDefault();
+            note.Text = limitation ?? (simpler != null
+                ? BiographyText($"{OptionLabel(simpler.Option.Id)} · save {Money(cost - simpler.Option.Cost)} with the same forecast.",
+                    $"{OptionLabel(simpler.Option.Id)} дешевле на {Money(cost - simpler.Option.Cost)} при той же явке по прогнозу.")
+                : string.Empty);
+            note.Visible = !string.IsNullOrEmpty(note.Text);
+            review.Visible = quote.UnavailableReason == null;
+        }
+        foreach (var fare in fares)
+        {
+            var key = AddButton(row, $"{OptionLabel(fare.Option.Id)}   /   {Money(fare.Option.Cost)}", () => Choose(fare));
+            key.Name = "travel-preview-" + fare.Option.Id;
+            key.ButtonGroup = groupKeys;
+            key.ToggleMode = true;
+            key.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            key.AccessibilityName = OptionLabel(fare.Option.Id) + "   /   " + Money(fare.Option.Cost);
+            key.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            key.TooltipText = key.AccessibilityName + "\n" + BiographyText("Compare route and forecast. No payment.", "Сравнить условия и прогноз без оплаты.");
+            key.SetPressedNoSignal(fare == selected);
+        }
+        Choose(selected);
+    }
+
+    private string TravelNames(IEnumerable<CharacterId> attending, IEnumerable<CharacterId> absent, bool estimate)
+    {
+        var first = string.Join(", ", attending.Select(CharacterName));
+        var rest = string.Join(", ", absent.Select(CharacterName));
+        var text = first.Length == 0 ? "" : (estimate ? BiographyText("Expected today · ", "По текущему составу · ")
+            : BiographyText("Travelled · ", "Поехали · ")) + first;
+        if (rest.Length > 0)
+            text += (text.Length == 0 ? "" : "\n") + BiographyText("Without seats · ", "Без мест · ") + rest;
+        return text;
+    }
+
+    private void BuildTravelParty(Container sheet, Organization group, Fixture fixture, MatchdayPlan booking)
+    {
+        if (fixture.Result != null && booking.Outcome == null) return;
+        var actual = booking.Outcome;
+        var people = actual?.Attendees ?? _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
+        var size = actual?.Attendance ?? Math.Min(people.Count, booking.Capacity ?? people.Count);
+        var text = TravelNames(people.Take(size), actual != null ? actual.LeftBehind : people.Skip(size), actual == null);
+        if (text.Length == 0) return;
+        var party = Columns(sheet, 10);
+        var faces = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        party.AddChild(faces);
+        foreach (var id in people.Take(Math.Min(3, size))) AddHolderPrint(faces, id);
+        var label = OverviewLabel(party, text, 19, TerraceDesign.Text);
+        label.Name = "travel-party";
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        label.VerticalAlignment = VerticalAlignment.Center;
+    }
+
     // Match terms are always expressed by real controls. The kit print supplies only the surrounding place.
     private void BuildAwayDepartureBoard(VBoxContainer parent, Organization group, Fixture fixture, GroundReading reading)
     {
@@ -48,6 +152,8 @@ public partial class MainScene
         };
         Stop(BiographyText("AWAY GROUND", "ГОРОД МАТЧА"), AtlasCityLabel(journey?.Destination ?? _world.VenueOf(fixture).City));
 
+        if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var host))
+            ClubPrint(cities, host, 53);
         var photograph = TerraceKitArt.Photo(key);
         if (photograph is not null)
         {
@@ -142,6 +248,10 @@ public partial class MainScene
         date.HorizontalAlignment = HorizontalAlignment.Center;
         var year = BoldLabel(stub, fixture.Date.Year.ToString(UiCulture), 16, Ink);
         year.HorizontalAlignment = HorizontalAlignment.Center;
+        if (booking == null && fixture.Result == null)
+            BuildTravelFares(sheet, group, fixture);
+        else if (booking != null && cancelled == null)
+            BuildTravelParty(sheet, group, fixture, booking);
         var earlier = _world.PassportStamps.Where(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away
             && s.Date < fixture.Date && s.City == destination.City && s.Ground == destination.Ground)
             .OrderByDescending(s => s.Date).DistinctBy(s => s.FixtureId).Take(3).ToArray();

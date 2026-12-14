@@ -9,6 +9,8 @@ public partial class MainScene
 {
     private HBoxContainer _cashbookOpening = null!;
     private VBoxContainer _cashbookDue = null!;
+    private VBoxContainer _cashbookPlan = null!;
+    private Label _cashbookReserve = null!;
     private Label _cashbookDate = null!;
     private Button _cashbookLatest;
     private HFlowContainer _cashbookMonth;
@@ -24,7 +26,7 @@ public partial class MainScene
         opening.AddThemeConstantOverride("separation", 0);
         records.AddChild(opening);
 
-        var cover = PhotographicSpread(opening, "ref03", new Rect2(445, 467, 825, 189), "cashbook-desk", 1.9f, 255);
+        var cover = PhotographicSpread(opening, "ref03", new Rect2(445, 467, 825, 189), "cashbook-desk", 1.12f, 272);
         var deskHeading = BoldLabel(cover, Ui("ledger-title").ToUpper(UiCulture), 21, new Color("efc985"));
         deskHeading.AddThemeFontOverride("font", _figureFont);
         deskHeading.AddThemeColorOverride("font_shadow_color", new Color("181712"));
@@ -37,6 +39,9 @@ public partial class MainScene
         _ledgerFunds = OverviewLabel(cover, string.Empty, 17, Sheet);
         _ledgerFunds.Name = "ledger-restricted-funds";
         _ledgerFunds.Hide();
+        _cashbookReserve = BoldLabel(cover, "", 20, new Color("efc985"));
+        _cashbookReserve.Name = "cashbook-committed-balance";
+        _cashbookReserve.AddThemeColorOverride("font_shadow_color", Ink);
 
         var docket = DocumentSurface(opening, "receipt", new Color("d9cdb6"), 1f, 24, 18);
         var dueHeading = BoldLabel(docket, _russian ? "БЛИЖАЙШИЙ ПЛАТЁЖ" : "NEXT PAYMENT", 23, Burgundy);
@@ -44,6 +49,8 @@ public partial class MainScene
         Rule(docket, Ink, 2);
         _cashbookDue = new VBoxContainer { Name = "cashbook-due" };
         docket.AddChild(_cashbookDue);
+        _cashbookPlan = DocumentSurface(opening, "archive_folder", Sheet, 1.45f, 20, 14);
+        _cashbookPlan.Name = "cashbook-match-estimate";
         _cashbookMonth = new HFlowContainer { Name = "cashbook-month" };
         _cashbookMonth.AddThemeConstantOverride("h_separation", 15);
         var monthBand = DocumentSurface(records, "panel_dark", TerraceDesign.Panel, 1, 13, 7);
@@ -198,6 +205,11 @@ public partial class MainScene
         }
         ClearChildren(_cashbookDue);
         var due = _simulator.CashbookPaymentsOf(organization.Id);
+        var committed = due.Sum(p => p.Amount);
+        _cashbookReserve.Visible = committed > 0;
+        _cashbookReserve.Text = BiographyText($"Due {Money(committed)}   /   ", $"К оплате {Money(committed)}   /   ")
+            + CashbookRemainder(organization.Cash - committed);
+        RefreshCashbookEstimate(organization, organization.Cash - committed);
         if (due.Count == 0)
         {
             EditorialLabel(_cashbookDue, _russian ? "Назначенных платежей нет" : "No payments due", 25, Ink)
@@ -238,7 +250,123 @@ public partial class MainScene
         _cashbookDue.AddChild(later);
         var pages = new VBoxContainer();
         later.AddChild(pages);
-        foreach (var date in dates.Skip(1)) DrawDueDate(pages, date, null);
+        var rolling = organization.Cash - dates[0].Sum(p => p.Amount);
+        foreach (var date in dates.Skip(1))
+        {
+            DrawDueDate(pages, date, rolling);
+            rolling -= date.Sum(p => p.Amount);
+        }
+    }
+
+    private string CashbookRemainder(decimal value) => value < 0
+        ? BiographyText($"Short by {Money(-value)}", $"Не хватает {Money(-value)}")
+        : BiographyText($"Left {Money(value)}", $"Остаток {Money(value)}");
+
+    private sealed record MatchEstimate(string Plan, decimal Price, DateOnly By, bool Available);
+
+    // Keep the cashbook, the calendar cut-offs and the depot timetable on today's same quote.
+    // A price blocked by the current balance can explain a shortfall but cannot be selected.
+    private MatchEstimate[] MatchEstimates(Organization group, Fixture game, bool away)
+    {
+        var days = game.Date.DayNumber - _world.CurrentDate.DayNumber;
+        if (days < 1) return [];
+        if (away)
+        {
+            if (_simulator.MatchdayPlanFor(group.Id, game.Id) != null || _simulator.CancelledMatchdayPlanFor(group.Id, game.Id) != null)
+                return [];
+            return _simulator.PreviewMatchdayOptions(group.Id, game.Id).Where(p => p.BookingDays <= days)
+                .OrderBy(p => p.Option.Cost)
+                .Select(p => new MatchEstimate(OptionLabel(p.Option.Id), p.Option.Cost,
+                    game.Date.AddDays(-p.BookingDays), p.UnavailableReason == null)).ToArray();
+        }
+        if (game.Kind == FootballFixtureKind.NationalFriendly || _simulator.ChoreographyFor(group.Id, game.Id) != null) return [];
+        return _simulator.PreviewChoreographyOptions(group.Id, game.Id)
+            .Where(p => p.PartnerId == null && (p.Layout.Design?.PreparationDays ?? 1) <= days).OrderBy(p => p.OrganizerCost)
+            .Select(p => new MatchEstimate(LayoutName(p.Layout.Id, p.Layout.Label), p.OrganizerCost,
+                game.Date.AddDays(-Math.Max(1, p.Layout.Design?.PreparationDays ?? 1)), p.UnavailableReason == null)).ToArray();
+    }
+
+    // A pencil estimate only. No draft is committed, no future income is assumed and no
+    // confirmed/cancelled booking or earmarked fund is charged a second time.
+    private void RefreshCashbookEstimate(Organization group, decimal free)
+    {
+        var sheet = _cashbookPlan;
+        ClearChildren(sheet);
+        var head = Columns(sheet, 8);
+        var title = BoldLabel(head, BiographyText("MATCH ESTIMATE", "СМЕТА НА МАТЧИ"), 23, Burgundy);
+        title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var total = BoldLabel(head, "", 21, Ink);
+        total.AddThemeFontOverride("font", _figureFont);
+        total.Name = "cashbook-estimated-balance";
+        total.AutowrapMode = TextServer.AutowrapMode.Off;
+        Rule(sheet, Ink, 2);
+        decimal stand = 0, away = 0;
+        void Recount()
+        {
+            var value = free - stand - away;
+            total.Text = CashbookRemainder(value);
+            total.AddThemeColorOverride("font_color", value < 0 ? Burgundy : Ink);
+            total.TooltipText = BiographyText("After scheduled payments", "После назначенных платежей")
+                + $"   {Money(free)} − {Money(stand)} − {Money(away)} = {Money(value)}";
+            total.AccessibilityDescription = total.TooltipText;
+        }
+
+        int choices = 0;
+        void Choice(Fixture fixture, string label, string key, bool travel, Action<decimal> set)
+        {
+            var quotes = MatchEstimates(group, fixture, travel);
+            if (quotes.Length == 0) return;
+            var offers = quotes.Where(q => q.Available).ToArray();
+            var date = label + "   " + OverviewDate(fixture.Date) + "   /   " + AtlasCityLabel(_world.VenueOf(fixture).City);
+            var open = RoomLink(sheet, date, () => OpenMatchday(fixture.Id));
+            open.Name = "cashbook-open-" + key;
+            open.Alignment = HorizontalAlignment.Left;
+            open.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            open.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            open.TooltipText = FixtureLabel(fixture);
+            if (offers.Length == 0)
+            {
+                var lowest = quotes[0];
+                var message = lowest.Price > free
+                    ? $"{lowest.Plan}   /   {Money(lowest.Price)}   ·   {CashbookRemainder(free - lowest.Price)}"
+                    : BiographyText("No options available today.", "Сегодня нет доступных вариантов.");
+                OverviewLabel(sheet, message, 18, Burgundy);
+                return;
+            }
+            choices++;
+            var picker = new OptionButton { Name = "cashbook-quote-" + key, AccessibilityName = date,
+                FitToLongestItem = false, ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            sheet.AddChild(picker);
+            picker.AddItem(BiographyText("Leave out of estimate", "Не учитывать в смете"));
+            foreach (var offer in offers) picker.AddItem(Money(offer.Price) + "   /   " + offer.Plan);
+            void Pick(int index)
+            {
+                set(index == 0 ? 0 : offers[index-1].Price);
+                picker.TooltipText = picker.GetItemText(index) + (index == 0 ? "" : "\n"
+                    + BiographyText("Decide by ", "Решить до ") + MatchDate(offers[index-1].By));
+                Recount();
+            }
+            picker.ItemSelected += i => Pick((int)i);
+            picker.Select(1);
+            Pick(1);
+        }
+
+        var upcoming = _simulator.UpcomingMatchdays(group.Id);
+        var home = upcoming.FirstOrDefault(f => f.HomeClubId == group.ClubId && f.Kind != FootballFixtureKind.NationalFriendly
+            && _simulator.ChoreographyFor(group.Id, f.Id) == null);
+        var trip = upcoming.FirstOrDefault(f => f.AwayClubId == group.ClubId
+            && _simulator.MatchdayPlanFor(group.Id, f.Id) == null && _simulator.CancelledMatchdayPlanFor(group.Id, f.Id) == null);
+        if (home != null) Choice(home, BiographyText("Stand", "Трибуна"), "stand", false, cost => stand = cost);
+        if (trip != null) Choice(trip, BiographyText("Away", "Выезд"), "trip", true, cost => away = cost);
+        Recount();
+        if (choices == 0)
+        {
+            var budget = RoomLink(sheet, BiographyText("Review expenses and funds", "Проверить расходы и сборы"), () => OpenAccounts("audit"));
+            budget.Name = "cashbook-review-budget";
+        }
+        OverviewLabel(sheet, BiographyText("Includes scheduled payments only. No future income or automatic purchases.",
+            "Учитываем назначенные платежи. Будущие доходы не включены. Выбор не списывает деньги."), 16, MutedInk);
     }
 
     private void DrawDueDate(VBoxContainer page, IGrouping<DateOnly, CashbookPayment> payments, decimal? cash)

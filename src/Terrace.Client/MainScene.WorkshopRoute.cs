@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -25,12 +26,11 @@ public partial class MainScene
     private bool SavedStandMatchesDraft(StandDesign design) => design.Name == _designName.Text.Trim()
         && design.Latest.SectorId == DraftField(_designSector) && StandDesignGeometry.SameArtwork(design.Latest.Layers, _draftLayers);
 
-    private void RefreshReviewSavedStand(Organization organization)
+    private void RefreshReviewSavedStand(Organization organization, Fixture fixture)
     {
         if (_designReview is null) return;
         // Independent of the fixture below: any design with an earlier saved revision can be compared, booked or not.
         RefreshRevisionProof();
-        var fixture = WorkshopEstimateFixture(organization);
         _designReview.Visible = fixture is not null && _editedDesign is not null && _simulator.ChoreographyFor(organization.Id, fixture.Id) is null;
         if (!_designReview.Visible) return;
         var design = _simulator.GetStandDesign(_editedDesign.Value);
@@ -67,9 +67,9 @@ public partial class MainScene
         OpenMatchday(fixture);
     }
 
-    private Fixture WorkshopEstimateFixture(Organization organization)
+    private Fixture WorkshopEstimateFixture(Organization organization, IReadOnlyList<Fixture> upcoming = null)
     {
-        var home = _simulator.UpcomingMatchdays(organization.Id).Where(f => f.HomeClubId == organization.ClubId);
+        var home = (upcoming ?? _simulator.UpcomingMatchdays(organization.Id)).Where(f => f.HomeClubId == organization.ClubId);
         return (_workshopFixture is { } id ? home.FirstOrDefault(f => f.Id == id) : null)
             ?? home.FirstOrDefault(f => f.Kind == FootballFixtureKind.Club && _simulator.ChoreographyFor(organization.Id, f.Id) is null)
             ?? home.FirstOrDefault();

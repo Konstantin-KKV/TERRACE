@@ -22,6 +22,7 @@ public partial class MainScene
     private Label _relationshipPublicCount = null!;
     private Label _relationshipPrivateCount = null!;
     private Label _relationshipCheckableCount = null!;
+    private Label _inquiryEffect, _meetingEffect;
     private Button _relationshipNextCheck = null!;
     private TriggeredEventId? _relationshipRequestId;
     private readonly Dictionary<RelationshipTier, Label> _relationshipScale = new();
@@ -158,8 +159,12 @@ public partial class MainScene
         PrimaryStyle(_relationshipRequest);
         _inquiryButton = RelationshipButton(actions, "relationship-inquiry",
             RelationshipUi("action.inquiry", RelationshipIcebergPolicy.InquiryCost), MakeInquiry);
+        _inquiryEffect = OverviewLabel(actions, string.Empty, 17, Ink);
+        _inquiryEffect.Name = "relationship-inquiry-effect";
         _meetingButton = RelationshipButton(actions, "relationship-meeting",
             RelationshipUi("action.meeting", RelationshipIcebergPolicy.MeetingCost), HoldMeeting);
+        _meetingEffect = OverviewLabel(actions, string.Empty, 17, Ink);
+        _meetingEffect.Name = "relationship-meeting-effect";
         _relationshipNextCheck = RoomLink(actions, string.Empty, ReviewCheckableClaim);
         _relationshipNextCheck.Name = "relationship-next-check";
         _relationshipNextCheck.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -394,6 +399,7 @@ public partial class MainScene
     {
         _relationshipLedger.Visible = view is not null;
         _relationshipNextCheck.Visible = false;
+        ShowContactCosts(view);
         if (view is null) return;
         _relationshipPublicCount.Text = view.AboveSurface.Count.ToString(UiCulture);
         _relationshipPrivateCount.Text = view.BelowSurface.Count.ToString(UiCulture);
@@ -452,8 +458,56 @@ public partial class MainScene
         return value;
     }
 
+    // Only the observer's own till and published terms. An open meeting never exposes the guest's hidden trust.
+    private void ShowContactCosts(RelationshipIcebergView view)
+    {
+        _inquiryEffect.Visible = _meetingEffect.Visible = false;
+        if (view is null || !_world.Organizations.TryGetValue(view.ObserverId, out var host)) return;
+
+        void Quote(Button action, Label effect, decimal cost, int wait, string consequence)
+        {
+            if (action.Disabled) return;
+            var cash = Money(host.Cash) + " → " + Money(host.Cash - cost);
+            var repeat = _world.CurrentDate.DayNumber <= DateOnly.MaxValue.DayNumber - wait
+                ? BiographyText("Repeat from ", "Повтор с ") + OverviewDate(_world.CurrentDate.AddDays(wait))
+                : BiographyText($"Interval {wait} days", $"Интервал {wait} дн.");
+            effect.Text = consequence + "\n" + BiographyText("Till ", "Касса ") + cash + "   /   " + repeat;
+            effect.Visible = true;
+            action.AccessibilityDescription = effect.Text;
+            action.TooltipText = effect.Text;
+        }
+
+        Quote(_inquiryButton, _inquiryEffect, RelationshipIcebergPolicy.InquiryCost, RelationshipIcebergPolicy.InquiryCooldownDays,
+            BiographyText("Private lead. Check it before relying on it.", "Сведения останутся у вас. Понадобится проверка."));
+        Quote(_meetingButton, _meetingEffect, RelationshipIcebergPolicy.MeetingCost, RelationshipIcebergPolicy.MeetingCooldownDays,
+            BiographyText("Public record. Builds mutual trust.", "Публичная запись. Растёт взаимное доверие."));
+    }
+
     private void ShowRelationshipActionReason(string inquiryReason, string meetingReason)
     {
+        string LocalReason(string reason, bool inquiry)
+        {
+            if (!_russian || reason is null) return reason;
+            if (reason.Contains("cannot afford ", StringComparison.Ordinal))
+                return inquiry ? "В кассе не хватает средств на справки." : "В кассе не хватает средств на встречу.";
+            if (reason.Contains("ask again from ", StringComparison.Ordinal) || reason.Contains("meeting is possible from ", StringComparison.Ordinal))
+            {
+                var last = reason.TrimEnd('.').Split(' ').Last();
+                if (DateOnly.TryParseExact(last, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out var when))
+                    return (inquiry ? "Снова навести справки можно с " : "Следующая встреча возможна с ") + MatchDate(when) + ".";
+            }
+            return reason switch
+            {
+                "Only the selected organization can act in this slice." => "Действовать может только выбранная группа.",
+                "An organization cannot investigate or host itself." => "Выберите другую группу.",
+                _ => reason
+            };
+        }
+        inquiryReason = LocalReason(inquiryReason, true);
+        meetingReason = LocalReason(meetingReason, false);
+        _inquiryButton.AccessibilityDescription = _inquiryButton.TooltipText = inquiryReason ?? string.Empty;
+        _meetingButton.AccessibilityDescription = _meetingButton.TooltipText = meetingReason ?? string.Empty;
         var reasons = new[] { inquiryReason, meetingReason }.OfType<string>().Distinct().ToList();
         _relationshipActionNote.Text = string.Join("\n", reasons);
         _relationshipActionNote.Visible = reasons.Count > 0;

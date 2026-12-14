@@ -35,7 +35,36 @@ public partial class StandSectionProof : Control
 
     internal Font PrintFont { get; set; }
     internal Color ClubInk { get; set; } = TerraceDesign.BluePalette.Accent;
+    internal Texture2D ClubMark { get; set; }
+    internal Color ClubTrim { get; set; } = new("e8dcc3");
+    internal string EndName { get; set; }
+    private int? _outcome;
+    private bool SmallGroup => _people is > 0 and <= 16 && _recordedExtent <= 0;
+    private bool AwaitingKickoff => !IsResult && SmallGroup && _view != null;
     private bool _wide;
+
+    // This is a reaction to the final score, not a reconstruction of individual goals.
+    // No score or crowd is synthesized for a fixture the group did not attend.
+    internal void RecordResult(int goalBalance)
+    {
+        _outcome = Math.Sign(goalBalance);
+        SetMeta("stand_result", _outcome.Value);
+    }
+
+    private float Finale(float grain)
+    {
+        if (_outcome == null || _replayTime < 0 || PresentationSettingsDialog.ReducedMotion) return 0;
+        float t = (float)_replayTime - .18f * grain;
+        float attack = Mathf.SmoothStep(0f, .34f, t);
+        float release = 1 - Mathf.SmoothStep(2.42f, 3.28f, t);
+        float wave = Math.Max(0, MathF.Sin(t * 11f));
+        return attack * release * (_outcome switch
+        {
+            1 => .52f + .48f * wave,
+            -1 => -.67f,
+            _ => .21f + .14f * wave
+        });
+    }
     private int _lens;
     private int _density = 80;
     private int _weather;
@@ -92,6 +121,11 @@ public partial class StandSectionProof : Control
 
     private readonly Texture2D[] _wardrobe = new Texture2D[30];
     private Color? _wardrobeInk;
+    private Texture2D _flagInk;
+    private readonly List<(int Row, int Col, float Left, float Right)> _hem = new();
+    private readonly Vector2[] _strip = new Vector2[4], _uv = new Vector2[4], _corners = new Vector2[4], _shadow = new Vector2[4];
+    private int _drawn = -1, _placed = -1, _atlasSize = -1, _poses = -1, _markCount = -1;
+    private float _extent = -1;
     private int _poseCount;
     private int _wardrobeCount;
     private float _wind;
@@ -128,7 +162,7 @@ public partial class StandSectionProof : Control
     // A reconstruction, explicitly started by the reader. Never mutate the order or the saved turnout.
     internal void ReplayDeployment()
     {
-        if (_people <= 0 || (_recordedExtent <= 0 && _voices <= 0) || PresentationSettingsDialog.ReducedMotion) return;
+        if (_people <= 0 || (_recordedExtent <= 0 && _voices <= 0 && _outcome == null) || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed = _wind = 0;
         _replayTime = 0;
         _coverage = 0;
@@ -148,6 +182,19 @@ public partial class StandSectionProof : Control
     }
 
     private double _elapsed;
+    private ScrollContainer _clippedBy;
+    public override void _EnterTree()
+    {
+        _clippedBy = null;
+        for (var node = GetParent(); node != null; node = node.GetParent())
+        {
+            if (node is not ScrollContainer scroller) continue;
+            _clippedBy = scroller;
+            break;
+        }
+    }
+
+    private bool InFrame() => _clippedBy == null || GetGlobalRect().Intersects(_clippedBy.GetGlobalRect());
 
     internal void SetWide(bool wide)
     {
@@ -168,9 +215,17 @@ public partial class StandSectionProof : Control
             }
             _coverage = _recordedExtent * Mathf.SmoothStep(0f, UnfurlSeconds, (float)_replayTime);
         }
-        else if (_people >= 0 || _view is null || !IsVisibleInTree() || PresentationSettingsDialog.ReducedMotion) return;
+        else if ((_people >= 0 && !AwaitingKickoff) || _view is null || !IsVisibleInTree()
+                 || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed += delta;
         if (_elapsed < (_replayTime >= 0 ? .032 : .075)) return;
+        // A ScrollContainer clips pixels but does not hide children. Suspend ambient work when
+        // the reader has scrolled down to the controls. Explicit edits still redraw and stamp QA state.
+        if (_replayTime < 0 && !InFrame())
+        {
+            _elapsed = 0;
+            return;
+        }
         _wind = (_wind + (float)_elapsed * 2.4f) % (2 * MathF.PI);
         _elapsed = 0;
         QueueRedraw();
@@ -237,9 +292,9 @@ public partial class StandSectionProof : Control
     {
         _people = people;
         _holders = Math.Clamp(holders, 0, Math.Max(0, people));
-        SetProcess(people < 0);
         _coverage = people < 0 ? _studySpread : Mathf.Clamp(coverage, 0, 1);
         _recordedExtent = _coverage;
+        SetProcess(people < 0 || AwaitingKickoff);
         _replayTime = -1;
         _night = night;
         SetMeta("coverage", _coverage);
@@ -277,12 +332,13 @@ public partial class StandSectionProof : Control
     {
         const int rows = DeckRows, seats = SeatsPerRow;
         var capacity = rows * seats;
-        SetMeta("visible_extent", _coverage);
+        if (_extent != _coverage) SetMeta("visible_extent", _extent = _coverage);
         var count = _people < 0 ? capacity * _density / 100 : Math.Min(capacity, _people);
 
         if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
         var gestures = count > 0 ? Gestures() : null;
-        SetMeta("gesture_count", gestures == null ? 0 : 16);
+        int marks = gestures == null ? 0 : 16;
+        if (_markCount != marks) SetMeta("gesture_count", _markCount = marks);
         // The printed distant bank belongs only to a full illustrative rehearsal.
         // Match records and partial studies never contain anonymous extras.
         if (_people < 0 && _density == 100 && _view != null && TerraceKitArt.VerifiedPng("venue/distant-crowd",
@@ -294,11 +350,12 @@ public partial class StandSectionProof : Control
             DrawTextureRectRegion(bank, new Rect2(top, extent), new Rect2(new Vector2(0, .80f) * bank.GetSize(),
                 new Vector2(1,.20f) * bank.GetSize()), new Color(.67f,.66f,.64f));
         }
-        var club = ClubInk.ToHtml(false);
         var atlas = _wardrobe;
         bool occupied = count > 0 && _view != null;
         if (occupied && _wardrobeInk != ClubInk)
         {
+            var club = ClubInk.ToHtml(false);
+            _flagInk = TerraceKitArt.StandInk("flag-overlay", -1, club);
             string[] inks = { null, club, "292d31", "c7c2ae", "56473e", "404c54" };
             _poseCount = _wardrobeCount = 0;
             for (int i = 0; i < atlas.Length; ++i)
@@ -310,14 +367,17 @@ public partial class StandSectionProof : Control
             }
             _wardrobeInk = ClubInk;
         }
-        var flag = count > 96 && _view is not null ? TerraceKitArt.StandInk("flag-overlay", -1, club) : null;
-        SetMeta("poses", occupied ? _poseCount : 0);
-        SetMeta("wardrobe", occupied ? _wardrobeCount : 0);
+        bool showFlag = count > 96 || SmallGroup && count >= 2;
+        var flag = showFlag && occupied ? _flagInk : null;
+        int poses = occupied ? _poseCount : 0, size = occupied ? _wardrobeCount : 0;
+        if (_poses != poses) SetMeta("poses", _poses = poses);
+        if (_atlasSize != size) SetMeta("wardrobe", _atlasSize = size);
         // The six delivered plates already contain empty seating, aisles and barriers.
         // Leave the actual masonry and terraces visible through every unoccupied place.
         // Only the fallback needs a drawn deck. A sparse group gathers just below the artwork.
         int lastInk = -1;
-        var hem = new List<(int Row, int Col, float Left, float Right)>();
+        var hem = _hem;
+        hem.Clear();
         if (_coverage > 0 && _pattern.Count > 0)
         {
             int columns = _pattern[0].Length;
@@ -336,7 +396,12 @@ public partial class StandSectionProof : Control
         var front = lastInk < 0 ? 16 : Math.Clamp((int)(rows * ((lastInk + 1f) / _pattern.Count + .22f) / 1.38f) + 2, 6, 16);
         bool gathered = count <= 96;
         int drawn = 0;
-        for (int r = 0; r < rows; r++)
+        bool animate = !PresentationSettingsDialog.ReducedMotion && (_people < 0 || _replayTime >= 0 || AwaitingKickoff);
+        var shadow = new Color(0, 0, 0, .26f);
+        var viewport = Size;
+        int first = gathered && _view != null ? Math.Max(0, front - (count - 1) / 16) : 0;
+        int end = gathered && _view != null ? front + 1 : rows;
+        for (int r = first; r < end; r++)
         {
             float y = (r + .5f) / rows;
             var pitch = at(.5f,y).DistanceTo(at(.5f,y + 1f / rows));
@@ -350,8 +415,12 @@ public partial class StandSectionProof : Control
             }
             for (int c = 0; c < seats; c++)
             {
+                var distance = c < 28 ? (27 - c) * 2 : (c - 28) * 2 + 1;
+                int index = r * seats + c;
+                int rank = gathered ? (front - r) * 16 + distance : ArrivalOrder[index];
+                bool absent = (gathered && (distance >= 16 || r > front)) || rank >= count;
+                if (absent && _view != null) continue;
                 var p = at((c + .5f) / seats, y);
-                var index = r * seats + c;
                 var grain = (index * 7919 % 101) / 100f;
                 bool aisle = IsAisle(c);
                 if (_view is null)
@@ -359,9 +428,7 @@ public partial class StandSectionProof : Control
                     var seat = aisle ? new Color("807469") : new Color("414543").Lightened(.11f * grain);
                     DrawLine(p, p + Vector2.Down * pitch * .53f, seat, width * (aisle ? 1.03f : .89f));
                 }
-                var distance = c < 28 ? (27 - c) * 2 : (c - 28) * 2 + 1;
-                int rank = gathered ? (front - r) * 16 + distance : ArrivalOrder[index];
-                if ((gathered && (distance >= 16 || r > front)) || rank >= count) continue;
+                if (absent) continue;
                 if (!gathered)
                 {
                     grain = rank % 101 / 100f;
@@ -380,20 +447,24 @@ public partial class StandSectionProof : Control
                     feet = project(x, depth) + Vector2.Down * (height * .92f + Size.Y * .009f);
                     positioned++;
                 }
-                float response = Response(rank, grain);
-                bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f;
+                float response = _replayTime >= 0 ? Response(rank, grain) : 0;
+                float reaction = _replayTime >= 0 ? Finale(grain) : 0;
+                bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f || reaction > .48f;
                 bool flagsUp = _people < 0 && _gestureStudy == 2;
-                bool moving = _people < 0 || _replayTime >= 0;
-                if (moving && rank >= alongHem && !PresentationSettingsDialog.ReducedMotion)
+                // Clip only the drawing commands. Projected attendance and the hem placement
+                // remain the same for every lens, including close inspection of a single end.
+                if (feet.X < -4 * height || feet.Y < -height || feet.X > viewport.X + 4 * height || feet.Y > viewport.Y + 5 * height) continue;
+                if (animate && rank >= alongHem)
                 {
                     // A wave travels row to row, with the smaller off-beat motion of each person.
                     float pulse = 2 * _wind - c * .11f + r * .19f + grain * 1.1f;
                     float lift = MathF.Max(0, MathF.Sin(pulse));
                     height *= 1 + (.05f + (singing ? .13f : 0)) * lift * lift;
-                    feet.Y -= height * .21f * response;
+                    feet.Y -= height * (.21f * response + .19f * Math.Max(reaction, 0));
+                    if (reaction < 0) height *= 1 + .16f * reaction;
                     feet.X += width * .09f * MathF.Sin(_wind + r + grain * 4);
                 }
-                DrawCircle(feet, height * .32f, new Color(0,0,0,.26f), true, -1, true);
+                if (height >= 18) DrawCircle(feet, height * .32f, shadow, true, -1, true);
                 var body = new Rect2(feet - new Vector2(height * .357f, height), new Vector2(height * .714f, height));
                 int jacket = (rank * 17 + r * 3 + c) % (atlas.Length / 5);
                 int pose = gathered ? (index * 7 + r) % 5 : rank % 5;
@@ -412,19 +483,21 @@ public partial class StandSectionProof : Control
                     DrawCircle(feet - Vector2.Down * height * .78f, height * .19f, new Color("bd9272"));
                 }
                 // Only occupied places can raise a scarf. Leave cloth holders' hands on the hem.
-                if (rank >= alongHem && (!gathered || rank % 4 == 2) && (singing || (r + 2) % 5 <= 1 && (rank + c) % 5 != 0) && !aisle)
+                bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
+                if (rank >= alongHem && !pocketFlag && (!gathered || rank % 4 == 2 || SmallGroup && rank % 2 == 1)
+                    && reaction >= 0 && (singing || SmallGroup || (r + 2) % 5 <= 1 && (rank + c) % 5 != 0) && !aisle)
                     RaisedScarf(feet, height, c, r, grain);
                 // Offset the two ranks of flags so the near poles never form a copy of the back row.
                 bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
-                if (!gathered && flag is not null && (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5))
+                if (pocketFlag || !gathered && flag is not null && (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5))
                 {
-                    float edge = height * ((flagsUp ? 2.85f : 2.1f) + grain);
-                    DrawFlag(flag, feet, edge, _wind + rank * .72f);
+                    float edge = height * ((pocketFlag ? 2.58f : flagsUp ? 2.85f : 2.1f) + grain * .62f);
+                    DrawFlag(flag, feet, edge * (1 + MathF.Min(0, reaction) * .32f), _wind + rank * .72f, pocketFlag, reaction);
                 }
             }
         }
-        SetMeta("rendered_people", drawn);
-        SetMeta("positioned_holders", positioned);
+        if (_drawn != drawn) SetMeta("rendered_people", _drawn = drawn);
+        if (_placed != positioned) SetMeta("positioned_holders", _placed = positioned);
         if (_night)
             for (int i = 1; i <= 6; i++)
                 for (int k = 4; k > 0; k--)
@@ -453,21 +526,31 @@ public partial class StandSectionProof : Control
     }
 
     // Anchor the pole at the supporter. Wind displacement grows towards the free edge.
-    private void DrawFlag(Texture2D flag, Vector2 feet, float edge, float phase)
+    private readonly Vector2[] _flagVertices = new Vector2[4];
+    private readonly Vector2[] _flagUv = new Vector2[4];
+    private void DrawFlag(Texture2D flag, Vector2 feet, float edge, float phase, bool prominent, float reaction)
     {
+        float tilt = MathF.Sin(phase * 2) * (.06f + .2f * MathF.Max(0, reaction));
         Vector2 At(float u, float v)
         {
             float reach = Math.Max(0, u - .13f);
-            float wave = MathF.Sin(phase - 6 * reach);
-            return feet + new Vector2(u - .13f - reach * .09f * (wave + 1),
+            float wave = MathF.Sin(phase - 6 * reach) + .28f * MathF.Sin(3 * phase - 11 * reach + v);
+            return feet + new Vector2(u - .13f - reach * .09f * (wave + 1) + tilt * (v - .93f),
                 v - .93f + reach * .115f * wave) * edge;
         }
         for (int i = 0; i < 10; ++i)
         {
             float a = i / 10f, b = (i + 1) / 10f;
-            DrawColoredPolygon(new[] { At(a,0), At(b,0), At(b,1), At(a,1) },
-                Colors.White.Darkened(.08f + .07f * MathF.Sin(phase - 6*a)),
-                new[] { new Vector2(a,0), new Vector2(b,0), new Vector2(b,1), new Vector2(a,1) }, flag);
+            _flagVertices[0] = At(a, 0); _flagVertices[1] = At(b, 0);
+            _flagVertices[2] = At(b, 1); _flagVertices[3] = At(a, 1);
+            _flagUv[0] = new Vector2(a, 0); _flagUv[1] = new Vector2(b, 0);
+            _flagUv[2] = new Vector2(b, 1); _flagUv[3] = new Vector2(a, 1);
+            DrawColoredPolygon(_flagVertices, Colors.White.Darkened(.08f + .07f * MathF.Sin(phase - 6*a)), _flagUv, flag);
+        }
+        if (prominent && ClubMark != null && edge > 48)
+        {
+            var badge = Vector2.One * edge * .23f;
+            DrawTextureRect(ClubMark, new Rect2(At(.52f, .34f) - badge * .5f, badge), false);
         }
     }
 
@@ -522,13 +605,31 @@ public partial class StandSectionProof : Control
         ClipContents = true;
         DrawStand();
         DrawSetTransform(Vector2.Zero);
+        if (ClubMark != null && !string.IsNullOrEmpty(EndName) && Size.X > 160 && Size.Y > 100)
+        {
+            // A fixed woven label identifies the supporters. It is not part of the design or a seat allocation.
+            var type = PrintFont ?? GetThemeDefaultFont();
+            var textWidth = Math.Min(Size.X - 106, type.GetStringSize(EndName, fontSize: 20).X + 6);
+            var basePos = new Vector2(Size.X - textWidth - 80, 14);
+            var stock = new Rect2(basePos, new Vector2(textWidth + 66, 42));
+            DrawRect(stock, new Color("101316ee"));
+            DrawRect(new Rect2(basePos, new Vector2(6,42)), ClubInk);
+            DrawRect(new Rect2(basePos + new Vector2(6,0), new Vector2(2,42)), ClubTrim);
+            DrawTextureRect(ClubMark, new Rect2(basePos + new Vector2(13,3), new Vector2(36,36)), false);
+            DrawString(type, basePos + new Vector2(54,29), EndName, HorizontalAlignment.Left, textWidth, 20, TerraceDesign.Text);
+        }
         if (!string.IsNullOrEmpty(PrintCaption) && Size.X > 120 && Size.Y > 64)
         {
             var font = PrintFont ?? GetThemeDefaultFont();
-            var width = Math.Min(Size.X - 28, font.GetStringSize(PrintCaption, fontSize: 19).X + 30);
-            DrawRect(new Rect2(14, 14, width, 34), new Color("101316df"));
-            DrawRect(new Rect2(14, 14, 5, 34), ClubInk);
-            DrawString(font, new Vector2(28, 38), PrintCaption, HorizontalAlignment.Left, width - 18, 19, TerraceDesign.Text);
+            var badgeWidth = string.IsNullOrEmpty(EndName) || ClubMark == null ? 0f
+                : Math.Min(Size.X - 106, font.GetStringSize(EndName, fontSize: 20).X + 6) + 77;
+            var width = Math.Min(Size.X - 28 - badgeWidth, font.GetStringSize(PrintCaption, fontSize: 19).X + 30);
+            if (width > 46)
+            {
+                DrawRect(new Rect2(14, 14, width, 34), new Color("101316df"));
+                DrawRect(new Rect2(14, 14, 5, 34), ClubInk);
+                DrawString(font, new Vector2(28, 38), PrintCaption, HorizontalAlignment.Left, width - 18, 19, TerraceDesign.Text);
+            }
             if (_chantPulses != null && _replayTime >= 0)
             {
                 float step = Math.Min(30, (Size.X - 40) / _chantPulses.Length);
@@ -600,6 +701,15 @@ public partial class StandSectionProof : Control
             float heightFit = Size.Y * .72f / (source.Y * (result.Bottom - result.Top + result.Sag));
             scale = Math.Max(scale, Math.Min(scale * 1.48f, heightFit));
         }
+        // A handful of people at the front rail would otherwise be lost against a whole empty bank.
+        // Leave the actual sightline and the three inspection lenses available on demand.
+        bool close = SmallGroup && !_wide && _lens == 0 && _view != null;
+        if (close)
+        {
+            var v = _view;
+            centreX = (v.LeftBottom + v.RightBottom) * .5f;
+            scale *= _people <= 4 ? 2.08f : 1.53f;
+        }
         float focus = _lens switch { 1 => .25f, 3 => .75f, _ => .5f };
         bool detail = !_wide && _lens > 0;
         if (detail)
@@ -610,6 +720,7 @@ public partial class StandSectionProof : Control
         }
         var visible = Size / scale;
         var centre = _view is null ? .73f : (_view.Top + _view.Bottom) * .5f;
+        if (close) centre = _view.Bottom + _view.Sag - .08f * (_view.Bottom - _view.Top);
         var origin = new Vector2(Mathf.Clamp(source.X * centreX - visible.X / 2, 0, Math.Max(0, source.X - visible.X)), Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
         if (_stand is not null)
             DrawTextureRectRegion(_stand, rect, new Rect2(origin, visible), new Color(.88f, .89f, .86f));
@@ -658,9 +769,10 @@ public partial class StandSectionProof : Control
         var rows = _pattern.Count;
         var font = PrintFont ?? GetThemeDefaultFont();
         // Godot copies polygon coordinates on submission. Reuse these buffers across the whole print.
-        var strip = new Vector2[4];
-        var uv = new Vector2[4];
-        var corners = new Vector2[4];
+        var strip = _strip;
+        var uv = _uv;
+        var corners = _corners;
+        var cast = Vector2.Down * Math.Max(1f, Size.Y * .009f);
         var clothStock = TerraceKitArt.Photo("material_cloth");
         var foilStock = TerraceKitArt.Photo("material_metal");
         var paperStock = TerraceKitArt.Photo("material_paper");
@@ -679,10 +791,13 @@ public partial class StandSectionProof : Control
             corners[0] = Fold(x0, y0); corners[1] = Fold(x1, y0);
             corners[2] = Fold(x1, y1); corners[3] = Fold(x0, y1);
             var ink = Palette?.Invoke(glyph) ?? Colors.White;
-            var cast = Vector2.Down * Math.Max(1f, Size.Y * .009f);
             bool bottom = row + 1 == rows || _pattern[row + 1][col] == '.';
             if (bottom)
-                DrawColoredPolygon(new[] { corners[3], corners[2], corners[2]+cast, corners[3]+cast }, new Color(0,0,0,.4f));
+            {
+                _shadow[0] = corners[3]; _shadow[1] = corners[2];
+                _shadow[2] = corners[2]+cast; _shadow[3] = corners[3]+cast;
+                DrawColoredPolygon(_shadow, new Color(0,0,0,.4f));
+            }
             var texture = fabric ? clothStock : material == DesignMaterial.Foil ? foilStock : paperStock;
             int slices = fabric ? 6 : 1;
             for (int i = 0; i < slices; ++i)

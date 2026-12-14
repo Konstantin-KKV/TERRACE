@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 /// <summary>
 /// The group's week book: seven printed days from the pinned date (today by default). Each dated commitment is filed either as an
@@ -19,7 +20,7 @@ public partial class MainScene
     private DateOnly? _pinnedWeek;
 
     private sealed record CalendarLine(DateOnly On, string Title, FixtureId? Fixture = null, EventId? Record = null,
-        bool Recorded = false, string Detail = null, string Score = null);
+        bool Recorded = false, string Detail = null, string Score = null, bool Deadline = false);
 
     private Label _weekTotals;
     private void BuildDatedCalendar(VBoxContainer world)
@@ -128,16 +129,48 @@ public partial class MainScene
             && charge.Kind == HeadquartersChargeKind.WeeklyRent && InWeek(charge.PaidOn)))
             entries.Add(new(charge.PaidOn, FanzineCopy("Room rent paid", "Аренда комнаты оплачена"), Record: charge.HistoryId, Recorded: true,
                 Detail: Money(charge.Amount)));
-        if (_world.HeadquartersDecisions.LastOrDefault(item => item.OrganizationId == organization.Id) is { Kind: HeadquartersDecisionKind.RentRoom } lease
-            && _simulator.PreviewHeadquarters(organization.Id).NextRentDueOn is { } due && InWeek(due))
-            entries.Add(new(due, FanzineCopy("Room rent due", "К оплате за комнату"), Record: lease.HistoryId,
-                Detail: $"{lease.Place} · {Money(lease.WeeklyRent)}"));
+        var obligations = _simulator.CashbookPaymentsOf(organization.Id);
+        var balance = organization.Cash;
+        foreach (var date in obligations.GroupBy(p => p.Due))
+        {
+            balance -= date.Sum(p => p.Amount);
+            if (!InWeek(date.Key)) continue;
+            foreach (var charge in date)
+            {
+                var name = charge.Kind == CashbookPaymentKind.DebtRepayment && charge.Creditor is { } creditor
+                    ? BiographyText("Repay ", "Возврат долга · ") + OrganizationName(creditor)
+                    : FanzineCopy("Room rent due", "К оплате за комнату");
+                var detail = Money(charge.Amount) + "   /   "
+                    + BiographyText("After payments through this date", "После платежей по эту дату") + "   ·   " + CashbookRemainder(balance);
+                entries.Add(new(date.Key, name, Record: charge.Agreement, Detail: detail));
+            }
+        }
+        // A deadline is a choice, not a payment. Use the actual preparation and journey
+        // lead times. A paid, cancelled or ineligible option is never offered again.
+        if (end >= _world.CurrentDate)
+        {
+            foreach (var game in _simulator.UpcomingMatchdays(organization.Id).Where(f => f.Date > start))
+            {
+                bool travel = game.AwayClubId == organization.ClubId;
+                if (!travel && game.HomeClubId != organization.ClubId) continue;
+                var estimates = MatchEstimates(organization, game, travel);
+                foreach (var cutoff in estimates.Where(p => p.Available && InWeek(p.By)).GroupBy(p => p.By))
+                {
+                    var title = BiographyText(travel ? "Last booking day" : "Last preparation day",
+                        travel ? "Последний день брони" : "Последний день для заказа оформления");
+                    var choices = string.Join("   /   ", cutoff.Select(p => $"{p.Plan} · {Money(p.Price)}"));
+                    entries.Add(new(cutoff.Key, title + "   /   " + FixtureLabel(game), Fixture: game.Id, Deadline: true,
+                        Detail: MatchDate(game.Date) + "   ·   " + choices));
+                }
+            }
+        }
         foreach (var item in _world.CommunityEvents.Where(item => item.OrganizationId == organization.Id && InWeek(item.EventDate)))
         {
             var detail = item.Outcome is not { } outcome ? null
                 : (outcome.Result == CommunityEventResult.Completed ? FanzineCopy("Held", "Проведено") : FanzineCopy("Understaffed", "Не хватило людей"))
                   + (outcome.TournamentPlace is { } placeNumber ? FanzineCopy($" · place {placeNumber}", $" · место {placeNumber}") : string.Empty);
-            entries.Add(new(item.EventDate, item.Name + " · " + item.Venue, Record: item.Outcome?.HistoryId ?? item.SchedulingHistoryId,
+            var title = item.Name == CommunityEventCatalog.Find(item.Kind).Name ? CommunityEventName(item.Kind) : item.Name;
+            entries.Add(new(item.EventDate, title + " · " + FiledPlace(item.Venue), Record: item.Outcome?.HistoryId ?? item.SchedulingHistoryId,
                 Recorded: item.Outcome is not null, Detail: detail));
         }
         foreach (var work in _world.HeadquartersImprovements.Where(item => item.OrganizationId == organization.Id && InWeek(item.ReadyOn)
@@ -239,7 +272,7 @@ public partial class MainScene
                 else if (away && plans[match.Id].FirstOrDefault(p => p.Cancellation == null) is { } reservation)
                     detail += "   /   " + OptionLabel(reservation.OptionId);
                 var go = PhotoLink(films, "week-match-" + match.Id.Value.ToString("N"), art, heading, detail,
-                    () => OpenMatchday(match.Id), _worldInsert == _weekBook ? 232 : 128);
+                    () => OpenMatchday(match.Id), _worldInsert == _weekBook ? 166 : 128);
                 go.AccessibilityDescription = BiographyText("Open matchday", "Открыть день матча");
             }
         }
@@ -331,7 +364,8 @@ public partial class MainScene
     {
         var card = new PanelContainer
         {
-            Name = item.Fixture is { } id ? $"week-book-fixture-{id.Value:N}" : item.Record is { } record ? $"week-book-record-{record.Value:N}" : "week-book-entry",
+            Name = item.Deadline && item.Fixture is { } game ? $"week-deadline-{game.Value:N}-{item.On:yyyy-MM-dd}"
+                : item.Fixture is { } id ? $"week-book-fixture-{id.Value:N}" : item.Record is { } record ? $"week-book-record-{record.Value:N}" : "week-book-entry",
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         TerracePresentation.UseStyle(card, "panel", WeekStock(item.Recorded));
@@ -339,7 +373,8 @@ public partial class MainScene
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 14);
         card.AddChild(line);
-        var stamp = BoldLabel(line, WeekStamp(item.Recorded).ToUpperInvariant(), 14, item.Recorded ? MutedInk : Burgundy);
+        var stamp = BoldLabel(line, item.Deadline ? BiographyText("DEADLINE", "СРОК")
+            : WeekStamp(item.Recorded).ToUpperInvariant(), 14, item.Recorded ? MutedInk : Burgundy);
         stamp.AutowrapMode = TextServer.AutowrapMode.Off;
         stamp.CustomMinimumSize = new Vector2(104, 0);
         stamp.SizeFlagsVertical = SizeFlags.ShrinkBegin;
@@ -350,6 +385,7 @@ public partial class MainScene
         {
             if (item.Fixture is { } fixture) OpenMatchday(fixture);
             else if (item.Record is { } entry) OpenArchiveRecord(entry);
+            else OpenAccounts("receipts");
         });
         link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         link.AutowrapMode = TextServer.AutowrapMode.WordSmart;

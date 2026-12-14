@@ -25,7 +25,8 @@ public partial class MainScene
             _russian && region == "Russia" ? "Россия" : region);
         var ticket = DocumentSurface(itinerary, "ticket", Sheet);
         BoldLabel(ticket, BiographyText("NEXT AWAY DATE", "БЛИЖАЙШИЙ ВЫЕЗД"), 17, Burgundy);
-        var trip = _simulator.UpcomingMatchdays(id).Where(f => f.AwayClubId == organization.ClubId).OrderBy(f => f.Date).FirstOrDefault();
+        var departures = _simulator.UpcomingMatchdays(id).Where(f => f.AwayClubId == organization.ClubId).Take(3).ToArray();
+        var trip = departures.FirstOrDefault();
         if (trip != null) BuildSeasonAway(ticket, organization, trip, "depot-away");
         else OverviewLabel(ticket, BiographyText("No away date scheduled.", "Выезды пока не назначены."), 19, Ink);
         var columns = Columns(_regionalEconomy);
@@ -65,6 +66,7 @@ public partial class MainScene
         OverviewLabel(tariffs, BiographyText("Vertical mark  ·  base rate (100%)", "Вертикальная черта  ·  базовая ставка (100%)"), 16, MutedInk);
         Rule(tariffs, Ink, 1);
         PrintLine(tariffs, BiographyText("Monthly dues", "Взносы за месяц"), Money(_world.MonthlyDues(organization, _world.CurrentDate)));
+        if (departures.Length > 0) PrintTravelBudget(organization, departures);
         EditorialLabel(notices, BiographyText("Depot dispatch", "Сводка из депо"), 24, Ink);
         if (_world.CountryOf(organization.ClubId) is { SimulatedEconomy: { } local } country)
         {
@@ -89,7 +91,7 @@ public partial class MainScene
         }
 
         var stage = crisis.StageOn(_world.CurrentDate);
-        BoldLabel(notices, _world.Cities[crisis.DepotCityId].Name, 19, Burgundy);
+        BoldLabel(notices, AtlasCityLabel(_world.Cities[crisis.DepotCityId].Name), 19, Burgundy);
         foreach (var (phase, date, label) in new[]
         {
             (EconomicStage.Disrupted, crisis.StartsOn, BiographyText("Service disrupted", "Перебои")),
@@ -123,6 +125,63 @@ public partial class MainScene
         CultureLabel(_regionalEconomy).Text = BiographyText($"Hearing on {FormatDate(crisis.HearingOn)} | {count} of 3 endorsements currently available.",
             $"Слушания · {MatchDate(crisis.HearingOn)} · получено подтверждений поддержки {count} из 3.");
         AddCrisisResponse(id, CrisisResponseKind.PublicHearing, BiographyText("Request a regional hearing", "Запросить слушания"), BiographyText("The authority will consider endorsements on the hearing date.", "Поддержку рассмотрят в день слушаний."));
+    }
+
+    private void PrintTravelBudget(Organization group, Fixture[] departures)
+    {
+        var sheet = DocumentSurface(_regionalEconomy, "ticket", Sheet, 1, 18, 12);
+        sheet.Name = "depot-travel-estimate";
+        var header = Columns(sheet, 12);
+        var title = EditorialLabel(header, BiographyText("Away travel at today's fares", "Выезды по сегодняшним ценам"), 26, Ink);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var available = group.Cash - _simulator.CashbookPaymentsOf(group.Id).Sum(p => p.Amount);
+        var cash = RoomLink(header, BiographyText("Check the estimate", "Сверить со сметой"), () => OpenAccounts("receipts"));
+        cash.Name = "depot-review-cash";
+        var allocated = 0m;
+        var quoted = 0;
+        foreach (var game in departures)
+        {
+            Rule(sheet, RuleInk, 1);
+            var row = Columns(sheet, 16);
+            var city = AtlasCityLabel(_world.VenueOf(game).City);
+            var link = RoomLink(row, OverviewDate(game.Date) + "   /   " + city, () => OpenMatchday(game.Id));
+            link.Name = "depot-date-" + game.Id.Value.ToString("N");
+            link.Icon = ClubBadge(game.HomeClubId);
+            link.AddThemeConstantOverride("icon_max_width", 26);
+            link.Alignment = HorizontalAlignment.Left;
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            link.TooltipText = FixtureLabel(game);
+            var route = _simulator.RegionalJourneyFor(group.Id, game.Id);
+            var gameLine = route == null ? _world.VenueOf(game).Ground
+                : BiographyText($"{route.Kilometres} km · {route.Minutes} min each way", $"{route.Kilometres} км · {route.Minutes} мин в пути");
+            var journey = OverviewLabel(row, gameLine, 18, Ink);
+            journey.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            journey.VerticalAlignment = VerticalAlignment.Center;
+            string terms;
+            if (_simulator.MatchdayPlanFor(group.Id, game.Id) is { } paid)
+                terms = BiographyText("Paid", "Оплачено") + "   /   " + Money(paid.Cost);
+            else if (_simulator.CancelledMatchdayPlanFor(group.Id, game.Id)?.Cancellation is { } cancelled)
+                terms = BiographyText("Cancelled · refund ", "Отменено · возврат ") + Money(cancelled.Refund);
+            else if (MatchEstimates(group, game, true).FirstOrDefault(offer => offer.Available) is { } fare)
+            {
+                terms = BiographyText("By ", "До ") + OverviewDate(fare.By) + "   /   "
+                    + BiographyText("from ", "от ") + Money(fare.Price);
+                allocated += fare.Price;
+                quoted++;
+                link.TooltipText += "\n" + fare.Plan;
+            }
+            else terms = BiographyText("Not available", "Бронь недоступна");
+            var cost = BoldLabel(row, terms, 18, Burgundy);
+            cost.CustomMinimumSize = new Vector2(280, 0);
+            cost.VerticalAlignment = VerticalAlignment.Center;
+            cost.HorizontalAlignment = HorizontalAlignment.Right;
+        }
+        if (quoted == 0) return;
+        Rule(sheet, Burgundy, 2);
+        var summary = BiographyText($"After scheduled payments and {quoted} open trips at the lowest fare ({Money(allocated)})",
+            $"После назначенных платежей и выездов по минимальной цене ({quoted} на сумму {Money(allocated)})");
+        PrintLine(sheet, summary, CashbookRemainder(available - allocated), allocated > available ? Burgundy : Ink);
     }
 
     private void AddCrisisResponse(OrganizationId id, CrisisResponseKind kind, string label, string result)

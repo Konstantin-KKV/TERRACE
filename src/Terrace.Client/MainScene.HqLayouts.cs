@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
@@ -9,22 +10,18 @@ public partial class MainScene
     {
         private void ClubPage()
         {
-            Fill(0,0,Width,692,Soot);
-            Photo(Art("material_graphite"),0,0,Width,692,.78f);
-            // The kit photograph is a masthead. The actual leased premises are shown in the journal.
-            Photo(Cut("prod_hq",264,190,1025,477) ?? Art("hq_native") ?? Room, 264,0,928,478);
-            Fade(264,0,928,170,.94f,0);
-            Fade(264,340,928,138,0,.92f);
-            Text(T("HEADQUARTERS","ШТАБ-КВАРТИРА"),289,82,847,78,Chalk);
-            Text(group.Name + "   /   " + (game.AtlasCityLabel(group.Locality ?? club.City)),291,123,869,27,Chalk,Body);
-            var tenancy = game._simulator.PreviewHeadquarters(group.Id);
-            var roomNote = !rented ? T("Informal meeting place", "Неформальное место встреч")
-                : tenancy.NextRentDueOn is { } due ? T("Next rent  /  ", "Платёж за аренду  /  ") + game.OverviewDate(due)
-                : T("Rented room", "Арендованная комната");
-            Text(roomNote, 664, 451, 502, 22, Dust, Body, true);
-            Text(T("Open the room   →","Зайти в комнату   →"),293,452,356,27,Chalk);
-            Hit("room",T("Room and decisions","Комната и решения"),264,0,928,478,() => read(null));
-
+            // Leave a window for the actual room plate behind the type and the interactive targets.
+            var stock = Art("material_graphite");
+            void Back(float x, float y, float w, float h)
+            {
+                Fill(x,y,w,h,Soot);
+                Photo(stock,x,y,w,h,.78f);
+            }
+            Back(0,0,264,384);
+            Back(1192,0,Width-1192,384);
+            Back(0,384,Width,308);
+            ClubPremises();
+            Rule(2,2,257,colours.Palette.Accent,6);
             Badge(club.Id,10,14,89);
             Text(club.Name.ToUpperInvariant(),104,53,145,35,Chalk);
             Text(game.AtlasCityLabel(club.City),104,86,145,24,Dust,Body);
@@ -37,10 +34,10 @@ public partial class MainScene
             Text(Cash,109,343,137,28,Brass,Mono,true);
             Hit("group",group.Name,0,0,260,310,() => game.ShowWorkspace(Workspace.Group));
             Hit("cash",T("Accounts","Касса"),0,310,260,50,() => game.OpenAccounts("audit"));
-            Fill(5,365,254,51,Red);
-            Edge(6,365,252,new Color("e0533e"),4);
+            Fill(5,365,254,51,colours.Palette.Deep);
+            Edge(6,365,252,colours.Palette.Accent,4);
             Photo(Art("icon_council"),15,374,32,32);
-            Text(T("Council","Совет группы"),60,400,186,25,Chalk);
+            Text(T("Council","Совет группы"),60,400,186,25,colours.TextOnDeep);
             Hit("council",T("Council","Перейти в совет"),4,363,254,55,game.OpenMeetingTable);
             Photo(Art("icon_ledger"),15,432,32,32);
             Text(T("Week book","Недельник"),60,458,186,25,Chalk);
@@ -67,6 +64,127 @@ public partial class MainScene
             ClubStrip();
             Edge(0,480,1600,Chalk,5);
             Edge(0,2,1600,Dust,4);
+        }
+
+        private void ClubPremises()
+        {
+            var programme = game._simulator.InspectRoomProgramme(group.Id);
+            var (tier, key) = RoomDevelopment(rented, programme);
+            var place = game.PremisesTitle(rented, programme);
+            var premises = game._simulator.PreviewHeadquarters(group.Id);
+            var plate = UseRoomLibrary ? PhaseSixArt.Environment(key) : null;
+            var photo = new TextureRect
+            {
+                Name = "hq-front-plate",
+                Texture = plate ?? Room, MouseFilter = Control.MouseFilterEnum.Ignore, ShowBehindParent = true,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                SelfModulate = RoomDaylight(World.CurrentDate), AccessibilityName = place
+            };
+            page.AddChild(photo);
+            photo.SetAnchor(Side.Left, 264 / Width, false);
+            photo.SetAnchor(Side.Right, 1192 / Width, false);
+            photo.SetAnchor(Side.Bottom, 384 / Height, false);
+            if (plate != null)
+                RoomTextiles(photo, key).SetShaderParameter("dye", colours.Palette.Accent);
+            Fade(264,0,928,176,.96f,.0f);
+            Fade(264,236,928,148,.0f,.97f);
+            // The blank plaster is specific to the basement photograph.
+            if (plate != null && key == "01-basement") HangGroupFlag();
+
+            // The same club thread runs through the title, the room tier and the sewn end of the scarf.
+            var dye = colours.Palette;
+            Fill(264,0,13,384,dye.Deep);
+            Fill(277,0,4,384,dye.Accent);
+            Fill(281,0,2,384,Chalk);
+            var city = game.AtlasCityLabel(group.Locality ?? club.City);
+            Text(T("HEADQUARTERS", "ШТАБ-КВАРТИРА") + "   /   " + city.ToUpperInvariant(),304,39,662,21,Chalk,Mono);
+            Text(group.Name.ToUpperInvariant(),299,116,866,68,Chalk);
+            Fill(980,5,199,46,dye.Deep);
+            for (int stripe = 0; stripe < 3; stripe++) Fill(987 + stripe*10,5,5,46,colours.TextOnDeep);
+            Text($"0{tier} / 04",1025,37,139,26,colours.TextOnDeep,Mono,true);
+            Text(place.ToUpperInvariant(),304,316,570,27,Chalk);
+            Fill(891,280,284,48,new Color("111517dc"));
+            Text(T("Enter the room   →", "Зайти в комнату   →"), 902,314,258,24,Brass,null,true);
+            var cost = rented ? premises.WeeklyRent : premises.CostToRent;
+            var note = rented && premises.NextRentDueOn is { } due
+                ? T("Rent due ", "Платёж за аренду ") + game.OverviewDate(due) + "  ·  " + game.Money(cost)
+                : !rented ? T("Deposit and first week", "Залог и первая неделя") + "  ·  " + game.Money(cost)
+                : T("Weekly rent", "Аренда за неделю") + "  ·  " + game.Money(cost);
+            var after = group.Cash - cost;
+            var balance = after < 0 ? T("Short by ", "Не хватает ") + game.Money(-after)
+                : T("After payment ", "После оплаты ") + game.Money(after);
+            if (rented && programme.Fitted)
+                note += "   /   " + T("Places ", "Мест ") + premises.IndoorCapacity;
+            Text(note,304,360,575,22,Chalk,Body);
+            Text(balance,884,360,285,22,after < 0 ? new Color("ffa28b") : Chalk,Body,true);
+            Hit("room", place + " · " + note + " · " + balance,264,0,928,384,() => read(null));
+            CoverRecord();
+        }
+
+        // Pin a real accession, issue or trip. With no past record the key holder's file leads to the council.
+        private void CoverRecord()
+        {
+            var item = game.MuseumEntries(group.Id).LastOrDefault();
+            var paper = game._simulator.FanzineIssuesOf(group.Id).LastOrDefault();
+            var awayStamp = World.PassportStamps.LastOrDefault(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away);
+            Texture2D portrait = null;
+            string material = "membership_card";
+            string kind = T("MEMBERS", "СОСТАВ");
+            string description = group.Name;
+            string action = T("Council", "В совет");
+            Action open = game.OpenMeetingTable;
+            if (group.LeaderId is { } leader && World.Characters.TryGetValue(leader, out var person))
+            {
+                kind = T("GROUP LEADER", "РУКОВОДИТЕЛЬ ГРУППЫ");
+                portrait = DesignKitPreview.IdentityIcon(leader);
+                description = person.Name;
+                action = T("Profile", "Личное дело");
+                open = () => game.OpenMemberProfile(leader);
+            }
+            if (awayStamp != null && (paper == null || awayStamp.Date >= paper.PublishedOn)
+                && (item == null || awayStamp.Date >= item.AccessionedOn))
+            {
+                material = "ticket";
+                kind = T("LAST AWAY TRIP", "ПОСЛЕДНИЙ ВЫЕЗД") + "   /   " + game.MatchDate(awayStamp.Date);
+                portrait = Art("world_station_platform");
+                description = game.AtlasCityLabel(awayStamp.City) + "   /   " + awayStamp.Ground;
+                action = T("Matchday", "День матча");
+                open = () => game.OpenMatchday(awayStamp.FixtureId);
+            }
+            else if (paper != null && (item == null || paper.PublishedOn >= item.AccessionedOn))
+            {
+                material = "fanzine";
+                kind = T("IN PRINT", "ВЫШЕЛ НОМЕР") + "   /   " + game.MatchDate(paper.PublishedOn);
+                portrait = PhaseSixArt.Environment("print-workshop");
+                description = paper.Title;
+                action = T("Read", "Читать");
+                open = () => game.OpenPrintedFanzine(paper.Id);
+            }
+            else if (item != null)
+            {
+                material = "museum_label";
+                kind = T("IN THE COLLECTION", "В КОЛЛЕКЦИИ") + "   /   " + game.MatchDate(item.AccessionedOn);
+                description = item.Name;
+                action = T("Museum", "В музей");
+                open = () =>
+                {
+                    game._museumOwner = group.Id;
+                    game._accessionYear = 0;
+                    game._museumShelf = MuseumShelf.All;
+                    game._museumSelection = item.Id;
+                    game.ShowWorkspace(Workspace.Museum);
+                };
+            }
+            Fill(264,386,928,91, new Color("e4d7b8"));
+            Photo(Art(material),264,386,928,91);
+            Fill(264,386,928,91,new Color("e8d9bcaa"));
+            if (portrait != null) Photo(portrait,273,392,78,78);
+            else Badge(club.Id,273,392,78);
+            Text(kind,371,419,581,19,colours.Palette.Deep,Mono);
+            Text(description,370,459,581,30,Soot);
+            for (int i = 0; i < 7; ++i) Fill(965,390+i*13,2,7,new Color("857967"));
+            Text(action + "   →",984,445,185,24,colours.Palette.Deep,null,true);
+            Hit("keepsake", kind + " · " + description + " · " + action,264,386,928,91,open);
         }
 
         private void Meter(int y, string title, int value)

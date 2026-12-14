@@ -94,6 +94,7 @@ public partial class MainScene
         {
             if (plate.Body is null) return;
             SetReadingCopy(plate, !plate.SingleColumn);
+            TurnSheet(plate.Columns);
         });
         plate.ReadingCopy.Name = prefix + "-reading-copy";
         plate.Stamp = EditionStamp(folioRow, StampViolet, prefix + "-stamp");
@@ -102,7 +103,7 @@ public partial class MainScene
         {
             if (plate.Body is null) return;
             ShowIssueJacket(plate, !plate.Jacket.Visible);
-            TurnSheet(plate.Jacket.Visible ? plate.Jacket : plate.Title);
+            TurnSheet(plate.Jacket.Visible ? plate.Jacket : plate.Root);
         });
         plate.JacketTab.Name = prefix + "-cover";
         plate.JacketTab.TooltipText = BiographyText("View the archive cover", "Открыть архивную обложку");
@@ -147,6 +148,9 @@ public partial class MainScene
         plate.Root.Visible = true;
         plate.LeftEar.Text = EditionUi("ear-number", number);
         plate.RightEar.Text = EditionUi("ear-run", issue.Copies);
+        var club = _world.Clubs[_world.Organizations[issue.OrganizationId].ClubId];
+        var ink = TerraceDesign.ResolveClubTheme(club).Palette.Deep;
+        plate.Masthead.AddThemeColorOverride("font_color", ink);
         plate.Masthead.Text = publisher.ToUpper(UiCulture);
         plate.Folio.Text = EditionUi("folio", MatchDate(issue.PublishedOn)).ToUpper(UiCulture);
         plate.Stamp.Text = EditionUi("stamp", OverviewDate(issue.PublishedOn)).ToUpper(UiCulture);
@@ -263,11 +267,6 @@ public partial class MainScene
         plate.JacketTab.Text = open ? BiographyText("Read", "Читать") : BiographyText("Cover", "Обложка");
         plate.JacketTab.TooltipText = open ? BiographyText("Back to the issue", "К тексту номера")
             : BiographyText("View the archive cover", "Открыть архивную обложку");
-        if (open && !PresentationSettingsDialog.ReducedMotion)
-        {
-            plate.Jacket.Modulate = new Color(.86f,.81f,.72f);
-            plate.Jacket.CreateTween().TweenProperty(plate.Jacket, "modulate", Colors.White, .16);
-        }
     }
 
     private void SetReadingCopy(EditionPlate plate, bool reading)

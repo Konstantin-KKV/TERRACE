@@ -59,8 +59,10 @@ public partial class MainScene
         OverviewLabel(gate, venue.Ground, 18, Sheet);
         string title = game.Result is { } result ? $"{result.HomeGoals}–{result.AwayGoals}" :
             BiographyText("Kick-off", "Начало матча");
+        var ground = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
         var end = WorldPhotograph(photos, "programme-end", "stadium_mountain_ground", 1.3f, 202,
-            played ? BiographyText("03   /   Result", "03   /   Итог") : BiographyText("03   /   The stand", "03   /   Трибуна"), title);
+            played ? BiographyText("03   /   Result", "03   /   Итог") : BiographyText("03   /   The stand", "03   /   Трибуна"),
+            title, ground);
         OverviewLabel(end, FixtureLabel(game), 18, Sheet);
         var row = Columns(page, 10);
         var left = ColumnBody(row, 1.6f);

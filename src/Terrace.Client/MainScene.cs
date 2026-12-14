@@ -19,6 +19,9 @@ public partial class MainScene : Control
     private const int BackgroundLoadThresholdBytes = 1024 * 1024;
     private Task<PreparedCampaign> _pendingCampaign;
     private ColorRect _loadOverlay;
+    private Label _loadCaption;
+    private enum RestoreStep { Read, Bind, Index, Journal }
+    private RestoreStep _restoreStep;
     private sealed record PreparedCampaign(WorldState World, CampaignSimulator Simulator, string ExchangeWarning, double PrepareMs);
 
     private static readonly GovernanceKind[] GovernanceChoices =
@@ -129,7 +132,9 @@ public partial class MainScene : Control
             {
                 var file = new FileInfo(path);
                 if (file.Exists && file.Length >= BackgroundLoadThresholdBytes)
+                {
                     _pendingCampaign = Task.Run(() => PrepareCampaign(path));
+                }
             }
             catch (Exception exception) when (IsCampaignLoadFailure(exception))
             {
@@ -193,6 +198,9 @@ public partial class MainScene : Control
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            // A proportional stadium can otherwise cross the height threshold twice:
+            // a bar narrows the plan, the shorter plan hides the bar, and layout never settles.
+            VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
             FollowFocus = true
         };
         body.AddChild(_campaignScroll);
@@ -419,6 +427,8 @@ public partial class MainScene : Control
 
     private void RefreshAll()
     {
+        _preparedJournal = false;
+        _groupBoundAsObserver = _world.Career?.IsPersonalMode == true;
         RefreshOrganizationSelector();
         RefreshOrganization();
         RefreshMembers();
@@ -1656,13 +1666,23 @@ public partial class MainScene : Control
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _loadOverlay.AddChild(center);
-        var label = new Label { Text = Ui("loading-campaign"), MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeColorOverride("font_color", CanvasPaper);
-        var loading = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        center.AddChild(loading);
-        loading.AddChild(label);
+        var loading = DocumentSurface(center, "archive_folder", Newsprint, 1, 27, 21);
+        loading.CustomMinimumSize = new Vector2(420, 0);
+        var file = BiographyText("SEASON BOOK   /   SLOT ", "КНИГА СЕЗОНОВ   /   ЯЧЕЙКА ");
+        var spine = BoldLabel(loading, file + _saveSlot.ToString("00", UiCulture), 18, Burgundy);
+        spine.Name = "loading-slot";
+        Rule(loading, Ink, 3);
+        _loadCaption = EditorialLabel(loading, Ui("loading-campaign"), 29, Ink);
+        _loadCaption.Name = "loading-caption";
+        _restoreStep = RestoreStep.Read;
         if (!PresentationSettingsDialog.ReducedMotion)
-            loading.AddChild(new ProgressBar { Indeterminate = true, ShowPercentage = false, CustomMinimumSize = new Vector2(160, 8) });
+        {
+            var progress = new ProgressBar { Indeterminate = true, ShowPercentage = false,
+                CustomMinimumSize = new Vector2(0, 8), MouseFilter = MouseFilterEnum.Ignore };
+            loading.AddChild(progress);
+            TerracePresentation.UseStyle(progress, "background", PaperStyle(new Color("bdac90"), Ink, 0, 0));
+            TerracePresentation.UseStyle(progress, "fill", PaperStyle(Burgundy, Burgundy, 0, 0));
+        }
     }
 
     public override void _Input(InputEvent input)
@@ -1677,10 +1697,11 @@ public partial class MainScene : Control
             GetViewport().SetInputAsHandled();
             ReturnToWorldMap();
         }
-        else if (_readingKey == "archive" && _archiveSearch.HasFocus() && _archiveSearch.Text.Length == 0 &&
-            input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }
+            && _reading != null && ((GetViewport().GuiGetFocusOwner() is { } focused && _reading.Index.IsAncestorOf(focused))
+                || (_readingKey == "archive" && _archiveSearch.HasFocus() && _archiveSearch.Text.Length == 0)))
         {
-            // A focused LineEdit consumes Escape even with no query to dismiss.
+            // Chapter buttons and an empty LineEdit can consume Escape before unhandled input.
             GetViewport().SetInputAsHandled();
             CloseReading(true);
         }
@@ -1689,21 +1710,47 @@ public partial class MainScene : Control
     public override void _Process(double delta)
     {
         if (_pendingCampaign is not { IsCompleted: true } pending) return;
+        if (pending.IsCompletedSuccessfully)
+        {
+            // Keep the overlay and input lock between main-thread layout passes. Never
+            // signal "loaded" before every command targets the new campaign.
+            var prepared = pending.Result;
+            switch (_restoreStep)
+            {
+                case RestoreStep.Read:
+                    _loadCaption.Text = BiographyText("Opening the group room…", "Открываем штаб группы…");
+                    _restoreStep = RestoreStep.Bind;
+                    return;
+                case RestoreStep.Bind:
+                    UsePreparedCampaign(prepared);
+                    _loadCaption.Text = BiographyText("Indexing the archive…", "Разбираем архив…");
+                    _restoreStep = RestoreStep.Index;
+                    return;
+                case RestoreStep.Index:
+                    RefreshHistory();
+                    RefreshVisibleWorkspace(Workspace.World);
+                    if (_world.Career is { IsPersonalMode: false })
+                    {
+                        _loadCaption.Text = BiographyText("Opening the journal…", "Открываем дневник…");
+                        _restoreStep = RestoreStep.Journal;
+                        return;
+                    }
+                    break;
+                case RestoreStep.Journal:
+                    PrepareJournal();
+                    break;
+            }
+            ReportCampaignLoaded(prepared);
+        }
+        else
+        {
+            try { pending.GetAwaiter().GetResult(); }
+            catch (Exception exception) when (IsCampaignLoadFailure(exception)) { ReportCampaignLoadFailure(exception); }
+        }
         _pendingCampaign = null;
         _loadOverlay.QueueFree();
         _loadOverlay = null;
-
-        PreparedCampaign prepared;
-        try
-        {
-            prepared = pending.GetAwaiter().GetResult();
-        }
-        catch (Exception exception) when (IsCampaignLoadFailure(exception))
-        {
-            ReportCampaignLoadFailure(exception);
-            return;
-        }
-        UsePreparedCampaign(prepared);
+        _loadCaption = null;
     }
 
     private static bool IsCampaignLoadFailure(Exception exception) =>
@@ -1712,6 +1759,7 @@ public partial class MainScene : Control
     private void ReportCampaignLoadFailure(Exception exception)
     {
         _statusLabel.Text = Ui("load-failed");
+        _statusLabel.Text += BiographyText(" Check slot ", " Проверьте ячейку ") + _saveSlot + ".";
         GD.PushWarning(exception.Message);
     }
 
@@ -1750,6 +1798,11 @@ public partial class MainScene : Control
         RefreshAll();
         if (System.Environment.GetEnvironmentVariable("TERRACE_LOAD_TIMINGS") == "1")
             GD.Print(FormattableString.Invariant($"CAMPAIGN ACTIVATION prepare_ms={campaign.PrepareMs:F2} bind_ms={activationMs:F2} initial_refresh_ms={timer.Elapsed.TotalMilliseconds:F2}"));
+        if (_pendingCampaign is null) ReportCampaignLoaded(campaign);
+    }
+
+    private void ReportCampaignLoaded(PreparedCampaign campaign)
+    {
         _statusLabel.Text = Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
         if (campaign.ExchangeWarning is not null) GD.PushWarning(campaign.ExchangeWarning);
         _confirmBeforeReplacingSave = false;

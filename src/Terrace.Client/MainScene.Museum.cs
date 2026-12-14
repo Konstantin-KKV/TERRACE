@@ -11,6 +11,7 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private HBoxContainer _galleryRail;
+    private VBoxContainer _museumFeature;
     private enum MuseumShelf { All, Banners, Souvenirs }
 
     /// <summary>One object as it stands in the register. Exactly one of <see cref="Banner"/> and <see cref="Souvenir"/> is set.</summary>
@@ -91,10 +92,14 @@ public partial class MainScene
         // The register beside it is independently populated from the group's own accessions.
         var gallery = PhotographicSpread(overlook, "prod_map_council_museum", new Rect2(984, 580, 473, 103),
             "museum-gallery", 2.18f, 350, new Rect2(1230, 620, 171, 130));
-        var sign = EditorialLabel(gallery, BiographyText("SUPPORTERS’ MUSEUM", "МУЗЕЙ ДВИЖЕНИЯ"), 54, Sheet);
+        var wall = Columns(gallery, 12);
+        var title = ColumnBody(wall, 1.65f);
+        _museumFeature = ColumnBody(wall);
+        _museumFeature.Name = "museum-feature";
+        var sign = EditorialLabel(title, BiographyText("SUPPORTERS’ MUSEUM", "МУЗЕЙ ДВИЖЕНИЯ"), 54, Sheet);
         if (_displayFont != null) sign.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         sign.AddThemeColorOverride("font_shadow_color", Ink);
-        _museumGalleryOwner = BoldLabel(gallery, string.Empty, 23, Sheet);
+        _museumGalleryOwner = BoldLabel(title, string.Empty, 23, Sheet);
         _museumGalleryOwner.AddThemeColorOverride("font_shadow_color", Ink);
 
         var chapters = new HBoxContainer { Name = "museum-chapters", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -303,6 +308,44 @@ public partial class MainScene
             _museumSelection = null;
         _museumSelection ??= shown.LastOrDefault()?.Id;
 
+        ClearChildren(_museumFeature);
+        if (owner is { } society)
+        {
+            var club = _world.Clubs[_world.Organizations[society].ClubId];
+            // Only objects from this group's current, filtered register hang on its wall.
+            if (shown.LastOrDefault(item => item.IsBanner) is { } exhibit)
+            {
+                MountAccession(_museumFeature, exhibit.Banner, "museum-wall-original", 146);
+                var link = RoomLink(_museumFeature, exhibit.Name, () =>
+                {
+                    int slot = shown.IndexOf(exhibit);
+                    _museumList.Select(slot);
+                    _museumList.EnsureCurrentIsVisible();
+                    SelectMuseumRow(slot);
+                    FocusIntakeTarget(_museumTitle);
+                });
+                link.Name = "museum-hanging-banner";
+                link.ClipText = true;
+                link.TooltipText = exhibit.Name + "   /   " + MatchDate(exhibit.AccessionedOn);
+            }
+            else
+            {
+                var maker = Panel(_museumFeature, PaperStyle(new Color("131514d9"), new Color("6b5b43"), 11, 8), 1);
+                var plate = Columns(maker, 9);
+                ClubPrint(plate, club, 54);
+                var town = BoldLabel(plate, club.Name + "\n" + AtlasCityLabel(club.City), 18, Sheet);
+                town.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                town.VerticalAlignment = VerticalAlignment.Center;
+                if (visits?.Entries.LastOrDefault() is { } last)
+                {
+                    var recent = RoomLink(maker, OverviewDate(last.Date) + "   /   " + AtlasCityLabel(last.City),
+                        () => OpenVisit(last.FixtureId));
+                    recent.Name = "museum-latest-visit";
+                    recent.TooltipText = last.Ground + "   /   " + WorkshopMatch(last.FixtureId, last.Match);
+                }
+            }
+        }
+
         _museumList.Clear();
         var selectedRow = -1;
         foreach (var entry in shown)
@@ -451,6 +494,27 @@ public partial class MainScene
         }
     }
 
+    private void MountAccession(Container parent, BannerArtifact banner, string name, int height)
+    {
+        // The object itself on the table: the saved cloth colour, lettering colour and slogan, in the saved proportions.
+        var fabric = CultureCellColour(StandDesignGeometry.Code(banner.Colour));
+        var lettering = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));
+        var cloth = new MuseumCloth
+        {
+            Name = name, CustomMinimumSize = new Vector2(0, height),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, ClipContents = true
+        };
+        parent.AddChild(cloth);
+        var inscription = new Label { MouseFilter = MouseFilterEnum.Ignore, Text = banner.Slogan ?? string.Empty, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        cloth.AddChild(inscription);
+        inscription.AddThemeColorOverride("font_color", lettering);
+        if (_displayFont is not null) inscription.AddThemeFontOverride("font", _displayFont);
+        inscription.HorizontalAlignment = HorizontalAlignment.Center;
+        inscription.VerticalAlignment = VerticalAlignment.Center;
+        inscription.ClipText = true;
+        cloth.Mount(banner, fabric, inscription);
+    }
+
     private void ShowMuseumBanner(BannerArtifact banner)
     {
         var retiredOn = banner.Trail.LastOrDefault(item => item.Kind == BannerProvenanceKind.Retired)?.On;
@@ -462,23 +526,7 @@ public partial class MainScene
         _museumProvenance.Text = MuseumUi("origin-banner", CharacterName(banner.CreatorId));
         _museumCustody.Text = MuseumCustody(banner.OwnerId, banner.StorageLocation, banner.Provenance);
 
-        // The object itself on the table: the saved cloth colour, lettering colour and slogan, in the saved proportions.
-        var fabric = CultureCellColour(StandDesignGeometry.Code(banner.Colour));
-        var lettering = CultureCellColour(StandDesignGeometry.Code(banner.TextColour));
-        var cloth = new MuseumCloth
-        {
-            Name = "museum-banner-cloth", CustomMinimumSize = new Vector2(0, 285),
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, ClipContents = true
-        };
-        _museumPlate.AddChild(cloth);
-        var inscription = new Label { Text = banner.Slogan ?? string.Empty, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        cloth.AddChild(inscription);
-        inscription.AddThemeColorOverride("font_color", lettering);
-        if (_displayFont is not null) inscription.AddThemeFontOverride("font", _displayFont);
-        inscription.HorizontalAlignment = HorizontalAlignment.Center;
-        inscription.VerticalAlignment = VerticalAlignment.Center;
-        inscription.ClipText = true;
-        cloth.Mount(banner, fabric, inscription);
+        MountAccession(_museumPlate, banner, "museum-banner-cloth", 285);
         var caption = DocumentSurface(_museumPlate, "museum_label", new Color("dacfb4"), 1, 13, 6);
         var seal = new HBoxContainer { Name = "museum-maker-imprint" };
         caption.AddChild(seal);

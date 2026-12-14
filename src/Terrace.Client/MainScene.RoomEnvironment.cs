@@ -161,14 +161,33 @@ public partial class MainScene
     /// </summary>
     private int _roomStudy = 1;
 
+    private static (int Stage, string Plate) RoomDevelopment(bool rented, HeadquartersCultureProgramme programme) =>
+        !rented ? (1, "01-basement") : programme.IsCulturalCentre ? (4, "04-historic")
+            : programme.Fitted ? (3, "03-center") : (2, "02-established");
+
+    private static bool UseRoomLibrary => !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art")
+        && !OS.GetCmdlineUserArgs().Contains("--without-local-kit");
+
+    // Art direction only. Keep the three manual exposures independent of the gameplay clock.
+    private static Color RoomDaylight(DateOnly date)
+    {
+        float winter = (1 + Mathf.Cos((date.DayOfYear - 15) * Mathf.Tau / (DateTime.IsLeapYear(date.Year) ? 366 : 365))) * .5f;
+        return new Color("fff9e9").Lerp(new Color("dce8f8"), winter);
+    }
+
+    private string PremisesTitle(bool rented, HeadquartersCultureProgramme programme) =>
+        programme.IsCulturalCentre ? PremisesCopy("Cultural centre", "Культурный центр")
+        : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
+        : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
+        : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
+
+
     private void BuildRoomStage(VBoxContainer parent, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<Fixture> upcoming, bool rented)
     {
         var programme = _simulator.InspectRoomProgramme(organization.Id);
-        var useLibrary = !OS.GetCmdlineUserArgs().Contains("--hq-shipped-art")
-            && !OS.GetCmdlineUserArgs().Contains("--without-local-kit");
-        var roomKey = !rented ? "01-basement" : programme.IsCulturalCentre ? "04-historic"
-            : programme.Fitted ? "03-center" : "02-established";
+        var useLibrary = UseRoomLibrary;
+        var (tier, roomKey) = RoomDevelopment(rented, programme);
         var staged = useLibrary ? PhaseSixArt.Environment(roomKey) : null;
         var plate = staged is null ? null : roomKey;
         if (staged is null && rented && useLibrary)
@@ -178,17 +197,14 @@ public partial class MainScene
         var operations = _simulator.InspectHeadquartersOperations(organization.Id);
         var rentNotice = operations.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive;
         if (rentNotice) BuildTenancyNotice(parent, organization, operations);
-        var title = programme.IsCulturalCentre ? PremisesCopy("Cultural centre", "Культурный центр")
-            : programme.Fitted ? PremisesCopy("Improved headquarters", "Обустроенный штаб")
-            : programme.TemporaryMeeting is not null ? PremisesCopy("Today's meeting place", "Сегодняшнее место встречи")
-            : RoomEnvironmentUi(rented ? "stage.rented" : "stage.informal");
+        var title = PremisesTitle(rented, programme);
         var legend = new VBoxContainer { Name = "hq-photo-caption", MouseFilter = MouseFilterEnum.Ignore };
         legend.AddThemeConstantOverride("separation", 0);
         var folio = new HBoxContainer();
         legend.AddChild(folio);
         var club = _world.Clubs[organization.ClubId];
         var city = OverviewLabel(folio, PremisesCopy("01   /   HEADQUARTERS", "01   /   ШТАБ ГРУППЫ") +
-            "   ·   " + AtlasCityLabel(club.City).ToUpperInvariant(), 16, TerraceDesign.Muted);
+            "   ·   " + AtlasCityLabel(organization.Locality ?? club.City).ToUpperInvariant(), 16, TerraceDesign.Muted);
         city.AddThemeFontOverride("font", _figureFont);
         city.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         OverviewLabel(folio, PremisesCopy("INFRASTRUCTURE", "ИНФРАСТРУКТУРА"), 15, TerraceDesign.Muted).AutowrapMode = TextServer.AutowrapMode.Off;
@@ -200,7 +216,6 @@ public partial class MainScene
         placeName.Name = "hq-stage-premises";
         placeName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
-        var tier = !rented ? 1 : programme.IsCulturalCentre ? 4 : programme.Fitted ? 3 : 2;
         var light = StudyOptions(heading, "hq-light-study", PremisesCopy("Room lighting preview", "Примерка освещения штаба"),
             PremisesCopy("Morning", "Утро"), PremisesCopy("Day", "День"), PremisesCopy("Evening", "Вечер"));
         light.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
@@ -226,7 +241,6 @@ public partial class MainScene
             {
                 Name = "hq-room-photograph", Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore,
-                SelfModulate = operations.Situation == HeadquartersSituation.Inactive ? new Color(.75f, .76f, .74f) : Colors.White,
                 AccessibilityName = HqUi(rented ? "photo.rented" : "photo.informal")
             };
             photograph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -246,9 +260,12 @@ public partial class MainScene
             var exposure = new ColorRect { Name = "hq-exposure", MouseFilter = MouseFilterEnum.Ignore };
             stage.AddChild(exposure);
             exposure.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            var daylight = RoomDaylight(_world.CurrentDate);
+            var ambient = operations.Situation == HeadquartersSituation.Inactive ? new Color(.75f, .76f, .74f) : Colors.White;
             void Illuminate(long index)
             {
                 _roomStudy = (int)index;
+                photograph.SelfModulate = index == 1 ? ambient * daylight : ambient;
                 exposure.Color = index switch { 0 => new Color("90b7cb29"), 2 => new Color("471b1552"), _ => Colors.Transparent };
                 exposure.QueueRedraw();
                 exposure.SetMeta("light", index);

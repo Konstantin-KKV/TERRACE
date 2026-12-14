@@ -360,6 +360,11 @@ public partial class MainScene
                 AccessibilityName = reading.PeopleCount
             };
             ground.AddChild(stage);
+            var supporters = _world.Clubs[organization.ClubId];
+            var clubTheme = TerraceDesign.ResolveClubTheme(supporters);
+            stage.ClubMark = ClubBadge(organization.ClubId);
+            stage.ClubTrim = clubTheme.TextOnAccent;
+            stage.EndName = BiographyText("HOME END", "ДОМАШНИЙ СЕКТОР");
             var profile = StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value);
             bool illustrated = profile is not null && stage.Preview(profile);
             stage.SetMeta("illustrative", !illustrated);
@@ -393,6 +398,8 @@ public partial class MainScene
                 people = projection.People;
                 if (filed.Design is { } terms)
                 {
+                    if (StandDesignCatalog.FindSector(terms.SectorId) is { } installed)
+                        stage.EndName = SectorShortName(installed).ToUpper(UiCulture);
                     var revision = _simulator.GetStandDesign(terms.DesignId).Revisions.Single(r => r.Number == terms.Revision);
                     var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
                     stage.ShowPattern(filed.Pattern, (r, c) => cells[r,c] < 0 ? null
@@ -409,6 +416,10 @@ public partial class MainScene
                     ? BiographyText("Group attendance unknown", "Явка группы неизвестна")
                     : BiographyText($"Group attendance {turnout.Attendance}", $"Пришли из группы: {turnout.Attendance}"));
             stage.IsResult = fixture.Result is not null;
+            bool clubScore = fixture.Kind != FootballFixtureKind.NationalFriendly
+                && fixture.HomeClubId == organization.ClubId && fixture.Result.HasValue;
+            if (clubScore && fixture.Result is { } filedScore)
+                stage.RecordResult(filedScore.HomeGoals - filedScore.AwayGoals);
             stage.PrintCaption = MatchDate(fixture.Date) + "   /   " + _world.VenueOf(fixture).Ground;
             if (stage.IsResult && coverage > 0)
             {
@@ -427,9 +438,9 @@ public partial class MainScene
                 stage.RecordChant(ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho), song.CrowdIntensity, song.Voices.Count);
                 OverviewLabel(ground, DescribeChant(chant, song), 18, TerraceDesign.Text).Name = "stand-recorded-chant";
             }
-            if (fixture.Result is not null && people > 0 && (coverage > 0 || chant != null))
+            if (fixture.Result is not null && people > 0 && (coverage > 0 || chant != null || clubScore))
             {
-                var replay = AddButton(report, chant == null ? BiographyText("Replay display", "Повтор показа")
+                var replay = AddButton(report, chant == null && coverage > 0 ? BiographyText("Replay display", "Повтор показа")
                     : BiographyText("Replay stand", "Повтор трибуны"), () =>
                 {
                     stage.ReplayDeployment();
@@ -698,17 +709,27 @@ public partial class MainScene
         var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
         var (groundName, city) = _world.VenueOf(fixture);
 
-        var heading = Panel(ticket, PaperStyle(Ink, Ink, 13, 3), 1f);
+        var club = _world.Clubs[organization.ClubId];
+        var livery = TerraceDesign.ResolveClubTheme(club);
+        var heading = Panel(ticket, PaperStyle(livery.Palette.Deep, livery.Palette.Deep, 10, 4), 1f);
         var pair = new HBoxContainer();
+        pair.AddThemeConstantOverride("separation", 10);
         heading.AddChild(pair);
+        ClubPrint(pair, club, 42);
         var section = EditorialLabel(pair, venue == MatchdayVenue.Home
             ? BiographyText("HOME SECTION", "ДОМАШНИЙ СЕКТОР")
-            : BiographyText("AWAY JOURNEY", "ВЫЕЗД"), 30, Newsprint);
+            : BiographyText("AWAY JOURNEY", "ВЫЕЗД"), 29, livery.TextOnDeep);
+        section.VerticalAlignment = VerticalAlignment.Center;
         section.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var stubDate = OverviewLabel(pair, fixture.Date.ToString("dd.MM"), 24, Newsprint);
+        var stubDate = OverviewLabel(pair, fixture.Date.ToString("dd.MM"), 24, livery.TextOnDeep);
         stubDate.AddThemeFontOverride("font", _figureFont);
         stubDate.VerticalAlignment = VerticalAlignment.Center;
         stubDate.AutowrapMode = TextServer.AutowrapMode.Off;
+        var binding = new Control { Name = "ticket-woven-binding", CustomMinimumSize = new Vector2(0, 8),
+            MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        heading.AddChild(binding);
+        binding.Resized += binding.QueueRedraw;
+        binding.Draw += () => DrawClubBinding(binding, club, new Rect2(Vector2.Zero, binding.Size));
         var date = new HBoxContainer();
         date.AddThemeConstantOverride("separation", 14);
         ticket.AddChild(date);
@@ -1071,13 +1092,23 @@ public partial class MainScene
         }
     }
 
-    private async void FocusLegacyMatchday()
+    private void FocusLegacyMatchday() => FocusBookingTerms(null);
+
+    private async void FocusBookingTerms(string optionId)
     {
+        var fixture = _planFixtureId;
         _legacyMatchday.Visible = true;
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (!IsInsideTree() || !_legacyMatchday.IsVisibleInTree()) return;
         _campaignScroll.ScrollVertical += (int)Math.Ceiling(_legacyMatchday.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
-        if (_reviewedStandFixture.HasValue && _reviewedStandFixture == _planFixtureId && _choreoCommit.IsVisibleInTree())
+        if (optionId != null && fixture == _planFixtureId &&
+            _matchdayButtons.FindChild("matchday-book-in-details-" + optionId, false, false) is Button { Disabled: false } fare &&
+            fare.IsVisibleInTree())
+        {
+            fare.GrabFocus();
+            _campaignScroll.EnsureControlVisible(fare);
+        }
+        else if (_reviewedStandFixture.HasValue && _reviewedStandFixture == _planFixtureId && _choreoCommit.IsVisibleInTree())
         {
             var review = _choreoCommit.Disabled ? (Control)_choreoLayoutSelector : _choreoCommit;
             review.GrabFocus();

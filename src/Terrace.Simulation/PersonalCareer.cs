@@ -221,7 +221,8 @@ public sealed partial class CampaignSimulator
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
-    private static (int Hours, decimal Cost) ActivityTerms(PersonalActionKind kind) => kind switch
+    /// <summary>The time and personal funds checked and charged for one activity.</summary>
+    public static (int Hours, decimal Cost) ActivityTerms(PersonalActionKind kind) => kind switch
     {
         PersonalActionKind.Rest => (2, 0m),
         PersonalActionKind.Family => (3, 5m),

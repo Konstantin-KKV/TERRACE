@@ -18,6 +18,8 @@ public partial class MainScene
     private OptionButton _fanzineCopies = null!;
     private CharacterId? _fanzineEditor;
     private OptionButton _fanzineByline = null!;
+    private Label _pressEstimate;
+    private readonly Dictionary<int, Label> _pressBalances = new();
     private Label _fanzineQuote = null!;
     private Button _fanzinePrint = null!;
     private ItemList _fanzineArchive = null!;
@@ -239,7 +241,9 @@ public partial class MainScene
         _fanzineCopies.Select(0);
         OrderField(order, FanzineCopy("Print run", "Тираж"), _fanzineCopies);
         Rule(order, RuleInk, 1);
-        _fanzineQuote = OverviewLabel(order, string.Empty, 19, Ink);
+        _pressEstimate = BoldLabel(order, string.Empty, 18, Ink);
+        _pressEstimate.Name = "press-estimate";
+        _fanzineQuote = OverviewLabel(order, string.Empty, 18, Ink);
         _fanzinePrint = AddButton(order, string.Empty, PrintFanzine);
         _fanzinePrint.Name = "fanzine-print";
         PrimaryStyle(_fanzinePrint);
@@ -251,6 +255,7 @@ public partial class MainScene
         side.AddChild(terms);
         var tariff = DocumentSurface(terms, "receipt", Sheet);
         PressBand(tariff, FanzineCopy("RUN   /   TOTAL", "ТИРАЖ   /   ИТОГО"));
+        _pressBalances.Clear();
         foreach (var copies in FanzineCatalog.CopyChoices)
         {
             var line = Columns(tariff);
@@ -266,6 +271,9 @@ public partial class MainScene
             total.AutowrapMode = TextServer.AutowrapMode.Off;
             total.AddThemeFontOverride("font", _figureFont);
             total.VerticalAlignment = VerticalAlignment.Center;
+            var balance = OverviewLabel(tariff, string.Empty, 17, Ink);
+            balance.Name = $"press-balance-{copies}";
+            _pressBalances.Add(copies, balance);
         }
         Rule(tariff, Ink, 1);
         OverviewLabel(tariff, FanzineTerms(), 17, Ink);
@@ -433,7 +441,27 @@ public partial class MainScene
         var quote = _simulator.QuoteFanzine(group.Id, _fanzineTitle.Text, _fanzineText.Text, copies);
         _fanzinePrint.Text = FanzineCopy($"Print for {Money(quote.Cost)}", $"Печатать за {Money(quote.Cost)}");
         var reason = FanzineReason(group, quote);
-        _fanzineQuote.Text = reason ?? FanzineCopy($"After payment: {Money(group.Cash - quote.Cost)}.", $"После оплаты: {Money(group.Cash - quote.Cost)}.");
+        string RunCost(int count, decimal cost)
+        {
+            var each = (cost / count).ToString("0.00", UiCulture);
+            var remaining = group.Cash - cost;
+            var tail = remaining < 0
+                ? FanzineCopy($"short by {Money(-remaining)}", $"не хватает {Money(-remaining)}")
+                : FanzineCopy($"cash left {Money(remaining)}", $"останется {Money(remaining)}");
+            return FanzineCopy($"{each} per copy · {tail}", $"{each} за экз. · {tail}");
+        }
+        foreach (var (count, label) in _pressBalances)
+        {
+            var cost = FanzineCatalog.CostOf(count);
+            label.Text = RunCost(count, cost);
+            label.AddThemeColorOverride("font_color", cost > group.Cash ? Burgundy : Ink);
+        }
+        _pressEstimate.Text = FanzineCopy($"Cash {Money(group.Cash)}", $"В кассе {Money(group.Cash)}")
+            + " · " + RunCost(copies, quote.Cost);
+        _pressEstimate.AddThemeColorOverride("font_color", quote.Cost > group.Cash ? Burgundy : Ink);
+        var next = MatchDate(FanzineCatalog.NextIssueDate(_world.CurrentDate));
+        _fanzineQuote.Text = reason ?? FanzineCopy($"Print today and the next issue can run from {next}.",
+            $"Если печатать сегодня, следующий номер можно выпустить с {next}.");
         SetAvailability(_fanzinePrint, reason);
         ShowFanzineProofMarks(group);
     }
@@ -488,14 +516,23 @@ public partial class MainScene
         };
     }
 
-    private void PrintFanzine() => RunCultureAction(() =>
+    private void PrintFanzine()
     {
-        var issue = _simulator.PublishFanzine(GetSelectedOrganization().Id, _fanzineTitle.Text, _fanzineText.Text, _fanzineCopies.GetSelectedId(), _fanzineEditor);
-        _fanzineTitle.Text = _fanzineText.Text = string.Empty;
-        _editingFanzine = false;
-        _fanzineSelected = issue.Id;
-        return FanzineCopy($"Printed {issue.Copies} copies of {issue.Title}.", $"Отпечатано {issue.Copies} экз. «{issue.Title}».");
-    });
+        FanzineIssue printed = null;
+        RunCultureAction(() =>
+        {
+            printed = _simulator.PublishFanzine(GetSelectedOrganization().Id, _fanzineTitle.Text, _fanzineText.Text,
+                _fanzineCopies.GetSelectedId(), _fanzineEditor);
+            _fanzineTitle.Text = _fanzineText.Text = string.Empty;
+            _editingFanzine = false;
+            _fanzineSelected = printed.Id;
+            return FanzineCopy($"Printed {printed.Copies} copies of {printed.Title}.", $"Отпечатано {printed.Copies} экз. «{printed.Title}».");
+        });
+        if (printed == null) return;
+        PresentationAudio.Play(PresentationAudio.Cue.Print);
+        TurnSheet(_fanzinePlate.Root);
+        _fanzinePlate.JacketTab.GrabFocus();
+    }
 
     private void OpenPrintedFanzine(FanzineIssueId id)
     {

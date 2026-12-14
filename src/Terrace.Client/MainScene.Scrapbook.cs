@@ -71,9 +71,19 @@ public partial class MainScene
             index.SizeFlagsVertical = SizeFlags.Fill;
             var visit = entries[slot];
             _albumMark = visit.FixtureId;
+            var match = _world.Fixtures.FirstOrDefault(f => f.Id == visit.FixtureId);
+            var view = match == null ? null : StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value);
             var photo = WorldPhotograph(leaf, "album-photo", visit.Venue == MatchdayVenue.Away
-                ? "world_station_platform" : "stadium_mountain_ground", 1, 236, MatchDate(visit.Date), AtlasCityLabel(visit.City));
-            OverviewLabel(photo, visit.Ground, 18, Sheet);
+                ? "world_station_platform" : "stadium_mountain_ground", 1, 236, MatchDate(visit.Date), AtlasCityLabel(visit.City),
+                StandSectionProof.GroundPhoto(view));
+            var atGround = passport.Entries.Where(mark => mark.City == visit.City && mark.Ground == visit.Ground).ToList();
+            var ordinal = atGround.FindIndex(mark => mark.FixtureId == visit.FixtureId) + 1;
+            var returnLine = ordinal <= 1 ? BiographyText("First visit", "Первое посещение")
+                : BiographyText($"Visit {ordinal} · first here {MatchDate(atGround[0].Date)}",
+                    $"Визит № {ordinal} · впервые здесь {MatchDate(atGround[0].Date)}");
+            var caption = OverviewLabel(photo, visit.Ground + "   /   " + returnLine, 18, Sheet);
+            caption.Name = "album-return";
+            caption.AddThemeColorOverride("font_shadow_color", Ink);
             VisitStub(leaf, visit, () => OpenMatchday(visit.FixtureId), "album-open-match", Ui("nav-matchday"));
         }
         void Populate()
@@ -170,35 +180,70 @@ public partial class MainScene
     {
         var stub = DocumentSurface(parent, "ticket", new Color("dfd0b6"), 1, 19, 14);
         stub.Name = key + "-stub";
-        var row = Columns(stub, 16);
+        var game = _world.Fixtures.FirstOrDefault(f => f.Id == mark.FixtureId);
+        bool clubMatch = game != null && game.Kind != FootballFixtureKind.NationalFriendly;
+        if (clubMatch)
+        {
+            var host = _world.Clubs[game.HomeClubId];
+            var visitor = _world.Clubs[game.AwayClubId];
+            var strip = new Control { CustomMinimumSize = new Vector2(0, 12), MouseFilter = MouseFilterEnum.Ignore };
+            stub.AddChild(strip);
+            strip.Draw += () =>
+            {
+                var width = Math.Max(1f, strip.Size.X * .72f);
+                DrawClubBinding(strip, host, new Rect2(0, 0, width - 2, 12));
+                DrawClubBinding(strip, visitor, new Rect2(width + 2, 0, strip.Size.X - width - 2, 12));
+            };
+            strip.Resized += strip.QueueRedraw;
+        }
+        var row = Columns(stub, 12);
         var description = ColumnBody(row, 2.4f);
+        var perforation = new Control { CustomMinimumSize = new Vector2(6, 0), MouseFilter = MouseFilterEnum.Ignore };
+        row.AddChild(perforation);
+        perforation.Draw += () =>
+        {
+            for (float y = 2; y < perforation.Size.Y; y += 10)
+                perforation.DrawCircle(new Vector2(3, y), 1.8f, new Color("5f482d99"), true, -1, true);
+        };
+        perforation.Resized += perforation.QueueRedraw;
         var end = ColumnBody(row);
         var side = CareerUi(mark.Venue == MatchdayVenue.Away ? "away" : "home");
         BoldLabel(description, (side + "    /    " + MatchDate(mark.Date)).ToUpper(UiCulture), 18, Burgundy);
         Rule(description, Ink, 2);
         EditorialLabel(description, WorkshopMatch(mark.FixtureId, mark.Match), 29, Ink);
         OverviewLabel(description, mark.Ground + "   /   " + AtlasCityLabel(mark.City), 18, Ink);
-        var match = _world.Fixtures.FirstOrDefault(game => game.Id == mark.FixtureId);
-        if (match != null && match.Kind != FootballFixtureKind.NationalFriendly)
+        if (clubMatch)
         {
             var clubs = Columns(description, 10);
-            ClubPrint(clubs, _world.Clubs[match.HomeClubId], 48);
-            ClubPrint(clubs, _world.Clubs[match.AwayClubId], 48);
+            ClubPrint(clubs, _world.Clubs[game.HomeClubId], 48);
+            ClubPrint(clubs, _world.Clubs[game.AwayClubId], 48);
         }
-        var seal = new PanelContainer { Name = key + "-seal", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var mount = new CenterContainer { CustomMinimumSize = new Vector2(0, 80), MouseFilter = MouseFilterEnum.Ignore };
+        end.AddChild(mount);
+        var seal = new PanelContainer { Name = key + "-seal", MouseFilter = MouseFilterEnum.Ignore };
         var border = PaperStyle(Colors.Transparent, StampViolet, 14, 4);
         border.SetBorderWidthAll(3);
         border.SetCornerRadiusAll(mark.Venue == MatchdayVenue.Away ? 16 : 2);
         seal.AddThemeStyleboxOverride("panel", border);
-        end.AddChild(seal);
+        mount.AddChild(seal);
         var score = EditorialLabel(seal, mark.Score ?? "—", 38, StampViolet);
         score.AddThemeFontOverride("font", _figureFont);
         score.AutowrapMode = TextServer.AutowrapMode.Off;
-        seal.PivotOffset = new Vector2(52,30);
+        // Containers reset the transform of their immediate children during a sort.
+        // Apply the impression after sizing and keep the dry impression in static mode.
+        float angle = mark.Venue == MatchdayVenue.Away ? -.065f : .039f;
+        void SetInk(float pressure)
+        {
+            seal.PivotOffset = seal.Size * .5f;
+            seal.Rotation = angle * (1f + .7f * (1f - pressure));
+            seal.Scale = Vector2.One * (1 + .21f * (1 - pressure));
+            seal.SelfModulate = score.SelfModulate = new Color(1, 1, 1, .32f + .68f * pressure);
+        }
+        mount.SortChildren += () => SetInk(1);
         if (!PresentationSettingsDialog.ReducedMotion && seal.IsVisibleInTree())
         {
-            seal.Scale = Vector2.One * 1.18f;
-            seal.CreateTween().TweenProperty(seal, "scale", Vector2.One, .14).SetEase(Tween.EaseType.Out);
+            var imprint = seal.CreateTween();
+            imprint.TweenMethod(Callable.From<float>(SetInk), 0f, 1f, .16).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
         }
         OverviewLabel(end, BiographyText($"Group attendance  {mark.Party}", $"От группы  {mark.Party}"), 17, Ink);
         var tear = new Control { CustomMinimumSize = new Vector2(0,14), MouseFilter = MouseFilterEnum.Ignore };

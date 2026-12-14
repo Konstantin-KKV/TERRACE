@@ -167,10 +167,15 @@ public partial class MainScene
                 option.UnavailableReason);
         }
         if (view.Routes.Count > 0)
-            SetAvailability(AddButton(_recruitButtons, BiographyText($"Set the rule aside (-{GovernancePolicy.WaiverConfidenceCost} confidence)", $"Исключение из правил · −{GovernancePolicy.WaiverConfidenceCost} доверия"), () => RunRecruitment(
+        {
+            var trust = organization.LeadershipConfidence;
+            var after = Math.Max(0, trust - GovernancePolicy.WaiverConfidenceCost);
+            SetAvailability(AddButton(_recruitButtons, BiographyText($"Waive the rule · confidence {trust} → {after}", $"Исключение из правил · доверие {trust} → {after}"), () => RunRecruitment(
                     () => _simulator.Execute(new WaiveAdmissionRuleCommand(organization.Id, characterId)),
-                    $"The leader set the admission rule aside for {view.Name}. Leadership confidence fell.")),
+                    BiographyText($"The leader waived the rule for {view.Name}. Confidence is now {after}.",
+                        $"Для {view.Name} сделали исключение. Доверие к руководству теперь {after}."))),
                 view.WaiverUnavailableReason);
+        }
         if (view.DeclineUnavailableReason is null)
         {
             SetAvailability(AddButton(_recruitButtons, BiographyText("Admit", "Принять в группу"), () => RunRecruitment(
@@ -827,6 +832,13 @@ public partial class MainScene
         }
         lines.Add(BiographyText("Negotiation · ", "Переговоры · ") + (negotiated.UnavailableReason is { } reason ? CouncilCopy(reason) : ForecastCopy(negotiated.Summary)));
         lines.AddRange(negotiated.Lines.Select(line => $"  {ForecastCopy(line)}"));
+        if (negotiated.UnavailableReason is null && organization.LeaderId is not null)
+        {
+            var trust = organization.LeadershipConfidence;
+            var after = Math.Max(0, trust - GovernancePolicy.FailedNegotiationConfidenceCost);
+            lines.Insert(0, BiographyText($"If rejected   /   leadership confidence {trust} → {after}",
+                $"При отказе   /   доверие к руководству {trust} → {after}"));
+        }
         _settlementPreview.Text = string.Join("\n", lines);
 
         var vote = _simulator.PreviewLeadershipVote(organization.Id, CurrentBallot());

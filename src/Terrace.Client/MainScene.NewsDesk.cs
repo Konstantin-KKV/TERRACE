@@ -57,12 +57,26 @@ public partial class MainScene
         dateLine.VerticalAlignment = VerticalAlignment.Center;
         Rule(_newsColumns, Ink, 6);
         Rule(_newsColumns, Ink, 1);
-        PressPrint(_newsColumns, "news-terrace-print", 225);
         var observer = GetSelectedOrganization().Id;
         var news = _simulator.PublicNews(observer).ToList();
         if (_newsPinned is { } id && news.All(article => article.Id != id)
             && _simulator.PublishedNewsItem(observer, id) is { } pinned)
             news.Insert(0, pinned);
+        // Illustrate only the already-published lead. The same issue keeps its plate
+        // until another story leads, regardless of which observer has opened the desk.
+        var photo = PressPrint(_newsColumns, "news-terrace-print", 225);
+        var leadType = news.FirstOrDefault()?.Type;
+        photo.Texture = (leadType switch
+        {
+            "FixtureResult" or WorldState.SeasonCompletedHistoryType => TerraceKitArt.Photo("world_ground_gate"),
+            "LeadershipSuccession" or "ClubOwnershipChanged" or "OpenMeetingHeld"
+                => PhaseSixArt.Environment("meeting-room"),
+            "InternationalProgramAgreed" or "InternationalProgramResolved" or "DepotServiceDisrupted"
+                => TerraceKitArt.Photo("world_station_hall"),
+            "BranchFounded" or "OrganizationSplit" => PhaseSixArt.Environment("01-basement"),
+            "CommunityEventResolved" or "CommunityTraditionEstablished" => PhaseSixArt.Environment("gallery"),
+            _ => null
+        }) ?? photo.Texture;
         if (news.Count == 0)
             OverviewLabel(_newsColumns, _russian ? "Публичных сообщений пока нет." : "No public dispatches yet.", 19, MutedInk);
         bool lead = true;
@@ -84,13 +98,57 @@ public partial class MainScene
                 headline.AddThemeColorOverride(rest ? "font_color" : "font_" + state + "_color", rest ? Ink : Burgundy);
             }
             headline.AddThemeColorOverride("font_focus_color", Burgundy);
-            lead = false;
             headline.Name = $"news-record-{article.Id.Value:N}";
             headline.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             headline.Alignment = HorizontalAlignment.Left;
             headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             Rule(_newsColumns, TerracePresentation.Rule, 1);
+            if (lead) PrintOtherStands();
+            lead = false;
         }
+        if (news.Count == 0) PrintOtherStands();
+    }
+
+    // Keep an attributed public quote separate from the dated news feed. In particular,
+    // a group's statement about money is its statement, never a peek at its actual books.
+    private void PrintOtherStands()
+    {
+        var ours = GetSelectedOrganization();
+        var next = _simulator.UpcomingMatchdays(ours.Id)
+            .FirstOrDefault(f => f.HomeClubId == ours.ClubId || f.AwayClubId == ours.ClubId);
+        var opponent = next == null ? null : next.HomeClubId == ours.ClubId
+            ? _world.Clubs[next.AwayClubId] : _world.Clubs[next.HomeClubId];
+        var subjects = _world.Organizations.Values.Where(g => g.Id != ours.Id
+                && (g.ClubId == ours.ClubId || g.ClubId == opponent?.Id))
+            .OrderBy(g => g.ClubId == ours.ClubId ? 0 : 1).ThenBy(g => g.Name, System.StringComparer.Ordinal)
+            .DistinctBy(g => g.ClubId)
+            .Select(g => (Group: g, Note: PublicCityNote(g)))
+            .Where(item => item.Note != null).ToArray();
+        if (subjects.Length == 0) return;
+        var row = Columns(_newsColumns, 24);
+        row.Name = "news-other-stands";
+        foreach (var (group, note) in subjects)
+        {
+            var column = ColumnBody(row);
+            var shared = group.ClubId == ours.ClubId;
+            var title = shared ? BiographyText("ON OUR STAND", "НА НАШЕЙ ТРИБУНЕ")
+                : BiographyText("NEXT OPPONENT", "У СОПЕРНИКА") + "   /   " + OverviewDate(next.Date);
+            BoldLabel(column, title, 17, Burgundy).AddThemeFontOverride("font", _figureFont);
+            var link = RoomLink(column, group.Name, () => OpenRelationshipsFor(group.Id));
+            link.Name = "news-dossier-" + group.Id.Value.ToString("N");
+            link.Icon = ClubBadge(group.ClubId);
+            link.AddThemeConstantOverride("icon_max_width", 26);
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            link.Alignment = HorizontalAlignment.Left;
+            var source = IcebergEvidenceBasis(note) + (note.Date is { } date ? "   /   " + MatchDate(date) : "");
+            OverviewLabel(column, source, 17, MutedInk);
+            var statement = IcebergEvidenceWording(note);
+            var prefix = group.Name + ": ";
+            if (statement.StartsWith(prefix, System.StringComparison.Ordinal)) statement = statement[prefix.Length..];
+            EditorialLabel(column, statement, 21, Ink);
+        }
+        Rule(_newsColumns, Ink, 2);
     }
 
 }

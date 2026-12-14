@@ -144,8 +144,10 @@ public partial class MainScene
         _careerRejection = null;
         if (_world.Career is { } career) _simulator.SetPersonalMode(!career.IsPersonalMode);
         else _choosingCareer = !_choosingCareer;
-        if (_world.Career?.IsPersonalMode ?? _choosingCareer) RefreshPersonalCareer();
-        else RefreshAll();
+        // A refresh while playing a person binds read-only group controls. Rebind those
+        // controls on return. Merely looking at the journal leaves the group view intact.
+        if (_groupBoundAsObserver && _world.Career?.IsPersonalMode != true) RefreshAll();
+        else RefreshPersonalCareer();
         _campaignScroll.ScrollVertical = 0;
         if (!_careerPanel.Visible) return;
         if (_world.Career is null) FocusFirstIn(_careerMode);
@@ -155,6 +157,22 @@ public partial class MainScene
             if (_careerMode.IsVisibleInTree() && (FirstPressed(_careerMode) ?? FirstFocusable(_careerMode)) is { } target)
                 target.GrabFocus();
         }).CallDeferred();
+    }
+
+    private bool _preparedJournal, _groupBoundAsObserver;
+
+    private void PrepareJournal()
+    {
+        if (_world.Career is not { IsPersonalMode: false } career) return;
+        // The diary queries require personal mode. While binding an unopened save we can
+        // read them synchronously with the panel hidden. No events or frames can intervene.
+        _simulator.SetPersonalMode(true);
+        try
+        {
+            ComposeJournal(career, null);
+            _preparedJournal = true;
+        }
+        finally { _simulator.SetPersonalMode(false); }
     }
 
     private void RefreshPersonalCareer()
@@ -173,6 +191,16 @@ public partial class MainScene
         _careerModeButton.Text = active ? Ui("organization-mode") : Ui("career");
         if (!active) return;
 
+        if (_preparedJournal)
+        {
+            _preparedJournal = false;
+            return;
+        }
+        ComposeJournal(career, reopen);
+    }
+
+    private void ComposeJournal(PersonalCareer career, string reopen)
+    {
         ClearChildren(_careerMode);
         _careerMode.AddThemeConstantOverride("separation", 18);
         if (career is null)
@@ -567,16 +595,38 @@ public partial class MainScene
         if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
 
         Rule(page, RuleInk, 1);
-        BoldLabel(page, CareerUi("time-today"), 20, Ink);
+        var wallet = _world.PersonalBalance(career.CharacterId);
+        var todayLead = Columns(page);
+        BoldLabel(todayLead, CareerUi("time-today"), 20, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var funds = BoldLabel(todayLead, BiographyText("Personal funds   ", "Личные средства   ") + Money(wallet), 19, Burgundy);
+        funds.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        funds.HorizontalAlignment = HorizontalAlignment.Right;
         var activities = ActionGrid(page);
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {
             var label = CareerUi($"activity-{kind}");
-            CareerActionRow(activities, $"act-{kind}", label, _simulator.PersonalActivityUnavailableReason(kind), () =>
+            var blocked = _simulator.PersonalActivityUnavailableReason(kind);
+            var (duration, cost) = CampaignSimulator.ActivityTerms(kind);
+            var effect = kind switch
+            {
+                PersonalActionKind.Rest => career.Health >= 100 ? BiographyText("Already rested", "Здоровье на максимуме")
+                    : BiographyText("Recover health", "Восстановить здоровье"),
+                PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
+                    : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
+                PersonalActionKind.Study => BiographyText("Logistics", "Логистика")
+                    + $" {career.EducationSessions + 1}/{PersonalCareer.EducationTarget}",
+                _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")
+            };
+            var balance = blocked is not null ? null : BiographyText(
+                $"Afterwards {free-duration} h free", $"Останется {free-duration} ч")
+                + (cost == 0 ? "" : BiographyText($" and {Money(wallet-cost)} units", $" и {Money(wallet-cost)} ед."));
+            var terms = CareerUi("hours-short", duration)
+                + (cost == 0 ? "" : BiographyText($" · {Money(cost)} units", $" · {Money(cost)} ед."));
+            CareerActionRow(activities, $"act-{kind}", label + "   /   " + terms, blocked, () =>
             {
                 _simulator.DoPersonalActivity(kind);
                 return CareerUi("activity-recorded", label);
-            });
+            }, blocked is null ? effect + "\n" + balance : null);
         }
 
         var practice = _simulator.CareerPractice();
@@ -1249,14 +1299,16 @@ public partial class MainScene
     }
 
     /// <summary>An action and, beside it, the simulation's reason when it cannot be taken now, so the reason is read without hovering.</summary>
-    private void CareerActionRow(GridContainer grid, string key, string label, string reason, Func<string> action)
+    private void CareerActionRow(GridContainer grid, string key, string label, string reason, Func<string> action, string consequence = null)
     {
         reason = CareerRestrictionText(reason);
         var button = AddButton(grid, label, () => RunCareerAction(action, key));
         button.Name = key;
         button.Alignment = HorizontalAlignment.Left;
         SetAvailability(button, reason);
-        var note = OverviewLabel(grid, reason ?? string.Empty, 18, Burgundy);
+        var note = OverviewLabel(grid, reason ?? consequence ?? string.Empty, 18, reason is null ? Ink : Burgundy);
+        if (reason is null && consequence != null)
+            button.TooltipText = button.AccessibilityDescription = consequence;
         note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }

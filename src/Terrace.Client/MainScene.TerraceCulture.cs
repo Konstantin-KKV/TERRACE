@@ -215,11 +215,13 @@ public partial class MainScene
         _designSector.Name = "design-sector";
         _designSector.ClipText = true;
         _designSector.FitToLongestItem = false;
-        _designSector.CustomMinimumSize = new Vector2(405, 44);
+        _designSector.CustomMinimumSize = new Vector2(248, 44);
         _designSector.AddThemeFontSizeOverride("font_size", 18);
         _designSector.AccessibilityName = WorkshopUi("sector");
         ((HBoxContainer)_designSector.GetParent()).GetChild<Label>(0).AddThemeColorOverride("font_color", TerracePlanView.Stock);
-        Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (WorkshopSector(sector), sector.Id)), StandDesignCatalog.LowerBlock);
+        Fill(_designSector, StandDesignCatalog.PilotSectors.Select(sector => (SectorShortName(sector), sector.Id)), StandDesignCatalog.LowerBlock);
+        foreach (var sector in StandDesignCatalog.PilotSectors.Select((value, index) => (value, index)))
+            _designSector.GetPopup().SetItemTooltip(sector.index, WorkshopSector(sector.value));
         _designSector.ItemSelected += _ => ShowDesign();
         _designBoardSector = OverviewLabel(header, string.Empty, 17, TerracePlanView.Pencil);
         _designBoardSector.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -271,6 +273,7 @@ public partial class MainScene
         _workshopHolderNames.Name = "workshop-holder-names";
         _workshopStocks = OverviewLabel(supplies, string.Empty, 18, TerraceDesign.Text);
         _workshopStocks.Name = "workshop-materials";
+        BuildMaterialComparison(supplies);
         BenchHeading(files, "04", BiographyText("Project funds","Смета проекта"));
         _workshopCutPrice.Reparent(files, false);
         _cutStrip = new Control { Name = "workshop-stock-lengths", CustomMinimumSize = new Vector2(0, 29),
@@ -290,6 +293,8 @@ public partial class MainScene
         job.MoveChild(_workshopMeter, _workshopHolders.GetIndex() + 1);
         _workshopHolders.AddThemeFontOverride("font", _labelFont);
         _crewWarning = OverviewLabel(job, string.Empty, 17, TerraceDesign.Warning);
+        _prepWindow = OverviewLabel(job, string.Empty, 18, TerraceDesign.Text);
+        _prepWindow.Name = "workshop-order-window";
         _designName = DraftText(files, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
         _designName.Name = "design-name-input";
         _designName.AddThemeColorOverride("font_color", TerraceDesign.Text);
@@ -594,7 +599,8 @@ public partial class MainScene
             ResetCultureDraft();
         Fill(_designPicker, new[] { (WorkshopUi("new-design"), string.Empty) }.Concat(designs.Select(item => (item.Name, item.Id.Value.ToString()))),
             _editedDesign?.Value.ToString() ?? string.Empty);
-        ShowDesign();
+        var upcoming = _simulator.UpcomingMatchdays(organization.Id);
+        RefreshDesignFor(upcoming);
 
         var maker = DraftField(_bannerMaker);
         var members = organization.Members.Where(entry => WorldState.IsCurrentMember(entry.Value)).Select(entry => entry.Key)
@@ -607,7 +613,6 @@ public partial class MainScene
             _justMadeBanner?.Value.ToString() ?? DraftField(_bannerPicker));
         _justMadeBanner = null;
         EnsureDraftSelection(_bannerPicker);
-        var upcoming = _simulator.UpcomingMatchdays(organization.Id);
         Fill(_bannerFixture, upcoming.Select(item => ($"{FormatDate(item.Date)} {FixtureLabel(item)}", item.Id.Value.ToString())), DraftField(_bannerFixture));
         EnsureDraftSelection(_bannerFixture);
         ShowBanner();
@@ -744,7 +749,9 @@ public partial class MainScene
         _layerRedo.Clear();
     }
 
-    private void ShowDesign()
+    private void ShowDesign() => RefreshDesignFor(null);
+
+    private void RefreshDesignFor(IReadOnlyList<Fixture> upcoming)
     {
         if (_designQuote is null) return;
         var organization = GetSelectedOrganization();
@@ -754,8 +761,10 @@ public partial class MainScene
         _designBoardName.Text = string.IsNullOrWhiteSpace(_designName.Text) ? WorkshopUi("new-stand-design") : _designName.Text;
         var sector = StandDesignCatalog.FindSector(sectorId);
         _designBoardSector.Text = sector is null ? string.Empty : BiographyText($"{sector.Columns} places × {sector.Rows} rows", $"{sector.Columns} мест × {sector.Rows} рядов");
-        RefreshCutOrder(organization, quote);
-        var lines = WorkOrderLines(organization, sectorId, quote);
+        var fixture = WorkshopEstimateFixture(organization, upcoming);
+        var roster = fixture == null ? null : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
+        RefreshCutOrder(organization, quote, fixture, roster);
+        var lines = WorkOrderLines(organization, sectorId, quote, fixture, roster?.Count ?? 0);
         lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
         var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
         if (saveReason is not null && !lines.Contains(saveReason)
@@ -767,7 +776,7 @@ public partial class MainScene
         if (sector is not null) PresentDesignCanvas(sector);
         ShowCanvasStatus(sector);
         SetAvailability(_saveDesign, saveReason);
-        RefreshReviewSavedStand(organization);
+        RefreshReviewSavedStand(organization, fixture);
         _designRecord.Text = _editedDesign is { } id
             ? WorkshopUi("design-revision", _simulator.GetStandDesign(id).Latest.Number) + "\n" + string.Join("\n",
                 _simulator.StandDesignUses(id).Select(use => WorkshopUi("design-use", FormatDate(use.FixtureDate), WorkshopMatch(use.FixtureId, use.Match), use.Revision)))

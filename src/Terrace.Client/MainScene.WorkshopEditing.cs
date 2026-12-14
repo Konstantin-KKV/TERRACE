@@ -191,15 +191,71 @@ public partial class MainScene
 
     private HFlowContainer _crewFaces;
 
-    private void RefreshCutOrder(Organization organization, StandDesignEstimate quote)
+    private Label _prepWindow;
+    private FoldableContainer _materialComparison;
+    private readonly Dictionary<DesignMaterial, Button> _alternativeCuts = new();
+
+    private void BuildMaterialComparison(VBoxContainer supplies)
     {
+        _alternativeCuts.Clear();
+        _materialComparison = new FoldableContainer { Name = "workshop-alternatives", Folded = true,
+            Title = BiographyText("Compare materials", "Сравнить материалы") };
+        supplies.AddChild(_materialComparison);
+        var sheet = DocumentSurface(_materialComparison, "document", Sheet, 1, 10, 8);
+        OverviewLabel(sheet, BiographyText("Whole design · choose to change this layer only",
+            "Смета всего эскиза. Выбор меняет материал этого слоя."), 17, Ink);
+        foreach (var material in Enum.GetValues<DesignMaterial>())
+        {
+            var choice = RoomLink(sheet, "", () =>
+            {
+                if (!HasSelectedLayer || CutLocked(_selectedLayer)
+                    || !StandDesignCatalog.MaterialsFor(_draftLayers[_selectedLayer].Kind).Contains(material)) return;
+                SetDraftField(_elementMaterial, material.ToString());
+                ApplyLayerForm("material");
+            });
+            choice.Name = "workshop-compare-" + material.ToString().ToLowerInvariant();
+            choice.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            choice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            choice.Alignment = HorizontalAlignment.Left;
+            _alternativeCuts.Add(material, choice);
+        }
+        _materialComparison.FoldingChanged += folded => { if (!folded) RefreshMaterialComparison(); };
+    }
+
+    private void RefreshMaterialComparison()
+    {
+        if (!_materialComparison.Visible || _materialComparison.Folded || !HasSelectedLayer) return;
+        var current = _draftLayers[_selectedLayer];
+        var allowed = StandDesignCatalog.MaterialsFor(current.Kind);
+        var trial = _draftLayers.ToArray();
+        var group = GetSelectedOrganization();
+        var sector = DraftField(_designSector);
+        foreach (var (material, choice) in _alternativeCuts)
+        {
+            choice.Visible = allowed.Contains(material) && material != current.Material;
+            if (!choice.Visible) continue;
+            trial[_selectedLayer] = current with { Material = material };
+            var quote = _simulator.EstimateStandDesign(group.Id, sector, trial);
+            choice.Text = WorkshopDesignMaterial(material) + "   →   " + Money(quote.Budget) + "\n"
+                + BiographyText($"Holders: {quote.MinimumParticipants} · {quote.PreparationDays} days · quality {quote.EstimatedQuality}/100",
+                    $"Держателей: {quote.MinimumParticipants} · {quote.PreparationDays} дн. · качество {quote.EstimatedQuality}/100");
+            var issue = quote.Problems.FirstOrDefault();
+            choice.TooltipText = issue == null ? ProductionBalance(group.Cash - quote.Budget) : WorkshopDesignReason(issue);
+            choice.Disabled = issue != null;
+        }
+    }
+
+    private void RefreshCutOrder(Organization organization, StandDesignEstimate quote, Fixture fixture, IReadOnlyList<CharacterId> roster)
+    {
+        var allowed = HasSelectedLayer ? StandDesignCatalog.MaterialsFor(_draftLayers[_selectedLayer].Kind) : Array.Empty<DesignMaterial>();
+        _materialComparison.Visible = HasSelectedLayer && !CutLocked(_selectedLayer) && !_draftLayers[_selectedLayer].Hidden;
+        RefreshMaterialComparison();
         foreach (var (material, swatch) in _swatches)
         {
-            swatch.Disabled = !HasSelectedLayer || !StandDesignCatalog.MaterialsFor(_draftLayers[_selectedLayer].Kind).Contains(material);
+            swatch.Disabled = !allowed.Contains(material) || CutLocked(_selectedLayer);
             swatch.SetPressedNoSignal(HasSelectedLayer && _draftLayers[_selectedLayer].Material == material);
             swatch.TooltipText = WorkshopDesignMaterial(material) + (swatch.Disabled ? BiographyText(" · unavailable for selection", " · недоступно для выбора") : "");
         }
-        var fixture = WorkshopEstimateFixture(organization);
         _workshopTreasury.Text = BiographyText($"Treasury  ·  {Money(organization.Cash)}", $"Касса  ·  {Money(organization.Cash)}");
         _workshopCutPrice.Text = _draftLayers.Count == 0 ? BiographyText("No materials cut", "Материал не раскроен")
             : BiographyText($"Materials · {Money(quote.Budget)}", $"На материалы · {Money(quote.Budget)}");
@@ -217,7 +273,20 @@ public partial class MainScene
                 $"Без списания. При согласии на общий заказ · группа {Money(quote.JointOrganizerCost)} / партнёр {Money(quote.JointPartnerCost)}");
         }
         else _workshopTreasury.TooltipText = string.Empty;
-        var roster = fixture is null ? null : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
+        _prepWindow.Visible = fixture != null;
+        if (fixture != null)
+        {
+            var days = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
+            var valid = _draftLayers.Count > 0 && quote.IsValid;
+            var slack = days - quote.PreparationDays;
+            _prepWindow.Text = BiographyText("Home match · ", "Дома · ") + MatchDate(fixture.Date);
+            _prepWindow.Text += !valid ? BiographyText($" · {days} days left", $" · до матча {days} дн.")
+                : "\n" + BiographyText($"Make: {quote.PreparationDays} days", $"Подготовка: {quote.PreparationDays} дн.")
+                    + (slack < 0 ? BiographyText($" · short by {-slack}", $" · не хватает {-slack}")
+                        : BiographyText($" · spare {slack}", $" · запас {slack}"))
+                    + "\n" + BiographyText("Start by ", "Начать до ") + MatchDate(fixture.Date.AddDays(-quote.PreparationDays));
+            _prepWindow.AddThemeColorOverride("font_color", valid && slack < 0 ? TerraceDesign.Warning : TerraceDesign.Text);
+        }
         _workshopHolders.Text = roster is null
             ? BiographyText($"Holders required: {quote.MinimumParticipants}", $"Нужно держателей: {quote.MinimumParticipants}")
             : BiographyText($"Holders: {roster.Count} available / {quote.MinimumParticipants} needed",
@@ -650,7 +719,12 @@ public partial class MainScene
             .ToArray();
         var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound);
         char? Letter(int row, int column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column);
-        _sectionProof.ClubInk = TerraceDesign.ResolveClubTheme(_world.Clubs[GetSelectedOrganization().ClubId]).Palette.Accent;
+        var club = _world.Clubs[GetSelectedOrganization().ClubId];
+        var livery = TerraceDesign.ResolveClubTheme(club);
+        _sectionProof.ClubInk = livery.Palette.Accent;
+        _sectionProof.ClubTrim = livery.TextOnAccent;
+        _sectionProof.ClubMark = ClubBadge(club.Id);
+        _sectionProof.EndName = SectorShortName(sector).ToUpper(UiCulture);
         _sectionProof.ShowPattern(pattern, Letter, (r, c) =>
             composed[r,c] < 0 ? null : sound[composed[r,c]].Material);
         _designCanvas.Present(sector.Rows, sector.Columns, pattern,
@@ -761,14 +835,12 @@ public partial class MainScene
     /// roster and the date of the fixture the design is being drawn for. The comparisons are the ones confirmation applies (cost
     /// against cash, preparation days against days left). The selected layer's share is the estimate with it minus the estimate without.
     /// </summary>
-    private List<string> WorkOrderLines(Organization organization, string sectorId, StandDesignEstimate quote)
+    private List<string> WorkOrderLines(Organization organization, string sectorId, StandDesignEstimate quote, Fixture fixture, int projected)
     {
         var lines = new List<string>
         {
             WorkshopUi("design-quote", quote.Budget, quote.MinimumParticipants, quote.PreparationDays, quote.EstimatedQuality)
         };
-        var fixture = WorkshopEstimateFixture(organization);
-        var projected = fixture is null ? 0 : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id).Count;
         if (_draftLayers.Count == 0)
         {
             if (fixture is not null) lines.Add(WorkshopUi("order-people", OverviewDate(fixture.Date), projected));

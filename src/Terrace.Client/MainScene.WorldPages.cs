@@ -155,7 +155,7 @@ public partial class MainScene
     }
 
     private VBoxContainer WorldPhotograph(Container parent, string name, string key, float ratio, int height,
-        string caption, string title)
+        string caption, string title, Texture2D photograph = null)
     {
         var mount = new PanelContainer { Name = name, CustomMinimumSize = new Vector2(0, height),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
@@ -164,7 +164,7 @@ public partial class MainScene
         mount.ClipContents = true;
         var print = new Control { MouseFilter = MouseFilterEnum.Ignore };
         mount.AddChild(print);
-        var image = TerraceKitArt.Photo(key);
+        var image = photograph ?? TerraceKitArt.Photo(key);
         print.Draw += () =>
         {
             print.DrawRect(new Rect2(Vector2.Zero, print.Size), Ink);

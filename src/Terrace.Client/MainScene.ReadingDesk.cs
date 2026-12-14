@@ -46,16 +46,72 @@ public partial class MainScene
     }
 
     private Tween _sheetTurn;
-    private Control _turning;
+    private Control _curl;
+    private float _curlPhase;
+
+    private void EndSheetTurn()
+    {
+        if (IsInstanceValid(_sheetTurn)) _sheetTurn.Kill();
+        _sheetTurn = null;
+        if (IsInstanceValid(_curl)) _curl.Hide();
+    }
+
     private void TurnSheet(Control sheet)
     {
-        _sheetTurn?.Kill();
-        if (IsInstanceValid(_turning)) _turning.Modulate = Colors.White;
-        if (PresentationSettingsDialog.ReducedMotion) return;
-        _turning = sheet;
-        sheet.Modulate = new Color("dccfc0");
-        _sheetTurn = sheet.CreateTween();
-        _sheetTurn.TweenProperty(sheet, "modulate", Colors.White, .14).SetEase(Tween.EaseType.Out);
+        EndSheetTurn();
+        if (PresentationSettingsDialog.ReducedMotion || !sheet.IsVisibleInTree()) return;
+        // A single transparent overlay stays outside the containers. Follow the visible
+        // part of the actual page while layout settles or the reader scrolls.
+        if (!IsInstanceValid(_curl) || !_curl.IsInsideTree())
+        {
+            _curl = new Control
+            {
+                Name = "paper-curl", MouseFilter = MouseFilterEnum.Ignore, ClipContents = true,
+                FocusMode = FocusModeEnum.None, ZIndex = 8, Visible = false
+            };
+            AddChild(_curl);
+            _curl.Draw += DrawPageEdge;
+        }
+        _sheetTurn = CreateTween();
+        _sheetTurn.TweenMethod(Callable.From<float>(phase =>
+        {
+            if (PresentationSettingsDialog.ReducedMotion || !IsInstanceValid(sheet) || !sheet.IsVisibleInTree())
+            {
+                _curl.Hide();
+                return;
+            }
+            var view = sheet.GetGlobalRect().Intersection(_campaignScroll.GetGlobalRect());
+            _curl.Visible = view.Size.X > 12 && view.Size.Y > 12;
+            if (!_curl.Visible) return;
+            _curl.GlobalPosition = view.Position;
+            _curl.Size = view.Size;
+            _curlPhase = phase;
+            _curl.QueueRedraw();
+        }), 0f, 1f, .22).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        _sheetTurn.TweenCallback(Callable.From(_curl.Hide));
+    }
+
+    private void DrawPageEdge()
+    {
+        float width = _curl.Size.X, height = _curl.Size.Y;
+        float reach = Math.Min(width * .32f, 265) * (1 - _curlPhase);
+        if (reach < 1) return;
+        float shade = Math.Clamp(reach / 38f, 0, 1);
+        // Strips are tapered along the crease, from the cast shadow through
+        // the raised linen highlight to the darker reverse of the sheet.
+        void Band(float left, float right, Color start, Color end)
+        {
+            float x1 = width - reach * left, x2 = width - reach * right;
+            float y1 = width - reach * left * .38f, y2 = width - reach * right * .38f;
+            start.A *= shade;
+            end.A *= shade;
+            _curl.DrawPolygon(new[] { new Vector2(x1, 0), new Vector2(x2, 0),
+                new Vector2(y2, height), new Vector2(y1, height) }, new[] { start, end, end, start });
+        }
+        Band(1.48f, 1, new Color("25170700"), new Color("25170761"));
+        Band(1, .98f, new Color("fffae7"), new Color("fff7de"));
+        Band(.98f, .52f, new Color("e1d1b3"), new Color("fbf2da"));
+        Band(.52f, 0, new Color("fbf2da"), new Color("958468"));
     }
 
     private ReadingDesk NewDesk(VBoxContainer department, string name, string back)
@@ -115,6 +171,7 @@ public partial class MainScene
 
     private void CloseReading(bool restore = false)
     {
+        EndSheetTurn();
         if (_reading is not { } desk) return;
         var link = desk.Pages[_readingKey].Button;
         _reading = null;

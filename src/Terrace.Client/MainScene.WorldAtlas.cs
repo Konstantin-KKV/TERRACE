@@ -17,6 +17,7 @@ public partial class MainScene
     private VBoxContainer _atlasRoot = null!;
     private PilotAtlasView _atlasView = null!;
     private VBoxContainer _atlasPlot;
+    private HBoxContainer _atlasByline;
     private VBoxContainer _atlasSide;
     private VBoxContainer _atlasDepartures;
     private Label _atlasCityTitle = null!;
@@ -90,6 +91,7 @@ public partial class MainScene
         _atlasView = new PilotAtlasView
         {
             Name = "world-atlas-map",
+            CustomMinimumSize = new Vector2(0, 488),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = 2.8f,
             ScopeCaption = AtlasUi("canvas-scope"),
@@ -99,6 +101,8 @@ public partial class MainScene
         // The size of the map is independent of the number of records in the inspector.
         _atlasPlot = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2.8f };
         spread.AddChild(_atlasPlot);
+        _atlasByline = new HBoxContainer { Name = "atlas-local-edition" };
+        _atlasPlot.AddChild(_atlasByline);
         _atlasPlot.AddChild(_atlasView);
         _atlasView.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         _atlasDepartures = new VBoxContainer { Name = "atlas-departures" };
@@ -170,6 +174,8 @@ public partial class MainScene
         var cityFile = DocumentSurface(files, "document", Sheet, 1.18f, 18, 12);
         var fileHead = Columns(cityFile);
         _atlasFactTitle = EditorialLabel(fileHead, "", 30, Ink);
+        _atlasFactTitle.Name = "atlas-city-file";
+        _atlasFactTitle.FocusMode = FocusModeEnum.Click;
         _atlasFactTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _atlasFactTitle.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         var index = BoldLabel(fileHead, AtlasUi("recorded-here").ToUpper(UiCulture), 16, Burgundy);
@@ -304,6 +310,7 @@ public partial class MainScene
 
         var organization = GetSelectedOrganization();
         _atlasFactTitle.Text = _atlasCityTitle.Text = AtlasCityLabel(city.Name);
+        ClearChildren(_atlasByline);
         ShowAtlasLayer(city, organization);
 
         var clubs = _world.Clubs.Values
@@ -337,15 +344,25 @@ public partial class MainScene
                 : group.Name;
             return group.Id == organization.Id ? AtlasUi("group-yours", text) : text;
         })));
+        var stories = new List<(Organization Group, IcebergEntry Note)>();
         foreach (var group in groups.Where(group => group.Id != organization.Id))
         {
-            var known = RelationshipMapNode(_simulator.ViewIceberg(organization.Id, group.Id));
-            if (known is null) continue;
-            var inspect = RoomLink(_atlasFacts, group.Name + "   /   " + known.TierLabel, () => OpenRelationshipsFor(group.Id));
+            var dossier = _simulator.ViewIceberg(organization.Id, group.Id);
+            var known = RelationshipMapNode(dossier);
+            var witness = PublicCityNote(group);
+            if (witness != null) stories.Add((group, witness));
+            if (known is null && witness == null) continue;
+            Rule(_atlasFacts, RuleInk, 1);
+            var heading = known == null ? group.Name : group.Name + "   /   " + known.TierLabel;
+            var inspect = RoomLink(_atlasFacts, heading, () => OpenRelationshipsFor(group.Id));
             inspect.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             inspect.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             inspect.Alignment = HorizontalAlignment.Left;
             inspect.Name = $"atlas-dossier-{group.Id.Value:N}";
+            if (witness is null) continue;
+            var source = witness.Date is { } day ? MatchDate(day) + "   /   " : "";
+            BoldLabel(_atlasFacts, source + IcebergEvidenceBasis(witness), 16, Burgundy);
+            OverviewLabel(_atlasFacts, IcebergEvidenceWording(witness), 19, Ink);
         }
         var homeHere = organization.Locality is { } home
             ? string.Equals(home, city.Name, StringComparison.Ordinal)
@@ -360,6 +377,7 @@ public partial class MainScene
             .ToList();
         var next = fixtures.FirstOrDefault(item => item.Id == _atlasPreferredFixture) ?? fixtures.FirstOrDefault();
         _atlasFixtureId = next?.Id;
+        PrintCityEdition(city, clubs, stories, next, foreign);
         if (next != null && StandSectionProof.ForFixture(_world.GroundIdOf(next)?.Value) is { } view
             && StandSectionProof.GroundPhoto(view) is { } picture)
         {
@@ -426,6 +444,83 @@ public partial class MainScene
             _atlasAwayButton.TooltipText = _world.VenueOf(ownAway).Ground;
         }
 
+    }
+
+    // The full dossier also contains matters known only to the two parties. The paper
+    // can print a public statement, stated principles or the name of a leader, never
+    // private correspondence. Avoid traversing decades of history for each quotation.
+    private IcebergEntry PublicCityNote(Organization group)
+    {
+        var statement = _world.RelationshipFacts.Where(f => f.Kind == RelationshipFactKind.PublicStatement
+            && f.Visibility == FactVisibility.Public && f.From == group.Id && f.RecordedOn <= _world.CurrentDate)
+            .MaxBy(f => (f.RecordedOn, f.Id.Value));
+        if (statement is not null)
+            return new IcebergEntry(statement.Description, "Public statement", statement.RecordedOn);
+        if (group.Principles.Count > 0)
+            return new IcebergEntry("", "Public", null)
+                { WordingKey = "principles", WordingValues = [string.Join(", ", group.Principles)] };
+        if (group.LeaderId is { } id && _world.Characters.TryGetValue(id, out var leader))
+            return new IcebergEntry("", "Public", null) { WordingKey = "leader", WordingValues = [leader.Name] };
+        return null;
+    }
+
+    private void PrintCityEdition(AtlasCity city, List<FootballClub> clubs,
+        List<(Organization Group, IcebergEntry Note)> stories, Fixture next, bool foreign)
+    {
+        var rail = _atlasByline;
+        if (foreign)
+        {
+            rail = new HBoxContainer { Name = "atlas-regional-edition" };
+            _atlasLeagueSheet.AddChild(rail);
+            _atlasLeagueSheet.MoveChild(rail, 0);
+        }
+        var venue = next == null ? clubs.FirstOrDefault()?.HomeVenueId : _world.GroundIdOf(next);
+        var print = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(venue?.Value));
+        var cityLabel = AtlasCityLabel(city.Name);
+        var country = clubs.FirstOrDefault() is { } club ? _world.CountryOf(club.Id)?.Name : null;
+        var title = string.IsNullOrEmpty(country) ? cityLabel : cityLabel + "   /   " + (_russian && country == "Russia" ? "Россия" : country);
+        var ground = next == null ? clubs.Select(ClubGround).FirstOrDefault(g => g != null) : _world.VenueOf(next).Ground;
+        var place = PhotoLink(rail, "atlas-city-cutting", print, title,
+            (ground ?? BiographyText("City file", "Досье города")) + "   →", () =>
+            {
+                _atlasFactTitle.GrabFocus();
+                _campaignScroll.ScrollVertical += (int)Math.Floor(_atlasFactTitle.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y) - 16;
+            }, 108);
+        var (subject, snippet) = stories.OrderByDescending(s => s.Note.Date).FirstOrDefault();
+        if (subject != null)
+        {
+            var credit = snippet.Date is { } date ? OverviewDate(date) + "   /   " : "";
+            var teaser = snippet.WordingKey == "leader" ? IcebergEvidenceWording(snippet) : IcebergEvidenceBasis(snippet);
+            var link = PhotoLink(rail, "atlas-neighbour-cutting", TerraceKitArt.Photo("world_ground_gate"),
+                subject.Name, credit + teaser + "   →", () => OpenRelationshipsFor(subject.Id), 108);
+            link.AccessibilityDescription = IcebergEvidenceWording(snippet);
+            link.TooltipText += "\n" + link.AccessibilityDescription;
+            place.SizeFlagsStretchRatio = .8f;
+        }
+        else
+        {
+            var last = _world.Fixtures.Where(f => f.Result != null && f.Date <= _world.CurrentDate && FixtureIsIn(f, city))
+                .MaxBy(f => f.Date);
+            // The calendar only indexes forthcoming matches. A played score opens its
+            // published result on file, even when the new season has no fixture yet.
+            var filed = last == null ? null : _world.History.LastOrDefault(e => e.Type == "FixtureResult"
+                && e.RelatedEntityIds.FirstOrDefault() == last.Id.Value && e.RestrictedTo == null);
+            if (filed != null && last.Result is { } score)
+                PhotoLink(rail, "atlas-local-fixture", TerraceKitArt.Photo("world_ground_gate"),
+                    BiographyText("Last here", "Последняя игра") + "   /   " + OverviewDate(last.Date),
+                    $"{score.HomeGoals}–{score.AwayGoals}   " + FixtureLabel(last), () => OpenArchiveRecord(filed.Id), 108);
+            else if (next != null)
+                PhotoLink(rail, "atlas-local-fixture", TerraceKitArt.Photo("world_ground_gate"),
+                    BiographyText("Next here", "Ближайший матч") + "   /   " + OverviewDate(next.Date),
+                    FixtureLabel(next), () => OpenAtlasFixture(next.Id), 108);
+        }
+        if (clubs.Count > 0)
+        {
+            var rates = _world.EconomyAt(clubs[0].Id, _world.CurrentDate);
+            var ratesLine = BiographyText($"Local rates   /   travel {rates.Transport:P0}   ·   materials {rates.Materials:P0}",
+                $"Местные ставки   /   проезд {rates.Transport:P0}   ·   материалы {rates.Materials:P0}");
+            OverviewLabel(_atlasFacts, ratesLine, 17, MutedInk);
+        }
     }
 
     private void BuildAtlasLeagueSheet(CountryId country)

@@ -107,8 +107,11 @@ public partial class StandDesignCanvas : Control
         _columns = Math.Max(1, columns);
         _pattern = pattern ?? Array.Empty<string>();
         _layers = layers ?? Array.Empty<LayerBox>();
-        _letters = new char?[_rows, _columns];
-        _top = new int[_rows, _columns];
+        if (_letters.GetLength(0) != _rows || _letters.GetLength(1) != _columns)
+        {
+            _letters = new char?[_rows, _columns];
+            _top = new int[_rows, _columns];
+        }
         for (var row = 0; row < _rows; row++)
             for (var column = 0; column < _columns; column++)
             {
@@ -182,7 +185,8 @@ public partial class StandDesignCanvas : Control
         DrawRect(grid.Grow(bleed), new Color("879298"));
         DrawRect(grid, new Color("ecebe3"));
         if (_cutFrame is not null) DrawStyleBox(_cutFrame, grid.Grow(bleed + 2));
-        if (TerraceKitArt.Photo("material_cloth") is { } canvas)
+        var cloth = TerraceKitArt.Photo("material_cloth");
+        if (cloth is { } canvas)
             DrawTextureRect(canvas, grid, false, new Color(1, .98f, .92f, .15f));
         // Crop marks sit outside the printable area. They never enter the saved artwork.
         foreach (var corner in new[] {grid.Position, grid.End, new Vector2(grid.Position.X,grid.End.Y), new Vector2(grid.End.X,grid.Position.Y)})
@@ -222,24 +226,27 @@ public partial class StandDesignCanvas : Control
                         HorizontalAlignment.Center, grid.Size.X, size, new Color("756556"));
             }
         }
-        var glyphSize = Mathf.RoundToInt(Mathf.Min(Pitch.X, Pitch.Y) * .70f);
-        for (var row = 0; row < _rows; row++)
+        var pitch = Pitch;
+        var glyphSize = Mathf.RoundToInt(Mathf.Min(pitch.X, pitch.Y) * .70f);
+        var foil = _layers.Count > 0 ? TerraceKitArt.Photo("material_metal") : null;
+        var paper = _layers.Count > 0 ? TerraceKitArt.Photo("material_paper") : null;
+        for (var row = 0; row < _rows && _layers.Count > 0; row++)
             for (var column = 0; column < _columns; column++)
             {
                 var code = row < _pattern.Count && column < _pattern[row].Length ? _pattern[row][column] : '.';
-                var cell = new Rect2(origin + new Vector2(column, row) * Pitch, Pitch);
                 if (code == '.') continue;
+                var cell = new Rect2(origin + new Vector2(column, row) * pitch, pitch);
                 DrawRect(cell, Palette?.Invoke(code) ?? Ink);
                 var top = _top[row, column];
-                if (top >= 0 && top < _layers.Count && code != '.')
+                if (top >= 0 && top < _layers.Count)
                 {
                     var material = _layers[top].Material switch
                     {
-                        DesignMaterial.Cloth or DesignMaterial.HeavyFabric => "material_cloth",
-                        DesignMaterial.Foil => "material_metal",
-                        _ => "material_paper"
+                        DesignMaterial.Cloth or DesignMaterial.HeavyFabric => cloth,
+                        DesignMaterial.Foil => foil,
+                        _ => paper
                     };
-                    if (TerraceKitArt.Photo(material) is { } grain)
+                    if (material is { } grain)
                     {
                         var textureSize = grain.GetSize();
                         var sample = new Rect2(column * textureSize.X / _columns, row * textureSize.Y / _rows,
