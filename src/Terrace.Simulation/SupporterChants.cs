@@ -6,27 +6,32 @@ public sealed record ChantMotif(string Id, string Name, string Description, deci
 
 public static class ChantCatalog
 {
-    public const string NorthBankPulse = "north-bank-pulse";
-    public const string TwoEndsEcho = "two-ends-echo";
-    public const string LedgerCategory = "Chant rehearsal";
+    public const string NorthBankPulse = ChantTerms.Pulse;
+    public const string TwoEndsEcho = ChantTerms.Echo;
+    public const string LedgerCategory = ChantTerms.Category;
     public const int TraditionPerformances = 2;
 
     public static IReadOnlyList<ChantMotif> Motifs { get; } = new[]
     {
-        new ChantMotif(NorthBankPulse, "North Bank pulse", "A short unison pulse that a small travelling group can carry.", 20m, 1, 2),
-        new ChantMotif(TwoEndsEcho, "Two Ends echo", "A call and response with alternating groups and more rehearsal.", 45m, 3, 4)
+        new ChantMotif(NorthBankPulse, "North Bank pulse", "A short unison pulse that a small travelling group can carry.", ChantTerms.StandardPulse.Cost, ChantTerms.StandardPulse.Days, ChantTerms.StandardPulse.Voices),
+        new ChantMotif(TwoEndsEcho, "Two Ends echo", "A call and response with alternating groups and more rehearsal.", ChantTerms.StandardEcho.Cost, ChantTerms.StandardEcho.Days, ChantTerms.StandardEcho.Voices)
     };
 
     public static ChantMotif Find(string id) =>
         Motifs.SingleOrDefault(motif => motif.Id == id) ?? throw new ArgumentException($"Unknown chant '{id}'.", nameof(id));
 }
 
+public enum ChantContinuity { Unestablished, Carried, NewVoices, LongAbsence }
+
 public sealed record ChantOption(
     ChantMotif Motif,
     int RequiredVoices,
     int ProjectedVoices,
     bool EstablishedTradition,
-    string? UnavailableReason);
+    string? UnavailableReason)
+{
+    public ChantContinuity Continuity { get; init; }
+}
 
 public sealed record ChantTradition(string MotifId, string Name, int CoordinatedPerformances, DateOnly EstablishedOn, EventId HistoryId);
 
@@ -48,21 +53,46 @@ public sealed partial class CampaignSimulator
                 item.Performances.Count, item.First.Outcome!.PerformedOn, item.First.Outcome.TraditionHistoryId!.Value)).ToList();
     }
 
-    public ChantOption PreviewChant(OrganizationId organizationId, FixtureId fixtureId, string motifId)
+    public ChantOption PreviewChant(OrganizationId organizationId, FixtureId fixtureId, string motifId, bool pairPractice = false)
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
         var motif = ChantCatalog.Find(motifId);
+        if (pairPractice)
+        {
+            if (motifId != ChantCatalog.TwoEndsEcho)
+                throw new InvalidOperationException("Only a call and response can be rehearsed in pairs.");
+            var terms = ChantTerms.PairEcho;
+            motif = motif with { Cost = terms.Cost, RehearsalDays = terms.Days, RequiredVoices = terms.Voices };
+        }
         var attendancePlan = MatchdayPlanFor(organizationId, fixtureId);
-        var tradition = HasChantTradition(organizationId, motifId);
-        var projected = attendancePlan is null ? 0 : SeatsFor(attendancePlan.Capacity, FixtureRoster(organization, fixture).Count);
-        var required = Math.Max(1, motif.RequiredVoices - (tradition ? 1 : 0));
-        return new ChantOption(motif, required, projected, tradition, ChantUnavailableReason(organization, fixture, attendancePlan, motif));
+        var eligible = FixtureRoster(organization, fixture);
+        var projected = attendancePlan is null ? 0 : SeatsFor(attendancePlan.Capacity, eligible.Count);
+        var continuity = Continuity(organizationId, motifId, fixture.Date, eligible.Take(projected), out _);
+        var familiar = continuity == ChantContinuity.Carried;
+        // A second session can substitute for the wider chorus, never for the answering voice.
+        var required = motif.RequiredVoices - (familiar && !pairPractice ? 1 : 0);
+        return new ChantOption(motif, required, projected, familiar, ChantUnavailableReason(organization, fixture, attendancePlan, motif))
+            { Continuity = continuity };
     }
 
-    private bool HasChantTradition(OrganizationId organizationId, string motifId) =>
-        _world.ChantPlans.Any(plan => plan.OrganizationId == organizationId && plan.MotifId == motifId
-            && plan.Outcome?.TraditionHistoryId is not null);
+    private ChantContinuity Continuity(OrganizationId group, string motif, DateOnly date, IEnumerable<CharacterId> voices,
+        out ChantOutcome? founding)
+    {
+        founding = null;
+        ChantOutcome? last = null;
+        foreach (var plan in _world.ChantPlans)
+        {
+            if (plan.OrganizationId != group || plan.MotifId != motif
+                || plan.Outcome is not { Performance: ChantPerformance.Coordinated } performance
+                || performance.PerformedOn > date) continue;
+            if (performance.TraditionHistoryId is not null) founding = performance;
+            if (last is null || last.PerformedOn <= performance.PerformedOn) last = performance;
+        }
+        if (founding is null) return ChantContinuity.Unestablished;
+        if (date >= last!.PerformedOn.AddYears(2)) return ChantContinuity.LongAbsence;
+        return voices.Intersect(last.Voices).Any() ? ChantContinuity.Carried : ChantContinuity.NewVoices;
+    }
 
     private string? ChantUnavailableReason(Organization organization, Fixture fixture, MatchdayPlan? attendancePlan, ChantMotif motif)
     {
@@ -77,9 +107,9 @@ public sealed partial class CampaignSimulator
         return null;
     }
 
-    public ChantPlan PrepareChant(OrganizationId organizationId, FixtureId fixtureId, string motifId)
+    public ChantPlan PrepareChant(OrganizationId organizationId, FixtureId fixtureId, string motifId, bool pairPractice = false)
     {
-        var option = PreviewChant(organizationId, fixtureId, motifId);
+        var option = PreviewChant(organizationId, fixtureId, motifId, pairPractice);
         if (option.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
@@ -136,10 +166,20 @@ public sealed partial class CampaignSimulator
             {
                 var tradition = AddHistory(_world.CurrentDate, "ChantTraditionEstablished",
                     $"{plan.MotifName} became a tradition of {organization.Name} after {previous + 1} coordinated performances. "
-                    + "Future rehearsals need one fewer voice and are easier for the crowd to pick up.",
+                    + "A returning singer can carry it to the next group within two years.",
                     plan.Id.Value, organization.Id.Value, fixture.Id.Value, history.Id.Value);
                 traditionId = tradition.Id;
                 AddMemories(voices, tradition, $"Helped make {plan.MotifName} a tradition.", 4, true);
+            }
+            else if (performance == ChantPerformance.Coordinated && !plan.EstablishedTradition
+                && Continuity(organization.Id, plan.MotifId, fixture.Date, voices, out var founding)
+                    is ChantContinuity.LongAbsence or ChantContinuity.NewVoices
+                && founding!.PerformedOn <= plan.ConfirmedOn)
+            {
+                var revived = AddHistory(_world.CurrentDate, "ChantTraditionRevived",
+                    $"{organization.Name} brought back {plan.MotifName}, first established on {founding.PerformedOn:yyyy-MM-dd}.",
+                    plan.Id.Value, organization.Id.Value, fixture.Id.Value, history.Id.Value, founding.TraditionHistoryId!.Value.Value);
+                AddMemories(voices, revived, $"Helped bring back {plan.MotifName}.", 4, true);
             }
             _world.ChantPlans[index] = plan with
             {

@@ -23,6 +23,23 @@ public sealed partial class JsonCampaignStore
                 && candidate.MotifId == group.Key.MotifId && candidate.Outcome?.Performance == ChantPerformance.Coordinated
                 && candidate.Outcome.PerformedOn <= group.First().Outcome!.PerformedOn) < 2))
             throw new InvalidDataException("A chant tradition has duplicate records or lacks the performances that established it.");
+        foreach (var plan in world.ChantPlans.Where(plan => plan.EstablishedTradition))
+            if (!world.ChantPlans.Any(other => other.OrganizationId == plan.OrganizationId && other.MotifId == plan.MotifId
+                && other.Outcome is { TraditionHistoryId: not null } origin && origin.PerformedOn <= plan.ConfirmedOn))
+                throw new InvalidDataException("A rehearsal claims a tradition before its establishment.");
+        var revivals = new HashSet<ChantPlanId>();
+        foreach (var record in world.History.Where(item => item.Type == "ChantTraditionRevived"))
+        {
+            var revived = world.ChantPlans.SingleOrDefault(item => item.Outcome is { Performance: ChantPerformance.Coordinated } performance
+                && record.RelatedEntityIds.Contains(item.Id.Value) && record.RelatedEntityIds.Contains(performance.HistoryId.Value));
+            if (revived is null || revived.EstablishedTradition || !revivals.Add(revived.Id)
+                || record.Date != revived.Outcome!.PerformedOn || !record.RelatedEntityIds.Contains(revived.OrganizationId.Value)
+                || !record.RelatedEntityIds.Contains(revived.FixtureId.Value)
+                || !world.ChantPlans.Any(other => other.OrganizationId == revived.OrganizationId && other.MotifId == revived.MotifId
+                    && other.Outcome is { TraditionHistoryId: { } id } origin && origin.PerformedOn <= revived.ConfirmedOn
+                    && record.RelatedEntityIds.Contains(id.Value)))
+                throw new InvalidDataException("Chant revival has no matching performance or founding event.");
+        }
     }
 
     private static ChantPlan FromChantSnapshot(ChantPlanSnapshot plan, WorldState world)
@@ -37,10 +54,16 @@ public sealed partial class JsonCampaignStore
         if (world.ChantPlans.Any(item => item.Id.Value == plan.Id || item.TransactionId == plan.TransactionId
                 || (item.OrganizationId == organizationId && item.FixtureId == fixtureId))
             || string.IsNullOrWhiteSpace(plan.MotifId) || string.IsNullOrWhiteSpace(plan.MotifName) || plan.Cost <= 0
-            || plan.RequiredVoices < 1 || plan.RehearsalDays < 1 || fixture.Date.DayNumber - plan.ConfirmedOn.DayNumber < plan.RehearsalDays
+            || !ChantTerms.Valid(plan.MotifId, plan.Cost, plan.RehearsalDays, plan.RequiredVoices, plan.EstablishedTradition)
+            || plan.ConfirmedOn < attendance.ConfirmedOn || plan.ConfirmedOn > world.CurrentDate
+            || fixture.Date.DayNumber - plan.ConfirmedOn.DayNumber < plan.RehearsalDays
             || !world.Transactions.Any(item => item.Id == plan.TransactionId && item.Amount == -plan.Cost
-                && item.Date == plan.ConfirmedOn && item.Source == plan.OrganizationId.ToString())
-            || !world.History.Any(item => item.Id.Value == plan.ConfirmationHistoryId && item.Type == "ChantRehearsalConfirmed"))
+                && item.Date == plan.ConfirmedOn && item.Source == plan.OrganizationId.ToString()
+                && item.Category == ChantTerms.Category && item.Destination == plan.MotifName)
+            || !world.History.Any(item => item.Id.Value == plan.ConfirmationHistoryId && item.Type == "ChantRehearsalConfirmed"
+                && item.Date == plan.ConfirmedOn && item.RelatedEntityIds.Contains(plan.Id)
+                && item.RelatedEntityIds.Contains(plan.TransactionId) && item.RelatedEntityIds.Contains(plan.FixtureId)
+                && item.RelatedEntityIds.Contains(plan.OrganizationId)))
             throw new InvalidDataException($"Chant {plan.Id} has duplicate or invalid terms, payment, or confirmation.");
 
         if (attendance.Cancellation is not null)
@@ -57,9 +80,13 @@ public sealed partial class JsonCampaignStore
             var expected = saved.Voices.Count == 0 ? ChantPerformance.NotPerformed
                 : saved.Voices.Count < plan.RequiredVoices ? ChantPerformance.Fragmented : ChantPerformance.Coordinated;
             if (saved.Performance != expected || (saved.CrowdIntensity == 0) != (expected == ChantPerformance.NotPerformed)
-                || !world.History.Any(item => item.Id.Value == saved.HistoryId && item.Type == "ChantPerformance")
+                || !world.History.Any(item => item.Id.Value == saved.HistoryId && item.Type == "ChantPerformance"
+                    && item.Date == saved.PerformedOn && item.RelatedEntityIds.Contains(plan.Id)
+                    && item.RelatedEntityIds.Contains(attendance.Outcome.HistoryId.Value))
                 || (saved.TraditionHistoryId is { } record && (expected != ChantPerformance.Coordinated
-                    || !world.History.Any(item => item.Id.Value == record && item.Type == "ChantTraditionEstablished"))))
+                    || !world.History.Any(item => item.Id.Value == record && item.Type == "ChantTraditionEstablished"
+                        && item.Date == saved.PerformedOn && item.RelatedEntityIds.Contains(plan.Id)
+                        && item.RelatedEntityIds.Contains(saved.HistoryId)))))
                 throw new InvalidDataException($"Chant {plan.Id} has invalid performance or tradition history.");
             outcome = new ChantOutcome(saved.PerformedOn, saved.Performance, saved.Voices.Select(id => new CharacterId(id)).ToList(),
                 saved.CrowdIntensity, new EventId(saved.HistoryId),

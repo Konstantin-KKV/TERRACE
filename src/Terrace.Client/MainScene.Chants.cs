@@ -36,6 +36,7 @@ public partial class MainScene
     }
 
     private OptionButton _chantFixture = null!;
+    private CheckBox _pairPractice;
     private OptionButton _chantMotif = null!;
     private Label _chantPreview = null!;
     private Button _chantMatch;
@@ -114,8 +115,16 @@ public partial class MainScene
         _chantMotif = CultureSelect(planner, ChantUi("motif"), stacked: true);
         _chantMotif.Name = "chant-motif";
         Fill(_chantMotif, ChantCatalog.Motifs.Select(motif => (ChantName(motif.Id, motif.Name), motif.Id)), ChantCatalog.NorthBankPulse);
-        _chantFixture.ItemSelected += _ => ShowChantPreview();
-        _chantMotif.ItemSelected += _ => ShowChantPreview();
+        _pairPractice = new CheckBox
+        {
+            Name = "chant-pairs",
+            Text = BiographyText("Rehearse as a pair  ·  +2 days / +15", "Разучить вдвоём  ·  +2 дня / +15"),
+            SizeFlagsHorizontal = SizeFlags.ShrinkBegin
+        };
+        planner.AddChild(_pairPractice);
+        _pairPractice.Toggled += _ => ShowChantPreview();
+        _chantFixture.ItemSelected += _ => ResetChantTerms();
+        _chantMotif.ItemSelected += _ => ResetChantTerms();
         foreach (var picker in new[] { _chantFixture, _chantMotif })
         {
             picker.ClipText = true;
@@ -126,6 +135,7 @@ public partial class MainScene
         }
         Rule(rehearsal, Burgundy, 1);
         _chantPreview = OverviewLabel(rehearsal, "", 20, Ink);
+        _chantPreview.Name = "chant-quote";
         _chantMatch = AddButton(rehearsal, BiographyText("Plan attendance →", "Оформить участие →"), () =>
         {
             if (Guid.TryParse(DraftField(_chantFixture), out var id)) OpenMatchday(new FixtureId(id));
@@ -242,8 +252,15 @@ public partial class MainScene
         ShowChantAudioButton();
     }
 
+    private void ResetChantTerms()
+    {
+        _pairPractice.SetPressedNoSignal(false);
+        ShowChantPreview();
+    }
+
     private void ShowChantPreview()
     {
+        _pairPractice.Visible = false;
         _chantMatch.Visible = false;
         MarkChant(DraftField(_chantMotif));
         _chantFixture.TooltipText = _chantFixture.Text;
@@ -260,14 +277,25 @@ public partial class MainScene
         if (confirmed is not null)
         {
             MarkChant(confirmed.MotifId);
-            _chantPreview.Text = ChantUi("confirmed", ChantName(confirmed.MotifId, confirmed.MotifName), MatchDate(confirmed.ConfirmedOn), confirmed.Cost);
+            _chantPreview.Text = ChantUi("confirmed", ChantName(confirmed.MotifId, confirmed.MotifName), MatchDate(confirmed.ConfirmedOn), confirmed.Cost)
+                + (confirmed.PairPractice ? BiographyText(" · Pair practice", " · Разучиваем вдвоём") : "");
             SetAvailability(_rehearseChant, ChantUi("already-confirmed"));
             return;
         }
-        var preview = _simulator.PreviewChant(organizationId, fixture, DraftField(_chantMotif));
+        _pairPractice.Visible = DraftField(_chantMotif) == ChantCatalog.TwoEndsEcho;
+        var preview = _simulator.PreviewChant(organizationId, fixture, DraftField(_chantMotif),
+            _pairPractice.Visible && _pairPractice.ButtonPressed);
         _chantPreview.Text = $"{ChantDescription(preview.Motif)}\n"
             + ChantUi("preview", preview.Motif.RehearsalDays, preview.Motif.Cost, preview.ProjectedVoices, preview.RequiredVoices)
-            + (preview.EstablishedTradition ? $" | {ChantUi("established")}" : string.Empty);
+            + (preview.ProjectedVoices == 0 ? "" : preview.Continuity switch
+            {
+                ChantContinuity.Carried => BiographyText(" · Returning voices +10", " · Знакомые голоса +10"),
+                ChantContinuity.LongAbsence => BiographyText("\nTwo years silent. Sing together to bring it back.",
+                    "\nДва года без заряда. Спойте слаженно, чтобы вернуть традицию."),
+                ChantContinuity.NewVoices => BiographyText("\nNew singers. Revive the chant in unison.",
+                    "\nНовый состав. Спойте слаженно, чтобы вернуть традицию."),
+                _ => ""
+            });
         string reason = preview.UnavailableReason;
         if (reason != null)
         {
@@ -286,7 +314,9 @@ public partial class MainScene
     private void RehearseChant() => RunCultureAction(() =>
     {
         var fixture = new FixtureId(Guid.Parse(DraftField(_chantFixture)));
-        _simulator.Execute(new PrepareChantCommand(GetSelectedOrganization().Id, fixture, DraftField(_chantMotif)));
+        _simulator.Execute(new PrepareChantCommand(GetSelectedOrganization().Id, fixture, DraftField(_chantMotif),
+            _pairPractice.Visible && _pairPractice.ButtonPressed));
+        _pairPractice.SetPressedNoSignal(false);
         return ChantUi("paid");
     });
 
@@ -327,7 +357,7 @@ public partial class MainScene
             [$"name-{ChantCatalog.NorthBankPulse}"] = ("North Bank pulse", "Ритм северного сектора"),
             [$"name-{ChantCatalog.TwoEndsEcho}"] = ("Two Ends echo", "Перекличка двух секторов"),
             [$"description-{ChantCatalog.NorthBankPulse}"] = ("", "Короткий заряд в унисон для небольшой выездной группы."),
-            [$"description-{ChantCatalog.TwoEndsEcho}"] = ("", "Две группы отвечают друг другу. Перед матчем нужно больше времени на репетиции."),
+            [$"description-{ChantCatalog.TwoEndsEcho}"] = ("", "Два сектора отвечают друг другу. Вдвоём нужно больше репетиций."),
             ["fixture"] = ("Chant fixture", "Матч для заряда"),
             ["motif"] = ("Chant", "Заряд"),
             ["confirm"] = ("Confirm chant rehearsal", "Подтвердить репетицию"),

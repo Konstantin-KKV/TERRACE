@@ -934,6 +934,18 @@ func audio_accessibility_route() -> void:
     var prepare := current_scene.find_child("chant-prepare", true, false) as Button
     var section := prepare.get_parent() as Control
     tabs.current_tab = tabs.get_tab_idx_from_control(section)
+    if OS.get_cmdline_user_args().has("--pair-practice"):
+        var motif := current_scene.find_child("chant-motif", true, false) as OptionButton
+        var pairs := current_scene.find_child("chant-pairs", true, false) as CheckBox
+        var quote := current_scene.find_child("chant-quote", true, false) as Label
+        if not check(not pairs.visible, "Ordinary pulse offered a second chorus."): return
+        motif.select(1)
+        motif.item_selected.emit(1)
+        await process_frame
+        if not check(pairs.visible and quote.text.contains("45") and quote.text.contains(choose("4 needed", "нужно 4")), "Wrong full rehearsal terms."): return
+        if not await click_button(pairs): return
+        if not check(quote.text.contains("60") and quote.text.contains(choose("2 needed", "нужно 2")), "Both singers must be quoted before purchase."): return
+        if not await capture("chant-pairs.png"): return
     if not await click("chant-prepare", true):
         return
     var mute := current_scene.find_child("chant-mute", true, false) as CheckButton

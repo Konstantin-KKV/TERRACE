@@ -226,7 +226,7 @@ public sealed partial class CampaignSimulator
     {
         "CampaignStarted", "FixtureResult", WorldState.SeasonCompletedHistoryType, "ChoreographyOutcome", "LeadershipSuccession",
         PilotPyramid.DecisionHistoryType,
-        OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished",
+        OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished", "ChantTraditionRevived",
         "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved",
         "ClubTransferAnnounced", "ClubOwnershipChanged", "FederationClearanceGranted", "BoycottResolved",
         "DepotCrisisAnnounced", "DepotServiceDisrupted", "DepotHearingHeld", "DepotRecoveryStarted", "DepotServiceStabilized"

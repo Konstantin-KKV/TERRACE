@@ -101,6 +101,133 @@ public sealed class ChantPersistenceTests
         });
     }
 
+    [Fact]
+    public void Two_singers_can_trade_cash_and_time_for_a_response_with_no_double_booking()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var game = new CampaignSimulator(world);
+        game.ConfirmMatchdayPlan(NorthStand, Home, MatchdayPlanCatalog.HomeBanner);
+        var usual = game.PreviewChant(NorthStand, Home, ChantCatalog.TwoEndsEcho);
+        var pair = game.PreviewChant(NorthStand, Home, ChantCatalog.TwoEndsEcho, true);
+        Assert.Equal((45m, 3, 4), (usual.Motif.Cost, usual.Motif.RehearsalDays, usual.RequiredVoices));
+        Assert.Equal((60m, 5, 2), (pair.Motif.Cost, pair.Motif.RehearsalDays, pair.RequiredVoices));
+        var cash = world.Organizations[NorthStand].Cash;
+        var order = new PrepareChantCommand(NorthStand, Home, ChantCatalog.TwoEndsEcho, PairPractice: true);
+        game.Execute(order);
+        Assert.Throws<InvalidOperationException>(() => game.Execute(order));
+        Assert.Equal(cash - 60m, world.Organizations[NorthStand].Cash);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            Assert.True(Assert.Single(loaded.ChantPlans).PairPractice);
+            new CampaignSimulator(loaded).AdvanceTo(new DateOnly(2026, 7, 10));
+            var performed = Assert.Single(loaded.ChantPlans);
+            Assert.Equal(ChantPerformance.Coordinated, performed.Outcome!.Performance);
+            Assert.Equal(2, performed.Outcome.Voices.Count);
+            foreach (var invalid in new[] { performed with { RequiredVoices = 1 }, performed with { RehearsalDays = 3 },
+                performed with { EstablishedTradition = true }, performed with { MotifId = ChantCatalog.NorthBankPulse } })
+            {
+                loaded.ChantPlans[0] = invalid;
+                store.Save(loaded, path);
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+        });
+    }
+
+    [Fact]
+    public void A_late_or_unaffordable_second_session_has_no_side_effects()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var game = new CampaignSimulator(world);
+        game.ConfirmMatchdayPlan(NorthStand, Home, MatchdayPlanCatalog.HomeBanner);
+        var group = world.Organizations[NorthStand];
+        world.Organizations[NorthStand] = group with { Cash = 45m };
+        Assert.Null(game.PreviewChant(NorthStand, Home, ChantCatalog.TwoEndsEcho).UnavailableReason);
+        Assert.Throws<InvalidOperationException>(() => game.PrepareChant(NorthStand, Home, ChantCatalog.TwoEndsEcho, true));
+        world.Organizations[NorthStand] = group;
+        game.AdvanceTo(new DateOnly(2026, 7, 6));
+        var before = (world.IdentifierSequence, world.History.Count, world.Transactions.Count);
+        Assert.Throws<InvalidOperationException>(() => game.PrepareChant(NorthStand, Home, ChantCatalog.TwoEndsEcho, true));
+        Assert.Throws<InvalidOperationException>(() => game.PrepareChant(NorthStand, Home, ChantCatalog.NorthBankPulse, true));
+        Assert.Equal(before, (world.IdentifierSequence, world.History.Count, world.Transactions.Count));
+        Assert.Empty(world.ChantPlans);
+        game.PrepareChant(NorthStand, Home, ChantCatalog.TwoEndsEcho);
+    }
+
+    [Fact]
+    public void Long_absence_requires_relearning_without_rewriting_the_original_tradition()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var game = new CampaignSimulator(world, recurringPilotSeasons: true, boundRecurringAgenda: true);
+        const string motif = ChantCatalog.NorthBankPulse;
+        foreach (var id in new[] { Home, Away })
+        {
+            game.ConfirmMatchdayPlan(NorthStand, id, id == Home ? MatchdayPlanCatalog.HomeBanner : MatchdayPlanCatalog.AwayRail);
+            game.PrepareChant(NorthStand, id, motif);
+        }
+        game.AdvanceTo(new DateOnly(2026, 7, 24));
+        var origin = Assert.Single(game.ChantTraditionsOf(NorthStand));
+        game.AdvanceTo(new DateOnly(2029, 7, 1));
+        var games = game.UpcomingMatchdays(NorthStand).Where(f => f.HomeClubId == world.Organizations[NorthStand].ClubId).Take(2).ToList();
+        game.ConfirmMatchdayPlan(NorthStand, games[0].Id, MatchdayPlanCatalog.HomeBanner);
+        var quote = game.PreviewChant(NorthStand, games[0].Id, motif);
+        Assert.Equal(ChantContinuity.LongAbsence, quote.Continuity);
+        Assert.Equal(2, quote.RequiredVoices);
+        game.PrepareChant(NorthStand, games[0].Id, motif);
+        game.AdvanceTo(games[0].Date);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var loaded = store.Load(path);
+            var resumed = new CampaignSimulator(loaded);
+            var revival = Assert.Single(loaded.History.Where(h => h.Type == "ChantTraditionRevived"));
+            Assert.Contains(origin.HistoryId.Value, revival.RelatedEntityIds);
+            Assert.Equal(2, loaded.Memories.Count(m => m.HistoricalEventId == revival.Id));
+            Assert.Equal(origin.HistoryId, Assert.Single(resumed.ChantTraditionsOf(NorthStand)).HistoryId);
+            resumed.ConfirmMatchdayPlan(NorthStand, games[1].Id, MatchdayPlanCatalog.HomeBanner);
+            Assert.Equal(ChantContinuity.Carried, resumed.PreviewChant(NorthStand, games[1].Id, motif).Continuity);
+            Assert.Equal(1, resumed.PrepareChant(NorthStand, games[1].Id, motif).RequiredVoices);
+            resumed.AdvanceTo(games[1].Date);
+            Assert.Single(loaded.History.Where(h => h.Type == "ChantTraditionRevived"));
+            Assert.Single(loaded.History.Where(h => h.Type == "ChantTraditionEstablished"));
+        });
+    }
+
+    [Fact]
+    public void The_same_song_needs_a_full_chorus_when_every_singer_is_new()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var game = new CampaignSimulator(world);
+        foreach (var id in new[] { Home, Away })
+        {
+            game.ConfirmMatchdayPlan(NorthStand, id, id == Home ? MatchdayPlanCatalog.HomeBanner : MatchdayPlanCatalog.AwayRail);
+            game.PrepareChant(NorthStand, id, ChantCatalog.NorthBankPulse);
+        }
+        game.AdvanceTo(new DateOnly(2026, 7, 24));
+        var upcoming = game.UpcomingMatchdays(NorthStand).First(f => f.HomeClubId == world.Organizations[NorthStand].ClubId);
+        game.ConfirmMatchdayPlan(NorthStand, upcoming.Id, MatchdayPlanCatalog.HomeBanner);
+        var group = world.Organizations[NorthStand];
+        var previous = world.ChantPlans.Last().Outcome!.Voices;
+        Assert.Equal(ChantContinuity.Carried, game.PreviewChant(NorthStand, upcoming.Id, ChantCatalog.NorthBankPulse).Continuity);
+        foreach (var id in previous)
+        {
+            group.Members[id] = MembershipStatus.InactiveMember;
+            var recruit = new CharacterId(world.NextDeterministicGuid());
+            world.Characters[recruit] = new Character(recruit, "New singer", new DateOnly(2000, 7, 1), group.ClubId);
+            group.Members[recruit] = MembershipStatus.NewMember;
+        }
+        var quote = game.PreviewChant(NorthStand, upcoming.Id, ChantCatalog.NorthBankPulse);
+        Assert.Equal(ChantContinuity.NewVoices, quote.Continuity);
+        Assert.Equal((2, 2), (quote.RequiredVoices, quote.ProjectedVoices));
+        game.PrepareChant(NorthStand, upcoming.Id, ChantCatalog.NorthBankPulse);
+        game.AdvanceTo(upcoming.Date);
+        var revived = Assert.Single(world.History.Where(h => h.Type == "ChantTraditionRevived"));
+        Assert.DoesNotContain(world.Memories, item => item.HistoricalEventId == revived.Id && previous.Contains(item.CharacterId));
+    }
+
     private static void WithSave(Action<string> action)
     {
         var directory = Directory.CreateTempSubdirectory("terrace-chants-");

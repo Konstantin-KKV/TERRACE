@@ -195,7 +195,7 @@ public sealed partial class CampaignSimulator
                 RetireBanner(retirement.OrganizationId, retirement.BannerId);
                 break;
             case PrepareChantCommand chant:
-                PrepareChant(chant.OrganizationId, chant.FixtureId, chant.MotifId);
+                PrepareChant(chant.OrganizationId, chant.FixtureId, chant.MotifId, chant.PairPractice);
                 break;
             case ScheduleCommunityEventCommand community:
                 ScheduleCommunityEvent(community.OrganizationId, community.Kind, community.Scale, community.Date, community.FundId);

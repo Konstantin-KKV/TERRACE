@@ -72,7 +72,7 @@ public sealed record BookBannerCommand(OrganizationId OrganizationId, BannerId B
 public sealed record RestoreBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;
 
 public sealed record RetireBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;
-public sealed record PrepareChantCommand(OrganizationId OrganizationId, FixtureId FixtureId, string MotifId) : CampaignCommand;
+public sealed record PrepareChantCommand(OrganizationId OrganizationId, FixtureId FixtureId, string MotifId, bool PairPractice = false) : CampaignCommand;
 public sealed record ScheduleCommunityEventCommand(OrganizationId OrganizationId, CommunityEventKind Kind, CommunityEventScale Scale,
     DateOnly Date, RestrictedFundId? FundId) : CampaignCommand;
 public sealed record SetPlayerTierCommand(OrganizationId OrganizationId, PlayerRankingKind Kind, string TargetId, PlayerTier? Tier) : CampaignCommand;

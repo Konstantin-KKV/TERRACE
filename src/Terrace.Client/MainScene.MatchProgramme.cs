@@ -420,8 +420,10 @@ public partial class MainScene
         };
         BoldLabel(article, report, 21, Ink).Name = "programme-song";
         if (song.TraditionHistoryId is not null)
-            Copy(BiographyText("The chant became a tradition. From now on it needs one fewer voice.",
-                "Заряд стал традицией. Теперь для него нужно на один голос меньше."));
+            Copy(BiographyText("The chant became a tradition. A returning singer can pass it on within two years.",
+                "Заряд стал традицией. За два года его можно передать дальше с кем-то из этого состава."));
+        else if (_world.History.Any(entry => entry.Type == "ChantTraditionRevived" && entry.RelatedEntityIds.Contains(chant.Id.Value)))
+            Copy(BiographyText("The stand brought an old chant back to life.", "На трибуну вернулся старый заряд."));
         else if (!chant.EstablishedTradition && song.Performance == ChantPerformance.Coordinated)
         {
             var completed = songs.Count(c => c.MotifId == chant.MotifId &&
