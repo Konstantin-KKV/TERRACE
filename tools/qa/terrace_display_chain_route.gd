@@ -353,6 +353,7 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
     await present_frame()
     var first := Time.get_ticks_usec() - started
     if not need(stage.get_meta("rendered_people",0) == people, "Stress projection lost spectators"): return false
+    if not need(stage.get_meta("positioned_holders",0) == mini(7, people), "Dense projection lost its grips"): return false
     var times: Array[int] = []
     var calls: Array[int] = []
     var rendered: Array[int] = []
@@ -798,6 +799,25 @@ func exercise() -> void:
     if OS.get_cmdline_user_args().has("--venues"):
         if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==(stage.get_meta("cutout_count",0) if stage.get_meta("cutout_count",0) in [12,36] else 5), "Fixture art or supporter poses missing"):return
     if not await shot("04-played-sector",stage,0.18): return
+    if OS.get_cmdline_user_args().has("--grip-study"):
+        # Compare the same paid work on either side of the sparse-bank switch.
+        # Restore its real participants and verify every persisted field.
+        var actual_holders := int(stage.get_meta("positioned_holders",0))
+        var actual_coverage := float(stage.get_meta("coverage"))
+        var night := bool(stage.get_meta("night"))
+        var kept := int(stage.get_meta("deployed_cells"))
+        for people in [96,97,200,1008]:
+            stage.call("Stage",people,actual_coverage,night,7)
+            await process_frame
+            await present_frame()
+            if not need(stage.get_meta("positioned_holders",0)==7 and stage.get_meta("rendered_people")==people
+                and stage.get_meta("deployed_cells")==kept, "Lost support or altered print at %d" % people):return
+            if not await shot("grips-%04d" % people,stage,0.02):return
+        stage.call("Stage",crowd.size(),actual_coverage,night,actual_holders)
+        await process_frame
+        await present_frame()
+        if not need(actual_holders>0 and stage.get_meta("positioned_holders")==actual_holders
+            and await snapshot()==played,"Synthetic grips leaked into the archive"):return
     if not await activate(named("match-programme") as Button): return
     var imprint := named("programme-design")
     if not need(imprint != null and imprint.is_visible_in_tree() and imprint.get_meta("revision") == revision

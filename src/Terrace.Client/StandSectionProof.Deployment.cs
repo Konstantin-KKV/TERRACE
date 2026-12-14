@@ -39,7 +39,10 @@ public partial class StandSectionProof
             RenderingServer.CanvasItemAddTriangleArray(canvas, triangles, points, Weave, _clothUv.AsSpan(0, vertices),
                 ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, texture.GetRid(), -1);
     }
-    private readonly float[] _gripHeights = new float[16];
+    private readonly record struct Grip(Vector2 Edge, Vector2 Feet, Vector2 Left, Vector2 Right,
+        float Height, int Pose, bool Pole, bool Mirror);
+    private readonly Grip[] _grips = new Grip[16];
+    private int _gripCount;
     private float _openedLeft, _openedRight;
     private int _drawnPieces = -1;
     private int _materialMask = -1;
@@ -74,7 +77,7 @@ public partial class StandSectionProof
     private int CollectHem()
     {
         _hem.Clear();
-        Array.Clear(_gripHeights);
+        _gripCount = 0;
         if (_coverage <= 0 || _pattern.Count == 0) return -1;
         int last = -1, columns = _pattern[0].Length;
         for (int c = 0; c < columns; c++)
@@ -88,6 +91,72 @@ public partial class StandSectionProof
             }
         if (_hem.Count > 0) (_openedLeft, _openedRight) = (_hem[0].Left, _hem[^1].Right);
         return last;
+    }
+
+    // Knuckles measured in the bottom 192 × 327 cells of the second sheet.
+    // Local Y is relative to the shoe line at 324. Pole poses have an upper
+    // and a lower hand instead of a symmetrical grip over the head.
+    private static readonly (Vector2 A, Vector2 B)[] HandFixtures =
+    {
+        (new(56,24),new(143,23)), (new(51,19),new(142,18)),
+        (new(48,22),new(147,24)), (new(49,26),new(141,23)),
+        (new(80,16),new(85,118)), (new(69,39),new(69,137))
+    };
+
+    private static (Vector2 A,Vector2 B) Hands(int pose, float height, bool mirror)
+    {
+        float ratio = height / HeadHeight[pose-12];
+        Vector2 Anchor(Vector2 pixel) => new Vector2((pixel.X-96)*(mirror ? -1 : 1),pixel.Y-324) * ratio;
+        var pair = HandFixtures[pose-28];
+        return (Anchor(pair.A),Anchor(pair.B));
+    }
+
+    private void PlaceHolders(Func<float,float,Vector2> project)
+    {
+        if (_hem.Count == 0) return;
+        _gripCount = Math.Min(_grips.Length,_holders);
+        for (int i = 0; i < _gripCount; i++)
+        {
+            var (row, col, part) = Contact(i,_gripCount);
+            var edge = HemPoint(i,_gripCount,project);
+            float depth = (row+1f)/_pattern.Count;
+            float width = project(0,depth).DistanceTo(project(1,depth));
+            float reach = _people > 16 ? .18f : .26f;
+            float height = Math.Max(4f,Math.Min(width*(_people > 16 ? .049f : .059f),
+                project(.5f,depth).DistanceTo(project(.5f,depth+reach))));
+            var house = _audience ?? default;
+            uint style = house.Site(34,i,11);
+            height *= .945f + (style&255) / 2300f;
+            bool mirror = (style & 256) != 0;
+            bool pole = CarriesPole(i,_gripCount);
+            // Constrain the shoes to the last tread at this column, including
+            // the bowed railing of the curved end. Keep the grip anchored.
+            float rail = project((col+part)/_pattern[0].Length,1.16f).Y;
+            height = Math.Min(height, Math.Max(4,(rail-edge.Y)/(pole ? 1f : 1.25f)));
+            if (_cutoutCount <= 12)
+            {
+                var span = Vector2.Right * height * .16f;
+                var centre = edge + Vector2.Down * height * .04f;
+                _grips[i] = new(edge,centre + Vector2.Down*height*1.11f,centre-span,centre+span,
+                    height,i%2 == 0 ? 1 : 11,pole,mirror);
+                continue;
+            }
+            int pose = (pole ? 32 : 28) + ((house.Seed + i) & (pole ? 1 : 3));
+            var (a,b) = Hands(pose,height,mirror);
+            var feet = edge - (pole ? a : (a+b)*.5f) + Vector2.Down * (pole ? 0 : height*.038f);
+            _grips[i] = new(edge,feet,feet+a,feet+b,height,pose,pole,mirror);
+        }
+    }
+
+    private bool HolderStandingAt(Vector2 feet, float height)
+    {
+        for (int i = 0; i < _gripCount; i++)
+        {
+            ref readonly var g = ref _grips[i];
+            if (Math.Abs(g.Feet.X-feet.X) < (height+g.Height)*.17f &&
+                Math.Abs(g.Feet.Y-feet.Y) < (height+g.Height)*.21f) return true;
+        }
+        return false;
     }
 
     private float FoldDepth(float x, float y, DesignMaterial? material)
@@ -174,7 +243,7 @@ public partial class StandSectionProof
                 }
                 if (flag)
                 {
-                    var anchor = project((col + .084f)/columns, (row + 1.22f)/rows);
+                    var anchor = Pin(row,col,columns,rows,0,1.30f,material,true,wind,project);
                     float radius = Math.Clamp(corners[0].DistanceTo(corners[3]) * .044f, 1, 3.2f);
                     DrawLine(corners[0],anchor,new Color("2c2017"),radius*2,true);
                     DrawLine(corners[0],anchor,new Color("d8c099"),radius,true);
@@ -249,23 +318,22 @@ public partial class StandSectionProof
             }
         StampMaterials(mask);
         if (_drawnPieces != pieces) SetMeta("deployed_cells", _drawnPieces = pieces);
-        if (_holders > 0 && _hem.Count > 0)
+        // The same grip places the photographed supporter and the fastener.
+        // A pole continues through both fists, never through the face.
+        for (int i = 0; i < _gripCount; i++)
         {
-            int ties = Math.Min(16, _holders);
-            for (int i = 0; i < ties; i++)
+            ref readonly var grip = ref _grips[i];
+            if (grip.Pole)
             {
-                if (_gripHeights[i] <= 0) continue;
-                var edge = HemPoint(i, ties, project);
-                if (CarriesPole(i,ties))
-                {
-                    DrawLine(edge,edge+Vector2.Down * _gripHeights[i]*.32f,new Color("cfb58c"),1.8f,true);
-                    continue;
-                }
-                var grip = Vector2.Right * (_gripHeights[i] * .16f);
-                var centre = edge + Vector2.Down * (Size.Y * .009f);
-                DrawTie(edge, centre - grip);
-                DrawTie(edge, centre + grip);
+                var bottom = _cutoutCount > 12 ? grip.Right : grip.Edge + Vector2.Down * grip.Height*.32f;
+                var axis = (bottom-grip.Edge).Normalized();
+                float radius = Math.Clamp(grip.Height*.016f,.7f,2.4f);
+                DrawLine(grip.Edge + axis*radius,bottom - axis*radius,new Color("cfb58c"),radius*1.5f,true);
+                DrawLine(bottom + axis*radius, bottom + axis*(grip.Height*.13f),new Color("cfb58c"),radius*1.5f,true);
+                continue;
             }
+            DrawTie(grip.Edge,grip.Left);
+            DrawTie(grip.Edge,grip.Right);
         }
     }
 
@@ -284,7 +352,7 @@ public partial class StandSectionProof
         var (row,col,part) = Contact(rank,holders);
         int columns = _pattern[0].Length, rows = _pattern.Count;
         if (_element?.Invoke(row,col) == DesignElementKind.Flags)
-            return project((col+.084f)/columns,(row+1.22f)/rows);
+            return Pin(row,col,columns,rows,0,1.30f,_material?.Invoke(row,col),true,Air,project);
         var material = _material?.Invoke(row,col);
         if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric))
             return Pin(row,col,columns,rows,part,1f,material,false,Air,project);

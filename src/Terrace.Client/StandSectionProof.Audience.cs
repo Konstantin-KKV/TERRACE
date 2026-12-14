@@ -54,8 +54,9 @@ public partial class StandSectionProof
     private static readonly int[] Crown = { 486,430,438,464,453,460, 466,460,492,454,465,435 };
     private static readonly int[] Winter = { 4,0,9,10,3,5,7,1,6,2 };
     private static readonly int[] Summer = { 0,4,8,3,11,9,6,2,7,5 };
-    private static readonly int[] Mild = { 12,13,14,15,16,17,18,19,4,8,3,13,14,0,12,16,18,15,9,17,7,5 };
-    private static readonly int[] Cold = { 20,21,22,23,24,25,26,27,0,9,10,3,5,7,1,6,2,20,21,23,26,27 };
+    private static readonly int[] Mild = { 12,13,14,15,16,17,18,19,4,8,3,13,14,0,12,16,18,15,9,17,7,5,1,2,6,11 };
+    private static readonly int[] Cold = { 20,21,22,23,24,25,26,27,0,9,10,3,5,7,1,6,2,20,21,23,26,27,4,11 };
+    private static readonly int[] Quiet = { 20,21,23,25,27,0,3,4,8,9,10,12,15,18 };
     private static readonly int[] Support = { 2,11,1,17,19,22,24,26,28,30 };
     private static readonly int[] HeadHeight = {
         338,333,342,340,336,342,340,304, 332,329,275,332,332,330,334,335,
@@ -63,6 +64,32 @@ public partial class StandSectionProof
     private int[] Season => _seasonMonth is >= 5 and <= 9 && _weather != 4
         ? (_cutoutCount > 12 ? Mild : Summer)
         : (_cutoutCount > 12 ? Cold : Winter);
+
+    // Three alternating rows cover the widest bank including both side blocks.
+    // This scratch space is cleared between banks, never per spectator.
+    private const int BankWidth = 128;
+    private readonly ulong[] _rankPoses = new ulong[BankWidth * 3];
+    private void StartRow(int row, bool first = false)
+    {
+        if (row == 0 || first) Array.Clear(_rankPoses);
+        else Array.Clear(_rankPoses,(row % 3)*BankWidth, BankWidth);
+    }
+
+    private ulong Nearby(int row, int seat)
+    {
+        int site = (row % 3)*BankWidth + seat + 4;
+        int behind = ((row+2) % 3)*BankWidth + seat + 4;
+        int high = ((row+1) % 3)*BankWidth + seat + 4;
+        return _rankPoses[site-1] | _rankPoses[site-2] | _rankPoses[site-3] | _rankPoses[site-4] |
+            _rankPoses[behind-2] | _rankPoses[behind-1] | _rankPoses[behind] | _rankPoses[behind+1] | _rankPoses[behind+2] |
+            _rankPoses[high-1] | _rankPoses[high] | _rankPoses[high+1];
+    }
+
+    private int Remember(int row, int seat, int pose)
+    {
+        _rankPoses[(row % 3)*BankWidth + seat + 4] = 1UL << pose;
+        return pose;
+    }
     private void Spectator(Vector2 feet,float scale,int pose,float shade,bool mirror=false)
     {
         _seenPoses |= 1UL << pose;
@@ -128,6 +155,7 @@ public partial class StandSectionProof
         var array = Season;
         for (int r = 0; r < rows; r++)
         {
+            StartRow(r);
             float t = (r+.5f)/rows;
             float depth = (Mathf.Lerp(top,bottom,t) - _view.Top) / (_view.Bottom - _view.Top);
             float left = Mathf.Lerp(_view.LeftTop,_view.LeftBottom,depth);
@@ -136,7 +164,7 @@ public partial class StandSectionProof
             float pitch = project(0,depth).DistanceTo(project(1,depth)) / width * 2 * span / seats;
             for (int c = 0; c < seats; c++)
             {
-                if (!house.Occupied(r+70,c,density*.82f)) continue;
+                if (!house.Occupied(r+70,c,EndAtmosphere.BankDensity(density*.77f,(float)c/seats,t))) continue;
                 uint bits = house.Site(r+70,c);
                 float offset = (2 * (c+.29f+(bits&31)/85f)/seats-1)*span*(.94f + t*.06f);
                 float gap = Math.Abs(offset);
@@ -148,8 +176,9 @@ public partial class StandSectionProof
                 var feet = project(x,depth);
                 if (_view.Sag != 0)
                     feet.Y = project(0,y).Y;
+                var pose = Remember(r,c,EndAtmosphere.SelectPose(array,bits,Nearby(r,c)));
                 if (feet.Y < 0 || feet.Y > Size.Y || feet.X < 0 || feet.X > Size.X) continue;
-                Spectator(feet,pitch * (1.66f + (bits>>16&15)*.024f), array[bits%array.Length],
+                Spectator(feet,pitch * (1.47f + t * .32f + (bits>>16&15)*.024f), pose,
                     .38f+.1f*(1-t), (bits&128)!=0);
                 painted++;
             }
@@ -159,7 +188,7 @@ public partial class StandSectionProof
     // These are drawn locations within a photographic bank, not numbered seats.
     // Upper rings and side blocks have separate masks so the image never fills the
     // entrances, roof or fences. The visitor overlay is on the locator only.
-    private void PaintPublic(Func<float,float,Vector2> project)
+    private void PaintPublic(Func<float,float,Vector2> project, int groupFront)
     {
         if (_audience is not { } publicView || _view == null || _cutouts == null) return;
         float density = publicView.Density(IsResult ? EndPhase.Match : EndPhase.Arrival, _visitorSide);
@@ -179,6 +208,8 @@ public partial class StandSectionProof
             _ => (14,52,.16f,13,.01f)
         };
         bool front = SmallGroup && !_wide && _lens == 0;
+        bool share = _people > 16;
+        if (share) (rows,seats) = (DeckRows,SeatsPerRow);
         var array = Season;
         bool seated = _cutoutCount > 12 && _view.Key is "modern-arena" or "italian-curved" or "eastern-europe";
         // Pixels per head can fall below one at the wide lens. Cull outside the crop.
@@ -188,35 +219,49 @@ public partial class StandSectionProof
         float course = (1.17f + rise) / rows;
         for (int r = 0; r < rows; ++r)
         {
+            StartRow(r);
             float t = (r+.5f)/rows;
             float depth = -rise + t * (1.17f + rise) - .18f * t * (1 - t);
-            float rowPitch = project(.5f,depth).DistanceTo(project(.5f,depth + course * (.86f + .28f * t)));
+            if (share) depth = (DeckDepth(t)+.53f*DeckPitch(t))*1.38f-.22f;
+            float advance = share ? DeckPitch(t)*1.38f : course*(.86f+.28f*t);
+            float rowPitch = project(.5f,depth).DistanceTo(project(.5f,depth + advance));
             float step = project(0,depth).DistanceTo(project(1,depth))/seats;
-            float height = Math.Max(3,Math.Min(step*2.94f,rowPitch*2.77f));
+            float height = share ? Math.Max(3,Math.Min(step*1.13f*2.42f,rowPitch*2.23f))
+                : Math.Max(3,Math.Min(step*2.80f,rowPitch*2.54f)*(.92f+.13f*t));
             for (int c = -seats/2; c < seats + seats/2; ++c)
             {
                 if ((c < 0 || c >= seats) && (c + seats*2)%aisle == 0) continue;
                 int seat = c + 2 * seats;
-                if (!publicView.Occupied(r, seat, density)) continue;
+                if (!publicView.Occupied(r, seat, EndAtmosphere.BankDensity(density,(c+.5f)/seats,t))) continue;
                 uint bits = publicView.Site(r, seat);
                 float variation = (bits>>10 & 255)/255f;
                 float x = (c+.17f+(r % 2)*.19f+variation*.49f)/seats;
                 // Keep the reservation clear. No count is added to the match record.
                 if (front && depth > (_people > 8 ? .61f : .76f) && Math.Abs(x-.5f)<Math.Min(.38f, .058f * _people + .05f)) continue;
-                if (!front && _people>0 && depth>.80f && Math.Abs(x-.5f) < Math.Min(.17f, .012f * _people)) continue;
-                if (_people > 96 && x is > 0 and < 1) continue;
+                if (!front && !share && _people>_gripCount && depth>.80f && Math.Abs(x-.5f) < .012f * _people) continue;
+                if (share)
+                {
+                    if (c >= 0 && c < seats && TicketRank(r,c,groupFront,16,_people<=96)<_people) continue;
+                    x = .5f + (DeckSlot(c)-.5f)*1.13f + (variation-.5f)*.35f/seats;
+                }
                 if (_view.Key is "balkan-terrace" or "compact-english" && (x is > -.11f and < .01f || x is > .99f and < 1.12f)) continue;
                 float limit = _view.Key switch { "balkan-terrace" => .18f, "compact-english" => .30f, _ => .51f };
                 if (x < -limit+edge || x > 1+limit-edge) continue;
                 if (!OpenTread(x,depth)) continue;
                 var feet = project(x,depth);
-                if (feet.X < -height || feet.X>bounds.X+height || feet.Y < -1 || feet.Y>bounds.Y+height) continue;
+                if (_gripCount > 0 && HolderStandingAt(feet,height)) continue;
                 float mood = Finale(variation);
-                int pick = (int)((bits >> 18) % array.Length);
-                int neighbor = (int)((publicView.Site(r, seat - 1) >> 18) % array.Length);
-                var pose = array[array[pick] == array[neighbor] ? (pick + 1) % array.Length : pick];
-                if (mood>.42f && variation>.5f) pose = _cutoutCount > 12 ? Support[bits % Support.Length] : 2;
-                else if (seated && mood <= 0 && (bits & 7) < (IsResult ? 1 : 3)) pose = 34 + (int)(bits >> 8 & 1);
+                int slot = c + seats/2;
+                ulong adjacent = Nearby(r,slot);
+                int pose = EndAtmosphere.SelectPose(array,bits >> 18,adjacent);
+                if (mood>.42f && variation>.5f) pose = _cutoutCount > 12 ? EndAtmosphere.SelectPose(Support,bits,adjacent) : 2;
+                else if (seated && mood <= 0 && (bits & 7) < (IsResult ? 1 : 3))
+                {
+                    int rest = 34 + (int)(bits >> 8 & 1);
+                    if ((adjacent & (1UL << rest)) == 0) pose = rest;
+                }
+                Remember(r,slot,pose);
+                if (feet.X < -height || feet.X>bounds.X+height || feet.Y < -1 || feet.Y>bounds.Y+height) continue;
                 float length = height*(.87f+.22f*((bits & 255)/255f));
                 feet.Y -= length * (.10f * Math.Max(0,mood) + .016f*MathF.Sin(_wind*1.6f+variation*17));
                 feet.Y -= length * .045f * ((bits>>26 & 7)/7f);
@@ -228,7 +273,7 @@ public partial class StandSectionProof
     }
 
     private int _backgroundCount = -1;
-    private void PrepareEnd(Func<float,float,Vector2> project)
+    private void PrepareEnd()
     {
         if (_view == null) return;
         if (_cutouts == null || _endColour != ClubInk)
@@ -239,6 +284,5 @@ public partial class StandSectionProof
             _cutoutCount = _cutouts == null ? 0 : _cutouts.GetHeight() > 1024 ? 36 : 12;
             SetMeta("cutout_count",_cutoutCount);
         }
-        PaintPublic(project);
     }
 }

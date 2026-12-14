@@ -8,6 +8,38 @@ public class EndAtmosphereTests
     private static readonly FixtureId Game = new(Guid.Parse("0a81132b-1580-44bb-8c3f-7a201661e38a"));
 
     [Fact]
+    public void Adjacent_faces_do_not_repeat_even_with_a_weighted_seasonal_palette()
+    {
+        int[] palette = [20, 20, 15, 16, 22, 23, 24, 25, 16];
+        ulong blocked = 0;
+        foreach (var face in new[] {20, 15, 16, 22, 23, 24}) blocked |= 1UL << face;
+        for (uint site = 0; site < 100; site++)
+            Assert.Equal(25, EndAtmosphere.SelectPose(palette, site, blocked));
+        Assert.Equal(20, EndAtmosphere.SelectPose(palette, 0, ulong.MaxValue));
+        Assert.Equal(15, EndAtmosphere.SelectPose(palette, 2, 0));
+    }
+
+    [Fact]
+    public void Central_rows_fill_earlier_without_reshuffling_departing_spectators()
+    {
+        Assert.True(EndAtmosphere.BankDensity(.4f,.5f,.5f) > EndAtmosphere.BankDensity(.4f,1,.5f));
+        Assert.True(EndAtmosphere.BankDensity(.4f,.5f,.5f) > EndAtmosphere.BankDensity(.4f,.5f,0));
+        foreach (var x in new[] {-.5f,0,.25f,.5f,1,1.5f})
+            foreach (var depth in new[] {0,.5f,1})
+            {
+                float previous = 0;
+                Assert.Equal(0f,EndAtmosphere.BankDensity(0,x,depth));
+                for (int step = 1; step <= 20; step++)
+                {
+                    float next = EndAtmosphere.BankDensity(step*.05f,x,depth);
+                    Assert.InRange(next,previous,1f);
+                    previous = next;
+                }
+                Assert.Equal(1f,previous);
+            }
+    }
+
+    [Fact]
     public void RanksFillInPlaceWithLocalClustersAndPredictableVacancies()
     {
         var bank = EndAtmosphere.ForFixture(Game, null, null, false);

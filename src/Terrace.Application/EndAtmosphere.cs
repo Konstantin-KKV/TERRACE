@@ -62,6 +62,30 @@ public readonly record struct EndAtmosphere(int Seed, int? GroupPresent, int? El
         return (grouping < 4 ? block : grouping < 7 ? pair : individual) < density;
     }
 
+    // Keep silhouettes apart within a row and through the staggered row behind
+    // it. Excluding a source also excludes its mirror. Repeated entries in a
+    // seasonal palette give a pose more weight, never a second identity.
+    public static int SelectPose(ReadOnlySpan<int> palette, uint choice, ulong occupied)
+    {
+        int first = (int)(choice % (uint)palette.Length);
+        for (int step = 0; step < palette.Length; step++)
+        {
+            int pose = palette[(first + step) % palette.Length];
+            if ((occupied & (1UL << pose)) == 0) return pose;
+        }
+        return palette[first];
+    }
+
+    // The central block fills before its exposed flanks. Keep a little more
+    // space at the front barrier and along the high rear wall. Preserve the
+    // endpoints so a closed or fully occupied study keeps its meaning.
+    public static float BankDensity(float density, float x, float depth)
+    {
+        float flank = Math.Clamp(Math.Abs(x - .5f) * 1.15f, 0, 1);
+        float middle = Math.Clamp(1 - Math.Abs(depth - .54f) * 1.7f, 0, 1);
+        return density + density * (1 - density) * (.38f + .56f * middle - 1.24f * flank);
+    }
+
     public static IReadOnlyList<BannerArtifact> ClothAt(IEnumerable<BannerArtifact> register,
         OrganizationId group, FixtureId fixture, bool played) =>
         register.Where(b => b.OwnerId == group && (played
