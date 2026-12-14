@@ -17,3 +17,12 @@ The owner’s gameplay directive defines this phase. The [product specification]
 | 7.6 | Each coherent increment | Run targeted state and corruption tests, then integrated regressions, native localized interactions, export and restart. Keep a reproducible campaign record, commit and verify a recovery bundle. Inspect actual decisions and visual evidence. Human long-play assessment stays open until observed. |
 
 Independent tracks 7.1–3 share only the existing calendar and evidence contracts. The horizon harness can be developed concurrently. Carry forward all unresolved production and product requirements including §§129–130. Independent listening, hardware-specific runs, geographic expansion, OS service availability, third-party rights and commercial sign-off stay separate. Network failures belong in the recovery record. Avoid repeated service attempts. No Steam submission, commercial distribution, paid commitments or closed-alpha launch in this work.
+
+## First playable series · 15 December 2026
+
+The [campaign record](PHASE_7_CAMPAIGN_STATE.md) ties the changes to actual slots and observed native behavior. Treat the first series as a comparison group. It supplies four policies, two pilot seeds and two unresolved simulations. Keep these observations even where a later correction changes the ledger.
+
+1. Gate autonomous succession on personal consent. Re-run a passive and a travel career as well as a voluntary challenge and handover. Preserve old appointments in existing saves.
+2. Recheck the long-term balance of large clubs. Tie the home materials quote to actual eligible participants, preserve paid terms and avoid charging two-division running costs twice. Compare cash, attendance and lost seats against the same seed.
+3. Continue D05 from the [Phase 6 matrix](PHASE_6_ACCEPTANCE_MATRIX.md). Link custody of each paid print to real evidence. Do not assign arbitrary amounts to old stock, cancelled jobs, inactive layers or presets.
+4. Use the resulting horizons for a review of the late game. Prioritize stretches where veterans lack contact or responsibility. Explore changes that arise from a real earlier event. Preserve meaningful periods off and the choice to refuse office. Keep variety, finance and campaign enjoyment under review independently of file integrity.
