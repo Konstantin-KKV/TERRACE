@@ -65,7 +65,8 @@ public partial class MainScene
                     ? PersonActionLabel(role.Kind) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId ? StoryKind.Life : StoryKind.Groups, BiographyRecordText(record, career)));
+                entries.Add(new(record, id == career.StartedId || record.Type == "PersonalShiftChanged" ? StoryKind.Life : StoryKind.Groups,
+                    BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
         // holder's stamp, never resolve the underlying group's potentially private record.
@@ -336,6 +337,11 @@ public partial class MainScene
                 PrintLine(note, BiographyText("Workshop weeks to date", "Недель практики на сегодня"),
                     _simulator.CareerPractice().WorkshopWeeks.ToString(UiCulture));
             Link("day", "Today's schedule", "План на сегодня", () => FocusCareer("act-" + activity.Kind));
+        }
+        else if (entry.Event?.Type == "PersonalShiftChanged"
+            && career.WorkChanges?.FirstOrDefault(change => change.RecordId == entry.Id) is { } shift)
+        {
+            Link("day", "Today's schedule", "План на сегодня", () => FocusCareer("work-" + shift.After));
         }
         else if (entry.Id == career.StartedId)
         {

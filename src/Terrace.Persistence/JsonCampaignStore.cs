@@ -59,7 +59,8 @@ public sealed partial class JsonCampaignStore
     /// <summary>Earlier versions have no withdrawn solo displays. A v31 reader retains the original print and debit.</summary>
     internal const int ChoreographyCancellationFormatVersion = 31;
     internal const int WorkScheduleFormatVersion = 32;
-    public const int CurrentFormatVersion = WorkScheduleFormatVersion;
+    internal const int HouseholdBudgetFormatVersion = 33;
+    public const int CurrentFormatVersion = HouseholdBudgetFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -74,7 +75,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Career?.WorkChanges is { Count: > 0 } ? WorkScheduleFormatVersion
+            FormatVersion = world.Career?.FirstHouseholdBill is not null ? HouseholdBudgetFormatVersion
+                : world.Career?.WorkChanges is { Count: > 0 } ? WorkScheduleFormatVersion
                 : world.Choreographies.Any(display => display.Cancellation is not null) ? ChoreographyCancellationFormatVersion
                 : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
                     .Any(layer => layer.Mirrored) ? MirrorFormatVersion
@@ -503,6 +505,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
         ValidatePersonalPayroll(snapshot, world);
+        ValidatePersonalHousehold(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))

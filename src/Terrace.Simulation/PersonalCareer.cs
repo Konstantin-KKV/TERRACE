@@ -4,6 +4,8 @@ namespace Terrace.Simulation;
 
 public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason);
 public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
+public sealed record HouseholdForecast(DateOnly Due, decimal Cost, decimal Remaining, decimal Shortfall,
+    decimal LastShortfall, bool HouseworkDone);
 
 public sealed record PersonalPractice(int CompletedAwayTrips, int WorkshopWeeks)
 {
@@ -201,6 +203,12 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         var (hours, cost) = ActivityTerms(kind);
+        if (kind == PersonalActionKind.Housework)
+        {
+            var monday = PersonalCareer.NextPayDay(_world.CurrentDate);
+            if (!HouseholdDue(career, monday)) return "No household bill this week.";
+            if (career.HasHousework(monday)) return "This week's household costs are already reduced.";
+        }
         if (career.Activities.Any(item => item.Kind == kind && item.On == _world.CurrentDate))
             return "You have already done this today.";
         if (PersonalFreeHours(_world.CurrentDate) < hours) return $"This takes {hours} free hours.";
@@ -224,6 +232,10 @@ public sealed partial class CampaignSimulator
             case PersonalActionKind.Family:
                 career.FamilySupport = Math.Min(100, career.FamilySupport + 15);
                 break;
+            case PersonalActionKind.Housework:
+                career.FirstHouseholdBill ??= PersonalCareer.NextPayDay(_world.CurrentDate);
+                career.FamilySupport = Math.Min(100, career.FamilySupport + 5);
+                break;
             case PersonalActionKind.Study:
                 career.EducationSessions++;
                 if (career.EducationSessions == PersonalCareer.EducationTarget)
@@ -243,6 +255,7 @@ public sealed partial class CampaignSimulator
     {
         PersonalActionKind.Rest => "Rest",
         PersonalActionKind.Family => "Spend time with family",
+        PersonalActionKind.Housework => "Cook and help at home",
         PersonalActionKind.Study => "Study logistics",
         PersonalActionKind.Volunteer => "Volunteer at the terrace workshop",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
@@ -253,6 +266,7 @@ public sealed partial class CampaignSimulator
     {
         PersonalActionKind.Rest => (2, 0m),
         PersonalActionKind.Family => (3, 5m),
+        PersonalActionKind.Housework => (PersonalCareer.HouseworkHours, 0m),
         PersonalActionKind.Study => (3, 12m),
         PersonalActionKind.Volunteer => (3, 0m),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
@@ -377,8 +391,47 @@ public sealed partial class CampaignSimulator
         var week = career.PayWeek(date, _world.EconomyAt(character.ClubAffinity, date).HouseholdIncome);
         if (week.Amount > 0) PersonalPayment(character.Id, week.Amount, "Weekly pay");
         career.Health = Math.Clamp(career.Health + week.HealthChange, 0, 100);
-        if (!career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
+        var housework = career.HasHousework(date);
+        if (!housework && !career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
             career.FamilySupport = Math.Max(0, career.FamilySupport - 8);
+        if (!HouseholdDue(career, date)) return;
+        career.FirstHouseholdBill ??= date;
+        var cost = PersonalCareer.HouseholdBill(housework);
+        var paid = Math.Clamp(_world.PersonalBalance(career.CharacterId), 0m, cost);
+        if (paid > 0) PersonalPayment(career.CharacterId, -paid, PersonalCareer.HouseholdCategory);
+        // The household goes without essentials rather than borrowing or drawing group funds.
+        if (paid < cost)
+        {
+            career.Health = Math.Max(0, career.Health - PersonalCareer.ShortfallHealthCost);
+            career.FamilySupport = Math.Max(0, career.FamilySupport - PersonalCareer.ShortfallSupportCost);
+        }
+    }
+
+    // A live career enters the budget after four weeks. Existing careers start at
+    // their next bill, and an activated budget follows the save through mode changes.
+    private bool HouseholdDue(PersonalCareer career, DateOnly monday) =>
+        career.FirstHouseholdBill is { } first ? monday >= first
+            : _recurringPilotSeasons && monday >= career.EarliestHouseholdBill();
+
+    public HouseholdForecast? PreviewHousehold()
+    {
+        var career = ActiveCareer();
+        var monday = PersonalCareer.NextPayDay(_world.CurrentDate);
+        if (!HouseholdDue(career, monday)) return null;
+        var done = career.HasHousework(monday);
+        var cost = PersonalCareer.HouseholdBill(done);
+        var income = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
+        var net = _world.PersonalBalance(career.CharacterId) + career.PayWeek(monday, income).Amount - cost;
+        var previous = monday.AddDays(-7);
+        decimal missed = 0;
+        if (career.FirstHouseholdBill <= previous)
+        {
+            var account = career.CharacterId.Value.ToString();
+            var paid = _world.Transactions.LastOrDefault(t => t.Date == previous && t.Source == account
+                && t.Category == "Personal: " + PersonalCareer.HouseholdCategory);
+            missed = PersonalCareer.HouseholdBill(career.HasHousework(previous)) + (paid?.Amount ?? 0m);
+        }
+        return new(monday, cost, Math.Max(0, net), Math.Max(0, -net), missed, done);
     }
 
     private HistoricalEvent AddPersonalHistory(string type, string summary, params Guid[] references) =>

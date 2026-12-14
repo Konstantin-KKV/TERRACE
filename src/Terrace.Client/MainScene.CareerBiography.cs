@@ -410,6 +410,8 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type == "PersonalShiftChanged" && career.WorkChanges?.FirstOrDefault(change => change.RecordId == record.Id) is { } shift)
+            return $"{CareerUi("work")} · {CareerUi($"job-{shift.Before}")} → {CareerUi($"job-{shift.After}")}";
         if (career.Duties?.FirstOrDefault(duty => duty.Record == record.Id) is { } assignment)
             return DutyLabel(assignment.Kind) + " · " + OrganizationName(assignment.Group);
         if (record.Type == FanzineCatalog.HistoryType &&

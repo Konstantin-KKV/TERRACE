@@ -4,7 +4,7 @@ public enum PersonalEmployment { Unemployed, PartTime, FullTime }
 public sealed record WorkScheduleChange(DateOnly Day, PersonalEmployment Before, PersonalEmployment After, EventId RecordId);
 public readonly record struct PersonalPayWeek(DateOnly PayDay, int Weekdays, int FullDays, int PartDays,
     decimal Amount, int HealthChange);
-public enum PersonalActionKind { Rest, Family, Study, Volunteer }
+public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework }
 public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity }
 public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
 public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind Kind, string Caption, DateOnly FiledOn, EventId HistoryId)
@@ -47,6 +47,19 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
     public PersonalEmployment Employment { get; set; } = PersonalEmployment.PartTime;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<WorkScheduleChange>? WorkChanges { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? FirstHouseholdBill { get; set; }
+
+    public const decimal WeeklyEssentials = 27m;
+    public const decimal HouseworkSaving = 7m;
+    public const int HouseworkHours = 3;
+    public const string HouseholdCategory = "Household essentials";
+    public const int ShortfallHealthCost = 5;
+    public const int ShortfallSupportCost = 8;
+    public DateOnly EarliestHouseholdBill() => NextPayDay(StartedOn.AddDays(27));
+    public bool HasHousework(DateOnly monday) => Activities.Any(activity => activity.Kind == PersonalActionKind.Housework
+        && activity.On < monday && activity.On >= monday.AddDays(-7));
+    public static decimal HouseholdBill(bool housework) => WeeklyEssentials - (housework ? HouseworkSaving : 0m);
 
     // Older careers only saved the active contract. Use that contract for the open
     // week until the first structured change. Previously settled pay remains final.

@@ -7,6 +7,33 @@ func quote(job: String, cents: int, hours: int, health: int) -> bool:
         and offer.get_meta("weekday_hours") == hours and offer.get_meta("health_delta") == health,
         "Unexpected work forecast for " + job + " at " + str(cents))
 
+func household() -> void:
+    if not check(node("career-household") == null, "Missing opening grace period"): return
+    for week in 4:
+        if not await click("campaign-advance-week", true): return
+    if not await capture_folio("04-household.png", node("career-work-register")): return
+    if not await click("act-Housework", true): return
+    var snap := await read_pointer_save()
+    if not check(snap.PersonalCareer.FirstHouseholdBill == "2026-08-03" and snap.PersonalCareer.Activities.size() == 1,
+        "Missing first bill or household task"): return
+    if not await reload_career(): return
+    if not check((node("act-Housework") as Button).disabled, "Reload offered duplicate household savings"): return
+    for week in 4:
+        if not await click("campaign-advance-week", true): return
+    snap = await read_pointer_save()
+    var charges: Array = snap.Transactions.filter(func(t): return t.Category == "Personal: Household essentials")
+    if not check(charges.size() == 4 and charges[0].Amount == -20 and charges[3].Amount == -26
+        and charges[3].Source == snap.PersonalCareer.CharacterId.Value, "Weekly bill did not respect cash or personal account"): return
+    if not await reload_career() or not check(node("career-household-warning") != null, "Shortfall missing on reload"): return
+    if russian and not check(not text_visible("Your personal funds"), "Untranslated ticket shortfall"): return
+    if not await capture_folio("05-shortfall.png", node("career-work-register")): return
+    if not await click("work-FullTime", true) or not await click("act-Housework", true): return
+    if not quote("FullTime", 3120, 4, -4): return
+    if not await click("campaign-advance-week", true) or not check(node("career-household-warning") == null, "Household recovery failed"): return
+    if not await capture_folio("06-recovery.png", node("career-work-register")): return
+    print("GODOT HOUSEHOLD PASS ", choose("EN", "RU"), " grace, home care, reload, personal bill, shortfall, recovery")
+    root.close_requested.emit()
+
 func run() -> void:
     var dir := "terrace-pay-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
@@ -21,6 +48,9 @@ func run() -> void:
     if not quote("PartTime", 3000, 7, 3) or not quote("FullTime", 5200, 4, -8): return
     if not await capture_folio("01-opening.png", node("career-work-register")): return
     if not await click("work-Unemployed", true): return
+    if OS.get_cmdline_user_args().has("--household"):
+        await household()
+        return
     if not quote("Unemployed", 0, 10, 3) or not check((node("work-FullTime") as Button).disabled, "Two shifts in a day"): return
     for day in 4:
         if not await click("campaign-advance-day", true): return

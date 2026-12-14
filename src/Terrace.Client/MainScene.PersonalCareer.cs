@@ -76,6 +76,7 @@ public partial class MainScene
             ["job-FullTime"] = ("Full-time shifts", "Полная занятость"),
             ["activity-Rest"] = ("Rest", "Отдохнуть"),
             ["activity-Family"] = ("Spend time with family", "Побыть с семьёй"),
+            ["activity-Housework"] = ("Cook and help at home", "Помочь по дому"),
             ["activity-Study"] = ("Study logistics", "Учиться логистике"),
             ["activity-Volunteer"] = ("Volunteer at the terrace workshop", "Помочь в мастерской"),
             ["activity-recorded"] = ("Added to the personal schedule: {0}.", "В личном расписании: {0}."),
@@ -620,6 +621,29 @@ public partial class MainScene
             if (!current && reason is not null) blockedChange = reason;
         }
         if (conflicts.Count > 0) OverviewLabel(shifts, string.Join("\n", conflicts), 18, Burgundy).Name = "career-pay-conflict";
+        var budget = _simulator.PreviewHousehold();
+        if (budget is not null)
+        {
+            var cost = Money(budget.Cost);
+            var net = Money(budget.Remaining);
+            var text = BiographyText($"Household costs on {due} · −{cost}   /   funds after pay and costs {net}",
+                $"На хозяйство {due} · −{cost}   /   после зарплаты и расходов останется {net}");
+            if (budget.HouseworkDone) text += BiographyText(" · helped at home", " · помощь по дому учтена");
+            OverviewLabel(shifts, text, 18, Ink).Name = "career-household";
+            if (budget.Shortfall > 0 || budget.LastShortfall > 0)
+            {
+                var warning = new List<string>();
+                if (budget.LastShortfall > 0) warning.Add(BiographyText($"Last week went without {Money(budget.LastShortfall)}",
+                    $"На прошлой неделе не хватило {Money(budget.LastShortfall)}"));
+                if (budget.Shortfall > 0) warning.Add(BiographyText($"Short by {Money(budget.Shortfall)} this week",
+                    $"На этой неделе не хватает {Money(budget.Shortfall)}"));
+                var health = PersonalCareer.ShortfallHealthCost;
+                var family = PersonalCareer.ShortfallSupportCost;
+                warning.Add(BiographyText($"Each shortfall costs {health} health and {family} family support.",
+                    $"Каждую неделю с нехваткой средств теряете {health} здоровья и {family} поддержки семьи."));
+                OverviewLabel(shifts, string.Join(" · ", warning), 18, Burgundy).Name = "career-household-warning";
+            }
+        }
         if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
 
         Rule(page, RuleInk, 1);
@@ -632,6 +656,7 @@ public partial class MainScene
         var activities = ActionGrid(page);
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {
+            if (kind == PersonalActionKind.Housework && budget is null) continue;
             var label = CareerUi($"activity-{kind}");
             var blocked = _simulator.PersonalActivityUnavailableReason(kind);
             var (duration, cost) = CampaignSimulator.ActivityTerms(kind);
@@ -641,6 +666,8 @@ public partial class MainScene
                     : BiographyText("Recover health", "Восстановить здоровье"),
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
                     : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
+                PersonalActionKind.Housework => BiographyText($"Save {Money(PersonalCareer.HouseworkSaving)} · family +{Math.Min(5, 100 - career.FamilySupport)}",
+                    $"Экономия {Money(PersonalCareer.HouseworkSaving)} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
                 PersonalActionKind.Study => BiographyText("Logistics", "Логистика")
                     + $" {Math.Min(career.EducationSessions + 1, PersonalCareer.EducationTarget)}/{PersonalCareer.EducationTarget}",
                 _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")
@@ -756,10 +783,11 @@ public partial class MainScene
             }
             var offers = _simulator.PersonalTripOffers(match.Id);
             var funds = _world.PersonalBalance(career.CharacterId);
+            var budget = _simulator.PreviewHousehold();
             foreach (var offer in offers)
             {
                 Rule(decision, RuleInk, 1);
-                AddTripOffer(decision, match, offer, funds, Math.Max(0, balance));
+                AddTripOffer(decision, match, offer, funds, Math.Max(0, balance), budget);
             }
             if (offers.Count == 0) OverviewLabel(decision, CareerUi("ticket-none"), 19, Ink);
         }
@@ -815,7 +843,8 @@ public partial class MainScene
     }
 
     /// <summary>One ticket offer: what it takes in units and in matchday hours, what each would leave, and the paying action.</summary>
-    private void AddTripOffer(VBoxContainer decision, Fixture match, PersonalTripOffer offer, decimal funds, int freeOnMatchday)
+    private void AddTripOffer(VBoxContainer decision, Fixture match, PersonalTripOffer offer, decimal funds, int freeOnMatchday,
+        HouseholdForecast budget)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 16);
@@ -834,7 +863,19 @@ public partial class MainScene
         OverviewLabel(text, leftHours < 0
             ? CareerUi("trade-hours-short", freeOnMatchday, -leftHours)
             : CareerUi("trade-hours", freeOnMatchday, leftHours), 19, leftHours < 0 ? Burgundy : Ink);
-        if (offer.UnavailableReason is { } reason) BoldLabel(text, CareerRestrictionText(reason), 18, Burgundy);
+        var blocked = CareerRestrictionText(offer.UnavailableReason);
+        if (offer.UnavailableReason?.StartsWith("Your personal funds do not cover", StringComparison.Ordinal) == true)
+            blocked = CareerUi("trade-funds-short", Money(funds), Money(-leftFunds));
+        else if (offer.UnavailableReason?.StartsWith("Your current schedule cannot spare", StringComparison.Ordinal) == true)
+            blocked = CareerUi("trade-hours-short", freeOnMatchday, -leftHours);
+        else if (blocked is not null) BoldLabel(text, blocked, 18, Burgundy);
+        else if (budget is not null && budget.Remaining < offer.Cost)
+        {
+            var gap = Money(budget.Shortfall + offer.Cost - budget.Remaining);
+            var date = OverviewDate(budget.Due);
+            OverviewLabel(text, BiographyText($"After booking, household funds on {date} would fall short by {gap}.",
+                $"После покупки на хозяйство {date} не хватит {gap} ед."), 18, Burgundy);
+        }
 
         var key = $"trip-{offer.Travel}";
         var book = AddButton(text, CareerUi("offer-book", Money(offer.Cost)), () => RunCareerAction(() =>
@@ -846,7 +887,7 @@ public partial class MainScene
         book.Name = key;
         book.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(book);
-        SetAvailability(book, CareerRestrictionText(offer.UnavailableReason));
+        SetAvailability(book, blocked);
 
         var price = EditorialLabel(row, Money(offer.Cost), 38, offer.UnavailableReason is null ? Ink : MutedInk);
         price.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -1426,6 +1467,8 @@ public partial class MainScene
         label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
 
+            "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",
+            "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
     /// <summary>The supporter's own record of a commitment, without the leading name the history line carries.</summary>
     private string OwnRecordText(CareerCommitment commitment, CharacterId owner) =>
         CareerRecordText(commitment, owner, _simulator.PersonalCommitmentText(commitment.RecordId, owner));
@@ -1501,6 +1544,7 @@ public partial class MainScene
             _statusLabel.Text = $"Not done: {exception.Message}";
         }
         FocusCareer(focusKey);
+            PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),
     }
 
     /// <summary>
