@@ -7,11 +7,22 @@ public sealed partial class CampaignSimulator
     private const int RetirementCrisisAge = 65;
     private const int LeadershipCrisisConfidence = 35;
 
+    // Taking an office is a personal decision. Being eligible, speaking in
+    // an assembly or having stood in an earlier election is not consent.
+    // Keep the ordinary eligibility list for explicit candidacies and the
+    // organization game. Events use the same filtered list at preview and
+    // settlement, so the next willing member can still take the office.
+    private bool CanAssumeOfficeAutomatically(CharacterId member) =>
+        _world.Career is not { IsPersonalMode: true } career || career.CharacterId != member;
+
+    private IReadOnlyList<CharacterId> EventSuccessors(Organization organization, CharacterId? incumbent) =>
+        SuccessionCandidates(organization, incumbent).Where(CanAssumeOfficeAutomatically).ToList();
+
     // Eligibility to fill an empty office is broader than readiness to take
     // over from a sitting leader. Never skip the ordinary first successor.
     private CharacterId? PreparedSuccessor(Organization organization, DateOnly date)
     {
-        var candidates = SuccessionCandidates(organization);
+        var candidates = EventSuccessors(organization, organization.LeaderId);
         if (candidates.Count == 0) return null;
         var first = candidates[0];
         return organization.Members[first] is MembershipStatus.ActiveMember or MembershipStatus.Organizer

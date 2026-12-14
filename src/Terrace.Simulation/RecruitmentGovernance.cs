@@ -1138,8 +1138,11 @@ public sealed partial class CampaignSimulator
             if (opposing is null || !IsEligibleLeader(organization, opposing.Figurehead)) continue;
             var leaderSide = weights.Where(entry => DeclaredStanceOf(dispute, entry.Key) == leaderPosition).Sum(entry => entry.Value);
             if (opposing.AuthorityWeight <= leaderSide) continue;
-            OpenLeadership(organization, LeadershipDecisionCause.Challenge, opposing.Figurehead,
-                $"Members who back \"{opposing.Label}\" now outweigh the leader's side, and {Name(opposing.Figurehead)} challenged {Name(leaderId)} for the leadership of {organization.Name}.");
+            var challenger = opposing.Members.Where(id => CanAssumeOfficeAutomatically(id) && IsEligibleLeader(organization, id))
+                .OrderByDescending(id => weights[id]).ThenBy(id => id.Value).Select(id => (CharacterId?)id).FirstOrDefault();
+            if (challenger is null) continue;
+            OpenLeadership(organization, LeadershipDecisionCause.Challenge, challenger,
+                $"Members who back \"{opposing.Label}\" now outweigh the leader's side, and {Name(challenger.Value)} challenged {Name(leaderId)} for the leadership of {organization.Name}.");
         }
     }
 
@@ -1459,14 +1462,16 @@ public sealed partial class CampaignSimulator
                      .OrderBy(item => item.Id.Value).ToList())
         {
             var organization = GetOrganization(decision.OrganizationId);
-            var candidates = LeadershipCandidates(organization);
+            var careerRun = _world.Career is { } career && decision.ChallengerId == career.CharacterId
+                && career.Commitments.Any(item => item.Kind == CareerCommitmentKind.StandForOffice
+                    && item.OrganizationId == organization.Id && item.Subject == decision.Id.Value);
+            var candidates = LeadershipCandidates(organization)
+                .Where(id => id == organization.LeaderId || CanAssumeOfficeAutomatically(id) || careerRun).ToList();
             if (candidates.Count == 0) continue;
             if (ApproachBlockedReason(organization, LeadershipApproach.DecideByOffice) is null)
                 DecideByOffice(organization, organization.LeaderId!.Value);
             else if (candidates.Count >= 2 && ApproachBlockedReason(organization, LeadershipApproach.Vote) is null)
             {
-                var careerRun = _world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.StandForOffice
-                    && item.Subject == decision.Id.Value) == true;
                 var ballot = careerRun && decision.ChallengerId is { } challenger && candidates.Contains(challenger)
                     ? ChallengerBallot(candidates, challenger)
                     : candidates.Take(3).ToList();

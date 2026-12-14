@@ -515,7 +515,7 @@ public sealed partial class CampaignSimulator
                 case EventEffectKind.LeadershipSuccession:
                     if (OpenLeadershipDecision(organization.Id) is not null)
                         return $"{organization.Name} has an open leadership decision; the office is filled by concluding it.";
-                    var candidates = SuccessionCandidates(organization, projectedLeader);
+                    var candidates = EventSuccessors(organization, projectedLeader);
                     if (candidates.Count == 0)
                         return $"{organization.Name} has no member currently eligible to lead.";
                     projectedLeader = candidates[0];
@@ -748,7 +748,7 @@ public sealed partial class CampaignSimulator
     /// </summary>
     private void CheckLeadershipVacancy(DateOnly date, Organization organization)
     {
-        if (SuccessionCandidates(organization).Count == 0) return;
+        if (EventSuccessors(organization, organization.LeaderId).Count == 0) return;
         // An open leadership decision is already the pending process for filling the office.
         if (LeadershipQuestionPending(organization.Id)) return;
 
@@ -899,7 +899,7 @@ public sealed partial class CampaignSimulator
                 break;
             case EventEffectKind.LeadershipSuccession:
                 // Availability was checked before any mutation, so an eligible candidate exists.
-                AppointLeader(organization, SuccessionCandidates(organization)[0]);
+                AppointLeader(organization, EventSuccessors(organization, organization.LeaderId)[0]);
                 break;
             case EventEffectKind.CounterpartRelationship or EventEffectKind.AdvanceFunds:
                 break; // applied by ApplyCounterpartEffect once the resolution record exists
