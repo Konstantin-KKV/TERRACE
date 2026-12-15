@@ -113,7 +113,7 @@ public sealed partial class JsonCampaignStore
         var fixtures = new HashSet<FixtureId>();
         foreach (var trip in career.Trips)
         {
-            var fixture = world.Fixtures.SingleOrDefault(item => item.Id == trip.FixtureId);
+            var fixture = IndexFor(world).Fixtures[trip.FixtureId].SingleOrDefault();
             if (fixture is null || trip.Id.Value == Guid.Empty || !trips.Add(trip.Id) || !fixtures.Add(trip.FixtureId)
                 || trip.BookedOn < career.StartedOn || trip.BookedOn > world.CurrentDate || trip.BookedOn >= fixture.Date
                 || !Enum.IsDefined(trip.Travel) || world.SupporterVenueOf(character.ClubAffinity, fixture) != trip.Venue
@@ -240,7 +240,7 @@ public sealed partial class JsonCampaignStore
     };
 
     private static bool PersonalDebit(WorldState world, CharacterId id, DateOnly on, Guid transactionId, decimal cost) =>
-        world.Transactions.Any(item => item.Id == transactionId && item.Date == on && item.Amount == -cost
+        IndexFor(world).Transactions[transactionId].Any(item => item.Date == on && item.Amount == -cost
             && item.Source == id.Value.ToString() && item.Category.StartsWith("Personal: ", StringComparison.Ordinal));
 
     private static void ValidatePersonalAttendance(WorldState world)

@@ -131,6 +131,37 @@ public sealed class LoadPerformanceTests
     }
 
     [Fact]
+    public void Personal_lookups_still_require_the_right_payer_cost_day_and_history_references()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var game = CampaignSimulator.ForLivePilot(world);
+        game.BeginPersonalCareer(Nikita);
+        game.DoPersonalActivity(PersonalActionKind.Family);
+        game.BookPersonalTrip(AwayFixture, PersonalTravel.AwayRail);
+        game.AdvanceTo(world.Fixtures.Single(f => f.Id == AwayFixture).Date);
+        var family = Assert.Single(world.Career!.Activities);
+        var ticket = Assert.Single(world.Career.Trips);
+        WithTempFile("terrace-load-supporter", path =>
+        {
+            var store = new JsonCampaignStore();
+            Assert.Contains("personal activity", Refusal(store, world, path, json =>
+                Entry(json, "Transactions", family.TransactionId!.Value)["Source"] = Sofia.Value));
+            Assert.Contains("personal activity", Refusal(store, world, path, json =>
+                Entry(json, "History", family.RecordId.Value)["Date"] = "2026-07-02"));
+            Assert.Contains("personal trip", Refusal(store, world, path, json =>
+                Entry(json, "Transactions", ticket.TransactionId)["Amount"] = -1));
+            Assert.Contains("personal trip", Refusal(store, world, path, json =>
+                Entry(json, "History", ticket.BookedId.Value)["RelatedEntityIds"] = new JsonArray(Nikita.Value)));
+            Assert.Contains("personal trip", Refusal(store, world, path, json =>
+                Entry(json, "History", ticket.OutcomeId!.Value.Value)["Type"] = "PersonalActivity"));
+            store.Save(world, path);
+            var original = File.ReadAllBytes(path);
+            store.Save(store.Load(path), path);
+            Assert.Equal(original, File.ReadAllBytes(path));
+        });
+    }
+
+    [Fact]
     public void Membership_bids_are_still_matched_by_their_own_member_and_identifier()
     {
         var world = CampaignFactory.CreateNewCampaign();

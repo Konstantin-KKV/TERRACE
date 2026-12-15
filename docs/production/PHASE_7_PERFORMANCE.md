@@ -33,3 +33,16 @@ The [synthetic test](PHASE_7_SCALE.md) separately covers 200 organizations, 1,99
 An instrumented repeat used `TERRACE_LOAD_TIMINGS=1` and `TERRACE_VALIDATION_TIMINGS=1` on the same Russian handover journey. Continue to the first accessible diary control took 4,171 ms. Read and decompression took 27.3 ms, JSON deserialization 856.7 ms and validation plus materialization 571.0 ms. Initial refresh reported 1,029.65 ms. The background loader and scene setup may overlap. The numbers should not be added as independent sequential stages.
 
 Within that refresh the membership and progression section took 172.77 ms, diary records 68.50 ms and schedule 59.74 ms. After advancing a week, an in-process reload took 752.8 ms for the store and 599.37 ms for refresh. The second world had changed, so this is not a controlled cold versus warm speedup. The route confirmed the incumbent, diary and contacts after reload. Investigate serializer startup and repeated membership projections before adding caches. No validation was bypassed.
+
+## Personal record validation on 50-year careers
+
+The windowed press continuation spent 417–515 ms in personal validation across six loads. The loader scanned the whole history and ledger for each activity and ticket. It now reuses the existing per-load indexes for history, transactions and fixtures. Each lookup still considers all rows with the same identifier. Checks for date, owner, amount, record type and references remain in place.
+
+For each archived seed 2026 checkpoint from 1 July 2076, three pairs of fresh harness processes ran `--replay-save` with both timing variables above. The middle pair ran the indexed variant first. Only the persistence assembly differed between the two executable directories. Each process loaded the original checkpoint, saved it compressed and reloaded that copy. The table shows median milliseconds before and after the change.
+
+| Career | Personal validation on first load | Entire first load | Entire repeat load |
+|---|---|---|---|
+| Press | 351.52 → 15.68 | 1,972.9 → 1,702.1 | 967.2 → 839.5 |
+| Handover | 204.67 → 21.73 | 1,631.2 → 1,412.3 | 785.3 → 463.1 |
+
+All 12 runs advanced both restored worlds to 2 July. The full JSON digests matched within each run and across both variants for each career. The store timers include file access, decompression, deserialization, validation and materialization. They exclude scene construction, rendering and the advance itself. OS file caches were left intact. Three pairs per career give a local comparison under concurrent development load. Timing logs are in `Local-TERRACE/pacing-master/profile/{before,after}-{press,handover}-{1,2,3}.log`.

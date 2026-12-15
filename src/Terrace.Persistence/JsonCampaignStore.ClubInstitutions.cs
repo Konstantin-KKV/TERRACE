@@ -106,5 +106,5 @@ public sealed partial class JsonCampaignStore
     }
 
     private static bool InstitutionRecord(WorldState world, EventId id, string type, DateOnly on, params Guid[] references) =>
-        world.History.Any(item => item.Id == id && item.Type == type && item.Date == on && references.All(item.RelatedEntityIds.Contains));
+        IndexFor(world).History[id].Any(item => item.Type == type && item.Date == on && references.All(item.RelatedEntityIds.Contains));
 }
