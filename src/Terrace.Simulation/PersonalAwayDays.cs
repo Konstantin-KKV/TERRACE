@@ -51,6 +51,10 @@ public sealed partial class CampaignSimulator
     // offer to travel with one group, or keep the day clear. Other members still go.
     private bool AvailableForGroupAway(Organization group, Fixture fixture, CharacterId member)
     {
+        if (group.Members.GetValueOrDefault(member) == MembershipStatus.Veteran &&
+            GetCharacter(member).SteppedBackOn != null && VenueOf(group, fixture) == MatchdayVenue.Away &&
+            (fixture.Kind == FootballFixtureKind.Club && ManagementSeason(group) && HasIntake(group)
+                || CanSimulateMembershipFor(group) && LatestService(group.Id,member)?.Type == SeasonOffice.Veteran)) return false;
         if (_world.Career is not { } career || member != career.CharacterId || fixture.Kind != FootballFixtureKind.Club
             || GetCharacter(member).ClubAffinity != fixture.AwayClubId || group.ClubId != fixture.AwayClubId) return true;
         var answer = career.AwayDays?.FirstOrDefault(d => d.Day == fixture.Date);

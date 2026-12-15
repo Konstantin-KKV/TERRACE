@@ -175,10 +175,12 @@ public sealed partial class CampaignSimulator
         var venue = VenueOf(organization, fixture);
         if (venue is null) return Array.Empty<MatchdayPlanPreview>();
 
-        var roster = FixtureRoster(organization, fixture).Count;
+        var ready = FixtureRoster(organization, fixture);
+        var roster = ready.Count;
+        var staffed = RotaFor(organization, fixture, ready).Places;
         return AvailableMatchdayOptions(organization, fixture, venue.Value)
             .Select(option => QuoteMatchdayOption(organization, option, fixture))
-            .Select(option => new MatchdayPlanPreview(option, roster, SeatsFor(option.Capacity, roster),
+            .Select(option => new MatchdayPlanPreview(option, roster, Math.Min(staffed, SeatsFor(option.Capacity, roster)),
                 organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option))
             {
                 BookingDays = MatchdayBookingDays(organization.Id, fixture.Id, option)
@@ -408,9 +410,12 @@ public sealed partial class CampaignSimulator
             // A volunteer is neither denied admission nor turned down for lack of places.
             if (delegation is { Refusal: null })
                 roster = roster.Where(id => id != delegation.Organizer).ToArray();
-            var seats = SeatsFor(plan.Capacity, eligible.Count);
+            var staffing = RotaFor(organization, fixture, eligible);
+            var seats = Math.Min(SeatsFor(plan.Capacity, eligible.Count), staffing.Places);
             var attendees = eligible.Take(seats).ToArray();
-            var capacityExcluded = eligible.Skip(seats).ToArray();
+            var ticketed = SeatsFor(plan.Capacity, eligible.Count);
+            var capacityExcluded = eligible.Skip(ticketed).ToArray();
+            var unconfirmed = ticketed - seats;
             var accessExcluded = roster.Except(eligible).ToArray();
             var leftBehind = roster.Except(attendees).ToArray();
             var label = FiledTransportLabel(plan);
@@ -433,6 +438,10 @@ public sealed partial class CampaignSimulator
             if (accessExcluded.Length > 0)
                 description = $"{organization.Name}: {attendees.Length} of {roster.Count} available members attended {FixtureLabel(fixture)}. "
                     + $"{accessExcluded.Length} stayed away under access rules or a boycott, and {capacityExcluded.Length} missed a seat. The original booking remained paid.";
+            if (unconfirmed > 0)
+                description = $"{organization.Name} travelled to {FixtureLabel(fixture)} by {label}. "
+                    + $"{seats} attended, {unconfirmed} paid places went unconfirmed, {capacityExcluded.Length} lacked seats "
+                    + $"and {accessExcluded.Length} were unavailable under access rules.";
             var history = AddHistory(_world.CurrentDate, "MatchdayOutcome", description,
                 plan.Id.Value, organization.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value);
             AddMemories(attendees, history,
@@ -448,6 +457,7 @@ public sealed partial class CampaignSimulator
             };
             // Passports are stamped from the attendance just recorded. This draws no identifiers and adds no records.
             _world.StampPassports(plan.Id);
+            FileTravelWork(organization, plan, history, staffing, eligible, seats);
             RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);
             if (delegation is not null) RecordSeatDelegation(organization, history, delegation);
         }

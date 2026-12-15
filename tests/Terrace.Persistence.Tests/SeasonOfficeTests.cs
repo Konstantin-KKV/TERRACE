@@ -1,0 +1,142 @@
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public sealed class SeasonOfficeTests
+{
+    private static WorldState Reload(WorldState world)
+    {
+        var path = Path.Join(Path.GetTempPath(), $"terrace-office-{Guid.NewGuid():N}.json");
+        var store = new JsonCampaignStore();
+        try { store.Save(world, path); return store.Load(path); }
+        finally { File.Delete(path); }
+    }
+
+    private static void Agenda(WorldState world, CampaignSimulator sim)
+    {
+        foreach (var ev in sim.PendingPlayerEvents())
+        {
+            var choice = world.EventDefinitions[ev.DefinitionId].Choices
+                .FirstOrDefault(c => sim.ChoiceUnavailableReason(ev.Id, c.Id) == null);
+            if (choice != null) sim.ResolveEvent(ev.Id, choice.Id);
+        }
+    }
+
+    private static void Visit(WorldState world, CampaignSimulator sim, Fixture fixture)
+    {
+        var id = world.SelectedOrganizationId!.Value;
+        sim.AdvanceTo(fixture.Date.AddDays(-1));
+        Agenda(world, sim);
+        var best = sim.PreviewMatchdayOptions(id, fixture.Id).Where(q => q.UnavailableReason == null)
+            .OrderByDescending(q => q.ProjectedAttendance).ThenBy(q => q.Option.Cost).First();
+        sim.ConfirmMatchdayPlan(id, fixture.Id, best.Option.Id);
+        sim.AdvanceTo(fixture.Date);
+        Assert.Equal(best.ProjectedAttendance, sim.MatchdayPlanFor(id, fixture.Id)!.Outcome!.Attendance);
+    }
+
+    private static WorldState FirstSeason()
+    {
+        var world = CampaignFactory.CreateNewCampaign(99);
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        Assert.Empty(sim.AvailableDelegates(id));
+        foreach (var p in sim.RecruitmentProspects(id))
+            if (sim.NominationUnavailableReason(id, p.Id) == null) sim.Execute(new NominateCandidateCommand(id, p.Id));
+        foreach (var fixture in sim.UpcomingMatchdays(id).ToArray())
+        {
+            Visit(world, sim, fixture);
+            foreach (var candidate in sim.PendingCandidates(id))
+                if (sim.AdmissionUnavailableReason(id, candidate.Id) == null)
+                    sim.Execute(new AdmitCandidateCommand(id, candidate.Id));
+        }
+        sim.AdvanceTo(new DateOnly(2027, 7, 1));
+        return Reload(world);
+    }
+
+    [Fact]
+    public void Volunteer_needs_real_work_and_a_seat_and_cannot_sign_twice()
+    {
+        var world = FirstSeason();
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        foreach (var fixture in sim.UpcomingMatchdays(id).ToArray()) Visit(world, sim, fixture);
+        sim.AdvanceTo(new DateOnly(2028, 7, 1));
+        var group = world.Organizations[id];
+        Assert.Throws<InvalidOperationException>(() => sim.SetTravelDelegate(id, group.LeaderId));
+        var lead = sim.AvailableDelegates(id).First();
+        var cash = group.Cash;
+        sim.SetTravelDelegate(id, lead);
+        world = Reload(world);
+        sim = CampaignSimulator.ForLivePilot(world);
+        Assert.Equal(lead, sim.TravelDelegate(id));
+        Assert.Throws<InvalidOperationException>(() => sim.SetTravelDelegate(id, lead));
+        Assert.Equal(cash, world.Organizations[id].Cash);
+        foreach (var away in sim.UpcomingMatchdays(id).Where(f => f.AwayClubId == group.ClubId).Take(2).ToArray())
+        {
+            Visit(world, sim, away);
+            Assert.Contains(lead, sim.MatchdayPlanFor(id, away.Id)!.Outcome!.Attendees);
+        }
+        world = Reload(world);
+        Assert.Equal(2, world.History.Count(h => h.Type == SeasonOffice.Delivered));
+        Assert.Equal(MembershipStatus.Organizer, world.Organizations[id].Members[lead]);
+        Assert.Contains(CharacterSkill.Logistics, world.Characters[lead].Skills);
+        sim = CampaignSimulator.ForLivePilot(world);
+        sim.SetTravelDelegate(id, null);
+        Assert.Throws<InvalidOperationException>(() => sim.SetTravelDelegate(id, null));
+        Assert.Null(CampaignSimulator.ForLivePilot(Reload(world)).TravelDelegate(id));
+
+        var index = world.History.FindIndex(h => h.Type == SeasonOffice.Delivered);
+        var note = world.History[index];
+        world.History[index] = note with { RestrictedTo = null };
+        Assert.Throws<InvalidDataException>(() => Reload(world));
+        world.History[index] = note with { RelatedEntityIds = note.RelatedEntityIds.Take(3).ToArray() };
+        Assert.Throws<InvalidDataException>(() => Reload(world));
+    }
+
+    [Fact]
+    public void Advance_payment_is_not_a_second_bill_and_real_work_informs_the_budget()
+    {
+        var world = FirstSeason();
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var date = world.CurrentDate.AddDays(1);
+        var before = sim.DuesPlan(id, date);
+        Assert.True(before.AnnualWork > 0);
+        var home = sim.UpcomingMatchdays(id).First(f => f.HomeClubId == world.Organizations[id].ClubId);
+        var paid = sim.ConfirmMatchdayPlan(id, home.Id, MatchdayPlanCatalog.HomeBanner);
+        Assert.Equal(before, sim.DuesPlan(id, date));
+        sim.PublishFanzine(id, "Club", "The group's next issue after the opening season", 20);
+        var after = CampaignSimulator.ForLivePilot(Reload(world)).DuesPlan(id, date);
+        Assert.Equal(before.AnnualWork + 30m, after.AnnualWork);
+        Assert.Equal(before.Bills, after.Bills);
+        Assert.True(paid.Cost > 0);
+        Assert.Equal(6 * world.MonthlyDues(world.Organizations[id], date), after.PauseAt - after.Floor);
+    }
+
+    [Fact]
+    public void Repeated_appeals_need_a_real_gap_in_the_same_fund()
+    {
+        var world = CampaignFactory.CreateNewCampaign(99);
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        for (var i = 0; i < 4; i++)
+        {
+            sim.HoldFundraiser(id, CommunityEventCatalog.FundingPurpose);
+            sim.AdvanceTo(world.CurrentDate.AddDays(BranchPolicy.FundraiserCooldownDays));
+        }
+        world = Reload(world);
+        sim = CampaignSimulator.ForLivePilot(world);
+        var count = world.Transactions.Count;
+        Assert.Equal(CampaignSimulator.FundCovered, sim.FundraiserUnavailableReason(id, CommunityEventCatalog.FundingPurpose));
+        Assert.Throws<InvalidOperationException>(() => sim.HoldFundraiser(id, CommunityEventCatalog.FundingPurpose));
+        Assert.Equal(count, world.Transactions.Count);
+        Assert.Null(sim.FundraiserUnavailableReason(id, BranchPolicy.LocalBanner));
+        var gift = world.RestrictedFunds.Single(f => f.HolderId == id);
+        sim.ScheduleCommunityEvent(id, CommunityEventKind.Culture, CommunityEventScale.Local,
+            world.CurrentDate.AddDays(3), gift.Id);
+        Assert.Null(sim.FundraiserUnavailableReason(id, CommunityEventCatalog.FundingPurpose));
+    }
+}

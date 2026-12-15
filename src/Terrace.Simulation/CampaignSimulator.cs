@@ -389,14 +389,18 @@ public sealed partial class CampaignSimulator
         OpenCandidacyFor(organization, character, nomination, nominatedByNpc);
     }
 
-    public void ChangeMembershipStatus(OrganizationId organizationId, CharacterId characterId, MembershipStatus status)
+    public void ChangeMembershipStatus(OrganizationId organizationId, CharacterId characterId, MembershipStatus status) =>
+        ChangeMembershipStatus(organizationId, characterId, status, retirement: false);
+
+    private void ChangeMembershipStatus(OrganizationId organizationId, CharacterId characterId, MembershipStatus status, bool retirement)
     {
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
         var organization = OperatingOrganization(organizationId);
         var character = GetCharacter(characterId);
         if (!organization.Members.TryGetValue(characterId, out var current))
             throw new InvalidOperationException($"{character.Name} is not recorded as a member of {organization.Name}.");
-        if (!CanTransition(current, status))
+        if (!CanTransition(current, status) && !(retirement && current == MembershipStatus.RegularMember
+            && status == MembershipStatus.Veteran && character.SteppedBackOn == _world.CurrentDate))
             throw new InvalidOperationException($"Membership cannot transition from {current} to {status}.");
         // An open bid is decided by admission, which checks that it qualifies; a status change must not bypass that.
         var openBid = current == MembershipStatus.Candidate ? OpenCandidacy(organizationId, characterId) : null;

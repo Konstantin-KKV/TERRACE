@@ -59,6 +59,8 @@ public sealed partial class CampaignSimulator
                 // the attendance audit but never call a vote for them.
                 ReviewNpcMandate(GetOrganization(group.Id), season, departed);
                 ReviewRoomLoss(GetOrganization(group.Id), season);
+                ReviewNpcElders(GetOrganization(group.Id), season, visits[group.Id]);
+                ReviewVolunteers(GetOrganization(group.Id), season);
             }
             ReviewLostContacts(season, visits, date);
         }

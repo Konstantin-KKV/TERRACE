@@ -150,7 +150,8 @@ public sealed partial class CampaignSimulator
             || leader.Age(date) < RetirementCrisisAge
             || organization.Members[leader.Id] is not (MembershipStatus.ActiveMember or MembershipStatus.Organizer)
             || (!CanSimulateMembershipFor(organization) && !ContinuesAfterHandover(organization, leader, date)
-                && !TrainedReplacement(organization, date)))
+                && !TrainedReplacement(organization, date)
+                && !(ManagementSeason(organization) && HasIntake(organization))))
             return false;
 
         // Use the same enrolment and generated-season checks as recruitment,

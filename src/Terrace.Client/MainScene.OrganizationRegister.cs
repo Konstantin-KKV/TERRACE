@@ -104,6 +104,7 @@ public partial class MainScene
         GroupColours(_registerSheet, group, "register-members-knit", BiographyText("Membership register", "Книга состава"));
         OverviewLabel(_registerSheet, BiographyText($"{current.Count} current · {retired} other registrations",
             $"В составе: {current.Count} · прочих записей: {retired}"), 17, MutedInk);
+        OfficeRegister(_registerSheet,group);
         if (current.Count == 0) return;
         var namesakes = current.GroupBy(entry => _world.Characters[entry.Key].Name, StringComparer.OrdinalIgnoreCase)
             .Where(same => same.Count() > 1).SelectMany(same => same).Select(entry => entry.Key).ToHashSet();
@@ -185,6 +186,8 @@ public partial class MainScene
                 });
                 OverviewLabel(text, string.Join("  /  ", work), 18, Ink).Name = "member-skills";
             }
+            if (_simulator.LatestService(group.Id,person.Id) is { } rotaEntry)
+                FieldLine(dossier, MatchDate(rotaEntry.Date), OfficeText(rotaEntry));
             if (person.SteppedBackOn is { } retiredOn)
                 FieldLine(dossier, BiographyText("Stepped back", "Оставил должности"), MatchDate(retiredOn));
             var admission = _world.MembershipCandidacies.LastOrDefault(bid => bid.OrganizationId == group.Id &&

@@ -37,6 +37,10 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case var key when SeasonOffice.IsOrder(key) || SeasonOffice.IsReview(key) || SeasonOffice.IsOutcome(key):
+                var rotaEntry = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
+                if (rotaEntry != null) return OfficeText(rotaEntry);
+                break;
             case GroupService.Source:
             case GroupService.Paid:
             case GroupService.Taught:

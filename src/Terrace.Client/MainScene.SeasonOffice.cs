@@ -1,0 +1,116 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private string OfficeKind(string key) => key switch
+    {
+        SeasonOffice.Appointed => BiographyText("Away list delegated", "Передача списка на выезд"),
+        SeasonOffice.Withdrawn => BiographyText("List returned to council", "Список вернули совету"),
+        SeasonOffice.Delivered => BiographyText("Passenger list confirmed", "Список поездки подтверждён"),
+        SeasonOffice.Short => BiographyText("Unconfirmed places", "Неподтверждённые места"),
+        SeasonOffice.Delayed => BiographyText("Missed deadline", "Пропущен срок"),
+        SeasonOffice.Refused => BiographyText("Delegate withdrew", "Отказ координатора"),
+        SeasonOffice.Failed => BiographyText("Vacant duty", "Выезд без ответственного"),
+        SeasonOffice.Veteran => BiographyText("Home mentor", "Наставник на трибуне"),
+        SeasonOffice.Retired => BiographyText("Retired from duties", "Завершение дежурств"),
+        SeasonOffice.Joined => BiographyText("Section volunteer", "Помощник сектора"),
+        SeasonOffice.Leave => BiographyText("Season away", "Перерыв в участии"),
+        SeasonOffice.Returned => BiographyText("Returned to the group", "Возвращение в группу"),
+        SeasonOffice.Resigned => BiographyText("Voluntary departure", "Выход из группы"),
+        SeasonOffice.Dispute => BiographyText("Request for a place", "Обращение о месте в поездке"),
+        SeasonOffice.Repaired => BiographyText("Back on the road", "Снова на выезде"),
+        _ => key
+    };
+
+    private string OfficeText(HistoricalEvent h)
+    {
+        if (!_russian) return h.Description;
+        if (h.Type == SeasonOffice.Short)
+            return $"Не удалось подтвердить мест по оплаченному заказу — {h.RelatedEntityIds.Count - 2}. Не хватило помощников на выезд.";
+        var why = h.Type switch
+        {
+            SeasonOffice.Appointed => "Список поездки поручен координатору. Расходы по-прежнему утверждает совет.",
+            SeasonOffice.Withdrawn => "Список поездки снова ведёт совет.",
+            SeasonOffice.Delivered => "Координатор подтвердил список поездки.",
+            SeasonOffice.Failed => "Нужна замена. Нет руководителя или координатор не едет.",
+            SeasonOffice.Delayed => "Позднее назначение или другое поручение в день выезда. Список остался у совета.",
+            SeasonOffice.Refused => "После разногласий с руководством координатор отказывается от поручения.",
+            SeasonOffice.Veteran => "Теперь помогает дома и передаёт опыт. Выезды доверили смене.",
+            SeasonOffice.Retired => "Последний домашний сезон. Имя останется в книге состава.",
+            SeasonOffice.Joined => "После участия дома и на выездах берёт на себя часть работы сектора.",
+            SeasonOffice.Dispute => "За весь сезон не нашлось места на выезде. Просит помочь с поездкой.",
+            SeasonOffice.Leave => "Два сезона без выездов. Берёт перерыв.",
+            SeasonOffice.Resigned => "После двух сезонов без поддержки покидает группу.",
+            SeasonOffice.Returned => "Группа снова собирается и может помочь с возвращением.",
+            SeasonOffice.Repaired => "После обращения удалось поехать вместе с группой.",
+            _ => h.Description
+        };
+        return $"{CharacterName(new CharacterId(h.RelatedEntityIds.ElementAt(1)))} · {why}";
+    }
+
+    private void OfficeRegister(VBoxContainer paper, Organization group)
+    {
+        if (!_simulator.IsPlayerControlled(group.Id) || _world.Career != null || group.Members.Count < 4) return;
+        var count = group.Members.Values;
+        int dues = count.Count(WorldState.OwesDues);
+        int helpers = count.Count(s => s is MembershipStatus.ActiveMember or MembershipStatus.Organizer);
+        int retired = count.Count(s => s == MembershipStatus.Veteran);
+        int away = count.Count(s => s == MembershipStatus.InactiveMember);
+        var delegateId = _simulator.TravelDelegate(group.Id);
+        var available = _simulator.AvailableDelegates(group.Id);
+        OverviewLabel(paper,BiographyText($"Dues payers {dues}   /   Active & organizers {helpers}   /   Veterans {retired}   /   Inactive {away}",
+            $"Платят взносы {dues}   /   Актив и организаторы {helpers}   /   Ветераны {retired}   /   Не участвуют {away}"),18,Ink)
+            .Name = "office-composition";
+        var line = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        line.AddThemeConstantOverride("separation", 10);
+        paper.AddChild(line);
+        void Change(CharacterId? next) => RunCultureAction(() =>
+        {
+            _simulator.SetTravelDelegate(group.Id,next);
+            return OfficeKind(next.HasValue ? SeasonOffice.Appointed : SeasonOffice.Withdrawn);
+        });
+        var person = delegateId is { } current ? CharacterName(current) : BiographyText("Council","Совет");
+        var heading = BoldLabel(line, BiographyText("Away list · ", "Список выезда · ") + person, 20, Burgundy);
+        heading.Name = "office-contact";
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var candidates = available.Where(id => id != delegateId).ToArray();
+        if (candidates.Length > 0)
+        {
+            var choice = new OptionButton { Name = "office-candidates", CustomMinimumSize = new Vector2(280, 38) };
+            line.AddChild(choice);
+            foreach (var id in candidates)
+            {
+                var trained = _world.Characters[id].Skills.Contains(CharacterSkill.Logistics);
+                choice.AddItem(CharacterName(id) + (trained ? BiographyText(" · Logistics", " · Логистика") : ""));
+            }
+            choice.Select(0);
+            AddButton(line, BiographyText("Assign list", "Поручить список"),
+                () => Change(candidates[choice.Selected])).Name = "office-appoint";
+        }
+        if (delegateId.HasValue)
+            AddButton(line,BiographyText("Return to council", "Вернуть совету"),() => Change(null)).Name = "office-recall";
+        var missing = delegateId is { } lead && !available.Contains(lead);
+        var prompt = missing ? BiographyText("Review the coordinator's availability and standing with the chair.",
+            "Проверьте доступность координатора и доверие руководства.")
+            : available.Count == 0 ? BiographyText("An active helper with a paid visit and the chair's trust can take the list.",
+                "Список можно передать участнику актива с опытом поездки и доверием руководства.")
+            : BiographyText("The committee confirms eight names. Each helper covers two more, five with a coordinator or eight with a logistics specialist.",
+                "Совет подтверждает 8 мест. Каждый помощник берёт ещё 2, при координаторе — 5, со специалистом по логистике — 8.");
+        var nextAway = _simulator.UpcomingMatchdays(group.Id).FirstOrDefault(f => f.AwayClubId == group.ClubId);
+        if (nextAway != null)
+        {
+            var eligible = _simulator.ProjectedMatchdayMembers(group.Id, nextAway.Id).Count;
+            var staffed = _simulator.TravelCapacity(group.Id, nextAway.Id);
+            var paid = _simulator.MatchdayPlanFor(group.Id, nextAway.Id);
+            var seats = Math.Min(paid?.Capacity ?? eligible, staffed);
+            var headingText = BiographyText($"Next trip {nextAway.Date:dd.MM} · Can confirm {seats} of {eligible}",
+                $"Выезд {nextAway.Date:dd.MM} · Можно подтвердить {seats} из {eligible}");
+            BoldLabel(paper, headingText, 18, seats < eligible ? Burgundy : Ink).Name = "office-forecast";
+        }
+        OverviewLabel(paper, prompt, 17, Ink);
+    }
+}

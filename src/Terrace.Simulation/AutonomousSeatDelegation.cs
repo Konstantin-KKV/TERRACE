@@ -22,6 +22,11 @@ public sealed partial class CampaignSimulator
         IReadOnlyList<CharacterId> eligible, out SeatDelegation? choice)
     {
         choice = null;
+        // A confirmed list needs its coordinator on the trip. Keep the
+        // chair's priority. The separate NPC swap rules remain unchanged.
+        if (ManagementSeason(group) && fixture.Kind == FootballFixtureKind.Club && fixture.AwayClubId == group.ClubId
+            && RotaFor(group, fixture, eligible) is { Result: SeasonOffice.Delivered, Lead: { } contactId })
+            return eligible.OrderByDescending(id => id == group.LeaderId).ThenByDescending(id => id == contactId).ToArray();
         if (!_autonomousSeasonReview || !_autonomousMentorship || fixture.Kind != FootballFixtureKind.Club
             || plan is not { Venue: MatchdayVenue.Away, Cost: > 0, Outcome: null, Cancellation: null, Capacity: > 0 }
             || plan.Capacity.Value >= eligible.Count || group.LeaderId is not { } leader

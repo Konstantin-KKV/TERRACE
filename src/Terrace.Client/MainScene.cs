@@ -1123,7 +1123,10 @@ public partial class MainScene : Control
         _selectedPendingEventId = triggered.Id;
         var participants = triggered.EligibleCharacters
             .Select(id => _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString());
-        var details = $"{EventTitle(triggered)}\nTriggered {FormatDate(triggered.TriggeredOn)}  |  Involves: {string.Join(", ", participants)}";
+        var leadership = triggered.DefinitionId.Value == "leadership-crisis";
+        var details = leadership && _russian
+            ? $"{EventTitle(triggered)} · {FormatDate(triggered.TriggeredOn)}\nУчаствуют — {string.Join(", ", participants)}"
+            : $"{EventTitle(triggered)}\nTriggered {FormatDate(triggered.TriggeredOn)}  |  Involves: {string.Join(", ", participants)}";
         if (triggered.CounterpartOrganizationId is { } counterpart)
         {
             // The request itself and this organization's own grounds; nothing about the requester's private situation.
@@ -1144,6 +1147,11 @@ public partial class MainScene : Control
             var choiceId = choice.Id;
             var action = AddButton(_choiceButtons, service ? ServiceLabel(choiceId) : returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
                 () => SubmitEventChoice(eventId, choiceId));
+            if (leadership)
+            {
+                action.Name = "leadership-choice-" + choice.Id;
+                if (_russian) action.Text = choice.Id == "elect-successor" ? "Выбрать преемника" : "Подтвердить доверие";
+            }
             if (service) action.Name = "service-choice-" + choice.Id;
             if (returning) action.Name = "return-choice-" + choice.Id;
             if (project) action.Name = "project-choice-" + choice.Id;
@@ -1223,6 +1231,7 @@ public partial class MainScene : Control
     private void ClearDecisionError() => ShowDecisionError(string.Empty);
 
     private string EventTitle(TriggeredEvent triggered) =>
+        triggered.DefinitionId.Value == "leadership-crisis" && _russian ? "Вопрос о руководстве группы" :
         triggered.DefinitionId == GroupService.Key && _russian ? ServiceTitleRu :
         StandReturn.Applies(triggered.DefinitionId) && _russian ? StandTitle(triggered.DefinitionId) :
         triggered.DefinitionId == ArchiveCustody.Key && _russian ? ArchiveCustody.Ru :

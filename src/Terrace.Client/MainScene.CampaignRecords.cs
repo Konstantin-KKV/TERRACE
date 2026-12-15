@@ -809,6 +809,7 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        _ when SeasonOffice.IsOrder(type) || SeasonOffice.IsReview(type) || SeasonOffice.IsOutcome(type) => OfficeKind(type),
         GroupService.Source => BiographyText("Years on the terrace", ServiceTitleRu),
         GroupService.Paid => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         GroupService.Taught => BiographyText("Passing on experience", "Передача опыта"),

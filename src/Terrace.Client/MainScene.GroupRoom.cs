@@ -355,6 +355,9 @@ public partial class MainScene
     private void BuildMinutesBody(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
     {
+        if (_world.History.FindLast(h => SeasonOffice.IsOutcome(h.Type) && h.RelatedEntityIds.First() == organization.Id.Value)
+            is { } rota && rota.Date >= _world.CurrentDate.AddDays(-35) && rota.Type != SeasonOffice.Delivered)
+            OverviewLabel(minutes, OfficeText(rota) + BiographyText(" Council → Membership.", " Совет → Состав."), 17, Burgundy);
         if (_simulator.LatestRoomReview(organization.Id) is { Type: AssociationMinute.RoomWarning or AssociationMinute.RoomWalkout } loss)
         {
             var next = BiographyText("Meet, print an issue or attend a match before another eviction.",

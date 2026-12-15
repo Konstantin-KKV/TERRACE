@@ -538,6 +538,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("A two-tier Serrandia calendar requires two distinct four-club divisions for every year and save format 27 or later.");
         ValidateRegionalContinuity(world, snapshot.FormatVersion);
         ValidateAssociationMinutes(world);
+        ValidateSeasonOffice(world);
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
         ValidateCommunityHosts(world);

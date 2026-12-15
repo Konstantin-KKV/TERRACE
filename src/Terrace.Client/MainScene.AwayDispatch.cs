@@ -43,7 +43,10 @@ public partial class MainScene
             ClearChildren(faces);
             foreach (var member in roster.Take(Math.Min(5, seats))) AddHolderPrint(faces, member);
             var reason = MatchdayBookingReason(offer.UnavailableReason, fixture, offer);
-            note.Text = !string.IsNullOrEmpty(reason) ? reason : missing > 0
+            var ready = _simulator.TravelCapacity(group.Id,fixture.Id);
+            note.Text = !string.IsNullOrEmpty(reason) ? reason : ready < total && ready == seats
+                ? BiographyText($"Only {ready} confirmed by helpers · Council → Membership", $"Помощники подтвердят {ready} · Совет → Состав")
+                : missing > 0
                 ? BiographyText($"Without seats · {missing}", $"Без мест · {missing}")
                 : BiographyText("Seats for everyone", "Мест хватит всем");
         }
