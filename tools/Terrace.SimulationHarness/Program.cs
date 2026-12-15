@@ -12,6 +12,9 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args.FirstOrDefault() == "--organization-contrast")
+    return args.Length == 2 ? OrganizationContrast.Run(args[1]) : Fail("Use --organization-contrast <new directory>.");
+
 if (args.FirstOrDefault() == "--scale-seasons")
     return args.Length == 3 && int.TryParse(args[1], out var seasonSeed)
         ? ScaleSample.Seasons(seasonSeed, args[2]) : Fail("Use --scale-seasons <integer seed> <new directory>.");

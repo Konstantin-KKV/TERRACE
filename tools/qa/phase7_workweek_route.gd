@@ -22,6 +22,9 @@ func run() -> void:
     if not await click(choose("Continue campaign", "Продолжить кампанию")): return
     var deadline := Time.get_ticks_msec() + 60000
     while node("read-day") == null and Time.get_ticks_msec() < deadline: await process_frame
+    if args.has("--family-visit") or args.has("--family-chores"):
+        await family_recovery(source, checksum, args.has("--family-visit"))
+        return
     if not await click("read-day", true) or not await click("act-Volunteer", true): return
     var terms := (node("career-household") as Label).text
     if not check(choose("prepared meal", "готовый ужин") in (node("work-PartTime") as Button).tooltip_text
@@ -53,4 +56,52 @@ func run() -> void:
         "Unexpected receipt or changed source"): return
     if not await reload_career(): return
     print("GODOT PHASE7 WORKWEEK PASS ", choose("EN", "RU"), " 2076 meal and rest=", cook, " paid=", bills[0].Amount)
+    root.close_requested.emit()
+
+# Both runs start at the genuine family-support floor in seed 99 recovery-50.
+# Spend the same three hours per week. Compare the support, the bill and the
+# personal debit, with no change to employment or group control.
+func read_family_slot() -> Dictionary:
+    var data := FileAccess.get_file_as_bytes(save_path)
+    if data.size() > 2 and data[0] == 31 and data[1] == 139:
+        data = data.decompress_dynamic(128 * 1024 * 1024, FileAccess.COMPRESSION_GZIP)
+    return JSON.parse_string(data.get_string_from_utf8())
+
+func family_recovery(source: String, checksum: String, visit: bool) -> void:
+    var start := read_family_slot()
+    if not check(start.CurrentDate == "2076-07-01" and start.PersonalCareer.FamilySupport == 0,
+        "Expected an exhausted household on 1 July 2076"): return
+    var player: String = start.PersonalCareer.CharacterId.Value
+    if not await click("read-day", true): return
+    if not await capture_folio("01-before.png", node("career-work-register")): return
+    for week in 4:
+        if not await click("act-Family" if visit else "act-Housework", true): return
+        if not await click("campaign-advance-week", true): return
+        if week == 1:
+            if not await click("campaign-save-command", true) or not await reload_career(): return
+            if not await click("read-day", true): return
+    if not await capture_folio("02-after.png", node("career-work-register")): return
+    if not await click("campaign-save-command", true) or not await reload_career(): return
+    if not await click("campaign-save-command", true): return
+    var end := read_family_slot()
+    var bills := 0
+    var spent := 0.0
+    var fees := 0
+    for tx in end.Transactions.slice(start.Transactions.size()):
+        if tx.Category == "Personal: Household essentials":
+            bills += 1
+            if not check(tx.Amount == (-27 if visit else -20) and tx.Source == player, "Wrong bill or payer"): return
+            spent -= tx.Amount
+        if tx.Category == "Personal: Spend time with family":
+            fees += 1
+            if not check(tx.Amount == -5 and tx.Source == player, "Wrong visit fee"): return
+            spent -= tx.Amount
+    var hours := 0
+    for act in end.PersonalCareer.Activities.slice(start.PersonalCareer.Activities.size()):
+        hours += int(act.Hours)
+    var support: int = end.PersonalCareer.FamilySupport
+    if not check(end.CurrentDate == "2076-07-29" and hours == 12 and bills == 4 and fees == (4 if visit else 0)
+        and support == (60 if visit else 20) and end.PersonalCareer.IsPersonalMode and end.PersonalCareer.CharacterId.Value == player
+        and FileAccess.get_sha256(source) == checksum, "Household path changed %s %d %d %d %d" % [end.CurrentDate,hours,bills,fees,support]): return
+    print("GODOT FAMILY RECOVERY PASS ",choose("EN","RU"), " 2076-07-29 hours=",hours," support=",support," household+visits=",spent)
     root.close_requested.emit()
