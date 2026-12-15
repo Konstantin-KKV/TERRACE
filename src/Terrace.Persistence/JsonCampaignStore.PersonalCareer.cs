@@ -94,17 +94,29 @@ public sealed partial class JsonCampaignStore
             || world.PersonalBalance(id) < 0)
             throw new InvalidDataException("A personal career has an invalid supporter, opening account or current circumstances.");
 
+        var sundays = ValidateFamilySundays(world, career);
         var activities = new HashSet<(PersonalActionKind, DateOnly)>();
         foreach (var action in career.Activities)
         {
             if (!Enum.IsDefined(action.Kind) || !activities.Add((action.Kind, action.On)) || action.On < career.StartedOn
                 || action.On > world.CurrentDate || action.Hours <= 0
-                || !InstitutionRecord(world, action.RecordId, "PersonalActivity", action.On, id.Value)
-                || (action.TransactionId is not null) != (action.Kind is PersonalActionKind.Family or PersonalActionKind.Study)
-                || (action.TransactionId is { } payment && !PersonalDebit(world, id, action.On, payment,
-                    action.Kind == PersonalActionKind.Family ? 5m : 12m)))
+                || !InstitutionRecord(world, action.RecordId, "PersonalActivity", action.On, id.Value))
                 throw new InvalidDataException("A personal activity has an invalid date, cost, or history record.");
+            if (action.Kind == PersonalActionKind.Family && sundays.Remove(action.On, out var booking))
+            {
+                if (action.TransactionId != null || action.Hours != PersonalCareer.VisitHours
+                    || action.RecordId != PersonalCareer.SundayRecord(booking, action.On)
+                    || !PrivateActivity(world, action, id, booking.Value))
+                    throw new InvalidDataException("Invalid prepaid family visit.");
+            }
+            else if (action.Kind != PersonalActionKind.FamilySundays &&
+                ((action.TransactionId is not null) != (action.Kind is PersonalActionKind.Family or PersonalActionKind.Study)
+                || (action.TransactionId is { } payment && !PersonalDebit(world, id, action.On, payment,
+                    action.Kind == PersonalActionKind.Family ? PersonalCareer.VisitCost : 12m))))
+                throw new InvalidDataException("A personal activity has an invalid payment.");
         }
+        if (sundays.Keys.Any(day => day <= world.CurrentDate))
+            throw new InvalidDataException("Missing prepaid family visit.");
         if (career.EducationSessions != career.Activities.Count(item => item.Kind == PersonalActionKind.Study)
             || (career.EducationSessions == PersonalCareer.EducationTarget && !character.Skills.Contains(CharacterSkill.Logistics)))
             throw new InvalidDataException("A supporter has inconsistent education progress.");
@@ -238,6 +250,37 @@ public sealed partial class JsonCampaignStore
             && credential.SponsorId is null),
         _ => item.Subject is null
     };
+
+    private static bool PrivateActivity(WorldState world, PersonalActivity action, CharacterId id, Guid evidence) =>
+        IndexFor(world).History[action.RecordId].ToArray() is [var record]
+        && record.Type == "PersonalActivity" && record.Date == action.On && record.RestrictedTo is { Count: 0 }
+        && record.RelatedEntityIds.SequenceEqual([id.Value, evidence]);
+
+    private static Dictionary<DateOnly, EventId> ValidateFamilySundays(WorldState world, PersonalCareer career)
+    {
+        const string category = "Personal: " + PersonalCareer.SundayPlan;
+        var days = new Dictionary<DateOnly, EventId>();
+        var debits = new HashSet<Guid>();
+        foreach (var action in career.Activities.Where(a => a.Kind == PersonalActionKind.FamilySundays))
+        {
+            if (career.FirstHouseholdBill is not { } first || action.On < first || action.Hours != 1
+                || DateOnly.MaxValue.DayNumber - action.On.DayNumber < 7 * PersonalCareer.SundayCount
+                || action.TransactionId is not { } id || !debits.Add(id)
+                || !PrivateActivity(world, action, career.CharacterId, id)
+                || IndexFor(world).Transactions[id].ToArray() is not [var charge]
+                || charge.Date != action.On || charge.Amount != -PersonalCareer.VisitCost * PersonalCareer.SundayCount
+                || charge.Source != career.CharacterId.Value.ToString()
+                || charge.Category != category || charge.Destination != PersonalCareer.SundayPlan)
+                throw new InvalidDataException("Invalid family booking or private payment.");
+            var sunday = PersonalCareer.NextSunday(action.On);
+            for (int i = 0; i < PersonalCareer.SundayCount; i++)
+                if (!days.TryAdd(sunday.AddDays(7 * i), action.RecordId))
+                    throw new InvalidDataException("Overlapping family bookings.");
+        }
+        if (world.Transactions.Count(t => t.Category == category) != debits.Count)
+            throw new InvalidDataException("Unmatched family payment.");
+        return days;
+    }
 
     private static bool PersonalDebit(WorldState world, CharacterId id, DateOnly on, Guid transactionId, decimal cost) =>
         IndexFor(world).Transactions[transactionId].Any(item => item.Date == on && item.Amount == -cost

@@ -203,7 +203,9 @@ public sealed partial class CampaignSimulator
     public int PersonalHoursBalance(DateOnly day)
     {
         if (_world.Career is not { } career) return 0;
-        return PersonalDayHours(career, day) - PersonalNonTripHours(career, day)
+        // Today and earlier visits already appear as completed activities.
+        var reserved = day > _world.CurrentDate && career.SundayBooking(day) != null ? PersonalCareer.VisitHours : 0;
+        return PersonalDayHours(career, day) - PersonalNonTripHours(career, day) - reserved
             - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
                 && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
     }
@@ -219,6 +221,21 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         var (hours, cost) = ActivityTerms(kind);
+        if (kind == PersonalActionKind.FamilySundays)
+        {
+            if (career.FirstHouseholdBill is not { } first || first > _world.CurrentDate)
+                return "The first household bill has not settled yet.";
+            if (DateOnly.MaxValue.DayNumber - _world.CurrentDate.DayNumber < 7 * PersonalCareer.SundayCount)
+                return "There are fewer than four weeks left on the calendar.";
+            var sunday = PersonalCareer.NextSunday(_world.CurrentDate);
+            if (career.SundayBooking(sunday) != null) return "Family Sundays are already booked.";
+            for (int i = 0; i < PersonalCareer.SundayCount; i++)
+            {
+                var day = sunday.AddDays(7 * i);
+                if (PersonalHoursBalance(day) < PersonalCareer.VisitHours)
+                    return $"A family visit conflicts with your commitments on {day:yyyy-MM-dd}.";
+            }
+        }
         if (kind == PersonalActionKind.Housework)
         {
             var monday = PersonalCareer.NextPayDay(_world.CurrentDate);
@@ -246,7 +263,7 @@ public sealed partial class CampaignSimulator
                 career.Health = Math.Min(100, career.Health + 18);
                 break;
             case PersonalActionKind.Family:
-                career.FamilySupport = Math.Min(100, career.FamilySupport + 15);
+                career.FamilySupport = Math.Min(100, career.FamilySupport + PersonalCareer.VisitSupport);
                 break;
             case PersonalActionKind.Housework:
                 career.FirstHouseholdBill ??= PersonalCareer.NextPayDay(_world.CurrentDate);
@@ -271,6 +288,7 @@ public sealed partial class CampaignSimulator
     {
         PersonalActionKind.Rest => "Rest",
         PersonalActionKind.Family => "Spend time with family",
+        PersonalActionKind.FamilySundays => PersonalCareer.SundayPlan,
         PersonalActionKind.Housework => "Cook and help at home",
         PersonalActionKind.Study => "Study logistics",
         PersonalActionKind.Volunteer => "Volunteer at the terrace workshop",
@@ -281,7 +299,8 @@ public sealed partial class CampaignSimulator
     public static (int Hours, decimal Cost) ActivityTerms(PersonalActionKind kind) => kind switch
     {
         PersonalActionKind.Rest => (2, 0m),
-        PersonalActionKind.Family => (3, 5m),
+        PersonalActionKind.Family => (PersonalCareer.VisitHours, PersonalCareer.VisitCost),
+        PersonalActionKind.FamilySundays => (1, PersonalCareer.SundayCount * PersonalCareer.VisitCost),
         PersonalActionKind.Housework => (PersonalCareer.HouseworkHours, 0m),
         PersonalActionKind.Study => (3, 12m),
         PersonalActionKind.Volunteer => (3, 0m),
@@ -402,6 +421,16 @@ public sealed partial class CampaignSimulator
     private void AdvancePersonalCareer(DateOnly date)
     {
         if (_world.Career is not { } career) return;
+        if (career.SundayBooking(date) is { } booking)
+        {
+            var record = PersonalCareer.SundayRecord(booking.RecordId, date);
+            _world.History.Add(new HistoricalEvent(record, date, "PersonalActivity",
+                $"{Name(career.CharacterId)}: {ActivityLabel(PersonalActionKind.Family)} ({PersonalCareer.VisitHours} hours).",
+                [career.CharacterId.Value, booking.RecordId.Value])
+                { Provenance = DataProvenance.Simulated, RestrictedTo = [] });
+            career.Activities.Add(new(PersonalActionKind.Family, date, PersonalCareer.VisitHours, record, null));
+            career.FamilySupport = Math.Min(100, career.FamilySupport + PersonalCareer.VisitSupport);
+        }
         ReviewPersonalApplications(career, date);
         if (date.DayOfWeek != DayOfWeek.Monday) return;
         var character = GetCharacter(career.CharacterId);

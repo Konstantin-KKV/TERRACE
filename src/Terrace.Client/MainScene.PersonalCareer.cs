@@ -77,6 +77,7 @@ public partial class MainScene
             ["job-FullTime"] = ("Full-time shifts", "Полная занятость"),
             ["activity-Rest"] = ("Rest", "Отдохнуть"),
             ["activity-Family"] = ("Spend time with family", "Побыть с семьёй"),
+            ["activity-FamilySundays"] = (PersonalCareer.SundayPlan, "Семейные воскресенья"),
             ["activity-Housework"] = ("Cook and help at home", "Помочь по дому"),
             ["activity-Study"] = ("Study logistics", "Учиться логистике"),
             ["activity-Volunteer"] = ("Volunteer at the terrace workshop", "Помочь в мастерской"),
@@ -624,6 +625,9 @@ public partial class MainScene
                     ? BiographyText("Family care · Saturday 3 h. Help at home or spend time with family this week to save 8 on the next bill.",
                         "Забота о близких · в субботу занято 3 ч. Помощь дома или день с семьёй экономят 8 в неделю после льготного месяца.")
                     : OpeningTerms(opening);
+            if (opening == CareerOpening.Carer && career.SundayBooking(payday.AddDays(-1)) != null)
+                line = BiographyText("Family care · Saturday 3 h. Sunday visit covers this week's care.",
+                    "Забота о близких · в субботу занято 3 ч. Воскресная встреча покрывает уход на этой неделе.");
             OverviewLabel(shifts, line, 17, Burgundy).Name = "career-opening-schedule";
             if (_simulator.PreviewMemberDues() is { } fee)
             {
@@ -753,9 +757,13 @@ public partial class MainScene
         funds.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         funds.HorizontalAlignment = HorizontalAlignment.Right;
         var activities = ActionGrid(page);
+        var sunday = PersonalCareer.NextSunday(today);
+        var plan = career.SundayBooking(sunday);
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {
             if (kind == PersonalActionKind.Housework && budget is null) continue;
+            if (kind == PersonalActionKind.FamilySundays &&
+                (career.FirstHouseholdBill is not { } firstBill || firstBill > today)) continue;
             var label = CareerUi($"activity-{kind}");
             var blocked = _simulator.PersonalActivityUnavailableReason(kind);
             var (duration, cost) = CampaignSimulator.ActivityTerms(kind);
@@ -765,6 +773,9 @@ public partial class MainScene
                     => BiographyText("Offset extra fatigue", "Снять усталость после смены"),
                 PersonalActionKind.Rest => career.Health >= 100 ? BiographyText("Already rested", "Здоровье на максимуме")
                     : BiographyText("Recover health", "Восстановить здоровье"),
+                PersonalActionKind.FamilySundays => BiographyText(
+                    $"Prepay 4 Sundays from {OverviewDate(sunday)} · 3 h, support +15 each",
+                    $"Оплатить 4 воскресенья с {OverviewDate(sunday)} · по 3 ч, поддержка +15 за встречу"),
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
                     : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
                 PersonalActionKind.Housework => BiographyText($"Save {Money(budget.Cost - PersonalCareer.HouseholdBill(true))} · family +{Math.Min(5, 100 - career.FamilySupport)}",
@@ -773,16 +784,26 @@ public partial class MainScene
                     + $" {Math.Min(career.EducationSessions + 1, PersonalCareer.EducationTarget)}/{PersonalCareer.EducationTarget}",
                 _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")
             };
+            if (kind == PersonalActionKind.FamilySundays && plan != null)
+            {
+                var end = PersonalCareer.NextSunday(plan.On).AddDays(7 * (PersonalCareer.SundayCount - 1));
+                var dates = OverviewDate(sunday) + (end == sunday ? "" : " – " + OverviewDate(end));
+                blocked = BiographyText($"Family visits paid · {dates} · 3 h each · support +15",
+                    $"Встречи с семьёй оплачены · {dates} · по 3 ч, поддержка +15");
+            }
+            else if (kind == PersonalActionKind.FamilySundays && blocked is null && budget.Remaining < cost)
+                effect += BiographyText(" · check household costs", " · проверьте расходы на хозяйство");
             var balance = blocked is not null ? null : BiographyText(
                 $"Afterwards {free-duration} h free", $"Останется {free-duration} ч")
                 + (cost == 0 ? "" : BiographyText($" and {Money(wallet-cost)} units", $" и {Money(wallet-cost)} ед."));
             var terms = CareerUi("hours-short", duration)
                 + (cost == 0 ? "" : BiographyText($" · {Money(cost)} units", $" · {Money(cost)} ед."));
-            CareerActionRow(activities, $"act-{kind}", label + "   /   " + terms, blocked, () =>
+            var note = CareerActionRow(activities, $"act-{kind}", label + "   /   " + terms, blocked, () =>
             {
                 _simulator.DoPersonalActivity(kind);
                 return CareerUi("activity-recorded", label);
             }, blocked is null ? effect + "\n" + balance : null);
+            if (kind == PersonalActionKind.FamilySundays && plan != null) note.Name = "career-family-sundays";
         }
 
         var practice = _simulator.CareerPractice();
@@ -1784,6 +1805,9 @@ public partial class MainScene
             return "После выхода вернуться в эту группу нельзя.";
         if (reason.EndsWith(" after ExpelledMember status.", StringComparison.Ordinal))
             return "После исключения вернуться в эту группу нельзя.";
+        const string conflict = "A family visit conflicts with your commitments on ";
+        if (reason.StartsWith(conflict, StringComparison.Ordinal))
+            return $"На встречу с семьёй не хватает времени {reason[conflict.Length..]}";
         const string timePrefix = "This takes ";
         const string timeSuffix = " free hours.";
         if (reason.StartsWith(timePrefix, StringComparison.Ordinal) && reason.EndsWith(timeSuffix, StringComparison.Ordinal))
@@ -1822,6 +1846,9 @@ public partial class MainScene
             "You can change your work schedule once a day." => "График работы можно менять раз в день.",
             "Today's commitments leave too little time for this shift." => "На эту смену уже не хватает времени из-за сегодняшних дел.",
             "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",
+            "The first household bill has not settled yet." => "Сначала дождитесь первого расчёта за хозяйство.",
+            "There are fewer than four weeks left on the calendar." => "В календаре осталось меньше четырёх недель.",
+            "Family Sundays are already booked." => "Встречи с семьёй уже оплачены.",
             "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",
@@ -1833,7 +1860,7 @@ public partial class MainScene
     }
 
     /// <summary>An action and, beside it, the simulation's reason when it cannot be taken now, so the reason is read without hovering.</summary>
-    private void CareerActionRow(GridContainer grid, string key, string label, string reason, Func<string> action, string consequence = null)
+    private Label CareerActionRow(GridContainer grid, string key, string label, string reason, Func<string> action, string consequence = null)
     {
         reason = CareerRestrictionText(reason);
         var button = AddButton(grid, label, () => RunCareerAction(action, key));
@@ -1845,6 +1872,7 @@ public partial class MainScene
             button.TooltipText = button.AccessibilityDescription = consequence;
         note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return note;
     }
 
     private void AddCareerChoice(GridContainer grid, string key, string label, CareerChoice choice, OrganizationId organization) =>
@@ -1963,6 +1991,7 @@ public partial class MainScene
             "Away express ticket" => CareerUi("travel-AwayExpress"),
             "Study logistics" => CareerUi("activity-Study"),
             "Spend time with family" => CareerUi("activity-Family"),
+            PersonalCareer.SundayPlan => CareerUi("activity-FamilySundays"),
             _ => label
         };
     }

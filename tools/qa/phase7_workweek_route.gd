@@ -22,6 +22,9 @@ func run() -> void:
     if not await click(choose("Continue campaign", "Продолжить кампанию")): return
     var deadline := Time.get_ticks_msec() + 60000
     while node("read-day") == null and Time.get_ticks_msec() < deadline: await process_frame
+    if args.has("--family-sundays"):
+        await sunday_visits(source, checksum)
+        return
     if args.has("--family-visit") or args.has("--family-chores"):
         await family_recovery(source, checksum, args.has("--family-visit"))
         return
@@ -104,4 +107,54 @@ func family_recovery(source: String, checksum: String, visit: bool) -> void:
         and support == (60 if visit else 20) and end.PersonalCareer.IsPersonalMode and end.PersonalCareer.CharacterId.Value == player
         and FileAccess.get_sha256(source) == checksum, "Household path changed %s %d %d %d %d" % [end.CurrentDate,hours,bills,fees,support]): return
     print("GODOT FAMILY RECOVERY PASS ",choose("EN","RU"), " 2076-07-29 hours=",hours," support=",support," household+visits=",spent)
+    root.close_requested.emit()
+
+# Same seed 99 recovery slot as the manual visit control. Reserve four
+# Sundays with one input, reload midway and check fees.
+func sunday_visits(source: String, checksum: String) -> void:
+    var start := read_family_slot()
+    if not check(start.CurrentDate == "2076-07-01" and start.PersonalCareer.FamilySupport == 0,
+        "Expected an exhausted household on 1 July 2076"): return
+    if not await click("read-day", true) or not await click("act-FamilySundays", true): return
+    if not await click("campaign-save-command", true): return
+    var reserved := read_family_slot()
+    if not check(reserved.PersonalCareer.FamilySupport == 0 and reserved.PersonalCareer.Activities.size() == start.PersonalCareer.Activities.size() + 1,
+        "Advance reservation credited an unearned visit"): return
+    for week in 4:
+        var status := node("career-family-sundays") as Label
+        var offer := node("act-FamilySundays") as Button
+        if not check(offer != null and offer.disabled and status != null and choose("Family visits paid", "Встречи с семьёй оплачены") in status.text,
+            "Missing booked dates or available duplicate booking"): return
+        if week == 0 and not await capture_folio("01-reserved.png", status): return
+        if not await click("campaign-advance-week", true): return
+        if week == 1:
+            if not await click("campaign-save-command", true) or not await reload_career(): return
+            if not check(read_family_slot().PersonalCareer.FamilySupport == 30, "Two visits should have settled"): return
+            if not await click("read-day", true): return
+    if not check(node("career-family-sundays") == null and not (node("act-FamilySundays") as Button).disabled,
+        "The four-week reservation did not expire"): return
+    if not await capture_folio("02-complete.png", node("act-FamilySundays")): return
+    if not await click("campaign-save-command", true) or not await reload_career(): return
+    if not await click("campaign-save-command", true): return
+    var end := read_family_slot()
+    var bills := 0
+    var charges := 0
+    for tx in end.Transactions.slice(start.Transactions.size()):
+        if tx.Category == "Personal: Household essentials":
+            bills += 1
+            if not check(tx.Amount == -27 and tx.Source == start.PersonalCareer.CharacterId.Value, "Wrong household bill"): return
+        if tx.Category == "Personal: Four family Sundays":
+            charges += 1
+            if not check(tx.Amount == -20 and tx.Source == start.PersonalCareer.CharacterId.Value, "Wrong plan fee"): return
+        if not check(tx.Category != "Personal: Spend time with family", "Charged twice for a visit"): return
+    var hours := 0
+    var dates := []
+    for act in end.PersonalCareer.Activities.slice(start.PersonalCareer.Activities.size()):
+        hours += int(act.Hours)
+        if int(act.Kind) == 1: dates.append(act.On)
+    if not check(end.CurrentDate == "2076-07-29" and dates == ["2076-07-05", "2076-07-12", "2076-07-19", "2076-07-26"]
+        and hours == 13 and bills == 4 and charges == 1 and end.PersonalCareer.FamilySupport == 60
+        and end.PersonalCareer.CharacterId.Value == start.PersonalCareer.CharacterId.Value and end.PersonalCareer.IsPersonalMode
+        and FileAccess.get_sha256(source) == checksum, "Sunday plan did not survive reload"): return
+    print("GODOT SUNDAYS PASS ", choose("EN", "RU"), " 2076-07-29 hours=13 support=60 household+visits=128")
     root.close_requested.emit()

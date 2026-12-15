@@ -59,7 +59,11 @@ public sealed partial record PersonalCareer
     public bool HelpedBefore(DateOnly due, int days)
     {
         bool Recent(DateOnly on) => due.DayNumber - on.DayNumber >= 1 && due.DayNumber - on.DayNumber <= days;
-        return Activities.Any(a => a.Kind is PersonalActionKind.Housework or PersonalActionKind.Family && Recent(a.On))
+        // Sunday visits are prepaid and reserve their hours. Forecast only
+        // Sundays before this bill, never the day the arrangement was made.
+        return Activities.Any(a => a.Kind == PersonalActionKind.FamilySundays
+            ? NextSunday(a.On) < due && NextSunday(a.On).DayNumber + 7 * (SundayCount - 1) >= due.DayNumber - days
+            : a.Kind is PersonalActionKind.Housework or PersonalActionKind.Family && Recent(a.On))
             || AwayDays?.Any(a => a.Result == AwayDayResult.FamilyTime && Recent(a.Day)) == true;
     }
 

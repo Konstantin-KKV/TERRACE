@@ -4,7 +4,7 @@ public enum PersonalEmployment { Unemployed, PartTime, FullTime }
 public sealed record WorkScheduleChange(DateOnly Day, PersonalEmployment Before, PersonalEmployment After, EventId RecordId);
 public readonly record struct PersonalPayWeek(DateOnly PayDay, int Weekdays, int FullDays, int PartDays,
     decimal Amount, int HealthChange);
-public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework }
+public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework, FamilySundays }
 public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity, VouchForTrainee, MatchDebrief, ShareHistory }
 public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
 public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind Kind, string Caption, DateOnly FiledOn, EventId HistoryId)
@@ -58,6 +58,27 @@ public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly St
     public List<WorkScheduleChange>? WorkChanges { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DateOnly? FirstHouseholdBill { get; set; }
+
+    public const int VisitHours = 3;
+    public const int VisitSupport = 15;
+    public const decimal VisitCost = 5m;
+    public const int SundayCount = 4;
+    public const string SundayPlan = "Four family Sundays";
+    public static DateOnly NextSunday(DateOnly day) => day.AddDays(7 - (int)day.DayOfWeek);
+
+    // Book today, start on the next Sunday. An existing booking is itself
+    // the reservation, so a save needs no second copy of the upcoming dates.
+    public PersonalActivity? SundayBooking(DateOnly day) => day.DayOfWeek != DayOfWeek.Sunday ? null :
+        Activities.LastOrDefault(a => a.Kind == PersonalActionKind.FamilySundays
+            && day.DayNumber - a.On.DayNumber is > 0 and <= 7 * SundayCount);
+
+    // A prepaid visit is a private dated consequence. It must not consume
+    // another draw from the public season when the player opens a different desk.
+    public static EventId SundayRecord(EventId booking, DateOnly day)
+    {
+        var key = FormattableString.Invariant($"terrace/family-sunday/v1/{booking.Value:N}/{day.DayNumber}");
+        return new EventId(new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)).AsSpan(0, 16)));
+    }
 
     public const decimal WeeklyEssentials = 27m;
     public const decimal HouseworkSaving = 7m;
