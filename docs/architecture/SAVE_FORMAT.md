@@ -2,10 +2,21 @@
 
 ## Current format
 
-`JsonCampaignStore` currently reads versions 1 through 28. The writer picks the lowest applicable format for the data it must preserve. The outer slot may be JSON or gzip, and the loader detects the encoding from the file header.
+`JsonCampaignStore` currently reads versions 1 through 39. The writer picks the lowest applicable format for the data it must preserve. The outer slot may be JSON or gzip, and the loader detects the encoding from the file header.
 
 | Format | Data requiring this version |
 |---:|---|
+| 39 | Explicit depot placement or work-and-care opening, including private member assessments when applicable |
+| 38 | Personal away-day response and its settled consequences |
+| 37 | Teaching from a witnessed historical match |
+| 36 | Lapsed policy dispute |
+| 35 | Personal post-match debrief |
+| 34 | Vouching for a trainee |
+| 33 | The first household bill has a date |
+| 32 | Dated employment changes |
+| 31 | Withdrawal of a solo display |
+| 30 | Mirrored design layer |
+| 29 | Identified or hidden layer |
 | 28 | Personal group duties, including attributed away bookings, signed issues, council business and recorded member ballots |
 | 27 | The two-tier Serrandia campaign, opted into its paired calendars by the founding inland season |
 | 26 | Supporter identity, personal keepsake or a fan publication with a named editor |
@@ -155,3 +166,11 @@ The campaign seed and identifier sequence are authoritative save state. Generate
 ## Historical limitations of version 2
 
 Version 2 is an early JSON snapshot schema, not a general migration framework. It has no content-version fingerprint, corruption checksum, slots, autosave policy, or migration chain beyond the explicit version 1 defaults described above.
+
+## Phase 7 · reading older careers
+
+The current reader accepts older opening terms. A missing opening means the original part-time contract. The two optional contracts require format 39 and a valid initial deposit. A dated job change affects only subsequent work. Recalculate placement wages against the historical shift and date of qualification. A newly purchased household service has a private activation event. Earlier household budgets never acquire retroactive charges.
+
+New openings record assessments on the first of a month only for paying roles. A statement stores the group, date, paying headcount and actual share. Reconcile it with that day's personal funds after wages, essential bills, outside help and any station shift. Verify the one combined organization payment at the dated local rate. A waiver has no debit. Branch transfers read the actual payment. Validation checks the saved statement and receipt pair. The pilot has no complete independent census of every past membership roster.
+
+Debits for outside help and individual contributions have dated identifiers derived from the private career. They do not consume the public sequence. Event definitions embedded in saves must have distinct IDs and known triggers and effects. The tradition project must agree with the versioned content catalogue and with its restricted source, decision, payment, booking and outcome. Readers from older releases cannot be assumed to understand new event types even if an older writer format applies. Keep a pre-upgrade backup.

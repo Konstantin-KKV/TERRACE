@@ -65,3 +65,13 @@ The [task register](PHASE_7_TASK_TRACKER.md) is the detailed plan. Each row owns
 3. P7-G consumes witnessed outcomes from C–F. P7-H prices real participation and supplies. P7-I archives their proofs. Integrate P7-J at each change, including quiet-day pacing and the inherited visual checks. Use 12–108 for product requirements and 123–138 for the corresponding checks.
 4. P7-K compares controls, current outcomes, delayed effects, performance and scale under 117–122. Repeat the affected scenarios after each correction. P7-L audits requirements 139–147, records residual risks and prepares an internal build and independent restore. Keep wider geography in Phase 8.
 5. For each block inspect, implement, test, play, review, correct and commit. Preserve failures and superseding evidence. Never infer that a whole milestone passed from a subset. Stop external retries after a confirmed service restriction and continue local work. No Steam, public upload, purchases or rights assumptions.
+
+## Implemented series and dependency order
+
+The [current matrix](PHASE_7_ACCEPTANCE_MATRIX.md) and [recovery state](PHASE_7_CAMPAIGN_STATE.md) supersede intake estimates. The original task scope remains in the register. One scheduler now links paid work, household support, group affordability, time interruptions, actual travel, delayed projects, witnessed seating and transitions of authority. The follow-up below is ordered by the evidence that must exist first.
+
+1. Use the existing 2076 handover slot to split resume time by load, validation and first display. Recheck the same contacts, current leader and diary before and after each optimization.
+2. Keep the two current seeds fixed while varying the starting volunteers, club income and third-party mandates one factor at a time. Compare active and passive recruitment, closures, first nominations and leader age. A name change cannot count as a new decision.
+3. Build the next late-career choice from preserved evidence. Test an editor deciding whether a scarce original can be loaned, copied or withheld, with an identifiable reader, cost, return date and consequence. Recheck archive custody before adding distribution or new art.
+4. Use the resulting pressure to test transfer, voluntary succession, institutional continuity and recovery. Preserve the original player's private ledger. Changing the controlled person remains a separate product decision.
+5. Compare full and reduced detail against the same paid trips, election results and timestamps before expanding the database. The [Phase 8 proposal](PHASE_8_WORLD_DATABASE_PLAN.md) is a dependency plan. No external data import or release follows from this checkpoint.

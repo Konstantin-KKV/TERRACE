@@ -9,6 +9,10 @@ TERRACE uses a platform-independent C# simulation core. Godot provides rendering
 - `Terrace.Application`: future commands and use cases
 - `Terrace.Client`: Godot .NET presentation
 
+## Live pilot
+
+The [Phase 7 scheduler and authority boundaries](../production/PHASE_7_SIMULATION_DESIGN.md) describe the active simulation. The [slot specification](SAVE_FORMAT.md) documents the current version selection and private records. The following order describes the initial slice.
+
 ## Initial daily order
 For each calendar date crossed by an advance command, including the target date:
 1. Advance the campaign date.

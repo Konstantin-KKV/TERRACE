@@ -1,0 +1,35 @@
+# Phase 7 · performance and scale
+
+Measured on an Intel Mac with Godot 4.7.2 .NET and the compatibility renderer. The native logs identified a Radeon Pro 5300. These measurements do not certify another processor or a graphics driver. No renderer replacement or unprofiled cache change was made.
+
+## Different clocks measure different work
+
+| Work | Observation | Boundary |
+|---|---|---|
+| Recurring group world, 50 seasons | 2,648 ms at seed 2026 and 3,118 ms at seed 99 | The harness's internal timer, 18,263 calendar days and 600 completed fixtures per world. No player decisions |
+| Two regional seasons, seed 1403 | Creation 254 ms, first interval 273 ms, save 553 ms, validated load 176 ms, second interval 164 ms | Eight clubs, eight groups and 32 founders. The independently resumed checkpoint produced the same full save |
+| 18 personal campaigns over 50 years | Wall clock 9.25–52.05 s per process, maximum resident set 124.2–162.7 MiB across runs | Includes policy previews every 14 days, reporting, five compressed checkpoints, reloading and byte comparisons. Up to three workers ran alongside other QA. These are elapsed observations under load |
+| 50-year personal slots | 2,649,401–3,683,846 bytes compressed | Size varies with actual history and payments. The 90-file archive includes an index for each seed |
+| Windowed 2076 handover | 4,284 ms reported by the Russian continue route | One 1600×900 run covering the resumed screen. It had a long diary. This is a latency concern and a single observation |
+
+The group-only diagnostic reported 19,484,076 and 19,626,834 save bytes and about 182.7 and 181.6 MB cumulatively allocated. It reported no peak working set. The process memory observations above come from separate timed personal runs. Compare like scenarios before drawing conclusions about overhead.
+
+## Continuing a career
+
+Each existing checkpoint was independently loaded, compressed, opened a second time and advanced one day on both branches. A full JSON digest comparison verified identical state. The first advance timer includes creation of the live simulator. It excludes both file loads and rendering. Values in milliseconds come from 18 separate processes per horizon.
+
+| Years | Min | Median | Max |
+|---:|---:|---:|---:|
+| 1 | 43.21 | 49.94 | 72.70 |
+| 5 | 55.42 | 59.20 | 83.32 |
+| 10 | 54.35 | 57.44 | 81.10 |
+| 25 | 53.07 | 61.47 | 169.50 |
+| 50 | 53.57 | 61.28 | 66.16 |
+
+The [synthetic test](PHASE_7_SCALE.md) separately covers 200 organizations, 1,999 people and a 200-person selected group. Large worlds remain unproven for a whole season at this density. The next performance investigation should separate disk, validation, diary queries, portrait reads and layout on the same long slot. Compare fresh processes with repeat opens before optimizing. Preserve the earlier workshop cold and warm measurements as historical controls.
+
+## Resume profile on the same slot
+
+An instrumented repeat used `TERRACE_LOAD_TIMINGS=1` and `TERRACE_VALIDATION_TIMINGS=1` on the same Russian handover journey. Continue to the first accessible diary control took 4,171 ms. Read and decompression took 27.3 ms, JSON deserialization 856.7 ms and validation plus materialization 571.0 ms. Initial refresh reported 1,029.65 ms. The background loader and scene setup may overlap. The numbers should not be added as independent sequential stages.
+
+Within that refresh the membership and progression section took 172.77 ms, diary records 68.50 ms and schedule 59.74 ms. After advancing a week, an in-process reload took 752.8 ms for the store and 599.37 ms for refresh. The second world had changed, so this is not a controlled cold versus warm speedup. The route confirmed the incumbent, diary and contacts after reload. Investigate serializer startup and repeated membership projections before adding caches. No validation was bypassed.
