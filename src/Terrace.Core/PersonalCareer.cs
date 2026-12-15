@@ -31,7 +31,7 @@ public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress }
 public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict }
 public readonly record struct PersonalTripId(Guid Value);
 
-public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn, EventId StartedId)
+public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn, EventId StartedId)
 {
     public const int StoryYears = 5;
     public const int StoryHours = 2;
@@ -97,6 +97,7 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
         if (monday.DayOfWeek != DayOfWeek.Monday || monday <= StartedOn)
             throw new ArgumentOutOfRangeException(nameof(monday));
         int weekdays = 0, full = 0, part = 0;
+        decimal partPay = 0;
         for (int i = 7; i >= 3; i--)
         {
             var day = monday.AddDays(-i);
@@ -104,10 +105,10 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
             weekdays++;
             var job = proposed is { } change && day >= change.Day ? change.Schedule : EmploymentOn(day);
             if (job == PersonalEmployment.FullTime) full++;
-            else if (job == PersonalEmployment.PartTime) part++;
+            else if (job == PersonalEmployment.PartTime) { part++; partPay += PartTimeRate(day); }
         }
         if (weekdays == 0) return new(monday, 0, 0, 0, 0, 0);
-        var pay = decimal.Round(householdIncome * (52m * full + 30m * part) / weekdays, 2);
+        var pay = decimal.Round(householdIncome * (52m * full + partPay) / weekdays, 2);
         var health = (int)decimal.Round((3m * (weekdays - full) - 8m * full) / weekdays, 0, MidpointRounding.AwayFromZero);
         return new(monday, weekdays, full, part, pay, health);
     }

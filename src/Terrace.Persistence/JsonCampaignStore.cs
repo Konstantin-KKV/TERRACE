@@ -65,7 +65,8 @@ public sealed partial class JsonCampaignStore
     internal const int LapsedMotionFormatVersion = 36;
     internal const int VeteranStoryFormatVersion = 37;
     internal const int AwayDayFormatVersion = 38;
-    public const int CurrentFormatVersion = AwayDayFormatVersion;
+    internal const int OpeningFormatVersion = 39;
+    public const int CurrentFormatVersion = OpeningFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -80,7 +81,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Career?.AwayDays is { Count: > 0 } ? AwayDayFormatVersion
+            FormatVersion = world.Career?.Opening is not null ? OpeningFormatVersion
+                : world.Career?.AwayDays is { Count: > 0 } ? AwayDayFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.ShareHistory) == true ? VeteranStoryFormatVersion
                 : world.PolicyDisputes.Any(q => q.Status == PolicyDisputeStatus.Lapsed) ? LapsedMotionFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true ? MatchDebriefFormatVersion

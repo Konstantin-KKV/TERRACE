@@ -425,8 +425,11 @@ public partial class MainScene
             return BiographyText($"Took part in {community.Name} at {community.Venue}.", $"Участие в событии «{community.Name}», {community.Venue}.");
         if (career.Keepsakes?.FirstOrDefault(item => item.HistoryId == record.Id) is { } keepsake)
             return KeepsakeLabel(keepsake.Kind) + " · " + keepsake.Caption;
+        if (record.Type == PersonalCareer.CoverStarted)
+            return BiographyText("Four weeks without help at home. Outside help is now due on the first Monday of an unattended month.",
+                "Четыре недели без помощи дома. С этого дня в первый понедельник после такого перерыва нужна помощь по хозяйству.");
         if (record.Id == career.StartedId)
-            return BiographyText("Personal career opened.", "Личная карьера началась.");
+            return BiographyText("Personal career opened.", "Личная карьера началась.") + " · " + OpeningTitle(career.Opening ?? CareerOpening.Regular);
         if (career.Activities.FirstOrDefault(item => item.RecordId == record.Id) is { } activity)
             return $"{CareerUi($"activity-{activity.Kind}")} · {CareerUi("hours-short", activity.Hours)}";
         if (career.Commitments.FirstOrDefault(item => item.RecordId == record.Id) is { } commitment)

@@ -22,15 +22,21 @@ public sealed partial class CampaignSimulator
         .Where(character => _world.Clubs.ContainsKey(character.ClubAffinity) && character.Age(_world.CurrentDate) >= 16)
         .OrderBy(character => character.Name, StringComparer.Ordinal).ToList();
 
-    public void BeginPersonalCareer(CharacterId id)
+    public void BeginPersonalCareer(CharacterId id, CareerOpening opening = CareerOpening.Regular)
     {
         if (_world.Career is not null || CareerChoices().All(character => character.Id != id))
             throw new InvalidOperationException("Choose an eligible supporter to begin.");
         var character = GetCharacter(id);
         var date = _world.CurrentDate;
-        var history = AddPersonalHistory("PersonalCareerStarted", $"{character.Name} began a personal career with savings of {PersonalCareer.OpeningSavings:0.00} units.", id.Value);
-        _world.StartPersonalCareer(new PersonalCareer(id, date, history.Id) { IsPersonalMode = true });
-        PersonalPayment(id, PersonalCareer.OpeningSavings, "Starting savings");
+        var balance = PersonalCareer.SavingsFor(opening);
+        var history = AddPersonalHistory("PersonalCareerStarted", $"{character.Name} began a personal career with savings of {balance:0.00} units.", id.Value);
+        _world.StartPersonalCareer(new PersonalCareer(id, date, history.Id)
+        {
+            IsPersonalMode = true,
+            Opening = opening == CareerOpening.Regular ? null : opening,
+            Employment = PersonalCareer.OpeningJob(opening)
+        });
+        PersonalPayment(id, balance, "Starting savings");
     }
 
     public void SetSupporterIdentity(SupporterIdentity? identity)
@@ -72,7 +78,7 @@ public sealed partial class CampaignSimulator
         ids.UnionWith(_world.FanzineIssues.Where(item => item.EditorId == reader).Select(item => item.HistoryId));
         var publicAppearances = _world.CommunityEvents.Where(item => item.Outcome?.Participants.Contains(reader) == true)
             .Select(item => item.Outcome!.HistoryId).ToHashSet();
-        return _world.History.Where(record => (ids.Contains(record.Id) && CanReadPersonalRecord(record, reader))
+        return _world.History.Where(record => ((ids.Contains(record.Id) || record.Type == PersonalCareer.CoverStarted) && CanReadPersonalRecord(record, reader))
                 || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)))
             .OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList();
     }
@@ -148,6 +154,7 @@ public sealed partial class CampaignSimulator
         var monday = PersonalCareer.NextPayDay(today);
         var rate = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
         var pay = career.PayWeek(monday, rate, (today, employment));
+        pay = pay with { HealthChange = career.EffectiveRecovery(monday, pay.HealthChange) };
         var hours = PersonalDayHours(career, monday, employment);
         foreach (var day in career.Trips.Where(trip => trip.Result is null)
             .Select(trip => GetFixture(trip.FixtureId).Date)
@@ -186,7 +193,7 @@ public sealed partial class CampaignSimulator
         };
         // Weekend household responsibilities and low family support both take time out of the plan.
         if (day.DayOfWeek == DayOfWeek.Sunday) baseHours -= career.FamilySupport >= 50 ? 2 : 4;
-        return baseHours;
+        return baseHours - career.ReservedAtHomeOrCollege(day);
     }
 
     public int PersonalFreeHours(DateOnly day) => Math.Max(0, PersonalHoursBalance(day));
@@ -399,17 +406,33 @@ public sealed partial class CampaignSimulator
         var character = GetCharacter(career.CharacterId);
         var week = career.PayWeek(date, _world.EconomyAt(character.ClubAffinity, date).HouseholdIncome);
         if (week.Amount > 0) PersonalPayment(character.Id, week.Amount, "Weekly pay");
-        career.Health = Math.Clamp(career.Health + week.HealthChange, 0, 100);
+        career.Health = Math.Clamp(career.Health + career.EffectiveRecovery(date, week.HealthChange), 0, 100);
         var housework = career.HasHousework(date);
         var stayedHome = career.AwayDays?.Any(d => d.Result == AwayDayResult.FamilyTime && date.DayNumber - d.Day.DayNumber is >= 1 and <= 7) == true;
         if (!housework && !stayedHome && !career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
             career.FamilySupport = Math.Max(0, career.FamilySupport - 8);
         if (!HouseholdDue(career, date)) return;
         career.FirstHouseholdBill ??= date;
-        var cost = PersonalCareer.HouseholdBill(housework);
+        var cost = career.WeeklyCost(date, housework);
+        var cover = career.NeedsCover(date);
         var paid = Math.Clamp(_world.PersonalBalance(career.CharacterId), 0m, cost);
         if (paid > 0) PersonalPayment(career.CharacterId, -paid, PersonalCareer.HouseholdCategory);
         // The household goes without essentials rather than borrowing or drawing group funds.
+        if (cover)
+        {
+            // Keep the original essentials receipt intact. This is a separate
+            // service supplied on the first Monday, paid from remaining funds.
+            if (!_world.History.Any(h => h.Type == PersonalCareer.CoverStarted))
+                _world.History.Add(new HistoricalEvent(new EventId(career.HomeHelpId(date, true)), date,
+                    PersonalCareer.CoverStarted, PersonalCareer.CoverStarted, [career.CharacterId.Value])
+                    { Provenance = DataProvenance.Simulated, RestrictedTo = [] });
+            var extra = Math.Clamp(_world.PersonalBalance(career.CharacterId), 0m, PersonalCareer.CoverCost);
+            if (extra > 0) _world.Transactions.Add(new FinancialTransaction(career.HomeHelpId(date), date, -extra,
+                career.CharacterId.Value.ToString(), PersonalCareer.CoverCategory, "Personal: " + PersonalCareer.CoverCategory));
+            paid += extra;
+            cost += PersonalCareer.CoverCost;
+            career.Health = Math.Max(0, career.Health - PersonalCareer.CoverFatigue);
+        }
         if (paid < cost)
         {
             career.Health = Math.Max(0, career.Health - PersonalCareer.ShortfallHealthCost);
@@ -429,7 +452,7 @@ public sealed partial class CampaignSimulator
         var monday = PersonalCareer.NextPayDay(_world.CurrentDate);
         if (!HouseholdDue(career, monday)) return null;
         var done = career.HasHousework(monday);
-        var cost = PersonalCareer.HouseholdBill(done);
+        var cost = career.WeeklyCost(monday, done) + (career.NeedsCover(monday) ? PersonalCareer.CoverCost : 0m);
         var income = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
         var net = _world.PersonalBalance(career.CharacterId) + career.PayWeek(monday, income).Amount - cost;
         var previous = monday.AddDays(-7);
@@ -439,7 +462,13 @@ public sealed partial class CampaignSimulator
             var account = career.CharacterId.Value.ToString();
             var paid = _world.Transactions.LastOrDefault(t => t.Date == previous && t.Source == account
                 && t.Category == "Personal: " + PersonalCareer.HouseholdCategory);
-            missed = PersonalCareer.HouseholdBill(career.HasHousework(previous)) + (paid?.Amount ?? 0m);
+            missed = career.WeeklyCost(previous, career.HasHousework(previous)) + (paid?.Amount ?? 0m);
+            if (career.NeedsCover(previous) && _world.History.Any(h => h.Type == PersonalCareer.CoverStarted && h.Date <= previous))
+            {
+                var help = _world.Transactions.LastOrDefault(t => t.Date == previous && t.Source == account
+                    && t.Category == "Personal: " + PersonalCareer.CoverCategory);
+                missed += PersonalCareer.CoverCost + (help?.Amount ?? 0m);
+            }
         }
         return new(monday, cost, Math.Max(0, net), Math.Max(0, -net), missed, done);
     }

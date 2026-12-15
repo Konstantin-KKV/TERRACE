@@ -25,6 +25,7 @@ public partial class MainScene
     private OrganizationId? _careerGroup;
     private bool _choosingCareer;
     private CharacterId? _careerCandidate;
+    private CareerOpening _careerOpening;
     private ClubId? _careerCandidateClub;
     private (DateOnly On, string Message)? _careerRejection;
     private bool _careerAllPeople;
@@ -279,7 +280,26 @@ public partial class MainScene
         JournalPages(career, character, passport, payments, pages, group.GetParent<Control>(), record, reopen);
     }
 
-    /// <summary>No career yet: pick one supporter of the current campaign. Starting savings are the simulation's constant.</summary>
+    private string OpeningTitle(CareerOpening opening) => opening switch
+    {
+        CareerOpening.Trainee => BiographyText("Depot trainee", "Стажировка в депо"),
+        CareerOpening.Carer => BiographyText("Work and care", "Работа и уход за близкими"),
+        _ => BiographyText("Part-time work", "Неполная занятость")
+    };
+
+    private string OpeningTerms(CareerOpening opening) => opening switch
+    {
+        CareerOpening.Trainee => BiographyText(
+            "Eight weeks at the depot. Classes take 2 h on Tuesdays and Thursdays. Part-time rate 22, then 30 or 36 with the logistics course.",
+            "Восемь недель практики. По вторникам и четвергам занятия по 2 ч. Ставка на полдня 22, затем 30. С курсом логистики — 36."),
+        CareerOpening.Carer => BiographyText(
+            "Full-time shifts. Keep 3 h free every Saturday. After the grace period, a week without family time or housework costs 8 extra.",
+            "Полная занятость. По субботам 3 ч уходят на заботу о близких. После льготного месяца неделя без помощи дома или времени с семьёй обойдётся на 8 дороже."),
+        _ => BiographyText("Part-time shifts leave 7 h free on weekdays. A regular ticket and a place with the group are separate choices.",
+            "В будни свободно 7 ч. Можно купить билет самому или записаться на выезд с группой.")
+    };
+
+    /// <summary>The selection previews the terms. Only starting the career commits them.</summary>
     private void BuildCareerChooser()
     {
         var application = Columns(_careerMode, 10);
@@ -287,8 +307,20 @@ public partial class MainScene
         var heading = MemberPrint(application, "career-chooser-jacket", gate,
             MatchDate(_world.CurrentDate), CareerUi("chooser-title").ToUpper(UiCulture), 576, 48, .93f);
         Rule(heading, Burgundy, 5);
-        OverviewLabel(heading, CareerUi("chooser-intro", LongDate(_world.CurrentDate), Money(PersonalCareer.OpeningSavings)),
+        OverviewLabel(heading, CareerUi("chooser-intro", LongDate(_world.CurrentDate), Money(PersonalCareer.SavingsFor(_careerOpening))),
             20, Sheet);
+
+        var contract = new OptionButton { Name = "career-opening", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        heading.AddChild(contract);
+        foreach (var opening in Enum.GetValues<CareerOpening>()) contract.AddItem(OpeningTitle(opening), (int)opening);
+        contract.Select((int)_careerOpening);
+        contract.ItemSelected += index =>
+        {
+            _careerOpening = (CareerOpening)index;
+            RefreshPersonalCareer();
+            FocusCareer("career-opening");
+        };
+        OverviewLabel(heading, OpeningTerms(_careerOpening), 18, Sheet).Name = "career-opening-terms";
 
         var sheet = DocumentSurface(application, "membership_card", Sheet, 1.5f, 20, 17);
         var eligible = _simulator.CareerChoices();
@@ -379,7 +411,8 @@ public partial class MainScene
         Rule(pass, RuleInk, 1);
         var start = AddButton(pass, CareerUi("begin-as", chosen.Name), () => RunCareerAction(() =>
         {
-            _simulator.BeginPersonalCareer(chosen.Id);
+            _simulator.BeginPersonalCareer(chosen.Id, _careerOpening);
+            _careerOpening = CareerOpening.Regular;
             _choosingCareer = false;
             _careerCandidate = null;
             return CareerUi("career-started");
@@ -576,7 +609,19 @@ public partial class MainScene
         var pay = payments.LastOrDefault(item => item.Destination == account && item.Category == "Personal: Weekly pay");
         OverviewLabel(shifts, $"{CareerUi($"job-{career.Employment}")}. "
             + (pay is null ? CareerUi("no-pay") : CareerUi("last-pay", Money(pay.Amount), OverviewDate(pay.Date))), 19, Ink);
-        var due = OverviewDate(PersonalCareer.NextPayDay(today));
+        var payday = PersonalCareer.NextPayDay(today);
+        var due = OverviewDate(payday);
+        if (career.Opening is { } opening)
+        {
+            var line = opening == CareerOpening.Trainee && !career.OnPlacement(today)
+                ? (career.LogisticsCourseBefore(today) ? BiographyText("Qualified · part-time rate 36", "Курс окончен · ставка на полдня 36")
+                    : BiographyText("Part-time rate 30 · finish logistics for 36", "Ставка на полдня 30 · с курсом логистики 36"))
+                : opening == CareerOpening.Carer
+                    ? BiographyText("Family care · Saturday 3 h. Help at home or spend time with family this week to save 8 on the next bill.",
+                        "Забота о близких · в субботу занято 3 ч. Помощь дома или день с семьёй экономят 8 в неделю после льготного месяца.")
+                    : OpeningTerms(opening);
+            OverviewLabel(shifts, line, 17, Burgundy).Name = "career-opening-schedule";
+        }
         OverviewLabel(shifts, BiographyText($"Estimated pay on {due}  /  weekday hours free  /  health change",
             $"Прогноз на {due}  /  свободно в будни  /  здоровье"), 17, Burgundy).Name = "career-pay-legend";
         // A flow, so the three schedules wrap rather than widen the page in Russian or on a narrow window.
@@ -629,6 +674,15 @@ public partial class MainScene
             var text = BiographyText($"Household costs on {due} · −{cost}   /   funds after pay and costs {net}",
                 $"На хозяйство {due} · −{cost}   /   после зарплаты и расходов останется {net}");
             if (budget.HouseworkDone) text += BiographyText(" · helped at home", " · помощь по дому учтена");
+            if (career.Opening == CareerOpening.Carer && !career.HelpedBefore(budget.Due, 7))
+                text += BiographyText(" · includes 8 for care", " · в том числе 8 за уход");
+            if (career.NeedsCover(budget.Due))
+                text += BiographyText(" · includes 13 for home help, −4 health. Spend time with family or help at home before Monday to avoid both.",
+                    " · в том числе 13 за помощь по дому, здоровье −4. До понедельника можно побыть с семьёй или помочь по дому, чтобы избежать обеих потерь.");
+            else if (budget.Due.DayNumber - career.StartedOn.DayNumber >= PersonalCareer.IntroDays
+                && !career.HelpedBefore(budget.Due, PersonalCareer.CoverInterval))
+                text += BiographyText(" · four weeks away from home limit passive recovery to 80. Outside help due on the first Monday costs 13.",
+                    " · без помощи дома четыре недели здоровье само восстанавливается лишь до 80. В первый понедельник месяца помощь обойдётся в 13.");
             var shiftsDue = (career.AwayDays ?? []).Count(d => d.Choice == AwayDayChoice.StationShift
                 && d.Result == null && d.Day < budget.Due);
             if (shiftsDue > 0)
@@ -673,8 +727,8 @@ public partial class MainScene
                     : BiographyText("Recover health", "Восстановить здоровье"),
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
                     : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
-                PersonalActionKind.Housework => BiographyText($"Save {Money(PersonalCareer.HouseworkSaving)} · family +{Math.Min(5, 100 - career.FamilySupport)}",
-                    $"Экономия {Money(PersonalCareer.HouseworkSaving)} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
+                PersonalActionKind.Housework => BiographyText($"Save {Money(budget.Cost - PersonalCareer.HouseholdBill(true))} · family +{Math.Min(5, 100 - career.FamilySupport)}",
+                    $"Экономия {Money(budget.Cost - PersonalCareer.HouseholdBill(true))} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
                 PersonalActionKind.Study => BiographyText("Logistics", "Логистика")
                     + $" {Math.Min(career.EducationSessions + 1, PersonalCareer.EducationTarget)}/{PersonalCareer.EducationTarget}",
                 _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")
@@ -1827,6 +1881,7 @@ public partial class MainScene
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            PersonalCareer.CoverCategory => BiographyText(label, "Помощь по дому"),
             PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),
             "Home ticket" => CareerUi("travel-HomeTicket"),
             "Away rail ticket" => CareerUi("travel-AwayRail"),

@@ -9,7 +9,7 @@ public sealed partial class JsonCampaignStore
         var records = world.History.Where(item => item.Type == "PersonalShiftChanged").ToArray();
         if (world.Career?.WorkChanges is null && (records.Length > 0 || snapshot.FormatVersion == WorkScheduleFormatVersion))
             throw new InvalidDataException("A personal employment change has no work schedule.");
-        if (world.Career is not { } career || (career.WorkChanges is null && career.FirstHouseholdBill is null)) return;
+        if (world.Career is not { } career || (career.WorkChanges is null && career.FirstHouseholdBill is null && career.Opening is null)) return;
         var changes = career.WorkChanges ?? [];
         if (snapshot.FormatVersion < WorkScheduleFormatVersion || career.WorkChanges is { Count: 0 } || changes.Count != records.Length)
             throw new InvalidDataException("Invalid work schedule version or number of changes.");
@@ -30,14 +30,14 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("Invalid personal shift order, history, or contract.");
         }
         if (changes.Count > 0 && (changes[^1].After != career.Employment || legacy.Any(record => record.Date >= changes[0].Day)
-            || (legacy.Length == 0 && changes[0].Before != PersonalEmployment.PartTime)))
+            || (legacy.Length == 0 && changes[0].Before != PersonalCareer.OpeningJob(career.Opening ?? CareerOpening.Regular))))
             throw new InvalidDataException("Personal schedule disagrees with the active or opening contract.");
 
         // A pre-v32 career can have years of settled receipts under the old terms.
         // The household ledger also proves a modern pay week, even when the
         // first structured change comes later or the contract never changes.
         // Leave earlier deposits alone. Never infer employment from prose.
-        var first = changes.Count > 0 ? PersonalCareer.NextPayDay(changes[0].Day) : career.FirstHouseholdBill!.Value;
+        var first = career.Opening != null ? PersonalCareer.NextPayDay(career.StartedOn) : changes.Count > 0 ? PersonalCareer.NextPayDay(changes[0].Day) : career.FirstHouseholdBill!.Value;
         if (career.FirstHouseholdBill is { } bill && bill < first) first = bill;
         if (first.DayOfWeek != DayOfWeek.Monday || first <= career.StartedOn)
             throw new InvalidDataException("Invalid first personal payday.");
@@ -64,7 +64,13 @@ public sealed partial class JsonCampaignStore
     {
         if (snapshot.FormatVersion < 15 && (snapshot.PersonalCareer is not null || snapshot.PassportStamps?.Any(item => item.PersonalTripId is not null) == true))
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain a personal career.");
+        if ((snapshot.FormatVersion >= OpeningFormatVersion) != (snapshot.PersonalCareer?.Opening != null))
+            throw new InvalidDataException("A career opening requires matching versioned terms.");
         if (snapshot.PersonalCareer is not { } career) return;
+        var opening = career.Opening ?? CareerOpening.Regular;
+        if (!Enum.IsDefined(opening) || career.Opening == CareerOpening.Regular
+            || career.Opening != null && career.WorkChanges is null && career.Employment != PersonalCareer.OpeningJob(opening))
+            throw new InvalidDataException("Invalid opening employment.");
         if (career.Identity is { } identity && (snapshot.FormatVersion < SupporterIdentityFormatVersion || !identity.IsValid()))
             throw new InvalidDataException("A personal identity has incompatible or invalid fields.");
         if (career.Keepsakes is { } keepsakes && (snapshot.FormatVersion < SupporterIdentityFormatVersion || keepsakes.Any(item =>
@@ -81,8 +87,10 @@ public sealed partial class JsonCampaignStore
             || career.EducationSessions is < 0 or > PersonalCareer.EducationTarget || career.Trips is null || career.Activities is null || career.Commitments is null
             || career.Activities.Any(item => item is null) || career.Trips.Any(item => item is null)
             || !InstitutionRecord(world, career.StartedId, "PersonalCareerStarted", career.StartedOn, id.Value)
-            || world.Transactions.Count(item => item.Category == "Personal: Starting savings" && item.Date == career.StartedOn
-                && item.Amount == PersonalCareer.OpeningSavings && item.Destination == id.Value.ToString()) != 1
+            || world.Transactions.Count(item => item.Category == "Personal: Starting savings") != 1
+            || !world.Transactions.Any(item => item.Category == "Personal: Starting savings" && item.Date == career.StartedOn
+                && item.Amount == PersonalCareer.SavingsFor(opening) && item.Source == "Personal income"
+                && item.Destination == id.Value.ToString())
             || world.PersonalBalance(id) < 0)
             throw new InvalidDataException("A personal career has an invalid supporter, opening account or current circumstances.");
 

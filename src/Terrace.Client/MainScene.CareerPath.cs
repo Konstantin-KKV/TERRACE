@@ -71,7 +71,7 @@ public partial class MainScene
                     ? PersonActionLabel(role.Kind) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type == "PersonalShiftChanged" ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -375,7 +375,8 @@ public partial class MainScene
             var team = ColumnBody(badge);
             EditorialLabel(team, club.Name, 26, Ink);
             OverviewLabel(team, AtlasCityLabel(member.Locality ?? club.City), 18, MutedInk);
-            PrintLine(note, BiographyText("Opening savings", "Начальные сбережения"), Money(PersonalCareer.OpeningSavings));
+            PrintLine(note, BiographyText("Opening savings", "Начальные сбережения"), Money(PersonalCareer.SavingsFor(career.Opening ?? CareerOpening.Regular)));
+            PrintLine(note, BiographyText("Starting circumstances", "На старте"), OpeningTitle(career.Opening ?? CareerOpening.Regular));
             Link("personal-profile", "Profile", "Профиль");
         }
         else Link("personal-log", "Diary", "Дневник");
