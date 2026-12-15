@@ -5,7 +5,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class OrganizationOperatingCostsTests
+public sealed partial class OrganizationOperatingCostsTests
 {
     [Fact]
     public void Expanded_groups_pay_only_on_the_month_boundary_and_the_cost_survives_reload()

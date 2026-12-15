@@ -129,6 +129,7 @@ for language in en ru; do
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-$language.log" "--language=$language"
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-low-$language.log" "--language=$language" --low-cash
     run_godot cashbook_museum_route 'GODOT CASHBOOK MUSEUM PASS' "$log_dir/intake-event-$language.log" "--language=$language" --pending-event
+    run_godot home_materials_route 'GODOT HOME MATERIALS PASS' "$log_dir/materials-$language.log" "--language=$language"
     run_godot personal_work_route 'GODOT PERSONAL PAY PASS' "$log_dir/shifts-$language.log" "--language=$language"
     run_godot personal_work_route 'GODOT HOUSEHOLD PASS' "$log_dir/budget-$language.log" "--language=$language" --household
     run_godot matchday_pointer_route 'GODOT AUDIO ACCESS PASS' "$log_dir/chorus-$language.log" "--language=$language" --audio-accessibility-check --pair-practice

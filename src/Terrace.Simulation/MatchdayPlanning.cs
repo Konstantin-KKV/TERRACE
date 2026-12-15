@@ -488,6 +488,8 @@ public sealed partial class CampaignSimulator
     private MatchdayPlanOption QuoteMatchdayOption(Organization organization, MatchdayPlanOption option, Fixture? fixture = null)
     {
         var rates = _world.EconomyAt(organization.ClubId, _world.CurrentDate, organization.Id);
+        if (fixture is not null && option.Id == MatchdayPlanCatalog.HomeBanner)
+            return option with { Cost = QuoteHomeMaterials(organization, fixture, option, rates) };
         if (fixture is not null && option.Id is MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
             or CombinedTravel.Domestic or CombinedTravel.International)
         {

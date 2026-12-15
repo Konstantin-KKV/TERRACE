@@ -15,6 +15,30 @@ public sealed partial class CampaignSimulator
     private const decimal OperatingCostShare = 0.9m;
 
     /// <summary>
+    /// A live classic group buys its stand supplies with the home order. The
+    /// starter pack covers eight places. Each additional place uses one more
+    /// share of materials at the current local price. Two-division groups
+    /// already pay recurring costs, and exchange programmes keep their quotes.
+    /// </summary>
+    private decimal QuoteHomeMaterials(Organization group, Fixture fixture, MatchdayPlanOption option, EconomyRates rates)
+    {
+        // Opening a paid plan never reorders materials for a later roster or
+        // reprices an old order after a change in local costs or campaign rules.
+        if (MatchdayPlanRecord(group.Id, fixture.Id) is { } filed && filed.OptionId == option.Id)
+            return filed.Cost;
+
+        var amount = option.Cost;
+        if (_recurringPilotSeasons && group.Members.Count > OperatingCostFreeMembers
+            && fixture.Kind == FootballFixtureKind.Club && !PilotPyramid.IsEnrolled(_world)
+            && _world.Seasons.Any(s => s.CompetitionId == PilotLeagueCalendar.CompetitionId && s.FixtureIds.Contains(fixture.Id)))
+        {
+            var places = SeatsFor(option.Capacity, FixtureRoster(group, fixture).Count);
+            if (places > OperatingCostFreeMembers) amount = amount * places / OperatingCostFreeMembers;
+        }
+        return rates.Quote(amount, transport: false);
+    }
+
+    /// <summary>
     /// The uncapped operating cost <paramref name="owner"/> owes for the month containing <paramref name="on"/>, computed
     /// from its current dues-paying members and that month's dues rate. Zero outside PilotPyramid, for unknown groups,
     /// and for groups of eight or fewer dues-paying members. Side-effect free; suitable for UI previews.
