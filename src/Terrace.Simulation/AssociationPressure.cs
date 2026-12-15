@@ -36,11 +36,23 @@ public sealed partial class CampaignSimulator
         return (floor, floor + 6 * due, bills, spent);
     }
 
+    // Selected regional managers can also hold back a call. Count the club's
+    // completed seasons across promotions. Remote finances and pyramid running
+    // costs retain their own rules, as do the other classic assembly gates.
+    public bool RegionalDuesReview(OrganizationId id)
+    {
+        if (!_contextualEvents || !_recurringPilotSeasons || _world.Career != null || !IsPlayerControlled(id)) return false;
+        var club = GetOrganization(id).ClubId;
+        return _world.Seasons.Where(s => s.IsComplete && s.Participants.Contains(club)
+                && RegionalLeagueCatalog.Find(s.CompetitionId)?.IsEnrolled(_world) == true)
+            .Select(s => s.CompletedOn!.Value.Year).Distinct().Take(3).Count() == 3;
+    }
+
     public bool DuesCovered(OrganizationId id, DateOnly day)
     {
         var group = GetOrganization(id);
         var due = _world.MonthlyDues(group, day);
-        if (due <= 0 || group.Cash < 12 * due || !ClassicAssembly(group, 3)
+        if (due <= 0 || group.Cash < 12 * due || (!ClassicAssembly(group, 3) && !RegionalDuesReview(id))
             || _world.HeadquartersTenancyOn(id, day) != null
             || _world.RegionalBranches.Any(b => b.IsAffiliated && (b.ParentId == id || b.BranchOrganizationId == id))) return false;
         var plan = DuesPlan(id, day);

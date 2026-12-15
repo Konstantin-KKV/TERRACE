@@ -31,6 +31,10 @@ func run() -> void:
     var unstaffed := OS.get_cmdline_user_args().has("--unstaffed")
     var previous := count_type(before,owner,"LeadershipSuccession" if election else "RotaUncovered" if unstaffed else "RotaDelivered")
     if not await click("nav-group", true): return
+    var summary := node("assembly-group-summary") as Label
+    var people: int = original.Members.values().filter(func(role): return role < 7).size()
+    if not check(summary != null and (choose("Members: ", "Участников: ") + str(people) + " ·") in summary.text,
+        "Council membership includes past members"): return
     if election:
         if not await click("assembly-open-pending-agenda", true): return
         var agenda := node("assembly-agenda-list") as ItemList

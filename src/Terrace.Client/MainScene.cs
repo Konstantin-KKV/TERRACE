@@ -237,7 +237,7 @@ public partial class MainScene : Control
         assemblySpread.AddChild(minutes);
         assemblySpread.AddChild(roster);
         var organizationSection = AddSection(roster, Ui("assembly-constitution"));
-        _organizationDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _organizationDetails = new Label { Name = "assembly-group-summary", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         organizationSection.AddChild(_organizationDetails);
         organizationSection.AddChild(new Label { Text = Ui("assembly-governance") });
         _governanceSelector = new OptionButton { Name = "assembly-governance-kind" };
@@ -1356,7 +1356,7 @@ public partial class MainScene : Control
         var club = _world.Clubs[organization.ClubId];
         RefreshCampaignFrame(club);
         _organizationDetails.Text = Ui("assembly-group-details", organization.Name, club.Name, AtlasCityLabel(club.City),
-            organization.Members.Count, GovernanceLabel(organization.Governance));
+            organization.Members.Values.Count(WorldState.IsCurrentMember), GovernanceLabel(organization.Governance));
         var selectedGovernance = Array.IndexOf(GovernanceChoices, organization.Governance);
         _governanceSelector.Select(selectedGovernance);
         _dateLabel.Text = $"  {FormatDate(_world.CurrentDate)}";

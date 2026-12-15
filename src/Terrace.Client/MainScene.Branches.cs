@@ -464,7 +464,7 @@ public partial class MainScene
             var operations = _simulator.MonthlyOperatingCost(organization.Id, _world.CurrentDate);
             _budgetProjection.Text = Ui("budget-recurring-breakdown", dues, operations, dues - operations);
             _budgetProjection.TooltipText = Ui("budget-operations-policy");
-            if (!PilotPyramid.IsEnrolled(_world))
+            if (!PilotPyramid.IsEnrolled(_world) || _simulator.RegionalDuesReview(organization.Id))
             {
                 var income = covered ? 0m : _world.MonthlyDues(organization, nextCall);
                 _budgetProjection.Text = BiographyText(
