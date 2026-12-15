@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import csv
 from datetime import date
-from collections import Counter
+from collections import Counter, defaultdict
 from decimal import Decimal
 import gzip
 import hashlib
@@ -79,6 +79,12 @@ def away_day_evidence(world, older, history, path):
     receipts = {p["Id"]: p for p in world["Transactions"] if p["Category"] == "Personal: Station shift"}
     study = [a["On"] for a in world["PersonalCareer"]["Activities"] if a["Kind"] == 2]
     stamps = {s["FixtureId"]: s for s in world["PassportStamps"] if s["CharacterId"] == PLAYER}
+    passengers, waiting = defaultdict(list), defaultdict(list)
+    for plan in world["MatchdayPlans"]:
+        roster = plan["Outcome"]
+        if roster:
+            for key, index in (("AttendeeIds", passengers), ("LeftBehindIds", waiting)):
+                index[plan["FixtureId"]].extend([plan["OrganizationId"]] * roster[key].count(PLAYER))
     paid = {t["FixtureId"]["Value"] for t in world["PersonalCareer"]["Trips"]}
     matches = {f["Id"]: f["Date"] for f in world["Fixtures"]}
     dates = set()
@@ -101,6 +107,12 @@ def away_day_evidence(world, older, history, path):
         require(evidence["Date"] == when and evidence["RelatedEntityIds"][:3] == [PLAYER, match, decision]
                 and evidence["RestrictedTo"] == [], f"Lost personal outcome at {path}")
         require((match in stamps) == (result == 0), f"Wrong attendance for {match} at {path}")
+        group = d["Group"]["Value"] if d.get("Group") else None
+        require(passengers[match] == ([group] if result == 0 else []), f"Unexpected passenger on {match} at {path}")
+        if result == 7:  # An access refusal can occur before a booking or during allocation.
+            require(waiting[match] in ([], [group]), f"Wrong access refusal on {match} at {path}")
+        else:
+            require(waiting[match] == ([group] if result == 2 else []), f"Unexpected waiting list on {match} at {path}")
         if result == 0:
             stamp = stamps[match]
             require(stamp["OrganizationId"] == d["Group"]["Value"] and stamp["HistoryId"] in evidence["RelatedEntityIds"],

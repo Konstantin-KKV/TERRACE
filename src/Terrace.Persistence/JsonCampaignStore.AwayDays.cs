@@ -22,7 +22,7 @@ public sealed partial class JsonCampaignStore
         var stamps = world.PassportStamps.Where(s => s.CharacterId == actor.Id).ToLookup(s => s.FixtureId);
         var matches = world.Fixtures.ToDictionary(f => f.Id);
         var tickets = career.Trips.Select(t => matches[t.FixtureId].Date).ToHashSet();
-        var plans = world.MatchdayPlans.ToLookup(p => (p.FixtureId, p.OrganizationId));
+        var plans = world.MatchdayPlans.ToLookup(p => p.FixtureId);
         var last = career.StartedOn;
         void Require(EventId id, DateOnly on, string type, List<Guid> refs)
         {
@@ -41,6 +41,7 @@ public sealed partial class JsonCampaignStore
                 || (day.Group != null) != (day.Choice == AwayDayChoice.WithGroup)
                 || day.Group is { } group && (!world.Organizations.TryGetValue(group, out var org) || org.ClubId != actor.ClubAffinity)
                 || day.Choice == AwayDayChoice.StationShift && actor.Age(day.Day) < 18
+                || (day.Result == null) != (day.Day > world.CurrentDate)
                 || (day.Result == null) != (match.Result == null) || (day.Outcome == null) != (day.Result == null)
                 || (day.Wage != null) != (day.Result == AwayDayResult.Worked))
                 throw new InvalidDataException("Invalid personal away day, fixture or group.");
@@ -50,8 +51,19 @@ public sealed partial class JsonCampaignStore
             Require(day.Decision, day.ChosenOn, PersonalAwayDay.DecisionType(day.Choice), refs);
             if (day.Result is not { } result) continue;
             refs = [actor.Id.Value, day.Fixture.Value, day.Decision.Value];
-            var allocation = day.Group is { } owner ? plans[(day.Fixture, owner)].SingleOrDefault()?.Outcome : null;
             var went = result == AwayDayResult.Travelled;
+            MatchdayOutcome? allocation = null;
+            foreach (var plan in plans[day.Fixture])
+            {
+                if (plan.Outcome is not { } roster) continue;
+                var chosen = day.Group == plan.OrganizationId;
+                if (chosen) allocation = roster;
+                // Access restrictions can exclude an otherwise willing member.
+                // Someone working or staying home never entered the seat allocation.
+                if (roster.Attendees.Contains(actor.Id) && (!chosen || !went)
+                    || roster.LeftBehind.Contains(actor.Id) && (!chosen || result is not (AwayDayResult.NoPlace or AwayDayResult.NoAccess)))
+                    throw new InvalidDataException("Group passenger list contradicts the personal away day.");
+            }
             if (stamps[day.Fixture].Count() != (went ? 1 : 0) || went && stamps[day.Fixture].Single().OrganizationId != day.Group
                 || !Enum.IsDefined(result) || result == AwayDayResult.HealthConflict && day.Choice == AwayDayChoice.AtHome)
                 throw new InvalidDataException("Personal result contradicts attendance or eligibility.");

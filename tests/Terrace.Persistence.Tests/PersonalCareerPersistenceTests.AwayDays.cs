@@ -138,6 +138,51 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(AwayDayChoice.StationShift, "AttendeeIds")]
+    [InlineData(AwayDayChoice.AtHome, "AttendeeIds")]
+    [InlineData(AwayDayChoice.AtHome, "LeftBehindIds")]
+    public void Non_travellers_cannot_be_added_to_a_paid_manifest(AwayDayChoice choice, string list)
+    {
+        var (world, game, away, group) = AwayStart();
+        game.SetPersonalMode(false);
+        game.ConfirmMatchdayPlan(group, away.Id, MatchdayPlanCatalog.AwayCharter);
+        game.SetPersonalMode(true);
+        game.CommitPersonalAwayDay(away.Id, choice);
+        game.AdvanceTo(away.Date);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            store.Load(path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            var outcome = json["MatchdayPlans"]!.AsArray().Single(p =>
+                p!["FixtureId"]!.GetValue<Guid>() == away.Id.Value && p["OrganizationId"]!.GetValue<Guid>() == group.Value)!["Outcome"]!;
+            outcome[list]!.AsArray().Add(Mikhail.Value);
+            outcome["EligibleRoster"] = outcome["EligibleRoster"]!.GetValue<int>() + 1;
+            File.WriteAllText(path, json.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
+    public void Pending_away_day_cannot_survive_its_settlement_date()
+    {
+        var (world, game, away, _) = AwayStart();
+        game.CommitPersonalAwayDay(away.Id, AwayDayChoice.StationShift);
+        game.AdvanceTo(away.Date.AddDays(-1));
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            store.Load(path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            json["CurrentDate"] = JsonValue.Create(away.Date);
+            File.WriteAllText(path, json.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void Organization_view_never_bypasses_a_ticket_conflict_or_creates_consent(bool purchased)
