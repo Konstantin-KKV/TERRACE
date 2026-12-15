@@ -1,6 +1,35 @@
 # Phase 7 · verification record
 
-## Current integration · 15 December 2026
+## Current integration · 4e743b4 · 15 December 2026
+
+Runtime source `4e743b47e010c58fd2abd318017e7b386dbf30b0` on `mac/phase-7`. Intel macOS with Godot 4.7.2 .NET. The previous internal review at 92ed565 and Phase 6 checkpoint c5a1268 remain available. The [results](PHASE_7_MANDATES.md) and [matrix](PHASE_7_ACCEPTANCE_MATRIX.md) distinguish tested paths from remaining checks.
+
+| Check | Evidence |
+|---|---|
+| Solution | Zero warnings or errors. 374 simulation and 340 persistence tests passed, zero failed or skipped. The fare and confirmation mutations reproduced a loader defect before the fix. All four payment and passenger mutations now fail to load. |
+| Runtime | 129 individual headless Godot cases from the live pilot script and nine prepared checks. Locale, save and archive coverage are separate from visible playback. Four release asset tests, an export allowlist and four Windows export fixture tests. No Windows execution. |
+| Windowed | Nine journeys in isolated profiles. Signed replies and election archives ran in RU and EN. A 2076 family appointment ran in both languages on each side of the change. The workshop, mixed materials, two holders and synthetic density checks ran in Russian. |
+| Continuity | Five dates across nine policies and two seeds give 90 snapshots. Their two independent next-day continuations agreed. On all 90 previous snapshots, loading and advancing reproduced the recorded pre-change next-day hashes. This comparison covers those particular dates. |
+| Independent starts | 28 observations across seven starts, two seeds and two horizons. Each pair of compressed saves matched. The 10-year continuation reloads at year two. |
+| Scale | Two seasons, four densities, two seeds. 32 measured save files matched their recorded digests. Serrandia completed ten seasons with independent replay equality, 454 paid matchdays, 24 exchanges, 89 community bookings and 156 people. Without NPC planning the same comparison had no such bookings or exchanges and 48 people. |
+| Export | Two pairs of isolated save and reload operations in the exported app, with private artwork and with embedded resources. Verified the universal binary, both managed payloads, and strict signature after extracting the app archive. Apple Silicon execution is unverified. |
+| Review | 37 distinct PNGs. The four-chapter silent [movie](PHASE_7_WALKTHROUGHS.md) was decoded through frame 1,829 at 1920 × 1080 and 24 fps, duration 76.208 seconds. Two fabric studies in the gallery come from the earlier isolated run of the same stand code. |
+
+### Files and recovery
+
+The local evidence directory is `Local-TERRACE/p7-mandates/current`. The app ZIP includes the launcher and exact runtime hash. Private development art remains external. The four ZIPs contain the app, gallery, saves and test logs respectively. The save archive contains 90 career slots, 56 control files, 32 density files and three CSV indexes. Extract the saves and tests to separate empty folders. Check each internal manifest, then combine the data files in a third folder named by the EVIDENCE variable, omitting both manifests. Names ending in .json can contain compressed saves. The game recognizes the header.
+
+```sh
+python3 -B tools/qa/phase7_mandates.py "$EVIDENCE" --runtime
+```
+
+All 589 test and 181 save-archive entries passed digest verification on extraction. The full verifier reproduced the original report byte for byte from the combined directory.
+
+For the entire handoff run `shasum -a 256 -c SHA256SUMS` from the evidence directory. REVISION.txt and the bundle reference identify the documentation commit. CHANGES.txt lists every changed path since 92ed565. A fresh clone of the bundle should use branch mac/phase-7 and match the recorded revision. Check the tree and run `git fsck --full --no-dangling`. Use a new directory so existing work is preserved.
+
+No independent enjoyment, sound, rights or commercial approval follows from these checks.
+
+## Earlier integration · cf2eef8
 
 The final export and simulation use `cf2eef8af07ec396fb293671fbc5bf25351df074` on Intel macOS with Godot 4.7.2 .NET. The film shows 2c11fb7. The only later change to game code is the background seasonal witness calculation. The archive checker at 3423990 reran from a separately extracted copy. The solution build passed with zero warnings and errors.
 

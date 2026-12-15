@@ -42,3 +42,27 @@ For new content use a stable, unique definition, a real domain trigger, eligibil
 ### Visibility at the end of a season · cf2eef8
 
 Selected groups, the personal character's current memberships and their direct affiliated parent or branches use full witness queries. For a distant organization, a season-local dictionary indexes two paid plan IDs in canonical order. It retains the two smallest distinct returning supporter IDs for that pair. The opposite group may rule out only the identical witness. Two IDs therefore suffice to select the same first eligible witness, even if the first is shared. The fixture order, eligibility gates, actual attendees and causal history IDs remain intact. A new review recalculates relevance from the current world. No summary is serialized. See [measurements and takeover evidence](PHASE_7_SCALE.md).
+
+### Press decisions and reader responses · f84ceb1
+
+Choose a free club fixture in the next 28 days or use the earliest available. With none available the issue stays on file. The editor can start from an editable report of a real paid outing. Each distinct paid-plan attendee except the editor receives at most one copy in seat order, up to the print run. Missing or cancelled travel can leave the entire run undistributed. Printing remains paid.
+
+The suggested writer comes from the back of the reader list, favoring someone left behind at the latest group outing in the 90 days before printing. If the suggested reader of the latest signed handout signs a reply within 90 days and the earlier editor receives a copy, the new author's trust in that editor rises by two within the normal cap. An intervening unsigned or missed handout breaks the chain. An earlier delivery from the same author to that reader in the previous 90 days blocks another reward. See [readership tests](../../tests/Terrace.Persistence.Tests/FanzineReadershipTests.cs).
+
+### Four family Sundays · 8c6b4d1
+
+After the first household bill, the player can spend one hour and 20 personal funds to reserve three hours on each of the next four Sundays, beginning strictly after booking. The calendar checks all four dates and rejects conflicting ticket commitments in either booking order. Each visit adds 15 family support up to 100 on its actual date. Household forecasts count qualifying visits before the bill, excluding the booking itself. The group pays nothing. [Calendar tests](../../tests/Terrace.Persistence.Tests/PersonalCareerPersistenceTests.FamilySundays.cs) cover the interrupted month, both ticket orders and invalid receipts.
+
+### A promise to travel together · d3df976
+
+An autonomous group can challenge its leader at season close after an earlier renewal of confidence or a second departure over away places within five calendar years. A contested vote needs an eligible challenger, at least two voters and no unresolved leadership question or dispute. The winner, including a returning incumbent, promises a full-group away trip. While saving, the group defers ordinary recruitment and tradition projects. Training a retirement successor remains possible.
+
+At the next eligible season close, the promise counts only if the group booked a paid away trip after the vote and everyone eligible actually attended. Current members who travelled gain trust in the leader. On failure only members denied a place since the vote lose trust. Both adjustments exclude the leader and the player character.
+
+After success the [seat rota](../../src/Terrace.Simulation/AutonomousSeatDelegation.cs) protects the logistics organizer or leader first. Scarce remaining seats go to those with fewer away appearances this calendar year and last, with normal roster order breaking ties. Volunteers can still give up a place. When reviewing departures, paid trips offset missed places only in the same competition season. See [mandate tests](../../tests/Terrace.Persistence.Tests/TravelMandateTests.cs).
+
+### New hosts after a journey · 4e743b4
+
+The default choice of an established tradition had crowded out alternatives. After three successive completed story seasons a regular who attended all three may propose a cup or food drive with someone who attended only the last of those three. They must subsequently travel together on a paid away booking. The regular has the skill and the other participant lacks it. The player cannot be assigned either duty. The event spends ordinary cash only once. If both actually attend a successful gathering, the new host learns strategy or community work after its result. The private archive records who taught whom. Existing commitments, room limits, costs, and authority checks still apply.
+
+[Matched outcomes](PHASE_7_MANDATES.md) include a missed lesson, the cost of switching activities, and later teaching by former learners. The rules have no target proportion of cups or food drives.

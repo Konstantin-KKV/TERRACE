@@ -2,6 +2,15 @@
 
 ## Current handoff · 15 December 2026
 
+The current internal runtime is `4e743b47e010c58fd2abd318017e7b386dbf30b0` on `mac/phase-7`. The updated evidence and documentation commit is recorded in `Local-TERRACE/p7-mandates/current/REVISION.txt` alongside the checksummed recovery bundle. Phase 6 remains at `c5a1268`. No release action is authorized by this record.
+
+* Launch `Local-TERRACE/production6/mac.aOXSFW/Play Internal.command` on the development Mac. The separate ZIP runs with embedded artwork if a private library is unavailable. The library remains outside Git.
+* [The measured result](PHASE_7_MANDATES.md) links the 90 checkpoints, 28 controlled comparisons, 18 pairs of historical endpoints, cash costs and remaining limits. [Walkthroughs](PHASE_7_WALKTHROUGHS.md) cover a real reader response, a leadership contest and four family visits. [Verification](PHASE_7_VERIFICATION.md) gives test boundaries and recovery instructions.
+* Keep the contested ballot, transport reserve, learner and absence cases as regression controls. Next investigate why every autonomous travel promise succeeded in long play. Compare near-threshold cash and capacity with the managed missed-promise case, holding roster and calendar fixed. Then compare persistent organization losses, cross-club mobility and editorial consequences. Preserve the older saves when changing any rule.
+* Internal review continues. Human play over several seasons, non-pilot content, visual exceptions, platform coverage, independent listening and commercial rights remain separate. [Phase 8](PHASE_8_WORLD_DATABASE_PLAN.md) is a proposal only.
+
+## Previous handoff · cf2eef8
+
 Branch `mac/phase-7` descends from the Phase 6 checkpoint `c5a12681b278cc674c9f231cf4a8d244ee0dc72c`. The previous handoff was 52a9c07. The running game and internal export use `cf2eef8af07ec396fb293671fbc5bf25351df074`. The final evidence checker is 3423990. The documentation commit is recorded with its complete hash in `Local-TERRACE/p7-closure/REVISION.txt` alongside the new recovery bundle. The [matrix](PHASE_7_ACCEPTANCE_MATRIX.md) and [verification record](PHASE_7_VERIFICATION.md) describe this handoff. Older entries below are historical.
 
 * Play with `Local-TERRACE/production6/mac.PCdGuB/Play Internal.command` on this machine. The separate internal ZIP uses built-in art on a new machine unless an authorized development library is provided. Preserve older builds. Private development art and game saves stay outside Git.

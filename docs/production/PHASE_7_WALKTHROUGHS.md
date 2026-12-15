@@ -1,6 +1,19 @@
 # Phase 7 · gameplay walkthroughs
 
-## Current route evidence · cf2eef8
+## Current movie · 4e743b4
+
+Open `Local-TERRACE/p7-mandates/current/TERRACE-P7-gameplay.mp4`. Its four chapters use scripted inputs in separate Godot windows. No audio track is included. English and Russian stills are in `TERRACE-P7-gallery.zip`.
+
+| Start | What to check |
+|---|---|
+| 00:00 | In the workshop Aida’s signed issue reaches Mikhail at the paid fixture. The second issue draws on a 4–0 result. Mikhail signs it, Aida reads it and his trust in her changes. The archive retains the exact link after reload. |
+| 00:18 | The workshop revises 22 of 96 cells. The booked design consumes a single paid lot of 32 cells. Two actual holders attend. The 96, 97, 200 and 1,008-person grip studies are synthetic and the original count returns. |
+| 00:53 | Railway cannot see North’s private records. After changing groups, search for the tied ballot in 2027, the 2028 trip and Roman’s 2035 lesson with Aida. The ledger, dates and stored history remain unchanged by reading. |
+| 01:05 | An older July 2076 carer slot starts at zero family support. Reserve four Sundays. At two visits the score is 30. After a reload, all four bring it to 60 on 29 July. Total time is 13 hours, with 20 prepaid and 108 in household costs. Four manual visits took 12 hours at the same cash cost. |
+
+The ballot route takes `scenarios/2026-challenge-10.json.gz`. The Sunday route takes `seed99/recovery/recovery-50.json` with `--family-sundays`. Give the absolute path as `TERRACE_QA_CAREER_SLOT`. Each route copies its input into isolated user storage. In the film the Sunday checkpoint comes from the earlier compatibility series.
+
+## Earlier route evidence · cf2eef8
 
 These are scripted routes with isolated copies. Different years and roles come from separate campaigns. The film `Local-TERRACE/p7-closure/TERRACE-P7-review.mp4` shows input in the native client at 2c11fb7 before the background witness optimization. The last windowed season route and two exported restarts run that optimization. The gallery folders below refer to `TERRACE-P7-gallery.zip`.
 

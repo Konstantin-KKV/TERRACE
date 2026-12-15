@@ -1,6 +1,10 @@
 # Phase 7 · balance and measurement
 
-## Current evidence · 2c11fb7
+## Current evidence · 4e743b4
+
+[Political and economic controls](PHASE_7_MANDATES.md) replace the earlier conclusion that a confidence shock left the budget unchanged. Under low confidence an endorsement changed the officeholder, later assignment of mentors and attendance. With the new hosts, North’s total community costs increased by 3,295 across 18 policies and seeds. Away attendance fell from 38,002 to 37,848. Each term in the net 1,345 cash difference is in the [paired ledger](PHASE_7_HOST_CONTROL.csv). Outcomes in the two ten-year control seeds still agree. The comparison cannot establish general balance.
+
+## Previous evidence · 2c11fb7
 
 [Per-policy outcomes](PHASE_7_OUTCOMES.md) trace both 50-year seeds, cash flows, failed bills, mentors and the longest observed loss of membership. The 90 rows with save hashes are in [2026](PHASE_7_CLOSURE_2026.csv) and [99](PHASE_7_CLOSURE_99.csv). Use the [prior series](PHASE_7_MASTER_2026.csv) as a matched control.
 

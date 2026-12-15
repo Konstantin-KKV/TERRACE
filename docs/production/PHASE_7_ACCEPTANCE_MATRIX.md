@@ -33,33 +33,33 @@ Inherited [Phase 6 constraints](PHASE_6_ACCEPTANCE_MATRIX.md) include D03–08, 
 
 ## Current decisions · 15 December 2026
 
-Runtime source `cf2eef8`. [Verification](PHASE_7_VERIFICATION.md) separates the full suite from the targeted final reruns. See the [walkthroughs](PHASE_7_WALKTHROUGHS.md), [outcomes](PHASE_7_OUTCOMES.md), [balance](PHASE_7_BALANCE_REPORT.md), [event counts](PHASE_7_EVENT_COVERAGE.md), [load profiles](PHASE_7_PERFORMANCE.md) and [scale controls](PHASE_7_SCALE.md). A verified row covers the specific boundary shown. The original task register and Phase 6 exceptions remain in force.
+Runtime source `4e743b4`. [The latest study](PHASE_7_MANDATES.md) supersedes the earlier numerical outcomes. Retained checks outside the changed paths are documented with their original builds. [Verification](PHASE_7_VERIFICATION.md) separates the full suite from the targeted final reruns. See the [walkthroughs](PHASE_7_WALKTHROUGHS.md), [outcomes](PHASE_7_OUTCOMES.md), [balance](PHASE_7_BALANCE_REPORT.md), [event counts](PHASE_7_EVENT_COVERAGE.md), [load profiles](PHASE_7_PERFORMANCE.md) and [scale controls](PHASE_7_SCALE.md). A verified row covers the specific boundary shown. The original task register and Phase 6 exceptions remain in force.
 
 | ID | Current | Verified in this series | Still open |
 |---|---|---|---|
 | A1 | Verified | Daily and protected advance, deliberate deadline replay and 90 matching next days after each change | Keep interrupt tests for new scheduled activities |
-| A2 | Partial | Through format 39, old shift weeks preserved, forged payroll, dues and custody evidence rejected | Exhaustive historical content pack coverage |
+| A2 | Partial | Older 90 checkpoints preserve next-day digests. Cross-check private ballots, fare amount, booking, lesson and prior attendance. Earlier migration and fraud tests retained | Exhaustive historical content pack coverage |
 | B1 | Verified | Three opening contracts, mixed rates and dated qualifications in native and managed tests | More career environments outside the pilot |
-| B2 | Verified | Meal, rest and paid work interact. Health ended at 70–97. Two recovery paths from support zero reached 60 and 20 | Three family scores still ended at zero. Assess discoverability and repetition |
+| B2 | Verified | Health 70–97. Scheduled and manual family visits reach 60 from zero. Midpoint reload and conflicting dates checked. Both old and new July 2076 slots in RU and EN | Three policy endpoints still have zero support. Test player discovery |
 | B3 | Partial | Resignation, a known sponsor and recent service led to admission at an affiliate after reload. Veteran lessons and stepping down retained | Broader mobility outside the parent and branch |
-| C1 | Verified | 49 voluntary seat transfers and one unforced refusal in 14 matched campaigns. Player consent tested | Sample rare conflicts in more settings |
-| D1 | Partial | 56 exclusion exits in 14 careers. In 18 careers North went through 71 drops and recoveries | All 36 group histories ended larger than at year one |
+| C1 | Verified | 61 voluntary seat transfers and 14 refusals across 18 careers. Joint hosts emerge from shared visits. Player consent protected | Other rosters and rare conflicts |
+| D1 | Partial | 55 exclusion exits and 39 drops below peak in North. The longest recovery took 2,121 days. Staffing requires openings and actual duties | All 36 histories still end above year one |
 | D2 | Verified | Roster 200 and 200-group two-season controls reconcile cash, fixtures, continued membership and replay | Multi-generation dense branch comparisons |
-| E1 | Partial | Later-born leaders, retirement, explicit consent and a native succession path | Confidence shock left operations unchanged ten years on |
-| E2 | Partial | Tied ballots, training, trial admission, rent and travel trade-offs, paid delivery failure | Follow disputed legitimacy through several mandates |
+| E1 | Verified | Authority, vacancy and retirement controls retained. A contested 1–1–1 renewal versus a 3–0 succession changes travel and the next mentor | Follow more than one contested generation outside the pilot |
+| E2 | Partial | Votes can delay recruitment and protect a future fare. Controlled failed delivery and takeover tests. No duplicate debit | All 18 long-run promises succeeded. Check more severe capacity pressure |
 | F1 | Verified | Qualified proposals, seven-day choices, expiry, failure, delivery at 14 days and an archive lesson at 21 days | Extend cause diversity as new events enter |
-| F2 | Verified | Repeated meeting rate fell from 73.0% to 34.2% on matched policies. Dues and fixtures preserved | Initial proposals still concentrate on one project |
+| F2 | Verified | 701 of 2,020 routines repeat participants and answer across all nine policies and two seeds. 86 host lessons counted independently | Repeated meetings and first proposals |
 | G1 | Partial | Directional memory, loss and repair in controls. Two faded contacts on the press path | Frequency of reciprocal repair outside controls |
 | G2 | Partial | Remote seasonal witness summaries match 32 full-detail files, including replay. Takeover preserves history. Ten-season pyramid replay passed | Test other high-cost distant systems before wider geographic expansion |
-| H1 | Partial | One debit, reserves, waived dues, fare shortages, refunds, missed bills and five independent starting conditions | Late surplus and recovery after prolonged loss |
-| H2 | Partial | Payment, planned and actual holder counts, absent and withdrawn displays, sparse grip and pose checks | Cloth contact, motion and extreme viewing angles |
-| I1 | Partial | Delegated press budget, prior service changing project choice, new mandate programme | Reader influence and editorial response variety |
+| H1 | Partial | Seven starts, 28 observations. Zero cash changes attendance even after funds recover. No double reserve, paid plan without delivery tested | Household surpluses and exposure to lasting decline |
+| H2 | Partial | Projected grips on paper, flags and fabric. Two actual holders restored after stand density checks. Previous absence and withdrawal cases retained | Projected hand contact, limited poses, dense frame budget |
+| I1 | Partial | Real copies reach named attendees. A reader signs a reply. Distribution to the earlier editor can change trust. 41 later lessons by trained hosts | External readership and editorial variety |
 | I2 | Verified | A 25-year programme reached a named learner. Copy, oral, filing, expiry and failed teaching tested. Both languages reopen the exact original | Historical art diversity and additional conservation decisions |
 | J1 | Verified | Five date-changing actions against sixteen. Exact date, deadline, explicit bypass, keyboard and pointer | Measure additional activities |
-| J2 | Partial | RU/EN native 720p and 900p, real display, film and export checks | Long text, portrait continuity and inherited visual exceptions |
-| K1 | Verified | Nine policies on two seeds at five horizons with independent next-day replay | Longer human play and wider sensitivity study |
+| J2 | Partial | Separate 720p English and 900p Russian windows, full HD movie, extracted app signature and exported save pairs | Long text, portrait continuity and inherited visual exceptions |
+| K1 | Verified | 90 new checkpoints, two independent next-day digests each, 90 older saves matched previous digests | Longer human play and wider sensitivity study |
 | K2 | Verified | 12 paired load observations, measured late resume, two seasons through 200 groups, ten regional seasons | Repeat isolated device measurements and longer dense runs |
 | L1 | Partial | Automated suites and playable A–E evidence at different levels | Independent sustained player evaluation |
-| L2 | Partial | Internal export, evidence archives, recovery process, Phase 8 proposal | External gates and the gameplay gaps above |
+| L2 | Partial | Current internal Mac app, playable evidence, save set, reports and recovery procedure. Phase 8 proposal retained | External gates and the gameplay gaps above |
 
 **Decision.** Accept this revision for internal play and recovery. Full Phase 7 production acceptance stays open. Native Apple Silicon and Windows runs, independent listening, rights clearance and external distribution require separate evidence and authorization.

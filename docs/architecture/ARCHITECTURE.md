@@ -52,3 +52,21 @@ The rules through `2c11fb7` use the existing campaign clock. `PersonalCareer` ca
 Season review builds a directed relationship index and orders the visiting groups once per season. New relationships append during the pass. The index expires with the review. The persistence reader separately reuses per-load lookups for trips, personal debits and history references. Neither index contributes to saved state or the identifier sequence.
 
 See [simulation rules](../production/PHASE_7_SIMULATION_DESIGN.md), [save validation](SAVE_FORMAT.md) and [season measurements](../production/PHASE_7_SCALE.md).
+
+### Matchday readership and personal reservations · f84ceb1, 8c6b4d1
+
+The group press and the personal editing duty share `RecordFanzine`. After settling the fixture's plans, [DistributeFanzines](../../src/Terrace.Simulation/FanzineReaders.cs) records the private handout and applies any earned trust once. The shelf, museum, personal journal and loader use [WorldState.CirculationOf](../../src/Terrace.Core/Fanzines.cs) to reconstruct readers from dated attendance. Viewing a receipt never awards trust.
+
+The [personal calendar](../../src/Terrace.Simulation/PersonalCareer.cs) derives four Sunday reservations from a single paid activity. Future time queries subtract reserved hours. On each visit date the scheduler records a completed family activity before reviewing applications. Past and current dates count the completed hours once. Visit IDs derive from the booking record and date, preserving the public simulation's identifier sequence.
+
+### Travel mandates at season close · d3df976
+
+After checking departures over lost away places, the season review calls [ReviewNpcMandate](../../src/Terrace.Simulation/AutonomousMandates.cs). It uses the group's existing electorate and leadership vote. Private history ties the promise to the winner. A new ballot, vacancy or succession ends the previous leader's responsibility. Taking control of a group with the same leader preserves the attendance check. The simulator never calls this vote or reserves player funds on the player's behalf.
+
+For autonomous groups, `TravelReserve` protects the cheapest current quote that covers the eligible roster for the next club away fixture. It reduces the budget for home plans and community events until booking, without posting a debit. The season review and save reader share [TravelMandate.Covers](../../src/Terrace.Core/TravelMandate.cs) to check actual attendance.
+
+### From attending to hosting · 4e743b4
+
+[AutonomousCommunityEvents](../../src/Terrace.Simulation/AutonomousCommunityEvents.cs) selects a different feasible event only after the existing election, retirement and departure proposals have had priority. Three consecutive completed story seasons, a qualified regular, a recent arrival at the last evening and a later shared paid away trip are required. The pair must fit the proposed venue. The less recently offered alternative comes first. The ordinary calendar, discretionary balance, dues and travel reserve still govern affordability.
+
+[SupporterCommunity](../../src/Terrace.Simulation/SupporterCommunity.cs) applies the skill after resolving the actual attendance and impact. The cost is already paid. An absent learner, retired host or understaffed meeting cannot award credit. A completed lesson may qualify a future mentor. No extra tick, second wallet or independent roster is needed.

@@ -1,5 +1,9 @@
 # Phase 7 event coverage
 
+## Current findings · 4e743b4
+
+[All 18 careers](PHASE_7_MANDATES.md) produced 2,138 triggers. Of the 2,020 routine meetings, 701 repeated participants and response, or 34.7%. All 18 seat-related votes led to paid delivery. The earlier confidence shock produced a separate election under controlled conditions. There were 589 story evenings, 68 food drives and 47 cups. A total of 86 learners qualified, including 46 for cups. Neither a signed reader reply nor a family appointment adds a new event definition. The separate native tests exercise both. Run [phase7_mandates.py](../../tools/qa/phase7_mandates.py) for this series. The earlier matched cohort below contains only seven policies per seed.
+
 ## Scope and reproduction
 
 Run `python3 -B tools/qa/phase7_event_counts.py Local-TERRACE/p7-closure` from the repository root. Add `--prior-only` for the frozen reference or `--refresh` to replace the calculated section after all 32 endpoints pass. A missing endpoint or failed invariant stops the refresh. Inputs are local campaign saves, excluded from source control.

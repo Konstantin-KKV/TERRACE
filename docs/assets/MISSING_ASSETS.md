@@ -26,3 +26,8 @@ The internal runs used the local development library and the built-in fallback. 
 * Sparse stands use row-aware placement and contact shadows. The largest cutout sheet supplies 36 poses, with 12 on the smaller sheet. Hand anchors follow the projected hem, ties or poles. Illustrative spectators and synthetic grip studies do not establish paid attendance. Check repeated silhouettes, grip occlusion and material weight on other terraces. This projection does not simulate full cloth dynamics.
 * Larger portraits can mark a decade-old photograph with its intake year or a file label. The source face stays fixed. Age progression and distinct portraits for later cohorts remain open.
 * Custody records now lead to the original programme by accession ID. The link proves provenance. Additional period artwork, source permissions and independent listening still require separate review.
+
+### Stand artwork · 9ae6e53 through d3df976
+
+* Eight clothing recolours reuse existing silhouettes. The expanded preview showed 23 of 36 source poses. Repeated faces, side views and obscured hands in dense rows still need review. The commercial rights inventory is unchanged.
+* Native studies covered 31 pieces each for foil and flags and 64 each for cloth and heavy fabric. Cords, clips, pole sockets and hems show projected contact. Cloth weight and collisions remain approximations. At 96, 97, 200 and 1,008 simulated supporters, the detailed renderer reported 14 gripping hands for seven holders and restored four hands for the recorded two. The English fallback at 1280 × 720 has no detailed hand overlays. Counts cannot establish visible contact at every angle. See `Local-TERRACE/p7-stand-native/{final,fabric,fallback}`.

@@ -1,5 +1,11 @@
 # Phase 7 · Career outcomes
 
+## Current comparison · 4e743b4
+
+The [July 2076 comparison](PHASE_7_MANDATES.md) and [36 before and after rows](PHASE_7_HOST_CONTROL.csv) are current. All 18 runs retained career continuity. North’s 39 declines all recovered. Both groups ended larger than at year one in every run. Teaching produced 86 new hosts including 41 lessons given by earlier learners.
+
+## Earlier comparison
+
 Elena Sokolova at Railway, 1 July 2026 to 1 July 2076. The player policy runs every 14 days. Arrows compare the previous verified run with the current run. Pairs list seed 2026 then 99. Equal results appear once. Family low is the minimum **observed** at years 1, 5, 10, 25 and 50. Values between checkpoints are unknown.
 
 | Policy | Health | Savings | Family low | Family at year 50 | Visits | Railway members | North members |

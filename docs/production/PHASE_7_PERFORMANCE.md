@@ -52,3 +52,18 @@ All 12 runs advanced both restored worlds to 2 July. The full JSON digests match
 Eighteen 50-year careers ran with up to three workers. Per-process wall time ranged from 6.07 to 52.00 seconds, median 35.23. Maximum resident size per process ranged from 127.75 to 168.16 MiB. The final compressed slots measured 2,603,355–3,557,825 bytes. Source measurements are the 18 `seed*/*.time` files in the test archive and the corresponding year-50 saves. This includes harness work and checkpoint writing. It is not a frame-time budget.
 
 The windowed Russian veteran route logged 4,570 ms for Continue on the current late slot, then checked intake dates, paged contacts, the diary, a week of play and reload. This single run included display work under concurrent load. Keep it separate from the paired store measurements above. See [season controls](PHASE_7_SCALE.md) for the measured cost of increasing organizational density.
+
+## Stand deployment · 9ae6e53 through d3df976
+
+The isolated client used the `9ae6e53` renderer on `92ed565`. The renderer was unchanged at `d3df976`. Godot 4.7.2 .NET ran in OpenGL compatibility mode on a Radeon Pro 5300 at 1600 × 900 with a 75 fps cap. The first stand draw took 292.461 ms from fixture navigation, including 48.177 ms from stage attachment. Each replay ran for about 3.5 seconds on a 1339 × 494 stage.
+
+| Fabric replay | Frames, first / repeat | p95 frame interval, first / repeat (ms) |
+|---|---:|---:|
+| Paid order, 2 of 7 holders, 28.57% coverage | 254 / 263 | 15.645 / 15.325 |
+| Synthetic crowd of 1,008, 7 holders, full coverage | 237 / 233 | 27.204 / 26.498 |
+
+The dense case exceeded the 16.67 ms budget for 60 fps at p95. The route restored the recorded attendance and checked the save. Atlas preparation and first visible texture creation took 277 / 17.442 ms before the wardrobe change, 331 / 21.075 ms on the revised mixed display and 359 / 22.348 ms on revised fabric. Both timings rose in these single samples under concurrent load. A controlled comparison is still needed. Workshop opening times are measured separately. Logs are in `Local-TERRACE/p7-stand-native/{before,final,fabric}/run.log`.
+
+## Current career and density runs · 4e743b4
+
+Eighteen 50-year harness processes including snapshots took 7.15 to 63.23 seconds each, median 36.25 seconds, with up to three horizon jobs running alongside other checks. These are elapsed batch times under load. In the 200-group case the second simulated year measured 2,498.64 ms and 2,365.22 ms. Both reached 2,003 people, 1,993 members, 2,188 plans and 51,805 history entries. Independent compressed saves matched at every measured density. The ten-season regional control measured 534 ms to save and 174 ms to load its first checkpoint. These measurements do not measure workshop startup or predict real-time frame rates.

@@ -182,3 +182,20 @@ The maximum supported format remains 39. `PersonalCareer.ShiftWeeksFrom` is omit
 A branch reference derives from the existing resignation, service, affiliation and sponsor relationship. The saved recommendation and membership records remain authoritative. There is no transferable office or independent reference token.
 
 `ValidateArchiveCustody` checks the versioned definition, one offer per owner, the original collectible, both gatherings and the ordered witness and learner IDs. Trigger, decision and outcome records are private to the owner. A facsimile requires one matching debit of 35 on the decision date. A lesson due 21 days later requires a dated success or loss. Success requires the corresponding skill. Filing and expiry have no lesson or charge. Missing, duplicate or orphaned custody evidence fails validation. Preserve earlier saves separately for older clients.
+
+### Optional handouts and prepaid visits · f84ceb1, 8c6b4d1
+
+* `FanzineIssue.Handout` is an optional fixture ID omitted when null. Older issues and archive-only runs have no scheduled audience. [LoadFanzines](../../src/Terrace.Persistence/JsonCampaignStore.Fanzines.cs) checks a unique appointment per organization and club fixture, 1–28 days after publication, linked to the printing record. Once due, it requires a result and exactly one group-private `FanzineDistributed` record on that date. Ordered references must match the issue, group, publication, fixture, relevant prior and current evidence and individual readers. An empty handout still needs its receipt. Extra or premature records fail validation.
+* `FamilySundays` appends an activity kind. The one-hour booking carries a single personal debit of 20 and a private record. [ValidateFamilySundays](../../src/Terrace.Persistence/JsonCampaignStore.PersonalCareer.cs) rebuilds the next four Sunday dates, rejecting overlaps, unmatched charges and bookings before the first household bill. Each due date requires one three-hour `Family` activity with a deterministic record ID, private booking link and no payment ID. Ordinary family visits retain their individual debit of 5.
+
+Neither change adds a separate save version. Older saves acquire no retroactive handouts or visits. Keep an earlier slot for older clients that may ignore handouts or reject the new activity kind.
+
+### Private travel mandates · d3df976
+
+The existing history stores optional `NpcRenewalBallot` and `NpcTravelBallot` records. [ValidateTravelMandates](../../src/Terrace.Persistence/JsonCampaignStore.TravelMandates.cs) checks the sole owning group, participating club, season close date, ordered references and election result. Unique voters each cast one vote and the winner must have a leading tally. Each election and its supporting evidence, either a prior renewal of confidence or two distinct departures over away places, can support only one mandate.
+
+At most one `NpcTravelPledgeKept` or `NpcTravelPledgeMissed` record may refer to a ballot. It must name the same group and leader at a later season close in the same or following calendar year. Success requires a matching paid trip, result and full attendance with nobody left behind. A qualifying trip by the review date rules out a missed pledge. No new save version, stored reserve or retroactive ballot is required.
+
+### Joint hosting
+
+The existing private booking history stores ten references in order. These are meeting, organization, payment, season, learner, regular, away outcome and three previous story outcomes from most recent to oldest. The [loader](../../src/Terrace.Persistence/JsonCampaignStore.CommunityHosts.cs) checks the private owner, same season and group, paid visit, both travellers, mentor’s skill and the previous attendance pattern. A separate private NpcCommunityHostTrained record links the completed result and the two participants. A person cannot earn that skill twice through this route. Ordinary older bookings need no synthetic evidence. This change uses existing records and leaves the version negotiation intact.

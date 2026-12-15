@@ -1,5 +1,14 @@
 # Phase 7 · careers that change the world
 
+## Current position · 4e743b4
+
+The prior five-control study now has seven starts and a [matched follow-up](PHASE_7_MANDATES.md). Paid away attendance and real ballots precede trust, recruitment and seat consequences. A paid shared trip and an eligible gathering precede learning. A printed copy precedes a reader’s byline. Scheduled visits consume the same personal calendar as other commitments.
+
+1. Preserve the measured start, appointment and service outcomes. Re-run the cross-check after changes to records, schedules or cost rules.
+2. Use the zero-cash and missed-delivery controls to test pressure across more rosters. Assess campaign decline and late surpluses together. The measured demand for home events changed away spending.
+3. Test editorial and household choices with independent players before changing their prices. Cross-club mobility, repetitive meetings and the asset register remain open.
+4. Retain the platform, rights and human review gates. The earlier dependency graph still applies. No Steam operations are in scope.
+
 Work from the accepted internal Phase 6 tree at c5a1268 on mac/phase-6. mac/phase-7 carries the next verified increments. Keep the [acceptance matrix](PHASE_6_ACCEPTANCE_MATRIX.md), [campaign log](PHASE_6_CAMPAIGN_STATE.md) and their open items. No release or rights decision follows from a simulation result.
 
 ## Dependencies and evidence
@@ -83,7 +92,7 @@ The [current matrix](PHASE_7_ACCEPTANCE_MATRIX.md) and [recovery state](PHASE_7_
 3. **G–J.** Indexed directional contacts and reduced distant witness work. Verified full-state agreement after resume, group takeover and two regional seasons in the native client. Updated physical contact on sparse stands without changing paid attendance. The [visual register](../assets/MISSING_ASSETS.md) preserves the exceptions.
 4. **K–L.** Compared nine policies on two seeds, followed 90 restores, audited all five horizons, reran the affected native journeys and exported the build. Use the [current matrix](PHASE_7_ACCEPTANCE_MATRIX.md) and [verification record](PHASE_7_VERIFICATION.md) for the scope of each conclusion.
 
-### Remaining production work in dependency order
+### Work identified at cf2eef8
 
 * Start with the five [autonomy controls](PHASE_7_ORGANIZATION_CONTRAST.csv). Follow the low-confidence case through a contested successor with an actual rival and a spending mandate. Compare the next two terms, voluntary exits and cash with unchanged founders. Avoid a random penalty for a different seed.
 * Use those results to assess lasting loss of members and late surpluses. Keep the existing closure, vacancy and revival cases as controls. Compare family recovery and the earliest funding choice in human play before retuning prices.

@@ -1,5 +1,9 @@
 # Phase 7 · task register
 
+## Current evidence · 4e743b4
+
+The [decision table](PHASE_7_ACCEPTANCE_MATRIX.md) and [paired results](PHASE_7_MANDATES.md) supersede earlier measurements below. A2, B2, C1, D1, E1–E2, H1–H2 and I1 now have additional evidence. The two missing payment links found during review were corrected before export. The new host cases include both attendance and absence. Reproduce the current checks with [the evidence verifier](../../tools/qa/phase7_mandates.py). Unresolved internal work and independent review remain on the [handoff](PHASE_7_CAMPAIGN_STATE.md).
+
 Stable IDs refer to the current master directive. Rows retain the intake findings at de413da. See the [matrix](PHASE_7_ACCEPTANCE_MATRIX.md) for updated status. A test and a playable sequence are both required for a gameplay gate. “Capture” refers to the native client.
 
 | ID · sections | Depends on | Existing implementation → required simulation work | Persistence and UI contract | Acceptance, automated check and play case | Performance |
