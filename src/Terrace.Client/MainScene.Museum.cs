@@ -734,7 +734,7 @@ public partial class MainScene
         {
             // This is a labelled illustration. Only a linked event supplies
             // the caption, place and date. The accession keeps its saved name.
-            var image = ArchivePhotograph(HistoricalPrint.ForEvent(source.Id, source.Kind, source.EventDate));
+            var image = ArchivePhotograph(HistoricalPrint.ForAccession(source));
             var study = MemberPrint(copy, "museum-event-study", image,
                 BiographyText("Illustration", "Иллюстрация") + "   /   " + MatchDate(source.EventDate), title, 133, 28);
             study.SetMeta("source_event", source.Id.Value.ToString("N"));

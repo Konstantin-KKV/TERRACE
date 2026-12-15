@@ -147,8 +147,10 @@ public partial class MainScene
             AddCareerPortrait(print, person, 160);
             if (DesignKitPreview.Portrait(person.Id, _world.RandomSeed) != null)
                 OverviewLabel(file, SupporterRegister.IntakeYear(person.Id) is int intake
-                    ? BiographyText($"Intake photo · {intake}", $"Фото набора · {intake}")
-                    : BiographyText("File photograph", "Фото из личного дела"), 16, MutedInk)
+                    ? BiographyText($"Intake file · {intake}", $"Набор · {intake}")
+                    : SupporterRegister.IsEarlierFile(person.Id)
+                        ? BiographyText("Earlier portrait · undated", "Раннее фото без даты")
+                        : BiographyText("File photograph", "Фото из личного дела"), 16, MutedInk)
                     .HorizontalAlignment = HorizontalAlignment.Center;
             var affinity = _world.Clubs[person.ClubAffinity];
             var home = BoldLabel(file, affinity.Name, 19, Ink);

@@ -35,9 +35,9 @@ public partial class MainScene
         }
         var passport = _simulator.OrganizationPassport(group.Id);
         var fixtures = _world.Fixtures.ToDictionary(f => f.Id);
-        var displays = _world.Choreographies.Where(c => c.Outcome != null &&
-            (c.OrganizationId == group.Id || c.Partner?.OrganizationId == group.Id))
-            .GroupBy(c => c.FixtureId).ToDictionary(part => part.Key, part => part.First().Outcome.Result);
+        var commitments = _world.Choreographies.Where(c => c.Outcome != null && c.Involves(group.Id))
+            .GroupBy(c => c.FixtureId).ToDictionary(part => part.Key, part => part.First());
+        var displays = commitments.ToDictionary(pair => pair.Key, pair => pair.Value.Outcome.Result);
         string LocalMatch(PassportEntry item) => _russian && fixtures.TryGetValue(item.FixtureId, out var f)
             ? FixtureLabel(f) : item.Match;
         var archive = new VisitArchive(passport.Entries, _world.Seasons, displays,
@@ -223,7 +223,12 @@ public partial class MainScene
             var location = fixtures.GetValueOrDefault(visit.FixtureId);
             var view = location == null ? null : StandSectionProof.ForFixture(_world.GroundIdOf(location)?.Value);
             var transport = _simulator.MatchdayPlanFor(group.Id, visit.FixtureId);
-            var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, record.Print, transport, view, record.Display);
+            var terms = commitments.GetValueOrDefault(visit.FixtureId)?.Design;
+            bool flags = terms != null && _world.StandDesigns.FirstOrDefault(d => d.Id == terms.DesignId)
+                ?.Revisions.FirstOrDefault(r => r.Number == terms.Revision)
+                ?.Layers.Any(layer => !layer.Hidden && layer.Kind == DesignElementKind.Flags) == true;
+            var picture = HistoricalPrint.ForTicket(record, location, transport, view != null, flags);
+            var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, picture, view);
             print.SetMeta("print_key",record.Print);
             var caption = EditorialLabel(print, returnLine, 20, Ink);
             caption.Name = "album-return";
@@ -372,6 +377,8 @@ public partial class MainScene
     {
         var image = choice.Subject switch
         {
+            PrintSubject.Celebration => TerraceKitArt.Crop("ref01", new Rect2(876, 173, 292, 179)),
+            PrintSubject.AfterWhistle => TerraceKitArt.Crop("ref01", new Rect2(1236, 757, 432, 181)),
             PrintSubject.Meeting => PhaseSixArt.Environment("meeting-room"),
             PrintSubject.Workshop => PhaseSixArt.Environment("print-workshop"),
             PrintSubject.Threshold => PhaseSixArt.Environment("workshop-threshold"),
@@ -386,18 +393,40 @@ public partial class MainScene
             PrintSubject.Coach => CoachPrint(),
             _ => null
         };
+        // A bound club file is a better illustration than an unrelated
+        // contact sheet when optional photographs are not installed.
+        image ??= GD.Load<Texture2D>(choice.Subject is PrintSubject.HomeEnd or PrintSubject.Meeting
+            or PrintSubject.Station or PrintSubject.Turnstiles or PrintSubject.AfterWhistle or PrintSubject.Flags
+            ? "res://art/room-informal.jpg" : "res://art/room-rented.jpg");
         // Retain full resolution for the little coach plate. For a photograph
         // cropped from a larger source stay inside its approved image bounds.
-        if (image is null || choice.Frame == 0 || image.GetWidth() < 450) return image;
+        if (image is null || choice.Frame == 0) return image;
         var source = image as AtlasTexture;
         var area = source?.Region ?? new Rect2(Vector2.Zero, image.GetSize());
-        var size = area.Size * (choice.Frame == 2 ? .72f : .79f);
-        var offset = new Vector2((area.Size.X - size.X) * ((choice.Frame - 1) * .5f), (area.Size.Y - size.Y) * .45f);
+        if (image.GetWidth() < 450)
+        {
+            // These three 378×250 plates already lose their outer edges at
+            // album aspect. Pan across the full height without zooming in.
+            if (area.Size != new Vector2(378, 250) || choice.Subject is not
+                (PrintSubject.Turnstiles or PrintSubject.Station or PrintSubject.Platform)) return image;
+            int edge = choice.Frame % 3;
+            if (edge == 0) return image;
+            var crop = new Rect2(area.Position + new Vector2(edge == 1 ? 0 : 58, 0), new Vector2(320, 250));
+            return new AtlasTexture { Atlas = source?.Atlas ?? image, Region = crop, FilterClip = true };
+        }
+        var size = area.Size * (choice.Frame switch { 2 => .72f, 4 or 5 => .65f, _ => .79f });
+        var anchor = choice.Frame switch
+        {
+            4 => new Vector2(.27f, .05f),
+            5 => new Vector2(.73f, .95f),
+            _ => new Vector2((choice.Frame - 1) * .5f, .45f)
+        };
+        var offset = (area.Size - size) * anchor;
         return new AtlasTexture { Atlas = source?.Atlas ?? image, Region = new Rect2(area.Position + offset, size), FilterClip = true };
     }
 
-    private VBoxContainer AlbumPrint(Container page, bool travel, int order, MatchdayPlan transport = null,
-        StandSectionProof.Sightline view = null, ChoreographyResult? display = null)
+    private VBoxContainer AlbumPrint(Container page, bool travel, HistoricalPrint? filed = null,
+        StandSectionProof.Sightline view = null)
     {
         var mount = ColumnBody(page, 1.12f);
         var frame = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -409,15 +438,14 @@ public partial class MainScene
         mount.AddChild(frame);
         var print = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         frame.AddChild(print);
-        var choice = order < 0
-            ? new HistoricalPrint(travel ? PrintSubject.Turnstiles : PrintSubject.Terrace, 0)
-            : HistoricalPrint.ForVisit(order, travel, transport?.OptionId, transport?.Capacity, display);
+        var choice = filed ?? new HistoricalPrint(travel ? PrintSubject.Turnstiles : PrintSubject.Terrace, 0);
         var photograph = ArchivePhotograph(choice, view);
-        photograph ??= GD.Load<Texture2D>("res://art/supporter-register.jpg");
-        var printHeight = GetViewportRect().Size.Y >= 970 ? order < 0 ? 345 : 450 : 291;
+        var printHeight = GetViewportRect().Size.Y >= 970 ? filed is null ? 345 : 450 : 291;
         var plate = new TextureRect { Name = "album-photo", Texture = photograph, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, CustomMinimumSize = new Vector2(0, printHeight),
             SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        plate.SetMeta("archive_subject", choice.Subject.ToString());
+        plate.SetMeta("archive_frame", choice.Frame);
         print.AddChild(plate);
         var source = BiographyText("Illustration", "Иллюстрация");
         plate.AccessibilityName = source;
@@ -454,7 +482,7 @@ public partial class MainScene
         title.Name = "album-first-ground";
         Rule(page, new Color("aa9b78"), 1);
         var row = Columns(page, 21);
-        var photo = AlbumPrint(row, _albumAway, -1);
+        var photo = AlbumPrint(row, _albumAway);
         EditorialLabel(photo, BiographyText("Before kick-off", "До стартового свистка"), 20, Ink).HorizontalAlignment = HorizontalAlignment.Center;
         var programme = ColumnBody(row);
         BoldLabel(programme, BiographyText("Upcoming fixtures", "Ближайшие матчи"), 23, new Color("eacb97"));

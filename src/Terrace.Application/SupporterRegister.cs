@@ -43,6 +43,35 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         [SupporterIntake.CharacterIdFor(2058, 1)] = 52
     };
 
+    // Two individually cast founders per regional club. These are permanent
+    // IDs from the two authored rosters, never the first people in a live list.
+    // Cells 0–4 and all pilot retakes stay reserved even in campaigns where
+    // those people have not arrived. Sheet 15 depicts young adults. Earlier
+    // file pictures carry no invented capture date.
+    private static readonly IReadOnlyDictionary<CharacterId, (int Cell, bool Earlier)> Regional = RegionalFiles();
+
+    private static Dictionary<CharacterId, (int, bool)> RegionalFiles()
+    {
+        var files = new Dictionary<CharacterId, (int, bool)>();
+        void File(int permanentTail, int cell, bool earlier) =>
+            files.Add(new CharacterId(Guid.Parse($"30000000-0000-0005-0000-{permanentTail:x12}")), (cell, earlier));
+        File(101, 25, true); File(103, 9, false);
+        File(201, 6, true); File(203, 11, false);
+        File(301, 27, true); File(303, 36, false);
+        File(401, 15, true); File(403, 41, false);
+        File(501, 7, true); File(503, 59, false);
+        File(601, 18, true); File(603, 55, false);
+        File(701, 29, true); File(703, 5, false);
+        File(801, 12, true); File(803, 19, false);
+        File(901, 32, true); File(903, 45, false);
+        File(1001, 34, true); File(1003, 61, false);
+        File(1101, 43, true); File(1103, 54, false);
+        File(1201, 50, true); File(1203, 63, false);
+        return files;
+    }
+
+    public static bool IsEarlierFile(CharacterId id) => Regional.TryGetValue(id, out var file) && file.Earlier;
+
     public static SupporterRegister? FilePhoto(CharacterId character, int seed) =>
         seed == CampaignFactory.PilotRandomSeed && PilotRetakes.TryGetValue(character, out int cell)
             ? new(15, cell) : Find(character);
@@ -75,6 +104,7 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         var tail = BinaryPrimitives.ReadUInt64BigEndian(id[8..]);
         if (family == 0x30000000)
         {
+            if (group == 5 && Regional.TryGetValue(character, out var regional)) return new(15, regional.Cell);
             // Fixed cast in CampaignFactory and the exchange programmes.
             if (tail == 0 || tail > 14) return null;
             int person = (int)tail;

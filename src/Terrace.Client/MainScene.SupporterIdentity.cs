@@ -21,30 +21,36 @@ public partial class MainScene
         view.SetMeta("portrait_id", id.Value.ToString());
         bool photograph = DesignKitPreview.Portrait(id, _world.RandomSeed) != null;
         view.SetMeta("portrait_kind", photograph ? "photograph" : "initials");
-        if (photograph && edge >= 70) MarkArchivedPhotograph(view, id, edge);
+        if (photograph && SupporterRegister.FilePhoto(id, _world.RandomSeed) is { } file)
+        {
+            view.SetMeta("portrait_sheet", file.Sheet);
+            view.SetMeta("portrait_cell", file.Cell);
+            if (edge >= 70) MarkArchivedPhotograph(view, id, edge);
+        }
         parent.AddChild(view);
     }
 
     // Keep the original negative across careers and elections. A photograph
     // on file for a decade should read as a record, not a current likeness.
-    // Only the generated intake has a known photograph year.
+    // The intake date identifies the file. It cannot date an illustration.
     private void MarkArchivedPhotograph(TextureRect view, CharacterId id, int edge)
     {
         int? intake = SupporterRegister.IntakeYear(id);
         int? filed = intake ?? _world.History.FirstOrDefault(e => e.Type == "CampaignStarted")?.Date.Year;
-        if (filed is null || _world.CurrentDate.Year - filed.Value < 10) return;
+        var earlier = SupporterRegister.IsEarlierFile(id);
+        if (!earlier && (filed is null || _world.CurrentDate.Year - filed.Value < 10)) return;
         var archive = BiographyText("FILE", "АРХИВ");
         string text = intake is int year
             ? edge >= 124 ? BiographyText($"INTAKE {year}", $"НАБОР {year}") : year.ToString()
             : archive;
         view.AccessibilityName += intake is int known
-            ? BiographyText($", intake photograph from {known}", $", фото набора {known} года")
+            ? BiographyText($", intake file from {known}", $", дело набора {known} года")
             : BiographyText(", file photograph", ", архивное фото");
         view.SetMeta("file_photo", true);
         if (intake is int source) view.SetMeta("intake_photo_year", source);
         // A warm print stock and a reverse year imprint leave the face and
         // the cached atlas intact. The small assembly register stays unmarked.
-        float years = Math.Min(1, (_world.CurrentDate.Year - filed.Value) / 45f);
+        float years = filed is int start ? Math.Clamp((_world.CurrentDate.Year - start) / 45f, 0, 1) : 0;
         view.SelfModulate = new Color(1f, 1f - .05f * years, 1f - .13f * years);
         var face = _figureFont ?? view.GetThemeDefaultFont();
         int size = edge >= 124 ? 15 : 13;
