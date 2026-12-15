@@ -3,7 +3,10 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 /// <summary>What printing the issue would cost, previewed against current state, and why it cannot be printed now (if so).</summary>
-public sealed record FanzineQuote(decimal Cost, string? UnavailableReason);
+public sealed record FanzineQuote(decimal Cost, string? UnavailableReason)
+{
+    public decimal ProtectedHomeBudget { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {

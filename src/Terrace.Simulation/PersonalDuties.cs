@@ -62,7 +62,21 @@ public sealed partial class CampaignSimulator
     {
         var group = GetOrganization(id);
         var cost = FanzineCatalog.IsCopyChoice(copies) ? FanzineCatalog.CostOf(copies) : 0m;
-        return new FanzineQuote(cost, PersonalDutyBlock(id, CareerDutyKind.EditIssue) ?? FanzineUnavailableReason(group, title, body, copies, cost));
+        var block = PersonalDutyBlock(id, CareerDutyKind.EditIssue) ?? FanzineUnavailableReason(group, title, body, copies, cost);
+        if (block != null || !PersonalGroupRetirement(group) || PreparedSuccessor(group, _world.CurrentDate) != null)
+            return new FanzineQuote(cost, block);
+
+        // A delegated print run cannot empty the budget needed for the retiring
+        // leader to introduce and train a replacement. No booking or debit here.
+        // Full group control retains authority over this trade-off.
+        var next = _world.Fixtures.Where(f => f.Kind == FootballFixtureKind.Club && f.Date > _world.CurrentDate
+            && f.HomeClubId == group.ClubId && f.Result == null && MatchdayPlanFor(group.Id, f.Id) == null)
+            .MinBy(f => f.Date);
+        var reserve = _world.MonthlyDues(group, _world.CurrentDate)
+            + QuoteMatchdayOption(group, GetOption(MatchdayPlanCatalog.HomeBanner), next).Cost;
+        if (group.Cash - cost < reserve)
+            block = "The retiring leader needs a home match to train a successor.";
+        return new FanzineQuote(cost, block) { ProtectedHomeBudget = reserve };
     }
 
     public FanzineIssue EditPersonalIssue(OrganizationId id, string title, string body, int copies)

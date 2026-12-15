@@ -125,10 +125,10 @@ run_godot terrace_display_chain_route 'GODOT WAVE EIGHT DISPLAY PASS' "$log_dir/
 run_godot home_order_tradeoff_route 'GODOT HOME ORDER TRADEOFF PASS' "$log_dir/home-three-orders.log" --language=en --without-local-kit
 run_godot phase7_openings_route 'GODOT OPENING PASS' "$log_dir/trainee-opening-en.log" --language=en --keyboard
 run_godot phase7_openings_route 'GODOT OPENING PASS' "$log_dir/carer-opening-ru.log" --language=ru --carer
-run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-en.log" --language=en --keyboard --shift
-run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-ru.log" --language=ru
-run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-reference.log" --language=ru --manual
-run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-group.log" --language=ru --group
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/journal-en.log" --language=en --keyboard --shift
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/journal-ru.log" --language=ru
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/journal-reference.log" --language=ru --manual
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/journal-group.log" --language=ru --group
 run_godot career_duties_route 'GODOT EDITION WALK PASS' "$log_dir/edition-walk.log" --edition-walk
 
 for language in en ru; do

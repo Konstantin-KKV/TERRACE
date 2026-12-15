@@ -22,6 +22,34 @@ public sealed class PersonalDutyPersistenceTests
         return (world, game);
     }
 
+    [Theory]
+    [InlineData(64, 129, true)]
+    [InlineData(65, 129, false)]
+    [InlineData(65, 130, true)]
+    public void Print_authority_respects_the_actual_cost_of_training_a_replacement(int age, int cash, bool authorized)
+    {
+        var (world, game) = Start();
+        world.Characters[Pavel] = world.Characters[Pavel] with { BirthDate = world.CurrentDate.AddYears(-age) };
+        world.Organizations[Railway] = world.Organizations[Railway] with { Cash = cash };
+        var quote = game.PersonalPrintQuote(Railway, "Record", "Member notes.", 20);
+        Assert.Equal(age >= 65 ? 100m : 0m, quote.ProtectedHomeBudget);
+        Assert.Equal(authorized, quote.UnavailableReason == null);
+        var before = world.Transactions.Count;
+        if (!authorized)
+        {
+            Assert.Throws<InvalidOperationException>(() => game.EditPersonalIssue(Railway, "Record", "Member notes.", 20));
+            Assert.Equal(before, world.Transactions.Count);
+            Assert.Empty(world.FanzineIssues);
+            game.SetPersonalMode(false);
+            Assert.Null(game.QuoteFanzine(Railway, "Record", "Member notes.", 20).UnavailableReason);
+        }
+        else
+        {
+            game.EditPersonalIssue(Railway, "Record", "Member notes.", 20);
+            Assert.Equal(cash - 30, world.Organizations[Railway].Cash);
+        }
+    }
+
     [Fact]
     public void Member_prints_from_one_authorized_account_spends_time_and_cannot_repeat_or_read_another_group()
     {

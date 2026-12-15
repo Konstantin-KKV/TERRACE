@@ -504,6 +504,12 @@ public partial class MainScene
 
     private string FanzineReason(Organization group, FanzineQuote quote)
     {
+        if (quote.ProtectedHomeBudget > 0 && quote.UnavailableReason != null)
+        {
+            var reserve = Money(quote.ProtectedHomeBudget);
+            return BiographyText($"Keep {reserve} for the stand and a month's reserve. The outgoing leader needs a home match to train a successor.",
+                $"Оставьте {reserve} на трибуну и месячный запас. Уходящему руководителю нужен домашний матч для подготовки смены.");
+        }
         if (!_russian) return quote.UnavailableReason;
         var reason = quote.UnavailableReason;
         return reason switch

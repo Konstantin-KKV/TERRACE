@@ -198,6 +198,9 @@ public partial class MainScene
                     SetAvailability(print, FanzineReason(group, quote));
                     balance.Text = FanzineReason(group, quote) ?? BiographyText($"Group cash after printing {Money(group.Cash - quote.Cost)}.",
                         $"В кассе после печати останется {Money(group.Cash - quote.Cost)}.");
+                    if (quote.UnavailableReason == null && quote.ProtectedHomeBudget > 0)
+                        balance.Text += BiographyText($" Keep {Money(quote.ProtectedHomeBudget)} for mentoring at home.",
+                            $" Из них {Money(quote.ProtectedHomeBudget)} оставляем на подготовку смены на домашнем матче.");
                 }
                 title.TextChanged += _ => Quote();
                 body.TextChanged += Quote;
