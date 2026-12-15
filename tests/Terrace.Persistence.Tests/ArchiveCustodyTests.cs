@@ -86,6 +86,29 @@ public sealed class ArchiveCustodyTests
     }
 
     [Fact]
+    public void Keeping_the_original_filed_is_a_decision_without_charges_or_future_lessons()
+    {
+        var world = Pair();
+        var offer = Offer(world);
+        var learner = offer.EligibleCharacters[1];
+        var originals = world.Collectibles.Where(c => c.OwnerId == offer.OrganizationId).Select(c => c.Id).ToArray();
+        var simulation = CampaignSimulator.ForLivePilot(world);
+        simulation.AdvanceTo(offer.TriggeredOn.AddDays(6));
+        simulation.ResolveEvent(offer.Id, ArchiveCustody.Leave);
+        var resumed = Reload(world);
+        var live = CampaignSimulator.ForLivePilot(resumed);
+        Assert.Throws<InvalidOperationException>(() => live.ResolveEvent(offer.Id, ArchiveCustody.Copy));
+        live.AdvanceTo(resumed.CurrentDate.AddDays(ArchiveCustody.Delay + 1));
+        var end = Reload(resumed);
+        Assert.Equal(ArchiveCustody.Leave, Offer(end).SelectedChoiceId);
+        Assert.DoesNotContain(end.Transactions, t => t.Category == ArchiveCustody.Expense);
+        Assert.DoesNotContain(end.History, h => h.Type is ArchiveCustody.Taught or ArchiveCustody.Lost);
+        Assert.DoesNotContain(CharacterSkill.CulturalWork, end.Characters[learner].Skills);
+        Assert.DoesNotContain(CharacterSkill.Mentorship, end.Characters[learner].Skills);
+        Assert.All(originals, id => Assert.Contains(end.Collectibles, c => c.Id == id && c.OwnerId == offer.OrganizationId));
+    }
+
+    [Fact]
     public void Age_alone_is_insufficient_and_an_expired_pair_does_not_commit()
     {
         Assert.DoesNotContain(Pair(24).TriggeredEvents,e => e.DefinitionId == ArchiveCustody.Key);
