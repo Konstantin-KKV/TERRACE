@@ -1,6 +1,10 @@
 # Phase 7 · task register
 
-## Current evidence · 4e743b4
+## Current evidence · Phase 7.1
+
+The [7.1 overlay](PHASE_7_ACCEPTANCE_MATRIX.md) reconciles these work packages with [the internal handoff](PHASE_71_CLOSURE.md). Preserve earlier unresolved scope. Simulation tests, human evaluation, stable rendering and external release gates remain separate.
+
+## Earlier evidence · 4e743b4
 
 The [decision table](PHASE_7_ACCEPTANCE_MATRIX.md) and [paired results](PHASE_7_MANDATES.md) supersede earlier measurements below. A2, B2, C1, D1, E1–E2, H1–H2 and I1 now have additional evidence. The two missing payment links found during review were corrected before export. The new host cases include both attendance and absence. Reproduce the current checks with [the evidence verifier](../../tools/qa/phase7_mandates.py). Unresolved internal work and independent review remain on the [handoff](PHASE_7_CAMPAIGN_STATE.md).
 

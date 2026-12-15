@@ -1,5 +1,22 @@
 # Phase 7 · acceptance matrix
 
+## Current overlay · Phase 7.1 · 15 December 2026
+
+The original intake rows below retain their historical status. This overlay covers the new scope on runtime `ff8f845`. [The handoff](PHASE_71_CLOSURE.md) identifies source and evidence. A measured outcome is limited to the named cases.
+
+| Area | Evidence on this checkpoint | Still open |
+|---|---|---|
+| A1–A2 · deterministic state | 100 paired final checkpoints identical on repeat and 100 replays. 90 prior checkpoints kept their next-day result. Malformed receipts rejected in focused tests. | Other hosts and arbitrary historic files |
+| B–C · careers and agency | Three personal policies over two seeds. Player authority and eligibility checked before assignment. | Personal role convergence and human preference |
+| D–E · governance | [Room loss, closure, repair and recovery](PHASE_71_LIFECYCLE.md) with real leases, saved notice and native reconvening. | Larger-cohort retirement, natural incidence of splits and contested leadership |
+| F–G · events and relationships | [Two paid visits](PHASE_71_EVENTS.md) and [service](PHASE_71_SERVICE.md). 965 → 127 repeated routine answers in the matched world histories. | Seven selected groups quiet late, two closed. Natural response mix and longer chains |
+| H · money and strategy | [200 matched saves](PHASE_71_BALANCE.csv), [60 branch measurements](PHASE_71_FORKS.csv) including 40 further saves. Ledgers reconciled. | Expansion lead, crisis and merchandising exposure outside this comparison |
+| I–J · engagement | Two languages, delayed skill and partnership, lesson and booklet, deadline or refusal, archive search and revival. | Independent player time and choice quality |
+| Stadium | [Measured CPU, frame intervals, draw calls, crowd, material, nodes, textures and replay](PHASE_71_STADIUM.md). Seven grips, partial display and historical reload checked. | Strict 60 FPS stability and direct GPU timing unverified |
+| Portraits and imagery | [24 regional faces added, 139-ticket bilingual replay](PHASE_71_ART.md). 32 adjacent repeats in 872 pairs. | 24 regional founders still use initials. Wider source diversity and rights |
+| Regression and executable | 735 managed tests, 138 distinct headless scenarios, nine recorded or windowed route runs, Intel app save and reload with and without the external kit. | [Windows x64 and native Apple Silicon](PHASE_71_PLATFORMS.md), audio listening, human visual assessment |
+| Release | Internal checkpoint only. | Rights, external validation and publishing approval remain separate. No distribution or Phase 8 work. |
+
 The [register](PHASE_7_TASK_TRACKER.md) defines the tests and scope. Verified means the stated slice passed. Partial means an extension is required. Untested means implemented with insufficient evidence. Missing means absent from the audited path. Blocked is reserved for an actual external prerequisite. Evidence before de413da is preserved in the [campaign log](PHASE_7_CAMPAIGN_STATE.md).
 
 | ID | Intake status | Verified boundary or reason | Required evidence still open at intake |

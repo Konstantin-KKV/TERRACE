@@ -38,10 +38,10 @@ harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarne
 dotnet "$harness" --return-slot "$out/return.json"
 ```
 
-For transfer testing, supply copies of the same four campaign files under `Local-TERRACE/p71/{baseline,after}/seed99/council/council-{1,50}.json`. Keep the original compressed bytes even when the extension is `.json`. Record their hashes on the originating host and compare on receipt. Missing historical checkpoints leave the transfer check open. The fresh invitation and playable routes can still run independently.
+For transfer testing, supply copies of the same four campaign files under `Local-TERRACE/p71/{baseline,final}/seed99/council/council-{1,50}.json`. Keep the original compressed bytes even when the extension is `.json`. Record their hashes on the originating host and compare on receipt. Missing historical checkpoints leave the transfer check open. The fresh invitation and playable routes can still run independently.
 
 ```bash
-for slot in "$out/return.json" Local-TERRACE/p71/{baseline,after}/seed99/council/council-{1,50}.json
+for slot in "$out/return.json" Local-TERRACE/p71/{baseline,final}/seed99/council/council-{1,50}.json
 do
     test -s "$slot"
     python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest(),sys.argv[1])' "$slot"

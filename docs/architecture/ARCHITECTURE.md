@@ -1,5 +1,9 @@
 # Architecture Overview
 
+## Phase 7.1 additions
+
+The live scheduler still owns time. Dues eligibility, annual register costs and eviction review use the existing treasury, tenancy, season and attendance records. A paid return can reopen a pair’s earlier decision. A long service milestone is derived from dated group activity. Both use the existing agenda, authorization, deadlines, archive and native choice controls. The client presents estimates and never grants skills or moves funds. The harness drives commands and verifies the ledger and save reload. See the [internal results](../production/PHASE_71_CLOSURE.md).
+
 TERRACE uses a platform-independent C# simulation core. Godot provides rendering, input, UI, audio, and scene management only.
 
 ## Assemblies

@@ -1,5 +1,9 @@
 # Phase 7 · performance and scale
 
+## Phase 7.1 · native stand and campaign measurements
+
+Use [the stand report](PHASE_71_STADIUM.md) for the 1080p measured scene and the distinction between scene FPS and animated stand updates. Use [the comparison](PHASE_71_BALANCE.md) for campaign wall times, compressed sizes and checkpoint metrics. These runs do not establish end-user hardware requirements.
+
 Measured on an Intel Mac with Godot 4.7.2 .NET and the compatibility renderer. The native logs identified a Radeon Pro 5300. These measurements do not certify another processor or a graphics driver. No renderer replacement or unprofiled cache change was made.
 
 ## Different clocks measure different work

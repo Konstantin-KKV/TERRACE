@@ -44,7 +44,24 @@ The 75 rows retain the explicit QA limiter and VSync off. The remaining rows use
 | new VSync | 1008 first | 89.3 | 60.4 | 11.72 | 14.77 | 15.77 | 27.24 | 2/312 | 468 | 5.57 | 3.42 | 1.49 | 12.49 | 201.0 |
 | new VSync | 1008 repeat | 89.9 | 60.2 | 11.51 | 14.92 | 15.84 | 16.84 | 1/315 | 467 | 5.57 | 3.39 | 1.48 | 12.13 | 201.0 |
 
-## Assessment
+## Final integrated check · three fresh VSync processes
+
+**The stable 60 FPS target is open.** Use this series for the current assessment. The instrumented client used the same Godot renderer, native 1920 × 1080 window and test route, after the campaign batch and recording finished. It used the driver default with no software limit. Each process measured two small, two intermediate and two dense projections of the same paid fixture. The dense cases are deliberately synthetic loads. They do not represent the two-person save as a 1,008-person actual booking.
+
+| Run | FPS | Stand Hz | p50 ms | p95 | p99 | Max | Misses | Calls | CPU | Crowd | Fabric | Init | MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| vsync1 first | 80.9 | 60.3 | 12.02 | 17.94 | 31.69 | 31.98 | 23/283 | 468 | 6.74 | 4.49 | 1.78 | 12.11 | 200.3 |
+| vsync1 repeat | 75.7 | 59.7 | 13.10 | 19.23 | 29.27 | 31.43 | 30/265 | 468 | 7.13 | 4.87 | 2.19 | 14.66 | 200.2 |
+| vsync2 first | 81.2 | 59.8 | 12.44 | 17.60 | 28.06 | 31.94 | 21/285 | 468 | 7.19 | 4.57 | 1.68 | 11.64 | 201.7 |
+| vsync2 repeat | 80.9 | 59.9 | 12.22 | 19.00 | 28.95 | 32.02 | 29/285 | 468 | 6.83 | 4.31 | 2.28 | 11.37 | 201.6 |
+| vsync3 first | 82.4 | 60.2 | 12.31 | 18.36 | 20.25 | 20.87 | 28/289 | 466 | 6.99 | 4.79 | 1.73 | 11.90 | 200.6 |
+| vsync3 repeat | 83.8 | 59.9 | 12.46 | 18.11 | 27.98 | 30.64 | 28/294 | 468 | 7.43 | 4.53 | 1.85 | 12.98 | 200.6 |
+
+Pooling the six dense intervals gives 80.83 FPS, p50 12.43 ms, p95 18.42 ms, p99 28.06 ms and maximum 32.02 ms. **159 out of 1,701 frames** exceeded 16.67 ms (9.35%). Actual replay updates stayed near 60 Hz. The earlier, shorter VSync sample below underestimates stalls. The two-person set missed 6 of 2,510 intervals, the 200-person set 16 of 1,146 and the 600-person set 11 of 1,082. These measurements do not identify a GPU bottleneck. The backend supplied zero GPU timing samples of use. No extrapolation to Windows or arm64 is warranted.
+
+Run [the profile checker](../../tools/qa/phase71_verify_profiles.py) under Python 3.11 on `Local-TERRACE/p71/vsync{1,2,3}`. It recomputes percentiles, rates, frame counts and misses from the raw arrays. It also checked the earlier five directories separately. Preserve the final frame-budget distribution when evaluating alternatives. Recheck dense scheduling and draw submission on a target with GPU trace access. Require comparable idle and loaded trials before changing default visual quality.
+
+## Earlier isolated assessment
 
 At 1,008 people the uncapped repeat dropped from 622 to 467 peak calls, the p95 interval from 20.95 to 13.00 ms and material preparation from 4.40 to 1.45 ms at p95. The engine completed fewer total frames per second in this case while drawing the animated stand twice as frequently. The default VSync trials both achieved a p99 below 16.67 ms, with three longer intervals across 627 frames. The worst was 27.24 ms. **Sustained 60 FPS remains open.** The explicit 75 FPS limiter still produces short and long frames. Under concurrent work an additional uncapped candidate run reached 17.38 ms p95 and 24.52 ms p99 on the dense repeat. The next check should include a longer run on the target display, frame presentation and GPU timing, and a full-window stand. Do not use the uncapped average to certify stable delivery.
 

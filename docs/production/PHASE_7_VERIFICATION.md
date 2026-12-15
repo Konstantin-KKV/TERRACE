@@ -1,6 +1,10 @@
 # Phase 7 · verification record
 
-## Current integration · 4e743b4 · 15 December 2026
+## Integrated runtime ff8f845 · 15 December 2026
+
+[7.1 evidence and scope](PHASE_71_CLOSURE.md) supersede earlier counts below. The live campaign script was executed in components. The final build and 735 managed cases passed. A two-worker sweep ran 129 direct script invocations. Another nine prepared-slot cases ran with fixture creation. The extra verification pass also repeats five direct cases. It includes the release asset allowlist, strategy and recurrence controls. The first sweep exposed one cohort isolation failure. A random directory suffix retained the occupied-slot guard. The separate retest and the entire second sweep passed. The [platform procedure](PHASE_71_PLATFORMS.md) is reproducible without the local orchestration scripts.
+
+## Earlier integration · 4e743b4 · 15 December 2026
 
 Runtime source `4e743b47e010c58fd2abd318017e7b386dbf30b0` on `mac/phase-7`. Intel macOS with Godot 4.7.2 .NET. The previous internal review at 92ed565 and Phase 6 checkpoint c5a1268 remain available. The [results](PHASE_7_MANDATES.md) and [matrix](PHASE_7_ACCEPTANCE_MATRIX.md) distinguish tested paths from remaining checks.
 

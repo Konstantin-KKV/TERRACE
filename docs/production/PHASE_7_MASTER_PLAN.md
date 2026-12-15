@@ -1,6 +1,16 @@
 # Phase 7 · careers that change the world
 
-## Current position · 4e743b4
+## Phase 7.1 · 15 December 2026
+
+Continue from `539c856` on mac/phase-7. The [current handoff](PHASE_71_CLOSURE.md) and [acceptance matrix](PHASE_7_ACCEPTANCE_MATRIX.md) take precedence over the earlier snapshots below. The campaign keeps the same architecture and approved screens.
+
+1. **Measure before changing the rules.** Retained the original build as the control for ten paired policies. [The financial audit](PHASE_71_BALANCE.md) follows ordinary cash separately from grants, personal balances and contracts.
+2. **Make failure and repair playable.** Repeated eviction without common activity can open a warning, split and vacancy. [The two branches](PHASE_71_LIFECYCLE.md) keep the same ID and receipts. One can remain closed and another can reconvene.
+3. **Carry decisions forward.** The [return invitation](PHASE_71_EVENTS.md) needs two real visits. The later finding of 15 quiet endpoints prompted [service milestones](PHASE_71_SERVICE.md) with a ledger cost or transfer of knowledge. The final count is seven. Further work should focus first on the remaining operating groups and on the value of printing at maximum confidence.
+4. **Preserve identity and performance.** Use the [portrait and album audit](PHASE_71_ART.md) and [stand measurements](PHASE_71_STADIUM.md) for visual review. Retain the dense tail-latency target and the fallback route.
+5. **Keep the expansion gate closed.** Test economic and leadership sensitivity beyond two seeds, let independent players compare handover and print outcomes, and check the remaining sparse late seasons. Carry the [platform runbook](PHASE_71_PLATFORMS.md), listening and rights gates independently. No Phase 8 database work or distribution started.
+
+## Previous position · 4e743b4
 
 The prior five-control study now has seven starts and a [matched follow-up](PHASE_7_MANDATES.md). Paid away attendance and real ballots precede trust, recruitment and seat consequences. A paid shared trip and an eligible gathering precede learning. A printed copy precedes a reader’s byline. Scheduled visits consume the same personal calendar as other commitments.
 

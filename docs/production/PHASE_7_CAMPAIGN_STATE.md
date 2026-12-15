@@ -1,8 +1,14 @@
 # Career campaign record · 15 December 2026
 
-## Current handoff · 15 December 2026
+## Phase 7.1 handoff · 15 December 2026
 
-The current internal runtime is `4e743b47e010c58fd2abd318017e7b386dbf30b0` on `mac/phase-7`. The updated evidence and documentation commit is recorded in `Local-TERRACE/p7-mandates/current/REVISION.txt` alongside the checksummed recovery bundle. Phase 6 remains at `c5a1268`. No release action is authorized by this record.
+Use [the 7.1 handoff](PHASE_71_CLOSURE.md). Runtime and internal build source are `ff8f8455b20de0fd916fef35028893d4c7f35a7d`. The following commit tracks the editor-generated UID. The exact final documentation and recovery head is in `Local-TERRACE/p71/REVISION.txt`. Local launcher on the Intel Mac is `Local-TERRACE/production6/mac.JJulDp/Play Internal.command`. The ZIP falls back to embedded artwork away from the authorized local library.
+
+The paired series is in `Local-TERRACE/p71/{baseline,final}`. The intermediate `after` directory predates service decisions. Use final for current outcomes. Rebuild and neglect start from identical years one and five. New decisions and archive history survive reload. Keep [unresolved gameplay, rendering and external checks](PHASE_7_ACCEPTANCE_MATRIX.md) visible before expanding the world.
+
+## Handoff before 7.1 · 15 December 2026
+
+The earlier internal runtime was `4e743b47e010c58fd2abd318017e7b386dbf30b0` on `mac/phase-7`. The updated evidence and documentation commit is recorded in `Local-TERRACE/p7-mandates/current/REVISION.txt` alongside the checksummed recovery bundle. Phase 6 remains at `c5a1268`. No release action is authorized by this record.
 
 * Launch `Local-TERRACE/production6/mac.aOXSFW/Play Internal.command` on the development Mac. The separate ZIP runs with embedded artwork if a private library is unavailable. The library remains outside Git.
 * [The measured result](PHASE_7_MANDATES.md) links the 90 checkpoints, 28 controlled comparisons, 18 pairs of historical endpoints, cash costs and remaining limits. [Walkthroughs](PHASE_7_WALKTHROUGHS.md) cover a real reader response, a leadership contest and four family visits. [Verification](PHASE_7_VERIFICATION.md) gives test boundaries and recovery instructions.

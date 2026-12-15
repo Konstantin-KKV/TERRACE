@@ -1,5 +1,11 @@
 # Campaign Save Format
 
+## Phase 7.1 compatibility
+
+The existing envelope carries additional event definitions and private history types. Event trigger values for returning supporters and group service append to the existing enum. Assembly minutes use the original organization and historical IDs. No imported roster, prior fixture, paid order or saved illustration is rewritten. Loading an older slot does not trigger a retrospective milestone. Old clients are not certified to load new event types.
+
+[Return validation](../../src/Terrace.Persistence/JsonCampaignStore.StandReturn.cs) checks the source pair, previous answer, paid visits and consequence. [Service validation](../../src/Terrace.Persistence/JsonCampaignStore.GroupService.cs) reconstructs annual evidence and checks that charges and lessons match their receipts. [Private minutes](../../src/Terrace.Persistence/JsonCampaignStore.AssociationMinutes.cs) check ownership and chronology before UI indexing. Historical roster ranks are not fully reconstructible after subsequent changes. Both decision paths recheck current eligibility at selection.
+
 ## Current format
 
 `JsonCampaignStore` currently reads versions 1 through 39. The writer picks the lowest applicable format for the data it must preserve. The outer slot may be JSON or gzip, and the loader detects the encoding from the file header.
