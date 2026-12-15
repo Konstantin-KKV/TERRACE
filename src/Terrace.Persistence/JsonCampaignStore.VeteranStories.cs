@@ -56,25 +56,9 @@ public sealed partial class JsonCampaignStore
         }
     }
 
-    private static bool PaidStoryVisit(LoadIndex index, MatchdayPlan plan, OrganizationId group, Character actor, Guid visit)
-    {
-        if (plan.Id.Value == Guid.Empty || plan.OrganizationId != group || plan.Cost <= 0m || plan.Cancellation is not null
-            || plan.Outcome is not { } outcome || outcome.HistoryId.Value != visit || visit == Guid.Empty
-            || !outcome.Attendees.Contains(actor.Id) || outcome.Attendance > plan.Capacity
-            || index.Fixtures[plan.FixtureId] is not [{ Kind: FootballFixtureKind.Club, Result: not null } fixture]
-            || fixture.Date != outcome.ResolvedOn || plan.ConfirmedOn >= fixture.Date
-            || (plan.Venue == MatchdayVenue.Home ? fixture.HomeClubId : fixture.AwayClubId) != actor.ClubAffinity
-            || plan.TransactionId == Guid.Empty || index.Transactions[plan.TransactionId] is not [var debit]
-            || debit.Amount != -plan.Cost || debit.Source != group.Value.ToString() || debit.Date != plan.ConfirmedOn
-            || debit.Category != (plan.Venue == MatchdayVenue.Home ? "Matchday preparation" : AwayTravelLedgerCategory)
-            || index.History[plan.ConfirmationHistoryId] is not [{ Type: MatchdayPlanConfirmedHistoryType } confirmed]
-            || confirmed.Date != plan.ConfirmedOn || confirmed.RelatedEntityIds is null || !confirmed.RelatedEntityIds.SequenceEqual(
-                new[] { plan.Id.Value, group.Value, fixture.Id.Value, plan.TransactionId })
-            || index.History[outcome.HistoryId] is not [{ Type: "MatchdayOutcome" } played] || played.Date != fixture.Date
-            || played.RelatedEntityIds?.ToArray() is not [var planId, var owner, var game, var resultId]
-            || planId != plan.Id.Value || owner != group.Value || game != fixture.Id.Value
-            || index.History[new EventId(resultId)] is not [{ Type: "FixtureResult" } result]
-            || result.Date != fixture.Date || result.RelatedEntityIds is null) return false;
-        return result.RelatedEntityIds.SequenceEqual(new[] { fixture.Id.Value, fixture.HomeClubId.Value, fixture.AwayClubId.Value });
-    }
+    private static bool PaidStoryVisit(LoadIndex index, MatchdayPlan plan, OrganizationId group, Character actor, Guid visit) =>
+        plan.Outcome is { } outcome && outcome.Attendees.Contains(actor.Id)
+        && index.Fixtures[plan.FixtureId] is [{ Kind: FootballFixtureKind.Club } fixture]
+        && (plan.Venue == MatchdayVenue.Home ? fixture.HomeClubId : fixture.AwayClubId) == actor.ClubAffinity
+        && PaidVisit(index, plan, group, visit);
 }

@@ -17,7 +17,7 @@ internal static class OrganizationContrast
         Directory.CreateDirectory(directory);
         Console.WriteLine("seed,control,year,opening,cash,members,office,confidence,trips,attendance,project_date,project,stories,cups,drives,crises,admissions");
         foreach (var seed in new[] {2026,99})
-        foreach (var control in new[] {"standard", "reserve90", "no-charity", "extra-founder", "challenge"})
+        foreach (var control in new[] {"standard", "reserve90", "no-charity", "extra-founder", "challenge", "endorsed", "unfunded"})
         {
             var world = CampaignFactory.CreateNewCampaign(seed);
             var team = world.SelectedOrganizationId!.Value;
@@ -33,7 +33,16 @@ internal static class OrganizationContrast
                 case "extra-founder":
                     simulation.RecruitMember(team,world.Characters.Values.Single(c => c.Name == "Nikita Lebedev").Id);
                     break;
-                case "challenge": world.Organizations[team] = north with { LeadershipConfidence = 30 }; break;
+                case "challenge": case "endorsed": case "unfunded":
+                    world.Organizations[team] = north with { LeadershipConfidence = 30, Cash = control == "unfunded" ? 0 : north.Cash };
+                    if (control == "endorsed")
+                    {
+                        // One alternate opening relationship. Never alter an actual vote.
+                        var incumbent = north.LeaderId!.Value;
+                        world.Relationships.RemoveAll(t => t.From == incumbent && t.To == aida.Id);
+                        world.Relationships.Add(new Relationship(incumbent, aida.Id, 95, 75, true));
+                    }
+                    break;
             }
             var opening = world.Organizations[team].Cash;
             var railway = world.Organizations.Keys.Single(id => id != team);

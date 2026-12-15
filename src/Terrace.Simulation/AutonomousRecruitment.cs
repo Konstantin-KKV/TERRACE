@@ -49,7 +49,7 @@ public sealed partial class CampaignSimulator
                 continue; // its own bid is completed before any further nomination
             }
 
-            if (!eveClubs.Contains(organization.ClubId) || (retirement && !NeedsRetirementTrainee(organization))) continue;
+            if (!eveClubs.Contains(organization.ClubId) || (retirement ? !NeedsRetirementTrainee(organization) : SavingForTrip(organization))) continue;
             // One bid per organization per season eve, whoever placed it; also what makes a repeated call or reload harmless.
             if (_world.MembershipCandidacies.Any(item => item.OrganizationId == organizationId && item.NominatedOn == date)) continue;
             if (ChooseAutonomousNomination(organization, retirement) is not { } choice) continue;

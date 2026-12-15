@@ -100,7 +100,7 @@ public sealed partial class CampaignSimulator
     {
         var group = GetOrganization(item.OrganizationId);
         var hold = available.Single(c => c.Id == TraditionProject.Reserve);
-        if (!CanSimulateMembershipFor(group) || OpenDispute(group.Id) != null || LeadershipQuestionPending(group.Id))
+        if (!CanSimulateMembershipFor(group) || OpenDispute(group.Id) != null || LeadershipQuestionPending(group.Id) || SavingForTrip(group))
             return hold;
         var reserve = _world.MonthlyDues(group,_world.CurrentDate);
         var away = _world.Fixtures.Where(f => f.Date > _world.CurrentDate && f.Date.DayNumber - _world.CurrentDate.DayNumber <= 30

@@ -61,6 +61,11 @@ public sealed partial class CampaignSimulator
                     context = [season.Id.Value, civic.Departure.Value, civic.Host.Value];
                     proposal = $"{Name(civic.Host)} proposed a local food drive after repeated travel exclusions cost the group a member.";
                 }
+                if (choice.Hosted is { } hosted)
+                {
+                    context = [season.Id.Value, hosted.Proof.Value, hosted.Host.Value];
+                    proposal = $"{Name(hosted.Host)} offered to host a different gathering after delivering the promised group trip.";
+                }
                 WriteCommunityEvent(group, choice.Scale, choice.Preview, choice.Preview.Funding[0], null, context, proposal);
             }
         }
@@ -72,13 +77,14 @@ public sealed partial class CampaignSimulator
             && _world.History.Any(record => record.Id == item.SchedulingHistoryId && record.RelatedEntityIds.Contains(season.Id.Value)));
 
     private sealed record LocalInitiative(EventId Departure, CharacterId Host);
+    private sealed record MandateHost(CharacterId Host, EventId Proof);
     private sealed record IncomingHost(CharacterId Host, EventId[] Stories);
 
-    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative, IncomingHost? Renewal)?
+    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative, IncomingHost? Renewal, MandateHost? Hosted)?
         ChooseNpcCommunityEvent(Organization group)
     {
         var roster = MatchdayRoster(group);
-        var spendable = group.Cash - _world.MonthlyDues(group, _world.CurrentDate);
+        var spendable = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - TravelReserve(group);
         var options = new List<(CommunityEventTemplate Template, CommunityEventScale Scale, DateOnly Date, bool Tradition, int Skilled)>();
         foreach (var template in CommunityEventCatalog.Events)
         {
@@ -136,8 +142,32 @@ public sealed partial class CampaignSimulator
                 renewal = new IncomingHost(leader, stories);
             }
         }
+        // The newly elected chair has delivered a shared journey. Prefer a
+        // different activity they can personally host. Their first funded
+        // booking can fall next season when the trip used the available cash.
+        // Never pre-empt the earlier departure and retirement proposals.
+        MandateHost? hosted = null;
+        if (_contextualEvents && handover == null && initiative == null && group.LeaderId is { } chair
+            && roster.Contains(chair) && chair != _world.Career?.CharacterId
+            && _world.LeadershipDecisions.LastOrDefault(d => d.OrganizationId == group.Id)
+                is { Outcome: { Kind: LeadershipOutcomeKind.Succession } result } vote && result.LeaderId == chair
+            && _world.History.LastOrDefault(h => h.Type == TravelMandate.Kept && _world.CurrentDate.Year - h.Date.Year <= 1
+                && h.RelatedEntityIds.First() == group.Id.Value) is { } success
+            && _world.History.Any(h => h.Id.Value == success.RelatedEntityIds.ElementAt(1)
+                && h.RelatedEntityIds.Contains(vote.Id.Value))
+            && !_world.CommunityEvents.Any(e => e.OrganizationId == group.Id && e.ScheduledOn >= success.Date))
+        {
+            var alternative = options.Where(o => o.Template.Kind != best.Template.Kind && !o.Tradition
+                && GetCharacter(chair).Skills.Contains(o.Template.Skill))
+                .OrderByDescending(o => o.Skilled).ThenBy(o => o.Template.Kind).FirstOrDefault();
+            if (alternative.Template != null)
+            {
+                best = alternative;
+                hosted = new MandateHost(chair, success.Id);
+            }
+        }
         var funding = new[] { new CommunityFundingOption(null, "Ordinary cash", null) };
-        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative, renewal);
+        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative, renewal, hosted);
     }
 
     // Five successive completed seasons with no intervening alternative.

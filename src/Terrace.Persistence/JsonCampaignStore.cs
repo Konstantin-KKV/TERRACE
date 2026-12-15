@@ -536,6 +536,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("A two-tier Serrandia calendar requires two distinct four-club divisions for every year and save format 27 or later.");
         ValidateRegionalContinuity(world, snapshot.FormatVersion);
         ValidateNpcAwayShortages(world);
+        ValidateTravelMandates(world);
         return world;
     }
 
@@ -1111,6 +1112,29 @@ public sealed partial class JsonCampaignStore
             || world.Transactions.Count(item => item.Category == MatchdayPlanCancellation.RefundLedgerCategory) != refunds.Count
             || refunds.Distinct().Count() != refunds.Count)
             throw new InvalidDataException("A cancelled away booking does not have a unique matching refund and record.");
+    }
+
+    // A receipt for an attended fixture must lead back to the same payment,
+    // confirmation, match and result, including on national team trips.
+    private static bool PaidVisit(LoadIndex index, MatchdayPlan plan, OrganizationId group, Guid visit)
+    {
+        if (plan.Id.Value == Guid.Empty || plan.OrganizationId != group || plan.Cost <= 0m || plan.Cancellation is not null
+            || plan.Outcome is not { } outcome || outcome.HistoryId.Value != visit || visit == Guid.Empty
+            || outcome.Attendance > plan.Capacity
+            || index.Fixtures[plan.FixtureId] is not [{ Result: not null } fixture]
+            || fixture.Date != outcome.ResolvedOn || plan.ConfirmedOn >= fixture.Date
+            || plan.TransactionId == Guid.Empty || index.Transactions[plan.TransactionId] is not [var debit]
+            || debit.Amount != -plan.Cost || debit.Source != group.Value.ToString() || debit.Date != plan.ConfirmedOn
+            || debit.Category != (plan.Venue == MatchdayVenue.Home ? "Matchday preparation" : AwayTravelLedgerCategory)
+            || index.History[plan.ConfirmationHistoryId] is not [{ Type: MatchdayPlanConfirmedHistoryType } confirmed]
+            || confirmed.Date != plan.ConfirmedOn || confirmed.RelatedEntityIds is null || !confirmed.RelatedEntityIds.SequenceEqual(
+                new[] { plan.Id.Value, group.Value, fixture.Id.Value, plan.TransactionId })
+            || index.History[outcome.HistoryId] is not [{ Type: "MatchdayOutcome" } played] || played.Date != fixture.Date
+            || played.RelatedEntityIds?.ToArray() is not [var planId, var owner, var game, var resultId]
+            || planId != plan.Id.Value || owner != group.Value || game != fixture.Id.Value
+            || index.History[new EventId(resultId)] is not [{ Type: "FixtureResult" } result]
+            || result.Date != fixture.Date || result.RelatedEntityIds is null) return false;
+        return result.RelatedEntityIds.SequenceEqual(new[] { fixture.Id.Value, fixture.HomeClubId.Value, fixture.AwayClubId.Value });
     }
 
     private static MatchdayPlan FromPlanSnapshot(MatchdayPlanSnapshot plan, WorldState world, int version)

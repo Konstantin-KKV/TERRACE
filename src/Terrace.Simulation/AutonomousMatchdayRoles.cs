@@ -37,12 +37,12 @@ public sealed partial class CampaignSimulator
                 if (!_world.History.Any(item => item.Type == SupporterIntake.HistoryType
                     && item.RelatedEntityIds.Contains(bid.CharacterId.Value)))
                     continue;
-                EarnMatchdayResponsibility(organization, fixture, bid, sponsor.RecommenderId);
+                EarnMatchdayResponsibility(organization, fixture, bid, sponsor.RecommenderId, attendees.Count);
             }
         }
     }
 
-    private void EarnMatchdayResponsibility(Organization organization, Fixture fixture, MembershipCandidacy bid, CharacterId mentor)
+    private void EarnMatchdayResponsibility(Organization organization, Fixture fixture, MembershipCandidacy bid, CharacterId mentor, int attendance)
     {
         var member = bid.CharacterId;
         if (!organization.Members.TryGetValue(member, out var role)
@@ -56,6 +56,15 @@ public sealed partial class CampaignSimulator
         var startingDate = admittedOn;
         if (role == MembershipStatus.ActiveMember)
         {
+            // A central coordinator plus one steward per coach-sized section.
+            // Duties towards an organizer post resume when attendance grows
+            // or a previous steward steps back. Keep all earlier promotions.
+            if (_contextualEvents)
+            {
+                var capacity = MatchdayPlanCatalog.PilotOptions.Single(o => o.Id == MatchdayPlanCatalog.AwayCharter).Capacity!.Value;
+                int posts = 1 + (attendance + capacity - 1) / capacity;
+                if (organization.Members.Values.Count(status => status == MembershipStatus.Organizer) >= posts) return;
+            }
             var firstRole = _world.History.LastOrDefault(item => item.Type == NpcSupporterRoleType && IsForMember(item));
             if (firstRole is null || firstRole.Date >= fixture.Date) return;
             startingDate = firstRole.Date;

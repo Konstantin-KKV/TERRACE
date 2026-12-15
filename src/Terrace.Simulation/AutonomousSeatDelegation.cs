@@ -7,6 +7,11 @@ public sealed partial class CampaignSimulator
     public const string NpcSeatGiven = "NpcAwaySeatGiven";
     public const string NpcSeatKept = "NpcAwaySeatKept";
 
+    private bool UsesTravelRota(Organization group, DateOnly day) => _contextualEvents
+        && _world.LeadershipDecisions.Any(d => d.OrganizationId == group.Id)
+        && _world.History.Any(h => h.Type == TravelMandate.Kept && h.RestrictedTo is { Count: 1 }
+            && h.RestrictedTo.Contains(group.Id) && h.Date < day);
+
     private sealed record SeatDelegation(Guid Season, CharacterId Organizer, CharacterId Member, EventId Departure,
         EventId Recent, EventId Previous, EventId? Refusal);
 
@@ -23,6 +28,21 @@ public sealed partial class CampaignSimulator
             || !CanSimulateMembershipFor(group) || LeadershipQuestionPending(group.Id) || OpenDispute(group.Id) is not null)
             return eligible;
         var capacity = plan.Capacity.Value;
+        // A kept pledge gives the group a working rota. Preserve the lead
+        // travel contact. Allocate scarce remaining seats first to people who
+        // actually travelled less often in the current and preceding season.
+        // Ties stay in normal roster order. A volunteer can still swap a seat.
+        if (UsesTravelRota(group, fixture.Date))
+        {
+            var trips = _world.MatchdayPlans.Where(p => p.OrganizationId == group.Id && p.Venue == MatchdayVenue.Away
+                    && p.Outcome is { } o && o.ResolvedOn < fixture.Date && o.ResolvedOn.Year >= fixture.Date.Year - 1)
+                .SelectMany(p => p.Outcome!.Attendees).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+            var contact = eligible.FirstOrDefault(id => group.Members[id] == MembershipStatus.Organizer &&
+                GetCharacter(id).Skills.Contains(CharacterSkill.Logistics));
+            if (contact == default) contact = leader;
+            eligible = eligible.OrderByDescending(id => id == contact).ThenBy(id => trips.GetValueOrDefault(id)).ToArray();
+        }
+
         var organizers = eligible.Take(capacity).Where(id => id != leader
             && group.Members[id] == MembershipStatus.Organizer && GetCharacter(id).Skills.Contains(CharacterSkill.Logistics)
             && _world.Relationships.Any(tie => tie.From == leader && tie.To == id && tie.IsKnown

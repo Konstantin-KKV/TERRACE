@@ -45,6 +45,7 @@ public sealed partial class CampaignSimulator
         if (eligible == 0) return;
 
         var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
+        if (venue == MatchdayVenue.Home) available -= TravelReserve(group);
         var option = AvailableMatchdayOptions(group, fixture, venue)
             .Select(candidate => QuoteMatchdayOption(group, candidate, fixture))
             .Where(candidate => candidate.Cost <= available && MatchdayPlanBlockedReason(group, fixture, candidate) is null)

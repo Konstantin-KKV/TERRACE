@@ -737,6 +737,15 @@ public partial class MainScene
             ? Ui("assembly-office", CharacterName(leaderId), organization.LeadershipConfidence) : Ui("assembly-vacant") };
         if (view.Open?.Summary.Contains(view.Deciders, StringComparison.Ordinal) != true)
             lines.Add(Ui("assembly-who-decides", DecidersText(organization, view.Deciders)));
+        if (_world.LeadershipDecisions.LastOrDefault(d => d.OrganizationId == organization.Id) is { Outcome: { } latest } vote
+            && latest.LeaderId == organization.LeaderId && _world.CurrentDate.Year - latest.ConcludedOn.Year <= 1
+            && _world.History.LastOrDefault(h => h.Type is TravelMandate.Renewal or TravelMandate.Exits
+                && h.RelatedEntityIds.ElementAt(2) == vote.Id.Value) is { } promise)
+        {
+            var review = _world.History.LastOrDefault(h => h.Type is TravelMandate.Kept or TravelMandate.Missed
+                && h.RelatedEntityIds.ElementAt(1) == promise.Id.Value);
+            lines.Add(TravelMandateText(review ?? promise));
+        }
         SetAvailability(_reviewButton, view.CallUnavailableReason);
         _reviewButton.Visible = view.Open is null && !_reviewButton.Disabled;
         _leadershipControls.Visible = view.Open is not null;

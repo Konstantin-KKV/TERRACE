@@ -44,11 +44,20 @@ public sealed partial class CampaignSimulator
                 .ToDictionary(x => (x.edge.From, x.edge.To), x => x.index);
             var visitors = visits.OrderBy(item => item.Key.Value).ToArray();
             var witnesses = new SeasonWitnesses(_world);
-            foreach (var group in _world.Organizations.Values.Where(item => season.Participants.Contains(item.ClubId)
-                         && CanSimulateMembershipFor(item)).OrderBy(item => item.Id.Value).ToList())
+            foreach (var group in _world.Organizations.Values.Where(item => season.Participants.Contains(item.ClubId))
+                         .OrderBy(item => item.Id.Value).ToList())
             {
-                RecognizeReturningSupporters(group, season, visits[group.Id], visitors, positions, witnesses);
-                ReviewAwayPlaces(group, season, date);
+                bool departed = false;
+                if (CanSimulateMembershipFor(group))
+                {
+                    RecognizeReturningSupporters(group, season, visits[group.Id], visitors, positions, witnesses);
+                    int before = _world.History.Count;
+                    ReviewAwayPlaces(group, season, date);
+                    departed = _world.History.Count > before;
+                }
+                // A player can take office during an existing mandate. Finish
+                // the attendance audit but never call a vote for them.
+                ReviewNpcMandate(GetOrganization(group.Id), season, departed);
             }
             ReviewLostContacts(season, visits, date);
         }
@@ -115,12 +124,40 @@ public sealed partial class CampaignSimulator
                 incidents.Add(record);
         }
         if (incidents.Count < RepeatedShortageSeasons) return;
+        // A group that has learned to rotate places weighs a whole season
+        // of actual travel. One denied seat cannot cost a member every year
+        // when they also went on an equal number of paid trips that season.
+        var balance = new Dictionary<(Guid Season, CharacterId Member), int>();
+        if (UsesTravelRota(group, date))
+        {
+            foreach (var incident in incidents)
+                foreach (var id in incident.RelatedEntityIds.Skip(3))
+                {
+                    var key = (incident.RelatedEntityIds.ElementAt(1), new CharacterId(id));
+                    balance[key] = balance.GetValueOrDefault(key) + 1;
+                }
+            // Credit only the same competition season. A friendly or a trip
+            // in a different league cannot settle a place owed in this one.
+            var relevant = balance.Keys.Select(k => k.Season).ToHashSet();
+            var paid = _world.MatchdayPlans.Where(p => p.OrganizationId == group.Id && p.Cost > 0
+                && p.Venue == MatchdayVenue.Away && p.Outcome is { } trip && trip.ResolvedOn.Year > date.Year - SeatReviewYears)
+                .ToLookup(p => p.FixtureId);
+            foreach (var term in _world.Seasons.Where(s => relevant.Contains(s.Id.Value)))
+            foreach (var plan in term.FixtureIds.SelectMany(f => paid[f]))
+            foreach (var member in plan.Outcome!.Attendees)
+            {
+                var key = (term.Id.Value, member);
+                if (balance.ContainsKey(key)) balance[key]--;
+            }
+        }
+        bool Unresolved(HistoricalEvent incident, CharacterId member) =>
+            balance.GetValueOrDefault((incident.RelatedEntityIds.ElementAt(1), member), 1) > 0;
         var departure = group.Members
             .Where(item => item.Key != group.LeaderId && item.Key != _world.Career?.CharacterId
                 && item.Value is MembershipStatus.RegularMember or MembershipStatus.NewMember or MembershipStatus.ActiveMember)
             .Where(item => !_world.MembershipCandidacies.Any(bid => bid.OrganizationId == group.Id && bid.IsOpen
                 && bid.Recommendation?.RecommenderId == item.Key))
-            .Select(item => (Member: item.Key, Missed: incidents.Where(record => record.RelatedEntityIds.Skip(3).Contains(item.Key.Value))
+            .Select(item => (Member: item.Key, Missed: incidents.Where(record => record.RelatedEntityIds.Skip(3).Contains(item.Key.Value) && Unresolved(record, item.Key))
                 .DistinctBy(record => record.RelatedEntityIds.ElementAt(1)).ToArray()))
             .Where(item => item.Missed.Length >= RepeatedShortageSeasons
                 && item.Missed[0].RelatedEntityIds.ElementAt(1) == season.Id.Value)

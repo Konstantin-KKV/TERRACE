@@ -153,6 +153,8 @@ func capture(filename: String) -> bool:
         RenderingServer.force_draw(false)
     else:
         await RenderingServer.frame_post_draw
+    if OS.get_cmdline_user_args().has("--review-pause"):
+        for frame in 66: await process_frame
     return check(root.get_texture().get_image().save_png(destination.path_join(filename)) == OK, "Screenshot failed: " + filename)
 
 func run() -> void:

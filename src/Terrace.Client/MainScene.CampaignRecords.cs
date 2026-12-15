@@ -828,6 +828,10 @@ public partial class MainScene
         "MatchdayOutcome" => BiographyText("Match attendance", "Посещаемость матча"),
         CampaignSimulator.NpcSeatGiven => BiographyText("Away seat offered", "Место на выезде уступлено"),
         CampaignSimulator.NpcSeatKept => BiographyText("Away seat retained", "Место на выезде сохранено"),
+        TravelMandate.Renewal => BiographyText("Confidence vote", "Вотум доверия"),
+        TravelMandate.Exits => BiographyText("Travel vote", "Голосование по выездам"),
+        TravelMandate.Kept => BiographyText("Travel promise kept", "Обещание выполнено"),
+        TravelMandate.Missed => BiographyText("Travel promise missed", "Выезд не состоялся в полном составе"),
         "NpcReturningContingent" => BiographyText("Familiar supporters", "Знакомые на трибуне"),
         CampaignSimulator.NpcContactFaded => BiographyText("Lost contact", "Редкие встречи"),
         WorldState.SeasonCompletedHistoryType => BiographyText("Season completed", "Итоги сезона"),
@@ -860,6 +864,10 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type is TravelMandate.Renewal or TravelMandate.Exits or TravelMandate.Kept or TravelMandate.Missed
+            && _world.History.FirstOrDefault(h => h.Id == entry.Id) is { } receipt
+            && _simulator.IsHistoryVisibleTo(receipt, GetSelectedOrganization().Id))
+            return TravelMandateText(receipt);
         if (_russian && entry.Type is CampaignSimulator.NpcContactFaded or "NpcReturningContingent"
             && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } meeting
             && _simulator.IsHistoryVisibleTo(meeting, GetSelectedOrganization().Id)
