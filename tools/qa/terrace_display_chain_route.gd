@@ -250,6 +250,7 @@ func replay_journey() -> void:
         if not need(before[field] == after[field], "Changed on restart: "+field):return
     var order: Dictionary = after.Choreographies[0]
     if not await open_filed_source(gid(order.Outcome.HistoryId)):return
+    if not await check_material_lot(after,"25-lot-restarted"): return
     if not await shot("25-restarted",named("matchday-stand-stage"),0.15):return
     print("GODOT E03 RESTART PASS ", order.Outcome.HistoryId)
 
@@ -532,6 +533,52 @@ func choose_withdrawal(confirm: bool, price: int) -> bool:
     for i in 3: await process_frame
     return need(not is_instance_valid(dialog) or not dialog.visible, "Withdrawal confirmation did not close")
 
+# Independent quantities for the stencils cut by exercise(). Count the paid
+# revision, including covered cells, even when a newer revision is on file.
+func check_material_lot(state: Dictionary, key: String) -> bool:
+    var order: Dictionary = state.Choreographies[0]
+    if order.get("Design") == null: return true
+    var design: Dictionary = state.StandDesigns[0]
+    var revision := int(order.Design.Revision)
+    if not need(design.Id == order.Design.DesignId and revision >= 1 and revision <= design.Revisions.size(),
+        "Missing paid revision: "+key): return false
+    var amounts := {}
+    for layer in design.Revisions[revision-1].Layers:
+        match layer.get("StencilId"):
+            "stripes-v1": amounts["card"] = int(amounts.get("card",0)) + 10 # 2 × 5
+            "diamond-v1": amounts["paper"] = 7 # 1 + 5 + 1
+            "flags-v1": amounts["cloth"] = 15 # Both colours, 3 × 5
+            _: return need(false,"Unexpected stencil in the paid QA design: "+str(layer))
+    var names := {"card":local("card","картон"), "paper":local("paper","бумага"), "cloth":local("cloth","ткань")}
+    var cut := named("matchday-paid-materials") as Label
+    var lot := named("order-material-lot") as Label
+    var scroll := named("campaign-scroll") as ScrollContainer
+    if not need(cut != null and lot != null and scroll != null and cut.is_visible_in_tree() and lot.is_visible_in_tree(),
+        "Missing paid materials on the fixture ticket: "+key): return false
+    var total := 0
+    if not need(cut.text.count("×") == amounts.size(),"Unexpected paid cut count: "+cut.text): return false
+    for item in amounts:
+        total += int(amounts[item])
+        if not need(("%s × %d" % [names[item],amounts[item]]) in cut.text,"Paid cut differs: "+cut.text): return false
+    var status := local("Reserved","В резерве")
+    if order.get("Cancellation") != null or (order.get("Outcome") != null and int(order.Outcome.Result) == 0):
+        status = local("Retained","На хранении")
+    elif order.get("Outcome") != null:
+        status = local("Used","Израсходовано")
+    var count := RegEx.create_from_string("(?<![0-9])%d(?![0-9])" % total)
+    if not need(int(lot.get_meta("material_cells",-1)) == total and status in lot.text and count.search(lot.text) != null,
+        "Expected %s × %d on %s, got %s" % [status,total,key,lot.text]): return false
+    var prior := scroll.scroll_vertical
+    if not await shot(key,lot,0.42): return false
+    var visible := root.get_visible_rect().intersection(scroll.get_global_rect())
+    for label in [cut,lot]:
+        if not need(visible.encloses(label.get_global_rect()) and label.get_visible_line_count() >= label.get_line_count(),
+            "Clipped paid material text: "+key+" "+label.text): return false
+    scroll.scroll_vertical = prior
+    await process_frame
+    print("GODOT MATERIAL LOT ",key," · ",lot.text," · ",cut.text)
+    return true
+
 func withdrawn_stage(key: String) -> bool:
     var stage := named("matchday-stand-stage")
     if not need(stage != null and stage.is_visible_in_tree() and stage.get_meta("display_withdrawn",false)
@@ -553,7 +600,8 @@ func restored_withdrawal(played: Dictionary, resumed: Dictionary, key: String) -
     var dates := named("fixture-binding").find_children("*","Button",true,false).filter(
         func(b): return gid(b.get_meta("fixture_id","")) == gid(order.FixtureId))
     if not need(dates.size() == 1,"Missing withdrawn fixture in date strip") or not await activate(dates[0]): return false
-    return await withdrawn_stage(key)
+    if not await withdrawn_stage(key): return false
+    return await check_material_lot(resumed,key+"-lot")
 
 func withdraw_display(paid: Dictionary) -> void:
     if not need(paid.Choreographies[0].get("Cancellation") == null, "Expected an active paid display"): return
@@ -575,6 +623,7 @@ func withdraw_display(paid: Dictionary) -> void:
         and notice[0].RelatedEntityIds.has(order.TransactionId) and notice[0].RelatedEntityIds.has(order.ConfirmationHistoryId)
         and notice[0].RelatedEntityIds.has(order.Id) and notice[0].RelatedEntityIds.has(order.FixtureId),
         "Cancellation missing its original order, date, confirmation or debit"): return
+    if not await check_material_lot(cancelled,"05-lot-retained"): return
     if not await activate(button("To next fixture", "К матчу")): return
     if not await withdrawn_stage("06-withdrawn-after-match"): return
     var played := await snapshot()
@@ -767,6 +816,7 @@ func exercise() -> void:
     if not need(receipts.size() == 1, "Missing the group's exact display payment"): return
     if not need(named("matchday-stand-stage").get_meta("coverage") == 1.0, "Paid preview missing"): return
     if not await shot("03-paid-matchday"): return
+    if not await check_material_lot(commitment,"03-lot-reserved"): return
     if OS.get_cmdline_user_args().has("--withdraw-display"):
         await withdraw_display(commitment)
         return
@@ -799,6 +849,7 @@ func exercise() -> void:
     if OS.get_cmdline_user_args().has("--venues"):
         if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==(stage.get_meta("cutout_count",0) if stage.get_meta("cutout_count",0) in [12,36] else 5), "Fixture art or supporter poses missing"):return
     if not await shot("04-played-sector",stage,0.18): return
+    if not await check_material_lot(played,"04-lot-played"): return
     if OS.get_cmdline_user_args().has("--grip-study"):
         # Compare the same paid work on either side of the sparse-bank switch.
         # Restore its real participants and verify every persisted field.
@@ -850,9 +901,10 @@ func exercise() -> void:
     var resumed := await snapshot()
     if not need(resumed.get("Choreographies", []) == played["Choreographies"] and resumed.get("StandDesigns", []) == designs,
         "Reload changed the sector revision or its measured result"): return
+    if not await open_filed_source(gid(result.HistoryId)) or not await check_material_lot(resumed,"08-lot-reloaded"): return
     if wave:
         if not need(resumed.CurrentDate==played.CurrentDate, "Load did not restore the booked match date"): return
-        if not await open_filed_source(gid(result.HistoryId)) or not await check_sources(displays[0],result,designs[0],resumed,true): return
+        if not await check_sources(displays[0],result,designs[0],resumed,true): return
         print("GODOT WAVE EIGHT DISPLAY PASS ",local("EN","RU"), " · ", designs[0].Name, " · A/B/A · ", display_summary(displays[0],result))
     print("TERRACE DISPLAY CHAIN PASS · ", selected_sector, " · ", designs[0]["Name"], " r", revision, " · ", displays[0]["Cost"], " paid · ", result["OrganizerParticipantIds"].size(), " holders · quality ", result["Quality"], " · ", root.size)
 

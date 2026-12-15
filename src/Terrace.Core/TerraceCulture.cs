@@ -186,6 +186,17 @@ public static class StandDesignGeometry
         return element.Text![source.Row * source.Width + source.Column];
     }
 
+    /// <summary>The cut for one layer, before other layers cover it. Use the same geometry for a quote and its receipt.</summary>
+    public static int FilledCells(DesignElement layer, int rows, int columns)
+    {
+        if (layer.Hidden) return 0;
+        var count = 0;
+        for (var row = 0; row < rows; row++)
+            for (var column = 0; column < columns; column++)
+                if (CellColour(layer, row, column) is not null) count++;
+        return count;
+    }
+
     /// <summary>For every sector cell, the index of the top-most layer that fills it, or -1 when the cell is empty.</summary>
     public static int[,] Compose(int rows, int columns, IReadOnlyList<DesignElement> layers)
     {

@@ -17,6 +17,56 @@ public class ChoreographyPersistenceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public void Printed_lot_counts_even_covered_cells_and_checks_both_receipts_after_reload(bool joint)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var cards = new DesignElement(DesignElementKind.Cards, 0, 0, 2, 3, DesignColour.White, DesignMaterial.Card) { LayerId = Guid.NewGuid() };
+        var foil = cards with { LayerId = Guid.NewGuid(), Material = DesignMaterial.Foil, Colour = DesignColour.Red };
+        var design = sim.SaveStandDesign(NorthStand, null, "Paper trail", StandDesignCatalog.LowerBlock,
+            [cards, foil, cards with { LayerId = Guid.NewGuid(), Hidden = true }]);
+        var layout = StandDesignCatalog.LayoutIdFor(design.Id, 1);
+        Assert.Null(sim.PrintMaterialsFor(NorthStand, HomeFixture));
+        if (joint) Assert.Equal(ProposalResponse.Accepted, sim.ProposeJointChoreography(NorthStand, HomeFixture, layout, RailwayTerrace).Response);
+        else sim.ConfirmChoreography(NorthStand, HomeFixture, layout);
+        sim.SaveStandDesign(NorthStand, design.Id, design.Name, StandDesignCatalog.LowerBlock, [foil with { Width = 4 }]);
+        Assert.Throws<InvalidOperationException>(() => sim.ConfirmChoreography(NorthStand, HomeFixture, layout));
+        WithTempFile("print-lot", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path, compress: true);
+            var reloaded = store.Load(path);
+            var client = new CampaignSimulator(reloaded);
+            var lot = Assert.IsType<PrintMaterialLot>(client.PrintMaterialsFor(NorthStand, HomeFixture));
+            Assert.Equal(1, lot.Revision);
+            Assert.Equal(12, lot.Total);
+            Assert.Equal(6, lot.Cells[DesignMaterial.Card]);
+            Assert.Equal(6, lot.Cells[DesignMaterial.Foil]);
+            Assert.Equal(PrintCustody.Reserved, lot.Custody);
+            var partner = client.PrintMaterialsFor(RailwayTerrace, HomeFixture);
+            if (joint) Assert.Equal(lot.OrderId, partner!.OrderId);
+            else Assert.Null(partner);
+            Assert.Equal(joint ? 2 : 1, reloaded.Transactions.Count(t => t.Category == ChoreographyCatalog.LedgerCategory));
+            client.AdvanceTo(Matchday);
+            var issued = client.PrintMaterialsFor(NorthStand, HomeFixture)!;
+            Assert.Equal(PrintCustody.Issued, issued.Custody);
+            Assert.Equal(lot.ReceiptId, issued.ReceiptId);
+            Assert.Equal(lot.Total, issued.Total);
+
+            var charge = reloaded.Transactions.Single(t => t.Id == (lot.PartnerReceiptId ?? lot.ReceiptId));
+            reloaded.Transactions.Add(charge);
+            Assert.Null(client.PrintMaterialsFor(NorthStand, HomeFixture));
+            reloaded.Transactions.Remove(charge);
+            reloaded.Transactions.Remove(charge);
+            Assert.Null(client.PrintMaterialsFor(NorthStand, HomeFixture));
+            reloaded.Transactions.Add(charge with { Amount = charge.Amount + 1m });
+            Assert.Null(client.PrintMaterialsFor(NorthStand, HomeFixture));
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public void Cancelled_revision_survives_reload_on_both_sides_of_kickoff(bool compress)
     {
         var world = CampaignFactory.CreateNewCampaign();
@@ -58,6 +108,10 @@ public class ChoreographyPersistenceTests
             Assert.Equal(1, use.Revision);
             Assert.Equal(withdrawn.Cancellation, use.Cancellation);
             Assert.Null(use.Result);
+            var stored = new CampaignSimulator(after).PrintMaterialsFor(NorthStand, HomeFixture)!;
+            Assert.Equal(PrintCustody.Retained, stored.Custody);
+            Assert.Equal(6, stored.Total);
+            Assert.Equal(paid.TransactionId, stored.ReceiptId);
             Assert.Null(use.Participants);
             Assert.Null(use.Quality);
         });

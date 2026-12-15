@@ -309,14 +309,11 @@ public sealed partial class CampaignSimulator
 
         // Numbers are worked out from the well-formed layers only, so a draft with one bad layer still shows a useful preview.
         var top = StandDesignGeometry.Compose(rows, columns, sound);
-        var filled = new int[sound.Count];
+        var filled = sound.Select(layer => StandDesignGeometry.FilledCells(layer, rows, columns)).ToArray();
         var visible = new int[sound.Count];
         for (var row = 0; row < rows; row++)
             for (var column = 0; column < columns; column++)
             {
-                for (var index = 0; index < sound.Count; index++)
-                    if (StandDesignGeometry.CellColour(sound[index], row, column) is not null)
-                        filled[index]++;
                 if (top[row, column] >= 0)
                     visible[top[row, column]]++;
             }

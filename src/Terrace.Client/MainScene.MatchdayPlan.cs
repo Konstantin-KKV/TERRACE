@@ -1000,12 +1000,20 @@ public partial class MainScene
             (string, Action) displayAction = default;
             if (!played && display is null) displayAction = (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id));
             TicketItem(ticket, Ui("matchday-display"), DisplayStatus(organization, fixture, display), displayAction);
-            if (display?.Design is { } pattern)
+            if (display?.Design != null && _simulator.PrintMaterialsFor(organization.Id, fixture.Id) is { } lot)
             {
-                // Re-read only the cut list from the locked layers. Today’s quote must
-                // never replace the original debit, attendance or quality on this ticket.
-                var materials = _simulator.EstimateStandDesign(pattern.DesignId,pattern.Revision).MaterialCells;
-                var cut = string.Join("  ·  ",materials.OrderBy(m => m.Key)
+                var state = lot.Custody switch
+                {
+                    PrintCustody.Reserved => BiographyText("Reserved", "В резерве"),
+                    PrintCustody.Retained => BiographyText("Retained", "На хранении"),
+                    _ => BiographyText("Used", "Израсходовано")
+                };
+                var lotLabel = OverviewLabel(ticket, BiographyText(
+                    $"{state} · {lot.Total} cells   /   r{lot.Revision}",
+                    $"{state} · {lot.Total} яч.   /   версия {lot.Revision}"), 18, Ink);
+                lotLabel.Name = "order-material-lot";
+                lotLabel.SetMeta("material_cells", lot.Total);
+                var cut = string.Join("  ·  ",lot.Cells.OrderBy(m => m.Key)
                     .Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}"));
                 if (cut.Length > 0) OverviewLabel(ticket, BiographyText("Paid cut list · ", "Оплаченный раскрой · ") +
                     cut, 18, Ink).Name = "matchday-paid-materials";
