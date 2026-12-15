@@ -513,6 +513,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("branches");
         LoadCommunityState(snapshot, world);
         ValidateTraditionProjects(world);
+        ValidateArchiveCustody(world);
         RecordPhase("community");
         LoadFanzines(snapshot, world);
         LoadHeadquarters(snapshot, world);

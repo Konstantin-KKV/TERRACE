@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public enum DecisionTopic
 {
     HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
-    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson
 }
 
 public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
@@ -120,9 +120,9 @@ public sealed partial class CampaignSimulator
                 .Any(a => a.UnavailableReason == null) ? DecisionPriority.Deadline : DecisionPriority.Opportunity, today, Group: id);
         foreach (var request in PendingPlayerEvents())
         {
-            if (request.DefinitionId == TraditionProject.Key)
+            if (request.DefinitionId == TraditionProject.Key || request.DefinitionId == ArchiveCustody.Key)
             {
-                var closes = request.TriggeredOn.AddDays(TraditionProject.Current.DecisionDays);
+                var closes = request.TriggeredOn.AddDays(request.DefinitionId == ArchiveCustody.Key ? ArchiveCustody.Window : TraditionProject.Current.DecisionDays);
                 yield return new(DecisionTopic.Council, DecisionPriority.Deadline, closes.AddDays(-1), closes,
                     Group: id, Event: request.Id);
                 continue;
@@ -133,6 +133,15 @@ public sealed partial class CampaignSimulator
             yield return new(DecisionTopic.Council, urgent ? DecisionPriority.Deadline : DecisionPriority.Opportunity,
                 today, Group: id, Event: request.Id);
         }
+
+        if (_world.EventDefinitions.ContainsKey(ArchiveCustody.Key))
+            foreach (var transfer in _world.TriggeredEvents.Where(e => e.OrganizationId == id && e.DefinitionId == ArchiveCustody.Key
+                         && e.ResolvedOn != null && ArchiveCustody.Skill(e.SelectedChoiceId) != null))
+            {
+                var day = transfer.ResolvedOn!.Value.AddDays(ArchiveCustody.Delay);
+                yield return new(DecisionTopic.ArchiveLesson,day == today ? DecisionPriority.Result : DecisionPriority.Commitment,
+                    day,Group: id,Event: transfer.Id);
+            }
 
         foreach (var date in CashbookPaymentsOf(id).Where(p => p.Due > today).GroupBy(p => p.Due))
         {

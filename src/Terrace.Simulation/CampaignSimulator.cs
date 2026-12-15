@@ -323,6 +323,7 @@ public sealed partial class CampaignSimulator
             SettleDueObligations(date);
             SettleDueHeadquarters(date);
             ResolveCommunityEvents(date);
+            SettleArchiveLessons(date);
             AdvanceMuseumCorrespondence(date);
             CheckLeadershipCrises(date);
             // Both steps consume identifiers only when a policy dispute or a leadership decision is open.
@@ -485,6 +486,8 @@ public sealed partial class CampaignSimulator
     {
         var triggered = _world.TriggeredEvents.FirstOrDefault(e => e.Id == eventId)
             ?? throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
+        if (triggered.DefinitionId == ArchiveCustody.Key && !IsPlayerControlled(triggered.OrganizationId))
+            return "This archive decision belongs to another council.";
         if (triggered.ResolvedOn is not null) return "This event has already been resolved.";
         if (!_world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition))
             throw new InvalidDataException($"Event definition {triggered.DefinitionId.Value} is missing.");
@@ -497,6 +500,7 @@ public sealed partial class CampaignSimulator
     {
         // Effects are checked in application order against a projected cash balance and leader, so a composite
         // choice is accepted only if every effect will succeed when applied in sequence.
+        if (triggered.DefinitionId == ArchiveCustody.Key) return ArchiveProblem(triggered,choice.Id);
         if (MuseumCollaborationChoiceReason(triggered, choice) is { } blocked) return blocked;
         if (ProjectOption(triggered, choice) is { } plan) return ProjectTerms(triggered, plan).Reason;
         var organization = GetOrganization(triggered.OrganizationId);
@@ -623,6 +627,9 @@ public sealed partial class CampaignSimulator
         if (index < 0) throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
         var triggered = _world.TriggeredEvents[index];
         if (triggered.ResolvedOn is not null) throw new InvalidOperationException("This event has already been resolved.");
+        if (triggered.DefinitionId == ArchiveCustody.Key && (ArchiveExpired(triggered) ||
+            !automatic && !IsPlayerControlled(triggered.OrganizationId)))
+            throw new InvalidOperationException("This archive decision belongs to the selected council.");
         if (triggered.DefinitionId == TraditionProject.Key && (ProjectExpired(triggered) ||
             !automatic && !IsPlayerControlled(triggered.OrganizationId)))
             throw new InvalidOperationException("This project requires an open council decision in the selected group.");
@@ -637,6 +644,7 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException(reason);
 
         ApplyMuseumCollaborationChoice(triggered, choice);
+        if (triggered.DefinitionId == ArchiveCustody.Key && choice.Id == ArchiveCustody.Copy) BuyArchiveCopy(triggered);
         if (ProjectOption(triggered, choice) is { } project) BookTraditionProject(triggered, project);
         _world.TriggeredEvents[index] = triggered with { SelectedChoiceId = choice.Id, ResolvedOn = _world.CurrentDate };
         foreach (var effect in choice.Effects)
@@ -646,7 +654,7 @@ public sealed partial class CampaignSimulator
         var related = new List<Guid> { triggered.Id.Value, triggered.OrganizationId.Value, triggered.TriggeringHistoryId.Value };
         if (triggered.CounterpartOrganizationId is { } counterpartId)
             related.Add(counterpartId.Value);
-        var history = triggered.DefinitionId == TraditionProject.Key
+        var history = triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key
             ? AddRestrictedHistory("EventResolved",$"{definition.Title}: {choice.Label}.",[triggered.OrganizationId],related.ToArray())
             : AddHistory(_world.CurrentDate, "EventResolved", $"{definition.Title}: {choice.Label}.", related.ToArray());
         AddMemories(EventMemoryRecipients(triggered, choice, automatic), history, choice.Label, 3, true);
@@ -676,6 +684,9 @@ public sealed partial class CampaignSimulator
 
     private static void ValidateEventDefinition(EventDefinition definition)
     {
+        if ((definition.Trigger == EventTriggerKind.ArchiveCustody || definition.Id == ArchiveCustody.Key)
+            && !ArchiveCustody.Matches(definition))
+            throw new InvalidDataException("Invalid archive custody terms.");
         if ((definition.Trigger == EventTriggerKind.CommunityTradition || definition.Id == TraditionProject.Key)
             && !TraditionProject.Current.Matches(definition))
             throw new InvalidDataException("This tradition project is incompatible with its published definition.");
@@ -870,7 +881,7 @@ public sealed partial class CampaignSimulator
         var pendingIndices = _world.TriggeredEvents
             .Select((item, index) => (Item: item, Index: index))
             .Where(entry => entry.Item.ResolvedOn is null &&
-                (!IsPlayerControlled(entry.Item.OrganizationId) || ProjectExpired(entry.Item)))
+                (!IsPlayerControlled(entry.Item.OrganizationId) || ProjectExpired(entry.Item) || ArchiveExpired(entry.Item)))
             .OrderBy(entry => entry.Item.Id.Value)
             .Select(entry => entry.Index)
             .ToArray();
@@ -879,6 +890,13 @@ public sealed partial class CampaignSimulator
             // An earlier appointment in this pass can supersede another pending vacancy.
             var pending = _world.TriggeredEvents[index];
             if (pending.ResolvedOn is not null) continue;
+            if (ArchiveExpired(pending))
+            {
+                _world.TriggeredEvents[index] = pending with { ResolvedOn = _world.CurrentDate };
+                AddRestrictedHistory("EventSuperseded",$"{ArchiveCustody.Title}: The invitation expired.",
+                    [pending.OrganizationId],pending.Id.Value,pending.OrganizationId.Value,pending.TriggeringHistoryId.Value);
+                continue;
+            }
             if (ProjectExpired(pending))
             {
                 CloseProjectWindow(index,pending);
@@ -892,7 +910,9 @@ public sealed partial class CampaignSimulator
             if (available.Count == 0) continue; // stays pending until a choice becomes viable (e.g. a member becomes eligible)
             var preferredChoice = definition.Id == LeadershipCrisisDefinition
                 ? NpcLeadershipChoice(GetOrganization(pending.OrganizationId), available)
-                : pending.DefinitionId == TraditionProject.Key ? NpcProjectChoice(pending,available) : available[0];
+                : pending.DefinitionId == ArchiveCustody.Key ? NpcArchiveChoice(pending,available)
+                : pending.DefinitionId == TraditionProject.Key ? NpcProjectChoice(pending,available)
+                : NpcRoutineChoice(pending, available);
             ResolveEvent(pending.Id, preferredChoice.Id, automatic: true);
         }
     }
@@ -904,7 +924,7 @@ public sealed partial class CampaignSimulator
         {
             case EventEffectKind.RelationshipChange:
                 if (triggered.EligibleCharacters.Count < 2) break;
-                var reverse = triggered.Id.Value.ToByteArray()[0] % 2 == 1;
+                var reverse = RoutineReverse(triggered, effect);
                 var source = triggered.EligibleCharacters[reverse ? 1 : 0];
                 var target = triggered.EligibleCharacters[reverse ? 0 : 1];
                 var index = _world.Relationships.FindIndex(r => r.From == source && r.To == target);

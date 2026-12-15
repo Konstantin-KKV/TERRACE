@@ -638,6 +638,7 @@ public sealed partial class CampaignSimulator
     {
         var triggered = _world.TriggeredEvents.FirstOrDefault(e => e.Id == eventId)
             ?? throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
+        if (triggered.DefinitionId == ArchiveCustody.Key && !IsPlayerControlled(triggered.OrganizationId)) return [];
         return _world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition)
             ? definition.Choices.Where(choice => IsChoiceOffered(triggered, choice)).ToList()
             : Array.Empty<EventChoice>();
@@ -905,9 +906,10 @@ public sealed partial class CampaignSimulator
             receiver.Id.Value.ToString(), category));
     }
 
-    private void ShiftOrganizationRelationship(Organization from, Organization to, int trust, int affinity, int reliability, EventId historyId)
+    private void ShiftOrganizationRelationship(Organization from, Organization to, int trust, int affinity, int reliability, EventId historyId,
+        int? knownPosition = null)
     {
-        var index = _world.OrganizationRelationships.FindIndex(item => item.From == from.Id && item.To == to.Id);
+        var index = knownPosition ?? _world.OrganizationRelationships.FindIndex(item => item.From == from.Id && item.To == to.Id);
         var current = index < 0 ? new OrganizationRelationship(from.Id, to.Id, 0, 0, 0) : _world.OrganizationRelationships[index];
         var changed = current.WithDelta(trust, affinity, reliability, _world.CurrentDate, historyId);
         if (index < 0)

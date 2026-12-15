@@ -634,6 +634,7 @@ public partial class MainScene
         BannerRestoration.LedgerCategory => FanzineCopy("Banner restoration", "Реставрация баннера"),
         FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
         ChantCatalog.LedgerCategory => BiographyText("Chant rehearsal", "Репетиция заряда"),
+        ArchiveCustody.Expense => BiographyText("Programme facsimile", "Копия программки"),
         CommunityEventCatalog.LedgerCategory => BiographyText("Community event", "Событие группы"),
         RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
@@ -655,6 +656,7 @@ public partial class MainScene
         if (transaction.Category == ChantCatalog.LedgerCategory && _world.ChantPlans.FirstOrDefault(c =>
                 c.OrganizationId == organization && c.TransactionId == transaction.Id) is { } chant)
             return ChantName(chant.MotifId, chant.MotifName);
+        if (transaction.Category == ArchiveCustody.Expense) return "Копия программки";
         if (transaction.Category == CommunityEventCatalog.LedgerCategory && _world.CommunityEvents.FirstOrDefault(e =>
                 e.OrganizationId == organization && e.TransactionId == transaction.Id) is { } activity)
             return activity.Name == CommunityEventCatalog.Find(activity.Kind).Name ? CommunityEventName(activity.Kind) : activity.Name;
@@ -804,6 +806,10 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        ArchiveCustody.Found => BiographyText("Programme rediscovered", "Найдена программка"),
+        ArchiveCustody.Paid => BiographyText("Programme facsimile", "Копия программки"),
+        ArchiveCustody.Taught => BiographyText("Programme handover", "Передача программки"),
+        ArchiveCustody.Lost => BiographyText("Missed lesson", "Занятие сорвалось"),
         "EventTriggered" => BiographyText("Event triggered", "Событие кампании"),
         "EventResolved" => BiographyText("Event resolved", "Принятое решение"),
         "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
@@ -940,6 +946,15 @@ public partial class MainScene
         {
             _archiveFile.GrabFocus();
             _campaignScroll.EnsureControlVisible(_archiveFile);
+            // Old careers can shift the desk as transaction totals finish laying out.
+            // Anchor the document once the scroll container has applied its focus move.
+            for (var frame = 0; frame < 4; frame++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                if (!IsInsideTree() || _archiveEntryId != record || !_archiveFile.HasFocus()) return;
+            }
+            if (!_campaignScroll.GetGlobalRect().Encloses(_archiveDetail.GetGlobalRect()))
+                _campaignScroll.ScrollVertical += Mathf.RoundToInt(_archiveFile.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y);
         }
     }
 

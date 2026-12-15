@@ -217,6 +217,7 @@ public partial class MainScene
             DecisionTopic.Refusal => BiographyText("Application declined", "Заявка отклонена"),
             DecisionTopic.Debrief => BiographyText("Review match with trainee", "Разобрать матч с новичком"),
             DecisionTopic.Leadership => BiographyText("Leadership", "Руководство группы"),
+            DecisionTopic.ArchiveLesson => BiographyText("Programme handover", "Передача программки"),
             DecisionTopic.Council => entry.Event is { } id && _simulator.PendingPlayerEvents().FirstOrDefault(e => e.Id == id) is { } pending
                 ? EventTitle(pending) : Ui("nav-assembly"),
             _ => Ui("nav-matchday")
@@ -247,6 +248,12 @@ public partial class MainScene
             }
         }
         else if (entry.Fixture is { } game) OpenMatchday(game);
+        else if (entry.Topic == DecisionTopic.ArchiveLesson && entry.Event is { } custody)
+        {
+            var record = _world.History.LastOrDefault(h => h.Type is ArchiveCustody.Taught or ArchiveCustody.Lost or "EventResolved"
+                && h.RestrictedTo?.Contains(GetSelectedOrganization().Id) == true && h.RelatedEntityIds.FirstOrDefault() == custody.Value);
+            if (record != null) OpenArchiveRecord(record.Id);
+        }
         else if (entry.Topic == DecisionTopic.GroupBudget) OpenAccounts("audit");
         else
         {

@@ -249,6 +249,7 @@ public sealed partial class CampaignSimulator
             {
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
             };
+            OfferArchiveCustody(_world.CommunityEvents[index]);
             if (traditionId is { } source) OfferTraditionProject(_world.CommunityEvents[index],source);
         }
     }

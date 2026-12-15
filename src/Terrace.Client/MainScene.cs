@@ -1131,7 +1131,8 @@ public partial class MainScene : Control
                 + "\nWhat we have grounds to believe:\n" + string.Join("\n", _simulator.DecisionGrounds(triggered.Id).Select(line => $"- {line}"));
         }
         var project = triggered.DefinitionId == TraditionProject.Key;
-        _pendingEventDetails.Text = project ? ProjectBrief(triggered) : details;
+        var custody = triggered.DefinitionId == ArchiveCustody.Key;
+        _pendingEventDetails.Text = custody ? CustodyBrief(triggered) : project ? ProjectBrief(triggered) : details;
 
         ClearChoiceButtons();
         // Only offered choices are listed: an option that needs corroborated knowledge appears once that knowledge is held.
@@ -1139,15 +1140,16 @@ public partial class MainScene : Control
         {
             var eventId = triggered.Id;
             var choiceId = choice.Id;
-            var action = AddButton(_choiceButtons, project ? ProjectLabel(choiceId) : choice.Label,
+            var action = AddButton(_choiceButtons, custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
                 () => SubmitEventChoice(eventId, choiceId));
             if (project) action.Name = "project-choice-" + choice.Id;
+            if (custody) action.Name = "custody-choice-" + choice.Id;
             // Availability comes from the simulation; an unavailable choice stays visible but cannot be submitted.
             if (_simulator.ChoiceUnavailableReason(eventId, choiceId) is { } reason
                 && _choiceButtons.GetChild(_choiceButtons.GetChildCount() - 1) is Button button)
             {
                 button.Disabled = true;
-                button.TooltipText = project ? ProjectProblem(reason) : reason;
+                button.TooltipText = project || custody ? ProjectProblem(reason) : reason;
             }
         }
     }
@@ -1181,7 +1183,9 @@ public partial class MainScene : Control
         {
             _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
             RefreshAll();
-            _statusLabel.Text = triggered?.DefinitionId == TraditionProject.Key
+            _statusLabel.Text = triggered?.DefinitionId == ArchiveCustody.Key
+                ? BiographyText("Decision recorded", "Решение принято") + " · " + CustodyLabel(choiceId)
+                : triggered?.DefinitionId == TraditionProject.Key
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + ProjectLabel(choiceId)
                 : $"Decision recorded: {title} - {choiceLabel}.";
         }
@@ -1190,7 +1194,7 @@ public partial class MainScene : Control
         {
             // The simulation validates before mutating, so the event remains pending; refresh only the decision view.
             RefreshPendingEvents();
-            if (triggered?.DefinitionId == TraditionProject.Key)
+            if (triggered?.DefinitionId == TraditionProject.Key || triggered?.DefinitionId == ArchiveCustody.Key)
             {
                 _statusLabel.Text = ProjectProblem(exception.Message);
                 ShowDecisionError(_statusLabel.Text);
@@ -1210,8 +1214,30 @@ public partial class MainScene : Control
     private void ClearDecisionError() => ShowDecisionError(string.Empty);
 
     private string EventTitle(TriggeredEvent triggered) =>
+        triggered.DefinitionId == ArchiveCustody.Key && _russian ? ArchiveCustody.Ru :
         triggered.DefinitionId == TraditionProject.Key && _russian ? TraditionProject.Current.Ru :
         _world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition) ? definition.Title : triggered.DefinitionId.Value;
+
+    private string CustodyLabel(string id) => id switch
+    {
+        ArchiveCustody.Copy => BiographyText("Print a facsimile", "Напечатать копию") + " · " + Money(ArchiveCustody.Cost),
+        ArchiveCustody.Oral => BiographyText("Teach by word of mouth", "Передать устно"),
+        _ => BiographyText("Leave it in the files", "Оставить в архиве")
+    };
+
+    private string CustodyBrief(TriggeredEvent item)
+    {
+        var origin = _world.History.First(h => h.Id == item.TriggeringHistoryId);
+        var book = _world.Collectibles.First(b => b.Id.Value == origin.RelatedEntityIds.ElementAt(1));
+        var witness = CharacterName(item.EligibleCharacters[0]);
+        var learner = CharacterName(item.EligibleCharacters[1]);
+        var close = MatchDate(item.TriggeredOn.AddDays(ArchiveCustody.Window-1));
+        var day = MatchDate(_world.CurrentDate.AddDays(ArchiveCustody.Delay));
+        var date = MatchDate(book.AcquiredOn);
+        return BiographyText(
+            $"{witness} remembers the story evening of {date}. Decide by {close}.\n{learner} can learn cultural work with a copy, or mentorship through an oral account.\nLesson on {day}. Both must stay active. Printing is non-refundable.",
+            $"{witness} помнит вечер историй {date}. Решение до {close} включительно.\n{learner} освоит культурную работу с копией или наставничество по устным воспоминаниям.\nЗанятие {day}. Оба должны остаться в группе. Деньги за печать не вернутся.");
+    }
 
     private string ProjectLabel(string id)
     {
@@ -1242,6 +1268,8 @@ public partial class MainScene : Control
 
     private string ProjectProblem(string reason) => !_russian ? reason : reason switch
     {
+        "The pair is no longer available." => "Один из участников выбыл.",
+        "The learner already has this skill." => "Ученик уже владеет этим навыком.",
         "No qualified volunteer from that evening is available." => "Нет организатора из числа участников вечера.",
         "Too few active members for this project." => "Слишком мало активных участников.",
         "Not enough ordinary cash." => "Недостаточно денег в кассе.",

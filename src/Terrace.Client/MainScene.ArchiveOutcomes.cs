@@ -37,6 +37,26 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case ArchiveCustody.Paid:
+                return $"За копию программки заплатили {Money(ArchiveCustody.Cost)}.";
+            case ArchiveCustody.Found:
+            case ArchiveCustody.Taught:
+            case ArchiveCustody.Lost:
+                var trace = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
+                if (trace == null || trace.RelatedEntityIds.Count != 5) break;
+                var elder = CharacterName(new CharacterId(trace.RelatedEntityIds.ElementAt(3)));
+                var apprentice = CharacterName(new CharacterId(trace.RelatedEntityIds.Last()));
+                if (entry.Type == ArchiveCustody.Found)
+                {
+                    var programme = _world.Collectibles.FirstOrDefault(c => c.OwnerId == group && c.Id.Value == trace.RelatedEntityIds.ElementAt(1));
+                    if (programme == null) break;
+                    return $"{elder} и {apprentice} нашли программку вечера историй от {MatchDate(programme.AcquiredOn)}.";
+                }
+                if (entry.Type == ArchiveCustody.Lost) return $"Занятие сорвалось. {elder} и {apprentice} не завершили работу с программкой.";
+                var offer = _world.TriggeredEvents.FirstOrDefault(e => e.Id.Value == trace.RelatedEntityIds.First() && e.OrganizationId == group);
+                if (offer == null) break;
+                var lesson = offer.SelectedChoiceId == ArchiveCustody.Copy ? "культурная работа" : "наставничество";
+                return $"{elder} и {apprentice} разобрали архивную программку. Новый навык ученика — {lesson}.";
             case "EventTriggered":
             case "EventResolved":
             case "EventSuperseded":
@@ -181,6 +201,18 @@ public partial class MainScene
     {
         var parts = entry.Text.TrimEnd('.').Split(entry.Type == "EventTriggered" ? " was triggered for " : ": ", 2);
         if (parts.Length != 2) return null;
+        if (parts[0] == ArchiveCustody.Title)
+        {
+            if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {ArchiveCustody.Ru}";
+            return parts[1] switch
+            {
+                "Print a facsimile" => "Заказали копию программки для занятия по культурной работе.",
+                "Teach by word of mouth" => "Выбрали устную передачу воспоминаний для занятия по наставничеству.",
+                "Leave it in the files" => "Программку оставили в архиве.",
+                "The invitation expired" => "Срок решения по программке истёк.",
+                _ => null
+            };
+        }
         var project = TraditionProject.Current;
         if (parts[0] == project.En)
         {

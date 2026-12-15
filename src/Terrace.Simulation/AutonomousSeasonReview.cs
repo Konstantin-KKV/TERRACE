@@ -37,10 +37,16 @@ public sealed partial class CampaignSimulator
             var visits = _world.MatchdayPlans
                 .Where(plan => fixtures.Contains(plan.FixtureId) && plan.Outcome is { Attendance: > 0 })
                 .ToLookup(plan => plan.OrganizationId);
+            // Visit each directed pair once. The list is append-only for new edges
+            // during this pass. Existing indices remain valid and no cache outlives
+            // the review. Sort the opponents once for the whole season.
+            var positions = _world.OrganizationRelationships.Select((edge, index) => (edge, index))
+                .ToDictionary(x => (x.edge.From, x.edge.To), x => x.index);
+            var visitors = visits.OrderBy(item => item.Key.Value).ToArray();
             foreach (var group in _world.Organizations.Values.Where(item => season.Participants.Contains(item.ClubId)
                          && CanSimulateMembershipFor(item)).OrderBy(item => item.Id.Value).ToList())
             {
-                RecognizeReturningSupporters(group, season, visits);
+                RecognizeReturningSupporters(group, season, visits[group.Id], visitors, positions);
                 ReviewAwayPlaces(group, season, date);
             }
             ReviewLostContacts(season, visits, date);
@@ -52,15 +58,17 @@ public sealed partial class CampaignSimulator
     // records familiarity. A repeated sighting never repairs a broken promise
     // and never speaks for the other group or creates trust or reliability.
     private void RecognizeReturningSupporters(Organization group, LeagueSeason season,
-        ILookup<OrganizationId, MatchdayPlan> visits)
+        IEnumerable<MatchdayPlan> trips, IGrouping<OrganizationId, MatchdayPlan>[] visitors,
+        Dictionary<(OrganizationId, OrganizationId), int> positions)
     {
-        var own = visits[group.Id].ToDictionary(plan => plan.FixtureId);
+        var own = trips.ToDictionary(plan => plan.FixtureId);
         if (own.Count < 2) return;
-        foreach (var other in visits.OrderBy(item => item.Key.Value))
+        foreach (var other in visitors)
         {
             var rival = GetOrganization(other.Key);
             if (rival.Id == group.Id || _world.IsDissolved(rival.Id)) continue;
-            var edge = OrganizationRelationshipBetween(group.Id, rival.Id);
+            var position = positions.GetValueOrDefault((group.Id, rival.Id), -1);
+            var edge = position < 0 ? null : _world.OrganizationRelationships[position];
             if (edge is { Trust: < 0 } or { Reliability: < 0 } or { Affinity: < 0 or >= FamiliarityCeiling }) continue;
             var common = other.Where(plan => own.ContainsKey(plan.FixtureId)).OrderBy(plan => plan.FixtureId.Value).ToList();
             // Same-club sections often meet on two trips. Opposing sections
@@ -82,7 +90,7 @@ public sealed partial class CampaignSimulator
                 [group.Id], group.Id.Value, rival.Id.Value, season.Id.Value, meeting.witness.Value,
                 meeting.a.HistoryId.Value, meeting.b.HistoryId.Value, meeting.first.Outcome!.HistoryId.Value, meeting.second.Outcome!.HistoryId.Value);
             AddMemories([meeting.witness], record, record.Description, 2, true);
-            ShiftOrganizationRelationship(group, rival, 0, Math.Min(2, FamiliarityCeiling - (edge?.Affinity ?? 0)), 0, record.Id);
+            ShiftOrganizationRelationship(group, rival, 0, Math.Min(2, FamiliarityCeiling - (edge?.Affinity ?? 0)), 0, record.Id, position);
         }
     }
 
