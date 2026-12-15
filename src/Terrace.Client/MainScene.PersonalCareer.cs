@@ -1146,6 +1146,7 @@ public partial class MainScene
             var list = new OptionButton
             {
                 Name = "career-group", SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 CustomMinimumSize = new Vector2(280, 0), ClipText = true, FitToLongestItem = false,
                 TooltipText = organization.Name
             };
@@ -1187,12 +1188,18 @@ public partial class MainScene
         columns.AddChild(left);
         columns.AddChild(right);
 
-        if (_simulator.OpenCandidacy(organization.Id, id) is { } bid)
+        var application = _simulator.OpenCandidacy(organization.Id, id);
+        if ((!organization.Members.ContainsKey(id) || application is { Recommendation: null }) &&
+            _simulator.ServiceReference(organization.Id) is { } previous)
+            FieldLine(left, BiographyText("Reference", "Рекомендация с прежнего места"),
+                BiographyText($"Recent workshop service at {previous.Name} counts with members you have met. Ask within 90 days of your shift.",
+                    $"Знакомые участники учтут смену в мастерской {previous.Name}. Попросите поручиться в течение 90 дней после смены."));
+        if (application is { } bid)
             FieldLine(left, BiographyText("Application", "Заявка"),
                 BiographyText($"Open since {OverviewDate(bid.NominatedOn)}. ", $"Открыта с {OverviewDate(bid.NominatedOn)}. ")
                 + (bid.Recommendation is { } recommendation
                     ? BiographyText($"{CharacterName(recommendation.RecommenderId)} vouched on {OverviewDate(recommendation.RecordedOn)}.",
-                        $"{CharacterName(recommendation.RecommenderId)} поручился {OverviewDate(recommendation.RecordedOn)}.")
+                        $"Рекомендация от {CharacterName(recommendation.RecommenderId)} · {OverviewDate(recommendation.RecordedOn)}.")
                     : BiographyText("No member has vouched yet.", "Пока никто не поручился."))
                 + (bid.Refusals.Count > 0
                     ? BiographyText(" Declined to vouch: ", " Отказались поручиться: ")
@@ -1250,7 +1257,8 @@ public partial class MainScene
             }
         }
         BuildVeteranLessons(left, career, organization, choices);
-        BuildCareerPeople(right, career, organization, choices.Where(item => item.Counterpart is not null).ToList());
+        BuildCareerPeople(right, career, organization, choices.Where(item => item.Counterpart is not null &&
+            (application?.Recommendation == null || item.Kind != CareerCommitmentKind.SeekSponsor)).ToList());
 
         if (right.GetChildCount() != 0) Rule(right, RuleInk, 1);
         BoldLabel(right, BiographyText("On record with the group", "В записях группы"), 20, Ink);
@@ -1766,6 +1774,16 @@ public partial class MainScene
     private string CareerRestrictionText(string reason)
     {
         if (!_russian || reason is null) return reason;
+        if (reason.Contains(" has already recommended ", StringComparison.Ordinal))
+            return "Рекомендация уже получена. Дождитесь решения группы.";
+        if (reason.EndsWith(" and was not prepared to vouch.", StringComparison.Ordinal))
+            return "Вы уже получили отказ. За эту заявку можно попросить другого участника.";
+        if (reason.EndsWith(" already belongs to another organization.", StringComparison.Ordinal))
+            return "Сначала нужно выйти из нынешней группы.";
+        if (reason.EndsWith(" after FormerMember status.", StringComparison.Ordinal))
+            return "После выхода вернуться в эту группу нельзя.";
+        if (reason.EndsWith(" after ExpelledMember status.", StringComparison.Ordinal))
+            return "После исключения вернуться в эту группу нельзя.";
         const string timePrefix = "This takes ";
         const string timeSuffix = " free hours.";
         if (reason.StartsWith(timePrefix, StringComparison.Ordinal) && reason.EndsWith(timeSuffix, StringComparison.Ordinal))
@@ -1834,7 +1852,7 @@ public partial class MainScene
             () =>
             {
                 var result = _simulator.DoCareerChoice(choice.Kind, organization, choice.Counterpart, choice.Position);
-                return CareerCommitmentCopy(choice.Kind, result);
+                return CareerRecordText(_world.Career.Commitments[^1], _world.Career.CharacterId, result);
             });
 
     private static void RailNote(Container rail, string text)
@@ -1861,11 +1879,27 @@ public partial class MainScene
         }
         var prefix = $"{CharacterName(owner)}: ";
         var caption = text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
+        if (_russian && commitment.OrganizationId is { } org && _world.Organizations.TryGetValue(org, out var team))
+        {
+            if (commitment.Kind == CareerCommitmentKind.Apply)
+                return $"Заявка в «{team.Name}» подана. Рассмотрение с {OverviewDate(commitment.On.AddDays(2))} по {OverviewDate(commitment.On.AddDays(7))}.";
+            if (commitment.Kind == CareerCommitmentKind.Resign)
+                return $"Вы вышли из группы «{team.Name}». Клуб и история участия сохранились.";
+            if (commitment.Kind == CareerCommitmentKind.StandForOffice)
+                return $"Вы выдвинули свою кандидатуру на пост главы группы «{team.Name}». Решение за группой.";
+            if (commitment.Kind == CareerCommitmentKind.Promote)
+                return caption.StartsWith("You became an organizer", StringComparison.Ordinal)
+                    ? $"Новая роль в группе «{team.Name}» · организатор." : $"Вы в активе группы «{team.Name}».";
+        }
         if (_russian && commitment.Counterpart is { } person && commitment.OrganizationId is { } group)
         {
             var name = CharacterName(person);
             switch (commitment.Kind)
             {
+                case CareerCommitmentKind.SeekSponsor:
+                    return caption.EndsWith(" declined to vouch.", StringComparison.Ordinal)
+                        ? $"Просьба о рекомендации · {name}. Получен отказ."
+                        : $"Рекомендация от {name} получена.";
                 case CareerCommitmentKind.MeetSupporter:
                     return $"Встреча · {name}. Вы познакомились ближе.";
                 case CareerCommitmentKind.Mentor:

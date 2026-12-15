@@ -270,7 +270,8 @@ public sealed partial class CampaignSimulator
         var candidacy = OpenCandidacy(organizationId, characterId)!;
         var index = _world.MembershipCandidacies.IndexOf(candidacy);
         var tieIndex = _world.Relationships.FindIndex(edge => edge.From == memberId && edge.To == characterId);
-        if (tieIndex < 0 || _world.Relationships[tieIndex].Trust < GovernancePolicy.RecommendationTrust)
+        var referred = tieIndex >= 0 && RecognizesService(organization, characterId, _world.Relationships[tieIndex]);
+        if (tieIndex < 0 || (!referred && _world.Relationships[tieIndex].Trust < GovernancePolicy.RecommendationTrust))
         {
             // The same wording whether there is no tie or a private one: a refusal does not explain itself.
             var declined = RecordInternal(organization, "RecommendationDeclined",
@@ -287,7 +288,7 @@ public sealed partial class CampaignSimulator
             $"{Name(memberId)} recommended {Name(characterId)} for membership of {organization.Name} and answers for the bid.",
             new[] { characterId }, candidacy.Id.Value, organizationId.Value, characterId.Value, memberId.Value);
         // Vouching in front of the organization makes the tie known.
-        _world.Relationships[tieIndex] = _world.Relationships[tieIndex].WithDelta(0, 0);
+        _world.Relationships[tieIndex] = _world.Relationships[tieIndex].WithDelta(referred ? 8 : 0, 0);
         _world.MembershipCandidacies[index] = candidacy with
         {
             Recommendation = new CandidacyRecommendation(memberId, _world.CurrentDate, recorded.Id)

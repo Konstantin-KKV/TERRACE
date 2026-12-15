@@ -28,6 +28,8 @@ func run() -> void:
         and choose("extra work after a shift", "нагрузка после смены") in terms
         and node("work-PartTime").get_meta("health_delta") == -7, "Wrong late-career forecast " + terms): return
     if not await capture_folio("01-busy-week.png", node("career-work-register")): return
+    if OS.get_cmdline_user_args().has("--film"):
+        for frame in 76: await process_frame
     if cook:
         if not await click("campaign-advance-day", true): return
         if not await click("act-Housework", true) or not await click("act-Rest", true): return
@@ -35,6 +37,8 @@ func run() -> void:
             and choose("meal prepared at home", "ужин приготовлен дома") in (node("career-household") as Label).text,
             "Cooking or rest did not update the forecast"): return
         if not await capture_folio("02-rested.png", node("career-work-register")): return
+        if OS.get_cmdline_user_args().has("--film"):
+            for frame in 76: await process_frame
     if not await click("campaign-save-command", true) or not await reload_career(): return
     if not await click("campaign-advance-week", true): return
     if not await click("campaign-save-command", true): return
