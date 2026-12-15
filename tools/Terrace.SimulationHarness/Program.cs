@@ -12,6 +12,13 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args.FirstOrDefault() == "--group-horizon")
+    return args.Length == 4 && int.TryParse(args[1], out var groupSeed)
+        ? StrategySeasonComparison.Horizon(groupSeed, args[2], args[3])
+        : Fail("Use --group-horizon <seed> <new directory> <strategy>.");
+
+if (args.FirstOrDefault() == "--return-slot")
+    return args.Length == 2 ? StandReturnSlot.Run(args[1]) : Fail("Use --return-slot <new file>.");
 if (args.FirstOrDefault() == "--organization-contrast")
     return args.Length == 2 ? OrganizationContrast.Run(args[1]) : Fail("Use --organization-contrast <new directory>.");
 

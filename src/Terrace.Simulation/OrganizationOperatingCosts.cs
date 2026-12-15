@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 /// <summary>
 /// Ordinary monthly operating costs for supporter groups in a two-division (PilotPyramid) campaign. The first eight
 /// dues-paying members' dues stay with the group; 90% of every further member's dues goes to running the group.
-/// The original classic campaign never charges. Paid from ordinary cash only, capped at what the group holds, never debt.
+/// Live classic groups renew excess member cards each July. Only ordinary cash is eligible, never debt.
 /// </summary>
 public sealed partial class CampaignSimulator
 {
@@ -40,18 +40,22 @@ public sealed partial class CampaignSimulator
 
     /// <summary>
     /// The uncapped operating cost <paramref name="owner"/> owes for the month containing <paramref name="on"/>, computed
-    /// from its current dues-paying members and that month's dues rate. Zero outside PilotPyramid, for unknown groups,
+    /// from its current dues-paying members and that month's dues rate. Zero for unknown groups,
     /// and for groups of eight or fewer dues-paying members. Side-effect free; suitable for UI previews.
     /// </summary>
     public decimal MonthlyOperatingCost(OrganizationId owner, DateOnly on)
     {
-        if (!PilotPyramid.IsEnrolled(_world) || !_world.Organizations.TryGetValue(owner, out var organization)) return 0m;
+        if (!_world.Organizations.TryGetValue(owner, out var organization)) return 0m;
+        var pyramid = PilotPyramid.IsEnrolled(_world);
+        // Classic groups replace additional member cards and registers once at
+        // the new season. Starter stock covers eight. No duplicate pyramid fee.
+        if (!pyramid && (on.Month != PilotLeagueCalendar.WindowMonth || !ClassicAssembly(organization, 1))) return 0m;
         var dues = _world.MonthlyDues(organization, on);
         if (dues <= 0) return 0m;
         var retained = _world.MonthlyDues(organization, on, OperatingCostFreeMembers);
         var additional = dues - retained;
         if (additional <= 0) return 0m;
-        return decimal.Floor(additional * OperatingCostShare * 100m) / 100m;
+        return decimal.Floor(additional * (pyramid ? OperatingCostShare : 0.5m) * 100m) / 100m;
     }
 
     /// <summary>
@@ -73,10 +77,11 @@ public sealed partial class CampaignSimulator
 
         _world.Organizations[owner] = organization with { Cash = organization.Cash - amount };
         var transactionId = _world.NextDeterministicGuid();
-        _world.Transactions.Add(new FinancialTransaction(transactionId, on, -amount, ownerKey, "Monthly running costs", OperatingCostLedgerCategory));
+        var purpose = PilotPyramid.IsEnrolled(_world) ? "Monthly running costs" : "Season register and member cards";
+        _world.Transactions.Add(new FinancialTransaction(transactionId, on, -amount, ownerKey, purpose, OperatingCostLedgerCategory));
         var shortfall = amount < cost ? $" It could only cover {amount:0.00} of the {cost:0.00} units due; the rest was not carried forward." : string.Empty;
         AddRestrictedHistory(OperatingCostHistoryType,
-            $"{organization.Name} paid {amount:0.00} units from its ordinary cash for the month's running costs.{shortfall}",
+            $"{organization.Name} paid {amount:0.00} units from its ordinary cash for {purpose.ToLowerInvariant()}.{shortfall}",
             new[] { owner }, owner.Value, transactionId);
     }
 }

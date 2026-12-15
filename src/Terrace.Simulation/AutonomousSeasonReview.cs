@@ -58,6 +58,7 @@ public sealed partial class CampaignSimulator
                 // A player can take office during an existing mandate. Finish
                 // the attendance audit but never call a vote for them.
                 ReviewNpcMandate(GetOrganization(group.Id), season, departed);
+                ReviewRoomLoss(GetOrganization(group.Id), season);
             }
             ReviewLostContacts(season, visits, date);
         }

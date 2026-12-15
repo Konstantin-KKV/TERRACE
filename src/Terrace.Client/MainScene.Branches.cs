@@ -454,13 +454,27 @@ public partial class MainScene
         Rule(_fundPosition, Ink, 1);
         PrintLine(_fundPosition, BiographyText("Total", "Итого"), Money(view.OrdinaryCash + view.RestrictedTotal));
         var lines = new List<string>();
-        _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world);
+        var nextCall = new DateOnly(_world.CurrentDate.Year, _world.CurrentDate.Month, 1).AddMonths(1);
+        var covered = _simulator.DuesCovered(organization.Id, nextCall);
+        var register = _simulator.MonthlyOperatingCost(organization.Id, nextCall);
+        _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world) || covered || register > 0;
         if (_budgetProjection.Visible)
         {
             var dues = _world.MonthlyDues(organization, _world.CurrentDate);
             var operations = _simulator.MonthlyOperatingCost(organization.Id, _world.CurrentDate);
             _budgetProjection.Text = Ui("budget-recurring-breakdown", dues, operations, dues - operations);
             _budgetProjection.TooltipText = Ui("budget-operations-policy");
+            if (!PilotPyramid.IsEnrolled(_world))
+            {
+                var income = covered ? 0m : _world.MonthlyDues(organization, nextCall);
+                _budgetProjection.Text = BiographyText(
+                    $"{nextCall:dd.MM.yyyy} · Dues {income:0.##} · Member cards {register:0.##} · Net {income-register:0.##}",
+                    $"{nextCall:dd.MM.yyyy} · Взносы {income:0.##} · Членские билеты {register:0.##} · Итого {income-register:0.##}");
+                if (covered) _budgetProjection.Text += BiographyText(" · Collection paused", " · Сбор приостановлен");
+                _budgetProjection.TooltipText = BiographyText(
+                    "After three seasons, collection pauses at 18 months of dues and resumes below 12. Rent or a branch requires regular payments. July renewal covers the first eight cards.",
+                    "После трёх сезонов при запасе на 18 месяцев сбор прекращается. Он возобновится при запасе меньше года, аренде или открытии филиала. В июле первые восемь билетов бесплатны.");
+            }
         }
         foreach (var fund in view.Funds)
         {

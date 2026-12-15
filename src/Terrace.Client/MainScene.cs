@@ -1132,7 +1132,8 @@ public partial class MainScene : Control
         }
         var project = triggered.DefinitionId == TraditionProject.Key;
         var custody = triggered.DefinitionId == ArchiveCustody.Key;
-        _pendingEventDetails.Text = custody ? CustodyBrief(triggered) : project ? ProjectBrief(triggered) : details;
+        var returning = StandReturn.Applies(triggered.DefinitionId);
+        _pendingEventDetails.Text = returning ? StandBrief(triggered) : custody ? CustodyBrief(triggered) : project ? ProjectBrief(triggered) : details;
 
         ClearChoiceButtons();
         // Only offered choices are listed: an option that needs corroborated knowledge appears once that knowledge is held.
@@ -1140,8 +1141,9 @@ public partial class MainScene : Control
         {
             var eventId = triggered.Id;
             var choiceId = choice.Id;
-            var action = AddButton(_choiceButtons, custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
+            var action = AddButton(_choiceButtons, returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
                 () => SubmitEventChoice(eventId, choiceId));
+            if (returning) action.Name = "return-choice-" + choice.Id;
             if (project) action.Name = "project-choice-" + choice.Id;
             if (custody) action.Name = "custody-choice-" + choice.Id;
             // Availability comes from the simulation; an unavailable choice stays visible but cannot be submitted.
@@ -1149,7 +1151,7 @@ public partial class MainScene : Control
                 && _choiceButtons.GetChild(_choiceButtons.GetChildCount() - 1) is Button button)
             {
                 button.Disabled = true;
-                button.TooltipText = project || custody ? ProjectProblem(reason) : reason;
+                button.TooltipText = project || custody || returning ? ProjectProblem(reason) : reason;
             }
         }
     }
@@ -1183,7 +1185,10 @@ public partial class MainScene : Control
         {
             _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
             RefreshAll();
-            _statusLabel.Text = triggered?.DefinitionId == ArchiveCustody.Key
+            _statusLabel.Text = triggered != null && StandReturn.Applies(triggered.DefinitionId)
+                ? BiographyText("Decision recorded", "Решение принято") + " · " +
+                    StandChoice(_world.EventDefinitions[triggered.DefinitionId].Choices.Single(c => c.Id == choiceId))
+                : triggered?.DefinitionId == ArchiveCustody.Key
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + CustodyLabel(choiceId)
                 : triggered?.DefinitionId == TraditionProject.Key
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + ProjectLabel(choiceId)
@@ -1194,7 +1199,7 @@ public partial class MainScene : Control
         {
             // The simulation validates before mutating, so the event remains pending; refresh only the decision view.
             RefreshPendingEvents();
-            if (triggered?.DefinitionId == TraditionProject.Key || triggered?.DefinitionId == ArchiveCustody.Key)
+            if (triggered != null && (StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key))
             {
                 _statusLabel.Text = ProjectProblem(exception.Message);
                 ShowDecisionError(_statusLabel.Text);
@@ -1214,9 +1219,44 @@ public partial class MainScene : Control
     private void ClearDecisionError() => ShowDecisionError(string.Empty);
 
     private string EventTitle(TriggeredEvent triggered) =>
+        StandReturn.Applies(triggered.DefinitionId) && _russian ? StandTitle(triggered.DefinitionId) :
         triggered.DefinitionId == ArchiveCustody.Key && _russian ? ArchiveCustody.Ru :
         triggered.DefinitionId == TraditionProject.Key && _russian ? TraditionProject.Current.Ru :
         _world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition) ? definition.Title : triggered.DefinitionId.Value;
+
+    private static string StandTitle(EventDefinitionId id) => id == StandReturn.Trip ? "Двое на выезде"
+        : id == StandReturn.Home ? "Снова на домашней трибуне" : "Ещё один шанс поговорить";
+
+    private string StandChoice(EventChoice choice) => _russian ? StandChoiceRu(choice.Id) : choice.Label;
+
+    private static string StandChoiceRu(string id) => id switch
+    {
+        StandReturn.Route => "Спланировать следующий выезд",
+        StandReturn.Programme => "Сделать программку вместе",
+        StandReturn.Partners => "Оставить в паре",
+        StandReturn.Reconcile => "Договориться о разговоре",
+        _ => "Не вмешиваться"
+    };
+
+    private string StandBrief(TriggeredEvent e)
+    {
+        var proof = _world.History.First(h => h.Id == e.TriggeringHistoryId);
+        var earlier = _world.TriggeredEvents.First(t => t.Id.Value == proof.RelatedEntityIds.ElementAt(1));
+        var pair = CharacterName(e.EligibleCharacters[0]) + " · " + CharacterName(e.EligibleCharacters[1]);
+        var end = MatchDate(e.TriggeredOn.AddDays(StandReturn.Window - 1));
+        var match = MatchDate(earlier.TriggeredOn);
+        var follow = MatchDate(_world.CurrentDate.AddDays(StandReturn.ConversationDays));
+        var practice = MatchDate(_world.CurrentDate.AddDays(StandReturn.PracticeDays));
+        var header = EventTitle(e) + " · " + pair + BiographyText($" · Decide by {end}", $" · Решить до {end}") + "\n";
+        if (e.DefinitionId == StandReturn.Repair)
+            return header + BiographyText($"They kept apart after {match}. A conversation on {follow} can restore trust if both stay.",
+                $"После матча {match} они держались порознь. Разговор {follow} может вернуть доверие, если оба останутся в группе.");
+        var role = e.DefinitionId == StandReturn.Home ? BiographyText("home game", "домашний матч") : BiographyText("away game", "выезд");
+        var skill = e.DefinitionId == StandReturn.Home ? BiographyText("cultural work", "культурная работа") : BiographyText("logistics", "логистика");
+        var learner = CharacterName(e.EligibleCharacters[1]);
+        return header + BiographyText($"First discussion on {match}. Another paid {role} together by {practice} can teach {learner} {skill}. As partners they build trust on {follow}.",
+            $"Первое обсуждение — {match}. Ещё один оплаченный {role} вместе до {practice} даст навык «{skill}» участнику {learner}. У пары вырастет доверие {follow}.");
+    }
 
     private string CustodyLabel(string id) => id switch
     {
@@ -1268,6 +1308,7 @@ public partial class MainScene : Control
 
     private string ProjectProblem(string reason) => !_russian ? reason : reason switch
     {
+        "No matching fixture in the next six weeks." => "В ближайшие шесть недель нет подходящего матча.",
         "The pair is no longer available." => "Один из участников выбыл.",
         "The learner already has this skill." => "Ученик уже владеет этим навыком.",
         "No qualified volunteer from that evening is available." => "Нет организатора из числа участников вечера.",

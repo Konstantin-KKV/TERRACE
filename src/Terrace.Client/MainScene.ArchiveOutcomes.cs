@@ -37,6 +37,42 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case AssociationMinute.RoomWarning:
+                return "Группа потеряла помещение и не собиралась весь сезон. Ещё одно выселение без общего дела грозит расколом.";
+            case AssociationMinute.RoomWalkout:
+            case AssociationMinute.RoomVacancy:
+                var minute = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
+                if (minute == null) break;
+                var officer = CharacterName(new CharacterId(minute.RelatedEntityIds.ElementAt(3)));
+                return entry.Type == AssociationMinute.RoomWalkout
+                    ? $"После очередного выселения группу покидает {officer}."
+                    : $"После нового выселения {officer} уходит с поста. Принять дела некому.";
+            case AssociationMinute.RoomRecovery:
+                return "К очередному собранию группа вернулась к совместной работе.";
+            case AssociationMinute.DuesBreak:
+                return "Сбор взносов приостановлен. Свободных средств в кассе хватит на 18 месяцев взносов.";
+            case AssociationMinute.DuesReturn:
+                return "С учётом остатка в кассе и обязательств группы сбор взносов возобновлён.";
+            case StandReturn.Source:
+            case StandReturn.Trained:
+            case StandReturn.Closer:
+            case StandReturn.Missed:
+                var evidence = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
+                if (evidence == null) break;
+                var origin = entry.Type == StandReturn.Source;
+                var firstPerson = CharacterName(new CharacterId(evidence.RelatedEntityIds.ElementAt(origin ? 4 : 3)));
+                var secondPerson = CharacterName(new CharacterId(evidence.RelatedEntityIds.ElementAt(origin ? 5 : 4)));
+                if (origin)
+                {
+                    var earlier = _world.TriggeredEvents.First(e => e.Id.Value == evidence.RelatedEntityIds.ElementAt(1));
+                    return $"{firstPerson} и {secondPerson} снова встретились после матча {MatchDate(earlier.TriggeredOn)}.";
+                }
+                if (entry.Type == StandReturn.Missed) return $"{firstPerson} и {secondPerson} не выполнили общее поручение.";
+                var response = _world.TriggeredEvents.First(e => e.Id.Value == evidence.RelatedEntityIds.First());
+                if (entry.Type == StandReturn.Closer) return response.SelectedChoiceId == StandReturn.Reconcile
+                    ? $"{firstPerson} и {secondPerson} возобновили общение." : $"{firstPerson} и {secondPerson} решили работать вместе.";
+                var role = response.SelectedChoiceId == StandReturn.Route ? "логистика" : "культурная работа";
+                return $"{secondPerson} · Новый навык «{role}» после совместной работы с {firstPerson}.";
             case ArchiveCustody.Paid:
                 return $"За копию программки заплатили {Money(ArchiveCustody.Cost)}.";
             case ArchiveCustody.Found:
@@ -201,6 +237,15 @@ public partial class MainScene
     {
         var parts = entry.Text.TrimEnd('.').Split(entry.Type == "EventTriggered" ? " was triggered for " : ": ", 2);
         if (parts.Length != 2) return null;
+        foreach (var id in new[] { StandReturn.Home, StandReturn.Trip, StandReturn.Repair })
+        {
+            var terms = StandReturn.Definition(id);
+            if (terms.Title != parts[0]) continue;
+            if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {StandTitle(id)}";
+            if (entry.Type == "EventSuperseded") return $"{StandTitle(id)}. Время истекло.";
+            var answer = terms.Choices.FirstOrDefault(c => c.Label == parts[1]);
+            return answer == null ? null : $"{StandTitle(id)}. {StandChoiceRu(answer.Id)}.";
+        }
         if (parts[0] == ArchiveCustody.Title)
         {
             if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {ArchiveCustody.Ru}";

@@ -39,7 +39,9 @@ public sealed partial class CampaignSimulator
             // actual payment changed (e.g. a waiver or revised rates) or debate opened.
             var prior = _world.TriggeredEvents.FindLast(e => e.OrganizationId == group.Id &&
                 e.DefinitionId == kind && e.TriggeredOn < last.TriggeredOn);
-            if (prior == null || !prior.EligibleCharacters.SequenceEqual(people)) return people;
+            // One introductory follow-up per group, not another quarterly
+            // meeting every time one member's name changes on the list.
+            if (prior == null) return people;
             var account = group.Id.Value.ToString();
             decimal? Receipt(DateOnly date) => _world.Transactions.FindLast(t => t.Date == date &&
                 t.Category == "Membership dues" && t.Destination == account)?.Amount;

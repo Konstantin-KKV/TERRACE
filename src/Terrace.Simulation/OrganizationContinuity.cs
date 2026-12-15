@@ -16,14 +16,18 @@ public sealed partial class CampaignSimulator
         if (!_autonomousSuccession || date.Day != 1) return;
         foreach (var group in _world.Organizations.Values.OrderBy(item => item.Id.Value).ToList())
         {
-            if (group.Id == _world.SelectedOrganizationId || _world.Career is { } career && group.Members.ContainsKey(career.CharacterId))
+            if (_world.Career is { } career && group.Members.ContainsKey(career.CharacterId))
                 continue;
             if (_world.IsDissolved(group.Id))
             {
-                if (RevivalAssembly(group) is { } meeting) RestoreAssociation(group, meeting);
+                if (group.Id != _world.SelectedOrganizationId && RevivalAssembly(group) is { } meeting) RestoreAssociation(group, meeting);
                 continue;
             }
-            if (!CanSimulateMembershipFor(group)) continue;
+            // A selected association may reach notice through the documented loss
+            // of its last officer. Its owner still decides whether to reconvene.
+            if (!CanSimulateMembershipFor(group) && !(group.Id == _world.SelectedOrganizationId
+                && (group.LeaderId == null && LatestRoomReview(group.Id)?.Type == AssociationMinute.RoomVacancy
+                    || _world.LatestLifecycleRecord(group.Id)?.Type == OrganizationLifecycle.DeclineRecordedHistoryType))) continue;
             var stage = _world.LatestLifecycleRecord(group.Id);
             var declining = stage?.Type == OrganizationLifecycle.DeclineRecordedHistoryType;
             var inactive = group.Members.Count > 0 && group.LeaderId is null && group.Members.Values.All(status =>

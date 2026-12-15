@@ -16,7 +16,7 @@ namespace Terrace.SimulationHarness;
 /// unavailable-reason queries. Nothing is priced, granted or edited outside those commands. A rejected command is listed in
 /// the report and fails the diagnostic. The report is deterministic and formatted with the invariant culture.
 /// </summary>
-public static class StrategySeasonComparison
+public static partial class StrategySeasonComparison
 {
     public const string Flag = "--strategy-season";
     public const string MultiSeasonFlag = "--strategy-years";

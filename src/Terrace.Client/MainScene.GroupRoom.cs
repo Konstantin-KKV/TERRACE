@@ -355,6 +355,15 @@ public partial class MainScene
     private void BuildMinutesBody(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
     {
+        if (_simulator.LatestRoomReview(organization.Id) is { Type: AssociationMinute.RoomWarning or AssociationMinute.RoomWalkout } loss)
+        {
+            var next = BiographyText("Meet, print an issue or attend a match before another eviction.",
+                "Проведите встречу, выпустите фанзин или сходите на матч до следующего выселения.");
+            var who = loss.Type == AssociationMinute.RoomWalkout
+                ? CharacterName(new CharacterId(loss.RelatedEntityIds.ElementAt(3))) + BiographyText(" left the group.", " покидает группу.")
+                : BiographyText("The room is gone and the group has fallen quiet.", "Группа потеряла помещение и перестала собираться.");
+            OverviewLabel(minutes, $"{MatchDate(loss.Date)} · {who} {next}", 19, Ink);
+        }
         if (_world.LatestLifecycleRecord(organization.Id) is { } stage)
         {
             var closed = _world.IsDissolved(organization.Id);

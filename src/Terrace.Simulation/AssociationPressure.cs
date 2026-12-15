@@ -1,0 +1,121 @@
+using static Terrace.Core.AssociationMinute;
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed partial class CampaignSimulator
+{
+    private bool ClassicAssembly(Organization group, int completed) => _contextualEvents && _recurringPilotSeasons
+        && !PilotPyramid.IsEnrolled(_world) && _world.Seasons.Count(s => s.IsComplete
+            && s.CompetitionId == PilotLeagueCalendar.CompetitionId && s.Participants.Contains(group.ClubId)) >= completed;
+
+    // A year of dues and half a year's contingency. Use ordinary cash,
+    // never restricted balances. No personal charge is created for a skipped call.
+    public bool DuesCovered(OrganizationId id, DateOnly day)
+    {
+        var group = GetOrganization(id);
+        var due = _world.MonthlyDues(group, day);
+        // Avoid toggling dues every time somebody pays for one home fixture.
+        return due > 0 && group.Cash >= 12 * due && ClassicAssembly(group, 3)
+            && (group.Cash >= 18 * due || PreviousCall(id)?.Type == DuesBreak)
+            && _world.HeadquartersTenancyOn(id, day) == null
+            && !_world.RegionalBranches.Any(b => b.IsAffiliated && (b.ParentId == id || b.BranchOrganizationId == id));
+    }
+
+    private HistoricalEvent? PreviousCall(OrganizationId group) =>
+        _world.History.LastOrDefault(h => h.Type is DuesBreak or DuesReturn or "MembershipIncome"
+            && h.RelatedEntityIds.FirstOrDefault() == group.Value);
+
+    private bool PauseCollection(Organization group, DateOnly day)
+    {
+        if (!_contextualEvents || !_recurringPilotSeasons || day.Year < 2028) return false;
+        // The last collection is also a boundary for old saves. Only changes
+        // of policy belong in the minutes, not one notification per month.
+        var paused = DuesCovered(group.Id, day);
+        var previous = PreviousCall(group.Id);
+        if (paused != (previous?.Type == DuesBreak))
+            AddRestrictedHistory(paused ? DuesBreak : DuesReturn, paused
+                ? $"{group.Name} suspended dues. Ordinary cash covers at least 18 monthly contributions."
+                : $"{group.Name} resumed collecting dues after reviewing reserves and obligations.", [group.Id], group.Id.Value);
+        return paused;
+    }
+
+    private static bool IsPressureRecord(HistoricalEvent h) =>
+        h.Type is RoomWarning or RoomWalkout or RoomVacancy or RoomRecovery or OrganizationLifecycle.RevivedHistoryType;
+
+    public HistoricalEvent? LatestRoomReview(OrganizationId group) =>
+        _world.History.LastOrDefault(h => IsPressureRecord(h) && h.RelatedEntityIds.FirstOrDefault() == group.Value);
+
+    private bool HasGroupWork(Organization group, DateOnly since) =>
+        _world.MatchdayPlans.Any(p => p.OrganizationId == group.Id && p.Cancellation == null
+            && p.Outcome is { Attendance: > 0 } visit && visit.ResolvedOn > since)
+        || _world.CommunityEvents.Any(e => e.OrganizationId == group.Id && e.EventDate > since
+            && e.Outcome?.Result == CommunityEventResult.Completed)
+        || _world.Choreographies.Any(c => c.Involves(group.Id) && c.Outcome is { Participants: > 0 } done && done.ResolvedOn > since)
+        || _world.FanzineIssues.Any(i => i.OrganizationId == group.Id && i.PublishedOn > since);
+
+    private void ReviewRoomLoss(Organization group, LeagueSeason season)
+    {
+        if (!_contextualEvents || _world.IsDissolved(group.Id) || season.CompetitionId != PilotLeagueCalendar.CompetitionId
+            || _world.Career is { } career && group.Members.ContainsKey(career.CharacterId)) return;
+        var day = _world.CurrentDate;
+        var loss = _world.HeadquartersDecisions.LastOrDefault(d => d.OrganizationId == group.Id
+            && d.Kind == HeadquartersDecisionKind.RoomLostForArrears && d.EffectiveOn <= day);
+        if (loss == null) return;
+        var last = LatestRoomReview(group.Id);
+        if (last?.Date == day || last?.Type == RoomVacancy && group.LeaderId == null) return;
+        var underReview = last?.Type is RoomWarning or RoomWalkout or RoomVacancy;
+        var since = underReview ? last!.Date : day.AddYears(-1);
+        if (HasGroupWork(group, since))
+        {
+            if (underReview)
+            {
+                AddRestrictedHistory(RoomRecovery, $"{group.Name} resumed collective work before its next assembly.",
+                    [group.Id], group.Id.Value, season.Id.Value, last!.Id.Value);
+                if (group.LeaderId != null) _world.Organizations[group.Id] = group with
+                    { LeadershipConfidence = Math.Min(100, group.LeadershipConfidence + 10) };
+            }
+            return;
+        }
+        // One lost room alone cannot empty the association. Further losses
+        // require fresh evidence. Leaving rented premises voluntarily is safe.
+        if (loss.EffectiveOn <= since || last != null && loss.EffectiveOn <= last.Date
+            || OpenDispute(group.Id) != null || LeadershipQuestionPending(group.Id)
+            || _world.MembershipCandidacies.Any(b => b.OrganizationId == group.Id && b.IsOpen)) return;
+        var roster = MatchdayRoster(group);
+        if (roster.Count == 0) return;
+        if (!underReview)
+        {
+            RecordInternal(group, RoomWarning, $"{group.Name} lost its room and completed no collective activity. "
+                + "A further eviction without shared work risks a walkout.", null, group.Id.Value, season.Id.Value, loss.HistoryId.Value);
+            if (group.LeaderId != null) _world.Organizations[group.Id] = group with
+                { LeadershipConfidence = Math.Max(0, group.LeadershipConfidence - 15) };
+            return;
+        }
+        var leader = group.LeaderId;
+        // Prioritize an unsupported younger cohort over an incumbent's
+        // established allies. Never remove the player or appoint a successor.
+        var member = roster.Where(id => id != leader)
+            .OrderBy(id => leader is { } chair ? TieOf(id, chair)?.Trust ?? 0 : 0)
+            .ThenByDescending(id => GetCharacter(id).BirthDate).ThenBy(id => id.Value).FirstOrDefault();
+        var lastOfficer = member == default;
+        if (lastOfficer)
+        {
+            if (leader == null || EventSuccessors(group, leader).Count > 0) return;
+            member = leader.Value;
+        }
+        var reason = lastOfficer ? RoomVacancy : RoomWalkout;
+        var record = RecordInternal(group, reason, lastOfficer
+            ? $"{Name(member)} stood down after another eviction. Nobody remained to take the office."
+            : $"{Name(member)} left the committee after a further eviction without shared work.",
+            null, group.Id.Value, season.Id.Value, loss.HistoryId.Value, member.Value, last!.Id.Value);
+        if (!lastOfficer && leader is { } incumbent) ShiftPersonalTie(member, incumbent, -8, -3, knownIfNew: true);
+        ChangeMembershipStatus(group.Id, member, lastOfficer ? MembershipStatus.InactiveMember : MembershipStatus.FormerMember);
+        foreach (var other in _world.OrganizationRelationships.Where(e => e.To == group.Id && e.Trust > 0).ToArray())
+        {
+            var witness = GetOrganization(other.From);
+            if (!_world.IsDissolved(witness.Id) && witness.ClubId == group.ClubId)
+                ShiftOrganizationRelationship(witness, group, 0, 0, -3, record.Id);
+        }
+    }
+}

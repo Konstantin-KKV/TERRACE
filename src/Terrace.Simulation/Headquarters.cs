@@ -395,6 +395,8 @@ public sealed partial class CampaignSimulator
         var cost = deposit + rent;
         if (!IsPlayerControlled(organization.Id)) return HeadquartersOnlySelected;
         if (tenancy is not null) return $"{organization.Name} already rents {tenancy.Place}.";
+        if (organization.LeaderId == null && LatestRoomReview(organization.Id)?.Type == AssociationMinute.RoomVacancy)
+            return "There is no committee to sign a new lease.";
         if (CooldownReason(organization) is { } wait) return wait;
         if (cost > organization.Cash)
             return $"{organization.Name} cannot afford a room: {cost:0.00} units needed ({deposit:0.00} deposit and "

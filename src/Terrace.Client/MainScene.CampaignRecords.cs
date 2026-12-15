@@ -806,6 +806,16 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        AssociationMinute.RoomWarning => BiographyText("Room lost", "Потеря помещения"),
+        AssociationMinute.RoomWalkout => BiographyText("Committee split", "Раскол в группе"),
+        AssociationMinute.RoomVacancy => BiographyText("Vacant office", "Некому возглавить группу"),
+        AssociationMinute.RoomRecovery => BiographyText("Shared work resumed", "Снова вместе"),
+        AssociationMinute.DuesBreak => BiographyText("Contributions suspended", "Взносы приостановлены"),
+        AssociationMinute.DuesReturn => BiographyText("Contributions resumed", "Сбор взносов возобновлён"),
+        StandReturn.Source => BiographyText("Two returning supporters", "Повторная встреча"),
+        StandReturn.Trained => BiographyText("Joint practice", "Совместная практика"),
+        StandReturn.Closer => BiographyText("Growing trust", "Рост доверия"),
+        StandReturn.Missed => BiographyText("Missed assignment", "Сорванное поручение"),
         ArchiveCustody.Found => BiographyText("Programme rediscovered", "Найдена программка"),
         ArchiveCustody.Paid => BiographyText("Programme facsimile", "Копия программки"),
         ArchiveCustody.Taught => BiographyText("Programme handover", "Передача программки"),

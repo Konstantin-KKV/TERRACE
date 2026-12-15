@@ -638,7 +638,8 @@ public sealed partial class CampaignSimulator
     {
         var triggered = _world.TriggeredEvents.FirstOrDefault(e => e.Id == eventId)
             ?? throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
-        if (triggered.DefinitionId == ArchiveCustody.Key && !IsPlayerControlled(triggered.OrganizationId)) return [];
+        if ((triggered.DefinitionId == ArchiveCustody.Key || StandReturn.Applies(triggered.DefinitionId))
+            && !IsPlayerControlled(triggered.OrganizationId)) return [];
         return _world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition)
             ? definition.Choices.Where(choice => IsChoiceOffered(triggered, choice)).ToList()
             : Array.Empty<EventChoice>();

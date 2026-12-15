@@ -47,6 +47,7 @@ public sealed partial class CampaignSimulator
         decimal assessed = 0, paid = 0;
         foreach (var group in groups)
         {
+            if (DuesCovered(group.Id, day)) continue;
             var count = group.Members.Count(m => WorldState.OwesDues(m.Value));
             var amount = _world.MonthlyDues(group, day) - _world.DuesForHeadcount(group, day, count - 1);
             assessed += amount;
