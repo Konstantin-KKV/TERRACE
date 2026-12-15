@@ -181,6 +181,14 @@ public partial class MainScene
     {
         var parts = entry.Text.TrimEnd('.').Split(entry.Type == "EventTriggered" ? " was triggered for " : ": ", 2);
         if (parts.Length != 2) return null;
+        var project = TraditionProject.Current;
+        if (parts[0] == project.En)
+        {
+            if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {project.Ru}.";
+            if (parts[1] == TraditionProject.Expiry) return $"{project.Ru}. Срок истёк, решение не принято.";
+            var selection = project.Choices.FirstOrDefault(c => c.En == parts[1]);
+            return selection == null ? null : $"{project.Ru}. {selection.Ru}.";
+        }
         var subject = parts[0] switch
         {
             "A fixture brings members together" => "Встреча после матча",

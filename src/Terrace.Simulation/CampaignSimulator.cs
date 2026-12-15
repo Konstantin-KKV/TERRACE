@@ -53,7 +53,7 @@ public sealed partial class CampaignSimulator
     public CampaignSimulator(WorldState world, bool recurringPilotSeasons = false, bool autonomousMatchdayPlanning = false,
         bool boundRecurringAgenda = false, bool generateSupporterIntake = false, bool autonomousRecruitment = false,
         bool autonomousSuccession = false, bool autonomousMentorship = false, bool autonomousCommunityEvents = false,
-        bool autonomousSeasonReview = false)
+        bool autonomousSeasonReview = false, bool contextualEvents = false)
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
@@ -65,6 +65,8 @@ public sealed partial class CampaignSimulator
         _autonomousMentorship = autonomousMentorship;
         _autonomousCommunityEvents = autonomousCommunityEvents;
         _autonomousSeasonReview = autonomousSeasonReview;
+        _contextualEvents = contextualEvents;
+        if (contextualEvents || world.EventDefinitions.ContainsKey(TraditionProject.Key)) ValidateProjectPrices();
         _participantDiaries = PilotPyramid.IsEnrolled(world);
         RegisterPilotEventDefinitions();
         foreach (var definition in _world.EventDefinitions.Values)
@@ -75,7 +77,7 @@ public sealed partial class CampaignSimulator
     public static CampaignSimulator ForLivePilot(WorldState world) =>
         new(world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true,
             generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true, autonomousMentorship: true,
-            autonomousCommunityEvents: true, autonomousSeasonReview: true);
+            autonomousCommunityEvents: true, autonomousSeasonReview: true, contextualEvents: true);
 
     public void Execute(CampaignCommand command)
     {
@@ -215,7 +217,9 @@ public sealed partial class CampaignSimulator
         }
     }
 
-    public CampaignSimulationResult AdvanceTo(DateOnly targetDate)
+    public CampaignSimulationResult AdvanceTo(DateOnly targetDate) => AdvanceToCore(targetDate, interruptible: false);
+
+    private CampaignSimulationResult AdvanceToCore(DateOnly targetDate, bool interruptible)
     {
         if (targetDate < _world.CurrentDate) throw new ArgumentOutOfRangeException(nameof(targetDate));
 
@@ -327,6 +331,13 @@ public sealed partial class CampaignSimulator
             ResolveLeadershipDecisionsForNpcs();
             AdvanceOrganizationContinuity(date);
             PlanNpcMatchdays(date);
+            // Return only after *all* work due today, even if the first fixture
+            // or the first organization already generated a reason to stop.
+            if (interruptible && DecisionStop(afterAdvance: true) != null)
+            {
+                targetDate = date;
+                break;
+            }
         }
 
         _world.AdvanceDate(targetDate);
@@ -487,6 +498,7 @@ public sealed partial class CampaignSimulator
         // Effects are checked in application order against a projected cash balance and leader, so a composite
         // choice is accepted only if every effect will succeed when applied in sequence.
         if (MuseumCollaborationChoiceReason(triggered, choice) is { } blocked) return blocked;
+        if (ProjectOption(triggered, choice) is { } plan) return ProjectTerms(triggered, plan).Reason;
         var organization = GetOrganization(triggered.OrganizationId);
         if (!IsChoiceOffered(triggered, choice))
             return $"{organization.Name} has no corroborated grounds for this option.";
@@ -611,6 +623,9 @@ public sealed partial class CampaignSimulator
         if (index < 0) throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
         var triggered = _world.TriggeredEvents[index];
         if (triggered.ResolvedOn is not null) throw new InvalidOperationException("This event has already been resolved.");
+        if (triggered.DefinitionId == TraditionProject.Key && (ProjectExpired(triggered) ||
+            !automatic && !IsPlayerControlled(triggered.OrganizationId)))
+            throw new InvalidOperationException("This project requires an open council decision in the selected group.");
         if (!_world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition))
             throw new InvalidDataException($"Event definition {triggered.DefinitionId.Value} is missing.");
         ValidateEventDefinition(definition);
@@ -622,6 +637,7 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException(reason);
 
         ApplyMuseumCollaborationChoice(triggered, choice);
+        if (ProjectOption(triggered, choice) is { } project) BookTraditionProject(triggered, project);
         _world.TriggeredEvents[index] = triggered with { SelectedChoiceId = choice.Id, ResolvedOn = _world.CurrentDate };
         foreach (var effect in choice.Effects)
             ApplyEffect(triggered, effect);
@@ -630,7 +646,9 @@ public sealed partial class CampaignSimulator
         var related = new List<Guid> { triggered.Id.Value, triggered.OrganizationId.Value, triggered.TriggeringHistoryId.Value };
         if (triggered.CounterpartOrganizationId is { } counterpartId)
             related.Add(counterpartId.Value);
-        var history = AddHistory(_world.CurrentDate, "EventResolved", $"{definition.Title}: {choice.Label}.", related.ToArray());
+        var history = triggered.DefinitionId == TraditionProject.Key
+            ? AddRestrictedHistory("EventResolved",$"{definition.Title}: {choice.Label}.",[triggered.OrganizationId],related.ToArray())
+            : AddHistory(_world.CurrentDate, "EventResolved", $"{definition.Title}: {choice.Label}.", related.ToArray());
         AddMemories(EventMemoryRecipients(triggered, choice, automatic), history, choice.Label, 3, true);
         // Inter-organization consequences reference the resolution record, so they are applied after it exists.
         foreach (var effect in choice.Effects)
@@ -658,6 +676,9 @@ public sealed partial class CampaignSimulator
 
     private static void ValidateEventDefinition(EventDefinition definition)
     {
+        if ((definition.Trigger == EventTriggerKind.CommunityTradition || definition.Id == TraditionProject.Key)
+            && !TraditionProject.Current.Matches(definition))
+            throw new InvalidDataException("This tradition project is incompatible with its published definition.");
         if (string.IsNullOrWhiteSpace(definition.Id.Value) || string.IsNullOrWhiteSpace(definition.Title))
             throw new InvalidDataException("An event definition must have a stable ID and title.");
         if (!Enum.IsDefined(definition.Trigger) || !Enum.IsDefined(definition.Eligibility))
@@ -781,7 +802,7 @@ public sealed partial class CampaignSimulator
                 if (HasOutstandingRecurringPrompt(organization, definition))
                     continue;
                 var eligible = EligibleCharacters(organization, definition.Eligibility);
-                if (eligible.Length == 0) continue;
+                if (eligible.Length == 0 || RoutineMeetingOnCooldown(organization.Id,definition.Id,eligible)) continue;
 
                 var instance = new TriggeredEvent(new TriggeredEventId(_world.NextDeterministicGuid()), definition.Id,
                     organization.Id, _world.CurrentDate, source.Id, eligible, null, null);
@@ -847,7 +868,8 @@ public sealed partial class CampaignSimulator
     {
         var pendingIndices = _world.TriggeredEvents
             .Select((item, index) => (Item: item, Index: index))
-            .Where(entry => entry.Item.ResolvedOn is null && !IsPlayerControlled(entry.Item.OrganizationId))
+            .Where(entry => entry.Item.ResolvedOn is null &&
+                (!IsPlayerControlled(entry.Item.OrganizationId) || ProjectExpired(entry.Item)))
             .OrderBy(entry => entry.Item.Id.Value)
             .Select(entry => entry.Index)
             .ToArray();
@@ -856,6 +878,11 @@ public sealed partial class CampaignSimulator
             // An earlier appointment in this pass can supersede another pending vacancy.
             var pending = _world.TriggeredEvents[index];
             if (pending.ResolvedOn is not null) continue;
+            if (ProjectExpired(pending))
+            {
+                CloseProjectWindow(index,pending);
+                continue;
+            }
 
             var definition = _world.EventDefinitions[pending.DefinitionId];
             if (_autonomousSuccession && definition.Id == LeadershipCrisisDefinition
@@ -864,7 +891,7 @@ public sealed partial class CampaignSimulator
             if (available.Count == 0) continue; // stays pending until a choice becomes viable (e.g. a member becomes eligible)
             var preferredChoice = definition.Id == LeadershipCrisisDefinition
                 ? NpcLeadershipChoice(GetOrganization(pending.OrganizationId), available)
-                : available[0];
+                : pending.DefinitionId == TraditionProject.Key ? NpcProjectChoice(pending,available) : available[0];
             ResolveEvent(pending.Id, preferredChoice.Id, automatic: true);
         }
     }

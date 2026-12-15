@@ -9,6 +9,13 @@ public class AutonomousSeasonReviewTests
     private static readonly OrganizationId North = new(Guid.Parse("20000000-0000-0000-0000-000000000001"));
     private static readonly OrganizationId Railway = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
 
+    // Keep the 2026 civic and seat experiments on their original event
+    // schedule. Extra projects can legitimately change admissions and fares.
+    internal static CampaignSimulator SeasonControl(WorldState world) =>
+        new(world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true,
+            generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true, autonomousMentorship: true,
+            autonomousCommunityEvents: true, autonomousSeasonReview: true, contextualEvents: false);
+
     [Theory]
     [InlineData(true, 2, 0, 2)]
     [InlineData(true, 3, 11, 12)]
@@ -94,7 +101,7 @@ public class AutonomousSeasonReviewTests
     {
         var world = CampaignFactory.CreateNewCampaign(2026);
         world.SelectOrganization(Railway);
-        var game = CampaignSimulator.ForLivePilot(world);
+        var game = SeasonControl(world);
         game.BeginPersonalCareer(new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000004")));
         var season = PilotLeagueCalendar.SeasonIdFor(2032);
         game.AdvanceTo(new DateOnly(2032, 9, 1));

@@ -66,7 +66,7 @@ public sealed partial class CampaignSimulator
             motif = motif with { Cost = terms.Cost, RehearsalDays = terms.Days, RequiredVoices = terms.Voices };
         }
         var attendancePlan = MatchdayPlanFor(organizationId, fixtureId);
-        var eligible = FixtureRoster(organization, fixture);
+        var eligible = ProjectedMatchdayMembers(organizationId, fixtureId);
         var projected = attendancePlan is null ? 0 : SeatsFor(attendancePlan.Capacity, eligible.Count);
         var continuity = Continuity(organizationId, motifId, fixture.Date, eligible.Take(projected), out _);
         var familiar = continuity == ChantContinuity.Carried;

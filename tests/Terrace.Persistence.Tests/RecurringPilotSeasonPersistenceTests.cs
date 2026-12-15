@@ -337,6 +337,50 @@ public class RecurringPilotSeasonPersistenceTests
         });
     }
 
+    [Fact]
+    public void Live_delegation_replays_from_before_the_trip_and_rejects_rewritten_causes()
+    {
+        var world = CampaignFactory.CreateNewCampaign(2026);
+        var npc = world.SelectedOrganizationId!.Value;
+        var player = world.Organizations.Keys.Single(id => id != npc);
+        world.SelectOrganization(player);
+        var game = CampaignSimulator.ForLivePilot(world);
+        game.BeginPersonalCareer(new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000004")));
+        var day = new DateOnly(2033, 9, 4);
+        game.AdvanceTo(day.AddDays(-1));
+        WithTempFile("npc-seat-volunteer", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var replay = store.Load(path);
+            game.AdvanceTo(day);
+            CampaignSimulator.ForLivePilot(replay).AdvanceTo(day);
+            var decision = world.History.Single(h => h.Type == CampaignSimulator.NpcSeatGiven);
+            var proof = decision.RelatedEntityIds.ToArray();
+            Assert.Equal(proof, replay.History.Single(h => h.Id == decision.Id).RelatedEntityIds);
+            Assert.Equal(world.PassportStamps, replay.PassportStamps);
+            store.Save(world, path);
+            var after = store.Load(path);
+            CampaignSimulator.ForLivePilot(after).AdvanceTo(day.AddDays(28));
+            Assert.Single(after.History.Where(h => h.Type == CampaignSimulator.NpcSeatGiven));
+            Assert.Equal(world.PassportStamps, after.PassportStamps.Where(s => s.Date <= day));
+            Assert.True(WorldState.IsCurrentMember(after.Organizations[npc].Members[new CharacterId(proof[4])]));
+
+            void Reject(HistoricalEvent edited)
+            {
+                var index = world.History.FindIndex(h => h.Id == edited.Id);
+                world.History[index] = edited;
+                store.Save(world, path);
+                world.History[index] = decision;
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            Reject(decision with { RestrictedTo = [player] });
+            Reject(decision with { RelatedEntityIds = [.. proof.Take(7), proof[6]] });
+            Reject(decision with { RelatedEntityIds = [.. proof.Take(5), proof[6], proof[6], proof[7]] });
+            Reject(decision with { RelatedEntityIds = [.. proof.Take(3), proof[4], proof[3], .. proof.Skip(5)] });
+        });
+    }
+
     private static void WithTempFile(string label, Action<string> body)
     {
         var path = Path.Combine(Path.GetTempPath(), $"terrace-{label}-{Guid.NewGuid():N}.json");

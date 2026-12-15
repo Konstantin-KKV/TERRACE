@@ -148,7 +148,9 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
-        return VenueOf(organization, fixture) is null ? [] : FixtureRoster(organization, fixture);
+        if (VenueOf(organization, fixture) is null) return [];
+        return AssignAwaySeats(organization, fixture, MatchdayPlanFor(organizationId, fixtureId),
+            FixtureRoster(organization, fixture), out _);
     }
 
     public decimal LowestExchangeAttendanceQuote(OrganizationId organizationId, InternationalProgramKind kind)
@@ -401,7 +403,11 @@ public sealed partial class CampaignSimulator
             // neither a capacity refusal nor an access/identification refusal.
             IReadOnlyList<CharacterId> roster = MatchdayRoster(organization)
                 .Where(member => AvailableForGroupAway(organization, fixture, member)).ToArray();
-            var eligible = FixtureRoster(organization, fixture);
+            var eligible = AssignAwaySeats(organization, fixture, plan,
+                FixtureRoster(organization, fixture), out var delegation);
+            // A volunteer is neither denied admission nor turned down for lack of places.
+            if (delegation is { Refusal: null })
+                roster = roster.Where(id => id != delegation.Organizer).ToArray();
             var seats = SeatsFor(plan.Capacity, eligible.Count);
             var attendees = eligible.Take(seats).ToArray();
             var capacityExcluded = eligible.Skip(seats).ToArray();
@@ -443,6 +449,7 @@ public sealed partial class CampaignSimulator
             // Passports are stamped from the attendance just recorded. This draws no identifiers and adds no records.
             _world.StampPassports(plan.Id);
             RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);
+            if (delegation is not null) RecordSeatDelegation(organization, history, delegation);
         }
     }
 

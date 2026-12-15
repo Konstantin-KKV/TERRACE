@@ -817,6 +817,10 @@ public partial class MainScene
         "StandDesignCreated" => BiographyText("Stand design created", "Эскиз создан"),
         "StandDesignRevised" => BiographyText("Stand design revised", "Новая версия эскиза"),
         "MatchdayOutcome" => BiographyText("Match attendance", "Посещаемость матча"),
+        CampaignSimulator.NpcSeatGiven => BiographyText("Away seat offered", "Место на выезде уступлено"),
+        CampaignSimulator.NpcSeatKept => BiographyText("Away seat retained", "Место на выезде сохранено"),
+        "NpcReturningContingent" => BiographyText("Familiar supporters", "Знакомые на трибуне"),
+        CampaignSimulator.NpcContactFaded => BiographyText("Lost contact", "Редкие встречи"),
         WorldState.SeasonCompletedHistoryType => BiographyText("Season completed", "Итоги сезона"),
         "CampaignStarted" => Ui("archive-start-kind"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
@@ -846,6 +850,24 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (_russian && entry.Type is CampaignSimulator.NpcContactFaded or "NpcReturningContingent"
+            && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } meeting
+            && _simulator.IsHistoryVisibleTo(meeting, GetSelectedOrganization().Id)
+            && meeting.RelatedEntityIds.ToArray() is [_, var rival, _, var person, ..]
+            && _world.Organizations.TryGetValue(new OrganizationId(rival), out var other)
+            && _world.Characters.TryGetValue(new CharacterId(person), out var traveler))
+            return entry.Type == CampaignSimulator.NpcContactFaded
+                ? $"Два сезона подряд на выездах у {traveler.Name} не было встреч с {other.Name}. Связь между группами ослабла."
+                : $"{traveler.Name} узнаёт болельщиков {other.Name} после двух встреч на матчах в этом сезоне.";
+        if (_russian && entry.Type is CampaignSimulator.NpcSeatGiven or CampaignSimulator.NpcSeatKept
+            && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } choice
+            && _simulator.IsHistoryVisibleTo(choice, GetSelectedOrganization().Id)
+            && choice.RelatedEntityIds.ToArray() is [_, _, _, var organizer, var recipient, ..]
+            && _world.Characters.TryGetValue(new CharacterId(organizer), out var witness)
+            && _world.Characters.TryGetValue(new CharacterId(recipient), out var member))
+            return entry.Type == CampaignSimulator.NpcSeatGiven
+                ? $"Даже после ухода одного из участников мест снова не хватало. {member.Name} едет за счёт места, которое уступает {witness.Name}."
+                : $"Раньше и для {witness.Name} места не хватило. На этот раз {witness.Name} едет, а {member.Name} остаётся дома.";
         if (_russian && RussianOutcomeText(entry) is { } outcome) return outcome;
         if (entry.Type == CampaignSimulator.ExchangeTravelWithdrawalHistoryType
             && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } notice

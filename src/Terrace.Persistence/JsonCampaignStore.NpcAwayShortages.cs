@@ -12,17 +12,21 @@ public sealed partial class JsonCampaignStore
     {
         const string shortage = "NpcAwaySeatShortage";
         const string departure = "NpcAwayMemberLeft";
-        if (!world.History.Any(h => h.Type is shortage or departure)) return;
+        const string given = "NpcAwaySeatGiven";
+        const string kept = "NpcAwaySeatKept";
+        if (!world.History.Any(h => h.Type is shortage or departure or given or kept)) return;
         var index = IndexFor(world);
         var seasons = world.Seasons.ToDictionary(s => s.Id.Value);
         var plans = world.MatchdayPlans.Where(p => p.Outcome is not null).ToLookup(p => p.Outcome!.HistoryId.Value);
         var reported = new HashSet<Guid>();
         var departures = new HashSet<(OrganizationId, Guid)>();
-        var incidents = new Dictionary<Guid, (OrganizationId Group, Guid Season, DateOnly Day, HashSet<Guid> Excluded)>();
+        var initiatives = new HashSet<(OrganizationId, Guid)>();
+        var exits = new Dictionary<Guid, (OrganizationId Group, DateOnly Day)>();
+        var incidents = new Dictionary<Guid, (OrganizationId Group, Guid Season, DateOnly Day, HashSet<Guid> Excluded, MatchdayOutcome Trip)>();
         for (int i = 0; i < world.History.Count; i++)
         {
             var record = world.History[i];
-            if (record.Type is not (shortage or departure)) continue;
+            if (record.Type is not (shortage or departure or given or kept)) continue;
             if (record.Id.Value == Guid.Empty || index.History[record.Id].Count != 1
                 || record.Date > world.CurrentDate || record.RestrictedTo is not { Count: 1 }
                 || record.RelatedEntityIds is not { Count: >= 4 })
@@ -32,9 +36,9 @@ public sealed partial class JsonCampaignStore
             if (!record.RestrictedTo.Contains(group) || !world.Organizations.ContainsKey(group))
                 throw new InvalidDataException("A private away seat record has the wrong organization.");
 
-            if (record.Type == shortage)
+            if (record.Type != departure)
             {
-                if (!seasons.TryGetValue(ids[1], out var season) || !reported.Add(ids[2])
+                if (!seasons.TryGetValue(ids[1], out var season)
                     || plans[ids[2]].ToArray() is not [var plan] || plan.OrganizationId != group
                     || plan.Venue != MatchdayVenue.Away || plan.Cancellation is not null
                     || plan.Outcome is not { } result || result.ResolvedOn != record.Date
@@ -50,12 +54,42 @@ public sealed partial class JsonCampaignStore
                     || plan.Cost <= 0 || payment.Date != plan.ConfirmedOn)
                     throw new InvalidDataException("An away seat shortage lacks a matching full, paid trip.");
 
+                if (record.Type is given or kept)
+                {
+                    // A later promotion or departure must not invalidate an
+                    // honest offer. Verify the receipts and actual passengers.
+                    if (ids.Length != (record.Type == given ? 8 : 9) || !initiatives.Add((group, ids[1]))
+                        || ids[3] == ids[4] || !world.Characters.ContainsKey(new CharacterId(ids[3]))
+                        || !world.Characters.ContainsKey(new CharacterId(ids[4]))
+                        || !exits.TryGetValue(ids[5], out var exit) || exit.Group != group || exit.Day.Year <= record.Date.Year - 5
+                        || !incidents.TryGetValue(ids[6], out var recent) || !incidents.TryGetValue(ids[7], out var earlier)
+                        || recent.Group != group || earlier.Group != group || recent.Season == earlier.Season
+                        || recent.Day <= exit.Day || recent.Day.Year >= record.Date.Year
+                        || earlier.Day >= recent.Day || earlier.Day.Year <= record.Date.Year - 5
+                        || !recent.Excluded.Contains(ids[4]) || !earlier.Excluded.Contains(ids[4])
+                        || !recent.Trip.Attendees.Concat(earlier.Trip.Attendees).Contains(new CharacterId(ids[3]))
+                        || i == 0 || world.History[i - 1].Id != result.HistoryId
+                            && !(world.History[i - 1] is { Type: shortage } current && current.RelatedEntityIds.ElementAt(2) == ids[2]))
+                        throw new InvalidDataException("An away seat decision lacks its prior departure, shortages or returning witness.");
+                    var organizer = new CharacterId(ids[3]);
+                    var member = new CharacterId(ids[4]);
+                    if (record.Type == given
+                        ? !result.Attendees.Contains(member) || result.LeftBehind.Contains(member)
+                            || result.Attendees.Contains(organizer) || result.LeftBehind.Contains(organizer)
+                        : !result.Attendees.Contains(organizer) || !result.LeftBehind.Contains(member)
+                            || !incidents.TryGetValue(ids[8], out var own) || own.Group != group || own.Day >= record.Date
+                            || own.Day.Year <= record.Date.Year - 5 || !own.Excluded.Contains(ids[3])
+                            || !incidents.TryGetValue(world.History[i - 1].Id.Value, out var denied) || !denied.Excluded.Contains(ids[4]))
+                        throw new InvalidDataException("An away seat decision disagrees with the trip or the organizer's own exclusion.");
+                    continue;
+                }
+
                 var excluded = ids.Skip(3).ToHashSet();
-                if (excluded.Count != ids.Length - 3 || excluded.Any(id => !world.Characters.ContainsKey(new CharacterId(id)))
+                if (!reported.Add(ids[2]) || excluded.Count != ids.Length - 3 || excluded.Any(id => !world.Characters.ContainsKey(new CharacterId(id)))
                     || !excluded.IsSubsetOf(result.LeftBehind.Select(id => id.Value))
                     || excluded.Overlaps(result.Attendees.Select(id => id.Value)))
                     throw new InvalidDataException("An away seat shortage names invalid or attending members.");
-                incidents.Add(record.Id.Value, (group, ids[1], record.Date, excluded));
+                incidents.Add(record.Id.Value, (group, ids[1], record.Date, excluded, result));
                 continue;
             }
 
@@ -74,6 +108,7 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("An away seat departure cites invalid or repeated shortages.");
             if (!missed.Contains(ids[2]))
                 throw new InvalidDataException("An away seat departure lacks a shortage in the current season.");
+            exits.Add(record.Id.Value, (group, record.Date));
         }
     }
 }

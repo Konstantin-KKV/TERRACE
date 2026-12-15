@@ -391,7 +391,13 @@ public sealed partial class JsonCampaignStore
         foreach (var transaction in snapshot.Transactions)
             world.Transactions.Add(new FinancialTransaction(transaction.Id, transaction.Date, transaction.Amount, transaction.Source, transaction.Destination, transaction.Category));
         foreach (var definition in snapshot.EventDefinitions)
-            world.EventDefinitions[new EventDefinitionId(definition.Id)] = FromSnapshot(definition);
+        {
+            if (string.IsNullOrWhiteSpace(definition.Id) || !Enum.IsDefined(definition.Trigger)
+                || !Enum.IsDefined(definition.Eligibility) || definition.Choices == null
+                || definition.Choices.Any(c => c?.Effects == null || c.Effects.Any(e => e == null || !Enum.IsDefined(e.Kind)))
+                || !world.EventDefinitions.TryAdd(new EventDefinitionId(definition.Id), FromSnapshot(definition)))
+                throw new InvalidDataException("A saved event definition is invalid or duplicated.");
+        }
         foreach (var triggeredEvent in snapshot.TriggeredEvents)
         {
             OrganizationId? counterpart = triggeredEvent.CounterpartOrganizationId is { } counterpartId ? new OrganizationId(counterpartId) : null;
@@ -506,6 +512,7 @@ public sealed partial class JsonCampaignStore
             world.FinancialReviews.Add(FromReviewSnapshot(review, world));
         RecordPhase("branches");
         LoadCommunityState(snapshot, world);
+        ValidateTraditionProjects(world);
         RecordPhase("community");
         LoadFanzines(snapshot, world);
         LoadHeadquarters(snapshot, world);

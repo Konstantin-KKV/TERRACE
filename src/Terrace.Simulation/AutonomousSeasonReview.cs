@@ -43,6 +43,7 @@ public sealed partial class CampaignSimulator
                 RecognizeReturningSupporters(group, season, visits);
                 ReviewAwayPlaces(group, season, date);
             }
+            ReviewLostContacts(season, visits, date);
         }
     }
 

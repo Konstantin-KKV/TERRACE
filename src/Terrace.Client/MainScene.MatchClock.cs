@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 /// <summary>
 /// The match clock: the second band of the campaign header. It reads left to right as the calendar of the side being played:
@@ -19,6 +20,8 @@ public partial class MainScene
     private Label _clockDate;
     private HBoxContainer _clockStrip;
     private Button _advanceDay, _advanceWeek;
+    private Button _decisionAdvance;
+    private MenuButton _decisionMenu;
     private readonly List<Action<int>> _fitClockCaptions = new();
 
     private string ClockUi(string key, params object[] args) => LocalText(ClockText, key, args);
@@ -109,9 +112,159 @@ public partial class MainScene
         QuietSystemControl(week);
         day.AccessibilityDescription = day.TooltipText = BiographyText("Advance the campaign by one day.", "Перейти на следующий день.");
         week.AccessibilityDescription = week.TooltipText = BiographyText("Advance the campaign by seven days.", "Перейти на семь дней вперёд.");
+        _decisionAdvance = AddButton(advance, BiographyText("To decision", "К решению"),
+            () => ProtectedAdvance(CampaignSimulator.DecisionWindowDays));
+        _decisionAdvance.Name = "campaign-advance-decision";
+        QuietSystemControl(_decisionAdvance);
+        _decisionAdvance.AccessibilityDescription = _decisionAdvance.TooltipText = BiographyText(
+            "Advance up to 28 days. Stop for decisions and results. Use +1 day to leave a decision open.",
+            "До 28 дней с остановкой на важных решениях и итогах. Чтобы пропустить выбор, нажмите «+1 день».");
+        _decisionMenu = new MenuButton
+        {
+            Name = "campaign-decision-journal", Text = "▾", Flat = false, FocusMode = Control.FocusModeEnum.All
+        };
+        advance.AddChild(_decisionMenu);
+        QuietSystemControl(_decisionMenu);
+        _decisionMenu.AccessibilityName = _decisionMenu.TooltipText = BiographyText(
+            "Decision journal · deadlines and commitments", "Журнал решений · сроки и обязательства");
+        var popup = _decisionMenu.GetPopup();
+        popup.AboutToPopup += () => BuildDecisionMenu(popup);
+        popup.IdPressed += SelectDecision;
         _nextFixtureButton = AddButton(advance, Ui("next-fixture"), AdvanceToNextFixture);
         _nextFixtureButton.Name = "campaign-advance-fixture";
         StylePrimaryAdvance(_nextFixtureButton);
+    }
+
+    // Popup indices are only for display. Recheck the actor's current journal
+    // before navigation, including after a mode switch or a save reload.
+    private IReadOnlyList<DecisionEntry> _clockEntries = Array.Empty<DecisionEntry>();
+
+    private void BuildDecisionMenu(PopupMenu menu)
+    {
+        menu.Clear(true);
+        _clockEntries = _simulator.DecisionJournal();
+        menu.AddSeparator(BiographyText("Decision journal", "Журнал решений"));
+        for (var i = 0; i < _clockEntries.Count; i++)
+            menu.AddItem(DecisionLine(_clockEntries[i]), CampaignSimulator.DecisionWindowDays + 1 + i);
+        if (_clockEntries.Count == 0)
+        {
+            menu.AddItem(BiographyText("No known deadlines", "Известных сроков нет"), 0);
+            menu.SetItemDisabled(menu.ItemCount - 1, true);
+        }
+        menu.AddSeparator(BiographyText("Stop for decisions along the way", "С остановками на важных решениях"));
+        var dates = new PopupMenu { Name = "campaign-decision-dates" };
+        dates.IdPressed += SelectDecision;
+        var available = Math.Min(CampaignSimulator.DecisionWindowDays, DateOnly.MaxValue.DayNumber - _world.CurrentDate.DayNumber);
+        for (var days = 1; days <= available; days++)
+            dates.AddItem(ClockFixtureDate(_world.CurrentDate.AddDays(days)), days);
+        menu.AddSubmenuNodeItem(BiographyText("Choose a date", "Выбрать дату"), dates, 0);
+        foreach (var days in new[] { 7, 14, CampaignSimulator.DecisionWindowDays })
+            if (available >= days)
+                menu.AddItem(BiographyText("Until ", "До ") + MatchDate(_world.CurrentDate.AddDays(days)), days);
+    }
+
+    private void SelectDecision(long id)
+    {
+        if (_choosingCareer || id <= 0) return;
+        if (id <= CampaignSimulator.DecisionWindowDays)
+        {
+            ProtectedAdvance((int)id);
+            return;
+        }
+        var index = (int)id - CampaignSimulator.DecisionWindowDays - 1;
+        if (index >= _clockEntries.Count) return;
+        var entry = _clockEntries[index];
+        if (_simulator.DecisionJournal().Contains(entry)) OpenDecision(entry);
+    }
+
+    private void ProtectedAdvance(int days)
+    {
+        if (_choosingCareer) return;
+        var end = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, _world.CurrentDate.DayNumber + days));
+        AdvanceTo(end, protectDecisions: true);
+    }
+
+    private void ShowDecisionStop(CampaignSimulationResult result)
+    {
+        var reason = _simulator.DecisionStop(result.DaysAdvanced > 0);
+        var summary = Ui("advance", result.DaysAdvanced, result.FixturesResolved);
+        if (reason != null) OpenDecision(reason);
+        _statusLabel.Text = summary + (reason == null
+            ? BiographyText("Planning period complete", "Период планирования завершён") : DecisionLine(reason));
+        _decisionAdvance.SetMeta("stop_reason", reason?.Topic.ToString() ?? "Period");
+    }
+
+    private string DecisionLine(DecisionEntry entry)
+    {
+        var kind = entry.Priority switch
+        {
+            DecisionPriority.Deadline => BiographyText("Decide by", "Решить до"),
+            DecisionPriority.Result => BiographyText("Result", "Итог"),
+            DecisionPriority.Commitment => BiographyText("Planned", "В плане"),
+            _ => BiographyText("Optional", "По желанию")
+        };
+        var title = entry.Topic switch
+        {
+            DecisionTopic.HomeBudget => BiographyText("Household", "Домашние расходы"),
+            DecisionTopic.GroupBudget => BiographyText("Group payments", "Платежи группы"),
+            DecisionTopic.TravelResponse => BiographyText("Away day", "Выезд или личные дела"),
+            DecisionTopic.PersonalTicket => BiographyText("Personal ticket", "Личный билет"),
+            DecisionTopic.GroupBooking => BiographyText("Group booking", "Бронь группы"),
+            DecisionTopic.StandOrder => BiographyText("Stand artwork", "Оформление трибуны"),
+            DecisionTopic.Recommendation => BiographyText("Ask for a reference", "Попросить рекомендацию"),
+            DecisionTopic.MembershipReview => BiographyText("Application review closes", "Конец рассмотрения заявки"),
+            DecisionTopic.Admission => BiographyText("Application accepted", "Заявка одобрена"),
+            DecisionTopic.Refusal => BiographyText("Application declined", "Заявка отклонена"),
+            DecisionTopic.Debrief => BiographyText("Review match with trainee", "Разобрать матч с новичком"),
+            DecisionTopic.Leadership => BiographyText("Leadership", "Руководство группы"),
+            DecisionTopic.Council => entry.Event is { } id && _simulator.PendingPlayerEvents().FirstOrDefault(e => e.Id == id) is { } pending
+                ? EventTitle(pending) : Ui("nav-assembly"),
+            _ => Ui("nav-matchday")
+        };
+        if (entry.Amount > 0) title += (entry.Priority == DecisionPriority.Deadline
+            ? BiographyText(" · short ", " · не хватает ") : " · ") + Money(entry.Amount);
+        if (entry.Fixture is { } fixture && _world.Fixtures.FirstOrDefault(f => f.Id == fixture) is { } game)
+            title += " · " + FixtureLabel(game);
+        else if (entry.Group is { } group && _world.Career?.IsPersonalMode == true) title += " · " + OrganizationName(group);
+        if (entry.Due is { } due && due != entry.On) title += " · " + OverviewDate(due);
+        return kind + " " + OverviewDate(entry.On) + "   /   " + title;
+    }
+
+    private void OpenDecision(DecisionEntry entry)
+    {
+        if (_world.Career?.IsPersonalMode == true)
+        {
+            CloseReading();
+            if (entry.Priority == DecisionPriority.Result && entry.Topic == DecisionTopic.Match)
+                ReadPaper(_journalDesk, "career-path");
+            else
+            {
+                if (entry.Group is { } team) _careerGroup = team;
+                if (entry.Fixture is { } game) _personalFixture = game;
+                RefreshPersonalCareer();
+                ReadPaper(_journalDesk, entry.Group.HasValue ? "membership" : "day");
+                if (entry.Fixture is { } fixture) FocusCareer("post-" + fixture.Value);
+            }
+        }
+        else if (entry.Fixture is { } game) OpenMatchday(game);
+        else if (entry.Topic == DecisionTopic.GroupBudget) OpenAccounts("audit");
+        else
+        {
+            if (entry.Event is { } id)
+            {
+                _selectedPendingEventId = id;
+                RefreshPendingEvents();
+            }
+            ShowWorkspace(Workspace.Group);
+            if (entry.Event != null || entry.Topic == DecisionTopic.Leadership)
+            {
+                OpenAssemblyAdministration();
+                Control target = entry.Event != null ? _pendingEventList : _termsLeaderSelector;
+                target.GrabFocus();
+                _campaignScroll.EnsureControlVisible(target);
+            }
+        }
+        _statusLabel.Text = DecisionLine(entry);
     }
 
     /// <summary>The amber button marks the one control that jumps straight to a matchday; day and week steps stay quiet.</summary>
@@ -156,6 +309,7 @@ public partial class MainScene
         FitType(_clockDate, caption + 7);
         if (_advanceDay != null) FitType(_advanceDay, caption + 1);
         if (_advanceWeek != null) FitType(_advanceWeek, caption + 1);
+        if (_decisionAdvance != null) FitType(_decisionAdvance, caption + 1);
         if (_clockStrip.GetNodeOrNull<Control>("clock-competition") is { } tournament)
             tournament.Visible = _clockStrip.Size.X >= 850 + 15 * (caption - 16);
         foreach (var fit in _fitClockCaptions) fit(caption);
@@ -266,6 +420,7 @@ public partial class MainScene
     {
         if (_world is null || _clockStrip is null || !IsInstanceValid(_clockStrip) || !_clockStrip.IsInsideTree()) return;
         var today = _world.CurrentDate;
+        _decisionAdvance.Visible = _decisionMenu.Visible = !_choosingCareer;
         // Weekday and year sit in the kicker, day and month in display type. The full "d MMMM yyyy" form stays reserved for the
         // dated records (payments, plans) so the header never stands in for, or masks, a record's own date.
         _clockWeekday.Text = $"{today.ToString("ddd", UiCulture)} · {today.Year.ToString(UiCulture)}";

@@ -1,0 +1,169 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public enum DecisionTopic
+{
+    HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match
+}
+
+public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
+
+/// <summary>On is the day to act or inspect. Due is the associated settlement or match date.</summary>
+public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priority, DateOnly On,
+    DateOnly? Due = null, FixtureId? Fixture = null, OrganizationId? Group = null,
+    TriggeredEventId? Event = null, decimal Amount = 0);
+
+public sealed partial class CampaignSimulator
+{
+    public const int DecisionWindowDays = 28;
+
+    /// <summary>One normal simulation run, capped at four weeks. A deadline still open
+    /// today blocks automatic skipping. Explicit day, week and match steps remain available.</summary>
+    public CampaignSimulationResult AdvanceToDecision(DateOnly? until = null)
+    {
+        var today = _world.CurrentDate;
+        var limit = DecisionLimit();
+        if (until < today || until > limit) throw new ArgumentOutOfRangeException(nameof(until));
+        return AdvanceToCore(DecisionStop() == null ? until ?? limit : today, interruptible: true);
+    }
+
+    private DateOnly DecisionLimit() => DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,
+        _world.CurrentDate.DayNumber + DecisionWindowDays));
+
+    public DecisionEntry? DecisionStop(bool afterAdvance = false) => JournalThrough(_world.CurrentDate)
+        .FirstOrDefault(item => item.Priority == DecisionPriority.Deadline ||
+            afterAdvance && item.Priority == DecisionPriority.Result);
+
+    public IReadOnlyList<DecisionEntry> DecisionJournal() => JournalThrough(DecisionLimit()).ToArray();
+
+    private IEnumerable<DecisionEntry> JournalThrough(DateOnly end)
+    {
+        var today = _world.CurrentDate;
+        var items = _world.Career is { IsPersonalMode: true } career ? PersonalJournal(career, today, end)
+            : _world.SelectedOrganizationId is { } id && IsPlayerControlled(id)
+                ? GroupJournal(GetOrganization(id), today, end) : [];
+        return items.Where(item => item.On >= today && item.On <= end)
+            .OrderBy(item => item.On).ThenBy(item => item.Priority).ThenBy(item => item.Topic)
+            .ThenBy(item => item.Fixture?.Value).ThenBy(item => item.Group?.Value).ThenBy(item => item.Event?.Value);
+    }
+
+    private IEnumerable<DecisionEntry> PersonalJournal(PersonalCareer career, DateOnly today, DateOnly end)
+    {
+        // Payroll is settled before essentials. Only a net shortfall interrupts, on
+        // the last available day to do housework. Never stop for an ordinary payday.
+        if ((end > today || today.DayOfWeek == DayOfWeek.Sunday) && today.DayNumber < DateOnly.MaxValue.DayNumber - 7 &&
+            PreviewHousehold() is { } bill)
+            yield return bill.Shortfall > 0
+                ? new(DecisionTopic.HomeBudget, DecisionPriority.Deadline, bill.Due.AddDays(-1), bill.Due, Amount: bill.Shortfall)
+                : new(DecisionTopic.HomeBudget, DecisionPriority.Commitment, bill.Due, bill.Due, Amount: bill.Cost);
+
+        foreach (var application in career.Commitments.AsEnumerable().Reverse()
+                     .TakeWhile(c => today.DayNumber - c.On.DayNumber <= CareerReviewDeadline)
+                     .Where(c => c.Kind is CareerCommitmentKind.Apply or CareerCommitmentKind.VouchForTrainee))
+        {
+            var bid = _world.MembershipCandidacies.FirstOrDefault(b => b.Id.Value == application.Subject);
+            if (bid == null) continue;
+            if (bid.ResolvedOn == today)
+                yield return new(bid.Status == CandidacyStatus.Admitted ? DecisionTopic.Admission : DecisionTopic.Refusal,
+                    DecisionPriority.Result, today, Group: bid.OrganizationId);
+            if (!bid.IsOpen) continue;
+            var closes = application.On.AddDays(CareerReviewDeadline);
+            yield return new(DecisionTopic.MembershipReview, DecisionPriority.Commitment, closes, Group: bid.OrganizationId);
+            if (application.Kind == CareerCommitmentKind.Apply && bid.Recommendation == null &&
+                closes.DayNumber - 1 <= end.DayNumber && PersonalProgressionChoices(bid.OrganizationId)
+                    .Any(c => c.Kind == CareerCommitmentKind.SeekSponsor && c.UnavailableReason == null))
+                yield return new(DecisionTopic.Recommendation, DecisionPriority.Deadline, closes.AddDays(-1), closes, Group: bid.OrganizationId);
+        }
+
+        foreach (var group in career.Commitments.Where(c => c.Kind == CareerCommitmentKind.VouchForTrainee)
+                     .Select(c => c.OrganizationId).OfType<OrganizationId>().Distinct())
+            foreach (var review in DebriefOpportunities(career, GetOrganization(group)))
+            {
+                var expires = review.Plan.Outcome!.ResolvedOn.AddDays(PersonalCareer.DebriefDays);
+                if (expires <= end && PersonalProgressionChoices(group).Any(c => c.Debrief?.Plan.Id == review.Plan.Id
+                    && c.UnavailableReason == null))
+                    yield return new(DecisionTopic.Debrief, DecisionPriority.Deadline, expires, Group: group);
+            }
+
+        var club = _world.Characters[career.CharacterId].ClubAffinity;
+        foreach (var game in _world.Fixtures.Where(f => f.Date >= today && f.Date.DayNumber <= end.DayNumber + 4
+                     && _world.SupporterVenueOf(club, f) != null))
+        {
+            if (career.Trips.Any(t => t.FixtureId == game.Id) || career.AwayDays?.Any(d => d.Fixture == game.Id) == true)
+            {
+                yield return new(DecisionTopic.Match, game.Result == null ? DecisionPriority.Commitment : DecisionPriority.Result,
+                    game.Date, Fixture: game.Id);
+                continue;
+            }
+            if (game.Date <= today || game.Result != null) continue;
+            var away = PersonalAwayOffers(game.Id).Where(o => o.Block == null).ToArray();
+            if (away.Length == 0 && !PersonalTripOffers(game.Id).Any(t => t.UnavailableReason == null)) continue;
+            // NPCs allocate seats at the end of their booking day. Protect the
+            // preceding day, without exposing a group's cash or private plan.
+            var lead = _autonomousMatchdayPlanning ? away.Where(o => o.Group.HasValue)
+                .Select(o => RegionalJourneyFor(o.Group!.Value, game.Id)?.BookingDays ?? 1)
+                .DefaultIfEmpty(0).Max() : 0;
+            var deadline = game.Date.AddDays(-1 - lead);
+            if (deadline < today) deadline = game.Date.AddDays(-1);
+            yield return new(away.Length > 0 ? DecisionTopic.TravelResponse : DecisionTopic.PersonalTicket,
+                DecisionPriority.Deadline, deadline, game.Date, game.Id);
+        }
+    }
+
+    private IEnumerable<DecisionEntry> GroupJournal(Organization group, DateOnly today, DateOnly end)
+    {
+        var id = group.Id;
+        if (OpenLeadershipDecision(id) is { } office)
+            yield return new(DecisionTopic.Leadership, office.OpenedOn == today && ViewLeadership(id).Open!.Approaches
+                .Any(a => a.UnavailableReason == null) ? DecisionPriority.Deadline : DecisionPriority.Opportunity, today, Group: id);
+        foreach (var request in PendingPlayerEvents())
+        {
+            if (request.DefinitionId == TraditionProject.Key)
+            {
+                var closes = request.TriggeredOn.AddDays(TraditionProject.Current.DecisionDays);
+                yield return new(DecisionTopic.Council, DecisionPriority.Deadline, closes.AddDays(-1), closes,
+                    Group: id, Event: request.Id);
+                continue;
+            }
+            var urgent = request.TriggeredOn == today && request.DefinitionId != DuesReviewDefinition
+                && request.DefinitionId != FixtureReflectionDefinition && _world.EventDefinitions[request.DefinitionId].Choices
+                    .Any(c => ChoiceUnavailableReason(request, c) == null);
+            yield return new(DecisionTopic.Council, urgent ? DecisionPriority.Deadline : DecisionPriority.Opportunity,
+                today, Group: id, Event: request.Id);
+        }
+
+        foreach (var date in CashbookPaymentsOf(id).Where(p => p.Due > today).GroupBy(p => p.Due))
+        {
+            var due = date.Sum(item => item.Amount);
+            yield return due > group.Cash
+                ? new(DecisionTopic.GroupBudget, DecisionPriority.Deadline, date.Key.AddDays(-1), date.Key, Group: id, Amount: due - group.Cash)
+                : new(DecisionTopic.GroupBudget, DecisionPriority.Commitment, date.Key, date.Key, Group: id, Amount: due);
+        }
+
+        foreach (var game in _world.Fixtures.Where(f => f.Date >= today && f.Date.DayNumber <= end.DayNumber + DecisionWindowDays
+                     && _world.SupporterVenueOf(group, f) != null))
+        {
+            var plan = MatchdayPlanRecord(id, game.Id);
+            var display = ChoreographyFor(id, game.Id);
+            if (plan is { Cancellation: null } || display is { Cancellation: null })
+                yield return new(DecisionTopic.Match, game.Result == null ? DecisionPriority.Commitment : DecisionPriority.Result,
+                    game.Date, Fixture: game.Id, Group: id);
+            if (game.Date <= today || game.Result != null) continue;
+            var days = game.Date.DayNumber - end.DayNumber;
+            if (plan == null && (days <= 1 || game.AwayClubId == group.ClubId))
+                foreach (var lead in PreviewMatchdayOptions(id, game.Id).Where(o => o.UnavailableReason == null)
+                             .Select(o => o.BookingDays).Distinct())
+                    yield return new(DecisionTopic.GroupBooking, DecisionPriority.Deadline,
+                        game.Date.AddDays(-lead), game.Date, game.Id, id);
+            if (display != null || game.HomeClubId != group.ClubId ||
+                !_world.StandDesigns.Any(d => d.OwnerId == id)) continue;
+            foreach (var lead in PreviewChoreographyOptions(id, game.Id)
+                         .Where(o => o.UnavailableReason == null && o.Layout.Design != null && o.PartnerId == null)
+                         .Select(o => o.Layout.Design!.PreparationDays).Distinct())
+                yield return new(DecisionTopic.StandOrder, DecisionPriority.Deadline,
+                    game.Date.AddDays(-lead), game.Date, game.Id, id);
+        }
+    }
+}

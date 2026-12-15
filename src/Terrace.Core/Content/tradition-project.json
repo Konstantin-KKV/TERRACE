@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "tradition-project-v1",
+  "trigger": "CommunityTraditionEstablished",
+  "decisionDays": 7,
+  "deliveryDays": 14,
+  "en": "After the second story evening",
+  "ru": "После второго вечера историй",
+  "choices": [
+    { "id": "keep-reserve", "en": "Keep the travel reserve", "ru": "Оставить деньги на выезд" },
+    { "id": "depot-drive", "en": "Depot food drive", "ru": "Собрать продукты у депо", "kind": "Charity", "cost": 60, "people": 3 },
+    { "id": "five-a-side", "en": "Five-a-side cup", "ru": "Кубок по мини-футболу", "kind": "Tournament", "cost": 65, "people": 4 }
+  ]
+}

@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Content/tradition-project.json" LogicalName="Terrace.Core.Content.tradition-project.json" />
+  </ItemGroup>
+
 </Project>

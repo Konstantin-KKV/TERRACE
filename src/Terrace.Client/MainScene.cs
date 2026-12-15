@@ -284,6 +284,7 @@ public partial class MainScene : Control
         _pendingEventList = NewList(80);
         _pendingEventList.Name = "assembly-agenda-list";
         _pendingEventList.ItemSelected += OnPendingEventSelected;
+        _pendingEventList.FocusEntered += RevealAgendaChoices;
         decisionsSection.AddChild(_pendingEventList);
         _pendingEventDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         decisionsSection.AddChild(_pendingEventDetails);
@@ -1106,6 +1107,17 @@ public partial class MainScene : Control
         ShowPendingEvent(pending[selectedIndex]);
     }
 
+    // The foldout has no final height when its link first takes focus. Keep
+    // keyboard focus in the list while bringing the actual decision into view.
+    private async void RevealAgendaChoices()
+    {
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInsideTree() || !_pendingEventList.HasFocus() || !_choiceButtons.IsVisibleInTree()
+            || !_campaignScroll.IsAncestorOf(_choiceButtons)) return;
+        _campaignScroll.EnsureControlVisible(_choiceButtons);
+        _campaignScroll.EnsureControlVisible(_pendingEventList);
+    }
+
     private void ShowPendingEvent(TriggeredEvent triggered)
     {
         _selectedPendingEventId = triggered.Id;
@@ -1118,7 +1130,8 @@ public partial class MainScene : Control
             details += $"\nRequested by {OrganizationName(counterpart)}: {HistoryText(triggered.TriggeringHistoryId)}"
                 + "\nWhat we have grounds to believe:\n" + string.Join("\n", _simulator.DecisionGrounds(triggered.Id).Select(line => $"- {line}"));
         }
-        _pendingEventDetails.Text = details;
+        var project = triggered.DefinitionId == TraditionProject.Key;
+        _pendingEventDetails.Text = project ? ProjectBrief(triggered) : details;
 
         ClearChoiceButtons();
         // Only offered choices are listed: an option that needs corroborated knowledge appears once that knowledge is held.
@@ -1126,13 +1139,15 @@ public partial class MainScene : Control
         {
             var eventId = triggered.Id;
             var choiceId = choice.Id;
-            AddButton(_choiceButtons, choice.Label, () => SubmitEventChoice(eventId, choiceId));
+            var action = AddButton(_choiceButtons, project ? ProjectLabel(choiceId) : choice.Label,
+                () => SubmitEventChoice(eventId, choiceId));
+            if (project) action.Name = "project-choice-" + choice.Id;
             // Availability comes from the simulation; an unavailable choice stays visible but cannot be submitted.
             if (_simulator.ChoiceUnavailableReason(eventId, choiceId) is { } reason
                 && _choiceButtons.GetChild(_choiceButtons.GetChildCount() - 1) is Button button)
             {
                 button.Disabled = true;
-                button.TooltipText = reason;
+                button.TooltipText = project ? ProjectProblem(reason) : reason;
             }
         }
     }
@@ -1166,13 +1181,21 @@ public partial class MainScene : Control
         {
             _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
             RefreshAll();
-            _statusLabel.Text = $"Decision recorded: {title} - {choiceLabel}.";
+            _statusLabel.Text = triggered?.DefinitionId == TraditionProject.Key
+                ? BiographyText("Decision recorded", "Решение принято") + " · " + ProjectLabel(choiceId)
+                : $"Decision recorded: {title} - {choiceLabel}.";
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException
                                               or KeyNotFoundException or InvalidDataException)
         {
             // The simulation validates before mutating, so the event remains pending; refresh only the decision view.
             RefreshPendingEvents();
+            if (triggered?.DefinitionId == TraditionProject.Key)
+            {
+                _statusLabel.Text = ProjectProblem(exception.Message);
+                ShowDecisionError(_statusLabel.Text);
+                return;
+            }
             ShowDecisionError($"Decision rejected: {exception.Message}");
             _statusLabel.Text = $"Decision rejected for {title}. The event is still pending.";
         }
@@ -1187,7 +1210,45 @@ public partial class MainScene : Control
     private void ClearDecisionError() => ShowDecisionError(string.Empty);
 
     private string EventTitle(TriggeredEvent triggered) =>
+        triggered.DefinitionId == TraditionProject.Key && _russian ? TraditionProject.Current.Ru :
         _world.EventDefinitions.TryGetValue(triggered.DefinitionId, out var definition) ? definition.Title : triggered.DefinitionId.Value;
+
+    private string ProjectLabel(string id)
+    {
+        var choice = TraditionProject.Current.Choices.Single(c => c.Id == id);
+        var label = BiographyText(choice.En,choice.Ru);
+        return choice.Kind == null ? label : $"{label} · {Money(choice.Cost)}";
+    }
+
+    private string ProjectBrief(TriggeredEvent item)
+    {
+        var rule = TraditionProject.Current;
+        var due = MatchDate(item.TriggeredOn.AddDays(rule.DecisionDays-1));
+        var date = MatchDate(_world.CurrentDate.AddDays(rule.DeliveryDays));
+        var cash = Money(_world.Organizations[item.OrganizationId].Cash);
+        var summary = BiographyText(
+            $"The story evenings have become a tradition. Decide by {due}. Cash {cash}. Pay today for {date}. No refund if the team falls short.",
+            $"Вечера историй стали традицией. Решение до {due} включительно. В кассе {cash}. Оплата сегодня за {date}. При нехватке людей деньги не вернутся.");
+        foreach (var choice in rule.Choices.Where(c => c.Kind != null))
+        {
+            var terms = _simulator.PreviewTraditionProject(item.Id,choice.Id);
+            var host = terms.Host is { } id ? CharacterName(id) : "—";
+            var forecast = BiographyText($"expected {terms.Expected}, need {choice.People}",$"ожидаем {terms.Expected}, нужно {choice.People}");
+            summary += $"\n{BiographyText(choice.En,choice.Ru)} · {host} · {forecast}";
+            if (terms.Reason != null) summary += " · " + ProjectProblem(terms.Reason);
+        }
+        return summary;
+    }
+
+    private string ProjectProblem(string reason) => !_russian ? reason : reason switch
+    {
+        "No qualified volunteer from that evening is available." => "Нет организатора из числа участников вечера.",
+        "Too few active members for this project." => "Слишком мало активных участников.",
+        "Not enough ordinary cash." => "Недостаточно денег в кассе.",
+        "The club has a fixture that day." => "В этот день играет клуб.",
+        "There is already an event on that date or a pending event of this kind." => "Дата занята или такое событие уже оплачено.",
+        _ => "Предложение уже недоступно."
+    };
 
     private void RefreshOrganizationSelector()
     {
@@ -1483,7 +1544,7 @@ public partial class MainScene : Control
             _statusLabel.Text = Ui("no-next-fixture");
     }
 
-    private void AdvanceTo(DateOnly target)
+    private void AdvanceTo(DateOnly target, bool protectDecisions = false)
     {
         var previousDate = _world.CurrentDate;
         var selectedMatchday = _planFixtureId;
@@ -1494,7 +1555,12 @@ public partial class MainScene : Control
         int RelationRecords() => _world.History.Count(item => item.Type is "OrganizationRelationshipChanged" or "ObligationSettled" or "ObligationMissed"
             && _simulator.IsHistoryVisibleTo(item, observer));
         var relationChangesBefore = RelationRecords();
-        var result = _simulator.AdvanceTo(target);
+        var result = protectDecisions ? _simulator.AdvanceToDecision(target) : _simulator.AdvanceTo(target);
+        if (protectDecisions && result.DaysAdvanced == 0)
+        {
+            ShowDecisionStop(result);
+            return;
+        }
         // A match played during this advance is what the Matchday plan opens on next.
         _lastAdvanceFrom = previousDate;
         ResetPlanSelection();
@@ -1514,6 +1580,11 @@ public partial class MainScene : Control
         var relationChanges = RelationRecords() - relationChangesBefore;
         RefreshAll();
         PlayLatestNewChant(previousDate);
+        if (protectDecisions)
+        {
+            ShowDecisionStop(result);
+            return;
+        }
         if (_world.Career is { IsPersonalMode: true } career)
         {
             var day = career.AwayDays?.Where(d => d.Day > previousDate && d.Day <= _world.CurrentDate && d.Result != null)
