@@ -154,7 +154,8 @@ public sealed partial class CampaignSimulator
         var monday = PersonalCareer.NextPayDay(today);
         var rate = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
         var pay = career.PayWeek(monday, rate, (today, employment));
-        pay = pay with { HealthChange = career.EffectiveRecovery(monday, pay.HealthChange) };
+        var age = GetCharacter(career.CharacterId).Age(monday);
+        pay = pay with { HealthChange = career.WorkHealth(pay, age, (today, employment)) };
         var hours = PersonalDayHours(career, monday, employment);
         foreach (var day in career.Trips.Where(trip => trip.Result is null)
             .Select(trip => GetFixture(trip.FixtureId).Date)
@@ -406,13 +407,14 @@ public sealed partial class CampaignSimulator
         var character = GetCharacter(career.CharacterId);
         var week = career.PayWeek(date, _world.EconomyAt(character.ClubAffinity, date).HouseholdIncome);
         if (week.Amount > 0) PersonalPayment(character.Id, week.Amount, "Weekly pay");
-        career.Health = Math.Clamp(career.Health + career.EffectiveRecovery(date, week.HealthChange), 0, 100);
+        career.Health = Math.Clamp(career.Health + career.WorkHealth(week, character.Age(date)), 0, 100);
         var housework = career.HasHousework(date);
         var stayedHome = career.AwayDays?.Any(d => d.Result == AwayDayResult.FamilyTime && date.DayNumber - d.Day.DayNumber is >= 1 and <= 7) == true;
         if (!housework && !stayedHome && !career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
             career.FamilySupport = Math.Max(0, career.FamilySupport - 8);
         if (!HouseholdDue(career, date)) return;
         career.FirstHouseholdBill ??= date;
+        if (career.ShiftWeekEligible(date)) career.ShiftWeeksFrom ??= date;
         var cost = career.WeeklyCost(date, housework);
         var cover = career.NeedsCover(date);
         var paid = Math.Clamp(_world.PersonalBalance(career.CharacterId), 0m, cost);
@@ -452,7 +454,7 @@ public sealed partial class CampaignSimulator
         var monday = PersonalCareer.NextPayDay(_world.CurrentDate);
         if (!HouseholdDue(career, monday)) return null;
         var done = career.HasHousework(monday);
-        var cost = career.WeeklyCost(monday, done) + (career.NeedsCover(monday) ? PersonalCareer.CoverCost : 0m);
+        var cost = career.WeeklyCost(monday, done, forecast: true) + (career.NeedsCover(monday) ? PersonalCareer.CoverCost : 0m);
         var income = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
         var net = _world.PersonalBalance(career.CharacterId) + career.PayWeek(monday, income).Amount - cost;
         if (PreviewMemberDues() is { } dues && dues.Day <= monday) net -= dues.Paid;

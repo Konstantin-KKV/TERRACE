@@ -676,6 +676,9 @@ public partial class MainScene
             SetAvailability(shift, reason);
             var breakdown = BiographyText($"This week · full shifts {week.FullDays}, part shifts {week.PartDays} of {week.Weekdays} weekdays",
                 $"На этой неделе · полных смен {week.FullDays}, неполных {week.PartDays}. Будних дней {week.Weekdays}");
+            if (career.WorkedAfterShift(payday, (today, employment)) && !career.HasHousework(payday))
+                breakdown += BiographyText($" · prepared meal {Money(PersonalCareer.PreparedMeal)} unless you cook",
+                    $" · готовый ужин {Money(PersonalCareer.PreparedMeal)}, если не приготовить дома");
             shift.TooltipText = reason is null ? breakdown : reason + "\n" + breakdown;
             if (offer.ConflictDay is { } conflict && (current || reason is null))
                 conflicts.Add($"{label} · {OverviewDate(conflict)} · {CareerUi("short-hours", offer.Shortfall)}");
@@ -690,6 +693,22 @@ public partial class MainScene
             var text = BiographyText($"Household costs on {due} · −{cost}   /   funds after pay and costs {net}",
                 $"На хозяйство {due} · −{cost}   /   после зарплаты и расходов останется {net}");
             if (budget.HouseworkDone) text += BiographyText(" · helped at home", " · помощь по дому учтена");
+            var age = _world.Characters[career.CharacterId].Age(budget.Due);
+            if (age >= 45 && career.ShiftWeekEligible(budget.Due))
+                text += BiographyText($" · at {age} part-time weeks restore up to {PersonalCareer.PartTimeRecovery(age)} health",
+                    $" · в {age} при неполной занятости восстанавливается до {PersonalCareer.PartTimeRecovery(age)} здоровья за неделю");
+            if (career.WorkedAfterShift(budget.Due))
+            {
+                var fatigue = career.ShiftFatigue(budget.Due, age);
+                var meal = Money(PersonalCareer.PreparedMeal);
+                text += BiographyText(" · extra work after a shift", " · нагрузка после смены");
+                text += budget.HouseworkDone
+                    ? BiographyText(" · meal prepared at home", " · ужин приготовлен дома")
+                    : BiographyText($" · meal {meal} included, cook at home to save it", $" · в том числе {meal} за ужин, можно приготовить дома");
+                text += fatigue == 0 ? BiographyText(" · rested", " · отдых учтён")
+                    : BiographyText($" · −{fatigue} health in the forecast. Rest for 2 h before Monday to avoid it.",
+                        $" · в прогнозе −{fatigue} здоровья. До понедельника отдохните 2 ч, чтобы избежать потери.");
+            }
             if (career.Opening == CareerOpening.Carer && !career.HelpedBefore(budget.Due, 7))
                 text += BiographyText(" · includes 8 for care", " · в том числе 8 за уход");
             if (career.NeedsCover(budget.Due))
@@ -742,6 +761,8 @@ public partial class MainScene
             var (duration, cost) = CampaignSimulator.ActivityTerms(kind);
             var effect = kind switch
             {
+                PersonalActionKind.Rest when budget is not null && career.ShiftFatigue(budget.Due, _world.Characters[career.CharacterId].Age(budget.Due)) > 0
+                    => BiographyText("Offset extra fatigue", "Снять усталость после смены"),
                 PersonalActionKind.Rest => career.Health >= 100 ? BiographyText("Already rested", "Здоровье на максимуме")
                     : BiographyText("Recover health", "Восстановить здоровье"),
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")

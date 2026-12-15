@@ -13,13 +13,17 @@ public sealed partial class JsonCampaignStore
         if (world.Career is not { FirstHouseholdBill: { } first } career)
         {
             if (charges.Length + markers.Length + services.Length > 0 || snapshot.FormatVersion == HouseholdBudgetFormatVersion
-                || world.Career?.Activities.Any(a => a.Kind == PersonalActionKind.Housework) == true)
+                || world.Career?.ShiftWeeksFrom != null || world.Career?.Activities.Any(a => a.Kind == PersonalActionKind.Housework) == true)
                 throw new InvalidDataException("A personal household has no starting date.");
             return;
         }
         if (snapshot.FormatVersion < HouseholdBudgetFormatVersion || first.DayOfWeek != DayOfWeek.Monday
             || first < career.EarliestHouseholdBill() || first > PersonalCareer.NextPayDay(world.CurrentDate))
             throw new InvalidDataException("Invalid household budget version or opening date.");
+
+        if (career.ShiftWeeksFrom is { } startWeek && (startWeek.DayOfWeek != DayOfWeek.Monday
+            || startWeek < first || startWeek > world.CurrentDate || !career.ShiftWeekEligible(startWeek)))
+            throw new InvalidDataException("Invalid working household start date.");
 
         var workWeeks = new HashSet<DateOnly>();
         foreach (var task in career.Activities.Where(a => a.Kind == PersonalActionKind.Housework))

@@ -63,8 +63,9 @@ public sealed partial record PersonalCareer
             || AwayDays?.Any(a => a.Result == AwayDayResult.FamilyTime && Recent(a.Day)) == true;
     }
 
-    public decimal WeeklyCost(DateOnly due, bool housework) => HouseholdBill(housework)
-        + (Opening == CareerOpening.Carer && !HelpedBefore(due, 7) ? CareCost : 0m);
+    public decimal WeeklyCost(DateOnly due, bool housework, bool forecast = false) => HouseholdBill(housework)
+        + (Opening == CareerOpening.Carer && !HelpedBefore(due, 7) ? CareCost : 0m)
+        + (!housework && (forecast || ShiftWeeksFrom <= due) && WorkedAfterShift(due) ? PreparedMeal : 0m);
 
     // Price outside help only at the first Monday of a month. Completed family visits
     // and work at home count. A future intention is not a completed visit.

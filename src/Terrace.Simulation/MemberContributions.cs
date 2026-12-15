@@ -41,7 +41,7 @@ public sealed partial class CampaignSimulator
             var rate = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
             cash += career.PayWeek(monday, rate).Amount;
             if (HouseholdDue(career, monday))
-                cash = Math.Max(0, cash - career.WeeklyCost(monday, career.HasHousework(monday))
+                cash = Math.Max(0, cash - career.WeeklyCost(monday, career.HasHousework(monday), forecast: true)
                     - (career.NeedsCover(monday) ? PersonalCareer.CoverCost : 0m));
         }
         decimal assessed = 0, paid = 0;
