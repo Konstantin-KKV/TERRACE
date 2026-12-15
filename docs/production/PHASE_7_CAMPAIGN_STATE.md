@@ -86,3 +86,77 @@ The simulation still needs new dilemmas in middle and late seasons. Passport acc
 For a fresh build, run bash tools/qa/verify_phase7_veterans.sh with a display and GODOT_BIN set to the Mono editor. This creates a separate 50-year control using the defer policy. The script also accepts the absolute path to the archive's controls/defer-50.json as its only argument. It creates the 2031 case using --away-story-slot, verifies both languages with separate directories and leaves the originals untouched. Use --career-horizon 50 2026 with a new destination and the handover policy for a character who already taught the next generation.
 
 **Internal decision.** The current build is suitable for internal play and further simulation work. The baseline, follow-up, and unresolved external requirements stay independent. The 5, 10, 25 and 50 year horizons, technical checks and human enjoyment have different acceptance criteria. No release or financial commitments follow from these results.
+
+## Gameplay review · from c88d8bf to b126ae4
+
+### Decisions in play
+
+The new decision lives on the existing Work and Match page. Within 28 days of an ordinary away match, choose one commitment for the date or leave the personal diary open. A private ticket still follows the prior booking rules. A paid organization ticket alone no longer allocates the character a seat in a recurring live career, even after switching to the organization desk. The first new commitment activates format 38. Earlier history and existing home attendance remain intact.
+
+| Plan | Time reserved | What settles on the day |
+|---|---:|---|
+| Join the group | 7 hours | Travel still depends on access, time, health, a paid plan and seat priority. Actual travel costs 12 health and grants 5 reputation up to the cap, practice and a passport stamp. Failure carries a reason and releases the reservation. |
+| Work a station shift | 4 hours | An adult who completes the shift earns 10 privately or 16 after three study sessions completed before the shift. Study can finish after signing up. The shift costs 8 health and 4 family support. No advance payment. |
+| Stay with family | 3 hours | Gain up to 6 health and 12 family support. The next weekly check recognises the day at home. No passenger entry or wage. |
+
+The result and any payment can be followed through My Story. A poor week of health can prevent a shift, a heavier work schedule can displace an accepted trip and the group can fail to arrange transport. The existing candidacy comparison and trainee route now explicitly consent to travel when their scenarios depend on shared visits. The original expectations for disputed voting, instruction and admission remain in force.
+
+A small group with an ageing incumbent and no candidate can build a successor through introductions, sponsorship and shared work. The player retains control of personal candidacy. After a retirement, a new leader can choose a qualified team for the first gathering if the founding tradition lacks a skilled host. A separate response to actual departures was tested after the control runs. Losing a member after three distinct seasons of seat shortages can prompt a current civic volunteer to organise a food drive at the next booking. It still requires a feasible date, sufficient participants, ordinary funds above the month of dues held in reserve, and no open leadership question or dispute. It cannot undo the departure. The internal record links the paid event, volunteer, former member and original shortages through their respective receipts. Later bookings cannot reuse that departure.
+
+The [interaction audit](../qa/PHASE_7_PACING.md) counted 86 pointer actions in the edited recording, including 16 deliberate campaign file operations. A comparable portion from open fares through rehearsal and back fell from nine to seven button activations and from two to one scripted selections. Fare comparison is free. The rehearsal decision names the 45 refund lost when the additional 60 is committed after a 90 fare. No claim is made about a universal minimum.
+
+The existing stadium renderer retains spectator identities across changes in occupancy. Material and row influence the lift, contact and height. Native runs checked a replay with fixed holder positions, material surfaces and crowd projections of 96, 97, 200 and 1,008. The sprite collection remains finite. Visual quality across all views still needs human review.
+
+### Matched experiments
+
+Both seeds start on 1 July 2026. A policy samples opportunities every 14 days. The two control series at cd9e5f4 include the personal decisions, NPC retirement and handover change. The two follow-ups add the volunteer response only. The counts below aggregate seven separate worlds per seed at their 50-year endpoints. They count scheduled events and do not imply that one group hosted all of them.
+
+| Series | Story evenings | Tournaments | Food drives | Total |
+|---|---:|---:|---:|---:|
+| [2026 control](PHASE_7_PLAY_2026.csv) | 235 | 12 | 0 | 247 |
+| [2026 follow-up](PHASE_7_CIVIC_2026.csv) | 225 | 12 | 5 | 242 |
+| [99 control](PHASE_7_PLAY_99.csv) | 229 | 13 | 0 | 242 |
+| [99 follow-up](PHASE_7_CIVIC_99.csv) | 223 | 13 | 3 | 239 |
+
+All eight food drives completed with the named volunteer present. In the 2026 crew scenario, Vera Antonova proposed the 60-unit drive in September 2032. The group distributed 26 parcels. The records remain private to the group. Across the two seeds, 35 of the 56 checkpoints retained exactly the control bytes. A costlier activity also changes subsequent financial choices. There were eight fewer gatherings in aggregate. The concentration in story evenings remains high at 448 of 481.
+
+| Seed 2026 at 50 years | Personal funds | Family support | Visits | Active roster | Leader |
+|---|---:|---:|---:|---:|---|
+| Passive | 8035 | 0 | 75 | 3 | Kirill Yegorov |
+| Private travel | 199 | 60 | 298 | 3 | Polina Davydova |
+| Council | 1293.8 | 58 | 172 | 42 | Elena Sokolova |
+| Handover | 889.8 | 47 | 182 | 45 | Yaroslav Sorokin |
+| Lesson deferred | 775.8 | 47 | 184 | 45 | Yaroslav Sorokin |
+| Crew | 456 | 66 | 239 | 3 | Veronika Sorokina |
+| Household | 4320.8 | 55 | 144 | 49 | Elena Sokolova |
+
+The crew policy completed 96 group trips, received 32 transport failures and spent 21 days at home. Total visits include home fixtures and other bookings. Household completed 65 paid shifts worth 1040 and 84 days at home. The second seed produced the same commitment counts for both routes. Household finished with 139 visits, 44 active members and 4276.8 personal funds in that world. The passive route recorded 75 home visits and zero away visits in each seed. The opposing group reached 48 members and installed a new generation of leadership without player orders in the passive run. Different policies combine several priorities, so their endpoint differences cannot be attributed to one button.
+
+**Open balance findings.** Every policy in both follow-ups ended at 100 health. None of the 14 runs reported an underfunded weekly bill. Passive play still accumulated the most cash at zero family support. Identical counts for several important choices across seeds limit demonstrated replay variety. In years 26–50, crew went up to ten consecutive samples without a preferred action and the deferred veteran up to sixteen. Some gaps follow deliberate policy choices. These observations call for economic stress cases and human sessions. A successful replay alone says little about long-term interest.
+
+### Reproduction and internal acceptance · b126ae4
+
+Build Terrace.sln first. The harness writes to a new directory for each policy. The examples below use seed 2026. Repeat with seed 99 in its own directory. Keep all four compressed checkpoints for each comparison. Test profiles and real player slots must remain separate.
+
+```bash
+harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
+out="$(mktemp -d)"
+for route in passive travel council handover defer crew household
+do
+    dotnet "$harness" --career-horizon 50 2026 "$out/$route" "$route" > "$out/$route.log" || exit 1
+done
+python3 -B tools/qa/check_career_continuity.py "$out"/{passive,travel,council,handover,defer,crew,household}
+dotnet "$harness" --replay-save "$out/crew/crew-50.json"
+bash tools/qa/verify_phase7_veterans.sh "$out/defer/defer-50.json"
+```
+
+| Evidence | Observed result and bounds |
+|---|---|
+| Managed code | Final solution built with zero warnings and errors. 351 simulation tests and 266 persistence tests passed with no skips. The four corruption cases previously admitted an impossible passenger, a false refusal or a stale commitment. All four are now rejected. |
+| Live pilot | The full sweep was run in parts. At cd9e5f4, 123 standalone headless cases and seven calls with prepared state passed, along with strategy, regional, export allowlist, repeated league and persistence checks. Two malformed profiles intentionally produced null-organization warnings. After the civic change 26 affected cases ran again, including NPC cohorts, exchanges, community activities, travel and personal careers. Four Windows transfer checks cover file handling only. |
+| Native engine | The full match journey through a separate process restart passed in both languages. Six personal-day and two fare routes passed at 1600×900, including ledger and diary reload. The mentor scenario covered 2031 at 1280×720 and 2076 at that size and 1600×900. The first large-window visit to the 2076 student had selected a contact outside the viewport. The post-layout reveal and both input routes now pass. On b126ae4, both languages also passed the completed 2076 handover, second page, surname search, diary, seven more days and reload. These checks use native Godot windows and scripted input. |
+| Continuity | Each series has 56 checksummed checkpoints. Every checkpoint passed the independent history and payment audit and next-day replay after a compressed save round trip. The volunteer checks trace three seasons of paid capacity refusals, named host and a separate event charge. Eight early reference checkpoints for 2026 and eight for 99 were independently reproduced before the volunteer change. |
+| Local evidence | Local-TERRACE/phase7-play contains TERRACE-7-gameplay.zip with 44 distinct native PNGs, TERRACE-7-play-saves.zip for the control and TERRACE-7-civic-saves.zip for the follow-up. Both save archives include the policy logs and replay hashes. Development art remains external. |
+| Internal build | The universal development app at b126ae4 passed signature and binary checks. On Intel Mac it passed isolated save and reopen pairs both with the development library and with built-in art. The executable contains an arm64 slice. Apple Silicon execution, independent audio listening, a current Windows runtime, commercial asset clearance and wider geographic coverage remain unverified here. |
+
+**Decision.** This checkpoint is playable internally. Phase 7 remains open for balancing and long-term play. No commercial launch, distribution, licensing or purchase was initiated.
