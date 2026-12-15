@@ -1034,6 +1034,7 @@ public partial class MainScene
                 AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id);
             }
         }
+        BuildVeteranLessons(left, career, organization, choices);
         BuildCareerPeople(right, career, organization, choices.Where(item => item.Counterpart is not null).ToList());
 
         if (right.GetChildCount() != 0) Rule(right, RuleInk, 1);
@@ -1042,6 +1043,42 @@ public partial class MainScene
         if (record.Count == 0) OverviewLabel(right, BiographyText("Nothing yet.", "Записей пока нет."), 19, MutedInk);
         foreach (var commitment in record)
             RecordLine(right, OverviewDate(commitment.On), OwnRecordText(commitment, career.CharacterId), Ink);
+    }
+
+    private void BuildVeteranLessons(VBoxContainer left, PersonalCareer career, Organization group, IReadOnlyList<CareerChoice> choices)
+    {
+        var lessons = choices.Where(c => c.Story != null).Select(c => c.Story!).ToArray();
+        var last = career.Commitments.LastOrDefault(c => c.Kind == CareerCommitmentKind.ShareHistory && c.OrganizationId == group.Id);
+        if (lessons.Length == 0 && last == null) return;
+        Rule(left, RuleInk, 1);
+        BoldLabel(left, BiographyText("Matches we remember", "Память трибуны"), 21, Ink);
+        var source = lessons.FirstOrDefault()?.FixtureId.Value ?? last?.Subject;
+        if (_world.Fixtures.FirstOrDefault(f => f.Id.Value == source) is { Result: { } score } match)
+        {
+            var photo = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
+            var (ground, _) = _world.VenueOf(match);
+            MemberPrint(left, "career-history-ground", photo, $"{MatchDate(match.Date)}   /   {ground}",
+                $"{FixtureLabel(match)}   {score.HomeGoals}–{score.AwayGoals}", 158, 30);
+        }
+        if (lessons.Length != 0)
+        {
+            OverviewLabel(left, BiographyText(
+                "You were there. A younger supporter missed that match but stood with you later. Choose who to teach. Each match and each learner can be chosen once.",
+                "Вы были на этом матче. Ваши младшие товарищи пришли на трибуну позже. Выберите, кому передать опыт. Для каждого матча и каждого ученика доступно одно занятие."),
+                18, Ink);
+            foreach (var lesson in lessons)
+            {
+                var place = lesson.Skill == CharacterSkill.Logistics
+                    ? BiographyText("travel", "выезд") : BiographyText("displays", "трибуна");
+                RecordLine(left, $"{lesson.Day:dd.MM.yyyy}", $"{CharacterName(lesson.Learner)} · {place}", Burgundy);
+            }
+        }
+        if (last != null)
+        {
+            Rule(left, RuleInk, 1);
+            FieldLine(left, BiographyText("Last lesson", "Последнее занятие"), MatchDate(last.On), "career-history-taught");
+            OverviewLabel(left, OwnRecordText(last, career.CharacterId), 18, Ink);
+        }
     }
 
     /// <summary>
@@ -1056,10 +1093,12 @@ public partial class MainScene
         var ties = _world.Relationships.Where(item => item.From == id && item.IsKnown
                 && (organization.Members.ContainsKey(item.To) || introductions.Contains(item.To)))
             .GroupBy(item => item.To).ToDictionary(item => item.Key, item => item.Last());
+        var stories = choices.Where(c => c.Story != null).Select(c => c.Story!.Learner).ToHashSet();
         var current = choices.Where(c => c.Outreach != null || c.Debrief != null || !organization.Members.ContainsKey(c.Counterpart!.Value))
             .Select(c => c.Counterpart!.Value).ToHashSet();
         var people = choices.Select(item => item.Counterpart!.Value).Concat(ties.Keys).Distinct()
-            .OrderByDescending(current.Contains)
+            .OrderByDescending(stories.Contains)
+            .ThenByDescending(current.Contains)
             .ThenByDescending(person => organization.Members.ContainsKey(person))
             .ThenByDescending(person => ties.TryGetValue(person, out var tie) ? tie.Trust : int.MinValue)
             .ThenBy(person => CharacterName(person), StringComparer.Ordinal).ToList();
@@ -1147,6 +1186,14 @@ public partial class MainScene
                     OverviewLabel(contact, BiographyText($"Until {until} · meetings {outreach.Meetings}/2",
                         $"До {until} · встреч {outreach.Meetings}/2"), 17, Burgundy);
                 }
+                else if (choice.Story is { } story)
+                {
+                    var lesson = story.Skill == CharacterSkill.Logistics
+                        ? BiographyText("Organising an away trip", "Организация выезда")
+                        : BiographyText("Stand displays", "Оформление трибуны");
+                    OverviewLabel(contact, $"{story.Day:dd.MM.yyyy}  ·  {story.Ground}", 17, Burgundy);
+                    OverviewLabel(contact, BiographyText($"Pass on a skill · {lesson}", $"Передать навык · {lesson}"), 17, Ink);
+                }
                 else if (choice.Debrief is { } review)
                 {
                     var game = OverviewDate(review.Plan.Outcome!.ResolvedOn);
@@ -1169,14 +1216,26 @@ public partial class MainScene
                 {
                     var result = _simulator.DoCareerChoice(choice.Kind, organization.Id, choice.Counterpart, choice.Position);
                     return CareerRecordText(career.Commitments[^1], id, result);
-                }, key));
+                }, choice.Story == null ? key : $"person-{CareerCommitmentKind.MeetSupporter}-{person.Value}"));
                 button.Name = key;
+                if (choice.Story is { } source)
+                {
+                    button.Name = person == people[0] ? "career-share-history" : $"career-share-history-{person.Value}";
+                    button.SetMeta("fixture", source.FixtureId.Value.ToString());
+                    button.SetMeta("learner", person.Value.ToString());
+                    button.SetMeta("skill", (int)source.Skill);
+                }
                 button.TooltipText = caption + "   ·   " + CharacterName(person);
                 SetAvailability(button, CareerRestrictionText(choice.UnavailableReason));
             }
             if (shared is null)
                 foreach (var reason in personChoices.Select(item => item.UnavailableReason).OfType<string>().Distinct())
-                    OverviewLabel(controls, CareerRestrictionText(reason), 17, Burgundy);
+                {
+                    var explanation = CareerRestrictionText(reason);
+                    if (stories.Contains(person) && personChoices.Any(c => c.Kind == CareerCommitmentKind.Mentor && c.UnavailableReason == reason))
+                        explanation = BiographyText("Mentoring · ", "Наставничество · ") + explanation;
+                    OverviewLabel(controls, explanation, 17, Burgundy);
+                }
         }
         void Draw()
         {
@@ -1545,6 +1604,14 @@ public partial class MainScene
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
+        if (commitment.Kind == CareerCommitmentKind.ShareHistory && commitment.Subject is { } sourceId
+            && commitment.Counterpart is { } student && _world.Fixtures.FirstOrDefault(f => f.Id.Value == sourceId) is { } original)
+        {
+            var home = original.HomeClubId == _world.Characters[owner].ClubAffinity;
+            var lesson = home ? BiographyText("stand displays", "оформление трибуны")
+                : BiographyText("organising away travel", "организация выезда");
+            return $"{CharacterName(student)} · {lesson}. {FixtureLabel(original)}, {MatchDate(original.Date)}.";
+        }
         var prefix = $"{CharacterName(owner)}: ";
         var caption = text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
         if (_russian && commitment.Counterpart is { } person && commitment.OrganizationId is { } group)
@@ -1591,6 +1658,7 @@ public partial class MainScene
     private string PersonActionLabel(CareerCommitmentKind kind) => kind switch
     {
         CareerCommitmentKind.MeetSupporter => BiographyText("Spend time", "Пообщаться"),
+        CareerCommitmentKind.ShareHistory => BiographyText("Share a match story · 2h", "Вспомнить матч · 2 ч"),
         CareerCommitmentKind.MatchDebrief => BiographyText("Review match together · 2h", "Разобрать матч · 2 ч"),
         CareerCommitmentKind.VouchForTrainee => BiographyText("Vouch for admission · 1h", "Поручиться за новичка · 1 ч"),
         CareerCommitmentKind.SeekSponsor => BiographyText("Ask to vouch", "Просить рекомендацию"),

@@ -141,7 +141,7 @@ public sealed partial class JsonCampaignStore
                 || (item.OrganizationId is null) != (item.Kind == CareerCommitmentKind.Register)
                 || (item.Counterpart is { } other && (other == career.CharacterId || !world.Characters.ContainsKey(other)))
                 || (item.Counterpart is not null) != (item.Kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee
-                    or CareerCommitmentKind.MatchDebrief)
+                    or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory)
                 || !CareerSubjectMatches(world, career, item))
                 throw new InvalidDataException("A career commitment has an invalid date, participant or decision reference.");
 
@@ -216,7 +216,7 @@ public sealed partial class JsonCampaignStore
 
     private static bool CareerSubjectMatches(WorldState world, PersonalCareer career, CareerCommitment item) => item.Kind switch
     {
-        CareerCommitmentKind.MatchDebrief => true, // Each subject and receipt validated together above.
+        CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory => true, // Validated with their own receipts.
         CareerCommitmentKind.VouchForTrainee => ValidSponsorship(world, career, item),
         CareerCommitmentKind.Apply => world.MembershipCandidacies.Any(bid => bid.Id.Value == item.Subject
             && bid.CharacterId == career.CharacterId && bid.OrganizationId == item.OrganizationId && bid.NominatedOn == item.On),

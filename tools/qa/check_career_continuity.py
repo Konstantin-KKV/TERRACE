@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from datetime import date
 from collections import Counter
 from decimal import Decimal
 import gzip
@@ -17,11 +18,49 @@ OWN = "20000000-0000-0000-0000-000000000002"
 NPC = "20000000-0000-0000-0000-000000000001"
 ACTIVE_MEMBERS = {1, 2, 3, 4, 5}  # NewMember through Veteran
 COUNCIL_BALLOT = 4
+SHARE_HISTORY = 14
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def verified_stories(world, path):
+    claims = [c for c in world["PersonalCareer"]["Commitments"] if c["Kind"] == SHARE_HISTORY]
+    sc = [e for e in world["History"] if e["Type"] == "VeteranStoryShared"]
+    require(len(sc) == len(claims), f"Detached veteran stories at {path}")
+    if not claims:
+        return 0
+    require(world["FormatVersion"] >= 37, f"Missing lesson format at {path}")
+    plans = {p["Id"]: p for p in world["MatchdayPlans"]}
+    payments = {p["Id"]: p for p in world["Transactions"]}
+    skills = {c["Id"]: c["Skills"] for c in world["Characters"]}
+    prior, recipients = set(), set()
+    for c in claims:
+        match, learner = c["Subject"], c["Counterpart"]["Value"]
+        require(match not in prior and learner not in recipients, f"Repeated history lesson at {path}")
+        prior.add(match)
+        recipients.add(learner)
+        records = [e for e in sc if e["RelatedEntityIds"][:4] == [PLAYER, learner, OWN, match]]
+        require(len(records) == 1 and c["Hours"] == 2 and records[0]["Date"] == c["On"],
+                f"Unlinked history lesson at {path}")
+        _, _, _, _, old_id, old_visit, new_id, new_visit = records[0]["RelatedEntityIds"]
+        old, recent = plans[old_id], plans[new_id]
+        for plan, event in ((old, old_visit), (recent, new_visit)):
+            debit = payments[plan["TransactionId"]]
+            outcome = plan["Outcome"]
+            require(plan["OrganizationId"] == debit["Source"] == OWN and debit["Amount"] == -plan["Cost"] < 0
+                    and outcome["HistoryId"] == event and PLAYER in outcome["AttendeeIds"],
+                    f"Unpaid or absent veteran at {path}")
+        then = date.fromisoformat(old["Outcome"]["ResolvedOn"])
+        now = date.fromisoformat(c["On"])
+        require((now.year - 5, now.month, now.day) >= (then.year, then.month, then.day)
+                and old["FixtureId"] == match and old["Outcome"]["ResolvedOn"] < recent["Outcome"]["ResolvedOn"] <= c["On"]
+                and learner not in old["Outcome"]["AttendeeIds"] and learner in recent["Outcome"]["AttendeeIds"]
+                and old["Venue"] in (0, 1) and old["Venue"] in skills[learner],
+                f"Missing historical basis or skill at {path}")
+    return len(claims)
 
 
 def verify_slots(paths):
@@ -72,6 +111,7 @@ def verify_slots(paths):
                    attended=sum(s["CharacterId"] == PLAYER for s in world["PassportStamps"]),
                    max_votes_per_question=max(votes.values(), default=0),
                    reviewed=sum(h["Type"] == "MatchdayDebrief" for h in world["History"]),
+                   stories=verified_stories(world, path),
                    historical_records=len(history), memories=len(world["Memories"]))
         for key, group_id in (("own", OWN), ("other", NPC)):
             group = groups[group_id]

@@ -5,7 +5,7 @@ public sealed record WorkScheduleChange(DateOnly Day, PersonalEmployment Before,
 public readonly record struct PersonalPayWeek(DateOnly PayDay, int Weekdays, int FullDays, int PartDays,
     decimal Amount, int HealthChange);
 public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework }
-public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity, VouchForTrainee, MatchDebrief }
+public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity, VouchForTrainee, MatchDebrief, ShareHistory }
 public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
 public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind Kind, string Caption, DateOnly FiledOn, EventId HistoryId)
 {
@@ -33,6 +33,9 @@ public readonly record struct PersonalTripId(Guid Value);
 
 public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn, EventId StartedId)
 {
+    public const int StoryYears = 5;
+    public const int StoryHours = 2;
+    public const string StoryHistory = "VeteranStoryShared";
     public const int DebriefDays = 21;
     public const int SponsorWindowDays = 90;
     public const decimal OpeningSavings = 100m;

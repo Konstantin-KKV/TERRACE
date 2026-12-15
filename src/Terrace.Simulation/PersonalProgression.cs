@@ -7,6 +7,7 @@ public sealed record CareerChoice(string Label, string? UnavailableReason, Caree
 {
     public MatchDebrief? Debrief { get; init; }
     public CareerOutreach? Outreach { get; init; }
+    public VeteranStory? Story { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -80,6 +81,13 @@ public sealed partial class CampaignSimulator
                 CareerChoiceBlockedReason(career, CareerCommitmentKind.MatchDebrief, organization,
                     review.Learner, null, knownDebrief: review), CareerCommitmentKind.MatchDebrief, review.Learner)
                 { Debrief = review });
+        foreach (var offer in VeteranStories(career, organization))
+        {
+            var story = offer.Story;
+            choices.Add(new CareerChoice($"Share the {story.Day:yyyy-MM-dd} visit to {story.Ground} with {Name(story.Learner)}",
+                CareerChoiceBlockedReason(career, CareerCommitmentKind.ShareHistory, organization, story.Learner, null, knownStory: story),
+                CareerCommitmentKind.ShareHistory, story.Learner) { Story = story });
+        }
         return choices;
     }
 
@@ -87,7 +95,9 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         var organization = GetOrganization(id);
-        if (CareerChoiceBlockedReason(career, kind, organization, counterpart, position) is { } reason)
+        var lesson = kind == CareerCommitmentKind.ShareHistory
+            ? VeteranStories(career, organization).FirstOrDefault(o => o.Story.Learner == counterpart) : null;
+        if (CareerChoiceBlockedReason(career, kind, organization, counterpart, position, knownStory: lesson?.Story) is { } reason)
             throw new InvalidOperationException(reason);
 
         var supporter = career.CharacterId;
@@ -96,6 +106,7 @@ public sealed partial class CampaignSimulator
         {
             CareerCommitmentKind.MeetSupporter => MeetCareerSupporter(supporter, counterpart!.Value),
             CareerCommitmentKind.MatchDebrief => ReviewMatchWithTrainee(career, organization, counterpart!.Value, out subject),
+            CareerCommitmentKind.ShareHistory => ShareVeteranStory(career, organization, lesson!, out subject),
             CareerCommitmentKind.VouchForTrainee => ProposeTrainee(career, organization, counterpart!.Value, out subject),
             CareerCommitmentKind.Apply => ApplyForPersonalMembership(organization, supporter, out subject),
             CareerCommitmentKind.SeekSponsor => SeekRecommendation(id, supporter, counterpart!.Value, allowed: true)
@@ -149,6 +160,7 @@ public sealed partial class CampaignSimulator
     {
         CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor or CareerCommitmentKind.MatchDebrief => 2,
         CareerCommitmentKind.HelpGroup => 3,
+        CareerCommitmentKind.ShareHistory => PersonalCareer.StoryHours,
         _ => 1
     };
 
@@ -156,12 +168,13 @@ public sealed partial class CampaignSimulator
         GetCharacter(career.CharacterId).ClubAffinity == organization.ClubId;
 
     private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
-        CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null, MatchDebrief? knownDebrief = null)
+        CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null, MatchDebrief? knownDebrief = null,
+        VeteranStory? knownStory = null)
     {
         if (_world.IsDissolved(organization.Id)) return "This association has dissolved.";
         if (!SameCareerClub(career, organization)) return "This group backs a different club.";
         if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee
-                or CareerCommitmentKind.MatchDebrief)
+                or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory)
             || (position is not null) != (kind == CareerCommitmentKind.SpeakAtAssembly))
             return "This action needs its corresponding participant or position.";
         var hours = CareerCommitmentHours(kind);
@@ -181,6 +194,7 @@ public sealed partial class CampaignSimulator
         return kind switch
         {
             CareerCommitmentKind.MeetSupporter => otherIsMember ? null : "Choose another current supporter.",
+            CareerCommitmentKind.ShareHistory => knownStory?.Learner == other ? null : "No matching visit and learner for this lesson.",
             CareerCommitmentKind.MatchDebrief => (knownDebrief?.Learner == other ||
                 DebriefOpportunities(career, organization).Any(d => d.Learner == other)) ? null : "No shared match left to review.",
             CareerCommitmentKind.VouchForTrainee => TraineeSponsorBlock(career, organization, other!.Value),
@@ -342,7 +356,10 @@ public sealed partial class CampaignSimulator
     {
         var references = new[] { career.CharacterId.Value, organization?.Value, other?.Value, subject }
             .Where(item => item.HasValue).Select(item => item!.Value).Distinct().ToArray();
-        var record = AddHistory(_world.CurrentDate, "CareerCommitment", $"{Name(career.CharacterId)}: {summary}", references);
+        var text = $"{Name(career.CharacterId)}: {summary}";
+        var record = kind == CareerCommitmentKind.ShareHistory
+            ? AddPersonalHistory("CareerCommitment", text, references)
+            : AddHistory(_world.CurrentDate, "CareerCommitment", text, references);
         career.Commitments.Add(new CareerCommitment(kind, _world.CurrentDate, CareerCommitmentHours(kind), record.Id, organization, other, subject));
     }
 

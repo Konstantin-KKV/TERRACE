@@ -102,6 +102,7 @@ internal static class CareerHorizon
             var rounds = (career.Duties ?? []).Where(d => d.Kind == CareerDutyKind.CouncilBallot)
                 .GroupBy(d => d.Subject).Select(g => g.Count()).DefaultIfEmpty().Max();
             Console.WriteLine($"{key} | generatedActiveOrOrganizer={approved} generatedLeader={activeLeader} maxBallotsOneIssue={rounds}"
+                + $" sharedStories={career.Commitments.Count(c => c.Kind == CareerCommitmentKind.ShareHistory)}"
                 + $" distinctDebriefs={career.Commitments.Count(c => c.Kind == CareerCommitmentKind.MatchDebrief)}"
                 + $" exits={historyDelta.Count(h => h.Type == "NpcAwayMemberLeft")}");
             Console.WriteLine($"{key} | billsDue={due} essentialsPaid={bills.Values.Sum()} shortWeeks={underpaid} unmet={missed}");
@@ -180,7 +181,8 @@ internal static class CareerHorizon
                 () => game.DoCareerChoice(c.Kind, Group, c.Counterpart));
         foreach (var c in possible.Where(c => c.Kind is CareerCommitmentKind.Promote or CareerCommitmentKind.Apply or
                      CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor or
-                     CareerCommitmentKind.SpeakAtAssembly or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief).Where(c => c.Outreach == null))
+                     CareerCommitmentKind.SpeakAtAssembly or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or
+                     CareerCommitmentKind.ShareHistory).Where(c => c.Outreach == null))
             options.TryAdd(c.Kind.ToString(), () => game.DoCareerChoice(c.Kind, Group, c.Counterpart, c.Position));
         if (game.PersonalActivityUnavailableReason(PersonalActionKind.Study) == null)
             options.Add("Study", () => game.DoPersonalActivity(PersonalActionKind.Study));
@@ -222,7 +224,7 @@ internal static class CareerHorizon
         var priority = travel
             ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Teach", "Introduce", "Mentor" }
             : new[] { "Handover", "Promote", "StandForOffice", "Apply", "SeekSponsor", "VouchForTrainee", "Vote", "SpeakAtAssembly", "Study", "Teach",
-                "Introduce", "MatchDebrief", "Motion", "Mentor", "Issue", "Register", "Ticket" };
+                "Introduce", "MatchDebrief", "ShareHistory", "Motion", "Mentor", "Issue", "Register", "Ticket" };
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind) && (kind != "Issue" || tick % 3 == 0));
         s.Record(options.Keys, selected);
         if (selected != null) { options[selected](); s.Actions.Add(selected); }

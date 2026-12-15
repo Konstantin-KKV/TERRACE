@@ -9,7 +9,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
-    /// Versions 17-31 are written only by campaigns that hold the records they add; see the constants below.
+    /// Versions 17-37 are written only by campaigns that hold the records they add; see the constants below.
     /// Version 16 adds time-stamped career progression, membership requests, and personal Fan ID.
     /// Version 15 adds the supporter career, personal trips and independent passport stamps.
     /// Version 14 adds a regional economy and a dated depot crisis with selectable responses.
@@ -63,7 +63,8 @@ public sealed partial class JsonCampaignStore
     internal const int SponsorshipFormatVersion = 34;
     internal const int MatchDebriefFormatVersion = 35;
     internal const int LapsedMotionFormatVersion = 36;
-    public const int CurrentFormatVersion = LapsedMotionFormatVersion;
+    internal const int VeteranStoryFormatVersion = 37;
+    public const int CurrentFormatVersion = VeteranStoryFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -78,7 +79,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.PolicyDisputes.Any(q => q.Status == PolicyDisputeStatus.Lapsed) ? LapsedMotionFormatVersion
+            FormatVersion = world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.ShareHistory) == true ? VeteranStoryFormatVersion
+                : world.PolicyDisputes.Any(q => q.Status == PolicyDisputeStatus.Lapsed) ? LapsedMotionFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true ? MatchDebriefFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee) == true ? SponsorshipFormatVersion
                 : world.Career?.FirstHouseholdBill is not null ? HouseholdBudgetFormatVersion
@@ -507,6 +509,7 @@ public sealed partial class JsonCampaignStore
         LoadClubInstitutions(snapshot, world);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
+        ValidateVeteranStories(snapshot, world);
         ValidateCareerDuties(snapshot, world);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
