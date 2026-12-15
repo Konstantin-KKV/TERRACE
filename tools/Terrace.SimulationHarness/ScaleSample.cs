@@ -14,7 +14,7 @@ namespace Terrace.SimulationHarness;
 /// Opt-in load sample. Populate a new fictional pilot, never a supplied save.
 /// Change one axis at a time and verify the actual paid trip in each sample.
 /// </summary>
-internal static class ScaleSample
+internal static partial class ScaleSample
 {
     private const int Repeats = 3;
     private const int Queries = 10;

@@ -11,11 +11,59 @@ from pathlib import Path
 MATCHED = "passive travel council handover defer crew household".split()
 ROUTINE = {"dues-review": 90, "fixture-reflection": 42}
 PROJECT = "tradition-project-v1"
+CUSTODY = "archive-custody-v1"
 PAID = {"depot-drive": (1, 60), "five-a-side": (2, 65)}
 
 
 def gap(end, start):
     return (date.fromisoformat(end) - date.fromisoformat(start)).days
+
+
+def audit_custody(world, history, counts, check):
+    meetings = {m["Id"]: m for m in world["CommunityEvents"]}
+    books = {b["Id"]: b for b in world["Collectibles"]}
+    characters = {c["Id"]: c for c in world["Characters"]}
+    charges = {t["Id"]: t for t in world["Transactions"] if t["Category"] == "Programme facsimile"}
+    owners = set()
+    for e in world["TriggeredEvents"]:
+        if e["DefinitionId"] != CUSTODY:
+            continue
+        org, source, answer = e["OrganizationId"], e["TriggeringHistoryId"], e["SelectedChoiceId"]
+        witness, learner = e["EligibleCharacterIds"]
+        origin = history[source]
+        owner, book_id, meeting, elder, younger = origin["RelatedEntityIds"]
+        book = books[book_id]
+        first, later = meetings[book["SourceEventId"]], meetings[meeting]
+        check(org not in owners and org == owner == book["OwnerId"] == first["OrganizationId"] == later["OrganizationId"]
+              and origin["Type"] == "ArchiveWitnessFound" and origin["RestrictedTo"] == [org]
+              and first["Kind"] == later["Kind"] == 0 and first["Outcome"]["CollectibleId"] == book_id
+              and first["EventDate"] == book["AcquiredOn"] and later["EventDate"] == e["TriggeredOn"]
+              and (int(book["AcquiredOn"][:4]) + 25, book["AcquiredOn"][5:]) <=
+                  (int(later["EventDate"][:4]), later["EventDate"][5:]), "wrong archive provenance")
+        check(witness == elder and learner == younger and witness in first["Outcome"]["Participants"]
+              and learner not in first["Outcome"]["Participants"]
+              and {witness, learner} <= set(later["Outcome"]["Participants"]), "invalid witness pair")
+        owners.add(org)
+        counts["late custody"] += int(e["TriggeredOn"] > "2051-07-01")
+        rows = [h for h in history.values() if e["Id"] in h["RelatedEntityIds"]]
+        check(all(h["RestrictedTo"] == [org] for h in rows), "public custody record")
+        paid = [h for h in rows if h["Type"] == "ArchiveCopyPaid"]
+        check(len(paid) == int(answer == "make-facsimile"), "incorrect copy receipt count")
+        if paid:
+            payment = charges.pop(paid[0]["RelatedEntityIds"][3])
+            check(payment["Source"] == org and payment["Amount"] == -35 and
+                  payment["Date"] == paid[0]["Date"] == e["ResolvedOn"], "incorrect copy cost")
+            counts["print cost"] -= payment["Amount"]
+        skill = {"make-facsimile": 0, "oral-apprenticeship": 5}.get(answer)
+        result = [h for h in rows if h["Type"] in ("ArchiveSkillPassed", "ArchiveLessonMissed")]
+        due = skill is not None and gap(world["CurrentDate"], e["ResolvedOn"]) >= 21
+        check(len(result) == int(due), "missing or unexpected lesson")
+        if due:
+            check(gap(result[0]["Date"], e["ResolvedOn"]) == 21 and
+                  result[0]["RelatedEntityIds"] == [e["Id"], org, source, witness, learner]
+                  and (result[0]["Type"] == "ArchiveLessonMissed" or skill in characters[learner]["Skills"]),
+                  "invalid lesson or lost skill")
+    check(not charges and counts["ArchiveWitnessFound"] == len(owners), "unlinked archive receipts")
 
 
 def audit(path, seed, prior):
@@ -107,6 +155,7 @@ def audit(path, seed, prior):
                 counts["delivered" if outcome["Result"] == 1 else "failed"] += 1
                 counts[name + " impact"] += outcome["Impact"]
     check(not paid and not tx, "unlinked booking or payment")
+    audit_custody(world,history,counts,check)
     return counts
 
 
@@ -165,6 +214,7 @@ def render(totals):
     table("Triggered decisions", [
         ("Careers", "runs"), ("All triggers", "triggers"), ("Dues reviews", "dues-review"),
         ("Fixture reflections", "fixture-reflection"), ("Leadership crises", "leadership-crisis"),
+        ("Programme custody offers", CUSTODY), ("Programme offers after year 25", "late custody"),
         ("Tradition invitations", PROJECT), ("Closed without choice", "closed"), ("Pending", "pending"),
         ("Careers with first leadership crisis after year 25", "late leadership"),
         ("Careers with another new trigger type after year 25", "late"),
@@ -177,7 +227,10 @@ def render(totals):
         ("Kept reserve", "keep-reserve"), ("Drive bookings", "depot-drive"), ("Cup bookings", "five-a-side"),
         ("Project charges in cash units", "spend"), ("Completed projects", "delivered"),
         ("Understaffed projects", "failed"), ("Project food parcels", "drives impact"),
-        ("Project team performance total", "cups impact")])
+        ("Project team performance total", "cups impact"), ("Facsimiles", "make-facsimile"),
+        ("Oral apprenticeships", "oral-apprenticeship"), ("Kept in files", "keep-filed"),
+        ("Printing charges", "print cost"), ("Skills passed after 21 days", "ArchiveSkillPassed"),
+        ("Lessons missed", "ArchiveLessonMissed")])
     table("World records and automatic outcomes", [
         ("Dues receipts", "MembershipIncome"), ("Fixture results", "FixtureResult"),
         ("New traditions", "CommunityTraditionEstablished"), ("Completed story evenings", "stories"),

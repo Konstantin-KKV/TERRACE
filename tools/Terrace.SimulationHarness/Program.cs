@@ -12,12 +12,22 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args.FirstOrDefault() == "--scale-seasons")
+    return args.Length == 3 && int.TryParse(args[1], out var seasonSeed)
+        ? ScaleSample.Seasons(seasonSeed, args[2]) : Fail("Use --scale-seasons <integer seed> <new directory>.");
+
 if (args.FirstOrDefault() == "--scale-sample")
     return args.Length == 3 && int.TryParse(args[1], out var scaleSeed)
         ? ScaleSample.Run(scaleSeed, args[2]) : Fail("Use --scale-sample <integer seed> <new directory>.");
 
+if (args.FirstOrDefault() == "--transfer-slot")
+    return args.Length == 2 ? TransferSlot.Run(args[1]) : Fail("Use --transfer-slot <new save file>.");
+
 if (args.FirstOrDefault() == "--trainee-slot")
     return args.Length == 2 ? TraineeSlot.Run(args[1]) : Fail("Use --trainee-slot <new save file>.");
+
+if (args.FirstOrDefault() == "--archive-custody-slot")
+    return args.Length == 3 ? ArchiveCustodySlot.Run(args[1],args[2]) : Fail("Use --archive-custody-slot <25-year save> <new save file>.");
 
 if (args.FirstOrDefault() == "--tradition-project-slot")
     return args.Length == 2 ? TraditionProjectSlot.Run(args[1]) : Fail("Use --tradition-project-slot <new save file>.");
