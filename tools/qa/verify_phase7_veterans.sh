@@ -21,16 +21,19 @@ else
 fi
 dotnet "$harness" --away-story-slot "$reports/away.json" | tee "$reports/away.log"
 
-for subject in away home; do
+for subject in away home home-wide; do
+    resolution=1280x720
     export TERRACE_QA_CAREER_SLOT="$reports/away.json"
-    [[ "$subject" == home ]] && export TERRACE_QA_CAREER_SLOT="$home"
+    [[ "$subject" == home* ]] && export TERRACE_QA_CAREER_SLOT="$home"
+    # The journal can land on the last row of a newly built page at this width.
+    [[ "$subject" == home-wide ]] && resolution=1600x900
     for language in ru en; do
         export TERRACE_CAPTURE_DIR="$reports/$subject-$language"
         mkdir "$TERRACE_CAPTURE_DIR"
         log="$TERRACE_CAPTURE_DIR/runtime.log"
         args=("--language=$language")
         [[ "$language" == en ]] && args+=(--keyboard)
-        if ! "${GODOT_BIN:-godot}" --path src/Terrace.Client --windowed --resolution 1280x720 \
+        if ! "${GODOT_BIN:-godot}" --path src/Terrace.Client --windowed --resolution "$resolution" \
             --rendering-method gl_compatibility --audio-driver Dummy --max-fps 100 \
             --script "$root/tools/qa/veteran_story_route.gd" --quit-after 9000 \
             -- "${args[@]}" > "$log" 2>&1 || grep -Eq 'ERROR:|Missing interface key:|Unhandled exception' "$log" \

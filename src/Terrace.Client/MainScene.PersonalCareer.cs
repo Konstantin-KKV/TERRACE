@@ -881,7 +881,12 @@ public partial class MainScene
 
     private void AwayDayReceipt(VBoxContainer ticket, PersonalAwayDay plan, int balance, PersonalCareer career)
     {
-        var title = AwayDayLabel(plan.Choice);
+        var title = plan.Choice switch
+        {
+            AwayDayChoice.WithGroup => BiographyText("Signed up for group travel", "Запись на выезд с группой"),
+            AwayDayChoice.StationShift => BiographyText("Station shift booked", "Смена на вокзале назначена"),
+            _ => BiographyText("Family time reserved", "День с семьёй запланирован")
+        };
         BoldLabel(ticket, title + " · " + OverviewDate(plan.Day), 21, Burgundy).Name = "away-day-receipt";
         if (plan.Group is { } group)
         {
@@ -1398,8 +1403,23 @@ public partial class MainScene
             var contact = grid.GetChild<Control>(index % size * 2);
             contact.FocusMode = FocusModeEnum.All;
             contact.GrabFocus();
+            RevealStoryContact(contact);
         };
         Draw();
+    }
+
+    // The target may be the last row of a freshly populated page. The focus signal
+    // fires before the grid has its final size, so reveal it after layout settles.
+    private async void RevealStoryContact(Control contact)
+    {
+        var tree = GetTree();
+        for (var pass = 0; pass < 2; pass++)
+        {
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (!IsInsideTree() || !IsInstanceValid(contact) || !contact.IsVisibleInTree() || !contact.HasFocus()
+                || _reading != _journalDesk || _readingKey != "membership") return;
+            _campaignScroll.EnsureControlVisible(contact);
+        }
     }
 
     /// <summary>
