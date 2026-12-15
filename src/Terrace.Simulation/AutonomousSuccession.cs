@@ -94,13 +94,63 @@ public sealed partial class CampaignSimulator
             && c.Counterpart == successor && c.OrganizationId == group.Id) >= DutiesPerRole;
     }
 
+    // A personal member does not run the club's recruitment desk. When the
+    // incumbent stays past retirement for lack of another willing member,
+    // let that incumbent train one replacement. Keep the general protection
+    // on selection, branch business, spending and the player's own bids.
+    private bool PersonalGroupRetirement(Organization group) =>
+        _autonomousSuccession && _autonomousMentorship && _autonomousRecruitment
+        && _world.Career is { IsPersonalMode: true } career
+        && group.LeaderId is { } leader && leader != career.CharacterId
+        && group.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status)
+        && group.Members.GetValueOrDefault(leader) is MembershipStatus.ActiveMember or MembershipStatus.Organizer
+        && GetCharacter(leader).Age(_world.CurrentDate) >= RetirementCrisisAge
+        && !_world.IsDissolved(group.Id) && !LeadershipQuestionPending(group.Id) && OpenDispute(group.Id) is null
+        && !_world.RegionalBranches.Any(branch => branch.IsAffiliated && branch.BranchOrganizationId == group.Id
+            && branch.ParentId == _world.SelectedOrganizationId);
+
+    private bool NeedsRetirementTrainee(Organization group) =>
+        PersonalGroupRetirement(group) && EventSuccessors(group, group.LeaderId).Count == 0
+        && !_world.MembershipCandidacies.Any(bid => bid.OrganizationId == group.Id && bid.IsOpen);
+
+    // Require two actual introductions by this leader. A scripted background
+    // tie or an unrelated NPC recommendation cannot fill this place.
+    private bool IntroducedByLeader(Organization group, CharacterId guest)
+    {
+        if (group.LeaderId is not { } leader || GetCharacter(guest).Age(_world.CurrentDate) >= RetirementCrisisAge)
+            return false;
+        var matches = new HashSet<FixtureId>();
+        foreach (var record in _world.History)
+        {
+            if (!TryReadNpcIntroduction(record, out var meeting) || meeting.OrganizationId != group.Id
+                || meeting.HostId != leader || meeting.GuestId != guest || matches.Contains(meeting.FixtureId))
+                continue;
+            var home = MatchdayPlanFor(group.Id, meeting.FixtureId);
+            if (home is not { Venue: MatchdayVenue.Home, Cost: > 0, Outcome: { } visit }
+                || visit.ResolvedOn != meeting.On || !visit.Attendees.Contains(leader)) continue;
+            matches.Add(meeting.FixtureId);
+            if (matches.Count == IntroductionMeetings) return true;
+        }
+        return false;
+    }
+
+    private bool TrainedReplacement(Organization group, DateOnly date) =>
+        PersonalGroupRetirement(group) && group.LeaderId is { } leader && PreparedSuccessor(group, date) is { } next
+        && _world.MembershipCandidacies.Any(bid => bid.OrganizationId == group.Id && bid.CharacterId == next
+            && bid.NominatedByNpc && bid.AdmittedBy == AdmissionRoute.Recommendation
+            && bid.Recommendation?.RecommenderId == leader)
+        && _world.History.Any(h => h.Type == NpcSupporterRoleType && h.RelatedEntityIds.FirstOrDefault() == next.Value
+            && h.RelatedEntityIds.Contains(group.Id.Value) && h.RelatedEntityIds.Contains(leader.Value))
+        && IntroducedByLeader(group, next);
+
     /// <summary>Step back if the normal vacancy process already has a prepared member first in line.</summary>
     private bool TryStepBackNpcLeader(Organization organization, Character leader, DateOnly date)
     {
         if (!_autonomousSuccession || date.Year < SupporterIntake.FirstIntakeYear
             || leader.Age(date) < RetirementCrisisAge
             || organization.Members[leader.Id] is not (MembershipStatus.ActiveMember or MembershipStatus.Organizer)
-            || (!CanSimulateMembershipFor(organization) && !ContinuesAfterHandover(organization, leader, date)))
+            || (!CanSimulateMembershipFor(organization) && !ContinuesAfterHandover(organization, leader, date)
+                && !TrainedReplacement(organization, date)))
             return false;
 
         // Use the same enrolment and generated-season checks as recruitment,

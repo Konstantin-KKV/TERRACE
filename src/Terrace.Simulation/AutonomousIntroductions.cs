@@ -76,8 +76,9 @@ public sealed partial class CampaignSimulator
     /// fresh tie to <see cref="GovernancePolicy.RecommendationTrust"/>, so the ordinary eve-of-season nomination can use it.
     ///
     /// Policy (pilot, reversible):
-    /// - Groups go in plan ID order. A group that is selected, played or protected (see <see cref="CanSimulateMembershipFor"/>) is
-    ///   skipped. So is the active career character, as either host or guest.
+    /// - Groups go in plan ID order, with first chance for a retirement-bound incumbent lacking any successor in
+    ///   personal play. Only that incumbent may host in this exception. Other protected groups and the active career
+    ///   character, as either host or guest, stay out.
     /// - A group first continues its open introductions: fewer than <see cref="IntroductionMeetings"/> meetings, the guest is
     ///   still on no roster and has no open bid, and the original host still attended and may still recommend.
     /// - A group starts at most one new introduction per pilot season, and only while it has no open introduction that can still
@@ -95,12 +96,15 @@ public sealed partial class CampaignSimulator
         if (_world.CountryOf(fixture.HomeClubId) is { } home && _world.CountryOf(fixture.AwayClubId) is { } away && home.Id != away.Id)
             return;
 
+        var retiring = _world.Organizations.Values.Where(group => group.ClubId == fixture.HomeClubId
+            && NeedsRetirementTrainee(group)).Select(group => group.Id).ToHashSet();
         var plans = _world.MatchdayPlans
             .Where(plan => plan.FixtureId == fixture.Id && plan.Venue == MatchdayVenue.Home && plan.Cost > 0
                 && plan.Outcome is { Attendees.Count: > 0 }
                 && _world.Organizations.TryGetValue(plan.OrganizationId, out var owner) && owner.ClubId == fixture.HomeClubId
-                && CanSimulateMembershipFor(owner))
-            .OrderBy(plan => plan.Id.Value)
+                && (retiring.Contains(owner.Id) || CanSimulateMembershipFor(owner)))
+            .OrderByDescending(plan => retiring.Contains(plan.OrganizationId))
+            .ThenBy(plan => plan.Id.Value)
             .ToList();
         if (plans.Count == 0) return;
 
@@ -138,7 +142,8 @@ public sealed partial class CampaignSimulator
         {
             var organization = GetOrganization(plan.OrganizationId);
             var attended = plan.Outcome!.Attendees.ToHashSet();
-            var recommenders = EligibleRecommenders(organization).Where(id => id != career).ToList();
+            var recommenders = EligibleRecommenders(organization).Where(id => id != career
+                && (!retiring.Contains(organization.Id) || id == organization.LeaderId)).ToList();
             var hosts = recommenders.Where(attended.Contains).ToList(); // stable ID order
             if (hosts.Count == 0) continue;
 
@@ -159,9 +164,17 @@ public sealed partial class CampaignSimulator
             var stillOpen = false;
             foreach (var introduction in introductions)
             {
-                if (introduction.Count >= IntroductionMeetings) continue;
                 var host = introduction.First.HostId;
                 if (!GuestEligible(introduction.Guest, organization.ClubId) || !recommenders.Contains(host)) continue;
+                if (introduction.Count >= IntroductionMeetings)
+                {
+                    // Wait for the next opening to nominate the one known guest.
+                    if (retiring.Contains(organization.Id) && IntroducedByLeader(organization, introduction.Guest)
+                        && _world.Relationships.Any(edge => edge.From == host
+                        && edge.To == introduction.Guest && edge.IsKnown && edge.Trust >= GovernancePolicy.RecommendationTrust))
+                        stillOpen = true;
+                    continue;
+                }
                 stillOpen = true;
                 // A late save or a repeated call must not record the same fixture twice.
                 if (introduction.MetToday || !attended.Contains(host)) continue;

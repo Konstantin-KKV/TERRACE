@@ -30,24 +30,29 @@ public sealed partial class CampaignSimulator
             .SelectMany(entry => entry.Season.Participants).ToHashSet();
 
         var recruiters = _world.Organizations.Values
-            .Where(organization => eligibleClubs.Contains(organization.ClubId) && CanSimulateMembershipFor(organization))
+            .Where(organization => eligibleClubs.Contains(organization.ClubId)
+                && (CanSimulateMembershipFor(organization) || PersonalGroupRetirement(organization)))
             .OrderBy(organization => organization.Id.Value)
             .Select(organization => organization.Id)
             .ToList();
         foreach (var organizationId in recruiters)
         {
             var organization = GetOrganization(organizationId);
+            var retirement = PersonalGroupRetirement(organization);
             if (OwnRecommendedBid(organization) is { } own)
             {
+                if (retirement && (own.Recommendation?.RecommenderId != organization.LeaderId
+                    || own.CharacterId == _world.Career?.CharacterId || !IntroducedByLeader(organization, own.CharacterId)
+                    || EventSuccessors(organization, organization.LeaderId).Count > 0)) continue;
                 if (own.NominatedOn < date && AdmissionUnavailableReason(organizationId, own.CharacterId, allowed: true) is null)
                     AdmitCandidate(organizationId, own.CharacterId, allowed: true);
                 continue; // its own bid is completed before any further nomination
             }
 
-            if (!eveClubs.Contains(organization.ClubId)) continue;
+            if (!eveClubs.Contains(organization.ClubId) || (retirement && !NeedsRetirementTrainee(organization))) continue;
             // One bid per organization per season eve, whoever placed it; also what makes a repeated call or reload harmless.
             if (_world.MembershipCandidacies.Any(item => item.OrganizationId == organizationId && item.NominatedOn == date)) continue;
-            if (ChooseAutonomousNomination(organization) is not { } choice) continue;
+            if (ChooseAutonomousNomination(organization, retirement) is not { } choice) continue;
 
             NominateCandidate(organizationId, choice.Candidate, nominatedByNpc: true);
             SeekRecommendation(organizationId, choice.Candidate, choice.Recommender, allowed: true);
@@ -72,10 +77,11 @@ public sealed partial class CampaignSimulator
             .OrderBy(item => item.NominatedOn).ThenBy(item => item.Id.Value)
             .FirstOrDefault();
 
-    private (CharacterId Candidate, CharacterId Recommender)? ChooseAutonomousNomination(Organization organization)
+    private (CharacterId Candidate, CharacterId Recommender)? ChooseAutonomousNomination(Organization organization, bool retirement)
     {
         var playerCharacter = _world.Career?.CharacterId;
-        var recommenders = EligibleRecommenders(organization).Where(id => id != playerCharacter).ToList();
+        var recommenders = EligibleRecommenders(organization).Where(id => id != playerCharacter
+            && (!retirement || id == organization.LeaderId)).ToList();
         if (recommenders.Count == 0) return null;
 
         var options = new List<(CharacterId Candidate, CharacterId Recommender, bool Live, int Trust)>();
@@ -89,12 +95,13 @@ public sealed partial class CampaignSimulator
                 // The live tie is the one the recommendation will be judged on; an authored tie only enters the graph when absent.
                 if (_world.Relationships.FirstOrDefault(edge => edge.From == recommenderId && edge.To == prospect.Id) is { } live)
                 {
-                    if (live.IsKnown && live.Trust >= GovernancePolicy.RecommendationTrust)
+                    if (live.IsKnown && live.Trust >= GovernancePolicy.RecommendationTrust
+                        && (!retirement || IntroducedByLeader(organization, prospect.Id)))
                         options.Add((prospect.Id, recommenderId, true, live.Trust));
                     continue;
                 }
 
-                if (background?.Ties.FirstOrDefault(tie => tie.From == recommenderId && tie.To == prospect.Id) is { IsKnown: true } authored
+                if (!retirement && background?.Ties.FirstOrDefault(tie => tie.From == recommenderId && tie.To == prospect.Id) is { IsKnown: true } authored
                     && authored.Trust >= GovernancePolicy.RecommendationTrust)
                     options.Add((prospect.Id, recommenderId, false, authored.Trust));
             }

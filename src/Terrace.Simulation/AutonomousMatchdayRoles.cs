@@ -19,7 +19,8 @@ public sealed partial class CampaignSimulator
         foreach (var plan in plans)
         {
             var organization = GetOrganization(plan.OrganizationId);
-            if (!CanSimulateMembershipFor(organization)) continue;
+            var retirement = PersonalGroupRetirement(organization);
+            if (!retirement && !CanSimulateMembershipFor(organization)) continue;
 
             var attendees = plan.Outcome!.Attendees.ToHashSet();
             foreach (var bid in _world.MembershipCandidacies.Where(item => item.OrganizationId == organization.Id
@@ -29,6 +30,10 @@ public sealed partial class CampaignSimulator
                 if (bid.Recommendation is not { } sponsor || !attendees.Contains(sponsor.RecommenderId)
                     || _world.Career?.CharacterId == bid.CharacterId || _world.Career?.CharacterId == sponsor.RecommenderId)
                     continue;
+                if (retirement && (sponsor.RecommenderId != organization.LeaderId
+                    || organization.Members.GetValueOrDefault(bid.CharacterId) != MembershipStatus.RegularMember
+                    || EventSuccessors(organization, organization.LeaderId).Any(id => id != bid.CharacterId)
+                    || !IntroducedByLeader(organization, bid.CharacterId))) continue;
                 if (!_world.History.Any(item => item.Type == SupporterIntake.HistoryType
                     && item.RelatedEntityIds.Contains(bid.CharacterId.Value)))
                     continue;
