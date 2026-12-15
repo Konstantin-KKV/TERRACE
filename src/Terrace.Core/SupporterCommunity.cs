@@ -56,3 +56,18 @@ public sealed record PlayerTierEntry(
     string TargetId,
     PlayerTier Tier,
     DateOnly LastChangedOn);
+
+/// <summary>Private joint booking. The final six references link the hosts, shared visit and three gatherings.</summary>
+public static class CommunityHosting
+{
+    public const string Learned = "NpcCommunityHostTrained";
+
+    public static bool TryPair(HistoricalEvent booking, out CharacterId newcomer, out CharacterId regular)
+    {
+        newcomer = regular = default;
+        if (booking.Type != "CommunityEventScheduled" || booking.RelatedEntityIds.Count != 10) return false;
+        newcomer = new CharacterId(booking.RelatedEntityIds.ElementAt(4));
+        regular = new CharacterId(booking.RelatedEntityIds.ElementAt(5));
+        return true;
+    }
+}

@@ -537,6 +537,7 @@ public sealed partial class JsonCampaignStore
         ValidateRegionalContinuity(world, snapshot.FormatVersion);
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
+        ValidateCommunityHosts(world);
         return world;
     }
 

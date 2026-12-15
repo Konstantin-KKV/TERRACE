@@ -48,6 +48,48 @@ public sealed class TravelMandateTests
     }
 
     [Theory]
+    [InlineData(false, CommunityEventKind.Charity, CharacterSkill.CommunityWork, "Aida Karimova")]
+    [InlineData(true, CommunityEventKind.Tournament, CharacterSkill.Strategy, "Mikhail Orlov")]
+    public void Actual_shared_trip_and_completed_gathering_teach_the_new_host(bool endorsement,
+        CommunityEventKind kind, CharacterSkill skill, string name)
+    {
+        var world = Start(endorse: endorsement);
+        CampaignSimulator.ForLivePilot(world).AdvanceTo(new DateOnly(2035, 9, 18));
+        var booking = Assert.Single(world.History, h => CommunityHosting.TryPair(h, out _, out _));
+        Assert.True(CommunityHosting.TryPair(booking, out var learner, out var mentor));
+        var item = world.CommunityEvents.Single(e => e.SchedulingHistoryId == booking.Id);
+        Assert.Equal(kind, item.Kind);
+        Assert.Null(item.Outcome);
+        Assert.Equal(name, world.Characters[mentor].Name);
+        Assert.DoesNotContain(skill, world.Characters[learner].Skills);
+        var visit = world.MatchdayPlans.Single(t => t.Outcome?.HistoryId.Value == booking.RelatedEntityIds.ElementAt(6));
+        Assert.Equal(MatchdayVenue.Away, visit.Venue);
+        Assert.Contains(learner, visit.Outcome!.Attendees);
+        Assert.Contains(mentor, visit.Outcome.Attendees);
+        var missed = Reload(world);
+        missed.Organizations[North].Members[learner] = MembershipStatus.InactiveMember;
+        CampaignSimulator.ForLivePilot(missed).AdvanceTo(item.EventDate);
+        Assert.DoesNotContain(skill, missed.Characters[learner].Skills);
+        Assert.DoesNotContain(missed.History, h => h.Type == CommunityHosting.Learned);
+        Assert.Single(missed.Transactions, t => t.Id == item.TransactionId && t.Amount == -item.Cost);
+
+        Assert.Throws<InvalidDataException>(() => Reload(world, data =>
+            data["History"]!.AsArray().Single(h => h!["Id"]!.GetValue<Guid>() == booking.Id.Value)!
+                ["RelatedEntityIds"]![6] = Guid.NewGuid()));
+        var resumed = Reload(world);
+        var sim = CampaignSimulator.ForLivePilot(resumed);
+        sim.AdvanceTo(item.EventDate.AddDays(1));
+        var learned = Assert.Single(resumed.History, h => h.Type == CommunityHosting.Learned);
+        Assert.True(sim.IsHistoryVisibleTo(learned, North));
+        Assert.False(sim.IsHistoryVisibleTo(learned, Railway));
+        Assert.Contains(skill, Reload(resumed).Characters[learner].Skills);
+        Assert.Single(resumed.Transactions, t => t.Id == item.TransactionId && t.Amount == -item.Cost);
+        Assert.Throws<InvalidDataException>(() => Reload(resumed, data =>
+            data["History"]!.AsArray().Single(h => h!["Type"]!.ToString() == CommunityHosting.Learned)!
+                ["RelatedEntityIds"]![4] = mentor.Value));
+    }
+
+    [Theory]
     [InlineData(false, "Mikhail Orlov", LeadershipOutcomeKind.Retained)]
     [InlineData(true, "Aida Karimova", LeadershipOutcomeKind.Succession)]
     public void The_electorate_selects_the_host_and_the_pledge_survives_reload(bool endorsement, string leader, LeadershipOutcomeKind kind)

@@ -66,6 +66,13 @@ public sealed partial class CampaignSimulator
                     context = [season.Id.Value, hosted.Proof.Value, hosted.Host.Value];
                     proposal = $"{Name(hosted.Host)} offered to host a different gathering after delivering the promised group trip.";
                 }
+                if (choice.Pair is { } pair)
+                {
+                    context = [season.Id.Value, pair.Newcomer.Value, pair.Regular.Value, pair.Visit.Value,
+                        .. pair.Gatherings.Select(id => id.Value)];
+                    proposal = $"{Name(pair.Newcomer)} joined {Name(pair.Regular)} at the last gathering. "
+                        + "After travelling to an away match together they offered to run something different.";
+                }
                 WriteCommunityEvent(group, choice.Scale, choice.Preview, choice.Preview.Funding[0], null, context, proposal);
             }
         }
@@ -79,8 +86,9 @@ public sealed partial class CampaignSimulator
     private sealed record LocalInitiative(EventId Departure, CharacterId Host);
     private sealed record MandateHost(CharacterId Host, EventId Proof);
     private sealed record IncomingHost(CharacterId Host, EventId[] Stories);
+    private sealed record JointHosts(CharacterId Newcomer, CharacterId Regular, EventId Visit, EventId[] Gatherings);
 
-    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative, IncomingHost? Renewal, MandateHost? Hosted)?
+    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative, IncomingHost? Renewal, MandateHost? Hosted, JointHosts? Pair)?
         ChooseNpcCommunityEvent(Organization group)
     {
         var roster = MatchdayRoster(group);
@@ -166,8 +174,68 @@ public sealed partial class CampaignSimulator
                 hosted = new MandateHost(chair, success.Id);
             }
         }
+        JointHosts? pair = null;
+        if (_contextualEvents && best.Tradition && best.Template.Kind == CommunityEventKind.Culture
+            && handover == null && initiative == null && hosted == null
+            && options.Count > 1 && !LeadershipQuestionPending(group.Id) && OpenDispute(group.Id) == null)
+        {
+            // A regular can back a recent arrival. Require a shared trip
+            // since the gathering and a real host for the proposed activity.
+            foreach (var other in options.Where(o => o.Template.Kind != best.Template.Kind && o.Skilled > 0)
+                         .OrderBy(o => _world.CommunityEvents.LastOrDefault(e => e.OrganizationId == group.Id
+                             && e.Kind == o.Template.Kind)?.EventDate ?? DateOnly.MinValue)
+                         .ThenByDescending(o => o.Skilled).ThenBy(o => o.Template.Kind))
+            {
+                var (room, _) = CommunityVenueRoster(group, other.Template.Kind, other.Date);
+                pair = JointProposal(group, best.Template.Kind, other.Template.Skill, room);
+                if (pair == null) continue;
+                best = other;
+                break;
+            }
+        }
         var funding = new[] { new CommunityFundingOption(null, "Ordinary cash", null) };
-        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative, renewal, hosted);
+        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative, renewal, hosted, pair);
+    }
+
+    private JointHosts? JointProposal(Organization group, CommunityEventKind current, CharacterSkill skill,
+        IReadOnlyList<CharacterId> room)
+    {
+        var run = _world.CommunityEvents.Where(e => e.OrganizationId == group.Id && e.Outcome != null)
+            .OrderByDescending(e => e.EventDate).Take(3).ToArray();
+        if (run.Length != 3 || run.Where((e, i) => e.Kind != current || e.Outcome!.Result != CommunityEventResult.Completed
+                || e.EventDate.Year != _world.CurrentDate.Year - i - 1).Any()) return null;
+        var eligible = room.Where(id => id != _world.Career?.CharacterId
+            && GetCharacter(id).SteppedBackOn == null && run[0].Outcome!.Participants.Contains(id)).ToArray();
+        var newcomers = eligible.Where(id => id != group.LeaderId && !GetCharacter(id).Skills.Contains(skill)
+            && !run[1].Outcome!.Participants.Contains(id) && !run[2].Outcome!.Participants.Contains(id)).ToArray();
+        if (newcomers.Length == 0) return null;
+        var regulars = eligible.Where(id => GetCharacter(id).Skills.Contains(skill) && run.Skip(1).All(e => e.Outcome!.Participants.Contains(id))).ToArray();
+        if (regulars.Length == 0) return null;
+        foreach (var plan in _world.MatchdayPlans.Where(p => p.OrganizationId == group.Id && p.Venue == MatchdayVenue.Away && p.Cost > 0
+                     && p.Cancellation == null && p.Outcome?.ResolvedOn > run[0].EventDate)
+                 .OrderByDescending(p => p.Outcome!.ResolvedOn).ThenBy(p => p.Id.Value))
+        {
+            var visit = plan.Outcome!;
+            var first = newcomers.FirstOrDefault(visit.Attendees.Contains);
+            var regular = regulars.FirstOrDefault(visit.Attendees.Contains);
+            if (first != default && regular != default)
+                return new(first, regular, visit.HistoryId, run.Select(e => e.Outcome!.HistoryId).ToArray());
+        }
+        return null;
+    }
+
+    private void TeachCommunityHost(Organization group, CommunityEvent item, CharacterSkill skill)
+    {
+        if (item.Outcome is not { Result: CommunityEventResult.Completed } done
+            || _world.History.LastOrDefault(h => h.Id == item.SchedulingHistoryId) is not { } booking
+            || !CommunityHosting.TryPair(booking, out var newcomer, out var regular)
+            || newcomer == _world.Career?.CharacterId || regular == _world.Career?.CharacterId
+            || !done.Participants.Contains(newcomer) || !done.Participants.Contains(regular)
+            || GetCharacter(newcomer).SteppedBackOn != null || GetCharacter(regular).SteppedBackOn != null
+            || !GetCharacter(regular).Skills.Contains(skill) || !GetCharacter(newcomer).Skills.Add(skill)) return;
+        RecordInternal(group, CommunityHosting.Learned,
+            $"{Name(newcomer)} helped {Name(regular)} run {item.Name} and can now host it.",
+            null, group.Id.Value, item.Id.Value, booking.Id.Value, done.HistoryId.Value, newcomer.Value, regular.Value);
     }
 
     // Five successive completed seasons with no intervening alternative.

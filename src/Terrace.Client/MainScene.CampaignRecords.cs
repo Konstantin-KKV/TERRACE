@@ -817,6 +817,7 @@ public partial class MainScene
         "CommunityEventResolved" => BiographyText("Community event result", "Итоги встречи болельщиков"),
         "CommunityCollectibleAcquired" => BiographyText("Museum accession", "Пополнение музея"),
         "CommunityTraditionEstablished" => BiographyText("New tradition", "Новая традиция"),
+        CommunityHosting.Learned => BiographyText("A new host", "Новый организатор встречи"),
         "CommunityEventScheduled" => BiographyText("Community event booked", "Встреча запланирована"),
         "LeadershipSuccession" => BiographyText("Leadership succession", "Смена руководства"),
         "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
@@ -864,6 +865,24 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type is CommunityHosting.Learned or "CommunityEventScheduled"
+            && _world.History.FirstOrDefault(h => h.Id == entry.Id) is { } gathering
+            && _simulator.IsHistoryVisibleTo(gathering, GetSelectedOrganization().Id)
+            && (entry.Type == CommunityHosting.Learned || CommunityHosting.TryPair(gathering, out _, out _)))
+        {
+            var ids = gathering.RelatedEntityIds.ToArray();
+            var learned = entry.Type == CommunityHosting.Learned;
+            if (_world.CommunityEvents.FirstOrDefault(e => e.Id.Value == ids[learned ? 1 : 0]) is not { } communityEvent)
+                return gathering.Description;
+            var title = CommunityEventName(communityEvent.Kind);
+            var learner = CharacterName(new CharacterId(ids[4]));
+            var teacher = CharacterName(new CharacterId(ids[5]));
+            return learned
+                ? BiographyText($"{title} · {learner} helped {teacher}. Next time {learner} can lead the event.",
+                    $"{title} · {learner} и {teacher} провели встречу вместе. Теперь {learner} может провести её самостоятельно.")
+                : BiographyText($"{title} · {communityEvent.EventDate:dd.MM.yyyy} · Paid {communityEvent.Cost:0.##}. After three story evenings, {learner} and {teacher} proposed a change on the road.",
+                    $"{title} · {communityEvent.EventDate:dd.MM.yyyy} · Оплачено {communityEvent.Cost:0.##}. После трёх вечеров историй {learner} и {teacher} на выезде предложили сменить программу.");
+        }
         if (entry.Type is TravelMandate.Renewal or TravelMandate.Exits or TravelMandate.Kept or TravelMandate.Missed
             && _world.History.FirstOrDefault(h => h.Id == entry.Id) is { } receipt
             && _simulator.IsHistoryVisibleTo(receipt, GetSelectedOrganization().Id))

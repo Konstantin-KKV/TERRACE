@@ -27,13 +27,13 @@ func search_receipt(term: String, entry: Dictionary, result: String, image: Stri
     var detail := node("archive-selected-detail") as Label
     if not check(file.is_visible_in_tree() and str(file.get_meta("history_id","")) == str(entry.Id).replace("-","")
         and rows.item_count == 1 and rows.is_selected(0) and date.text == entry.Date
-        and detail.is_visible_in_tree() and term in detail.text and "Mikhail Orlov" in detail.text and result in detail.text,
+        and detail.is_visible_in_tree() and term in detail.text and result in detail.text and ("Roman Davydov" if entry.Type == "NpcCommunityHostTrained" else "Mikhail Orlov") in detail.text,
         "Expected %s with %s on %s, found %s · %s" % [term,result,entry.Date,date.text,detail.text]): return false
     if entry.Type == "NpcRenewalBallot":
         if not check(choose("after a tie", "при равенстве голосов") in detail.text
             and choose("new invitations", "новые приглашения") in detail.text,
             "The tied vote is shown as a victory or has no effect on recruitment"): return false
-    elif not check("24.07.2028" in detail.text, "Wrong travel date"): return false
+    elif entry.Type == "NpcTravelPledgeKept" and not check("24.07.2028" in detail.text, "Wrong travel date"): return false
     if not await capture_folio(image, node("archive-desk")): return false
     print("MANDATE ", date.text, " ", detail.text, " · ", entry.Id)
     return true
@@ -82,7 +82,10 @@ func run() -> void:
     var reason := choose("After a confidence crisis", "После кризиса доверия")
     var trip_title := choose("Away together", "Вместе на выезд")
     if not await click("nav-records", true) or not await click("cashbook-archive-index", true): return
-    for term in [reason, trip_title]:
+    var lessons: Array = state.History.filter(func(h): return h.Type == "NpcCommunityHostTrained")
+    if not check(lessons.size() == 1 and lessons[0].Date == "2035-09-21", "Missing new host"): return
+    var host_title := choose("can lead the event", "может провести её самостоятельно")
+    for term in [reason, trip_title, host_title]:
         if not await search_receipt(term, {}, "", ""): return
     if not await click("nav-overview", true) or not select_group(NORTH): return
     await process_frame
@@ -90,11 +93,12 @@ func run() -> void:
     if not await click("nav-records", true) or not await click("cashbook-archive-index", true): return
     if not await search_receipt(reason, votes[0], choose("1/3", "1 из 3"), "01-ballot.png"): return
     if not await search_receipt(trip_title, kept[0], choose("All 3", "Участников — 3"), "02-away.png"): return
+    if not await search_receipt(host_title, lessons[0], "Aida Karimova", "03-host.png"): return
     if not await click("campaign-save-command", true): return
     var saved := read_slot()
     if not check(saved.SelectedOrganizationId == trip[0].OrganizationId and not saved.PersonalCareer.IsPersonalMode
         and saved.CurrentDate == state.CurrentDate and saved.History == state.History
         and saved.Transactions == state.Transactions and FileAccess.get_sha256(source) == checksum,
         "Archive lookup changed the source, history or ledger"): return
-    print("GODOT MANDATE PASS ", choose("EN", "RU"), " 2027 ballot, 2028 paid trip, observer privacy, unchanged ledger")
+    print("GODOT MANDATE PASS ", choose("EN", "RU"), " 2027 ballot, 2028 paid trip, 2035 trained host, observer privacy, unchanged ledger")
     root.close_requested.emit()
