@@ -134,3 +134,16 @@ No public release gate changes. Do not retry an unavailable external service as 
 ### Internal regression decision
 
 **Pass for internal transition.** Client source 0feef796a9dcdb40fa7ad7f9d5d31aec11a6a63e. The 296 simulation and 207 persistence tests, four release asset checks, four transfer tests and 107 standalone engine invocations passed. Prepared economic alternatives, annual minutes, active strategy comparisons and deterministic repeated pilots also passed. The headless sweep overlapped a final crowd-only adjustment. The integrated render was exercised on four targeted native routes covering 88 images and the integrated .NET suite was repeated. Both locales passed the 25-step linked journey and the continuity suite. The malformed save fixture generated the expected Organizations warning. The Mac export passed both signature checks and two save/reopen pairs with and without local artwork. The 27-frame local gallery includes both locales and stress projections. Release readiness is outstanding.
+
+### Follow-up on the Phase 7 branch · D05 and C05
+
+The original 0feef79 client and c5a1268 checkpoint are unchanged. The additional evidence below belongs to mac/phase-7.
+
+| Scope | Evidence and decision |
+|---|---|
+| D05, paid custom prints | 630baa2 associates the order with the immutable cut at payment. A single batch is reserved for that fixture, issued to the stand on partial or full use, or held after withdrawal or zero attendance. Confirming a joint job synchronously produces two linked receipts and one batch. The quote and the receipt share the same geometry. Covered print layers count, hidden ones do not. Unknown quantities stay unknown on presets or unsupported old receipts. |
+| D05, evidence | Twenty-two choreography persistence cases passed. Tests include overlapping and hidden layers, a new revision after purchase, a repeated command and missing, duplicated or altered charges. The live RU/EN r2 ticket exposed 7 paper, 10 card and 15 cloth cells with two of three required holders. The charge was 66 once. Withdrawal before kickoff retained the paid batch with no new debit through play and restart. Data is derived from existing records, with no speculative migration. |
+| D05, boundary | Issued means the prepared batch was handed out. It does not claim that every sheet was displayed. Retained cuts are specific to their artwork. No generic refundable balance, supplier purchases, prepayment pools, free raw stock, independent reservation period or reuse credit exists. The original prospective warehouse proposal remains separate. |
+| C05, observable price | 8c6aba2 scales recurring classic pilot home banner supplies over eight eligible places. Native RU/EN pointer checks verified 8, 9 and 48 places at 80, 90 and 480, exact debit and reload, and a 200-place offer of 2000 beyond the available 620. Local rates still apply and filed prices are stable. Other competitions retain their existing rules. |
+
+See the [career evidence](PHASE_7_CAMPAIGN_STATE.md) for the comparison with the original pilot economy. This follow-up has no effect on the commercial acceptance gates.

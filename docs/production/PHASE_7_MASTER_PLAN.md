@@ -26,3 +26,16 @@ The [campaign record](PHASE_7_CAMPAIGN_STATE.md) ties the changes to actual slot
 2. Recheck the long-term balance of large clubs. Tie the home materials quote to actual eligible participants, preserve paid terms and avoid charging two-division running costs twice. Compare cash, attendance and lost seats against the same seed.
 3. Continue D05 from the [Phase 6 matrix](PHASE_6_ACCEPTANCE_MATRIX.md). Link custody of each paid print to real evidence. Do not assign arbitrary amounts to old stock, cancelled jobs, inactive layers or presets.
 4. Use the resulting horizons for a review of the late game. Prioritize stretches where veterans lack contact or responsibility. Explore changes that arise from a real earlier event. Preserve meaningful periods off and the choice to refuse office. Keep variety, finance and campaign enjoyment under review independently of file integrity.
+
+## Second internal checkpoint · 8c3fe62 and 5b2bbe9
+
+Items 1–3 above now have campaign and native evidence. The [second series](PHASE_7_CAMPAIGN_STATE.md) separates old and new results. D05 covers purchased, assigned artwork only. The handover path in item 4 now includes two ways to teach a later generation. The player supplies real experience and time, while the group retains its own budget.
+
+| Next dependency | Open question | Evidence required |
+|---|---|---|
+| Consent and turnover | Can very small groups find a willing successor as their founder ages? | Track vacancies, voluntary applications, outsiders, handover duration and any involuntary appointments in both control modes. Test independent succession before changing election rules again. |
+| Household and participation | What does a passive player actually commit to? | Separate paid group allocations, actual attendance, private bookings, fatigue and home obligations. Compare a declined trip to silence and to actively joining. Preserve old attendance and stamped visits. |
+| Veteran and apprentice routes | Do prior sponsors crowd out later logistics lessons? | Compare mixed and single-track cohorts. Track distinct opportunities per pupil and old fixture, declined offers, eventual organizers and handovers. Do not equate repeated availability with new stories. |
+| Mid-career and long-term play | Can institutional traditions, missed journeys and changes of mandate sustain different plans after year ten? | Use observed bottlenecks to test rival priorities with delayed effects. Measure gaps at each horizon in addition to human play notes. Keep the four strategies and deferred control intact. |
+
+Changes beyond these tested samples remain experiments. Do not infer platform or commercial acceptance from this plan.

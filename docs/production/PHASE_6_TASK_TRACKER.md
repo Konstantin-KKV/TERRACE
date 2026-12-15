@@ -78,3 +78,7 @@ Production lead C assumes the inherited A assignments. The new priority order an
 ### Phase 6 internal acceptance
 
 Internal development checkpoint accepted for the Phase 7 transition. Code 0feef79 follows the audited baseline b1f7bc8. The 46 historical IDs and P6M01 keep their original, wider criteria. Prior UNDER REVIEW and IN PROGRESS rows retain external, independent or extended-scope work. The separate internal decision is recorded in the [matrix](PHASE_6_ACCEPTANCE_MATRIX.md). No commercial or publishing approval is inferred.
+
+#### Post-transition follow-up
+
+D05 now has traceable allocated print quantities and C05 has roster-sensitive classic pilot supplies in mac/phase-7. The [matrix](PHASE_6_ACCEPTANCE_MATRIX.md) separates verified order custody from the proposed generic warehouse. The protected Phase 6 checkpoint is unchanged.
