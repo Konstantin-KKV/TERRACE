@@ -395,7 +395,8 @@ public partial class StandSectionProof : Control
         else if ((_people >= 0 && !AwaitingKickoff) || _view is null || !IsVisibleInTree()
                  || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed += delta;
-        if (_elapsed < (_replayTime >= 0 ? .032 : .075)) return;
+        const double replayStep = 1d / 60;
+        if (_elapsed + .00001 < (_replayTime >= 0 ? replayStep : .075)) return;
         // A ScrollContainer clips pixels but does not hide children. Suspend ambient work when
         // the reader has scrolled down to the controls. Explicit edits still redraw and stamp QA state.
         if (_replayTime < 0 && !InFrame())
@@ -403,8 +404,18 @@ public partial class StandSectionProof : Control
             _elapsed = 0;
             return;
         }
-        _wind = (_wind + (float)_elapsed * 2.4f) % (2 * MathF.PI);
-        _elapsed = 0;
+        // Sample explicit replays at up to 60 Hz. Keep fractional time across
+        // frames, without accumulating missed draws or charging wind twice.
+        if (_replayTime >= 0)
+        {
+            _wind = (float)(_replayTime * 2.4 % (2 * Math.PI));
+            _elapsed = Math.Max(0, _elapsed - replayStep) % replayStep;
+        }
+        else
+        {
+            _wind = (_wind + (float)_elapsed * 2.4f) % (2 * MathF.PI);
+            _elapsed = 0;
+        }
         QueueRedraw();
     }
 
@@ -493,7 +504,7 @@ public partial class StandSectionProof : Control
         QueueRedraw();
     }
 
-    // A single shuffled ordering keeps empty places from forming diagonal lines.
+    // A fixture-specific seating order groups arrivals around the central bank.
     // Allocate regular seats first. Extra people may stand in aisles after that.
     private const int DeckRows = 18, SeatsPerRow = 56;
     private const int ShadowEdges = 12;
@@ -540,24 +551,40 @@ public partial class StandSectionProof : Control
             Spectator(figure.Feet, figure.Height, figure.Pose, figure.Shade, figure.Mirror);
         }
     }
-    private static readonly int[] ArrivalOrder = CreateArrivalOrder();
+    // Cache only the geometry and poses of the large booked bank. The
+    // changing ordinary audience and all live motion stay outside this cache.
+    private readonly record struct BankKey(Sightline View, Vector2 Left, Vector2 Right, Vector2 Viewport,
+        int People, int Count, int Grips, int Weather, int Voices, int? Outcome,
+        int[] Season, int Gesture, int Seed, bool Flags, int Cutouts);
+    private readonly record struct BankSeat(Vector2 Feet, float Height, float Grain, float Delay,
+        uint Style, int Facing, bool Carries, float Cohort);
+    private BankKey _bankKey;
+    private BankSeat[] _bankSeats;
 
-    private static int[] CreateArrivalOrder()
+    private int[] _arrival;
+    private int _arrivalSeed;
+
+    // Friends occupy short runs on adjoining steps before the wings fill.
+    // The total order comes from this fixture alone and preserves the exact
+    // booked turnout across projections, lenses and playback.
+    private void ReservePlaces(EndAtmosphere house)
     {
-        var ranks = new int[DeckRows * SeatsPerRow];
-        var random = new System.Random(614);
-        var regular = new List<int>();
-        var aisles = new List<int>();
-        for (int i = 0; i < ranks.Length; ++i)
-            (IsAisle(i % SeatsPerRow) ? aisles : regular).Add(i);
-        int next = 0;
-        foreach (var group in new[] { regular, aisles })
+        if (_arrival != null && _arrivalSeed == house.Seed) return;
+        _arrivalSeed = house.Seed;
+        _arrival ??= new int[DeckRows * SeatsPerRow];
+        Span<long> order = stackalloc long[DeckRows * SeatsPerRow];
+        for (int i = 0; i < order.Length; i++)
         {
-            var indices = group.ToArray();
-            random.Shuffle(indices);
-            foreach (int i in indices) ranks[i] = next++;
+            int r = i/SeatsPerRow, c = i%SeatsPerRow;
+            int flank = Math.Abs(2*c+1-SeatsPerRow), rear = Math.Abs(r-10);
+            long block = house.Site(r/3,(c+r%2)/5,17) >> 24;
+            long pair = house.Site(r,c/2,18) >> 24;
+            long individual = house.Site(r,c,19) >> 24;
+            long priority = block*3 + pair*2 + individual + flank*23 + rear*44;
+            order[i] = ((priority + (IsAisle(c) ? 4096 : 0)) << 12) | (uint)i;
         }
-        return ranks;
+        order.Sort();
+        for (int rank = 0; rank < order.Length; rank++) _arrival[(int)(order[rank] & 4095)] = rank;
     }
 
     private static bool IsAisle(int column) => column is 8 or 9 or 46 or 47;
@@ -574,9 +601,9 @@ public partial class StandSectionProof : Control
         return slot;
     }
 
-    private static int TicketRank(int row, int column, int front, int perRow, bool gathered)
+    private int TicketRank(int row, int column, int front, int perRow, bool gathered)
     {
-        if (!gathered) return ArrivalOrder[row*SeatsPerRow+column];
+        if (!gathered) return _arrival[row*SeatsPerRow+column];
         int centre = SeatsPerRow/2;
         int distance = column < centre ? (centre-1-column)*2 : (column-centre)*2+1;
         return row > front || distance >= perRow ? int.MaxValue : (front-row)*perRow+distance;
@@ -591,6 +618,8 @@ public partial class StandSectionProof : Control
         int lastInk = CollectHem();
         int front = lastInk < 0 ? 16 : Math.Clamp((int)(rows * ((lastInk + 1f) / _pattern.Count + .22f) / 1.38f) + 2, 6, 16);
         PlaceHolders(rig,project);
+        var house = _audience ?? default;
+        if (_people > 96 || _people < 0) ReservePlaces(house);
         PaintPublic(project,front);
         if (_extent != _coverage) SetMeta("visible_extent", _extent = _coverage);
         var count = _people < 0 ? capacity * _density / 100 : Math.Min(capacity, _people);
@@ -652,22 +681,37 @@ public partial class StandSectionProof : Control
         int perRow = atRail ? 8 : 16;
         int drawn = 0;
         var season = Season;
-        var house = _audience ?? default;
         bool expanded = _cutoutCount > 12;
         bool animate = !PresentationSettingsDialog.ReducedMotion && (_people < 0 || _replayTime >= 0 || AwaitingKickoff);
         var shadow = new Color(0, 0, 0, .26f);
         var viewport = Size;
+        bool flagsUp = _people < 0 && _gestureStudy == 2;
+        bool batch = !gathered && _view != null && _cutouts != null;
+        bool reuse = false;
+        if (batch)
+        {
+            var key = new BankKey(_view,at(0,0),at(1,1),viewport,_people,count,alongHem,_weather,_voices,
+                _outcome,season,_gestureStudy,house.Seed,flag != null,_cutoutCount);
+            reuse = _bankSeats != null && key == _bankKey;
+            _bankKey = key;
+            _bankSeats ??= new BankSeat[DeckRows * SeatsPerRow];
+        }
         int first = gathered && _view != null ? Math.Max(0, front - (count - 1) / perRow) : 0;
         int end = gathered && _view != null ? front + 1 : rows;
         for (int r = first; r < end; r++)
         {
             int queued = 0;
             StartRow(r,r == first);
-            bool batch = !gathered && _view != null && _cutouts != null;
             float course = (r + .5f) / rows;
             float y = DeckDepth(course);
             var pitch = at(.5f,y).DistanceTo(at(.5f,y + DeckPitch(course)));
             var width = at(0,y).DistanceTo(at(1,y)) / seats;
+            // Keep soles on the tread even when the stand bows out in the
+            // middle. The projection is linear in x with a quadratic arch.
+            float tread = y + .53f * DeckPitch(course);
+            var leftTread = at(0,tread);
+            var rightTread = at(1,tread);
+            float arch = at(.5f,tread).Y - (leftTread.Y+rightTread.Y)*.5f;
             if (_view is null)
             {
                 var rail = new Vector2[17];
@@ -681,83 +725,114 @@ public partial class StandSectionProof : Control
                 int rank = TicketRank(r,c,front,perRow,gathered);
                 bool absent = rank >= count;
                 if (absent && _view != null) continue;
-                float slot = DeckSlot(c);
-                var p = at(slot, y);
-                var grain = (index * 7919 % 101) / 100f;
                 bool aisle = IsAisle(c);
-                if (_view is null)
+                bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
+                Vector2 feet;
+                float height, grain, delay, pocket;
+                bool carries;
+                int facing;
+                uint style;
+                if (reuse)
                 {
-                    var seat = aisle ? new Color("807469") : new Color("414543").Lightened(.11f * grain);
-                    DrawLine(p, p + Vector2.Down * pitch * .53f, seat, width * (aisle ? 1.03f : .89f));
+                    drawn++;
+                    if (rank < alongHem) { positioned++; continue; }
+                    ref readonly var place = ref _bankSeats[index];
+                    feet = place.Feet;
+                    height = place.Height;
+                    grain = place.Grain;
+                    delay = place.Delay;
+                    style = place.Style;
+                    facing = place.Facing;
+                    carries = place.Carries;
+                    pocket = place.Cohort;
                 }
-                if (absent) continue;
-                if (!gathered)
+                else
                 {
-                    uint position = house.Site(r, c, 5);
-                    grain = (position & 255) / 255f;
-                    p += new Vector2(((grain - .5f) * .32f + (r % 2 - .5f)*.2f) * width,
-                        ((position >> 8 & 255) / 255f - .5f) * pitch * .27f);
+                    float slot = DeckSlot(c);
+                    var p = gathered || _view == null ? at(slot, y) : Vector2.Zero;
+                    grain = (index * 7919 % 101) / 100f;
+                    if (_view is null)
+                    {
+                        var seat = aisle ? new Color("807469") : new Color("414543").Lightened(.11f * grain);
+                        DrawLine(p, p + Vector2.Down * pitch * .53f, seat, width * (aisle ? 1.03f : .89f));
+                    }
+                    if (absent) continue;
+                    if (!gathered)
+                    {
+                        uint position = house.Site(r, c, 5);
+                        grain = (position & 255) / 255f;
+                        float lateral = slot + ((grain-.5f)*.26f + (r%2-.5f)*.34f)/seats;
+                        p = leftTread.Lerp(rightTread,lateral);
+                        p.Y += 4*arch*lateral*(1-lateral) + ((position>>8 & 255)/255f-.5f)*pitch*.13f;
+                    }
+                    drawn++;
+                    height = Math.Max(4, Math.Min(width * (expanded ? 2.42f : 1.75f), pitch * (gathered ? 2.45f : expanded ? 2.23f : 1.73f))) * (.92f + .15f*grain);
+                    feet = gathered ? p + Vector2.Down * pitch * .53f : p;
+                    if (atRail)
+                    {
+                        int back = front - r;
+                        int inRow = Math.Min(perRow, count - perRow * back);
+                        float offset = c - seats / 2f + .5f + (inRow % 2 == 1 ? .5f : 0);
+                        var centre = project(.5f, .986f - .15f * back);
+                        float spacing = _railScale * (count <= 4 ? .61f : .53f);
+                        feet = centre + new Vector2((offset + (grain - .5f) * .075f) * spacing, 0);
+                        height = _railScale * (1f - back*.10f) * (.95f + .09f * grain);
+                    }
+                    if (rank < alongHem)
+                    {
+                        height = _grips[rank].Height;
+                        feet = _grips[rank].Feet;
+                        positioned++;
+                        // Keep the holders in front of the bank even when their
+                        // shuffled ticket location lies near the back.
+                        if (_cutouts != null) continue;
+                    }
+                    delay = .54f * grain + .82f * (1 - y) + 1.5f * Math.Abs(slot - .5f);
+                    bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
+                    carries = pocketFlag || !gathered && flag is not null &&
+                        (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5);
+                    facing = 0;
+                    style = house.Site(r,c,6);
+                    if (_cutouts != null)
+                    {
+                        ulong adjacent = Nearby(r,c);
+                        facing = ChooseFigure(season,style,adjacent);
+                        // Assign a pose once for the whole replay. Chant pulses move
+                        // the original supporter rather than cycling identities.
+                        bool vocal = _people < 0 ? _gestureStudy == 1 :
+                            rank < _voices || (_outcome > 0 && (style & 3) == 1);
+                        if (vocal && rank % 3 != 0) facing = expanded ? ChooseFigure(Support,style,adjacent) : 2;
+                        else if (!vocal && batch && expanded && !aisle && (style >> 8 & 7) == 0
+                            && _view.Key is "modern-arena" or "italian-curved" or "eastern-europe" or "compact-english")
+                        {
+                            int rest = 34 + (int)(style >> 12 & 1);
+                            if ((adjacent & (1UL << rest)) == 0) facing = rest;
+                        }
+                        if (atRail && rank < 2 && GroupBanner) facing = rank == 0 ? 9 : 4;
+                        if (atRail && rank < 2 && vocal) facing = rank == 0 ? 1 : 2;
+                        if (_outcome < 0 && !vocal && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)
+                            facing = expanded ? ChooseFigure(Quiet,style,adjacent) : 0;
+                        if (carries) facing = expanded ? 32 + rank%2 : 5;
+                        Remember(r,c,facing);
+                    }
+                    pocket = (house.Site(r/3,c/5,20) & 255)/255f;
+                    if (batch) _bankSeats[index] = new(feet,height,grain,delay,style,facing,carries,pocket);
                 }
-                drawn++;
-                float height = Math.Max(4, Math.Min(width * (expanded ? 2.42f : 1.75f), pitch * (gathered ? 2.45f : expanded ? 2.23f : 1.73f))) * (.92f + .15f*grain);
-                var feet = p + Vector2.Down * pitch * .53f;
-                if (atRail)
-                {
-                    int back = front - r;
-                    int inRow = Math.Min(perRow, count - perRow * back);
-                    float offset = c - seats / 2f + .5f + (inRow % 2 == 1 ? .5f : 0);
-                    var centre = project(.5f, .986f - .15f * back);
-                    float spacing = _railScale * (count <= 4 ? .61f : .53f);
-                    feet = centre + new Vector2((offset + (grain - .5f) * .075f) * spacing, 0);
-                    height = _railScale * (1f - back*.10f) * (.95f + .09f * grain);
-                }
-                if (rank < alongHem)
-                {
-                    height = _grips[rank].Height;
-                    feet = _grips[rank].Feet;
-                    positioned++;
-                    // Keep the holders in front of the bank even when their
-                    // shuffled ticket location lies near the back.
-                    if (_cutouts != null) continue;
-                }
-                float delay = .54f * grain + .82f * (1 - y) + 1.5f * Math.Abs(slot - .5f);
                 float response = _replayTime >= 0 ? Response(rank, delay) : 0;
                 float reaction = _replayTime >= 0 ? Finale(delay) : 0;
                 bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f || reaction > .48f;
-                bool flagsUp = _people < 0 && _gestureStudy == 2;
-                bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
-                bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
-                bool carries = pocketFlag || !gathered && flag is not null &&
-                    (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5);
-                int facing = 0;
-                uint style = house.Site(r,c,6);
-                if (_cutouts != null)
-                {
-                    ulong adjacent = Nearby(r,c);
-                    facing = ChooseFigure(season,style,adjacent);
-                    // Assign a pose once for the whole replay. Chant pulses move
-                    // the original supporter rather than cycling identities.
-                    bool vocal = _people < 0 ? _gestureStudy == 1 :
-                        rank < _voices || (_outcome > 0 && (style & 3) == 1);
-                    if (vocal && rank % 3 != 0) facing = expanded ? ChooseFigure(Support,style,adjacent) : 2;
-                    if (atRail && rank < 2 && GroupBanner) facing = rank == 0 ? 9 : 4;
-                    if (atRail && rank < 2 && vocal) facing = rank == 0 ? 1 : 2;
-                    if (_outcome < 0 && !vocal && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)
-                        facing = expanded ? ChooseFigure(Quiet,style,adjacent) : 0;
-                    if (carries) facing = expanded ? 32 + rank%2 : 5;
-                    Remember(r,c,facing);
-                }
                 // Clip only the drawing commands. Projected attendance and the hem placement
                 // remain the same for every lens, including close inspection of a single end.
                 if (feet.X < -4 * height || feet.Y < -height || feet.X > viewport.X + 4 * height || feet.Y > viewport.Y + 5 * height) continue;
                 if (animate && rank >= alongHem)
                 {
                     // A wave travels row to row, with the smaller off-beat motion of each person.
-                    float pulse = 2 * _wind - c * .11f + r * .19f + grain * 1.1f;
+                    float pulse = 2 * _wind - c * .11f + r * .19f + grain * .66f + pocket * 1.35f;
                     float lift = MathF.Max(0, MathF.Sin(pulse));
-                    feet.Y -= height * ((singing ? .086f : .009f) * lift * lift
-                        + .16f * response + .15f * Math.Max(reaction, 0));
-                    feet.X += width * .09f * MathF.Sin(_wind + r + grain * 4);
+                    bool seated = facing is 34 or 35;
+                    feet.Y -= height * (seated ? 0 : (singing ? .086f : .009f) * lift * lift
+                        + .16f * response + (.08f + .11f*pocket) * Math.Max(reaction, 0));
+                    feet.X += width * (seated ? .018f : .083f) * MathF.Sin(_wind + r*.39f + pocket*4 + grain);
                 }
                 if (!batch && height >= 18 && (_view != null || _lens == 0))
                 {
@@ -940,6 +1015,9 @@ public partial class StandSectionProof : Control
         DrawLine(new Vector2(0, pitch), new Vector2(w, pitch), new Color("1c2322"), 8);
         DrawLine(new Vector2(0, pitch + h * .08f), new Vector2(w, pitch + h * .08f), new Color("a5ae98"), 2);
     }
+
+    // Opt-in timings measure command preparation, not GPU completion.
+    private static readonly bool _traceStage = System.Environment.GetEnvironmentVariable("TERRACE_TRACE_BENCH") == "1";
 
     public override void _Draw()
     {
@@ -1126,7 +1204,9 @@ public partial class StandSectionProof : Control
         _seenPoses = 0;
         _streetCount = 0;
         PrepareEnd();
+        ulong bench = _traceStage ? Time.GetTicksUsec() : 0;
         DrawDeck(Seat, PositionOnStand, Rig);
+        ulong bankDone = _traceStage ? Time.GetTicksUsec() : 0;
         if (_lastStreetCount != _streetCount) SetMeta("alternate_coats", _lastStreetCount = _streetCount);
         int variations = System.Numerics.BitOperations.PopCount(_seenPoses);
         if (_visiblePoses != variations) SetMeta("visible_poses", _visiblePoses = variations);
@@ -1141,5 +1221,11 @@ public partial class StandSectionProof : Control
         PaintFrontRail();
         PaintGroupCloth(Seat);
         PaintDeployment(Rig);
+        if (_traceStage)
+        {
+            ulong done = Time.GetTicksUsec();
+            SetMeta("bench_bank_us", (long)(bankDone - bench));
+            SetMeta("bench_material_us", (long)(done - bankDone));
+        }
     }
 }

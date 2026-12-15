@@ -39,6 +39,56 @@ public partial class StandSectionProof
             RenderingServer.CanvasItemAddTriangleArray(canvas, triangles, points, Weave, _clothUv.AsSpan(0, vertices),
                 ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, texture.GetRid(), -1);
     }
+    // A sewn run uses the same continuous UV field, even when the ink
+    // changes. Keep its original per-cell folds, then overlay the seams and
+    // type. Flush before any loose card or flag to preserve depth ordering.
+    private sealed class FabricBatch
+    {
+        public const int Limit = 96;
+        private const int Capacity = Limit*(2*MaxFolds+2);
+        public readonly Vector2[] Points = new Vector2[Capacity], Uv = new Vector2[Capacity];
+        public readonly Color[] Colours = new Color[Capacity];
+        public readonly int[] Triangles = new int[Limit*MaxFolds*6];
+        public readonly (int First,int Last,bool Top,Vector2? LeftEye,Vector2? RightEye,
+            bool Hem, char? Letter,char Colour,Color? Roll)[] Edges =
+            new (int,int,bool,Vector2?,Vector2?,bool,char?,char,Color?)[Limit];
+        public int Count, Vertices, Indices;
+    }
+
+    private FabricBatch _fabric;
+    private void FlushFabric(Texture2D linen, Font font)
+    {
+        if (_fabric is not { Count: > 0 } batch) return;
+        var canvas = GetCanvasItem();
+        var triangles = batch.Triangles.AsSpan(0,batch.Indices);
+        var points = batch.Points.AsSpan(0,batch.Vertices);
+        RenderingServer.CanvasItemAddTriangleArray(canvas,triangles,points,batch.Colours.AsSpan(0,batch.Vertices),
+            ReadOnlySpan<Vector2>.Empty,ReadOnlySpan<int>.Empty,ReadOnlySpan<float>.Empty,default,-1);
+        if (linen != null)
+            RenderingServer.CanvasItemAddTriangleArray(canvas,triangles,points,Weave,batch.Uv.AsSpan(0,batch.Vertices),
+                ReadOnlySpan<int>.Empty,ReadOnlySpan<float>.Empty,linen.GetRid(),-1);
+        for (int i = 0; i < batch.Count; i++)
+        {
+            ref readonly var part = ref batch.Edges[i];
+            _corners[0] = points[part.First];
+            _corners[1] = points[part.Last];
+            _corners[2] = points[part.Last+1];
+            _corners[3] = points[part.First+1];
+            if (part.Top)
+            {
+                DrawLine(_corners[0],_corners[1],new Color(1,1,1,.57f),1.2f);
+                if (part.LeftEye is { } left) DrawTie(_corners[0],left);
+                if (part.RightEye is { } right) DrawTie(_corners[1],right);
+            }
+            if (part.Hem)
+                for (int j = part.First+1; j < part.Last; j+=2)
+                    DrawLine(points[j],points[j+2],new Color(0,0,0,.40f),1.1f);
+            if (part.Letter is { } letter && font != null) PrintProjectedGlyph(font,letter,part.Colour);
+            if (part.Roll is { } ink) DrawRoll(_corners[1],_corners[2],ink);
+        }
+        batch.Count = batch.Vertices = batch.Indices = 0;
+    }
+
     private readonly record struct Grip(Vector2 Edge, Vector2 Feet, Vector2 Left, Vector2 Right,
         float Height, int Pose, bool Pole, bool Mirror, bool Engaged, Vector2 LeftHem, Vector2 RightHem);
     private readonly Grip[] _grips = new Grip[16];
@@ -85,7 +135,15 @@ public partial class StandSectionProof
             if (Lifted(mid)) high = mid;
             else low = mid;
         }
-        return Mathf.SmoothStep(0, duration, now-high);
+        // Cards rise in small waves as adjacent supporters turn the stock.
+        // The last fraction settles briefly over vertical before locking.
+        float t = Mathf.Clamp((now-high)/duration,0,1);
+        if (!flag && material == DesignMaterial.Card)
+        {
+            float turn = .68f+.16f*((row+col/3)%3)*.5f;
+            return Mathf.SmoothStep(0,turn,t) + .048f*MathF.Sin(MathF.PI*Mathf.SmoothStep(turn,1,t));
+        }
+        return Mathf.SmoothStep(0,1,t);
     }
 
     private static Vector2 Pin(int row, int col, int columns, int rows, float u, float v,
@@ -257,17 +315,27 @@ public partial class StandSectionProof
         float sag = weight * (.027f + .06f * (1 - extent));
         // Pull the seam up at actual cloth grips only. A neighbouring paper
         // card or flag bearer does not carry any of this fabric's load.
-        float nearest = 1;
+        float nearest = 1, left = 1, right = 1;
         for (int i = 0; i < _gripCount; i++)
         {
             ref readonly var pin = ref _supports[i];
             if (!pin.Cloth) continue;
             float dx = (x-pin.X) * 13f, dy = (y-pin.Y) * 5f;
             nearest = Math.Min(nearest, dx*dx + dy*dy);
+            if (MathF.Abs(dy) < .8f)
+            {
+                if (dx >= 0) left = MathF.Min(left,x-pin.X);
+                if (dx <= 0) right = MathF.Min(right,pin.X-x);
+            }
         }
         float slack = Mathf.SmoothStep(0, 1, nearest);
         if (_people < 0) slack = .5f + .5f * MathF.Cos(Mathf.Tau * 6 * u);
-        float hem = (slack-.32f) * .039f * weight * y * y;
+        // A weighted span dips most halfway between a pair of hands.
+        // Decay into the panel so the fold joins the next course smoothly.
+        float span = left + right;
+        float dip = left < 1 && right < 1 && span > .001f
+            ? 4*left*right/span * .09f * weight * Mathf.SmoothStep(.50f,1,y) : 0;
+        float hem = (slack-.32f) * .039f * weight * y * y + dip;
         float ripple = (.016f * MathF.Sin(36 * x + y) + .006f * MathF.Sin(83 * x - 3 * y)) / weight;
         return y + free * (sag + slack*breath + hem + ripple * (.45f + .55f*slack)) - slack * lift / weight;
     }
@@ -301,6 +369,7 @@ public partial class StandSectionProof
                 var material = _material?.Invoke(row, col);
                 bool flag = _element?.Invoke(row, col) == DesignElementKind.Flags;
                 bool cloth = !flag && material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
+                if (!cloth || _fabric?.Count == FabricBatch.Limit) FlushFabric(linen, font);
                 float raised = cloth ? 1 : Raise(row,col,material,flag);
                 float u = (float)col / columns, v = (float)row / rows;
                 float end = (col + portion) / columns, foot = (row + 1f) / rows;
@@ -394,36 +463,44 @@ public partial class StandSectionProof
                             : dye;
                     }
                 }
+                if (cloth)
+                {
+                    var batch = _fabric ??= new FabricBatch();
+                    int start = batch.Vertices;
+                    int length = steps*2+2;
+                    _folds.AsSpan(0,length).CopyTo(batch.Points.AsSpan(start));
+                    _clothUv.AsSpan(0,length).CopyTo(batch.Uv.AsSpan(start));
+                    _tones.AsSpan(0,length).CopyTo(batch.Colours.AsSpan(start));
+                    for (int j = 0; j < steps*6; j++) batch.Triangles[batch.Indices++] = start + ClothTriangles[j];
+                    batch.Vertices += length;
+                    bool topEdge = !Open(row-1,col), rightEdge = !Open(row,col+1);
+                    bool rolling = _coverage < 1 && rightEdge && (portion < 1 || col+1 < columns && _pattern[row][col+1] != '.');
+                    batch.Edges[batch.Count++] = (start,start+length-2,topEdge,
+                        topEdge && (!Open(row,col-1) || col%4 == 0) ? project(u-.016f,v-.11f) : null,
+                        topEdge && rightEdge ? project(end+.016f,v-.11f) : null,
+                        bottom,_letter?.Invoke(row,col),colour,rolling ? ink : null);
+                    continue;
+                }
                 PaintStrip(steps, texture);
-                if (!cloth && corners[0].DistanceTo(corners[1]) > 7)
+                if (corners[0].DistanceTo(corners[1]) > 7)
                 {
                     var rim = new Color(1,1,1,material == DesignMaterial.Foil ? .72f : .36f);
                     for (int i = 0; i < steps; i++)
                         DrawLine(_folds[i*2], _folds[i*2+2],rim,1f);
                     DrawLine(corners[0],corners[3],new Color(0,0,0,.24f),1f);
                 }
-                if (!flag && !cloth)
+                if (!flag)
                 {
                     suspended++;
                     DrawPanelClip(corners, material, row, col, columns, rows, wind, raised, project);
                 }
-                if (cloth && !Open(row - 1, col))
-                {
-                    DrawLine(corners[0], corners[1], new Color(1, 1, 1, .57f), 1.2f);
-                    if (!Open(row, col - 1) || col % 4 == 0)
-                        DrawTie(corners[0], project(u - .016f, v - .11f));
-                    if (!Open(row, col + 1))
-                        DrawTie(corners[1], project(end + .016f, v - .11f));
-                }
-                if (bottom)
-                    for (int i = 0; i < steps; i++)
-                        DrawLine(_folds[i*2+1], _folds[i*2+3], new Color(0,0,0,.40f),
-                            material == DesignMaterial.Card ? 1.95f : 1.1f);
+                for (int i = 0; i < steps; i++)
+                    DrawLine(_folds[i*2+1], _folds[i*2+3], new Color(0,0,0,.40f),
+                        material == DesignMaterial.Card ? 1.95f : 1.1f);
                 if (_letter?.Invoke(row, col) is { } letter && font != null)
                     PrintProjectedGlyph(font, letter, colour);
-                if (cloth && _coverage < 1 && !Open(row, col + 1) && (portion < 1 || col + 1 < columns && _pattern[row][col + 1] != '.'))
-                    DrawRoll(corners[1], corners[2], ink);
             }
+        FlushFabric(linen, font);
         StampMaterials(mask);
         for (int i = 0; i < _gripCount; i++)
             if (_supports[i].Cloth && _grips[i].Engaged) fabric++;
