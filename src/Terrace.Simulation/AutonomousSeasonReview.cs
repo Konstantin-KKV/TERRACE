@@ -43,10 +43,11 @@ public sealed partial class CampaignSimulator
             var positions = _world.OrganizationRelationships.Select((edge, index) => (edge, index))
                 .ToDictionary(x => (x.edge.From, x.edge.To), x => x.index);
             var visitors = visits.OrderBy(item => item.Key.Value).ToArray();
+            var witnesses = new SeasonWitnesses(_world);
             foreach (var group in _world.Organizations.Values.Where(item => season.Participants.Contains(item.ClubId)
                          && CanSimulateMembershipFor(item)).OrderBy(item => item.Id.Value).ToList())
             {
-                RecognizeReturningSupporters(group, season, visits[group.Id], visitors, positions);
+                RecognizeReturningSupporters(group, season, visits[group.Id], visitors, positions, witnesses);
                 ReviewAwayPlaces(group, season, date);
             }
             ReviewLostContacts(season, visits, date);
@@ -59,7 +60,7 @@ public sealed partial class CampaignSimulator
     // and never speaks for the other group or creates trust or reliability.
     private void RecognizeReturningSupporters(Organization group, LeagueSeason season,
         IEnumerable<MatchdayPlan> trips, IGrouping<OrganizationId, MatchdayPlan>[] visitors,
-        Dictionary<(OrganizationId, OrganizationId), int> positions)
+        Dictionary<(OrganizationId, OrganizationId), int> positions, SeasonWitnesses witnesses)
     {
         var own = trips.ToDictionary(plan => plan.FixtureId);
         if (own.Count < 2) return;
@@ -81,8 +82,8 @@ public sealed partial class CampaignSimulator
                                && (sameClub || second.Venue == MatchdayVenue.Home)
                            let a = own[first.FixtureId].Outcome!
                            let b = own[second.FixtureId].Outcome!
-                           from witness in a.Attendees.Intersect(b.Attendees).OrderBy(id => id.Value)
-                           where first.Outcome!.Attendees.Intersect(second.Outcome!.Attendees).Any(id => id != witness)
+                           from witness in witnesses.Returning(own[first.FixtureId], own[second.FixtureId])
+                           where witnesses.Returning(first, second).Any(id => id != witness)
                            select new { first, second, a, b, witness }).FirstOrDefault();
             if (meeting is null) continue;
             var record = AddRestrictedHistory("NpcReturningContingent",
