@@ -160,3 +160,7 @@ bash tools/qa/verify_phase7_veterans.sh "$out/defer/defer-50.json"
 | Internal build | The universal development app at b126ae4 passed signature and binary checks. On Intel Mac it passed isolated save and reopen pairs both with the development library and with built-in art. The executable contains an arm64 slice. Apple Silicon execution, independent audio listening, a current Windows runtime, commercial asset clearance and wider geographic coverage remain unverified here. |
 
 **Decision.** This checkpoint is playable internally. Phase 7 remains open for balancing and long-term play. No commercial launch, distribution, licensing or purchase was initiated.
+
+## Master directive intake · 15 December 2026
+
+At de413da the [register](PHASE_7_TASK_TRACKER.md), [matrix](PHASE_7_ACCEPTANCE_MATRIX.md), [design](PHASE_7_SIMULATION_DESIGN.md) and [balance controls](PHASE_7_BALANCE_REPORT.md) govern the next integrated series. The branch and dependency order are recorded in the [plan](PHASE_7_MASTER_PLAN.md). Start A1 with an unchanged passive horizon, then B1–B2, C1, F1 and J1 under the shared authority contract. Existing open items remain in scope. Use isolated QA profiles in Local-TERRACE/phase7-master.

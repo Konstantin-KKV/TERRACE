@@ -1,0 +1,32 @@
+# Phase 7 · acceptance matrix
+
+The [register](PHASE_7_TASK_TRACKER.md) defines the tests and scope. Verified means the stated slice passed. Partial means an extension is required. Untested means implemented with insufficient evidence. Missing means absent from the audited path. Blocked is reserved for an actual external prerequisite. Evidence before de413da is preserved in the [campaign log](PHASE_7_CAMPAIGN_STATE.md).
+
+| ID | Intake status | Verified boundary or reason | Required evidence still open at intake |
+|---|---|---|---|
+| A1 | Verified | Common scheduler, two seeds and 56 replayed slots | Interrupt equivalence under new scheduling |
+| A2 | Partial | Formats through 38 and independent audits | Malformed new content and older slot migration |
+| B1 | Partial | Work contracts and training | Starting budgets, schedules and study conflicts |
+| B2 | Partial | Paid trips, shifts and protected wallets | Persistent health and household constraints |
+| B3 | Partial | Admission through retirement and 2076 mentoring | Transfer routes and mixed cohorts |
+| C1 | Partial | Real introductions, trust and sponsor checks | Autonomous, motivated choice and refusal |
+| D1 | Partial | Paid seat exclusion drives exits | Voluntary delegation and turnover comparison |
+| D2 | Untested | Large registry and regional split exist | Scaled operation costs and allocation measurements |
+| E1 | Partial | Retirement and explicit candidacy | Cross-mandate legitimacy under stress |
+| E2 | Partial | Voting and appropriation are separate | Implementation failure and political follow-up |
+| F1 | Partial | Event definitions, pending state, restricted histories | Cooldown and new contextual branches |
+| F2 | Missing | Current aggregates do not measure ineffective repeats | Cross-seed episode and consequence counts |
+| G1 | Partial | Directional witnesses and iceberg | Cooperation, loss of contact and repair without intervention |
+| G2 | Partial | Pilot regions, crisis and alternate leagues | Distant history equivalence, promotion and regional growth |
+| H1 | Partial | Ledger, reserved funds, stock and refund | Variable affordability and operating cost exposure |
+| H2 | Partial | Paired rehearsal, print custody and individual RSVP | Delegation and crowd-dependent alternatives |
+| I1 | Partial | Publication and civic receipts | Editorial autonomy and cultural evolution |
+| I2 | Partial | Dated exhibits and veteran lessons | Preservation pressure and person-specific learning |
+| J1 | Missing | Day, week and next match exist | Interruptible planning and player-facing reasons |
+| J2 | Partial | 720p, 1080p, 200-person and native routes | New localized scenarios, historical replay and crowd review |
+| K1 | Partial | Seven controls, two seeds | One-year, stressed and creative trajectories |
+| K2 | Partial | Mac timing and regional benchmarks | Increasing synthetic load and current timings |
+| L1 | Untested | Prior routes cover individual links | Updated suite, whole A–E journeys, interaction and video evidence |
+| L2 | Partial | Prior Mac builds and offline bundles | Updated restore, playable app, reports, Phase 8 proposal |
+
+Inherited [Phase 6 constraints](PHASE_6_ACCEPTANCE_MATRIX.md) include D03–08, E01–03, F03–04, G01–04, H01–05, I02 and P6M01. Preserve editorial review, sparse stands, repeated portraits, long text and geography in the internal backlog. Apple Silicon execution, independent listening, unavailable OS services and commercial rights are separate blocked or external checks. Windows runtime requires its own evidence. Platform checks cannot authorize publication.
