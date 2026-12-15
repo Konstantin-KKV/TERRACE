@@ -175,6 +175,43 @@ def community_evidence(world, history, path):
                 responses_to_departure=len(responses))
 
 
+def member_evidence(world, older, path):
+    """These pilot policies start as Railway members at the undisrupted monthly rate."""
+    career = world["PersonalCareer"]
+    statements = career.get("Contributions") or []
+    if older:
+        previous = older["PersonalCareer"].get("Contributions") or []
+        require(statements[:len(previous)] == previous, f"Earlier contribution rewritten at {path}")
+    transfers = world["Transactions"]
+    private = [t for t in transfers if t["Category"] == "Personal: Member contribution"]
+    collective = {(t["Date"], t["Destination"]): t["Amount"] for t in transfers
+                  if t["Category"] == "Membership dues" and t["Source"] == "Members"}
+    dues, waived, debits = Decimal(0), 0, []
+    if career.get("Opening") is not None:
+        require(world["FormatVersion"] >= 39, f"Unversioned career terms at {path}")
+    else:
+        require(not statements, f"Unexpected private assessment on original contract at {path}")
+    seen = set()
+    for entry in statements:
+        key = (entry["Day"], entry["Group"]["Value"])
+        share, count = entry["Paid"], entry["Payers"]
+        require(key not in seen and key[0].endswith("-01") and key[1] == OWN
+                and 0 < count <= len(world["Characters"]) and share in (0, 10), f"Invalid share at {path}")
+        require(collective.get(key, 0) == 10 * (count - 1) + share, f"Combined receipt disagrees at {path}")
+        seen.add(key)
+        if share:
+            debits.append((key[0], PLAYER, "Members", -share))
+        else:
+            waived += 1
+        dues += share
+    require(debits == [(t["Date"], t["Source"], t["Destination"], t["Amount"]) for t in private],
+            f"Missing or doubled member share at {path}")
+    return dict(member_dues=dues, waived=waived, issues=len(world.get("FanzineIssues") or []),
+                home_help=-sum(t["Amount"] for t in transfers if t["Category"] == "Personal: Home help"),
+                changes_of_leader=sum(h["Type"] == "LeadershipSuccession" for h in world["History"]),
+                seat_gifts=sum(h["Type"] == "NpcAwaySeatGiven" for h in world["History"]))
+
+
 def verify_slots(paths):
     """Only compare checkpoints in one run of one policy. Do not repair supplied saves."""
     older = None
@@ -232,6 +269,7 @@ def verify_slots(paths):
             row[key + "_cash"] = group["Cash"]
         row.update(away_day_evidence(world, older, history, path))
         row.update(community_evidence(world, history, path))
+        row.update(member_evidence(world, older, path))
         row["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         yield row
         older = world

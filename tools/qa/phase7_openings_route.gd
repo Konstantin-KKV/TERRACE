@@ -34,6 +34,12 @@ func run() -> void:
     options.select(selected)
     options.item_selected.emit(selected)
     for i in 6: await process_frame
+    for row in node("campaign-game-date").get_children():
+        if row is Label and row.visible:
+            var text: String = row.text.to_upper() if row.uppercase else row.text
+            var required: float = row.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, row.get_theme_font_size("font_size")).x
+            print("DATE FIT ", text, " width=",row.size.x, " needs=",required)
+            if not check(row.size.x + 1 >= required, "Calendar year or day clipped on career entry"): return
     if not await hold_view("01-terms"): return
     if not await click(choose("Begin as ", "Начать за: ") + "Nikita Lebedev"): return
     var first := await read_pointer_save()

@@ -127,6 +127,43 @@ public sealed class TraditionProjectTests
         Assert.Equal(closed.Id,Offer(world).Id);
     }
 
+    [Theory]
+    [InlineData(false, "depot-drive", CommunityEventKind.Charity)]
+    [InlineData(true, "five-a-side", CommunityEventKind.Tournament)]
+    public void A_previous_delivery_changes_the_autonomous_choice_with_the_same_cash_and_people(
+        bool delivered, string decision, CommunityEventKind kind)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var group = world.SelectedOrganizationId!.Value;
+        sim.RecruitMember(group, Nikita);
+        sim.RecruitMember(group, Sofia);
+        if (delivered)
+            sim.ScheduleCommunityEvent(group, CommunityEventKind.Charity, CommunityEventScale.Local, Launch.AddDays(-1), null);
+        else
+            sim.Spend(group, 60m, "Room repairs");
+        foreach (var date in new[] { Launch.AddDays(-2), Launch })
+        {
+            sim.ScheduleCommunityEvent(group, CommunityEventKind.Culture, CommunityEventScale.Local, date, null);
+            sim.AdvanceTo(date);
+        }
+        var offer = Offer(world);
+        Assert.Null(offer.ResolvedOn);
+        var before = world.Organizations[group].Cash;
+        world.SelectOrganization(world.Organizations.Keys.Single(id => id != group));
+        var active = Reload(world);
+        var live = CampaignSimulator.ForLivePilot(active);
+        live.AdvanceTo(Launch.AddDays(1));
+        Assert.Equal(decision, Offer(active).SelectedChoiceId);
+        var project = active.CommunityEvents.Last(e => e.OrganizationId == group);
+        Assert.Equal(kind, project.Kind);
+        Assert.Equal(before - project.Cost, active.Organizations[group].Cash);
+        live.AdvanceTo(project.EventDate);
+        var final = Reload(active);
+        Assert.Equal(CommunityEventResult.Completed, final.CommunityEvents.Single(e => e.Id == project.Id).Outcome!.Result);
+        Assert.Single(final.Transactions.Where(t => t.Id == project.TransactionId));
+    }
+
     [Fact]
     public void Controller_change_reserves_transport_and_funds_only_affordable_projects()
     {
