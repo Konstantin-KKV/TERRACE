@@ -15,7 +15,8 @@ public static partial class StrategySeasonComparison
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         if (Path.Exists(directory) || service is not (null or "teach" or "decline") || policy is not ("conservative" or "expansion" or "travelclub"
-            or "creative" or "community" or "neglect" or "rebuild")) return 1;
+            or "creative" or "community" or "neglect" or "rebuild" or "controlled" or "heritage" or "balanced"
+            or "decentralized" or "consolidate" or "pivot" or "studio")) return 1;
         Directory.CreateDirectory(directory);
         var world = CampaignFactory.CreateNewCampaign(seed);
         var id = world.SelectedOrganizationId!.Value;
@@ -33,6 +34,11 @@ public static partial class StrategySeasonComparison
                 var sim = run.Simulator;
                 var day = world.CurrentDate;
                 var recover = policy == "rebuild" && day >= start.AddYears(5);
+                var mature = day >= start.AddYears(10);
+                var art = policy == "creative" || policy == "pivot" && mature || policy == "studio" && !mature;
+                var growth = policy is "expansion" or "controlled" or "balanced" or "decentralized" or "consolidate"
+                    || policy == "studio" && mature;
+                var staffed = policy is "decentralized" or "balanced" or "controlled" || policy == "consolidate" && mature;
                 var failing = policy == "neglect" || policy == "rebuild" && !recover;
                 if (recover && sim.CanReviveSelectedOrganization(id)) sim.ReviveSelectedOrganization(id);
                 if (sim.IsPlayerControlled(id))
@@ -45,13 +51,35 @@ public static partial class StrategySeasonComparison
                     }
                     else
                     {
+                        if (staffed && sim.AvailableDelegates(id) is [var first, ..] available
+                            && (sim.TravelDelegate(id) is not { } assigned || !available.Contains(assigned)))
+                            sim.SetTravelDelegate(id,first);
                         if (recover && day.Day == 1 && sim.PreviewHeadquarters(id) is { RentedSince: not null, CanReturn: true })
                             sim.ReturnToInformalPremises(id);
                         if (day is { Day: 1, Month: 7 })
                         {
-                            if (policy == "expansion" || recover && run.Organization.Members.Count < 8)
-                                NominateProspects(run);
-                            if (policy == "creative")
+                            if (growth && !(policy == "consolidate" && mature)
+                                || recover && run.Organization.Members.Count < 8)
+                            {
+                                if (policy is not ("controlled" or "balanced")) NominateProspects(run);
+                                else if (run.Organization.Cash >= 6 * world.MonthlyDues(run.Organization, day)
+                                    && !world.History.Any(h => h.Type == SeasonOffice.Short && h.Date.Year == day.Year - 1
+                                        && h.RelatedEntityIds.First() == id.Value))
+                                    NominateProspects(run, 1);
+                            }
+                            if (policy == "heritage" && run.Organization.LeaderId is { } author && (day.Year-start.Year)%5==0)
+                            {
+                                var banner = new BannerSpecification($"North {day.Year}", "TERRACE", BannerMaterial.PaintedCloth,
+                                    DesignColour.Red,DesignColour.White,3,1,author);
+                                if (sim.QuoteBanner(id,banner).UnavailableReason == null)
+                                {
+                                    var artifact = sim.CreateBanner(id,banner);
+                                    if (sim.MuseumExhibitionsOf(id).LastOrDefault(e => e.ClosedOn == null) is { } last)
+                                        sim.CloseMuseumExhibition(id,last.Id);
+                                    sim.OpenMuseumExhibition(id,[artifact.Id.Value]);
+                                }
+                            }
+                            if (art || policy == "heritage" || policy == "balanced" && day.Year%2==0)
                             {
                                 string title = $"North · {day.Year}";
                                 const string copy = "Our home end. A new season and a programme for the stand.";
@@ -59,8 +87,8 @@ public static partial class StrategySeasonComparison
                                     sim.PublishFanzine(id, title, copy, 20);
                             }
                         }
-                        if (policy == "expansion" || recover) AdvanceCandidacies(run);
-                        if ((policy == "community" || recover) && day.Day == 1 && day.Month is 3 or 6 or 10 or 12)
+                        if (growth || recover) AdvanceCandidacies(run);
+                        if ((policy is "community" or "balanced" || recover) && day.Day == 1 && day.Month is 3 or 6 or 10 or 12)
                         {
                             if (day.Month == 6) HoldFundraiser(run);
                             ScheduleCommunityEvent(run, CommunityEventKind.Culture);
@@ -68,11 +96,18 @@ public static partial class StrategySeasonComparison
                         foreach (var match in FixturesOn(run, day.AddDays(1)))
                         {
                             var home = sim.MatchdayVenueFor(id, match.Id) == MatchdayVenue.Home;
+                            var previous = world.Fixtures.LastOrDefault(f => f.Result != null && f.Date < day &&
+                                (f.HomeClubId == run.Organization.ClubId || f.AwayClubId == run.Organization.ClubId));
+                            var beaten = previous?.Result is { } final && (previous.HomeClubId == run.Organization.ClubId
+                                ? final.HomeGoals < final.AwayGoals : final.HomeGoals > final.AwayGoals);
+                            // The balanced group protects a monthly call and prioritizes home work after a loss.
+                            var willing = policy != "balanced" || home || (!beaten
+                                && run.Organization.Cash >= 3 * world.MonthlyDues(run.Organization,day));
                             if (policy == "conservative" && home && run.Organization.Cash >= 6 * world.MonthlyDues(run.Organization, day)
-                                && book.Add(day.Year) || policy == "travelclub" && !home || policy == "creative" && home
-                                || policy == "expansion" || recover) BookMatchday(run, match);
+                                && book.Add(day.Year) || (policy == "travelclub" || policy == "pivot" && !mature) && !home
+                                || (art || policy == "heritage") && home || growth && willing || recover) BookMatchday(run, match);
                         }
-                        if (policy == "creative")
+                        if (art)
                             foreach (var match in FixturesOn(run, day.AddDays(ChoreographyCatalog.PartnerNoticeDays)))
                                 if (sim.MatchdayVenueFor(id, match.Id) == MatchdayVenue.Home) PrepareChoreography(run, match);
                     }
@@ -83,7 +118,7 @@ public static partial class StrategySeasonComparison
                     var booking = match.Date.AddDays(-1);
                     var display = match.Date.AddDays(-ChoreographyCatalog.PartnerNoticeDays);
                     if (booking > day && booking < next) next = booking;
-                    if (policy == "creative" && display > day && display < next) next = display;
+                    if (art && display > day && display < next) next = display;
                     if (match.Date > day && match.Date < next) next = match.Date;
                 }
                 sim.AdvanceTo(next > end ? end : next);

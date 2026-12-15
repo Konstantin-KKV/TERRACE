@@ -445,7 +445,7 @@ public static partial class StrategySeasonComparison
             && fixture.Result is not null && (fixture.HomeClubId == club || fixture.AwayClubId == club));
     }
 
-    private static void NominateProspects(Playtest run)
+    private static void NominateProspects(Playtest run, int limit = int.MaxValue)
     {
         var prospects = run.Simulator.RecruitmentProspects(run.Group);
         if (prospects.Count == 0)
@@ -454,7 +454,7 @@ public static partial class StrategySeasonComparison
             return;
         }
 
-        foreach (var prospect in prospects)
+        foreach (var prospect in prospects.Take(limit))
         {
             if (run.Simulator.NominationUnavailableReason(run.Group, prospect.Id) is { } reason)
                 run.Unavailable.Add(run.Dated(Inv($"nomination of {prospect.Name}: {reason}")));

@@ -11,11 +11,11 @@ SEEDS = (2026, 99)
 YEARS = (1, 5, 10, 25, 50)
 
 
-def run(harness, out, seed, policy):
+def run(harness, out, seed, policy, personal=PERSONAL):
     folder = out / f"seed{seed}"
     folder.mkdir(exist_ok=True, parents=True)
     target = folder / policy
-    args = ["--career-horizon", "50"] if policy in PERSONAL else ["--group-horizon"]
+    args = ["--career-horizon", "50"] if policy in personal else ["--group-horizon"]
     start = time.monotonic()
     with (folder / (policy + ".log")).open("x") as log:
         proc = subprocess.run(["dotnet", str(harness), *args, str(seed), str(target), policy],
