@@ -17,7 +17,8 @@ public sealed partial class CampaignSimulator
     /// larger open event is chosen over the local one whenever it is feasible by those same criteria.</item>
     /// <item>Among feasible kinds: one with a tradition (established, or established by the next completion) first, then the
     /// most roster members with the event's skill, then catalogue order. For the first booking after an NPC retirement,
-    /// a staffed alternative can replace an established tradition with no skilled hosts. The earliest available date is used.</item>
+    /// a staffed alternative can replace an established tradition with no skilled hosts. After losing a member to seat
+    /// shortages, a current volunteer can propose a local alternative at the next booking. The earliest available date is used.</item>
     /// <item>The scheduling record links the season, so a repeated call or a reload on the same day schedules nothing more.
     /// A group with nothing feasible keeps its cash and nothing is recorded, so no identifier is drawn.</item>
     /// </list>
@@ -45,8 +46,15 @@ public sealed partial class CampaignSimulator
                 var group = GetOrganization(groupId);
                 if (HeldCommunityEventAfter(group.Id, season)) continue;
                 if (ChooseNpcCommunityEvent(group) is not { } choice) continue;
-                Guid[] context = choice.Handover is { } transfer ? [season.Id.Value, transfer.Value] : [season.Id.Value];
-                WriteCommunityEvent(group, choice.Scale, choice.Preview, choice.Preview.Funding[0], null, context);
+                Guid[] context = [season.Id.Value];
+                string? proposal = null;
+                if (choice.Handover is { } transfer) context = [season.Id.Value, transfer.Value];
+                if (choice.Initiative is { } civic)
+                {
+                    context = [season.Id.Value, civic.Departure.Value, civic.Host.Value];
+                    proposal = $"{Name(civic.Host)} proposed a local food drive after repeated travel exclusions cost the group a member.";
+                }
+                WriteCommunityEvent(group, choice.Scale, choice.Preview, choice.Preview.Funding[0], null, context, proposal);
             }
         }
     }
@@ -56,7 +64,10 @@ public sealed partial class CampaignSimulator
         _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.ScheduledOn == season.CompletedOn
             && _world.History.Any(record => record.Id == item.SchedulingHistoryId && record.RelatedEntityIds.Contains(season.Id.Value)));
 
-    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover)? ChooseNpcCommunityEvent(Organization group)
+    private sealed record LocalInitiative(EventId Departure, CharacterId Host);
+
+    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative)?
+        ChooseNpcCommunityEvent(Organization group)
     {
         var roster = MatchdayRoster(group);
         var spendable = group.Cash - _world.MonthlyDues(group, _world.CurrentDate);
@@ -82,6 +93,7 @@ public sealed partial class CampaignSimulator
             .ThenBy(option => (int)option.Template.Kind)
             .First();
         EventId? handover = null;
+        LocalInitiative? initiative = null;
         if (best.Tradition && best.Skilled == 0 && HasCommunityTradition(group.Id, best.Template.Kind)
             && options.Any(o => !o.Tradition && o.Skilled > 0) && FirstBookingAfterHandover(group) is { } transfer)
         {
@@ -89,8 +101,38 @@ public sealed partial class CampaignSimulator
                 .OrderByDescending(o => o.Skilled).ThenBy(o => (int)o.Template.Kind).First();
             handover = transfer;
         }
+        else if (best.Template.Kind == CommunityEventKind.Culture
+            && options.Any(o => o.Template.Kind == CommunityEventKind.Charity && o.Skilled > 0)
+            && InitiativeAfterDeparture(group, roster) is { } civic)
+        {
+            best = options.Single(o => o.Template.Kind == CommunityEventKind.Charity);
+            initiative = civic;
+        }
         var funding = new[] { new CommunityFundingOption(null, "Ordinary cash", null) };
-        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover);
+        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative);
+    }
+
+    // The departure already records distinct seasons without a seat. Only the next
+    // booking can respond to it. Never fabricate a volunteer or re-admit the leaver.
+    private LocalInitiative? InitiativeAfterDeparture(Organization group, IReadOnlyList<CharacterId> roster)
+    {
+        if (!_autonomousSeasonReview || LeadershipQuestionPending(group.Id) || OpenDispute(group.Id) != null) return null;
+        var host = roster.FirstOrDefault(id => id != _world.Career?.CharacterId
+            && GetCharacter(id).Skills.Contains(CharacterSkill.CommunityWork));
+        if (host == default) return null;
+        for (var index = _world.History.Count - 1; index >= 0; index--)
+        {
+            var record = _world.History[index];
+            if (record.Date.Year <= _world.CurrentDate.Year - SeatReviewYears) break;
+            if (record.Type == "CommunityEventScheduled" && record.RelatedEntityIds.Contains(group.Id.Value)) break;
+            if (record.Type != "NpcAwayMemberLeft" || record.RestrictedTo is not { Count: 1 }
+                || !record.RestrictedTo.Contains(group.Id) || record.RelatedEntityIds.Count < 3 + RepeatedShortageSeasons
+                || record.RelatedEntityIds.First() != group.Id.Value) continue;
+            var former = new CharacterId(record.RelatedEntityIds.ElementAt(1));
+            if (group.Members.GetValueOrDefault(former) != MembershipStatus.FormerMember) return null;
+            return new(record.Id, host);
+        }
+        return null;
     }
 
     // The automatic handover vacates and fills the office on the same day.

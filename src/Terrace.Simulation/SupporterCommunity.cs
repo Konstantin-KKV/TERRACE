@@ -140,7 +140,7 @@ public sealed partial class CampaignSimulator
     /// related identifiers (empty for the player command, so its records are unchanged).
     /// </summary>
     private CommunityEvent WriteCommunityEvent(Organization organization, CommunityEventScale scale, CommunityEventPreview preview,
-        CommunityFundingOption payment, RestrictedFundId? fundId, params Guid[] context)
+        CommunityFundingOption payment, RestrictedFundId? fundId, Guid[]? context = null, string? proposal = null)
     {
         var organizationId = organization.Id;
         var kind = preview.Template.Kind;
@@ -151,8 +151,9 @@ public sealed partial class CampaignSimulator
             preview.Template.Name, CommunityEventCatalog.LedgerCategory));
         var record = RecordInternal(organization, "CommunityEventScheduled",
             $"{organization.Name} scheduled {preview.Template.Name} for {date:yyyy-MM-dd} at {preview.Venue}. "
-            + $"{preview.Cost:0.00} units paid from {payment.Label.ToLowerInvariant()}.",
-            null, new[] { id.Value, organizationId.Value, transactionId }.Concat(context).ToArray());
+            + $"{preview.Cost:0.00} units paid from {payment.Label.ToLowerInvariant()}."
+            + (proposal is null ? "" : $" {proposal}"),
+            null, new[] { id.Value, organizationId.Value, transactionId }.Concat(context ?? []).ToArray());
         if (fundId is { } restricted)
         {
             var fund = _world.RestrictedFunds.Single(item => item.Id == restricted);

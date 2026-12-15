@@ -385,7 +385,7 @@ public sealed partial class CampaignSimulator
         var partner = GetOrganization(invitation.Partner);
 
         var evening = WriteCommunityEvent(owner, MuseumCollaborationPolicy.EveningScale, plan.Preview, plan.Payment, plan.Payment.FundId,
-            invitation.ContactRecordId, triggered.Id.Value);
+            [invitation.ContactRecordId, triggered.Id.Value]);
         AddRestrictedHistory(MuseumCollaborationAgreedHistoryType,
             $"{owner.Name} accepted the invitation from {partner.Name} and scheduled a shared {evening.Name.ToLowerInvariant()} for "
             + $"{evening.EventDate:yyyy-MM-dd} at {evening.Venue}, where stories sent by {Name(new CharacterId(invitation.Ids[3]))} "

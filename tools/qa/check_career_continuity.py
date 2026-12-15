@@ -132,18 +132,47 @@ def away_day_evidence(world, older, history, path):
 
 def community_evidence(world, history, path):
     changes = set()
+    responses = set()
+    people = {c["Id"]: c for c in world["Characters"]}
+    journeys = {p["Outcome"]["HistoryId"]: p for p in world["MatchdayPlans"] if p["Outcome"]}
+    payments = {p["Id"]: p for p in world["Transactions"]}
     kinds = Counter()
     for event in world["CommunityEvents"]:
         scheduled = history[event["SchedulingHistoryId"]]
         kinds[event["Kind"]] += 1
         for key in scheduled["RelatedEntityIds"]:
             source = history.get(key, {})
+            if source.get("Type") == "NpcAwayMemberLeft":
+                group = event["OrganizationId"]
+                refs = source["RelatedEntityIds"]
+                host = scheduled["RelatedEntityIds"][-1]
+                require(key not in responses and source["Date"] <= event["ScheduledOn"]
+                        and event["Kind"] == 1 and group == refs[0] and source["RestrictedTo"] == [group]
+                        and scheduled["RestrictedTo"] == [group] and host not in (refs[1], PLAYER)
+                        and 3 in people[host]["Skills"] and people[host]["Name"] in scheduled["Description"],
+                        f"Invalid volunteer or reused departure at {path}")
+                seasons = set()
+                for loss in refs[3:]:
+                    evidence = history[loss]
+                    members = evidence["RelatedEntityIds"]
+                    plan = journeys[members[2]]
+                    require(evidence["Type"] == "NpcAwaySeatShortage" and members[0] == plan["OrganizationId"] == group
+                            and refs[1] in members[3:] and refs[1] in plan["Outcome"]["LeftBehindIds"]
+                            and plan["Capacity"] == len(plan["Outcome"]["AttendeeIds"])
+                            and payments[plan["TransactionId"]]["Amount"] == -plan["Cost"],
+                            f"Missing paid seat shortage at {path}")
+                    seasons.add(members[1])
+                charge = payments[event["TransactionId"]]
+                require(len(seasons) >= 3 and charge["Source"] == group and charge["Amount"] == -event["Cost"]
+                        and charge["Date"] == event["ScheduledOn"], f"Unsupported community booking at {path}")
+                responses.add(key)
             if source.get("Type") != "LeadershipSuccession":
                 continue
             require(key not in changes and source["Date"] <= event["ScheduledOn"]
                     and event["OrganizationId"] in source["RelatedEntityIds"], f"Repeated or misattributed handover at {path}")
             changes.add(key)
-    return dict(story_evenings=kinds[0], food_drives=kinds[1], tournaments=kinds[2], new_mandate_events=len(changes))
+    return dict(story_evenings=kinds[0], food_drives=kinds[1], tournaments=kinds[2], new_mandate_events=len(changes),
+                responses_to_departure=len(responses))
 
 
 def verify_slots(paths):
