@@ -32,3 +32,15 @@ Stable IDs refer to the current master directive. Rows retain the intake finding
 ## Execution record
 
 Read each row against the [current acceptance decisions](PHASE_7_ACCEPTANCE_MATRIX.md#current-decisions--15-december-2026). Runtime revisions 9fb6dd1, 9208ede, 4ea637d, 6f242af and 9c45328 implement the new contracts, shared receipts, protected clock, voluntary seats, generational projects and follow-up corrections. Harness and audit revisions 456556c and 3aa5418 add reproducible controls. [Evidence and remaining work](PHASE_7_CAMPAIGN_STATE.md) carry forward the incomplete production requirements.
+
+### Integration after 52a9c07
+
+| Tasks | Delivered and exercised | Evidence |
+|---|---|---|
+| A1–B2, K2 | d56b4dd, 54cd47b · shift weeks and indexed validation, late recovery and old bills | [Profiles](PHASE_7_PERFORMANCE.md), [household outcomes](PHASE_7_OUTCOMES.md) |
+| B3, C1, D1, E1–E2 | 3c0fdb2, 5a0a63b · affiliate reference, real exclusion and refusal, five independent starts | [Walkthroughs](PHASE_7_WALKTHROUGHS.md), [controls](PHASE_7_BALANCE_REPORT.md) |
+| F1–G1, H1, I1–I2 | d894472, 2c11fb7, e0f16fb · current evidence for decisions, archive teaching, original and filing | [Counts](PHASE_7_EVENT_COVERAGE.md), [contracts](../architecture/SAVE_FORMAT.md) |
+| D2, G2, K1–K2 | 625f2b9, cf2eef8 · seasonal indexing, regional and distant replay, transfer into focus | [Scale](PHASE_7_SCALE.md), [careers](PHASE_7_OUTCOMES.md) |
+| H2, J1–J2, L1–L2 | b54935c, 3423990 · contact study, interactions, archive jump, verified evidence and internal export | [Current decisions](PHASE_7_ACCEPTANCE_MATRIX.md), [verification](PHASE_7_VERIFICATION.md) |
+
+Keep all partial rows in the next handoff. The [master plan](PHASE_7_MASTER_PLAN.md) prioritizes the observed policy convergence and limits further scale work to changes with measured evidence.

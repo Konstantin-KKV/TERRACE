@@ -33,33 +33,33 @@ Inherited [Phase 6 constraints](PHASE_6_ACCEPTANCE_MATRIX.md) include D03–08, 
 
 ## Current decisions · 15 December 2026
 
-Runtime source 9c45328. The [walkthroughs](PHASE_7_WALKTHROUGHS.md), [balance](PHASE_7_BALANCE_REPORT.md), [event counts](PHASE_7_EVENT_COVERAGE.md), [performance](PHASE_7_PERFORMANCE.md) and [test record](PHASE_7_VERIFICATION.md) describe the checks behind each decision. A verified row covers the specific boundary shown. Later requirements persist even where a branch of the work passed.
+Runtime source `cf2eef8`. [Verification](PHASE_7_VERIFICATION.md) separates the full suite from the targeted final reruns. See the [walkthroughs](PHASE_7_WALKTHROUGHS.md), [outcomes](PHASE_7_OUTCOMES.md), [balance](PHASE_7_BALANCE_REPORT.md), [event counts](PHASE_7_EVENT_COVERAGE.md), [load profiles](PHASE_7_PERFORMANCE.md) and [scale controls](PHASE_7_SCALE.md). A verified row covers the specific boundary shown. The original task register and Phase 6 exceptions remain in force.
 
 | ID | Current | Verified in this series | Still open |
 |---|---|---|---|
-| A1 | Verified | Daily and protected advance, deliberate deadline replay and 90 independent next days | Extend interruption tests with every future scheduler |
-| A2 | Partial | Old contracts preserved, 39 validated, forged project, payroll and contribution records rejected | No exhaustive archive of every historical format and content pack |
-| B1 | Verified | Three contract openings, mixed rates and dated qualifications in native and managed tests | More career environments outside the pilot |
-| B2 | Partial | Real missed bills, service charges, recovery and protected savings | End health saturation and family floor effects |
-| B3 | Partial | Sponsorship deadline, service, stepping down, veteran return and 2076 teaching | Cross-organization transfer and different controlled generations |
-| C1 | Partial | Witnessed introductions, voluntary seat gift, refusal under controlled conditions | No natural refusal observed in the 18 long campaigns |
-| D1 | Partial | Paid exclusions, 56 exits and 34 gifts in the matched set | Net decline and institutional recovery across more rosters |
-| D2 | Partial | Real costs and authority at increasing synthetic loads | Multi-season branch and dense population behavior |
-| E1 | Partial | Later-born leaders, retirement, protection for training at home and explicit player consent | Broader electoral and mandate challenges |
-| E2 | Partial | Three tied ballots lapse, funding choices compete with rent and attendance | Consequences over several political terms |
-| F1 | Verified | Seven dates, qualified proposers, automatic choices, expiry, failure and 14-day delivery | Add more distinct causes with the same safeguards |
-| F2 | Partial | Complete two-seed count of repeat decisions, activities and effects | 73% of remaining routine meetings repeated the same people and answer |
-| G1 | Partial | Directional loss, return and retained causes in controlled cases. Two faded contacts in the press sample | Wider natural repair and reciprocity |
-| G2 | Partial | Regional independent replay, pyramid and promotion controls | Reduced-detail equivalence and new geographies |
-| H1 | Partial | Shared dues, reserve, waiver, single debit, travel shortage and refund | Persistent surplus on several active paths |
-| H2 | Partial | Paid places, planned versus actual attendance, zero, underfilled and cancelled displays | Remaining material contact and crowd review from Phase 6 |
-| I1 | Partial | Delegated press budget, earlier drive changing NPC choice and a new mandate programme | More distinct publishing outcomes and reader influence |
-| I2 | Partial | Programme provenance, lessons with two witnesses and later learners | Conservation pressure and varied historical assets |
-| J1 | Verified | Five date-changing actions against sixteen. Exact date, deadline, explicit bypass, keyboard and pointer | Other activities still need measured journeys |
-| J2 | Partial | RU/EN native 720p and 900p, real display, film and export checks | Long texts, portrait continuity, sparse stands and asset coverage |
-| K1 | Verified | Nine policies on two seeds at five horizons with full replay | Human engagement and a wider sensitivity study |
-| K2 | Partial | Timed campaigns, regional diagnostic and 63 synthetic trials | Profile the 2076 resume and full-season stress |
-| L1 | Partial | Full automated pilot coverage and A–E evidence at different levels | Uninterrupted human evaluation across the long arc |
-| L2 | Partial | Internal export, evidence archives, recovery drill and Phase 8 proposal | External gates and the gameplay gaps above |
+| A1 | Verified | Daily and protected advance, deliberate deadline replay and 90 matching next days after each change | Keep interrupt tests for new scheduled activities |
+| A2 | Partial | Through format 39, old shift weeks preserved, forged payroll, dues and custody evidence rejected | Exhaustive historical content pack coverage |
+| B1 | Verified | Three opening contracts, mixed rates and dated qualifications in native and managed tests | More career environments outside the pilot |
+| B2 | Verified | Meal, rest and paid work interact. Health ended at 70–97. Two recovery paths from support zero reached 60 and 20 | Three family scores still ended at zero. Assess discoverability and repetition |
+| B3 | Partial | Resignation, a known sponsor and recent service led to admission at an affiliate after reload. Veteran lessons and stepping down retained | Broader mobility outside the parent and branch |
+| C1 | Verified | 49 voluntary seat transfers and one unforced refusal in 14 matched campaigns. Player consent tested | Sample rare conflicts in more settings |
+| D1 | Partial | 56 exclusion exits in 14 careers. In 18 careers North went through 71 drops and recoveries | All 36 group histories ended larger than at year one |
+| D2 | Verified | Roster 200 and 200-group two-season controls reconcile cash, fixtures, continued membership and replay | Multi-generation dense branch comparisons |
+| E1 | Partial | Later-born leaders, retirement, explicit consent and a native succession path | Confidence shock left operations unchanged ten years on |
+| E2 | Partial | Tied ballots, training, trial admission, rent and travel trade-offs, paid delivery failure | Follow disputed legitimacy through several mandates |
+| F1 | Verified | Qualified proposals, seven-day choices, expiry, failure, delivery at 14 days and an archive lesson at 21 days | Extend cause diversity as new events enter |
+| F2 | Verified | Repeated meeting rate fell from 73.0% to 34.2% on matched policies. Dues and fixtures preserved | Initial proposals still concentrate on one project |
+| G1 | Partial | Directional memory, loss and repair in controls. Two faded contacts on the press path | Frequency of reciprocal repair outside controls |
+| G2 | Partial | Remote seasonal witness summaries match 32 full-detail files, including replay. Takeover preserves history. Ten-season pyramid replay passed | Test other high-cost distant systems before wider geographic expansion |
+| H1 | Partial | One debit, reserves, waived dues, fare shortages, refunds, missed bills and five independent starting conditions | Late surplus and recovery after prolonged loss |
+| H2 | Partial | Payment, planned and actual holder counts, absent and withdrawn displays, sparse grip and pose checks | Cloth contact, motion and extreme viewing angles |
+| I1 | Partial | Delegated press budget, prior service changing project choice, new mandate programme | Reader influence and editorial response variety |
+| I2 | Verified | A 25-year programme reached a named learner. Copy, oral, filing, expiry and failed teaching tested. Both languages reopen the exact original | Historical art diversity and additional conservation decisions |
+| J1 | Verified | Five date-changing actions against sixteen. Exact date, deadline, explicit bypass, keyboard and pointer | Measure additional activities |
+| J2 | Partial | RU/EN native 720p and 900p, real display, film and export checks | Long text, portrait continuity and inherited visual exceptions |
+| K1 | Verified | Nine policies on two seeds at five horizons with independent next-day replay | Longer human play and wider sensitivity study |
+| K2 | Verified | 12 paired load observations, measured late resume, two seasons through 200 groups, ten regional seasons | Repeat isolated device measurements and longer dense runs |
+| L1 | Partial | Automated suites and playable A–E evidence at different levels | Independent sustained player evaluation |
+| L2 | Partial | Internal export, evidence archives, recovery process, Phase 8 proposal | External gates and the gameplay gaps above |
 
-**Decision.** The current pilot is playable internally. Full Phase 7 production acceptance remains open. Steam, public alpha, commercial clearance, independent listening, native Apple Silicon and Windows execution have no new approval here.
+**Decision.** Accept this revision for internal play and recovery. Full Phase 7 production acceptance stays open. Native Apple Silicon and Windows runs, independent listening, rights clearance and external distribution require separate evidence and authorization.

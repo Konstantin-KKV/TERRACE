@@ -20,3 +20,9 @@ The internal runs used the local development library and the built-in fallback. 
 | Archive and community | Dated programmes, charity and competition receipts can share visual treatments. Repeated programmes need distinguishable provenance. | Review source-linked historic variants, captions and archive readability without inventing match images |
 | Travel and regional expansion | Pilot and fictional regional tests do not establish coverage outside their data | Verify every new map layer, ground, emblem, transit photo, flag and translation before inclusion |
 | Recording and audio | The QA recording is silent. The app smoke check runs with the dummy audio driver. | Independent listening and rights review of recordings, loops and chants |
+
+### Follow-up visual evidence · b54935c through 2c11fb7
+
+* Sparse stands use row-aware placement and contact shadows. The largest cutout sheet supplies 36 poses, with 12 on the smaller sheet. Hand anchors follow the projected hem, ties or poles. Illustrative spectators and synthetic grip studies do not establish paid attendance. Check repeated silhouettes, grip occlusion and material weight on other terraces. This projection does not simulate full cloth dynamics.
+* Larger portraits can mark a decade-old photograph with its intake year or a file label. The source face stays fixed. Age progression and distinct portraits for later cohorts remain open.
+* Custody records now lead to the original programme by accession ID. The link proves provenance. Additional period artwork, source permissions and independent listening still require separate review.

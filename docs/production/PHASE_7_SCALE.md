@@ -1,5 +1,24 @@
 # Phase 7 · Synthetic scale measurements
 
+## Two-season continuation · 2c11fb7
+
+Run `dotnet tools/Terrace.SimulationHarness/bin/Release/net8.0/Terrace.SimulationHarness.dll --scale-seasons 2026 <new-directory>` after a Release build. Repeat with seed 99. These pilot groups and supporters are fictional stress data. Every year ends with cash reconciliation, membership uniqueness, fixture checks and a validated gzip save. The second year compares the continuing simulation to an independently loaded first year.
+
+The 200-group case produced 39,304 directed recognition records. Searching the growing relationship list for every witnessed pair raised year-two CPU work sharply. The season now indexes existing directed pairs once and sorts the visitors once. A pair is processed once per season. New edges append. The index dies at the end of the seasonal pass. All eight seed 2026 full-state hashes and their replay hashes stayed identical across the change. The 99 run agreed with its own continuations.
+
+| Groups / selected roster | Year two before, ms | Year two after, ms | Seed 99 after, ms | People at end | Paid outcomes | Stamps |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 / 200 | 95.34 | 99.11 | 65.99 | 213 | 10 | 24 |
+| 10 / 10 | 48.44 | 47.74 | 42.37 | 103 | 98 | 820 |
+| 50 / 10 | 1026.43 | 427.26 | 280.59 | 503 | 538 | 4800 |
+| 200 / 10 | 24483.43 | 2313.24 | 1352.28 | 2003 | 2188 | 19732 |
+
+Single wall-clock observations under concurrent load. In the largest case the first year varied from 495 to 1,309 ms in the two seed 2026 runs. The result supports the optimization on the dense second season. It does not establish a general speed multiplier. The full-detail 200-group control still grew to 51,805 history entries and 13,663,997 compressed bytes after two years. No skipping of distant organizations is enabled by this index.
+
+The independent ten-season Serrandia control (`--regional-pyramid-benchmark 10 1403`) started with 12 groups and 48 founders. By 2035 it had 156 supporters, 471 paid matchdays, 26 exchanges and 94 community bookings. There were ten promotion decisions. The full save matched replay. The comparison with NPC planning off retained 48 supporters and recorded no bookings. Turning off planning is a negative control and would not be a valid distant-world mode.
+
+## Earlier 32-day measurements
+
 The largest sample used 200 supporter organizations and 1,999 characters. In the first seed 2026 run, 32 days took a median 220 ms, a compressed save took 94 ms and a validated load took 142 ms. The two-group run with 200 selected members took 1.83 ms to simulate the same interval. These are separate workloads. The first is the stronger candidate for profiling at the next world expansion.
 
 ## Reproduce the sample
@@ -59,3 +78,11 @@ All 63 measured trials across three processes passed replay checks. Seed 99 at 2
 This samples backend work in a short pilot interval. The synthetic population shares four clubs and has sparse social ties. The tool does not exercise a larger geography, season-close succession and contacts, branch splits, multi-year retention, or a full 200-passenger trip. The fixed rail choice isolates seat pressure and cannot establish strategy balance. The measured drop in aggregate cash warrants comparing full seasons and different travel choices before drawing conclusions about solvency.
 
 Godot startup, drawing, visible row counts, input latency, audio and native architecture checks remain separate. The run isolates the highest-cost stages but cannot attribute their costs to individual methods. Profile NPC settlement, memory allocation and load validation on the same seed before changing them. Keep these samples alongside the regional benchmark and long campaign controls for D2, G2 and K2.
+
+## Remote attendance · cf2eef8
+
+[SeasonWitnesses](../../src/Terrace.Simulation/SeasonWitnesses.cs) summarizes the intersections of paid journeys for organizations outside the current player and affiliate circle. Selection and membership are read for each season. The complete receipts stay available for promotion into the active group, other questions and later saves. The [takeover test](../../tests/Terrace.Simulation.Tests/RemoteSeasonTests.cs) puts both sections in the background, then selects Railway in the next season. The earlier memories and four plans survive, and only the other group automatically increases its familiarity.
+
+The same two-season command produced 16 new group/year rows. All 32 files, including the resumed versions, matched the full-detail controls byte for byte. At 200 groups the second year took 1,347.19 ms in seed 2026 and 1,610.99 ms in seed 99, against 2,313.24 and 1,352.28 ms with only the relationship index. Under shared load the change went in different directions. Treat equivalence and the bounded number of witness IDs as established. The timing sample cannot support a universal speed claim. In Serrandia all ten promotions and the aggregate totals above were preserved with an independently resumed campaign.
+
+The cost reduction applies only to seasonal recognition. The simulator still handles paid plans, sensitive event dates, leader eligibility and balances at full detail. Expand aggregation only where a comparable replay control exists.

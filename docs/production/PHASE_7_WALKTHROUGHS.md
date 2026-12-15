@@ -1,5 +1,24 @@
 # Phase 7 · gameplay walkthroughs
 
+## Current route evidence · cf2eef8
+
+These are scripted routes with isolated copies. Different years and roles come from separate campaigns. The film `Local-TERRACE/p7-closure/TERRACE-P7-review.mp4` shows input in the native client at 2c11fb7 before the background witness optimization. The last windowed season route and two exported restarts run that optimization. The gallery folders below refer to `TERRACE-P7-gallery.zip`.
+
+| Chapter | Player action and result | Source and boundary |
+|---|---|---|
+| 00:00 | A · The player leaves the parent, obtains a local sponsor and enters Kalinovka as a regular member. On 11 July 2026 the old register still says former member after reload. | 01, English and Russian. Prepared service and affiliation. Pointer buttons and a scripted selection signal |
+| 00:17.375 | B · Choose a design, reserve a lot, pay 66 once, review the result and continue after reload. Two holders actually deployed it. | 02–07. The separate study of 96, 97, 200 and 1,008 spectators is synthetic. Four hands return to the real deployment |
+| 00:48.250 | E · Choose a facsimile for 35 on 22 September 2051. Mikhail teaches Gleb Sorokin three weeks later. Jump from the dated journal to the museum original from 20 September 2026. | 08–09. The English route chooses free oral instruction. Both open accession `c3a5f5a9-635a-d06c-fc53-aea9536db54f`. Managed tests cover filing and missed teaching |
+| 01:07.250 | C · A volunteer commitment overlaps work in 2076. Cooking and rest change projected health from −7 to +1. The next bill is 20. | 12. The comparison without those choices cost 30.5 on the earlier migrated career. The current press run also verifies the protected 20 payment |
+
+Additional scenarios outside the film follow.
+
+* **C · Recovering from zero support.** Use two copies of the genuine seed 99 recovery slot on 1 July 2076. Spend three hours each week for four weeks, save and reload midway. By 29 July visits cost 128 including household bills and restore support to 60. Housework costs 80 and restores it to 20. The same 12 hours produce different practical options. See 13–14.
+* **D · Leaving the world alone.** Passive play leaves Railway at three members and North at 47 in both seeds. [Independent controls](PHASE_7_BALANCE_REPORT.md) vary North's initial cash, training, founders and confidence with an inactive player. These are harness comparisons. In 16 the Russian windowed client completed two seasons, checked 36 fixtures, admission, handover, a veteran and the historical standings.
+* **E · Returning to an old group.** Six native checks cover a 2031 away gathering and 2076 home meetings in both languages and two display sizes. The separate Russian veteran route found a generated contact through pagination, checked the intake date, advanced a week and reopened the slot. See 10–11. The [outcomes](PHASE_7_OUTCOMES.md) trace one recovery over almost twenty years.
+
+## Earlier campaigns
+
 These runs cover directive §§132–138. Logs for A–C start in `Local-TERRACE/phase7-master/`. The final seed series and veteran replays for D–E are in `Local-TERRACE/phase7-verified/`. A and C used windowed Godot with isolated saves. The `live-extra` routes ran Godot headlessly. The long campaigns used the simulation harness.
 
 ## A · A new supporter

@@ -75,3 +75,17 @@ The [current matrix](PHASE_7_ACCEPTANCE_MATRIX.md) and [recovery state](PHASE_7_
 3. Build the next late-career choice from preserved evidence. Test an editor deciding whether a scarce original can be loaned, copied or withheld, with an identifiable reader, cost, return date and consequence. Recheck archive custody before adding distribution or new art.
 4. Use the resulting pressure to test transfer, voluntary succession, institutional continuity and recovery. Preserve the original player's private ledger. Changing the controlled person remains a separate product decision.
 5. Compare full and reduced detail against the same paid trips, election results and timestamps before expanding the database. The [Phase 8 proposal](PHASE_8_WORLD_DATABASE_PLAN.md) is a dependency plan. No external data import or release follows from this checkpoint.
+
+## Integrated internal build · cf2eef8
+
+1. **A–C.** Profiled late loads and indexed personal validation. Rest, household work, age and shift overlap now affect the same protected accounts. A referral can follow a former member to a related branch. Two recovery paths from the same stranded family and a native transfer demonstrate the difference.
+2. **D–F.** Tested founder, cash, community training and confidence changes separately. A routine meeting needs fresh evidence. A programme can pass knowledge after 25 years through a paid or free choice with a delayed outcome. The original remains accessible from the decision.
+3. **G–J.** Indexed directional contacts and reduced distant witness work. Verified full-state agreement after resume, group takeover and two regional seasons in the native client. Updated physical contact on sparse stands without changing paid attendance. The [visual register](../assets/MISSING_ASSETS.md) preserves the exceptions.
+4. **K–L.** Compared nine policies on two seeds, followed 90 restores, audited all five horizons, reran the affected native journeys and exported the build. Use the [current matrix](PHASE_7_ACCEPTANCE_MATRIX.md) and [verification record](PHASE_7_VERIFICATION.md) for the scope of each conclusion.
+
+### Remaining production work in dependency order
+
+* Start with the five [autonomy controls](PHASE_7_ORGANIZATION_CONTRAST.csv). Follow the low-confidence case through a contested successor with an actual rival and a spending mandate. Compare the next two terms, voluntary exits and cash with unchanged founders. Avoid a random penalty for a different seed.
+* Use those results to assess lasting loss of members and late surpluses. Keep the existing closure, vacancy and revival cases as controls. Compare family recovery and the earliest funding choice in human play before retuning prices.
+* Test reader response to failed and successful issues, cross-club mobility, and the next archive decision. Retain the single-owner original, the delayed failure and the same ledger. Keep distinct demand for period artwork in the asset register.
+* Extend bounded simulation only after measuring the next bottleneck. Use the same switch of foreground, checkpoint hashes and independent replay as the witness study. Preserve separate checks for sustained enjoyment, visuals, rights, sound and platform execution. The [Phase 8 proposal](PHASE_8_WORLD_DATABASE_PLAN.md) remains a dependency plan.

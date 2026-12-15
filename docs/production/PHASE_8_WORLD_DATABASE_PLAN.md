@@ -12,3 +12,7 @@ This is a proposal for a separate phase. The internal pilot and its live saves r
 | 6 | Stage a versioned import, migration and rollback exercise with the prior world available offline. Keep user campaigns pinned to their originating revision until migrated explicitly. | Verify checksums, restored tree, compatibility and map, museum and search routes. Compare scale to [the synthetic control](PHASE_7_SCALE.md). |
 
 The first engineering task is the identity manifest plus a dry-run validator on the existing pilot. Before adding real entities, agree on sources and permitted use. No real organization should inherit fictional disputes, reputational claims or generated biographies. Art and audio review remain separate gates.
+
+## Controls inherited from cf2eef8
+
+Keep the fictional Serrandia ten-season control (12 groups, 48 to 156 supporters, 471 paid plans, 26 exchanges and 94 community bookings) and both two-season 200-group trials. Compare dated appointments, contact witnesses, promotion results, cash and compressed state through save and takeover. The new remote summary covers seasonal attendance only. Run [the five organization controls](PHASE_7_BALANCE_REPORT.md) on any draft region before increasing world size. Label all such outcomes as generated data. They are never evidence about real clubs, people or historic events.

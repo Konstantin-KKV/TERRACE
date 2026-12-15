@@ -44,3 +44,11 @@ This milestone deliberately does not implement the full relationship iceberg, fa
 - The headless harness is a developer tool. It stays omniscient and its output is unchanged.
 
 Details: [PHASE_2_MECHANICS_FOUNDATION.md](./PHASE_2_MECHANICS_FOUNDATION.md#relationship-iceberg-first-playable-milestone).
+
+## Phase 7 · personal work and institutional memory
+
+The rules through `2c11fb7` use the existing campaign clock. `PersonalCareer` calculates shift costs and recovery from dated activity. `CampaignSimulator` settles the bill, evaluates service references at the receiving group and schedules archive lessons after community events and before leadership checks. Commands and automatic choices use the same event records. The journal uses the restricted custody history to open the original museum accession by ID. Following the link has no financial or skill effect.
+
+Season review builds a directed relationship index and orders the visiting groups once per season. New relationships append during the pass. The index expires with the review. The persistence reader separately reuses per-load lookups for trips, personal debits and history references. Neither index contributes to saved state or the identifier sequence.
+
+See [simulation rules](../production/PHASE_7_SIMULATION_DESIGN.md), [save validation](SAVE_FORMAT.md) and [season measurements](../production/PHASE_7_SCALE.md).

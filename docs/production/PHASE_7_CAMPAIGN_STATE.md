@@ -1,5 +1,17 @@
 # Career campaign record · 15 December 2026
 
+## Current handoff · 15 December 2026
+
+Branch `mac/phase-7` descends from the Phase 6 checkpoint `c5a12681b278cc674c9f231cf4a8d244ee0dc72c`. The previous handoff was 52a9c07. The running game and internal export use `cf2eef8af07ec396fb293671fbc5bf25351df074`. The final evidence checker is 3423990. The documentation commit is recorded with its complete hash in `Local-TERRACE/p7-closure/REVISION.txt` alongside the new recovery bundle. The [matrix](PHASE_7_ACCEPTANCE_MATRIX.md) and [verification record](PHASE_7_VERIFICATION.md) describe this handoff. Older entries below are historical.
+
+* Play with `Local-TERRACE/production6/mac.PCdGuB/Play Internal.command` on this machine. The separate internal ZIP uses built-in art on a new machine unless an authorized development library is provided. Preserve older builds. Private development art and game saves stay outside Git.
+* The same personal calendar now carries shift fatigue, meals, rest, family recovery and service after resignation. A sponsor can recognize that service at an affiliate. Both languages link late archive teaching to the original programme. Routine meetings check fresh causes. Remote recognition retains first-hand evidence. See [rules](PHASE_7_SIMULATION_DESIGN.md) and [playthroughs](PHASE_7_WALKTHROUGHS.md).
+* All 689 managed tests passed. The integrated campaign covers 129 independent Godot cases plus nine prepared cases, targeted reruns, 90 career checkpoints, 20 organization controls, 80 scale files and two exported save/reload paths. The four evidence ZIPs and the internal app are stored in `Local-TERRACE/p7-closure`. The [balance report](PHASE_7_BALANCE_REPORT.md) separates observed differences from causal claims.
+* Next, compare a real contested mandate to the low-confidence control in `--organization-contrast`. Follow spending and departures over two elected terms. Health no longer ends at 100 on active careers, but three paths finish without family support. Every group history ended above year-one membership. Later savings, repeated first proposals and visual exceptions still need review.
+* Internal use only. Independent long play, Apple Silicon and Windows runtime, listening and rights clearance remain unverified. Keep the pilot fictional and the [Phase 8 scope](PHASE_8_WORLD_DATABASE_PLAN.md) separate. No distribution or acquisition was initiated.
+
+## Earlier history
+
 The internal Phase 6 checkpoint is c5a1268 on mac/phase-6. The first Phase 7 playable series uses a78746d on mac/phase-7 plus the bilingual date assertion in 7ad19a1. The [master plan](PHASE_7_MASTER_PLAN.md) and the original [matrix](PHASE_6_ACCEPTANCE_MATRIX.md) remain in force. This is a technical and gameplay progress record. It confers no distribution approval.
 
 ## What changes a career

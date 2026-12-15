@@ -46,3 +46,9 @@ For each archived seed 2026 checkpoint from 1 July 2076, three pairs of fresh ha
 | Handover | 204.67 → 21.73 | 1,631.2 → 1,412.3 | 785.3 → 463.1 |
 
 All 12 runs advanced both restored worlds to 2 July. The full JSON digests matched within each run and across both variants for each career. The store timers include file access, decompression, deserialization, validation and materialization. They exclude scene construction, rendering and the advance itself. OS file caches were left intact. Three pairs per career give a local comparison under concurrent development load. Timing logs are in `Local-TERRACE/pacing-master/profile/{before,after}-{press,handover}-{1,2,3}.log`.
+
+## Integrated campaigns · 15 December 2026
+
+Eighteen 50-year careers ran with up to three workers. Per-process wall time ranged from 6.07 to 52.00 seconds, median 35.23. Maximum resident size per process ranged from 127.75 to 168.16 MiB. The final compressed slots measured 2,603,355–3,557,825 bytes. Source measurements are the 18 `seed*/*.time` files in the test archive and the corresponding year-50 saves. This includes harness work and checkpoint writing. It is not a frame-time budget.
+
+The windowed Russian veteran route logged 4,570 ms for Continue on the current late slot, then checked intake dates, paged contacts, the diary, a week of play and reload. This single run included display work under concurrent load. Keep it separate from the paired store measurements above. See [season controls](PHASE_7_SCALE.md) for the measured cost of increasing organizational density.

@@ -1,5 +1,32 @@
 # Phase 7 · verification record
 
+## Current integration · 15 December 2026
+
+The final export and simulation use `cf2eef8af07ec396fb293671fbc5bf25351df074` on Intel macOS with Godot 4.7.2 .NET. The film shows 2c11fb7. The only later change to game code is the background seasonal witness calculation. The archive checker at 3423990 reran from a separately extracted copy. The solution build passed with zero warnings and errors.
+
+| Check | Result and boundary |
+|---|---|
+| Managed | 374 simulation and 315 persistence tests passed, zero failed or skipped. The new takeover case follows both directions of the relationship |
+| Godot | 129 standalone runs plus nine prepared scenarios passed during integration. Focused repeats covered seven membership, fourteen catalogue and six season or regional routes. One of the last six used a real window. The separate journeys used isolated inputs and saves |
+| Native | Both languages in the workshop, assembly, deployment, travel, withdrawal, archive, mentor and branch routes. The two-season Russian window followed 36 fixtures, generated members, recruitment and succession. See [walkthroughs](PHASE_7_WALKTHROUGHS.md) |
+| Careers | Two seeds × nine policies × five horizons. The saved histories passed the independent Python audit. Every next-day digest agreed across three validation series. Timings vary. Controls retained 16,800 dues receipts and 8,400 fixture results across 14 matched careers |
+| Autonomy | Twenty financial and governance records matched independent replay. The 10-season fictional pyramid reached 156 supporters with full restart equality. Two seeds × four densities × two years matched full-detail saves with remote recognition. All 80 scale files, including earlier controls, passed hash checks |
+| Export | Asset allowlist, four release asset and four Windows export fixture tests. No Windows runtime claim. The macOS signature, pack and both slices passed. Intel execution saved and reopened matching campaigns with local art and built-in art. Restored ZIP passed signature verification |
+| Review | 62 distinct PNGs. The four-chapter silent movie contains 1,899 frames at 24 fps. Its duration is 79.125 seconds. The film uses scripted input in separate native scenes. It is not a continuous human playtest |
+
+### Recovery and review
+
+The local directory is `Local-TERRACE/p7-closure`. Use the names below. Other local files include earlier iterations.
+
+* `TERRACE-P7-mac.zip` contains the internal app, launcher and runtime hash. Keep the launcher beside the app. The separate private library is not bundled.
+* `TERRACE-P7-review.mp4` and `TERRACE-P7-gallery.zip` contain the visual record.
+* `TERRACE-P7-tests.zip` contains 586 log, manifest and measurement entries. `TERRACE-P7-saves.zip` contains 90 career checkpoints plus two indexes. `TERRACE-P7-stress.zip` contains 80 scale files and 40 organization saves. Each data archive has its own member hashes. Validate each separately, then combine the data entries in one fresh directory, omitting the three root SHA256SUMS files. From the project root run `python3 -B tools/qa/verify_phase7_closure.py <directory>`. The original and restored checks both returned `PHASE 7 EVIDENCE PASS`.
+* Read `REVISION.txt` for the final branch commit, `CHANGES.txt` for all changes since 52a9c07 and `SHA256SUMS` for the local products. Verify the Git bundle, clone its mac/phase-7 branch to an empty destination, compare HEAD and the root tree, and run a full object check. The bundle preserves tracked history only.
+
+The [acceptance matrix](PHASE_7_ACCEPTANCE_MATRIX.md) records remaining risks. Independent listening, hardware beyond this machine, commercial rights and sustained human engagement remain open.
+
+## Previous integration · 9c45328
+
 15 December 2026. Runtime and export source `9c453284012659db3a69c63726854833e687630b`. Subsequent audit and test commits `3aa5418` and `12e8ee9` did not alter the game assemblies. The [campaign history](PHASE_7_CAMPAIGN_STATE.md) identifies the baseline and recovery procedure.
 
 ## Test results
