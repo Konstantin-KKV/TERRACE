@@ -25,14 +25,41 @@ public sealed partial class CampaignSimulator
     // Only for the live pilot. Leave the first month and older unresolved questions intact.
     // Later, a change in participants warrants a fresh meeting. Otherwise discuss dues
     // quarterly and reflect at most once per 42 days, only where a bond can change.
-    private bool RoutineMeetingOnCooldown(OrganizationId organization, EventDefinitionId kind, CharacterId[] people)
+    private CharacterId[] RoutineMeeting(Organization group, EventDefinition definition, HistoricalEvent source,
+        CharacterId[] people)
     {
-        if (!_contextualEvents || (kind != DuesReviewDefinition && kind != FixtureReflectionDefinition)) return false;
-        if (_world.History.Count == 0 || _world.CurrentDate.DayNumber - _world.History[0].Date.DayNumber < 31) return false;
-        if (people.Length < 2) return true;
-        var last = _world.TriggeredEvents.FindLast(e => e.OrganizationId == organization && e.DefinitionId == kind);
-        if (last?.ResolvedOn is not { } answered || !last.EligibleCharacters.SequenceEqual(people)) return false;
-        return _world.CurrentDate.DayNumber - answered.DayNumber < (kind == DuesReviewDefinition ? 90 : 42);
+        var kind = definition.Id;
+        if (!_contextualEvents || (kind != DuesReviewDefinition && kind != FixtureReflectionDefinition)) return people;
+        if (_world.History.Count == 0 || _world.CurrentDate.DayNumber - _world.History[0].Date.DayNumber < 31) return people;
+        if (people.Length < 2) return [];
+        var last = _world.TriggeredEvents.FindLast(e => e.OrganizationId == group.Id && e.DefinitionId == kind);
+        if (last?.ResolvedOn is not { } answered) return people;
+        if (last.EligibleCharacters.SequenceEqual(people)
+            && _world.CurrentDate.DayNumber - answered.DayNumber < (kind == DuesReviewDefinition ? 90 : 42)) return [];
+
+        // Both directions are possible. At saturation the default discussion
+        // changes neither. Authored effects, including negative ones, stay live.
+        if (definition.Choices.SelectMany(c => c.Effects).Any(e =>
+            e.Kind != EventEffectKind.RelationshipChange || e.TrustDelta < 0 || e.AffinityDelta < 0)) return people;
+        bool Close(CharacterId from, CharacterId to) => _world.Relationships.Any(r =>
+            r.From == from && r.To == to && r.IsKnown && r.Trust >= 100 && r.Affinity >= 100);
+        if (!Close(people[0], people[1]) || !Close(people[1], people[0])) return people;
+
+        // A first conversation for another visitor must be grounded in the
+        // paid attendance record. Keep the retiring pair out of further loops.
+        if (kind != FixtureReflectionDefinition || people.Length < 3 || source.Type != "FixtureResult") return [];
+        var fixture = new FixtureId(source.RelatedEntityIds.First());
+        var plan = MatchdayPlanFor(group.Id, fixture);
+        if (plan is not { Cost: > 0, Outcome: { } visit } || visit.ResolvedOn != source.Date) return [];
+        var present = visit.Attendees.ToHashSet();
+        var witness = people.Take(2).FirstOrDefault(present.Contains);
+        if (witness == default) return [];
+        var heard = _world.TriggeredEvents.Where(e => e.OrganizationId == group.Id && e.DefinitionId == kind)
+            .SelectMany(e => e.EligibleCharacters.Take(2)).ToHashSet();
+        foreach (var member in people.Skip(2))
+            if (present.Contains(member) && !heard.Contains(member)
+                && !(Close(witness, member) && Close(member, witness))) return [witness, member];
+        return [];
     }
 
     private void OfferTraditionProject(CommunityEvent gathering, EventId source)

@@ -18,7 +18,8 @@ public sealed partial class CampaignSimulator
     /// <item>Among feasible kinds: one with a tradition (established, or established by the next completion) first, then the
     /// most roster members with the event's skill, then catalogue order. For the first booking after an NPC retirement,
     /// a staffed alternative can replace an established tradition with no skilled hosts. After losing a member to seat
-    /// shortages, a current volunteer can propose a local alternative at the next booking. The earliest available date is used.</item>
+    /// shortages, a current volunteer can propose a local alternative at the next booking. After five seasons of story
+    /// evenings, a younger incoming leader can host a different event once. The earliest available date is used.</item>
     /// <item>The scheduling record links the season, so a repeated call or a reload on the same day schedules nothing more.
     /// A group with nothing feasible keeps its cash and nothing is recorded, so no identifier is drawn.</item>
     /// </list>
@@ -49,6 +50,12 @@ public sealed partial class CampaignSimulator
                 Guid[] context = [season.Id.Value];
                 string? proposal = null;
                 if (choice.Handover is { } transfer) context = [season.Id.Value, transfer.Value];
+                if (choice.Renewal is { } renewal)
+                {
+                    context = [.. context, renewal.Host.Value, .. renewal.Stories.Select(id => id.Value)];
+                    proposal = $"{Name(renewal.Host)} proposed a change after five seasons of story evenings. "
+                        + "The group kept its tradition for future gatherings.";
+                }
                 if (choice.Initiative is { } civic)
                 {
                     context = [season.Id.Value, civic.Departure.Value, civic.Host.Value];
@@ -65,8 +72,9 @@ public sealed partial class CampaignSimulator
             && _world.History.Any(record => record.Id == item.SchedulingHistoryId && record.RelatedEntityIds.Contains(season.Id.Value)));
 
     private sealed record LocalInitiative(EventId Departure, CharacterId Host);
+    private sealed record IncomingHost(CharacterId Host, EventId[] Stories);
 
-    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative)?
+    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative, IncomingHost? Renewal)?
         ChooseNpcCommunityEvent(Organization group)
     {
         var roster = MatchdayRoster(group);
@@ -94,8 +102,9 @@ public sealed partial class CampaignSimulator
             .First();
         EventId? handover = null;
         LocalInitiative? initiative = null;
+        IncomingHost? renewal = null;
         if (best.Tradition && best.Skilled == 0 && HasCommunityTradition(group.Id, best.Template.Kind)
-            && options.Any(o => !o.Tradition && o.Skilled > 0) && FirstBookingAfterHandover(group) is { } transfer)
+            && options.Any(o => !o.Tradition && o.Skilled > 0) && FirstBookingAfterHandover(group, out _) is { } transfer)
         {
             best = options.Where(o => !o.Tradition && o.Skilled > 0)
                 .OrderByDescending(o => o.Skilled).ThenBy(o => (int)o.Template.Kind).First();
@@ -108,8 +117,46 @@ public sealed partial class CampaignSimulator
             best = options.Single(o => o.Template.Kind == CommunityEventKind.Charity);
             initiative = civic;
         }
+        else if (_contextualEvents && best.Template.Kind == CommunityEventKind.Culture && best.Skilled > 0
+            && HasCommunityTradition(group.Id, best.Template.Kind) && group.LeaderId is { } leader
+            && leader != _world.Career?.CharacterId && roster.Contains(leader)
+            && !LeadershipQuestionPending(group.Id) && OpenDispute(group.Id) is null
+            && FirstBookingAfterHandover(group, out var previous) is { } appointment
+            && GetCharacter(leader).BirthDate > GetCharacter(previous).BirthDate)
+        {
+            // The new leader must be personally qualified to host the proposed
+            // gathering. A veteran with the skill cannot sponsor it for them.
+            var alternative = options.Where(o => !o.Tradition && o.Skilled > 0
+                    && GetCharacter(leader).Skills.Contains(o.Template.Skill))
+                .OrderByDescending(o => o.Skilled).ThenBy(o => o.Template.Kind).FirstOrDefault();
+            if (alternative.Template is not null && RecentStoryRun(group.Id, leader) is { } stories)
+            {
+                best = alternative;
+                handover = appointment;
+                renewal = new IncomingHost(leader, stories);
+            }
+        }
         var funding = new[] { new CommunityFundingOption(null, "Ordinary cash", null) };
-        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative);
+        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative, renewal);
+    }
+
+    // Five successive completed seasons with no intervening alternative.
+    // The incoming host must have witnessed the most recent evening.
+    private EventId[]? RecentStoryRun(OrganizationId group, CharacterId host)
+    {
+        var stories = new List<EventId>();
+        var year = _world.CurrentDate.Year - 1;
+        foreach (var item in _world.CommunityEvents.Where(e => e.OrganizationId == group
+                     && e.Outcome?.Result == CommunityEventResult.Completed).OrderByDescending(e => e.EventDate))
+        {
+            if (item.Kind != CommunityEventKind.Culture) return null;
+            if (item.EventDate.Year > year) continue;
+            if (item.EventDate.Year != year || stories.Count == 0 && !item.Outcome!.Participants.Contains(host)) return null;
+            stories.Add(item.Outcome!.HistoryId);
+            if (stories.Count == 5) return stories.ToArray();
+            --year;
+        }
+        return null;
     }
 
     // The departure already records distinct seasons without a seat. Only the next
@@ -138,8 +185,9 @@ public sealed partial class CampaignSimulator
     // The automatic handover vacates and fills the office on the same day.
     // A rescheduled gathering, an ordinary appointment or a renewed mandate
     // cannot open this window. Journal order also distinguishes same-day actions.
-    private EventId? FirstBookingAfterHandover(Organization group)
+    private EventId? FirstBookingAfterHandover(Organization group, out CharacterId previous)
     {
+        previous = default;
         if (!_autonomousSuccession || group.LeaderId is not { } leader) return null;
         HistoricalEvent? appointment = null;
         Guid? outgoing = null;
@@ -156,7 +204,11 @@ public sealed partial class CampaignSimulator
             }
             if (record.Type == "LeadershipVacated") outgoing = record.RelatedEntityIds.FirstOrDefault();
             if (record.Type == "NpcLeaderSteppedBack")
-                return outgoing == record.RelatedEntityIds.FirstOrDefault() ? appointment?.Id : null;
+            {
+                if (outgoing is not { } former || former != record.RelatedEntityIds.FirstOrDefault()) return null;
+                previous = new CharacterId(former);
+                return appointment?.Id;
+            }
         }
         return null;
     }

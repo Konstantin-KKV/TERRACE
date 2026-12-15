@@ -802,7 +802,8 @@ public sealed partial class CampaignSimulator
                 if (HasOutstandingRecurringPrompt(organization, definition))
                     continue;
                 var eligible = EligibleCharacters(organization, definition.Eligibility);
-                if (eligible.Length == 0 || RoutineMeetingOnCooldown(organization.Id,definition.Id,eligible)) continue;
+                eligible = RoutineMeeting(organization, definition, source, eligible);
+                if (eligible.Length == 0) continue;
 
                 var instance = new TriggeredEvent(new TriggeredEventId(_world.NextDeterministicGuid()), definition.Id,
                     organization.Id, _world.CurrentDate, source.Id, eligible, null, null);
