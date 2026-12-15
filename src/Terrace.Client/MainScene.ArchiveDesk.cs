@@ -58,12 +58,60 @@ public partial class MainScene
         return sources;
     }
 
+    // A programme is identified by its acquisition, never by title or list
+    // position. Only follow a receipt that belongs to the current observer.
+    private SupporterCollectible ArchiveObject(VisibleHistoryEntry entry, OrganizationId owner)
+    {
+        if (entry.Type == "CommunityCollectibleAcquired")
+            return _world.Collectibles.FirstOrDefault(c => c.OwnerId == owner && c.HistoryId == entry.Id);
+        if (entry.Type is not (ArchiveCustody.Found or ArchiveCustody.Paid or ArchiveCustody.Taught or ArchiveCustody.Lost))
+            return null;
+        var record = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(owner) == true);
+        if (record == null) return null;
+        if (record.Type != ArchiveCustody.Found)
+        {
+            var offer = _world.TriggeredEvents.FirstOrDefault(e => e.OrganizationId == owner &&
+                e.DefinitionId == ArchiveCustody.Key && e.Id.Value == record.RelatedEntityIds.FirstOrDefault());
+            if (offer == null || offer.TriggeringHistoryId.Value != record.RelatedEntityIds.ElementAtOrDefault(2)) return null;
+            record = _world.History.FirstOrDefault(h => h.Id == offer.TriggeringHistoryId && h.Type == ArchiveCustody.Found &&
+                h.RestrictedTo?.Contains(owner) == true);
+        }
+        if (record == null || record.RelatedEntityIds.FirstOrDefault() != owner.Value) return null;
+        var original = record.RelatedEntityIds.ElementAtOrDefault(1);
+        return _world.Collectibles.FirstOrDefault(c => c.Id.Value == original && c.OwnerId == owner);
+    }
+
+    private async void InspectArchiveOriginal(SupporterCollectible original)
+    {
+        if (GetSelectedOrganization().Id != original.OwnerId) return;
+        OpenMuseumCollectible(original.Id);
+        // Wait for the shelf and the detail columns to settle. Never pull the
+        // reader back if they have already picked another item or left the room.
+        for (var frame = 0; frame < 3; frame++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!IsInsideTree() || _museumSelection != original.Id.Value || !_museumTitle.IsVisibleInTree()) return;
+        }
+        FocusIntakeTarget(_museumTitle);
+        _campaignScroll.ScrollVertical += Mathf.RoundToInt(_museumTitle.GlobalPosition.Y - _campaignScroll.GlobalPosition.Y) - 40;
+    }
+
     private void ListArchivePaymentSources(VisibleHistoryEntry entry)
     {
         ClearChildren(_archivePaymentLinks);
         if (entry is null) { _archiveSourceCover.Hide(); return; }
         _archiveSlipDate.Text = FormatDate(entry.Date);
         var owner = GetSelectedOrganization().Id;
+        if (ArchiveObject(entry, owner) is { } original)
+        {
+            var label = entry.Type == "CommunityCollectibleAcquired"
+                ? BiographyText("Open museum item", "Открыть в музее")
+                : BiographyText("Original programme", "Оригинал программки");
+            var link = RoomLink(_archivePaymentLinks, $"{label} · {original.AcquiredOn:dd.MM.yyyy}",
+                () => InspectArchiveOriginal(original));
+            link.Name = "archive-open-original";
+            link.SetMeta("object_id", original.Id.Value.ToString());
+        }
         IEnumerable<Guid> payments = entry.Type switch
         {
             HeadquartersCatalog.RoomRentedHistoryType or HeadquartersCatalog.RentPaidHistoryType

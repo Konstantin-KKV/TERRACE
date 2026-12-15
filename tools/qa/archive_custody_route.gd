@@ -76,6 +76,24 @@ func run() -> void:
     if not check(node("campaign-scroll").get_global_rect().encloses(target), "Outcome offscreen " + str(target)): return
     if not await capture("02-handover.png"): return
     await hold()
+    var original := node("archive-open-original")
+    var discovery: Array = paid.History.filter(func(h): return h.Type == "ArchiveWitnessFound" and h.Id == offers[0].TriggeringHistoryId)
+    if not check(original != null and discovery.size() == 1 and original.get_meta("object_id") == discovery[0].RelatedEntityIds[1],
+        "The archive does not link to the original programme"): return
+    if not await click("archive-open-original",true): return
+    var items := node("museum-list") as ItemList
+    if not check(items != null and items.get_selected_items().size() == 1
+        and items.get_item_metadata(items.get_selected_items()[0]) == discovery[0].RelatedEntityIds[1],
+        "A different accession was selected"): return
+    for frame in 6: await process_frame
+    var viewport := node("campaign-scroll").get_global_rect()
+    if not check(viewport.encloses(node("museum-title").get_global_rect())
+        and viewport.encloses(node("museum-accessioned").get_global_rect())
+        and viewport.encloses(node("museum-provenance").get_global_rect()),
+        "Original source is below the fold"): return
+    if not await capture("03-original.png"): return
+    print("GODOT ARCHIVE ORIGINAL PASS ",discovery[0].RelatedEntityIds[1])
+    await hold()
     if not await click("campaign-save-command",true) or not await reload_career(): return
     var state := slot()
     var result: Array = state.History.filter(func(h): return h.Type == "ArchiveSkillPassed" and h.RelatedEntityIds[0] == offers[0].Id)
