@@ -241,6 +241,11 @@ public partial class MainScene
             _fanzineCopies.AddItem(FanzineCopy($"{run} copies", $"{run} экз."), run);
         _fanzineCopies.Select(0);
         OrderField(order, FanzineCopy("Print run", "Тираж"), _fanzineCopies);
+        _issueHandout = NewHandoutPicker("fanzine-handout");
+        OrderField(order, FanzineCopy("Hand out at", "Раздача на матче"), _issueHandout);
+        _matchReport = RoomLink(order, FanzineCopy("Draft from last match", "Заметка о прошлом матче"),
+            () => DraftMatchReport(GetSelectedOrganization(), _fanzineTitle, _fanzineText));
+        _matchReport.Name = "fanzine-match-report";
         Rule(order, RuleInk, 1);
         _pressEstimate = BoldLabel(order, string.Empty, 18, Ink);
         _pressEstimate.Name = "press-estimate";
@@ -346,6 +351,8 @@ public partial class MainScene
         _fanzinePrintedOn.Name = "fanzine-edition-run";
         _editionInterval = OverviewLabel(file, "", 17, MutedInk);
         _editionInterval.Name = "fanzine-print-terms";
+        _issueAudience = OverviewLabel(file, "", 17, Ink);
+        _issueAudience.Name = "fanzine-readership";
         Rule(file, RuleInk, 1);
         _fanzineRecordLine = MuseumField(file, EditionUi("field-record"), 18);
         _fanzineReceipt = RoomLink(file, FanzineCopy("Open the printing receipt", "Открыть запись об оплате тиража"), () =>
@@ -388,6 +395,8 @@ public partial class MainScene
         var editors = group.Members.Where(item => WorldState.IsCurrentMember(item.Value))
             .Select(item => _world.Characters[item.Key]).OrderBy(item => item.Name, StringComparer.Ordinal).ToList();
         if (_fanzineEditor is { } previous && editors.All(item => item.Id != previous)) _fanzineEditor = null;
+        FillHandouts(_issueHandout, group);
+        _matchReport.Visible = ReportSource(group) != null;
         _fanzineByline.Clear();
         _fanzineByline.AddItem(FanzineCopy("Editorial collective", "Редколлегия"));
         _fanzineByline.SetItemMetadata(0, "");
@@ -421,7 +430,7 @@ public partial class MainScene
             _fanzineSelected = null;
             ClearEditionPlate(_fanzinePlate);
             _fanzinePrintedOn.Text = _fanzineRecordLine.Text = string.Empty;
-            _editionInterval.Text = "";
+            _editionInterval.Text = _issueAudience.Text = "";
             _fanzineArchive.SetItemSelectable(_fanzineArchive.AddItem(FanzineCopy("No printed issues yet", "Пока нет отпечатанных номеров")), false);
         }
         ShowFanzineMode();
@@ -443,6 +452,7 @@ public partial class MainScene
         var group = GetSelectedOrganization();
         var copies = _fanzineCopies.GetSelectedId();
         var quote = _simulator.QuoteFanzine(group.Id, _fanzineTitle.Text, _fanzineText.Text, copies);
+        _matchReport.Disabled = !string.IsNullOrWhiteSpace(_fanzineText.Text);
         _fanzinePrint.Text = FanzineCopy($"Print for {Money(quote.Cost)}", $"Печатать за {Money(quote.Cost)}");
         var reason = FanzineReason(group, quote);
         string RunCost(int count, decimal cost)
@@ -532,7 +542,7 @@ public partial class MainScene
         RunCultureAction(() =>
         {
             printed = _simulator.PublishFanzine(GetSelectedOrganization().Id, _fanzineTitle.Text, _fanzineText.Text,
-                _fanzineCopies.GetSelectedId(), _fanzineEditor);
+                _fanzineCopies.GetSelectedId(), _fanzineEditor, HandoutChoice(_issueHandout));
             _fanzineTitle.Text = _fanzineText.Text = string.Empty;
             _editingFanzine = false;
             _fanzineSelected = printed.Id;
@@ -567,6 +577,8 @@ public partial class MainScene
         FillEditionPlate(_fanzinePlate, issue, _fanzineEntries.Count - row, group.Name);
 
         _fanzinePrintedOn.Text = EditionRun(issue);
+        _issueAudience.Text = ReadershipText(issue);
+        _issueAudience.Visible = _issueAudience.Text.Length > 0;
         // The receipt belongs to the selected issue. The current press interval
         // always starts at the most recent run, even while reading an older one.
         var next = FanzineCatalog.NextIssueDate(_fanzineEntries[0].PublishedOn);

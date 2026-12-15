@@ -416,6 +416,9 @@ public partial class MainScene
             return $"{CareerUi("work")} · {CareerUi($"job-{shift.Before}")} → {CareerUi($"job-{shift.After}")}";
         if (career.Duties?.FirstOrDefault(duty => duty.Record == record.Id) is { } assignment)
             return DutyLabel(assignment.Kind) + " · " + OrganizationName(assignment.Group);
+        if (record.Type == FanzineCatalog.DistributionHistory &&
+            _world.FanzineIssues.Find(i => i.Id.Value == record.RelatedEntityIds.FirstOrDefault()) is { } delivered)
+            return $"«{delivered.Title}»   /   {ReadershipText(delivered)}";
         if (record.Type == FanzineCatalog.HistoryType &&
             _world.FanzineIssues.FirstOrDefault(item => item.HistoryId == record.Id && item.EditorId == career.CharacterId) is { } issue)
             return BiographyText($"Edited {issue.Title}, {issue.Copies} copies.", $"Подготовлен номер «{issue.Title}», тираж {issue.Copies} экз.");

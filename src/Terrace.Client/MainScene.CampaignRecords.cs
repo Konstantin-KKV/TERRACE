@@ -850,6 +850,7 @@ public partial class MainScene
         "BannerRetired" => BiographyText("Banner retired", "Баннер выведен из обращения"),
         BannerRestoration.HistoryType => FanzineCopy("Banner restored", "Баннер восстановлен"),
         FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
+        FanzineCatalog.DistributionHistory => FanzineCopy("Fanzine circulation", "Раздача фанзина"),
         PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
         CampaignSimulator.MuseumExhibitionClosedHistoryType => Ui("archive-exhibition-closed"),
@@ -904,6 +905,7 @@ public partial class MainScene
                 item.HistoryId == entry.Id && item.OrganizationId == GetSelectedOrganization().Id) is { } improvement)
             return $"Из кассы оплачено {Money(improvement.Cost)} за обустройство комнаты. Работы закончатся "
                 + $"{MatchDate(improvement.ReadyOn)}. Вместимость вырастет на {improvement.IndoorCapacityBonus} до конца аренды.";
+        if (entry.Type == FanzineCatalog.DistributionHistory) return FanzineDistributionText(entry);
         if (_russian && ArchivedFanzine(entry) is { } issue)
             return $"Отпечатано {issue.Copies} экз. «{issue.Title}» за {Money(issue.Cost)}.";
         if (_russian && entry.Type == "ChoreographyCancelled" &&

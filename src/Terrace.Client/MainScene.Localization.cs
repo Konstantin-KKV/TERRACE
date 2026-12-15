@@ -50,6 +50,7 @@ public partial class MainScene
         var zineTitle = _fanzineTitle.Text;
         var zineText = _fanzineText.Text;
         var printRun = _fanzineCopies.GetSelectedId();
+        var handout = HandoutChoice(_issueHandout);
         _russian = russian;
 
         CloseReading();
@@ -69,6 +70,8 @@ public partial class MainScene
         _fanzineTitle.Text = zineTitle;
         _fanzineText.Text = zineText;
         _fanzineCopies.Select(Math.Max(0, _fanzineCopies.GetItemIndex(printRun)));
+        for (var index = 0; index < _issueHandout.ItemCount; index++)
+            if (_issueHandout.GetItemMetadata(index).AsString() == handout?.Value.ToString()) _issueHandout.Select(index);
         ShowFanzineQuote();
 
         using var settings = new ConfigFile();

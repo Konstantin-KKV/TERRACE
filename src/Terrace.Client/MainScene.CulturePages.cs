@@ -103,7 +103,7 @@ public partial class MainScene
         _editionTab = PaperLink(desk, "editions", EditionUi("tab"), EditionUi("tab"), page =>
         {
             PlacePaper(page, _editionArchive);
-            ExtendList(_editionList, 320);
+            FitRegisterRows(_editionList, 320);
             FocusIntakeTarget(_editionList);
         });
         _editionTab.Name = "museum-tab-editions";

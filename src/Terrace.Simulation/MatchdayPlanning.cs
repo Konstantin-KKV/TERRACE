@@ -451,6 +451,7 @@ public sealed partial class CampaignSimulator
             RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);
             if (delegation is not null) RecordSeatDelegation(organization, history, delegation);
         }
+        DistributeFanzines(fixture);
     }
 
     /// <summary>

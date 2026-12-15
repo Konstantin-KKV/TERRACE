@@ -103,7 +103,10 @@ public partial class MainScene
         var signerRow = new HBoxContainer();
         _editionSignerRow = signerRow;
         index.AddChild(signerRow);
-        OverviewLabel(signerRow, EditionUi("signed-by"), 18, Sheet);
+        var signerCaption = OverviewLabel(signerRow, EditionUi("signed-by"), 18, Sheet);
+        signerCaption.AutowrapMode = TextServer.AutowrapMode.Off;
+        signerCaption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        signerCaption.Name = "museum-edition-signer-caption";
         _editionSignerPick = new OptionButton { Name = "museum-edition-signer", FitToLongestItem = false, ClipText = true,
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
         signerRow.AddChild(_editionSignerPick);
@@ -181,6 +184,7 @@ public partial class MainScene
             _editionTotals.Text = "";
             _editionYear.Clear();
             _editionSignerPick.Clear();
+            FitRegisterRows(_editionList, 320);
             ShowEdition(null);
             return;
         }
@@ -230,6 +234,7 @@ public partial class MainScene
         {
             _editionTotals.Text = FanzineCopy("No matching issues", "Номеров не найдено");
             _editionSelected = null;
+            FitRegisterRows(_editionList, 320);
             ShowEdition(null);
             return;
         }
@@ -252,6 +257,7 @@ public partial class MainScene
                 _editionList.EnsureCurrentIsVisible();
             }
         }
+        FitRegisterRows(_editionList, 320);
         ShowEdition(SelectedEdition());
     }
 
@@ -289,6 +295,7 @@ public partial class MainScene
 
         _editionPublisher.Text = group.Name;
         _editionRun.Text = EditionRun(issue);
+        if (issue.Handout != null) _editionRun.Text += "\n" + ReadershipText(issue);
         // The cashbook line is the transaction this issue saved when it was paid for; it is shown only if the ledger holds it.
         var payment = EditionPayment(issue);
         _editionLedgerField.Visible = payment is not null;

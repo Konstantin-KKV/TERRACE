@@ -79,12 +79,12 @@ public sealed partial class CampaignSimulator
         return new FanzineQuote(cost, block) { ProtectedHomeBudget = reserve };
     }
 
-    public FanzineIssue EditPersonalIssue(OrganizationId id, string title, string body, int copies)
+    public FanzineIssue EditPersonalIssue(OrganizationId id, string title, string body, int copies, FixtureId? handout = null)
     {
         var quote = PersonalPrintQuote(id, title, body, copies);
         if (quote.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var group = GetOrganization(id);
-        var issue = RecordFanzine(group, title, body, copies, ActiveCareer().CharacterId, quote.Cost);
+        var issue = RecordFanzine(group, title, body, copies, ActiveCareer().CharacterId, quote.Cost, handout);
         RecordDuty(group, CareerDutyKind.EditIssue, issue.Id.Value, $"Edited {issue.Title}, {copies} copies.");
         return issue;
     }

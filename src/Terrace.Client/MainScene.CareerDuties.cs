@@ -134,6 +134,10 @@ public partial class MainScene
             var previous = career.Duties?.LastOrDefault(duty => duty.Group == group.Id && duty.Kind == kind);
             OverviewLabel(stub, previous == null ? BiographyText("No previous entries.", "Ранее не выполнялось.")
                 : BiographyText("Last entry", "Последняя запись") + "   /   " + MatchDate(previous.Day), 17, MutedInk);
+            if (kind == CareerDutyKind.EditIssue && previous != null &&
+                _world.FanzineIssues.Find(i => i.Id.Value == previous.Subject && i.OrganizationId == group.Id &&
+                    i.EditorId == career.CharacterId) is { Handout: not null } signed)
+                OverviewLabel(stub, ReadershipText(signed), 17, Ink).Name = "career-duty-readership";
             var header = Columns(details, 14);
             ClubPrint(header, _world.Clubs[group.ClubId], 49);
             var signer = ColumnBody(header);
@@ -181,12 +185,22 @@ public partial class MainScene
                     PlaceholderText = BiographyText("Your article", "Ваша статья") };
                 details.AddChild(title);
                 details.AddChild(body);
+                if (ReportSource(group) != null)
+                {
+                    var draft = RoomLink(details, BiographyText("Draft from last match", "Заметка о прошлом матче"),
+                        () => DraftMatchReport(group, title, body));
+                    draft.Name = "career-duty-report";
+                    body.TextChanged += () => draft.Disabled = !string.IsNullOrWhiteSpace(body.Text);
+                }
+                var handout = NewHandoutPicker("career-duty-handout");
+                FillHandouts(handout, group);
+                OrderField(details, BiographyText("Hand out at", "Раздача на матче"), handout);
                 var run = new OptionButton { Name = "career-duty-copies" };
                 details.AddChild(run);
                 foreach (var copies in FanzineCatalog.CopyChoices) run.AddItem(copies + BiographyText(" copies", " экз."), copies);
                 var print = RoomLink(details, "", () => RunCareerAction(() =>
                 {
-                    _simulator.EditPersonalIssue(group.Id, title.Text, body.Text, run.GetSelectedId());
+                    _simulator.EditPersonalIssue(group.Id, title.Text, body.Text, run.GetSelectedId(), HandoutChoice(handout));
                     return BiographyText("Signed issue printed.", "Подписанный номер отпечатан.");
                 }));
                 print.Name = "career-duty-print";
