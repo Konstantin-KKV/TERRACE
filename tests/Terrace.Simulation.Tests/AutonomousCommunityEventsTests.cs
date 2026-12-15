@@ -233,4 +233,53 @@ public sealed class AutonomousCommunityEventsTests
         Assert.NotNull(outcome.CollectibleId);
         Assert.Equal("CommunityTraditionEstablished", world.History.Single(item => item.Id == outcome.TraditionHistoryId).Type);
     }
+
+    [Theory]
+    [InlineData(true, false, 65, CommunityEventKind.Tournament)]
+    [InlineData(true, false, 59, CommunityEventKind.Culture)]
+    [InlineData(true, true, 100, CommunityEventKind.Culture)]
+    [InlineData(false, false, 100, CommunityEventKind.Culture)]
+    public void Only_the_first_affordable_gathering_after_an_npc_retirement_can_break_an_unstaffed_tradition(
+        bool retirement, bool keepHost, int spendable, CommunityEventKind expected)
+    {
+        var (world, _, npc) = Pilot();
+        CampaignSimulator Resume() => new(world, recurringPilotSeasons: true, autonomousSuccession: true, autonomousCommunityEvents: true);
+        var game = Resume();
+        game.AdvanceTo(new DateOnly(2028, 1, 1));
+        var tradition = Assert.Single(world.CommunityEvents, e => e.Outcome?.TraditionHistoryId != null);
+        var founder = world.Organizations[npc].LeaderId!.Value;
+        var host = world.Organizations[npc].Members.Keys.Single(id => id != founder);
+        if (!keepHost) game.ChangeMembershipStatus(npc, host, MembershipStatus.FormerMember);
+        foreach (var name in new[] { "Nikita Lebedev", "Irina Belova", "Vera Antonova" })
+            game.RecruitMember(npc, world.Characters.Values.Single(c => c.Name == name).Id);
+        var successor = world.Characters.Values.Single(c => c.Name == "Nikita Lebedev").Id;
+        game.ChangeMembershipStatus(npc, successor, MembershipStatus.ActiveMember);
+        if (retirement)
+            world.Characters[founder] = world.Characters[founder] with { BirthDate = new DateOnly(1963, 5, 1) };
+        else
+            game.SetLeader(npc, successor);
+        var end = world.Fixtures.Where(f => f.Date.Year == 2028).Max(f => f.Date);
+        game.AdvanceTo(end.AddDays(-1));
+        // The experienced host is first in line when still on the roster.
+        Assert.Equal(retirement && keepHost ? host : successor, world.Organizations[npc].LeaderId);
+        var appointment = Assert.Single(world.History, h => h.Type == "LeadershipSuccession" && h.RelatedEntityIds.Contains(npc.Value));
+        var group = world.Organizations[npc];
+        var reserve = world.MonthlyDues(group, end);
+        world.Organizations[npc] = group with { Cash = reserve + spendable };
+
+        Resume().AdvanceTo(end);
+        var booking = Assert.Single(world.CommunityEvents, e => e.OrganizationId == npc && e.ScheduledOn == end);
+        Assert.Equal(expected, booking.Kind);
+        var scheduled = world.History.Single(h => h.Id == booking.SchedulingHistoryId);
+        Assert.Equal(expected == CommunityEventKind.Tournament, scheduled.RelatedEntityIds.Contains(appointment.Id.Value));
+        Assert.Equal(reserve + spendable - booking.Cost, world.Organizations[npc].Cash);
+        Assert.True(world.Organizations[npc].Cash >= reserve);
+        Assert.Equal(-booking.Cost, Assert.Single(world.Transactions, t => t.Id == booking.TransactionId).Amount);
+        Resume().AdvanceTo(new DateOnly(2029, 11, 1));
+        Assert.Contains(world.Collectibles, c => c.SourceEventId == booking.Id);
+        Assert.Equal(tradition, Assert.Single(world.CommunityEvents, e => e.Outcome?.TraditionHistoryId != null));
+        var next = Assert.Single(world.CommunityEvents, e => e.OrganizationId == npc && e.ScheduledOn.Year == 2029);
+        Assert.Equal(CommunityEventKind.Culture, next.Kind);
+        Assert.DoesNotContain(appointment.Id.Value, world.History.Single(h => h.Id == next.SchedulingHistoryId).RelatedEntityIds);
+    }
 }

@@ -16,7 +16,8 @@ public sealed partial class CampaignSimulator
     /// and a date inside the existing lead time and planning window passes the existing fixture and pending-event rules. The
     /// larger open event is chosen over the local one whenever it is feasible by those same criteria.</item>
     /// <item>Among feasible kinds: one with a tradition (established, or established by the next completion) first, then the
-    /// most roster members with the event's skill, then catalogue order. The earliest available date is used.</item>
+    /// most roster members with the event's skill, then catalogue order. For the first booking after an NPC retirement,
+    /// a staffed alternative can replace an established tradition with no skilled hosts. The earliest available date is used.</item>
     /// <item>The scheduling record links the season, so a repeated call or a reload on the same day schedules nothing more.
     /// A group with nothing feasible keeps its cash and nothing is recorded, so no identifier is drawn.</item>
     /// </list>
@@ -44,7 +45,8 @@ public sealed partial class CampaignSimulator
                 var group = GetOrganization(groupId);
                 if (HeldCommunityEventAfter(group.Id, season)) continue;
                 if (ChooseNpcCommunityEvent(group) is not { } choice) continue;
-                WriteCommunityEvent(group, choice.Scale, choice.Preview, choice.Preview.Funding[0], null, season.Id.Value);
+                Guid[] context = choice.Handover is { } transfer ? [season.Id.Value, transfer.Value] : [season.Id.Value];
+                WriteCommunityEvent(group, choice.Scale, choice.Preview, choice.Preview.Funding[0], null, context);
             }
         }
     }
@@ -54,7 +56,7 @@ public sealed partial class CampaignSimulator
         _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.ScheduledOn == season.CompletedOn
             && _world.History.Any(record => record.Id == item.SchedulingHistoryId && record.RelatedEntityIds.Contains(season.Id.Value)));
 
-    private (CommunityEventScale Scale, CommunityEventPreview Preview)? ChooseNpcCommunityEvent(Organization group)
+    private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover)? ChooseNpcCommunityEvent(Organization group)
     {
         var roster = MatchdayRoster(group);
         var spendable = group.Cash - _world.MonthlyDues(group, _world.CurrentDate);
@@ -79,8 +81,42 @@ public sealed partial class CampaignSimulator
             .ThenByDescending(option => option.Skilled)
             .ThenBy(option => (int)option.Template.Kind)
             .First();
+        EventId? handover = null;
+        if (best.Tradition && best.Skilled == 0 && HasCommunityTradition(group.Id, best.Template.Kind)
+            && options.Any(o => !o.Tradition && o.Skilled > 0) && FirstBookingAfterHandover(group) is { } transfer)
+        {
+            best = options.Where(o => !o.Tradition && o.Skilled > 0)
+                .OrderByDescending(o => o.Skilled).ThenBy(o => (int)o.Template.Kind).First();
+            handover = transfer;
+        }
         var funding = new[] { new CommunityFundingOption(null, "Ordinary cash", null) };
-        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding));
+        return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover);
+    }
+
+    // The automatic handover vacates and fills the office on the same day.
+    // A rescheduled gathering, an ordinary appointment or a renewed mandate
+    // cannot open this window. Journal order also distinguishes same-day actions.
+    private EventId? FirstBookingAfterHandover(Organization group)
+    {
+        if (!_autonomousSuccession || group.LeaderId is not { } leader) return null;
+        HistoricalEvent? appointment = null;
+        Guid? outgoing = null;
+        for (var index = _world.History.Count - 1; index >= 0; index--)
+        {
+            var record = _world.History[index];
+            if (appointment != null && record.Date != appointment.Date) return null;
+            if (!record.RelatedEntityIds.Contains(group.Id.Value)) continue;
+            if (record.Type == "CommunityEventScheduled") return null;
+            if (record.Type == "LeadershipSuccession")
+            {
+                if (appointment != null || record.RelatedEntityIds.FirstOrDefault() != leader.Value) return null;
+                appointment = record;
+            }
+            if (record.Type == "LeadershipVacated") outgoing = record.RelatedEntityIds.FirstOrDefault();
+            if (record.Type == "NpcLeaderSteppedBack")
+                return outgoing == record.RelatedEntityIds.FirstOrDefault() ? appointment?.Id : null;
+        }
+        return null;
     }
 
     private DateOnly? FirstCommunityEventDate(Organization group, CommunityEventKind kind, int leadDays)
