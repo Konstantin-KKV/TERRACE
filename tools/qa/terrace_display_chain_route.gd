@@ -397,6 +397,11 @@ func inspect_material(key: String, mask: int) -> bool:
     print("MATERIAL ",key," mask=",actual," pieces=",proof.get_meta("deployed_cells",0))
     if not need(proof.get_window()!=root and (actual & mask)==mask and proof.get_meta("deployed_cells",0)>0,
         "Expected material missing from the expanded projection " + key):return false
+    if key in ["foil","flags"]:
+        var mounted := int(proof.get_meta("fixed_flag_sockets",-1))
+        var panels := int(proof.get_meta("suspended_panels",-1))
+        if not need(mounted>0 and panels>0 and mounted+panels==proof.get_meta("deployed_cells")
+            and proof.get_meta("handheld_flags",-1)==0, "Draft flags need supports without claiming participants"):return false
     if not await shot("surface-"+key):return false
     var escape := InputEventKey.new()
     escape.keycode = KEY_ESCAPE
@@ -419,6 +424,7 @@ func club_print() -> void:
     if OS.get_cmdline_user_args().has("--expanded-end"):
         print("END POSES ",proof.get_meta("visible_poses",0)," OF ",proof.get_meta("cutout_count",0))
         if not need(proof.get_meta("cutout_count",0)==36 and proof.get_meta("visible_poses",0)>12, "Seasonal figures missing in occupied preview"): return
+        if not need(proof.get_meta("alternate_coats",0)>0, "Every coat repeated its club colouring"):return
     if not need(proof.get_meta("wardrobe",0) == ((proof.get_meta("cutout_count",0) if proof.get_meta("cutout_count",0) in [12,36] else 30) if kit else 0), "Unexpected wardrobe"): return
     if OS.get_cmdline_user_args().has("--material-studies"):
         if not await inspect_material("cloth",8): return
@@ -480,6 +486,8 @@ func club_print() -> void:
     if not await check_camera(stage,count):return
     if OS.get_cmdline_user_args().has("--studies") and not await inspect_stand(stage,count):return
     if not need(count > 0 and stage.get_meta("positioned_holders",0) == count, "Holders missing from deployed cloth edge"):return
+    if not need(stage.get_meta("cloth_supports",-1)==count and stage.get_meta("suspended_panels",-1)==0
+        and stage.get_meta("fixed_flag_sockets",-1)==0, "Cloth did not use the paid hands"):return
     if not await shot("03-match", stage,.18):return
     if profile:
         var extent := float(stage.get_meta("coverage"))
@@ -861,6 +869,11 @@ func exercise() -> void:
         var actual_coverage := float(stage.get_meta("coverage"))
         var night := bool(stage.get_meta("night"))
         var kept := int(stage.get_meta("deployed_cells"))
+        var held := int(stage.get_meta("handheld_flags"))
+        var flags := int(stage.get_meta("fixed_flag_sockets"))+held
+        var panels := int(stage.get_meta("suspended_panels"))
+        if not need(flags>0 and panels>0 and held<=actual_holders and flags+panels==kept,
+            "The deployed pieces lost their supports"):return
         var detailed := int(stage.get_meta("cutout_count",0)) == 36
         var slate: Label
         if film:
@@ -888,6 +901,10 @@ func exercise() -> void:
                 and stage.get_meta("deployed_cells")==kept, "Lost support or altered print at %d" % people):return
             if detailed and not need(stage.get_meta("visible_gripping_hands",0)==14,
                 "Missing hand layer at %d people" % people): return
+            var poles := int(stage.get_meta("handheld_flags"))
+            if not need(poles>0 and poles<=7 and poles+stage.get_meta("fixed_flag_sockets")==flags
+                and stage.get_meta("suspended_panels")==panels and stage.get_meta("cloth_supports")==0,
+                "The study added a pole or changed a suspended panel"):return
             if not await shot("grips-%04d" % people,stage,0.02):return
             if film: await create_timer(0.75).timeout
         if film: slate.queue_free()
@@ -895,7 +912,8 @@ func exercise() -> void:
         await process_frame
         await present_frame()
         if not need(actual_holders>0 and stage.get_meta("positioned_holders")==actual_holders
-            and await snapshot()==played,"Synthetic grips leaked into the archive"):return
+            and stage.get_meta("handheld_flags")==held and stage.get_meta("fixed_flag_sockets")==flags-held
+            and stage.get_meta("suspended_panels")==panels and await snapshot()==played,"Synthetic grips leaked into the archive"):return
         if detailed and not need(stage.get_meta("visible_gripping_hands",0)==2*actual_holders,
             "Recorded hand layer was not restored"):return
         print("GODOT GRIP STUDY PASS 96/97/200/1008 · restored hands ", stage.get_meta("visible_gripping_hands",0))

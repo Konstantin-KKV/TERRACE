@@ -105,8 +105,25 @@ public partial class StandSectionProof
         return EndAtmosphere.SelectPose(palette, choice, occupied);
     }
 
+    private int _streetCount, _lastStreetCount = -1;
+
+    // Choose the garment after reserving the silhouette. Changing the lens,
+    // chant or light must not reroll the coat or fool the spacing check.
+    private static int Dressed(int pose, uint choice, bool member = false)
+    {
+        if (pose < 12 || ((choice >> 12) & 7) >= (member ? 2 : 5)) return pose;
+        int slot = Array.IndexOf(StreetPoses, pose);
+        return slot < 0 ? pose : 36 + slot;
+    }
+
     private void Spectator(Vector2 feet,float scale,int pose,float shade,bool mirror=false)
     {
+        int garment = pose - 36;
+        if (garment >= 0)
+        {
+            pose = StreetPoses[garment];
+            _streetCount++;
+        }
         _seenPoses |= 1UL << pose;
         Rect2 uv;
         float ratio, sole;
@@ -124,6 +141,7 @@ public partial class StandSectionProof
             if (cell == 1) x += 12;
             uv = new Rect2(x, 1024 + (row == 0 ? 0 : row == 1 ? 349 : 697),
                 cell == 0 ? 201 : cell == 1 ? 180 : 192, row == 0 ? 349 : row == 1 ? 348 : 327);
+            if (garment >= 0) uv = new Rect2(garment * 192, StreetRow, 192, uv.Size.Y);
             sole = row == 0 ? 347 : row == 1 ? 344 : 324;
         }
         var dst = new Rect2(feet.X-uv.Size.X*ratio*.5f,feet.Y-sole*ratio,uv.Size.X*ratio,uv.Size.Y*ratio);
@@ -193,7 +211,7 @@ public partial class StandSectionProof
                 var pose = Remember(r,c,ChooseFigure(array,bits,Nearby(r,c)));
                 if (!house.Occupied(r+70,c,EndAtmosphere.BankDensity(density*.77f,(float)c/seats,t))) continue;
                 if (feet.Y < 0 || feet.Y > Size.Y || feet.X < 0 || feet.X > Size.X) continue;
-                Spectator(feet,pitch * (1.47f + t * .32f + (bits>>16&15)*.024f), pose,
+                Spectator(feet,pitch * (1.47f + t * .32f + (bits>>16&15)*.024f), Dressed(pose,bits),
                     .38f+.1f*(1-t), (bits&128)!=0);
                 painted++;
             }
@@ -320,7 +338,7 @@ public partial class StandSectionProof
                     feet.Y -= length * .105f * Math.Max(0, mood-.38f);
                 // Use the same contact shadows and back-to-front ordering as
                 // the booked party. A bank may include both adjacent wings.
-                _rowFigures[queued++] = (feet,length,pose,.20f+.27f*(1-t)+.14f*variation,(bits&0x80000000u)!=0);
+                _rowFigures[queued++] = (feet,length,Dressed(pose,bits),.20f+.27f*(1-t)+.14f*variation,(bits&0x80000000u)!=0);
                 if (queued == _rowFigures.Length) { PaintRank(queued); queued = 0; }
                 ++painted;
             }

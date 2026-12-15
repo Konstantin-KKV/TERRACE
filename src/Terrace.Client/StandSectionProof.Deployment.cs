@@ -42,10 +42,23 @@ public partial class StandSectionProof
     private readonly record struct Grip(Vector2 Edge, Vector2 Feet, Vector2 Left, Vector2 Right,
         float Height, int Pose, bool Pole, bool Mirror, bool Engaged, Vector2 LeftHem, Vector2 RightHem);
     private readonly Grip[] _grips = new Grip[16];
+    private readonly (int Row, int Col, float Part, float X, float Y, bool Cloth)[] _supports =
+        new (int, int, float, float, float, bool)[16];
     private int _gripCount;
     private float _openedLeft, _openedRight;
     private int _drawnPieces = -1;
     private int _materialMask = -1;
+    private (int Sockets, int Held, int Clips, int Fabric) _rigging = (-1,-1,-1,-1);
+
+    private void StampRigging(int sockets, int held, int clips, int fabric)
+    {
+        if (_rigging == (sockets,held,clips,fabric)) return;
+        _rigging = (sockets,held,clips,fabric);
+        SetMeta("fixed_flag_sockets", sockets);
+        SetMeta("handheld_flags", held);
+        SetMeta("suspended_panels", clips);
+        SetMeta("cloth_supports", fabric);
+    }
 
     private void StampMaterials(int mask)
     {
@@ -151,18 +164,24 @@ public partial class StandSectionProof
     private void PlaceHolders(Func<float,float,Vector2> project, Func<float,float,Vector2> deck)
     {
         _gripCount = _hem.Count == 0 ? 0 : Math.Min(_grips.Length,_holders);
+        // All support points must exist before projecting the first person.
+        // Otherwise neighbouring grips would move as the cloth unfurls.
+        float target = _replayTime >= 0 ? _recordedExtent : _coverage;
         for (int i = 0; i < _gripCount; i++)
         {
             var (row, col, part) = Contact(i,_gripCount);
+            float partX = part * _sheet.Fraction(row,col,target);
+            bool cloth = _element?.Invoke(row,col) != DesignElementKind.Flags &&
+                _material?.Invoke(row,col) is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
+            _supports[i] = (row,col,partX,(col+partX)/_pattern[0].Length,(row+1f)/_pattern.Count,cloth);
+        }
+        for (int i = 0; i < _gripCount; i++)
+        {
+            var (row, col, partX, x, depth, cloth) = _supports[i];
             int columns = _pattern[0].Length;
             var material = _material?.Invoke(row, col);
             bool pole = _element?.Invoke(row,col) == DesignElementKind.Flags;
-            float target = _replayTime >= 0 ? _recordedExtent : _coverage;
-            float partX = part * _sheet.Fraction(row,col,target);
             bool engaged = _sheet.Fraction(row,col,_coverage) >= partX;
-            float x = (col+partX)/columns;
-            float depth = (row+1f)/_pattern.Count;
-            bool cloth = !pole && material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
             var edge = pole ? Pin(row,col,columns,_pattern.Count,0,1.30f,material,true,Air,1,project)
                 : cloth
                 ? project(x,FoldDepth(x,depth,material))
@@ -235,12 +254,22 @@ public partial class StandSectionProof
         float breath = !rest && (_people < 0 || _replayTime >= 0) ? MathF.Sin(17 * x + Air - y * 3) * .019f / weight : 0;
         float lift = !rest && _replayTime >= 0 ? MathF.Sin(Mathf.Clamp((float)_replayTime / UnfurlSeconds, 0, 1) * MathF.PI) * u * u * .052f : 0;
         float extent = _replayTime >= 0 ? _recordedExtent : _coverage;
-        float sag = weight * (.027f + .06f * (1 - extent)) + breath;
-        float anchors = Math.Clamp(_people < 0 ? 6 : _holders, 1, 16);
-        float slack = MathF.Cos(MathF.PI * anchors * u);
-        float hem = slack * slack * .032f * weight * y * y;
+        float sag = weight * (.027f + .06f * (1 - extent));
+        // Pull the seam up at actual cloth grips only. A neighbouring paper
+        // card or flag bearer does not carry any of this fabric's load.
+        float nearest = 1;
+        for (int i = 0; i < _gripCount; i++)
+        {
+            ref readonly var pin = ref _supports[i];
+            if (!pin.Cloth) continue;
+            float dx = (x-pin.X) * 13f, dy = (y-pin.Y) * 5f;
+            nearest = Math.Min(nearest, dx*dx + dy*dy);
+        }
+        float slack = Mathf.SmoothStep(0, 1, nearest);
+        if (_people < 0) slack = .5f + .5f * MathF.Cos(Mathf.Tau * 6 * u);
+        float hem = (slack-.32f) * .039f * weight * y * y;
         float ripple = (.016f * MathF.Sin(36 * x + y) + .006f * MathF.Sin(83 * x - 3 * y)) / weight;
-        return y + free * (sag + hem + ripple) - lift / weight;
+        return y + free * (sag + slack*breath + hem + ripple * (.45f + .55f*slack)) - slack * lift / weight;
     }
 
     private void PaintDeployment(Func<float, float, Vector2> project)
@@ -248,6 +277,7 @@ public partial class StandSectionProof
         if (_coverage <= 0 || _pattern.Count == 0 || _pattern[0].Length == 0)
         {
             StampMaterials(0);
+            StampRigging(0,0,0,0);
             if (_paintedHands != 0) SetMeta("visible_gripping_hands", _paintedHands = 0);
             if (_drawnPieces != 0) SetMeta("deployed_cells", _drawnPieces = 0);
             return;
@@ -260,34 +290,8 @@ public partial class StandSectionProof
         float light = _night ? .84f : 1f;
         float wind = Air;
         bool Open(int r, int c) => r >= 0 && c >= 0 && r < rows && c < columns && _sheet.Fraction(r, c, _coverage) > .0001f;
-        // Connect card drops to a common line. The line follows the projected
-        // bank, with a little slack between neighbouring clips. Keep separate
-        // blocks independent and never string across a missing column.
-        Vector2? priorClip = null;
-        var thread = new Color("bda47b");
-        for (int col = 0; col < columns; col++)
-        {
-            int first = rows, last = -1;
-            for (int row = 0; row < rows; row++)
-            {
-                if (!Open(row, col) || _element?.Invoke(row, col) == DesignElementKind.Flags ||
-                    _material?.Invoke(row, col) is DesignMaterial.Cloth or DesignMaterial.HeavyFabric) continue;
-                first = Math.Min(first, row);
-                last = row;
-            }
-            if (last < 0) { priorClip = null; continue; }
-            float x = (col + .5f) / columns;
-            var start = project(x, (first - .20f) / rows);
-            if (priorClip is { } previous)
-            {
-                var middle = (start + previous) * .5f + Vector2.Down * Math.Min(3, previous.DistanceTo(start) * .04f);
-                DrawLine(previous, middle, thread, 1f, true);
-                DrawLine(middle, start, thread, 1f, true);
-            }
-            priorClip = start;
-            DrawLine(start, project(x, (last + .88f) / rows), thread, 1.15f, true);
-            DrawCircle(start, 1.55f, new Color("32281f"));
-        }
+        int sockets = 0, handheld = 0, suspended = 0, fabric = 0;
+        DrawPanelLines(columns,rows,project);
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < columns; col++)
             {
@@ -325,12 +329,20 @@ public partial class StandSectionProof
                 {
                     var anchor = Pin(row,col,columns,rows,0,1.30f,material,true,wind,raised,project);
                     float radius = Math.Clamp(corners[0].DistanceTo(corners[3]) * .044f, 1, 3.2f);
+                    if (HeldPole(row, col)) handheld++;
+                    else
+                    {
+                        // Flags without an assigned bearer are fixed to the
+                        // deck. Never promote a background spectator to crew.
+                        DrawSocket(corners[0], anchor, radius, project(u,1.16f).Y);
+                        sockets++;
+                    }
                     DrawLine(corners[0],anchor,new Color("2c2017"),radius*2,true);
                     DrawLine(corners[0],anchor,new Color("d8c099"),radius,true);
                     DrawCircle(corners[0], radius * 1.36f, new Color("f6ddae"));
                 }
                 int steps = cloth ? Math.Clamp((int)(corners[0].DistanceTo(corners[1]) / 4), 2, MaxFolds)
-                    : flag ? 7 : material == DesignMaterial.Foil ? 6 : 3;
+                    : flag ? 10 : material == DesignMaterial.Foil ? 8 : material == DesignMaterial.Card ? 2 : 5;
                 float Reflect(float x, float y)
                 {
                     if (material == DesignMaterial.Foil)
@@ -340,12 +352,20 @@ public partial class StandSectionProof
                         return .61f + .97f * glint * glint;
                     }
                     float local = (x - u) * columns;
-                    if (flag) return .81f + .19f * MathF.Cos(wind * 2 + phase - local * 6 + y);
+                    if (flag)
+                    {
+                        float fold = phase + 2 * wind - 5 * local + .46f * (y-v)*rows;
+                        return .80f + .18f * MathF.Cos(fold) + .075f * MathF.Sin(3*fold + local)
+                            - .16f * MathF.Max(0, 1 - 8*local);
+                    }
                     if (!cloth)
                     {
-                        float edge = material == DesignMaterial.Card ? .07f : .17f;
-                        return .86f + .08f * MathF.Cos(phase) + edge * MathF.Sin(local * 4 + phase + wind)
-                            - (y-v) * rows * .094f;
+                        float depth = (y-v)*rows;
+                        if (material == DesignMaterial.Card)
+                            return .93f + .055f * MathF.Cos(phase) - .07f * depth;
+                        float curl = MathF.Sin(local * 4 + phase + wind + depth);
+                        return .84f + .07f * MathF.Cos(phase) + .15f*curl - depth*.08f
+                            + .065f * MathF.Sin(13 * local - phase + 1.6f * depth);
                     }
                     if (material == DesignMaterial.HeavyFabric)
                         return .79f + .15f * MathF.Cos(x*49 + y*4 + wind*.12f) + .053f * MathF.Sin(x*127 - y*3);
@@ -360,11 +380,14 @@ public partial class StandSectionProof
                     float x = Mathf.Lerp(u, end, (float)i / steps);
                     _folds[top] = i == 0 ? corners[0] : i == steps ? corners[1] : At(x, v);
                     _folds[top + 1] = i == 0 ? corners[3] : i == steps ? corners[2] : At(x, foot);
-                    _clothUv[top] = new(x, v);
-                    _clothUv[top + 1] = new(x, foot);
+                    // Each loose sheet and flag has its own grain. A sewn
+                    // surface uses one UV domain across the entire print.
+                    float across = cloth ? x : .04f + .92f * (x-u)*columns;
+                    _clothUv[top] = new(across, cloth ? v : .04f);
+                    _clothUv[top + 1] = new(across, cloth ? foot : .96f);
                     for (int k = top; k < top + 2; k++)
                     {
-                        float reflect = Reflect(x, _clothUv[k].Y) * light;
+                        float reflect = Reflect(x, k == top ? v : foot) * light;
                         var dye = new Color(ink.R * reflect, ink.G * reflect, ink.B * reflect);
                         _tones[k] = material == DesignMaterial.Foil
                             ? dye.Lerp(_night ? new Color("cde1ff") : new Color("fff7dd"), Math.Clamp((reflect-.96f)*.94f,0,.62f))
@@ -378,6 +401,11 @@ public partial class StandSectionProof
                     for (int i = 0; i < steps; i++)
                         DrawLine(_folds[i*2], _folds[i*2+2],rim,1f);
                     DrawLine(corners[0],corners[3],new Color(0,0,0,.24f),1f);
+                }
+                if (!flag && !cloth)
+                {
+                    suspended++;
+                    DrawPanelClip(corners, material, row, col, columns, rows, wind, raised, project);
                 }
                 if (cloth && !Open(row - 1, col))
                 {
@@ -397,6 +425,9 @@ public partial class StandSectionProof
                     DrawRoll(corners[1], corners[2], ink);
             }
         StampMaterials(mask);
+        for (int i = 0; i < _gripCount; i++)
+            if (_supports[i].Cloth && _grips[i].Engaged) fabric++;
+        StampRigging(sockets,handheld,suspended,fabric);
         if (_drawnPieces != pieces) SetMeta("deployed_cells", _drawnPieces = pieces);
         // The same grip places the photographed supporter and the fastener.
         // Composite only the knuckles over the finished print and the pole.
@@ -432,12 +463,17 @@ public partial class StandSectionProof
         var source = HandFixtures[grip.Pose - 28];
         var local = first ? source.A : source.B;
         var centre = first ? grip.Left : grip.Right;
-        var size = grip.Pole ? new Vector2(18, 15) : new Vector2(23, 18);
+        // Include the complete fingertip silhouette. A crop wholly inside
+        // the palm leaves a rectangular skin-coloured patch on the cloth.
+        var size = grip.Pole ? new Vector2(27, 21) : new Vector2(35, 38);
         float scale = grip.Height / HeadHeight[grip.Pose - 12];
-        var uv = new Rect2(new Vector2((grip.Pose - 28) * 192, 1024 + 697) + local - size * .5f, size);
-        var dst = new Rect2(centre - size * (.5f * scale), size * scale);
+        var above = new Vector2(size.X * .5f, Math.Min(local.Y, size.Y * .62f));
+        var uv = new Rect2(new Vector2((grip.Pose - 28) * 192, 1024 + 697) + local - above, size);
+        var dst = new Rect2(centre - above * scale, size * scale);
         if (grip.Mirror) dst.Size = new Vector2(-dst.Size.X, dst.Size.Y);
         var light = _night || _weather == 4 ? new Color(.82f,.86f,.96f) : new Color(1,.98f,.95f);
+        DrawTextureRectRegion(_cutouts, new Rect2(dst.Position + new Vector2(3,3)*scale, dst.Size),
+            uv, new Color(0,0,0,.36f));
         DrawTextureRectRegion(_cutouts, dst, uv, light.Darkened(.07f));
     }
 

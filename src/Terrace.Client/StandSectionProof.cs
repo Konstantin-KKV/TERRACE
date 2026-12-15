@@ -773,6 +773,7 @@ public partial class StandSectionProof : Control
                 {
                     bool mirror = (style & 0x80000000u) != 0;
                     float shade = .03f + .12f * grain + .14f * (1f - y);
+                    facing = Dressed(facing,style,member: true);
                     if (batch)
                         _rowFigures[queued++] = (feet, height, facing, shade, mirror);
                     else
@@ -1123,8 +1124,10 @@ public partial class StandSectionProof : Control
         Vector2 Seat(float x, float y) => PositionOnStand((x - .5f) * 1.13f + .5f, y * 1.38f - .22f);
         Vector2 Rig(float x, float y) => PositionOnStand(x, y - _rigClearance);
         _seenPoses = 0;
+        _streetCount = 0;
         PrepareEnd();
         DrawDeck(Seat, PositionOnStand, Rig);
+        if (_lastStreetCount != _streetCount) SetMeta("alternate_coats", _lastStreetCount = _streetCount);
         int variations = System.Numerics.BitOperations.PopCount(_seenPoses);
         if (_visiblePoses != variations) SetMeta("visible_poses", _visiblePoses = variations);
         for (int i = 0; i < 16; i++)

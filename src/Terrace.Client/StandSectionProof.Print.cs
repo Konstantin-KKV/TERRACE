@@ -106,6 +106,31 @@ public partial class StandSectionProof
         return image.GetData();
     }
 
+    // A single extra strip of spectator clothing shares the source silhouettes,
+    // lighting and mip chain. Keep the four raised-arm and both pole poses
+    // untouched. The red knit mask below also protects the original skin tones.
+    private const int StreetRow = 2048, StreetHeight = 352;
+    private static readonly int[] StreetPoses = { 12, 15, 16, 17, 21, 24, 26, 34 };
+    private static readonly Color[] StreetInks =
+    {
+        new("35404b"), new("dfd1b3"), new("526454"), new("343b42"),
+        new("354443"), new("6b5340"), new("434851"), new("2b3c51")
+    };
+
+    private static void CopyStreetRow(byte[] rgba)
+    {
+        const int stride = 1536 * 4;
+        for (int slot = 0; slot < StreetPoses.Length; slot++)
+        {
+            int cell = StreetPoses[slot] - 12;
+            int y = cell < 8 ? 0 : cell < 16 ? 349 : 697;
+            int lines = cell < 8 ? 349 : cell < 16 ? 348 : 327;
+            for (int line = 0; line < lines; line++)
+                Buffer.BlockCopy(rgba, (1024 + y + line) * stride + cell % 8 * 192 * 4,
+                    rgba, (StreetRow + line) * stride + slot * 192 * 4, 192 * 4);
+        }
+    }
+
     private static PreparedStudy PrepareStudy(string first, string second, Color ink)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -114,12 +139,13 @@ public partial class StandSectionProof
         if (DecodeSheet(second, ExtraDigest) is { } seasonal)
         {
             int start = rgba.Length;
-            Array.Resize(ref rgba, start * 2);
+            Array.Resize(ref rgba, start * 2 + StreetHeight * 1536 * 4);
             seasonal.CopyTo(rgba, start);
             // Remove the residual matte on this sheet before generating the
             // mip chain. A single texture permits interleaving both ranks.
-            for (int i = start + 3; i < rgba.Length; i += 4)
+            for (int i = start + 3; i < start * 2; i += 4)
                 rgba[i] = (byte)(255f * Mathf.SmoothStep(114f, 207f, rgba[i]));
+            CopyStreetRow(rgba);
         }
         for (int i = 0; i < rgba.Length; i += 4)
         {
@@ -127,10 +153,11 @@ public partial class StandSectionProof
             float r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
             if (g > r * .60f || b < g * .9f) continue;
             float mask = Math.Clamp((r - Math.Max(g,b) - 22f) / 42f, 0, 1);
+            var dye = i < StreetRow * 1536 * 4 ? ink : StreetInks[i / (192 * 4) % 8];
             // Preserve knit highlights, folds and cream stripes. No skin-tone mapping.
-            rgba[i] = (byte)Mathf.Lerp(r, Math.Min(255f,r * ink.R * 1.28f + g * .48f),mask);
-            rgba[i+1] = (byte)Mathf.Lerp(g, Math.Min(255f,r * ink.G * 1.28f + g * .48f),mask);
-            rgba[i+2] = (byte)Mathf.Lerp(b, Math.Min(255f,r * ink.B * 1.28f + g * .48f),mask);
+            rgba[i] = (byte)Mathf.Lerp(r, Math.Min(255f,r * dye.R * 1.28f + g * .48f),mask);
+            rgba[i+1] = (byte)Mathf.Lerp(g, Math.Min(255f,r * dye.G * 1.28f + g * .48f),mask);
+            rgba[i+2] = (byte)Mathf.Lerp(b, Math.Min(255f,r * dye.B * 1.28f + g * .48f),mask);
         }
         using var print = Image.CreateFromData(1536, rgba.Length / (1536 * 4), false, Image.Format.Rgba8, rgba);
         print.FixAlphaEdges();
