@@ -493,6 +493,8 @@ func club_print() -> void:
         if not need(await snapshot() == result, "The performance run changed the save"): return
     if OS.get_cmdline_user_args().has("--unfurl"):
         var fixed: float = stage.get_meta("coverage")
+        var feet: PackedVector2Array = stage.get_meta("holder_feet", PackedVector2Array())
+        if not need(feet.size() == count, "Missing recorded holder positions"): return
         var original_cells := int(stage.get_meta("deployed_cells", -1))
         if not need(original_cells > 0, "Paid cells missing from the recorded display"): return
         if not await activate(named("matchday-replay") as Button): return
@@ -500,11 +502,13 @@ func club_print() -> void:
         await present_frame()
         var partial: float = stage.get_meta("visible_extent")
         if not need(partial > 0 and partial < fixed and stage.get_meta("rendered_people") == count, "Replay changed attendance or failed to animate"): return
+        if not need(stage.get_meta("holder_feet") == feet, "Holders moved across the stand with the opening cloth"): return
         if not await shot("replay", stage,.05):return
         await create_timer(3.0).timeout
         await present_frame()
         if not need(not stage.get_meta("playing") and is_equal_approx(stage.get_meta("visible_extent"), fixed)
-            and stage.get_meta("deployed_cells") == original_cells and stage.get_meta("positioned_holders") == count, "Replay did not restore the recorded display"): return
+            and stage.get_meta("deployed_cells") == original_cells and stage.get_meta("positioned_holders") == count
+            and stage.get_meta("holder_feet") == feet, "Replay did not restore the recorded display"): return
         var after := await snapshot()
         if not need(after == result, "The replay modified the save"): return
     print("GODOT CLUB PRINT PASS ", order.Cost, " paid, holders ",count, "/", order.MinimumParticipants)

@@ -430,6 +430,7 @@ public partial class StandSectionProof : Control
 
     private Func<int, int, DesignMaterial?> _material;
     private Func<int, int, DesignElementKind?> _element;
+    private float _rigClearance;
     internal void ShowPattern(IReadOnlyList<string> pattern, Func<int, int, char?> letter = null,
         Func<int, int, DesignMaterial?> material = null, Func<int, int, DesignElementKind?> element = null)
     {
@@ -438,6 +439,16 @@ public partial class StandSectionProof : Control
         _material = material;
         _element = element;
         _sheet = new Terrace.Application.StandDeployment(pattern, material, element);
+        // A print reaching the bottom courses needs room for a person
+        // underneath. Use the complete design for the same mounting height
+        // in the workshop, on the day and throughout a partial deployment.
+        _rigClearance = 0;
+        for (int row = pattern.Count - 1; row >= 0; row--)
+        {
+            if (pattern[row].AsSpan().IndexOfAnyExcept('.') < 0) continue;
+            _rigClearance = Math.Clamp((row+1f)/pattern.Count - .71f, 0, .19f);
+            break;
+        }
         var inscription = new System.Text.StringBuilder();
         if (letter is not null)
             for (var row = 0; row < pattern.Count; row++)
@@ -572,13 +583,14 @@ public partial class StandSectionProof : Control
     }
 
     // A seat is a location on the raked deck. Never feed illustrative occupancy back to the campaign.
-    private void DrawDeck(Func<float, float, Vector2> at, Func<float, float, Vector2> project)
+    private void DrawDeck(Func<float, float, Vector2> at, Func<float, float, Vector2> project,
+        Func<float, float, Vector2> rig)
     {
         const int rows = DeckRows, seats = SeatsPerRow;
         var capacity = rows * seats;
         int lastInk = CollectHem();
         int front = lastInk < 0 ? 16 : Math.Clamp((int)(rows * ((lastInk + 1f) / _pattern.Count + .22f) / 1.38f) + 2, 6, 16);
-        PlaceHolders(project);
+        PlaceHolders(rig,project);
         PaintPublic(project,front);
         if (_extent != _coverage) SetMeta("visible_extent", _extent = _coverage);
         var count = _people < 0 ? capacity * _density / 100 : Math.Min(capacity, _people);
@@ -626,6 +638,8 @@ public partial class StandSectionProof : Control
             int frontage = Math.Min(8, count);
             _railScale = Math.Min(Size.Y * (count <= 4 ? .423f : count <= 8 ? .344f : .308f),
                 Size.X * .80f / (frontage * .65f));
+            // The first row is only one short flight down from the public.
+            if (_nearTreadHeight > 0) _railScale = Math.Min(_railScale, _nearTreadHeight * 1.24f);
         }
         SetMeta("group_banner", GroupBanner && count > 0);
         var flag = showFlag && occupied ? _flagInk : null;
@@ -710,8 +724,9 @@ public partial class StandSectionProof : Control
                     // shuffled ticket location lies near the back.
                     if (_cutouts != null) continue;
                 }
-                float response = _replayTime >= 0 ? Response(rank, grain) : 0;
-                float reaction = _replayTime >= 0 ? Finale(grain) : 0;
+                float delay = .54f * grain + .82f * (1 - y) + 1.5f * Math.Abs(slot - .5f);
+                float response = _replayTime >= 0 ? Response(rank, delay) : 0;
+                float reaction = _replayTime >= 0 ? Finale(delay) : 0;
                 bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f || reaction > .48f;
                 bool flagsUp = _people < 0 && _gestureStudy == 2;
                 bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
@@ -724,10 +739,14 @@ public partial class StandSectionProof : Control
                 {
                     ulong adjacent = Nearby(r,c);
                     facing = EndAtmosphere.SelectPose(season,style,adjacent);
-                    if (singing && rank % 3 != 0) facing = expanded ? EndAtmosphere.SelectPose(Support,style,adjacent) : 2;
+                    // Assign a pose once for the whole replay. Chant pulses move
+                    // the original supporter rather than cycling identities.
+                    bool vocal = _people < 0 ? _gestureStudy == 1 :
+                        rank < _voices || (_outcome > 0 && (style & 3) == 1);
+                    if (vocal && rank % 3 != 0) facing = expanded ? EndAtmosphere.SelectPose(Support,style,adjacent) : 2;
                     if (atRail && rank < 2 && GroupBanner) facing = rank == 0 ? 9 : 4;
-                    if (atRail && rank < 2 && singing) facing = rank == 0 ? 1 : 2;
-                    if (reaction < -.12f && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)
+                    if (atRail && rank < 2 && vocal) facing = rank == 0 ? 1 : 2;
+                    if (_outcome < 0 && !vocal && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)
                         facing = expanded ? EndAtmosphere.SelectPose(Quiet,style,adjacent) : 0;
                     if (carries) facing = expanded ? 32 + rank%2 : 5;
                     Remember(r,c,facing);
@@ -1106,9 +1125,10 @@ public partial class StandSectionProof : Control
         }
         // Leave the rear courses and the front barrier visible around the printable area.
         Vector2 Seat(float x, float y) => PositionOnStand((x - .5f) * 1.13f + .5f, y * 1.38f - .22f);
+        Vector2 Rig(float x, float y) => PositionOnStand(x, y - _rigClearance);
         _seenPoses = 0;
         PrepareEnd();
-        DrawDeck(Seat, PositionOnStand);
+        DrawDeck(Seat, PositionOnStand, Rig);
         int variations = System.Numerics.BitOperations.PopCount(_seenPoses);
         if (_visiblePoses != variations) SetMeta("visible_poses", _visiblePoses = variations);
         for (int i = 0; i < 16; i++)
@@ -1121,6 +1141,6 @@ public partial class StandSectionProof : Control
         }
         PaintFrontRail();
         PaintGroupCloth(Seat);
-        PaintDeployment(PositionOnStand);
+        PaintDeployment(Rig);
     }
 }

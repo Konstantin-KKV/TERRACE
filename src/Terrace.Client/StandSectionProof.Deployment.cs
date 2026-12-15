@@ -40,7 +40,7 @@ public partial class StandSectionProof
                 ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, texture.GetRid(), -1);
     }
     private readonly record struct Grip(Vector2 Edge, Vector2 Feet, Vector2 Left, Vector2 Right,
-        float Height, int Pose, bool Pole, bool Mirror);
+        float Height, int Pose, bool Pole, bool Mirror, bool Engaged);
     private readonly Grip[] _grips = new Grip[16];
     private int _gripCount;
     private float _openedLeft, _openedRight;
@@ -54,10 +54,48 @@ public partial class StandSectionProof
 
     private float Air => PresentationSettingsDialog.ReducedMotion ? 0 : _wind;
 
-    private static Vector2 Pin(int row, int col, int columns, int rows, float u, float v,
-        DesignMaterial? material, bool flag, float air, Func<float, float, Vector2> project)
+    // Find when this *whole* piece crossed its saved deployment threshold.
+    // Deriving this from the sheet keeps the motion independent of frame rate
+    // and avoids maintaining a second activation order in the renderer.
+    private float Raise(int row, int col, DesignMaterial? material, bool flag)
     {
-        var (x, y) = StandDeployment.Piece(material,flag,u,v,col * 2.7f + row * 1.17f,air);
+        if (_replayTime < 0 || PresentationSettingsDialog.ReducedMotion) return 1;
+        float now = (float)_replayTime;
+        float duration = flag ? .43f : material == DesignMaterial.Card ? .24f : .32f;
+        float low = Math.Max(0, now-duration), high = now;
+        bool Lifted(float t) => _sheet.Fraction(row, col,
+            _recordedExtent * Mathf.SmoothStep(0, UnfurlSeconds, t)) > 0;
+        if (Lifted(low)) return 1;
+        for (int step = 0; step < 6; step++)
+        {
+            float mid = (low+high)*.5f;
+            if (Lifted(mid)) high = mid;
+            else low = mid;
+        }
+        return Mathf.SmoothStep(0, duration, now-high);
+    }
+
+    private static Vector2 Pin(int row, int col, int columns, int rows, float u, float v,
+        DesignMaterial? material, bool flag, float air, float raised, Func<float, float, Vector2> project)
+    {
+        // A rigid pole keeps its footing. The wind catches the fly of the
+        // flag and the unattached upper edge of cards and foil.
+        float phase = col * 2.7f + row * 1.17f;
+        var (x, y) = StandDeployment.Piece(material,flag,u,v,phase,air);
+        if (air != 0)
+        {
+            var still = StandDeployment.Piece(material,flag,u,v,phase,0);
+            float free = flag ? u : 1-v;
+            x = Mathf.Lerp(still.X,x,free);
+            y = Mathf.Lerp(still.Y,y,free);
+        }
+        if (flag)
+        {
+            x -= .28f * (1-raised) * u;
+            y += u * .36f * (1-raised);
+        }
+        else
+            y += (1-v) * .74f * (1-raised);
         return project((col+x)/columns,(row+y)/rows);
     }
 
@@ -65,25 +103,22 @@ public partial class StandSectionProof
     {
         float slot = (rank + .5f) * _hem.Count / holders;
         var edge = _hem[(int)slot];
-        return (edge.Row, edge.Col, slot - (int)slot);
-    }
-
-    private bool CarriesPole(int rank, int holders)
-    {
-        var (row,col,_) = Contact(rank, holders);
-        return _element?.Invoke(row,col) == DesignElementKind.Flags;
+        return (edge.Row, edge.Col, Math.Clamp(slot - (int)slot, .18f, .82f));
     }
 
     private int CollectHem()
     {
         _hem.Clear();
         _gripCount = 0;
-        if (_coverage <= 0 || _pattern.Count == 0) return -1;
+        // Allocate each holder once against the final recorded hem. During
+        // replay the fabric reaches the person, never the other way round.
+        float target = _replayTime >= 0 ? _recordedExtent : _coverage;
+        if (target <= 0 || _pattern.Count == 0) return -1;
         int last = -1, columns = _pattern[0].Length;
         for (int c = 0; c < columns; c++)
             for (int r = _pattern.Count - 1; r >= 0; r--)
             {
-                var portion = _sheet.Fraction(r, c, _coverage);
+                var portion = _sheet.Fraction(r, c, target);
                 if (portion < .0001f) continue;
                 last = Math.Max(last, r);
                 _hem.Add((r, c, (float)c / columns, (c + portion) / columns));
@@ -111,41 +146,62 @@ public partial class StandSectionProof
         return (Anchor(pair.A),Anchor(pair.B));
     }
 
-    private void PlaceHolders(Func<float,float,Vector2> project)
+    private Vector2[] _holderFeet = Array.Empty<Vector2>();
+
+    private void PlaceHolders(Func<float,float,Vector2> project, Func<float,float,Vector2> deck)
     {
-        if (_hem.Count == 0) return;
-        _gripCount = Math.Min(_grips.Length,_holders);
+        _gripCount = _hem.Count == 0 ? 0 : Math.Min(_grips.Length,_holders);
         for (int i = 0; i < _gripCount; i++)
         {
             var (row, col, part) = Contact(i,_gripCount);
-            var edge = HemPoint(i,_gripCount,project);
+            int columns = _pattern[0].Length;
+            var material = _material?.Invoke(row, col);
+            bool pole = _element?.Invoke(row,col) == DesignElementKind.Flags;
+            float target = _replayTime >= 0 ? _recordedExtent : _coverage;
+            float partX = part * _sheet.Fraction(row,col,target);
+            bool engaged = _sheet.Fraction(row,col,_coverage) >= partX;
+            float x = (col+partX)/columns;
             float depth = (row+1f)/_pattern.Count;
+            bool cloth = !pole && material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
+            var edge = pole ? Pin(row,col,columns,_pattern.Count,0,1.30f,material,true,Air,1,project)
+                : cloth
+                ? project(x,FoldDepth(x,depth,material))
+                : Pin(row,col,columns,_pattern.Count,partX,1f,material,false,Air,1,project);
+            var rest = cloth ? project(x,FoldDepth(x,depth,material,true)) : edge;
             float width = project(0,depth).DistanceTo(project(1,depth));
-            float reach = _people > 16 ? .18f : .26f;
-            float height = Math.Max(4f,Math.Min(width*(_people > 16 ? .049f : .059f),
+            float reach = _people > 16 ? .18f : .31f;
+            float height = Math.Max(4f,Math.Min(width*(_people > 16 ? .049f : .072f),
                 project(.5f,depth).DistanceTo(project(.5f,depth+reach))));
             var house = _audience ?? default;
             uint style = house.Site(34,i,11);
             height *= .945f + (style&255) / 2300f;
             bool mirror = (style & 256) != 0;
-            bool pole = CarriesPole(i,_gripCount);
             // Constrain the shoes to the last tread at this column, including
             // the bowed railing of the curved end. Keep the grip anchored.
-            float rail = project((col+part)/_pattern[0].Length,1.16f).Y;
-            height = Math.Min(height, Math.Max(4,(rail-edge.Y)/(pole ? 1f : 1.25f)));
+            float rail = deck(x,1.16f).Y;
+            height = Math.Min(height, Math.Max(4,(rail-rest.Y)/(pole ? 1f : 1.25f)));
             if (_cutoutCount <= 12)
             {
                 var span = Vector2.Right * height * .16f;
-                var centre = edge + Vector2.Down * height * .04f;
+                var centre = rest + Vector2.Down * height * .04f;
                 _grips[i] = new(edge,centre + Vector2.Down*height*1.11f,centre-span,centre+span,
-                    height,i%2 == 0 ? 1 : 11,pole,mirror);
+                    height,i%2 == 0 ? 1 : 11,pole,mirror,engaged);
                 continue;
             }
             int pose = (pole ? 32 : 28) + ((house.Seed + i) & (pole ? 1 : 3));
             var (a,b) = Hands(pose,height,mirror);
-            var feet = edge - (pole ? a : (a+b)*.5f) + Vector2.Down * (pole ? 0 : height*.038f);
-            _grips[i] = new(edge,feet,feet+a,feet+b,height,pose,pole,mirror);
+            var feet = rest - (pole ? a : (a+b)*.5f) + Vector2.Down * (pole ? 0 : height*.038f);
+            _grips[i] = new(edge,feet,feet+a,feet+b,height,pose,pole,mirror,engaged);
         }
+        bool changed = _holderFeet.Length != _gripCount;
+        if (changed) _holderFeet = new Vector2[_gripCount];
+        for (int i = 0; i < _gripCount; i++)
+        {
+            if (_holderFeet[i] == _grips[i].Feet) continue;
+            _holderFeet[i] = _grips[i].Feet;
+            changed = true;
+        }
+        if (changed) SetMeta("holder_feet", _holderFeet);
     }
 
     private bool HolderStandingAt(Vector2 feet, float height)
@@ -159,15 +215,16 @@ public partial class StandSectionProof
         return false;
     }
 
-    private float FoldDepth(float x, float y, DesignMaterial? material)
+    private float FoldDepth(float x, float y, DesignMaterial? material, bool rest = false)
     {
         if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric)) return y;
         float u = Mathf.Clamp((x - _openedLeft) / Math.Max(.001f, _openedRight - _openedLeft), 0, 1);
         float free = MathF.Sin(MathF.PI * u);
         float weight = 1f + .72f * _sheet.FabricLoad(x,y);
-        float breath = _people < 0 || _replayTime >= 0 ? MathF.Sin(17 * x + Air - y * 3) * .019f / weight : 0;
-        float lift = _replayTime >= 0 ? MathF.Sin(Mathf.Clamp((float)_replayTime / UnfurlSeconds, 0, 1) * MathF.PI) * u * u * .052f : 0;
-        float sag = weight * (.027f + .06f * (1 - _coverage)) + breath;
+        float breath = !rest && (_people < 0 || _replayTime >= 0) ? MathF.Sin(17 * x + Air - y * 3) * .019f / weight : 0;
+        float lift = !rest && _replayTime >= 0 ? MathF.Sin(Mathf.Clamp((float)_replayTime / UnfurlSeconds, 0, 1) * MathF.PI) * u * u * .052f : 0;
+        float extent = _replayTime >= 0 ? _recordedExtent : _coverage;
+        float sag = weight * (.027f + .06f * (1 - extent)) + breath;
         float anchors = Math.Clamp(_people < 0 ? 6 : _holders, 1, 16);
         float slack = MathF.Cos(MathF.PI * anchors * u);
         float hem = slack * slack * .032f * weight * y * y;
@@ -218,6 +275,7 @@ public partial class StandSectionProof
                 var material = _material?.Invoke(row, col);
                 bool flag = _element?.Invoke(row, col) == DesignElementKind.Flags;
                 bool cloth = !flag && material is DesignMaterial.Cloth or DesignMaterial.HeavyFabric;
+                float raised = cloth ? 1 : Raise(row,col,material,flag);
                 float u = (float)col / columns, v = (float)row / rows;
                 float end = (col + portion) / columns, foot = (row + 1f) / rows;
                 var colour = _pattern[row][col];
@@ -229,7 +287,7 @@ public partial class StandSectionProof
                 Vector2 At(float x, float y)
                 {
                     if (cloth) return project(x, FoldDepth(x, y, material));
-                    return Pin(row,col,columns,rows,x*columns-col,y*rows-row,material,flag,wind,project);
+                    return Pin(row,col,columns,rows,x*columns-col,y*rows-row,material,flag,wind,raised,project);
                 }
                 var corners = _corners;
                 corners[0] = At(u, v); corners[1] = At(end, v);
@@ -243,7 +301,7 @@ public partial class StandSectionProof
                 }
                 if (flag)
                 {
-                    var anchor = Pin(row,col,columns,rows,0,1.30f,material,true,wind,project);
+                    var anchor = Pin(row,col,columns,rows,0,1.30f,material,true,wind,raised,project);
                     float radius = Math.Clamp(corners[0].DistanceTo(corners[3]) * .044f, 1, 3.2f);
                     DrawLine(corners[0],anchor,new Color("2c2017"),radius*2,true);
                     DrawLine(corners[0],anchor,new Color("d8c099"),radius,true);
@@ -323,6 +381,7 @@ public partial class StandSectionProof
         for (int i = 0; i < _gripCount; i++)
         {
             ref readonly var grip = ref _grips[i];
+            if (!grip.Engaged) continue;
             if (grip.Pole)
             {
                 var bottom = _cutoutCount > 12 ? grip.Right : grip.Edge + Vector2.Down * grip.Height*.32f;
@@ -345,19 +404,6 @@ public partial class StandSectionProof
         DrawCircle(eye, radius * 1.52f, new Color("40352c"));
         DrawCircle(eye, radius, new Color("ebd5ae"));
         DrawCircle(eye, radius * .48f, new Color("332f29"));
-    }
-
-    private Vector2 HemPoint(int rank, int holders, Func<float, float, Vector2> project)
-    {
-        var (row,col,part) = Contact(rank,holders);
-        int columns = _pattern[0].Length, rows = _pattern.Count;
-        if (_element?.Invoke(row,col) == DesignElementKind.Flags)
-            return Pin(row,col,columns,rows,0,1.30f,_material?.Invoke(row,col),true,Air,project);
-        var material = _material?.Invoke(row,col);
-        if (material is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric))
-            return Pin(row,col,columns,rows,part,1f,material,false,Air,project);
-        float x = (col + part * _sheet.Fraction(row,col,_coverage))/columns;
-        return project(x, FoldDepth(x, (row+1f)/rows, material));
     }
 
     // Conform the baseline to the same folded surface as the cell. A glyph entering

@@ -54,8 +54,8 @@ public partial class StandSectionProof
     private static readonly int[] Crown = { 486,430,438,464,453,460, 466,460,492,454,465,435 };
     private static readonly int[] Winter = { 4,0,9,10,3,5,7,1,6,2 };
     private static readonly int[] Summer = { 0,4,8,3,11,9,6,2,7,5 };
-    private static readonly int[] Mild = { 12,13,14,15,16,17,18,19,4,8,3,13,14,0,12,16,18,15,9,17,7,5,1,2,6,11 };
-    private static readonly int[] Cold = { 20,21,22,23,24,25,26,27,0,9,10,3,5,7,1,6,2,20,21,23,26,27,4,11 };
+    private static readonly int[] Mild = { 12,13,14,15,16,17,18,19,4,8,3,0,9,7,5,1,2,6,11,10,23,24,22 };
+    private static readonly int[] Cold = { 20,21,22,23,24,25,26,27,0,9,10,3,5,7,1,6,2,4,11,17,18 };
     private static readonly int[] Quiet = { 20,21,23,25,27,0,3,4,8,9,10,12,15,18 };
     private static readonly int[] Support = { 2,11,1,17,19,22,24,26,28,30 };
     private static readonly int[] HeadHeight = {
@@ -164,7 +164,6 @@ public partial class StandSectionProof
             float pitch = project(0,depth).DistanceTo(project(1,depth)) / width * 2 * span / seats;
             for (int c = 0; c < seats; c++)
             {
-                if (!house.Occupied(r+70,c,EndAtmosphere.BankDensity(density*.77f,(float)c/seats,t))) continue;
                 uint bits = house.Site(r+70,c);
                 float offset = (2 * (c+.29f+(bits&31)/85f)/seats-1)*span*(.94f + t*.06f);
                 float gap = Math.Abs(offset);
@@ -177,6 +176,7 @@ public partial class StandSectionProof
                 if (_view.Sag != 0)
                     feet.Y = project(0,y).Y;
                 var pose = Remember(r,c,EndAtmosphere.SelectPose(array,bits,Nearby(r,c)));
+                if (!house.Occupied(r+70,c,EndAtmosphere.BankDensity(density*.77f,(float)c/seats,t))) continue;
                 if (feet.Y < 0 || feet.Y > Size.Y || feet.X < 0 || feet.X > Size.X) continue;
                 Spectator(feet,pitch * (1.47f + t * .32f + (bits>>16&15)*.024f), pose,
                     .38f+.1f*(1-t), (bits&128)!=0);
@@ -185,11 +185,14 @@ public partial class StandSectionProof
         }
     }
 
+    private float _nearTreadHeight;
+
     // These are drawn locations within a photographic bank, not numbered seats.
     // Upper rings and side blocks have separate masks so the image never fills the
     // entrances, roof or fences. The visitor overlay is on the locator only.
     private void PaintPublic(Func<float,float,Vector2> project, int groupFront)
     {
+        _nearTreadHeight = 0;
         if (_audience is not { } publicView || _view == null || _cutouts == null) return;
         float density = publicView.Density(IsResult ? EndPhase.Match : EndPhase.Arrival, _visitorSide);
         if (_replayTime >= 0)
@@ -228,11 +231,11 @@ public partial class StandSectionProof
             float step = project(0,depth).DistanceTo(project(1,depth))/seats;
             float height = share ? Math.Max(3,Math.Min(step*1.13f*2.42f,rowPitch*2.23f))
                 : Math.Max(3,Math.Min(step*2.80f,rowPitch*2.54f)*(.92f+.13f*t));
+            if (depth <= 1.04f) _nearTreadHeight = height;
             for (int c = -seats/2; c < seats + seats/2; ++c)
             {
                 if ((c < 0 || c >= seats) && (c + seats*2)%aisle == 0) continue;
                 int seat = c + 2 * seats;
-                if (!publicView.Occupied(r, seat, EndAtmosphere.BankDensity(density,(c+.5f)/seats,t))) continue;
                 uint bits = publicView.Site(r, seat);
                 float variation = (bits>>10 & 255)/255f;
                 float x = (c+.17f+(r % 2)*.19f+variation*.49f)/seats;
@@ -249,23 +252,30 @@ public partial class StandSectionProof
                 if (x < -limit+edge || x > 1+limit-edge) continue;
                 if (!OpenTread(x,depth)) continue;
                 var feet = project(x,depth);
-                if (_gripCount > 0 && HolderStandingAt(feet,height)) continue;
-                float mood = Finale(variation);
+                // Choose identity before occupancy and visibility. A neighbour
+                // standing or sitting must never change this person's clothes.
                 int slot = c + seats/2;
                 ulong adjacent = Nearby(r,slot);
-                int pose = EndAtmosphere.SelectPose(array,bits >> 18,adjacent);
-                if (mood>.42f && variation>.5f) pose = _cutoutCount > 12 ? EndAtmosphere.SelectPose(Support,bits,adjacent) : 2;
-                else if (seated && mood <= 0 && (bits & 7) < (IsResult ? 1 : 3))
+                int pose = EndAtmosphere.SelectPose(array,publicView.Site(r,seat,6),adjacent);
+                if (seated && (bits & 7) < (IsResult ? 1 : 3))
                 {
                     int rest = 34 + (int)(bits >> 8 & 1);
                     if ((adjacent & (1UL << rest)) == 0) pose = rest;
                 }
                 Remember(r,slot,pose);
+                if (!publicView.Occupied(r, seat, EndAtmosphere.BankDensity(density,(c+.5f)/seats,t))) continue;
                 if (feet.X < -height || feet.X>bounds.X+height || feet.Y < -1 || feet.Y>bounds.Y+height) continue;
-                float length = height*(.87f+.22f*((bits & 255)/255f));
-                feet.Y -= length * (.10f * Math.Max(0,mood) + .016f*MathF.Sin(_wind*1.6f+variation*17));
+                if (_gripCount > 0 && HolderStandingAt(feet,height)) continue;
+                float length = height*(.87f+.22f*((bits >> 18 & 255)/255f));
+                // Let a response travel away from the core in small cohorts.
+                // Seated spectators stay on their tread. A loss quietens the
+                // bank without replacing spectators with other identities.
+                float delay = 1.9f*Math.Abs(x-.5f) + .66f*(1-t) + .55f*variation;
+                float mood = Finale(delay);
                 feet.Y -= length * .045f * ((bits>>26 & 7)/7f);
-                Spectator(feet,length,pose,.27f+.22f*(1-t)+.15f*variation,(bits&0x80000000u)!=0);
+                if (pose < 34 && mood > 0 && (bits & 3) != 0)
+                    feet.Y -= length * .105f * Math.Max(0, mood-.38f);
+                Spectator(feet,length,pose,.24f+.24f*(1-t)+.17f*variation,(bits&0x80000000u)!=0);
                 ++painted;
             }
         }
