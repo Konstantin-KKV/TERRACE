@@ -882,6 +882,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (!_russian && entry.Type == "MatchdayOutcome")
+            return entry.Text.Replace(", 1 paid places went unconfirmed,", ", 1 paid place went unconfirmed,", StringComparison.Ordinal);
         if (entry.Type is CommunityHosting.Learned or "CommunityEventScheduled"
             && _world.History.FirstOrDefault(h => h.Id == entry.Id) is { } gathering
             && _simulator.IsHistoryVisibleTo(gathering, GetSelectedOrganization().Id)

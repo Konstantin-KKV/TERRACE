@@ -30,6 +30,13 @@ func run() -> void:
     var election := OS.get_cmdline_user_args().has("--handover")
     var unstaffed := OS.get_cmdline_user_args().has("--unstaffed")
     var previous := count_type(before,owner,"LeadershipSuccession" if election else "RotaUncovered" if unstaffed else "RotaDelivered")
+    if OS.get_cmdline_user_args().has("--passengers"):
+        if not await click("nav-matchday", true): return
+        for frame in 4: await process_frame
+        var party := node("travel-party") as Label
+        if not check(party != null and party.is_visible_in_tree() and choose("12 of 13", "12 из 13") in party.text,
+            "The paid passenger forecast must exclude an unconfirmed seat"): return
+        if not await capture_folio("00-passengers.png",party): return
     if not await click("nav-group", true): return
     var summary := node("assembly-group-summary") as Label
     var people: int = original.Members.values().filter(func(role): return role < 7).size()

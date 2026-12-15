@@ -32,7 +32,6 @@ public partial class MainScene
         void Preview(MatchdayPlanPreview offer)
         {
             int seats = offer.ProjectedAttendance, total = offer.EligibleRoster;
-            var missing = Math.Max(0, total - seats);
             var transport = TravelOrStandName(offer.Option.Id) + " · " + Money(offer.Option.Cost);
             count.Text = transport + "   /   " + BiographyText($"Forecast · {seats} of {total}", $"Прогноз · {seats} из {total}");
             count.SetMeta("option", offer.Option.Id);
@@ -43,12 +42,7 @@ public partial class MainScene
             ClearChildren(faces);
             foreach (var member in roster.Take(Math.Min(5, seats))) AddHolderPrint(faces, member);
             var reason = MatchdayBookingReason(offer.UnavailableReason, fixture, offer);
-            var ready = _simulator.TravelCapacity(group.Id,fixture.Id);
-            note.Text = !string.IsNullOrEmpty(reason) ? reason : ready < total && ready == seats
-                ? BiographyText($"Only {ready} confirmed by helpers · Council → Membership", $"Помощники подтвердят {ready} · Совет → Состав")
-                : missing > 0
-                ? BiographyText($"Without seats · {missing}", $"Без мест · {missing}")
-                : BiographyText("Seats for everyone", "Мест хватит всем");
+            note.Text = !string.IsNullOrEmpty(reason) ? reason : TravelShortfall(offer);
         }
         forecast.Changed = Preview;
         Preview(forecast.Current);
@@ -155,10 +149,7 @@ public partial class MainScene
             var deadline = fixture.Date.AddDays(-quote.BookingDays);
             dates.Text = (deadline < _world.CurrentDate ? BiographyText("Closed ", "Закрыта ")
                 : BiographyText("Book through ", "Бронь по ")) + MatchDate(deadline) + "   /   " + ProductionBalance(quote.BalanceAfter);
-            var shortfall = Math.Max(0, quote.EligibleRoster - count);
-            detail.Text = shortfall > 0
-                ? BiographyText($"Without seats · {shortfall}", $"Без мест · {shortfall}")
-                : BiographyText("Seats for everyone", "Мест хватит всем");
+            detail.Text = TravelShortfall(quote);
             if (CombinedTravel.FromReceipt(quote.Option.Id, quote.Option.Capacity) is { } units)
                 detail.Text += "\n" + TravelAllocation(units);
             names.Text = TravelNames(roster.Take(count), roster.Skip(count), true);
@@ -485,6 +476,17 @@ public partial class MainScene
         _ => OptionLabel(optionId)
     };
 
+    private string TravelShortfall(MatchdayPlanPreview offer)
+    {
+        var held = Math.Min(offer.Option.Capacity ?? offer.EligibleRoster, offer.EligibleRoster);
+        var noSeat = offer.EligibleRoster - held;
+        var pending = held - offer.ProjectedAttendance;
+        var seats = noSeat > 0 ? BiographyText($"Without seats · {noSeat}", $"Без мест · {noSeat}") : "";
+        if (pending <= 0) return noSeat == 0 ? BiographyText("Seats for everyone", "Мест хватит всем") : seats;
+        return (noSeat > 0 ? seats + "   /   " : "") + BiographyText(
+            $"Unconfirmed · {pending} · Council → Membership", $"Не подтверждено · {pending} · Совет → Состав");
+    }
+
     private string TravelNames(IEnumerable<CharacterId> attending, IEnumerable<CharacterId> absent, bool estimate)
     {
         var first = string.Join(", ", attending.Select(CharacterName));
@@ -492,7 +494,9 @@ public partial class MainScene
         var text = first.Length == 0 ? "" : (estimate ? BiographyText("Expected today · ", "По текущему составу · ")
             : BiographyText("Travelled · ", "Поехали · ")) + first;
         if (rest.Length > 0)
-            text += (text.Length == 0 ? "" : "\n") + BiographyText("Without seats · ", "Без мест · ") + rest;
+            text += (text.Length == 0 ? "" : "\n") + (estimate
+                ? BiographyText("Outside the list · ", "Вне списка · ")
+                : BiographyText("Stayed home · ", "Остались дома · ")) + rest;
         return text;
     }
 
@@ -501,9 +505,13 @@ public partial class MainScene
         if (fixture.Result != null && booking.Outcome == null) return;
         var actual = booking.Outcome;
         var people = actual?.Attendees ?? _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
-        var size = actual?.Attendance ?? Math.Min(people.Count, booking.Capacity ?? people.Count);
+        var held = Math.Min(people.Count, booking.Capacity ?? people.Count);
+        var size = actual?.Attendance ?? Math.Min(held, _simulator.TravelCapacity(group.Id, fixture.Id));
         var text = TravelNames(people.Take(size), actual != null ? actual.LeftBehind : people.Skip(size), actual == null);
         if (text.Length == 0) return;
+        if (actual == null && size < held)
+            text += BiographyText($"\nPassenger list · {size} of {held} eligible travellers. Review the list in Council.",
+                $"\nВ списке выезда — {size} из {held} участников. Список можно изменить в совете.");
         var party = Columns(sheet, 10);
         var faces = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         party.AddChild(faces);

@@ -85,7 +85,7 @@ public partial class MainScene
             foreach (var id in candidates)
             {
                 var trained = _world.Characters[id].Skills.Contains(CharacterSkill.Logistics);
-                choice.AddItem(CharacterName(id) + (trained ? BiographyText(" · Logistics", " · Логистика") : ""));
+                choice.AddItem(BiographyText("Candidate · ", "Кандидат · ") + CharacterName(id) + (trained ? BiographyText(" · Logistics", " · Логистика") : ""));
             }
             choice.Select(0);
             AddButton(line, BiographyText("Assign list", "Поручить список"),

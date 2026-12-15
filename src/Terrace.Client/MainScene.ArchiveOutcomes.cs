@@ -210,8 +210,11 @@ public partial class MainScene
                 var fixture = _world.Fixtures.FirstOrDefault(f => f.Id == plan.FixtureId);
                 if (fixture is null) break;
                 var verb = plan.Venue == MatchdayVenue.Away ? "На выезд приехали" : "На матче присутствовали";
+                var shortList = _world.History.FirstOrDefault(h => h.Type == SeasonOffice.Short
+                    && h.RelatedEntityIds.First() == group.Value && h.RelatedEntityIds.ElementAt(1) == match.HistoryId.Value);
                 return $"{FixtureLabel(fixture)} · {MatchDate(match.ResolvedOn)}. {OptionLabel(plan.OptionId)}. "
-                    + $"{verb}: {match.Attendance} из {match.EligibleRoster}.";
+                    + $"{verb}: {match.Attendance} из {match.EligibleRoster}."
+                    + (shortList == null ? "" : $" Не подтвердили оплаченных мест — {shortList.RelatedEntityIds.Count - 2}.");
 
             case HeadquartersCatalog.RentPaidHistoryType:
                 var rent = _world.HeadquartersCharges.Where(c => c.OrganizationId == group && c.HistoryId == entry.Id

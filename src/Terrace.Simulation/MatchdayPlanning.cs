@@ -440,7 +440,7 @@ public sealed partial class CampaignSimulator
                     + $"{accessExcluded.Length} stayed away under access rules or a boycott, and {capacityExcluded.Length} missed a seat. The original booking remained paid.";
             if (unconfirmed > 0)
                 description = $"{organization.Name} travelled to {FixtureLabel(fixture)} by {label}. "
-                    + $"{seats} attended, {unconfirmed} paid places went unconfirmed, {capacityExcluded.Length} lacked seats "
+                    + $"{seats} attended, {unconfirmed} paid {(unconfirmed == 1 ? "place" : "places")} went unconfirmed, {capacityExcluded.Length} lacked seats "
                     + $"and {accessExcluded.Length} were unavailable under access rules.";
             var history = AddHistory(_world.CurrentDate, "MatchdayOutcome", description,
                 plan.Id.Value, organization.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value);
