@@ -67,7 +67,7 @@ public sealed partial record PersonalCareer
             || AwayDays?.Any(a => a.Result == AwayDayResult.FamilyTime && Recent(a.Day)) == true;
     }
 
-    public decimal WeeklyCost(DateOnly due, bool housework, bool forecast = false) => HouseholdBill(housework)
+    public decimal WeeklyCost(DateOnly due, bool housework, bool forecast = false) => HouseholdBill(housework) + RentDelta(due)
         + (Opening == CareerOpening.Carer && !HelpedBefore(due, 7) ? CareCost : 0m)
         + (!housework && (forecast || ShiftWeeksFrom <= due) && WorkedAfterShift(due) ? PreparedMeal : 0m);
 

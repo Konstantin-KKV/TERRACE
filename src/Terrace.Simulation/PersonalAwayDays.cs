@@ -93,7 +93,6 @@ public sealed partial class CampaignSimulator
                 if (result == AwayDayResult.Travelled)
                 {
                     career.Health -= 12;
-                    career.Reputation = Math.Min(100, career.Reputation + 5);
                 }
             }
         }
@@ -115,5 +114,6 @@ public sealed partial class CampaignSimulator
         var record = AddPersonalHistory(PersonalAwayDay.ResultType(result.Value),
             $"{Name(actor)} · {FixtureLabel(fixture)} · {result}.", refs.ToArray());
         days[index] = day with { Result = result, Outcome = record.Id, Wage = wage };
+        if (result == AwayDayResult.Travelled) UpdateRecognition(career);
     }
 }

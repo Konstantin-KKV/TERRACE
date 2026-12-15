@@ -124,6 +124,8 @@ public sealed partial class CampaignSimulator
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         RecordCareerCommitment(career, kind, summary, id, counterpart, subject);
+        if (kind is CareerCommitmentKind.HelpGroup or CareerCommitmentKind.ShareHistory
+            or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.Mentor) UpdateRecognition(career);
         return summary;
     }
 
@@ -283,7 +285,6 @@ public sealed partial class CampaignSimulator
 
     private string HelpCareerOrganization(PersonalCareer career, Organization organization)
     {
-        career.Reputation = Math.Min(100, career.Reputation + 5);
         career.Health = Math.Max(0, career.Health - (CareerPractice().HasWorkshopRoutine ? 2 : 4));
         return $"You completed a workshop shift for {organization.Name}.";
     }

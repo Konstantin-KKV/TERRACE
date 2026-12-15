@@ -85,7 +85,7 @@ public partial class MainScene
             ["condition"] = ("Condition", "Состояние"),
             ["condition-health"] = ("Health of 100", "Здоровье из 100"),
             ["condition-family"] = ("Family support of 100", "Поддержка семьи из 100"),
-            ["condition-reputation"] = ("Reputation of 100", "Репутация из 100"),
+            ["condition-reputation"] = ("Recognition", "Известность"),
             ["condition-study"] = ("Logistics course", "Курс логистики"),
             ["skills-list"] = ("Skills: {0}", "Навыки: {0}"),
             ["next-match"] = ("Next match", "Следующий матч"),
@@ -692,6 +692,7 @@ public partial class MainScene
         var budget = _simulator.PreviewHousehold();
         if (budget is not null)
         {
+            BuildLeaseOptions(shifts,career,budget);
             var cost = Money(budget.Cost);
             var net = Money(budget.Remaining);
             var text = BiographyText($"Household costs on {due} · −{cost}   /   funds after pay and costs {net}",
@@ -778,8 +779,8 @@ public partial class MainScene
                     $"Оплатить 4 воскресенья с {OverviewDate(sunday)} · по 3 ч, поддержка +15 за встречу"),
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
                     : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
-                PersonalActionKind.Housework => BiographyText($"Save {Money(budget.Cost - PersonalCareer.HouseholdBill(true))} · family +{Math.Min(5, 100 - career.FamilySupport)}",
-                    $"Экономия {Money(budget.Cost - PersonalCareer.HouseholdBill(true))} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
+                PersonalActionKind.Housework => BiographyText($"Save {Money(budget.Cost - PersonalCareer.HouseholdBill(true) - career.RentDelta(budget.Due))} · family +{Math.Min(5, 100 - career.FamilySupport)}",
+                    $"Экономия {Money(budget.Cost - PersonalCareer.HouseholdBill(true) - career.RentDelta(budget.Due))} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
                 PersonalActionKind.Study => BiographyText("Logistics", "Логистика")
                     + $" {Math.Min(career.EducationSessions + 1, PersonalCareer.EducationTarget)}/{PersonalCareer.EducationTarget}",
                 _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")

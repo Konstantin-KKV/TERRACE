@@ -428,6 +428,10 @@ public partial class MainScene
             return BiographyText($"Took part in {community.Name} at {community.Venue}.", $"Участие в событии «{community.Name}», {community.Venue}.");
         if (career.Keepsakes?.FirstOrDefault(item => item.HistoryId == record.Id) is { } keepsake)
             return KeepsakeLabel(keepsake.Kind) + " · " + keepsake.Caption;
+        if (record.Type == RoomLease.Evidence && career.Leases?.Find(l => l.Record == record.Id) is { } lease)
+            return LeaseName(lease.Kind) + $" · {MatchDate(lease.First)} — {MatchDate(lease.End.AddDays(-1))}";
+        if (record.Type == CareerAimEntry.Evidence && career.Aims?.Find(a => a.Record == record.Id) is { } aim)
+            return BiographyText("My plan · ","Мой план · ") + AimTitle(aim.Aim);
         if (record.Type == PersonalCareer.CoverStarted)
             return BiographyText("Four weeks without help at home. Outside help is now due on the first Monday of an unattended month.",
                 "Четыре недели без помощи дома. С этого дня в первый понедельник после такого перерыва нужна помощь по хозяйству.");

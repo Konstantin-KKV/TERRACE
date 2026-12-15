@@ -27,8 +27,8 @@ public sealed partial class JsonCampaignStore
         {
             if (duty is null || duty.Day < world.Career.StartedOn || duty.Day > world.CurrentDate || !world.Organizations.ContainsKey(duty.Group)
                 || !ids.Add(duty.Record) || (duty.Kind != CareerDutyKind.CouncilBallot && !subjects.Add((duty.Kind, duty.Subject)))
-                || (duty.Ballot is not null) != (duty.Kind == CareerDutyKind.CouncilBallot) || duty.Hours != (duty.Kind switch
-                    { CareerDutyKind.ArrangeTravel => 2, CareerDutyKind.EditIssue => 3, _ => 1 })
+                || (duty.Ballot is not null) != (duty.Kind == CareerDutyKind.CouncilBallot) || duty.Hours != PersonalCareer.StandardHours(duty.Kind)
+                    && duty.Hours != world.Career.DutyHours(world,duty.Group,duty.Kind,duty.Day)
                 || !history.TryGetValue(duty.Record, out var record) || record.Type != "PersonalGroupDuty" || record.Date != duty.Day
                 || record.RestrictedTo is not { Count: 1 } access || !access.Contains(duty.Group)
                 || !record.RelatedEntityIds.Contains(duty.Subject) || !record.RelatedEntityIds.Contains(duty.Group.Value) || !record.RelatedEntityIds.Contains(actor.Value))

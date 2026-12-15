@@ -128,6 +128,10 @@ public partial class MainScene
             details.Name = "duty-" + kind;
             MemberPrint(stub, "duty-title", photo, MatchDate(_world.CurrentDate), DutyLabel(kind), 170, 35);
             var free = _simulator.PersonalFreeHours(_world.CurrentDate);
+            var dutyHours = career.DutyHours(_world,group.Id,kind,_world.CurrentDate);
+            if (dutyHours < PersonalCareer.StandardHours(kind))
+                OverviewLabel(stub,BiographyText("Three completed runs save an hour on this duty.",
+                    "Опыт трёх выполненных поручений экономит час."),17,Burgundy).Name = "career-duty-experience";
             PrintLine(stub, BiographyText("Free hours", "Свободно часов"), free.ToString());
             PrintLine(stub, BiographyText("Group cash", "Касса группы"), Money(group.Cash));
             Rule(stub, Ink, 2);
@@ -166,7 +170,7 @@ public partial class MainScene
                 fixturePicker.ItemSelected += row => { _dutyFixture = fixtures[(int)row].Id; DrawDuty(); };
                 foreach (var offer in _simulator.PersonalGroupTravelOffers(group.Id, fixture.Id))
                 {
-                    var action = RoomLink(details, OptionLabel(offer.Option.Id) + $" · {Money(offer.Option.Cost)} · " + BiographyText("2 hours", "2 часа"), () => RunCareerAction(() =>
+                    var action = RoomLink(details, OptionLabel(offer.Option.Id) + $" · {Money(offer.Option.Cost)} · " + CareerUi("hours-short",dutyHours), () => RunCareerAction(() =>
                     {
                         _simulator.ArrangePersonalGroupTravel(group.Id, fixture.Id, offer.Option.Id);
                         return BiographyText("Group travel booked.", "Выезд группы оплачен.");
@@ -208,7 +212,7 @@ public partial class MainScene
                 void Quote()
                 {
                     var quote = _simulator.PersonalPrintQuote(group.Id, title.Text, body.Text, run.GetSelectedId());
-                    print.Text = BiographyText("Print from the group account", "Оплатить из кассы группы") + $" · {Money(quote.Cost)} · " + BiographyText("3 hours", "3 часа");
+                    print.Text = BiographyText("Print from the group account", "Оплатить из кассы группы") + $" · {Money(quote.Cost)} · " + CareerUi("hours-short",dutyHours);
                     SetAvailability(print, FanzineReason(group, quote));
                     balance.Text = FanzineReason(group, quote) ?? BiographyText($"Group cash after printing {Money(group.Cash - quote.Cost)}.",
                         $"В кассе после печати останется {Money(group.Cash - quote.Cost)}.");

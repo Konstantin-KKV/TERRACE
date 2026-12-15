@@ -20,13 +20,8 @@ public sealed partial class CampaignSimulator
         if (duty == CareerDutyKind.EditIssue && !GetCharacter(career.CharacterId).Skills.Contains(CharacterSkill.CulturalWork)
             && !CareerPractice().HasWorkshopRoutine)
             return "Gain cultural work experience or volunteer in three different weeks first.";
-        return PersonalFreeHours(_world.CurrentDate) < DutyHours(duty) ? "There are not enough free hours today." : null;
+        return PersonalFreeHours(_world.CurrentDate) < career.DutyHours(_world,id,duty,_world.CurrentDate) ? "There are not enough free hours today." : null;
     }
-
-    private static int DutyHours(CareerDutyKind kind) => kind switch
-    {
-        CareerDutyKind.ArrangeTravel => 2, CareerDutyKind.EditIssue => 3, _ => 1
-    };
 
     private Organization RequireDuty(OrganizationId id, CareerDutyKind kind)
     {
@@ -202,9 +197,8 @@ public sealed partial class CampaignSimulator
     private void RecordDuty(Organization group, CareerDutyKind kind, Guid subject, string wording, CareerBallot? ballot = null)
     {
         var career = ActiveCareer();
-        if (kind is CareerDutyKind.ArrangeTravel or CareerDutyKind.EditIssue or CareerDutyKind.TableQuestion)
-            career.Reputation = Math.Min(100, career.Reputation + 3);
         var history = RecordInternal(group, "PersonalGroupDuty", wording, null, career.CharacterId.Value, group.Id.Value, subject);
-        (career.Duties ??= []).Add(new(kind, group.Id, subject, history.Id, _world.CurrentDate, DutyHours(kind)) { Ballot = ballot });
+        (career.Duties ??= []).Add(new(kind, group.Id, subject, history.Id, _world.CurrentDate, career.DutyHours(_world,group.Id,kind,_world.CurrentDate)) { Ballot = ballot });
+        UpdateRecognition(career);
     }
 }

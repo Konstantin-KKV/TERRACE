@@ -33,6 +33,7 @@ public sealed partial class CampaignSimulator
         _world.StartPersonalCareer(new PersonalCareer(id, date, history.Id)
         {
             IsPersonalMode = true,
+            StandingVersion = 1,
             Opening = opening == CareerOpening.Regular ? null : opening,
             Employment = PersonalCareer.OpeningJob(opening)
         });
@@ -100,6 +101,8 @@ public sealed partial class CampaignSimulator
     private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var lease in career.Leases ?? []) yield return lease.Record;
+        foreach (var aim in career.Aims ?? []) yield return aim.Record;
         foreach (var day in career.AwayDays ?? [])
         {
             yield return day.Decision;
@@ -194,7 +197,7 @@ public sealed partial class CampaignSimulator
         };
         // Weekend household responsibilities and low family support both take time out of the plan.
         if (day.DayOfWeek == DayOfWeek.Sunday) baseHours -= career.FamilySupport >= 50 ? 2 : 4;
-        return baseHours - career.ReservedAtHomeOrCollege(day);
+        return baseHours - career.ReservedAtHomeOrCollege(day) - career.CommuteHours(day,proposed);
     }
 
     public int PersonalFreeHours(DateOnly day) => Math.Max(0, PersonalHoursBalance(day));
@@ -275,13 +278,13 @@ public sealed partial class CampaignSimulator
                     GetCharacter(career.CharacterId).Skills.Add(CharacterSkill.Logistics);
                 break;
             case PersonalActionKind.Volunteer:
-                career.Reputation = Math.Min(100, career.Reputation + 5);
                 career.Health = Math.Max(0, career.Health - (CareerPractice().HasWorkshopRoutine ? 3 : 6));
                 break;
         }
         var references = payment is { } id ? new[] { career.CharacterId.Value, id } : new[] { career.CharacterId.Value };
         var history = AddPersonalHistory("PersonalActivity", $"{Name(career.CharacterId)}: {ActivityLabel(kind)} ({hours} hours).", references);
         career.Activities.Add(new PersonalActivity(kind, _world.CurrentDate, hours, history.Id, payment));
+        if (kind == PersonalActionKind.Volunteer) UpdateRecognition(career);
     }
 
     public static string ActivityLabel(PersonalActionKind kind) => kind switch
@@ -411,16 +414,17 @@ public sealed partial class CampaignSimulator
         career.Trips[index] = trip with { Result = result, OutcomeId = history.Id };
         if (result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
         {
-            career.Reputation = Math.Min(100, career.Reputation + (trip.Venue == MatchdayVenue.Away ? 5 : 3));
             career.Health = Math.Max(0, career.Health - (trip.Venue == MatchdayVenue.Away ? 12 : 5));
             AddMemories(new[] { id }, history, $"Attended {FixtureLabel(fixture)} during a personal career.", 3, true);
             if (result == PersonalTripResult.Attended) _world.StampPersonalTrip(trip.Id);
+            UpdateRecognition(career);
         }
     }
 
     private void AdvancePersonalCareer(DateOnly date)
     {
         if (_world.Career is not { } career) return;
+        if (career.StandingVersion == null || date.DayOfYear == 1) UpdateRecognition(career);
         if (career.SundayBooking(date) is { } booking)
         {
             var record = PersonalCareer.SundayRecord(booking.RecordId, date);

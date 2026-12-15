@@ -6,6 +6,7 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidatePersonalHousehold(CampaignSnapshot snapshot, WorldState world)
     {
+        ValidateCareerStanding(world);
         const string bill = "Personal: " + PersonalCareer.HouseholdCategory;
         var markers = world.History.Where(h => h.Type == PersonalCareer.CoverStarted).ToArray();
         var services = world.Transactions.Where(t => t.Category == "Personal: " + PersonalCareer.CoverCategory).ToArray();

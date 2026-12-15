@@ -23,7 +23,7 @@ public sealed partial record PersonalCareer
     public decimal ProtectedSavings(DateOnly day)
     {
         var monday = NextPayDay(day);
-        return WeeklyEssentials + (Opening == CareerOpening.Carer ? CareCost : 0m)
+        return WeeklyEssentials + Math.Max(0m, RentDelta(monday)) + (Opening == CareerOpening.Carer ? CareCost : 0m)
             + (monday.Day <= 7 && monday.DayNumber - StartedOn.DayNumber >= IntroDays ? CoverCost : 0m);
     }
 }

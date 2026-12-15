@@ -50,6 +50,17 @@ internal static class CareerHorizon
             "recovery" => CareerOpening.Carer,
             _ => CareerOpening.Regular
         });
+        var aim = route switch
+        {
+            "specialist" => CareerAim.Specialist,
+            "historian" => CareerAim.Archive,
+            "press" => CareerAim.Press,
+            "regular" => CareerAim.Grounds,
+            "comeback" => CareerAim.Return,
+            "household" or "recovery" => CareerAim.Home,
+            _ => CareerAim.None
+        };
+        if (aim != CareerAim.None) game.SetPersonalAim(aim);
         var start = world.CurrentDate;
         var store = new JsonCampaignStore();
         var original = world.Characters.Keys.ToHashSet();
@@ -81,6 +92,9 @@ internal static class CareerHorizon
             Console.WriteLine($"{key} | awayDecisions={days.Length} outcomes={Counts(days.Select(d => d.Result.ToString()!))}");
             var career = world.Career!;
             var actor = world.Characters[Actor];
+            var recognition = career.Recognition(world);
+            Console.WriteLine($"{key} | {recognition} shared={career.Leases?.Count(l => l.Kind == LivingArrangement.SharedRoom) ?? 0}"
+                + $" near={career.Leases?.Count(l => l.Kind == LivingArrangement.NearWork) ?? 0}");
             var historyDelta = world.History.Skip(history).ToArray();
             var triggers = world.TriggeredEvents.Skip(events).ToArray();
             var contacts = career.Commitments.Where(c => c.Counterpart.HasValue).Select(c => c.Counterpart).Distinct().Count();
@@ -190,6 +204,16 @@ internal static class CareerHorizon
             game.ChangePersonalEmployment(job);
             s.Actions.Add(job.ToString());
         }
+        if (path is "household" or "recovery" or "specialist")
+        {
+            var room = cash < 150 ? LivingArrangement.SharedRoom : LivingArrangement.NearWork;
+            if ((cash < 150 || path == "specialist" && job == PersonalEmployment.FullTime)
+                && game.PreviewLease(room).Block == null)
+            {
+                game.SignLease(room);
+                s.Actions.Add(room.ToString());
+            }
+        }
         var options = new Dictionary<string, Action>();
         var possible = game.PersonalProgressionChoices(Group).Where(c => c.UnavailableReason == null).ToArray();
         foreach (var c in possible.Where(c => c.Outreach != null))
@@ -257,11 +281,32 @@ internal static class CareerHorizon
                 : ["Study", career.FamilySupport < 50 || career.Health < 55 ? "AtHome" : "StationShift", "WithGroup"];
             priority = intent.Concat(priority).Distinct().ToArray();
         }
-        if (path == "press")
+        if (path is "historian" or "comeback")
         {
-            string[] editorial = ["Study", "Register", "Promote", "Issue", "Apply", "SeekSponsor", "MatchDebrief", "Ticket", "Workshop"];
-            priority = editorial.Concat(priority).Distinct().ToArray();
+            var files = (career.Keepsakes ?? []).Select(m => m.FixtureId).ToHashSet();
+            // The archive selects one original visit per calendar year.
+            if (game.PersonalFreeHours(world.CurrentDate) > 0 && (career.Keepsakes?.LastOrDefault()?.FiledOn.Year ?? 0) < world.CurrentDate.Year
+                && world.PassportStamps.LastOrDefault(s => s.CharacterId == Actor && !files.Contains(s.FixtureId)) is { } visit)
+                options.Add("File",() => game.FilePassportKeepsake(visit.FixtureId,PassportKeepsakeKind.MatchMemory,
+                    $"{visit.Ground}. Our visit on {visit.Date:yyyy-MM-dd}."));
+            var year = world.CurrentDate.Year - career.StartedOn.Year;
+            if (year >= 5 && career.Commitments.All(c => c.Kind != CareerCommitmentKind.Retire)
+                && possible.Any(c => c.Kind == CareerCommitmentKind.Retire))
+                options.Add("StepBack",() => game.DoCareerChoice(CareerCommitmentKind.Retire,Group));
+            if (year >= 12 && path == "comeback" && possible.Any(c => c.Kind == CareerCommitmentKind.ReturnToActivity))
+                options.Add("Return",() => game.DoCareerChoice(CareerCommitmentKind.ReturnToActivity,Group));
         }
+        priority = path switch
+        {
+            "regular" => ["Register","Ticket","Apply","SeekSponsor"],
+            "specialist" => ["Study","Register","GroupTravel","Ticket","MatchDebrief","Teach","Introduce","Apply","SeekSponsor"],
+            "historian" => ["StepBack","ShareHistory","File","Mentor","Teach","Introduce","Register","Ticket","Issue"],
+            "comeback" when career.IsRetired => ["Return","Mentor","Teach","ShareHistory","File"],
+            "comeback" => ["StepBack","Study","Register","Vote","Ticket","Issue","File","ShareHistory","Mentor","Teach","Introduce"],
+            "press" => ["Study","Register","Issue","Apply","SeekSponsor","MatchDebrief","Ticket","Workshop"],
+            "household" or "recovery" => priority.Where(k => k is not ("StandForOffice" or "Promote")).ToArray(),
+            _ => priority
+        };
         // Preserve the choice for a native user at year 50. It still counts as offered.
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
             && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));

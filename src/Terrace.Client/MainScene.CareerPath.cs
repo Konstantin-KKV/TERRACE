@@ -71,7 +71,7 @@ public partial class MainScene
                     ? PersonActionLabel(role.Kind) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -115,6 +115,7 @@ public partial class MainScene
         EditorialLabel(owner, supporter.Name, 33, Ink);
         Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
         BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);
+        BuildPersonalDirection(file,career);
         var tabs = new HFlowContainer { Name = "career-path-filters" };
         file.AddChild(tabs);
         var list = new ItemList
@@ -222,6 +223,8 @@ public partial class MainScene
             (CareerDutyKind.ArrangeTravel, _) => TerraceKitArt.Photo("world_station_platform"),
             (CareerDutyKind.EditIssue, _) or (_, PersonalActionKind.Volunteer) => PhaseSixArt.Environment("print-workshop"),
             (_, PersonalActionKind.Study) => TerraceKitArt.Photo("world_station_hall"),
+            _ when entry.Event?.Type == CareerAimEntry.Evidence => TerraceKitArt.Photo("hq_native"),
+            _ when entry.Event?.Type == RoomLease.Evidence => TerraceKitArt.Photo("world_station_hall"),
             _ when entry.Kind == StoryKind.Groups => PhaseSixArt.Environment("meeting-room"),
             _ => PhaseSixArt.Environment("01-basement")
         };
@@ -365,6 +368,32 @@ public partial class MainScene
             && career.WorkChanges?.FirstOrDefault(change => change.RecordId == entry.Id) is { } shift)
         {
             Link("day", "Today's schedule", "План на сегодня", () => FocusCareer("work-" + shift.After));
+        }
+        else if (entry.Event?.Type == CareerAimEntry.Evidence
+            && career.Aims?.Find(a => a.Record == entry.Id) is { } aim)
+        {
+            if (aim.Aim != CareerAim.None)
+            {
+                BoldLabel(note,BiographyText("FROM TODAY'S RECORDS","ПО ЗАПИСЯМ НА СЕГОДНЯ"),17,Burgundy);
+                OverviewLabel(note,PersonalDirection(career,aim.Aim),18,Ink);
+            }
+            if (aim.Aim is CareerAim.Grounds or CareerAim.Archive)
+                Link("travel-book","Passport","Паспорт");
+            else if (aim.Aim is CareerAim.Mentor or CareerAim.Return or CareerAim.Artwork)
+                Link("membership","Group and people","Группа и люди");
+            else if (aim.Aim is CareerAim.Press or CareerAim.Specialist && _careerMode.FindChild("career-duties",true,false) != null)
+                Link("duties","Group duties","Поручения");
+            else Link("day","Work and match","Работа и матч");
+        }
+        else if (entry.Event?.Type == RoomLease.Evidence && career.Leases?.Find(l => l.Record == entry.Id) is { } lease)
+        {
+            var signed = RoomLease.Price(lease.Kind);
+            PrintLine(note,BiographyText("Weekly difference","Разница за неделю"),(signed > 0 ? "+" : "") + Money(signed));
+            PrintLine(note,BiographyText("Free time per workday","Свободное время в день смены"),
+                (signed > 0 ? "+1" : "−1") + BiographyText(" h"," ч"));
+            PrintLine(note,BiographyText("Agreed term","Срок договора"),MatchDate(lease.First) + " — " + MatchDate(lease.End.AddDays(-1)));
+            Link("day","Work and match","Работа и матч");
+            Link("personal-money","Personal cashbook","Личная касса");
         }
         else if (entry.Id == career.StartedId)
         {

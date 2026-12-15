@@ -1,0 +1,183 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private string AimTitle(CareerAim aim) => aim switch
+    {
+        CareerAim.Grounds => BiographyText("Visit a new ground","Побывать на новом стадионе"),
+        CareerAim.Artwork => BiographyText("See my banner raised","Увидеть свой баннер на трибуне"),
+        CareerAim.Press => BiographyText("Put out a fanzine","Выпустить фанзин"),
+        CareerAim.Mentor => BiographyText("Teach a newcomer","Обучить новичка"),
+        CareerAim.Archive => BiographyText("Keep the group's stories","Сохранить историю группы"),
+        CareerAim.Specialist => BiographyText("Organise a reliable trip","Наладить выезды"),
+        CareerAim.Home => BiographyText("Make ends meet at home","Наладить быт"),
+        CareerAim.Return => BiographyText("Come back after a break","Вернуться после перерыва"),
+        _ => BiographyText("Keep my options open","Пока без планов")
+    };
+
+    private string LeaseName(LivingArrangement room) => room == LivingArrangement.SharedRoom
+        ? BiographyText("Shared room","Снять комнату вместе")
+        : BiographyText("Close to work","Жить у работы");
+
+    private string PersonalDirection(PersonalCareer c, CareerAim aim)
+    {
+        var person = c.CharacterId;
+        switch (aim)
+        {
+            case CareerAim.Grounds:
+                var grounds = _world.PassportStamps.Where(s => s.CharacterId == person && s.Date >= c.StartedOn)
+                    .Select(s => (s.City,s.Ground)).Distinct().ToHashSet();
+                var next = _simulator.UpcomingPersonalFixtures().Select(_world.VenueOf)
+                    .FirstOrDefault(v => !grounds.Contains((v.City,v.Ground)));
+                return BiographyText($"Grounds visited · {grounds.Count}",$"Посещено стадионов · {grounds.Count}")
+                    + (string.IsNullOrEmpty(next.Ground) ? "" : BiographyText($" · Next chance at {next.Ground}",$" · Впереди {next.Ground}"));
+            case CareerAim.Artwork:
+                var banners = _world.Banners.Where(b => b.CreatorId == person && b.CreatedOn >= c.StartedOn).ToArray();
+                var raised = banners.Sum(b => b.Appearances.Count);
+                return BiographyText($"Signed banners · {banners.Length}. Appearances · {raised}. Arrange the display with your group.",
+                    $"Авторских баннеров · {banners.Length}. Показов · {raised}. Договоритесь о показе с группой.");
+            case CareerAim.Press:
+                var issues = _world.FanzineIssues.Where(i => i.EditorId == person && i.PublishedOn >= c.StartedOn).ToArray();
+                return issues.Length == 0 ? BiographyText("Take the editing duty. Workshop practice can open it.",
+                    "Возьмитесь за выпуск в поручениях группы. Пригодится практика в мастерской.")
+                    : BiographyText($"Signed issues · {issues.Length}. Last print run · {issues[^1].Copies} copies.",
+                        $"Выпусков с подписью · {issues.Length}. Последний тираж · {issues[^1].Copies} экз.");
+            case CareerAim.Mentor:
+                var pupils = c.Commitments.Where(t => t.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.ShareHistory
+                    or CareerCommitmentKind.MatchDebrief).Select(t => t.Counterpart).Distinct().Count();
+                return BiographyText($"Learners · {pupils}. Review a shared visit with a younger member.",
+                    $"Учеников · {pupils}. Обсудите общий выезд с младшим участником.");
+            case CareerAim.Archive:
+                var pages = c.Keepsakes?.Count ?? 0;
+                var stories = c.Commitments.Count(t => t.Kind == CareerCommitmentKind.ShareHistory);
+                return BiographyText($"Passport notes · {pages}. Stories passed on · {stories}.",
+                    $"Заметок в паспорте · {pages}. Переданных историй · {stories}.");
+            case CareerAim.Specialist:
+                var organized = (c.Duties ?? []).Where(d => d.Kind == CareerDutyKind.ArrangeTravel).Select(d => d.Subject).ToHashSet();
+                var trips = _world.MatchdayPlans.Count(p => organized.Contains(p.Id.Value) && p.Outcome is {Attendance: > 0});
+                return BiographyText($"Delivered with passengers · {trips}. Three trips arranged on separate days for one group save an hour on the next booking.",
+                    $"Поездок с пассажирами · {trips}. После трёх выездов одной группы с бронями в разные дни следующая бронь займёт на час меньше.");
+            case CareerAim.Home:
+                if (_simulator.PreviewHousehold() is not { } forecast)
+                    return BiographyText("The first weekly bill follows the opening month.","Первый счёт придёт после льготного месяца.");
+                return forecast.Shortfall > 0
+                    ? BiographyText($"Short by {Money(forecast.Shortfall)} on {MatchDate(forecast.Due)}. Check the weekly schedule.",
+                        $"К {MatchDate(forecast.Due)} не хватает {Money(forecast.Shortfall)}. Сверьтесь с графиком работы.")
+                    : BiographyText($"After the next bill · {Money(forecast.Remaining)}. Family support · {c.FamilySupport}.",
+                        $"После следующего счёта · {Money(forecast.Remaining)}. Поддержка семьи · {c.FamilySupport}.");
+            case CareerAim.Return:
+                if (c.IsRetired && _simulator.PersonalReturnAvailableOn() is { } date)
+                    return BiographyText($"You can return from {MatchDate(date)}. The office stays with its holder.",
+                        $"Можно вернуться с {MatchDate(date)}. Должность остаётся у преемника.");
+                return c.Commitments.LastOrDefault(k => k.Kind == CareerCommitmentKind.ReturnToActivity) is { } back
+                    ? BiographyText($"Back in the group since {LongDate(back.On)}.",$"Снова в деле с {LongDate(back.On)}.")
+                    : BiographyText("A voluntary break leaves the door open to a return.","После добровольной паузы можно вернуться в актив.");
+            default:
+                return "";
+        }
+    }
+
+    private void BuildPersonalDirection(VBoxContainer file, PersonalCareer c)
+    {
+        var last = c.Aims?.LastOrDefault();
+        var current = last?.Aim ?? CareerAim.None;
+        var line = new HBoxContainer { Name = "career-direction" };
+        file.AddChild(line);
+        var picker = new OptionButton { Name = "career-direction-picker", FitToLongestItem = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        line.AddChild(picker);
+        foreach (var aim in Enum.GetValues<CareerAim>()) picker.AddItem(AimTitle(aim),(int)aim);
+        picker.Select((int)current);
+        var accept = RoomLink(line,BiographyText("Note down","Записать"),() => RunCareerAction(() =>
+        {
+            var selected = (CareerAim)picker.GetSelectedId();
+            _simulator.SetPersonalAim(selected);
+            _storySelection = c.Aims[^1].Record;
+            _storyFilter = StoryKind.Life;
+            return AimTitle(selected);
+        },"career-direction-picker"));
+        accept.Name = "career-direction-save";
+        var note = OverviewLabel(file,"",17,Ink);
+        note.Name = "career-direction-note";
+        void Preview()
+        {
+            var aim = (CareerAim)picker.GetSelectedId();
+            accept.Disabled = current == aim || last?.On == _world.CurrentDate;
+            note.Text = aim == CareerAim.None ? "" : PersonalDirection(c,aim);
+            if (current != aim && last?.On == _world.CurrentDate)
+                note.Text += BiographyText(" You can change your plan tomorrow."," Сменить план можно завтра.");
+            note.Visible = note.Text.Length > 0;
+        }
+        picker.ItemSelected += _ => Preview();
+        Preview();
+        var r = c.Recognition(_world);
+        var title = BiographyText($"Recognition · {r.Total}    /    What people remember",
+            $"Известность · {r.Total}    /    Чем запомнились");
+        var fold = new FoldableContainer { Name = "career-recognition", Title = title, Folded = true };
+        file.AddChild(fold);
+        var detail = new VBoxContainer { Name = "career-recognition-notes" };
+        fold.AddChild(detail);
+        var trusted = _world.Relationships.Count(t => t.IsKnown && t.To == c.CharacterId && t.Trust >= 30);
+        var offices = _world.Organizations.Values.Where(g => g.LeaderId == c.CharacterId).Select(g => g.Name).ToArray();
+        var balloted = (c.Duties ?? []).Count(d => d.Kind == CareerDutyKind.CouncilBallot);
+        var help = _world.CommunityEvents.Count(e => e.Outcome is { Result: CommunityEventResult.Completed } outcome &&
+            outcome.Date >= c.StartedOn && outcome.Participants.Contains(c.CharacterId));
+        OverviewLabel(detail,BiographyText(
+            $"Home {r.Home} · Away {r.Away} · Workshop {r.Workshop} · Press {r.Press}\nTravel planning {r.Journeys} · Motions {r.Assembly} · Teaching {r.Teaching} · Legacy {r.Legacy}",
+            $"Дома {r.Home} · На выезде {r.Away} · Мастерская {r.Workshop} · Фанзины {r.Press}\nБрони {r.Journeys} · Инициативы {r.Assembly} · Обучение {r.Teaching} · Наследие {r.Legacy}"),17,Ink);
+        OverviewLabel(detail,BiographyText(
+            "Each field earns up to ten a year. Earlier work counts half, then a quarter. A record of service remains.",
+            "В каждом деле можно набрать до десяти за год. Через год вес падает вдвое, ещё через год — вчетверо. Стаж остаётся."),16,MutedInk);
+        PrintLine(detail,BiographyText("Trusted by","Вам доверяют"),trusted.ToString());
+        PrintLine(detail,BiographyText("Gatherings attended","Встречи группы"),help.ToString());
+        PrintLine(detail,BiographyText("Council votes cast","Голосований в совете"),balloted.ToString());
+        OverviewLabel(detail,offices.Length == 0 ? BiographyText("No leadership office.","Руководящих должностей нет.")
+            : BiographyText("Leads · ","Возглавляете · ") + string.Join(", ",offices),18,Burgundy).Name = "career-office-fact";
+    }
+
+    private void BuildLeaseOptions(VBoxContainer page,PersonalCareer c,HouseholdForecast budget)
+    {
+        if (c.FirstHouseholdBill is not { } first || first > _world.CurrentDate) return;
+        var signed = c.Leases?.LastOrDefault();
+        if (signed != null && signed.End > _world.CurrentDate)
+        {
+            var effect = signed.Kind == LivingArrangement.SharedRoom
+                ? BiographyText("−5 per week · −1 h per shift","−5 в неделю · −1 ч в день смены")
+                : BiographyText("+7 per week · +1 h per shift","+7 в неделю · +1 ч в день смены");
+            OverviewLabel(page,$"{LeaseName(signed.Kind)}   /   {MatchDate(signed.First)} — {MatchDate(signed.End.AddDays(-1))}\n{effect}",
+                18,Burgundy).Name = "career-lease-receipt";
+            if (signed.End > budget.Due) return;
+        }
+        var fold = new FoldableContainer { Name = "career-lease", Folded = true,
+            Title = BiographyText("Housing for the next 13 weeks","Жильё на следующие 13 недель") };
+        page.AddChild(fold);
+        var contents = new VBoxContainer();
+        fold.AddChild(contents);
+        OverviewLabel(contents,BiographyText("Keep your current terms or commit for 13 weeks from Monday. Only workdays change.",
+            "Можно оставить всё как есть или заключить договор с понедельника на 13 недель. Время меняется только в дни смен."),17,Ink);
+        foreach (var kind in Enum.GetValues<LivingArrangement>())
+        {
+            var offer = _simulator.PreviewLease(kind);
+            var wording = kind == LivingArrangement.SharedRoom
+                ? BiographyText("−5 a week, lose 1 h","−5 в неделю, на час меньше")
+                : BiographyText("+7 a week, gain 1 h","+7 в неделю, на час больше");
+            var button = RoomLink(contents,LeaseName(kind) + "   /   " + wording,() => RunCareerAction(() =>
+            {
+                _simulator.SignLease(kind);
+                _storySelection = c.Leases[^1].Record;
+                _storyFilter = StoryKind.Life;
+                return LeaseName(kind);
+            },"career-lease-receipt"));
+            button.Name = "career-lease-" + kind;
+            button.Disabled = offer.Block != null;
+            var forecast = budget.Remaining - offer.Delta;
+            var detail = offer.ConflictDay is { } day
+                ? BiographyText($"Would disrupt travel on {MatchDate(day)}.",$"Помешает поездке {MatchDate(day)}.")
+                : BiographyText($"After Monday's bill · {Money(forecast)}",$"После счёта в понедельник · {Money(forecast)}");
+            OverviewLabel(contents,detail,17,button.Disabled || forecast < 0 ? Burgundy : MutedInk);
+        }
+    }
+}

@@ -25,7 +25,7 @@ public partial class MainScene
             EditorialLabel(paper, BiographyText($"{available} h free today", $"Свободно сегодня · {available} ч"), 29, Ink)
                 .Name = "career-day-balance";
             Rule(paper, Burgundy, 2);
-            PrintLine(paper, BiographyText("Reputation", "Репутация"), career.Reputation.ToString(UiCulture));
+            PrintLine(paper, BiographyText("Recognition", "Известность"), career.Reputation.ToString(UiCulture));
             PrintLine(paper, BiographyText("Away trips", "Посещено выездов"), practice.CompletedAwayTrips.ToString(UiCulture));
             PrintLine(paper, BiographyText("Workshop weeks", "Недель практики"), practice.WorkshopWeeks.ToString(UiCulture));
             var recent = _simulator.PersonalHistory(career.CharacterId).FirstOrDefault();
