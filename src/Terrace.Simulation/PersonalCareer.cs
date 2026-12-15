@@ -455,6 +455,7 @@ public sealed partial class CampaignSimulator
         var cost = career.WeeklyCost(monday, done) + (career.NeedsCover(monday) ? PersonalCareer.CoverCost : 0m);
         var income = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;
         var net = _world.PersonalBalance(career.CharacterId) + career.PayWeek(monday, income).Amount - cost;
+        if (PreviewMemberDues() is { } dues && dues.Day <= monday) net -= dues.Paid;
         var previous = monday.AddDays(-7);
         decimal missed = 0;
         if (career.FirstHouseholdBill <= previous)

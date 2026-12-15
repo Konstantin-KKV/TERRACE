@@ -299,7 +299,7 @@ public sealed partial class CampaignSimulator
             {
                 foreach (var organization in _world.Organizations.Values.OrderBy(o => o.Id.Value).ToList())
                 {
-                    var income = _world.MonthlyDues(organization, date);
+                    var income = CollectMemberDues(organization, date);
                     if (income == 0) continue;
 
                     _world.Organizations[organization.Id] = organization with { Cash = organization.Cash + income };

@@ -526,6 +526,7 @@ public sealed partial class JsonCampaignStore
         LoadRegionalEconomy(snapshot, world);
         ValidatePersonalPayroll(snapshot, world);
         ValidatePersonalHousehold(snapshot, world);
+        ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);

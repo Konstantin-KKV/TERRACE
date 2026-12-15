@@ -76,9 +76,16 @@ public sealed partial class WorldState
     public decimal MonthlyDues(Organization organization, DateOnly date, int memberCap)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(memberCap);
-        var payingMembers = organization.Members.Count(member => member.Value is MembershipStatus.ActiveMember
-            or MembershipStatus.Organizer or MembershipStatus.RegularMember);
-        var dues = Math.Min(payingMembers, memberCap) * 10m;
+        return DuesForHeadcount(organization, date, Math.Min(organization.Members.Count(m => OwesDues(m.Value)), memberCap));
+    }
+
+    public static bool OwesDues(MembershipStatus status) => status is MembershipStatus.ActiveMember
+        or MembershipStatus.Organizer or MembershipStatus.RegularMember;
+
+    public decimal DuesForHeadcount(Organization organization, DateOnly date, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        var dues = count * 10m;
         return decimal.Round(dues * EconomyAt(organization.ClubId, date, organization.Id).DuesRate, 2);
     }
 }

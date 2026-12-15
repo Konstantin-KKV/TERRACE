@@ -320,7 +320,11 @@ public partial class MainScene
             RefreshPersonalCareer();
             FocusCareer("career-opening");
         };
-        OverviewLabel(heading, OpeningTerms(_careerOpening), 18, Sheet).Name = "career-opening-terms";
+        var terms = OpeningTerms(_careerOpening);
+        if (_careerOpening != CareerOpening.Regular)
+            terms += BiographyText(" Monthly dues come from savings above a week's reserve.",
+                " Членские взносы платите сами, если хватает сверх недельного запаса.");
+        OverviewLabel(heading, terms, 18, Sheet).Name = "career-opening-terms";
 
         var sheet = DocumentSurface(application, "membership_card", Sheet, 1.5f, 20, 17);
         var eligible = _simulator.CareerChoices();
@@ -621,6 +625,18 @@ public partial class MainScene
                         "Забота о близких · в субботу занято 3 ч. Помощь дома или день с семьёй экономят 8 в неделю после льготного месяца.")
                     : OpeningTerms(opening);
             OverviewLabel(shifts, line, 17, Burgundy).Name = "career-opening-schedule";
+            if (_simulator.PreviewMemberDues() is { } fee)
+            {
+                var last = career.Contributions?.LastOrDefault();
+                var waived = last is { Paid: 0 } ? BiographyText(" · previous dues waived", " · прошлый взнос отменён") : "";
+                var reserve = Money(career.ProtectedSavings(fee.Day));
+                var share = Money(fee.Assessed);
+                var estimate = Money(fee.Paid);
+                OverviewLabel(shifts, BiographyText(
+                    $"Dues on {OverviewDate(fee.Day)} · share {share} · estimated payment {estimate} · protected {reserve}",
+                    $"Взносы {OverviewDate(fee.Day)} · доля {share} · прогноз оплаты {estimate} · неприкосновенный запас {reserve}") + waived,
+                    17, Ink).Name = "career-member-dues";
+            }
         }
         OverviewLabel(shifts, BiographyText($"Estimated pay on {due}  /  weekday hours free  /  health change",
             $"Прогноз на {due}  /  свободно в будни  /  здоровье"), 17, Burgundy).Name = "career-pay-legend";
@@ -683,6 +699,9 @@ public partial class MainScene
                 && !career.HelpedBefore(budget.Due, PersonalCareer.CoverInterval))
                 text += BiographyText(" · four weeks away from home limit passive recovery to 80. Outside help due on the first Monday costs 13.",
                     " · без помощи дома четыре недели здоровье само восстанавливается лишь до 80. В первый понедельник месяца помощь обойдётся в 13.");
+            else if (budget.Due.DayNumber - career.StartedOn.DayNumber < PersonalCareer.IntroDays)
+                text += BiographyText(" · after 12 weeks, a month without helping at home costs 13 and 4 health on the first Monday.",
+                    " · после 12 недель месяц без помощи дома обойдётся в 13 и 4 здоровья в первый понедельник.");
             var shiftsDue = (career.AwayDays ?? []).Count(d => d.Choice == AwayDayChoice.StationShift
                 && d.Result == null && d.Day < budget.Due);
             if (shiftsDue > 0)
@@ -1881,6 +1900,7 @@ public partial class MainScene
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            MemberContribution.Category => BiographyText(label, "Членские взносы"),
             PersonalCareer.CoverCategory => BiographyText(label, "Помощь по дому"),
             PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),
             "Home ticket" => CareerUi("travel-HomeTicket"),
