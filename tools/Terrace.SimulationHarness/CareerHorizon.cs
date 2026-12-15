@@ -71,6 +71,9 @@ internal static class CareerHorizon
                     throw new InvalidDataException(game.SupporterIntakeProblem);
             }
             var key = $"{route} Y{prior + 1}-{target}";
+            var days = (world.Career!.AwayDays ?? []).Where(d => d.Day > start.AddYears(prior) && d.Day <= end).ToArray();
+            if (days.Any(d => d.Result == null)) throw new InvalidDataException("A past away day is still reserved.");
+            Console.WriteLine($"{key} | awayDecisions={days.Length} outcomes={Counts(days.Select(d => d.Result.ToString()!))}");
             var career = world.Career!;
             var actor = world.Characters[Actor];
             var historyDelta = world.History.Skip(history).ToArray();
@@ -163,7 +166,8 @@ internal static class CareerHorizon
     private static void Act(WorldState world, CampaignSimulator game, string path, int tick, Samples s)
     {
         var career = world.Career!;
-        bool travel = path == "travel";
+        bool travel = path is "travel" or "crew";
+        bool plansAway = path is "crew" or "household";
         bool passive = path == "passive";
         bool handover = path is "handover" or "defer";
         decimal cash = world.PersonalBalance(Actor);
@@ -216,6 +220,14 @@ internal static class CareerHorizon
             world.Organizations[Group].Members.Any(m => m.Key != Actor && m.Value == MembershipStatus.Organizer
                 && game.HasTaughtNewcomer(Group, m.Key)))
             options.Add("Handover", () => game.DoCareerChoice(CareerCommitmentKind.Retire, Group));
+        // Preserve the five historic controls. Pair two additional policies on the
+        // same calendar, with the same action budget and fortnightly sampling.
+        if (plansAway)
+        {
+            foreach (var f in game.UpcomingPersonalFixtures().Where(f => f.Date <= world.CurrentDate.AddDays(PersonalAwayDay.NoticeDays)))
+                foreach (var o in game.PersonalAwayOffers(f.Id).Where(o => o.Block == null && (o.Group == null || o.Group == Group)))
+                    options.TryAdd(o.Choice.ToString(), () => game.CommitPersonalAwayDay(f.Id, o.Choice, o.Group));
+        }
         if (passive)
         {
             s.Record(options.Keys, null);
@@ -225,6 +237,12 @@ internal static class CareerHorizon
             ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Teach", "Introduce", "Mentor" }
             : new[] { "Handover", "Promote", "StandForOffice", "Apply", "SeekSponsor", "VouchForTrainee", "Vote", "SpeakAtAssembly", "Study", "Teach",
                 "Introduce", "MatchDebrief", "ShareHistory", "Motion", "Mentor", "Issue", "Register", "Ticket" };
+        if (plansAway)
+        {
+            string[] intent = travel ? ["Study", "Register", "WithGroup", "AtHome"]
+                : ["Study", career.FamilySupport < 50 || career.Health < 55 ? "AtHome" : "StationShift", "WithGroup"];
+            priority = intent.Concat(priority).Distinct().ToArray();
+        }
         // Preserve the choice for a native user at year 50. It still counts as offered.
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
             && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));

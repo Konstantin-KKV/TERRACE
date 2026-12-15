@@ -21,8 +21,8 @@ if (args.FirstOrDefault() == "--away-story-slot")
 if (args.FirstOrDefault() == "--career-horizon")
 {
     if (args.Length is not (4 or 5) || !int.TryParse(args[1], out var horizon) || horizon is not (5 or 10 or 25 or 50)
-        || !int.TryParse(args[2], out var horizonSeed) || args.Length == 5 && args[4] is not ("travel" or "council" or "passive" or "handover" or "defer"))
-        return Fail("Use --career-horizon <5|10|25|50> <integer seed> <new directory> [travel|council|passive|handover|defer].");
+        || !int.TryParse(args[2], out var horizonSeed) || args.Length == 5 && args[4] is not ("travel" or "council" or "passive" or "handover" or "defer" or "crew" or "household"))
+        return Fail("Use --career-horizon <5|10|25|50> <integer seed> <new directory> [travel|council|passive|handover|defer|crew|household].");
     return CareerHorizon.Run(horizon, horizonSeed, args[3], args.ElementAtOrDefault(4));
 }
 

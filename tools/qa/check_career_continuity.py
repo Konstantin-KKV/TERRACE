@@ -63,6 +63,77 @@ def verified_stories(world, path):
     return len(claims)
 
 
+def away_day_evidence(world, older, history, path):
+    """Check commitments against independent attendance, activity and cash records."""
+    days = world["PersonalCareer"].get("AwayDays") or []
+    if days:
+        require(world["FormatVersion"] >= 38, f"Unversioned away commitments at {path}")
+    if older:
+        previous = older["PersonalCareer"].get("AwayDays") or []
+        require(len(previous) <= len(days), f"Lost personal itinerary at {path}")
+        for old, new in zip(previous, days):
+            for key, value in old.items():
+                if old["Result"] is None and key in ("Result", "Outcome", "Wage"):
+                    continue
+                require(new[key] == value, f"Away decision or settlement changed at {path}")
+    receipts = {p["Id"]: p for p in world["Transactions"] if p["Category"] == "Personal: Station shift"}
+    study = [a["On"] for a in world["PersonalCareer"]["Activities"] if a["Kind"] == 2]
+    stamps = {s["FixtureId"]: s for s in world["PassportStamps"] if s["CharacterId"] == PLAYER}
+    paid = {t["FixtureId"]["Value"] for t in world["PersonalCareer"]["Trips"]}
+    matches = {f["Id"]: f["Date"] for f in world["Fixtures"]}
+    dates = set()
+    outcomes = Counter()
+    earnings = Decimal(0)
+    for d in days:
+        match = d["Fixture"]["Value"]
+        when = d["Day"]
+        require(match not in paid and when not in dates and matches[match] == when, f"Duplicate away day at {path}")
+        dates.add(when)
+        decision = d["Decision"]["Value"]
+        source = history[decision]
+        require(source["Date"] == d["ChosenOn"] < when and source["RelatedEntityIds"][:2] == [PLAYER, match]
+                and source["RestrictedTo"] == [], f"Unlinked private commitment at {path}")
+        result = d["Result"]
+        require((result is None) == (when > world["CurrentDate"]), f"Unsettled or premature away day at {path}")
+        if result is None:
+            continue
+        evidence = history[d["Outcome"]["Value"]]
+        require(evidence["Date"] == when and evidence["RelatedEntityIds"][:3] == [PLAYER, match, decision]
+                and evidence["RestrictedTo"] == [], f"Lost personal outcome at {path}")
+        require((match in stamps) == (result == 0), f"Wrong attendance for {match} at {path}")
+        if result == 0:
+            stamp = stamps[match]
+            require(stamp["OrganizationId"] == d["Group"]["Value"] and stamp["HistoryId"] in evidence["RelatedEntityIds"],
+                    f"Wrong group receipt at {path}")
+        if result == 5:
+            transfer = receipts.pop(d["Wage"])
+            rate = 16 if sum(on < when for on in study) >= 3 else 10
+            require(transfer["Amount"] == rate and transfer["Date"] == when and transfer["Destination"] == PLAYER
+                    and d["Wage"] in evidence["RelatedEntityIds"], f"Wrong station pay at {path}")
+            earnings += rate
+        outcomes[result] += 1
+    require(not receipts, f"Station shift paid without work at {path}")
+    return dict(group_trips=outcomes[0], no_transport=outcomes[1], no_place=outcomes[2],
+                work_conflicts=outcomes[3], health_conflicts=outcomes[4], station_shifts=outcomes[5],
+                station_income=earnings, family_days=outcomes[6], no_access=outcomes[7])
+
+
+def community_evidence(world, history, path):
+    changes = set()
+    kinds = Counter()
+    for event in world["CommunityEvents"]:
+        scheduled = history[event["SchedulingHistoryId"]]
+        kinds[event["Kind"]] += 1
+        for key in scheduled["RelatedEntityIds"]:
+            source = history.get(key, {})
+            if source.get("Type") != "LeadershipSuccession":
+                continue
+            require(key not in changes and source["Date"] <= event["ScheduledOn"]
+                    and event["OrganizationId"] in source["RelatedEntityIds"], f"Repeated or misattributed handover at {path}")
+            changes.add(key)
+    return dict(story_evenings=kinds[0], food_drives=kinds[1], tournaments=kinds[2], new_mandate_events=len(changes))
+
+
 def verify_slots(paths):
     """Only compare checkpoints in one run of one policy. Do not repair supplied saves."""
     older = None
@@ -118,6 +189,8 @@ def verify_slots(paths):
             row[key + "_size"] = sum(s in ACTIVE_MEMBERS for s in group["Members"].values())
             row[key + "_leader"] = people.get(group["LeaderId"], "")
             row[key + "_cash"] = group["Cash"]
+        row.update(away_day_evidence(world, older, history, path))
+        row.update(community_evidence(world, history, path))
         row["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         yield row
         older = world
