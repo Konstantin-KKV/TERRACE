@@ -11,7 +11,7 @@ public partial class MainScene
     private sealed record StoryEntry(HistoricalEvent Event, StoryKind Kind, string Heading,
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
         CareerCommitment Commitment = null, PassportKeepsake Keepsake = null, PassportStamp Visit = null,
-        FanzineIssue Issue = null)
+        FanzineIssue Issue = null, PersonalAwayDay AwayDay = null)
     {
         public EventId Id => Event?.Id ?? Visit.HistoryId;
         public DateOnly Date => Event?.Date ?? Visit.Date;
@@ -25,6 +25,9 @@ public partial class MainScene
     private List<StoryEntry> PersonalStory(PersonalCareer career)
     {
         var activities = career.Activities.ToLookup(item => item.RecordId);
+        var awayDays = (career.AwayDays ?? []).ToDictionary(d => d.Decision);
+        foreach (var day in career.AwayDays ?? [])
+            if (day.Outcome is { } outcome) awayDays.Add(outcome, day);
         var bookings = career.Trips.ToLookup(item => item.BookedId);
         var results = career.Trips.Where(item => item.OutcomeId.HasValue).ToLookup(item => item.OutcomeId.Value);
         var commitments = career.Commitments.ToLookup(item => item.RecordId);
@@ -46,7 +49,10 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (activities[id].FirstOrDefault() is { } action)
+            if (awayDays.TryGetValue(id, out var awayDay))
+                entries.Add(new(record, awayDay.Group.HasValue ? StoryKind.Matches : StoryKind.Life,
+                    AwayDayLabel(awayDay.Choice, awayDay.Outcome == id ? awayDay.Result : null), AwayDay: awayDay));
+            else if (activities[id].FirstOrDefault() is { } action)
                 entries.Add(new(record, StoryKind.Life, CareerUi($"activity-{action.Kind}"), Activity: action));
             else if (bookings[id].FirstOrDefault() is { } booking)
                 entries.Add(new(record, StoryKind.Matches, CareerUi($"travel-{booking.Travel}"), Trip: booking));
@@ -72,6 +78,7 @@ public partial class MainScene
         // holder's stamp, never resolve the underlying group's potentially private record.
         var resolved = entries.Where(item => item.Trip?.OutcomeId == item.Id)
             .Select(item => item.Trip.FixtureId).ToHashSet();
+        resolved.UnionWith(entries.Where(e => e.AwayDay?.Outcome == e.Id).Select(e => e.AwayDay.Fixture));
         foreach (var stamp in _world.PassportStamps.Where(item => item.CharacterId == career.CharacterId))
             if (!resolved.Contains(stamp.FixtureId))
                 entries.Add(new(null, StoryKind.Matches, BiographyText("Stamp", "Штамп") + " · " + stamp.Ground, Visit: stamp));
@@ -127,7 +134,7 @@ public partial class MainScene
         BoldLabel(summary, MatchDate(_world.CurrentDate), 17, MutedInk).AutowrapMode = TextServer.AutowrapMode.Off;
         PrintLine(file, BiographyText("Logistics sessions", "Занятий по логистике"),
             $"{career.EducationSessions} / {PersonalCareer.EducationTarget}");
-        PrintLine(file, BiographyText("Away trips on personal tickets", "Выезды по личным билетам"),
+        PrintLine(file, BiographyText("Away trips completed", "Состоявшиеся выезды"),
             $"{practice.CompletedAwayTrips} / {PersonalPractice.AwayTripTarget}");
         PrintLine(file, BiographyText("Workshop weeks", "Недель практики"),
             $"{practice.WorkshopWeeks} / {PersonalPractice.WorkshopWeekTarget}");
@@ -206,7 +213,7 @@ public partial class MainScene
     private void ShowStoryEvidence(VBoxContainer detail, PersonalCareer career, StoryEntry entry, PassportView visits,
         FinancialTransaction[] payments)
     {
-        var fixtureId = entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId;
+        var fixtureId = entry.AwayDay?.Fixture ?? entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId;
         var match = fixtureId is null ? null : _world.Fixtures.FirstOrDefault(item => item.Id == fixtureId);
         var stamp = visits.Entries.FirstOrDefault(item => item.FixtureId == fixtureId);
         var heading = entry.Heading;
@@ -221,7 +228,12 @@ public partial class MainScene
         if (match != null)
         {
             heading = FixtureLabel(match);
-            picture = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
+            picture = entry.AwayDay?.Choice switch
+            {
+                AwayDayChoice.StationShift => TerraceKitArt.Photo("world_station_platform"),
+                AwayDayChoice.AtHome => PhaseSixArt.Environment("01-basement"),
+                _ => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value))
+            };
         }
         var issued = LongDate(entry.Date);
         MemberPrint(detail, "career-path-print", picture, issued, heading, 234);
@@ -267,6 +279,15 @@ public partial class MainScene
                 result.AddThemeFontOverride("font", _figureFont);
             }
             if (entry.Keepsake is { } keepsake) OverviewLabel(note, keepsake.Caption, 19, Ink);
+            if (entry.AwayDay is { } plan)
+            {
+                if (plan.Group is { } party) BoldLabel(note, OrganizationName(party), 18, Ink);
+                if (plan.Decision == entry.Id)
+                {
+                    PrintLine(note, BiographyText("Time reserved", "Время в плане"), CareerUi("hours-short", PersonalAwayDay.Hours(plan.Choice)));
+                    if (plan.Result == null) Link("day", "Plan for this day", "План на этот день");
+                }
+            }
             if (entry.Trip is { } ticket && ticket.BookedId == entry.Id)
             {
                 PrintLine(note, BiographyText("Time reserved", "Время на матч"), CareerUi("hours-short", ticket.Hours));
@@ -361,6 +382,12 @@ public partial class MainScene
         var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours;
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId;
+        if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)
+        {
+            transaction = settledDay.Wage;
+            if (settledDay.ReservedHours() > 0)
+                PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", settledDay.ReservedHours()));
+        }
         if (transaction is { } uid && payments.FirstOrDefault(item => item.Id == uid) is { } payment)
         {
             Rule(note, RuleInk, 1);

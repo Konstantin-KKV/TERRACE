@@ -39,6 +39,15 @@ func translated() -> bool:
     return true
 
 func review_match(number: int, opponent: String, date: String) -> bool:
+    # The mentor opts in before the group decides whether it can fund this away trip.
+    if number == 1:
+        if not await click("read-day", true): return false
+        var pending := await read_pointer_save()
+        if not await click("away-day-WithGroup-" + group_id, true): return false
+        var joined := await read_pointer_save()
+        if not check(joined.PersonalCareer.AwayDays.size() == 1 and joined.PersonalCareer.AwayDays[0].Day == date
+            and joined.PersonalCareer.AwayDays[0].Group.Value == group_id and joined.Transactions == pending.Transactions
+            and joined.MatchdayPlans == pending.MatchdayPlans, "Mentor RSVP caused a booking or payment"): return false
     # In personal mode the organization books and pays for its own matches.
     for week in 2:
         if not await click("campaign-advance-week", true): return false
@@ -55,7 +64,8 @@ func review_match(number: int, opponent: String, date: String) -> bool:
     var after := await read_pointer_save()
     var entry: Dictionary = after.PersonalCareer.Commitments.back()
     var plan := person_record(after, "MatchdayPlans", "Id", entry.Subject)
-    if not check(after.FormatVersion == 35 and entry.Hours == 2 and entry.Counterpart.Value == learner
+    if not check(after.FormatVersion == 38 and after.PersonalCareer.AwayDays[0].Result == 0
+        and entry.Hours == 2 and entry.Counterpart.Value == learner
         and plan.get("OrganizationId") == group_id and plan.Cost > 0 and plan.Outcome.ResolvedOn == date
         and plan.Outcome.AttendeeIds.has(mentor_id) and plan.Outcome.AttendeeIds.has(learner)
         and after.Transactions == before.Transactions and after.PersonalCareer.Commitments.size() == 4 + number,

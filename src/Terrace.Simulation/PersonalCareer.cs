@@ -94,6 +94,11 @@ public sealed partial class CampaignSimulator
     private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var day in career.AwayDays ?? [])
+        {
+            yield return day.Decision;
+            if (day.Outcome is { } result) yield return result;
+        }
         foreach (var shift in career.WorkChanges ?? []) yield return shift.RecordId;
         foreach (var duty in career.Duties ?? []) yield return duty.Record;
         foreach (var keepsake in career.Keepsakes ?? []) yield return keepsake.HistoryId;
@@ -111,6 +116,7 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         var awayTrips = career.Trips.Count(trip => trip.Venue == MatchdayVenue.Away
             && trip.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup);
+        awayTrips += career.AwayDays?.Count(day => day.Result == AwayDayResult.Travelled) ?? 0;
         var workshopWeeks = career.Activities.Where(item => item.Kind == PersonalActionKind.Volunteer).Select(item => item.On)
             .Concat(career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup).Select(item => item.On))
             .Select(day => day.DayNumber / 7).Distinct().Count();
@@ -144,7 +150,8 @@ public sealed partial class CampaignSimulator
         var pay = career.PayWeek(monday, rate, (today, employment));
         var hours = PersonalDayHours(career, monday, employment);
         foreach (var day in career.Trips.Where(trip => trip.Result is null)
-            .Select(trip => GetFixture(trip.FixtureId).Date).Distinct().Order())
+            .Select(trip => GetFixture(trip.FixtureId).Date)
+            .Concat((career.AwayDays ?? []).Where(d => d.Result == null).Select(d => d.Day)).Distinct().Order())
         {
             var balance = PersonalHoursBalance(day) + PersonalDayHours(career, day, employment) - PersonalDayHours(career, day);
             if (balance < 0) return new(pay, hours, day, -balance);
@@ -194,7 +201,8 @@ public sealed partial class CampaignSimulator
     }
 
     private static int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
-        (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
+        (career.AwayDays?.Where(item => item.Day == day).Sum(item => item.ReservedHours()) ?? 0)
+        + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
         + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
         + career.Commitments.Where(item => item.On == day).Sum(item => item.Hours);
@@ -325,6 +333,7 @@ public sealed partial class CampaignSimulator
         string? reason = null;
         if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(character.ClubAffinity, fixture) != side)
             reason = "This ticket does not serve the upcoming fixture.";
+        else if (career.AwayDays?.Any(d => d.Day == fixture.Date) == true) reason = "The day is already committed.";
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
             reason = "You have already booked this match.";
         else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
@@ -392,7 +401,8 @@ public sealed partial class CampaignSimulator
         if (week.Amount > 0) PersonalPayment(character.Id, week.Amount, "Weekly pay");
         career.Health = Math.Clamp(career.Health + week.HealthChange, 0, 100);
         var housework = career.HasHousework(date);
-        if (!housework && !career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
+        var stayedHome = career.AwayDays?.Any(d => d.Result == AwayDayResult.FamilyTime && date.DayNumber - d.Day.DayNumber is >= 1 and <= 7) == true;
+        if (!housework && !stayedHome && !career.Activities.Any(item => item.Kind == PersonalActionKind.Family && date.DayNumber - item.On.DayNumber <= 7))
             career.FamilySupport = Math.Max(0, career.FamilySupport - 8);
         if (!HouseholdDue(career, date)) return;
         career.FirstHouseholdBill ??= date;

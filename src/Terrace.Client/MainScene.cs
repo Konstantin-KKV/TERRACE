@@ -1516,8 +1516,13 @@ public partial class MainScene : Control
         PlayLatestNewChant(previousDate);
         if (_world.Career is { IsPersonalMode: true } career)
         {
-            _statusLabel.Text = Ui("advance", result.DaysAdvanced, result.FixturesResolved)
-                + Ui("advance-personal", _world.PersonalBalance(career.CharacterId));
+            var day = career.AwayDays?.Where(d => d.Day > previousDate && d.Day <= _world.CurrentDate && d.Result != null)
+                .OrderByDescending(d => d.Day).FirstOrDefault();
+            var update = day == null ? Ui("advance", result.DaysAdvanced, result.FixturesResolved)
+                : OverviewDate(day.Day) + " · " + AwayDayLabel(day.Choice, day.Result);
+            if (day?.Wage is { } id && _world.Transactions.FirstOrDefault(t => t.Id == id) is { } wage)
+                update += " +" + Money(wage.Amount);
+            _statusLabel.Text = update + Ui("advance-personal", _world.PersonalBalance(career.CharacterId));
             return;
         }
         _statusLabel.Text = Ui("advance", result.DaysAdvanced, result.FixturesResolved)

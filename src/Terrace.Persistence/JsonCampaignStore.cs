@@ -9,7 +9,7 @@ namespace Terrace.Persistence;
 public sealed partial class JsonCampaignStore
 {
     /// <summary>
-    /// Versions 17-37 are written only by campaigns that hold the records they add; see the constants below.
+    /// Versions 17-38 are written only by campaigns that hold the records they add; see the constants below.
     /// Version 16 adds time-stamped career progression, membership requests, and personal Fan ID.
     /// Version 15 adds the supporter career, personal trips and independent passport stamps.
     /// Version 14 adds a regional economy and a dated depot crisis with selectable responses.
@@ -64,7 +64,8 @@ public sealed partial class JsonCampaignStore
     internal const int MatchDebriefFormatVersion = 35;
     internal const int LapsedMotionFormatVersion = 36;
     internal const int VeteranStoryFormatVersion = 37;
-    public const int CurrentFormatVersion = VeteranStoryFormatVersion;
+    internal const int AwayDayFormatVersion = 38;
+    public const int CurrentFormatVersion = AwayDayFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -79,7 +80,8 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.ShareHistory) == true ? VeteranStoryFormatVersion
+            FormatVersion = world.Career?.AwayDays is { Count: > 0 } ? AwayDayFormatVersion
+                : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.ShareHistory) == true ? VeteranStoryFormatVersion
                 : world.PolicyDisputes.Any(q => q.Status == PolicyDisputeStatus.Lapsed) ? LapsedMotionFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true ? MatchDebriefFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee) == true ? SponsorshipFormatVersion
@@ -515,6 +517,7 @@ public sealed partial class JsonCampaignStore
         LoadRegionalEconomy(snapshot, world);
         ValidatePersonalPayroll(snapshot, world);
         ValidatePersonalHousehold(snapshot, world);
+        ValidateAwayDays(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))

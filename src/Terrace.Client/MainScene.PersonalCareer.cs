@@ -629,6 +629,13 @@ public partial class MainScene
             var text = BiographyText($"Household costs on {due} · −{cost}   /   funds after pay and costs {net}",
                 $"На хозяйство {due} · −{cost}   /   после зарплаты и расходов останется {net}");
             if (budget.HouseworkDone) text += BiographyText(" · helped at home", " · помощь по дому учтена");
+            var shiftsDue = (career.AwayDays ?? []).Count(d => d.Choice == AwayDayChoice.StationShift
+                && d.Result == null && d.Day < budget.Due);
+            if (shiftsDue > 0)
+            {
+                var contingent = Money(shiftsDue * PersonalAwayDay.ShiftPay(career.LogisticsCourseBefore(budget.Due)));
+                text += BiographyText($" · excludes {contingent} still to earn on shifts", $" · ещё {contingent} за смены в расчёт не входят");
+            }
             OverviewLabel(shifts, text, 18, Ink).Name = "career-household";
             if (budget.Shortfall > 0 || budget.LastShortfall > 0)
             {
@@ -756,7 +763,9 @@ public partial class MainScene
 
         var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
         var balance = _simulator.PersonalHoursBalance(match.Date);
-        if (trip is not null)
+        if (career.AwayDays?.FirstOrDefault(d => d.Day == match.Date) is { } planForDay)
+            AwayDayReceipt(decision, planForDay, balance, career);
+        else if (trip is not null)
         {
             CareerKicker(decision, CareerUi("decision-booked"), MutedInk);
             FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-trip", balance, trip.Hours));
@@ -769,6 +778,7 @@ public partial class MainScene
         }
         else
         {
+            AwayDayOptions(decision, match, career);
             CareerKicker(decision, CareerUi("decision-title"), Burgundy);
             if (balance < 0) BoldLabel(decision, CareerUi("short-hours", -balance), 20, Burgundy);
             else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-work", balance));
@@ -800,6 +810,111 @@ public partial class MainScene
         AddCredentialLine(page);
     }
 
+    private string AwayDayLabel(AwayDayChoice choice, AwayDayResult? result = null) => result switch
+    {
+        AwayDayResult.Travelled => BiographyText("Travelled with the group", "Выезд с группой состоялся"),
+        AwayDayResult.NoPlace => BiographyText("No seat left", "В транспорте не хватило мест"),
+        AwayDayResult.NoTransport => BiographyText("The group did not travel", "Группа не выехала"),
+        AwayDayResult.NoAccess => BiographyText("No longer eligible to travel", "Нет допуска к поездке с группой"),
+        AwayDayResult.TimeConflict => BiographyText("Missed after a schedule change", "Планы сорвались из-за графика"),
+        AwayDayResult.HealthConflict => BiographyText("Missed due to poor health", "Пропуск по состоянию здоровья"),
+        AwayDayResult.Worked => BiographyText("Station shift completed", "Смена на вокзале отработана"),
+        AwayDayResult.FamilyTime => BiographyText("Spent the day with family", "День с семьёй"),
+        _ => choice switch
+        {
+            AwayDayChoice.WithGroup => BiographyText("Join the group trip", "Записаться на выезд"),
+            AwayDayChoice.StationShift => BiographyText("Take a station shift", "Взять смену на вокзале"),
+            _ => BiographyText("Stay with family", "Остаться с семьёй")
+        }
+    };
+
+    private void AwayDayOptions(VBoxContainer ticket, Fixture match, PersonalCareer career)
+    {
+        var choices = _simulator.PersonalAwayOffers(match.Id);
+        if (choices.Count == 0) return;
+        var trained = career.LogisticsCourseBefore(match.Date);
+        var pay = PersonalAwayDay.ShiftPay(trained);
+        var page = new VBoxContainer { Name = "away-day-choices" };
+        ticket.AddChild(page);
+        CareerKicker(page, BiographyText("BEFORE YOU BUY A TICKET", "ДО ПОКУПКИ БИЛЕТА"), Burgundy);
+        OverviewLabel(page, BiographyText("Choose once for this date. Without a booking or a sign-up, the group travels without you.",
+            "Выбор на эту дату окончательный. Без билета или записи группа поедет без вас."), 17, Ink);
+        var actionButtons = new List<Button>();
+        foreach (var offer in choices)
+        {
+            var choice = offer.Choice;
+            var text = choice switch
+            {
+                AwayDayChoice.WithGroup => OrganizationName(offer.Group.Value) + BiographyText(" · subject to transport and seats · −12 health",
+                    " · если будут транспорт и место · −12 здоровья"),
+                AwayDayChoice.StationShift => BiographyText($"+{Money(pay)} after work · −8 health · −4 family support",
+                    $"+{Money(pay)} после смены · −8 здоровья · −4 поддержки семьи")
+                    + (trained ? "" : BiographyText(" · 16 with a logistics course", " · 16 с курсом логистики")),
+                _ => BiographyText("+12 family support · +6 health · no weekly support loss",
+                    "+12 поддержки семьи · +6 здоровья · без снижения поддержки за неделю")
+            };
+            var reason = offer.Block switch
+            {
+                AwayDayBlock.Hours => BiographyText("Too few free hours", "Не хватает времени"),
+                AwayDayBlock.Health => BiographyText("Rest first", "Сначала нужен отдых"),
+                AwayDayBlock.Access => BiographyText("Entry unavailable", "Нет допуска"),
+                _ => null
+            };
+            var row = Columns(page);
+            var prompt = AwayDayLabel(choice) + " · " + CareerUi("hours-short", PersonalAwayDay.Hours(choice));
+            var book = AddButton(row, prompt, () => RunCareerAction(() =>
+            {
+                _simulator.CommitPersonalAwayDay(match.Id, choice, offer.Group);
+                _personalFixture = match.Id;
+                return $"{OverviewDate(match.Date)} · {prompt}";
+            }, $"post-{match.Id.Value}"));
+            actionButtons.Add(book);
+            book.Name = "away-day-" + choice + (offer.Group is { } group ? "-" + group.Value : "");
+            book.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            SetAvailability(book, reason);
+            var detail = OverviewLabel(row, reason == null ? text : reason + " · " + text, 17, reason == null ? Ink : Burgundy);
+            detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+        var width = actionButtons.Max(b => b.GetCombinedMinimumSize().X);
+        foreach (var button in actionButtons) button.CustomMinimumSize = new Vector2(width, button.CustomMinimumSize.Y);
+    }
+
+    private void AwayDayReceipt(VBoxContainer ticket, PersonalAwayDay plan, int balance, PersonalCareer career)
+    {
+        var title = AwayDayLabel(plan.Choice);
+        BoldLabel(ticket, title + " · " + OverviewDate(plan.Day), 21, Burgundy).Name = "away-day-receipt";
+        if (plan.Group is { } group)
+        {
+            var transport = _simulator.MatchdayPlanFor(group, plan.Fixture);
+            var withdrawn = _simulator.CancelledMatchdayPlanFor(group, plan.Fixture) != null;
+            string status;
+            if (transport == null)
+                status = withdrawn ? BiographyText("The group cancelled this trip.", "Группа отменила поездку.")
+                    : BiographyText("No booking yet. The group may stay home.", "Брони пока нет. Группа может не поехать.");
+            else
+            {
+                var roster = _simulator.ProjectedMatchdayMembers(group, plan.Fixture);
+                var projected = roster.Take(transport.Capacity ?? roster.Count).Contains(career.CharacterId);
+                status = projected ? BiographyText("Paid. You have a seat on the current list.", "Оплачено. По текущему списку место есть.")
+                    : BiographyText("Paid. You are outside the current passenger list.", "Оплачено. По текущему списку вы не едете.");
+            }
+            OverviewLabel(ticket, OrganizationName(group) + " · " + status, 18, Ink).Name = "away-day-transport";
+        }
+        if (plan.Choice == AwayDayChoice.StationShift)
+        {
+            var pay = PersonalAwayDay.ShiftPay(career.LogisticsCourseBefore(plan.Day));
+            var extra = career.LogisticsCourseBefore(plan.Day) ? string.Empty : BiographyText(
+                " Finish the logistics course before the shift to earn 16.", " Если закончить курс логистики до смены, ставка вырастет до 16.");
+            OverviewLabel(ticket, BiographyText($"Pay after the shift +{Money(pay)}.", $"После смены +{Money(pay)}.") + extra, 18, Ink);
+        }
+        var health = PersonalAwayDay.MinimumHealth(plan.Choice);
+        if (health > 0) OverviewLabel(ticket, BiographyText($"Health required on the day · {health} / 100",
+            $"В день матча нужно здоровья · {health} из 100"), 18, career.Health < health ? Burgundy : Ink);
+        if (balance < 0) BoldLabel(ticket, CareerUi("short-hours", -balance), 20, Burgundy);
+        else FieldLine(ticket, CareerUi("that-day"), BiographyText(
+            $"{plan.ReservedHours()} h reserved · {balance} h free", $"Занято {plan.ReservedHours()} ч · свободно {balance} ч"));
+    }
+
     private void BuildPersonalRail(VBoxContainer page, PersonalCareer career, IReadOnlyList<Fixture> matches, FixtureId current)
     {
         // A window of posts centred on the match shown; picking an edge post recentres it, so every match stays reachable.
@@ -815,12 +930,13 @@ public partial class MainScene
         {
             var away = _world.SupporterVenueOf(club, fixture) == MatchdayVenue.Away;
             var booked = career.Trips.Any(item => item.FixtureId == fixture.Id);
+            var planned = career.AwayDays?.Any(d => d.Fixture == fixture.Id) == true;
             var id = fixture.Id;
             var post = new Button
             {
                 Name = $"post-{fixture.Id.Value}",
                 Text = $"{fixture.Date.ToString(_russian ? "dd.MM" : "d MMM", UiCulture)} · {CareerUi(away ? "away" : "home")}"
-                    + (booked ? " · " + CareerUi("rail-paid") : string.Empty),
+                    + (booked ? " · " + CareerUi("rail-paid") : planned ? " · ✓" : string.Empty),
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -1404,6 +1520,21 @@ public partial class MainScene
             }
             lines.Add((match.Date, text, setback ? 0 : trip.Hours, null, setback));
         }
+        foreach (var day in career.AwayDays ?? [])
+        {
+            var fixture = fixtures[day.Fixture].First();
+            lines.Add((day.ChosenOn, AwayDayLabel(day.Choice) + " · " + OverviewDate(day.Day), 0, null, false));
+            if (day.Result == null) continue;
+            decimal? amount = null;
+            if (day.Wage is { } wage && paid.TryGetValue(wage, out var payment))
+            {
+                linked.Add(wage);
+                amount = payment.Amount;
+            }
+            if (stampOf.TryGetValue(day.Fixture, out var stampIndex)) usedStamps.Add(stampIndex);
+            lines.Add((day.Day, FixtureLabel(fixture) + " · " + AwayDayLabel(day.Choice, day.Result),
+                day.ReservedHours(), amount, day.ReservedHours() == 0));
+        }
         for (var index = 0; index < passport.Entries.Count; index++)
         {
             if (usedStamps.Contains(index)) continue;
@@ -1422,6 +1553,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        foreach (var plan in (career.AwayDays ?? []).Where(item => item.Day == day))
+            yield return (plan.ReservedHours(), AwayDayLabel(plan.Choice, plan.Result));
         foreach (var duty in (career.Duties ?? []).Where(item => item.Day == day))
             yield return (duty.Hours, DutyLabel(duty.Kind));
         foreach (var keepsake in (career.Keepsakes ?? []).Where(item => item.FiledOn == day))
@@ -1672,6 +1805,7 @@ public partial class MainScene
         return label switch
         {
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
+            PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
             PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),
             "Home ticket" => CareerUi("travel-HomeTicket"),

@@ -153,7 +153,8 @@ public sealed partial class CampaignSimulator
             item.FixtureId == fixture.Id && item.OrganizationId == organization.Id && item.Approved && item.Pledged.Contains(member) && SupportsBoycott(member));
 
     private IReadOnlyList<CharacterId> FixtureRoster(Organization organization, Fixture fixture) =>
-        MatchdayRoster(organization).Where(member => CanAttendFixture(organization, fixture, member)).ToList();
+        MatchdayRoster(organization).Where(member => CanAttendFixture(organization, fixture, member)
+            && AvailableForGroupAway(organization, fixture, member)).ToList();
 
     private bool CanAttendFixture(Organization organization, Fixture fixture, CharacterId member) =>
         (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(organization.ClubId, fixture.Date))

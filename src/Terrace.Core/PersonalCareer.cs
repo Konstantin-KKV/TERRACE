@@ -48,6 +48,10 @@ public sealed record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn,
     public List<PassportKeepsake>? Keepsakes { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<CareerDuty>? Duties { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<PersonalAwayDay>? AwayDays { get; set; }
+    public bool LogisticsCourseBefore(DateOnly date) =>
+        Activities.Count(a => a.Kind == PersonalActionKind.Study && a.On < date) >= EducationTarget;
     public bool IsPersonalMode { get; set; }
     public PersonalEmployment Employment { get; set; } = PersonalEmployment.PartTime;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

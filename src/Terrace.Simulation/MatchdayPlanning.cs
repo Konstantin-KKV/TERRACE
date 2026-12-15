@@ -360,7 +360,7 @@ public sealed partial class CampaignSimulator
         if (fixture.Kind == FootballFixtureKind.InternationalClubFriendly
             && _world.ClubCompetitionSuspended(organization.ClubId, fixture.Date))
             return "The club's international competition licence is suspended until the federation clears it.";
-        if (_world.StadiumIdentificationOn(fixture) is not null && MatchdayRoster(organization).Count > 0
+        if (_world.StadiumIdentificationOn(fixture) is not null && MatchdayRoster(organization).Any(m => AvailableForGroupAway(organization, fixture, m))
             && FixtureRoster(organization, fixture).Count == 0)
             return "No available attendees can enter under Fan ID or the group's boycott.";
         if (option.Cost > organization.Cash)
@@ -397,7 +397,10 @@ public sealed partial class CampaignSimulator
         foreach (var (plan, index) in pending)
         {
             var organization = GetOrganization(plan.OrganizationId);
-            var roster = MatchdayRoster(organization);
+            // Someone already working or staying home never took a seat and is
+            // neither a capacity refusal nor an access/identification refusal.
+            IReadOnlyList<CharacterId> roster = MatchdayRoster(organization)
+                .Where(member => AvailableForGroupAway(organization, fixture, member)).ToArray();
             var eligible = FixtureRoster(organization, fixture);
             var seats = SeatsFor(plan.Capacity, eligible.Count);
             var attendees = eligible.Take(seats).ToArray();

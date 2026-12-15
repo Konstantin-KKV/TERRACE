@@ -51,7 +51,20 @@ public sealed class PersonalCandidacyTests
         var forecast = Assert.Single(world.History, h => h.Type == (known ? "CareerChallengeForecast" : "CareerChallengeFavoured"));
         Assert.Equal(Railway, Assert.Single(forecast.RestrictedTo!));
         Assert.Contains("reopened", Bid(game).UnavailableReason);
-        game.AdvanceTo(world.CurrentDate.AddDays(GovernancePolicy.ReviewCooldownDays));
+        // A ticket paid by Railway no longer silently brings Elena. Keep both
+        // voters on the same visits so their attendance cannot move the tie-break.
+        void AttendTogether(int days)
+        {
+            var until = world.CurrentDate.AddDays(days);
+            while (world.CurrentDate < until)
+            {
+                foreach (var fixture in game.UpcomingPersonalFixtures().Where(f => f.Date <= until))
+                    if (game.PersonalAwayOffers(fixture.Id).Any(o => o.Group == Railway && o.Block == null))
+                        game.CommitPersonalAwayDay(fixture.Id, AwayDayChoice.WithGroup, Railway);
+                game.AdvanceTo(world.CurrentDate.AddDays(Math.Min(14, until.DayNumber - world.CurrentDate.DayNumber)));
+            }
+        }
+        AttendTogether(GovernancePolicy.ReviewCooldownDays);
         for (int i = 0; i < 4; i++)
         {
             game = CampaignSimulator.ForLivePilot(world);
@@ -60,7 +73,9 @@ public sealed class PersonalCandidacyTests
             Assert.Throws<InvalidOperationException>(() => game.DoCareerChoice(CareerCommitmentKind.StandForOffice, Railway));
             Assert.Equal(before, world.History.Count);
             Assert.Single(world.LeadershipDecisions);
-            game.AdvanceTo(world.CurrentDate.AddDays(42));
+            AttendTogether(42);
+            Assert.All(world.MatchdayPlans.Where(p => p.OrganizationId == Railway && p.Outcome != null), p =>
+                Assert.Equal(p.Outcome!.Attendees.Contains(Pavel), p.Outcome.Attendees.Contains(Elena)));
         }
         var newcomer = world.Characters.Values.First(c => c.ClubAffinity == world.Organizations[Railway].ClubId
             && world.Organizations.Values.All(o => !o.Members.ContainsKey(c.Id)));
