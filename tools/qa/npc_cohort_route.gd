@@ -75,7 +75,12 @@ func first_generated_organizer(state: Dictionary) -> String:
     return ""
 
 func run() -> void:
-    var isolated := "terrace-codex-npc-cohort-" + str(OS.get_process_id())
+    # Prior runs keep their saves. A recycled PID must never select an old slot.
+    var nonce := Crypto.new().generate_random_bytes(12)
+    if nonce.size() != 12:
+        fail("The NPC cohort route could not allocate a private save name.")
+        return
+    var isolated := "terrace-codex-npc-cohort-" + nonce.hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     snapshot_path = ProjectSettings.globalize_path("user://campaign-save.json")
