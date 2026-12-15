@@ -1,6 +1,6 @@
 extends "veteran_career_route.gd"
 
-# Supply the unmodified --career-horizon 50 ... handover checkpoint, before the first lesson.
+# Use --career-horizon 50 2026 <dir> defer or --away-story-slot <file> to keep the first lesson available.
 var actor: String
 var learner: String
 var group_id: String

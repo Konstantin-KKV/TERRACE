@@ -165,7 +165,7 @@ internal static class CareerHorizon
         var career = world.Career!;
         bool travel = path == "travel";
         bool passive = path == "passive";
-        bool handover = path == "handover";
+        bool handover = path is "handover" or "defer";
         decimal cash = world.PersonalBalance(Actor);
         var job = cash < 100 || !travel && cash < 400 ? PersonalEmployment.FullTime : PersonalEmployment.PartTime;
         if (!passive && job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null
@@ -225,7 +225,9 @@ internal static class CareerHorizon
             ? new[] { "Study", "Register", "GroupTravel", "Ticket", "Promote", "Apply", "SeekSponsor", "Teach", "Introduce", "Mentor" }
             : new[] { "Handover", "Promote", "StandForOffice", "Apply", "SeekSponsor", "VouchForTrainee", "Vote", "SpeakAtAssembly", "Study", "Teach",
                 "Introduce", "MatchDebrief", "ShareHistory", "Motion", "Mentor", "Issue", "Register", "Ticket" };
-        var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind) && (kind != "Issue" || tick % 3 == 0));
+        // Preserve the choice for a native user at year 50. It still counts as offered.
+        var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
+            && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));
         s.Record(options.Keys, selected);
         if (selected != null) { options[selected](); s.Actions.Add(selected); }
         else if (tick % 4 == 0 && possible.FirstOrDefault(c => c.Kind == CareerCommitmentKind.MeetSupporter && c.Outreach == null) is { } meet)
