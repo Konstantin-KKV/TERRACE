@@ -123,6 +123,12 @@ run_godot terrace_display_chain_route 'TERRACE DISPLAY CHAIN PASS' "$log_dir/sta
 run_godot terrace_display_chain_route 'GODOT WAVE EIGHT DISPLAY PASS' "$log_dir/home-first-revision.log" --wave-eight --language=ru --without-local-kit
 run_godot terrace_display_chain_route 'GODOT WAVE EIGHT DISPLAY PASS' "$log_dir/home-shortfall.log" --wave-eight --shortfall --language=en --without-local-kit
 run_godot home_order_tradeoff_route 'GODOT HOME ORDER TRADEOFF PASS' "$log_dir/home-three-orders.log" --language=en --without-local-kit
+run_godot phase7_openings_route 'GODOT OPENING PASS' "$log_dir/trainee-opening-en.log" --language=en --keyboard
+run_godot phase7_openings_route 'GODOT OPENING PASS' "$log_dir/carer-opening-ru.log" --language=ru --carer
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-en.log" --language=en --keyboard --shift
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-ru.log" --language=ru
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-reference.log" --language=ru --manual
+run_godot phase7_decision_route 'GODOT PHASE7 DECISIONS PASS' "$log_dir/decisions-group.log" --language=ru --group
 run_godot career_duties_route 'GODOT EDITION WALK PASS' "$log_dir/edition-walk.log" --edition-walk
 
 for language in en ru; do
@@ -142,6 +148,9 @@ for language in en ru; do
 done
 
 harness=tools/Terrace.SimulationHarness/bin/Debug/net8.0/Terrace.SimulationHarness.dll
+dotnet "$harness" --tradition-project-slot "$log_dir/tradition.json"
+TERRACE_QA_TRADITION_SLOT="$log_dir/tradition.json" run_godot tradition_project_route 'GODOT TRADITION PROJECT PASS' "$log_dir/tradition-ru.log" --cup --language=ru
+TERRACE_QA_TRADITION_SLOT="$log_dir/tradition.json" run_godot tradition_project_route 'GODOT TRADITION PROJECT PASS' "$log_dir/tradition-en.log" --language=en
 dotnet "$harness" --trainee-slot "$log_dir/learner.json"
 for language in en ru; do
     TERRACE_QA_CAREER_SLOT="$log_dir/learner.json" run_godot trainee_route 'GODOT DEBRIEF PASS' "$log_dir/learner-$language.log" "--language=$language" --debrief

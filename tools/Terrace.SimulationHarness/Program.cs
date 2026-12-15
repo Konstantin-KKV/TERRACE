@@ -12,17 +12,24 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args.FirstOrDefault() == "--scale-sample")
+    return args.Length == 3 && int.TryParse(args[1], out var scaleSeed)
+        ? ScaleSample.Run(scaleSeed, args[2]) : Fail("Use --scale-sample <integer seed> <new directory>.");
+
 if (args.FirstOrDefault() == "--trainee-slot")
     return args.Length == 2 ? TraineeSlot.Run(args[1]) : Fail("Use --trainee-slot <new save file>.");
+
+if (args.FirstOrDefault() == "--tradition-project-slot")
+    return args.Length == 2 ? TraditionProjectSlot.Run(args[1]) : Fail("Use --tradition-project-slot <new save file>.");
 
 if (args.FirstOrDefault() == "--away-story-slot")
     return args.Length == 2 ? AwayStorySlot.Run(args[1]) : Fail("Use --away-story-slot <new save file>.");
 
 if (args.FirstOrDefault() == "--career-horizon")
 {
-    if (args.Length is not (4 or 5) || !int.TryParse(args[1], out var horizon) || horizon is not (5 or 10 or 25 or 50)
-        || !int.TryParse(args[2], out var horizonSeed) || args.Length == 5 && args[4] is not ("travel" or "council" or "passive" or "handover" or "defer" or "crew" or "household"))
-        return Fail("Use --career-horizon <5|10|25|50> <integer seed> <new directory> [travel|council|passive|handover|defer|crew|household].");
+    if (args.Length is not (4 or 5) || !int.TryParse(args[1], out var horizon) || horizon is not (1 or 5 or 10 or 25 or 50)
+        || !int.TryParse(args[2], out var horizonSeed) || args.Length == 5 && args[4] is not ("travel" or "council" or "passive" or "handover" or "defer" or "crew" or "household" or "press" or "recovery"))
+        return Fail("Use --career-horizon <1|5|10|25|50> <integer seed> <new directory> [travel|council|passive|handover|defer|crew|household|press|recovery].");
     return CareerHorizon.Run(horizon, horizonSeed, args[3], args.ElementAtOrDefault(4));
 }
 

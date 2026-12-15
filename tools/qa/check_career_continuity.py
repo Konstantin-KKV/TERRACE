@@ -240,19 +240,24 @@ def verify_slots(paths):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", type=Path, nargs="+", help="Horizon outputs for the same seed")
-    parser.add_argument("--years", type=int, choices=(5, 10, 25, 50), default=50)
+    parser.add_argument("--years", type=int, choices=(1, 5, 10, 25, 50), default=50)
     args = parser.parse_args()
     checkpoints = [y for y in (5, 10, 25, 50) if y <= args.years]
     seen = set()
     rows = []
     for folder in args.folders:
-        starts = sorted(folder.glob("*-5.json"))
+        # Legacy directories begin at year five. A new series also audits the first year's prefix.
+        earliest = 1 if any(folder.glob("*-1.json")) else 5
+        starts = sorted(folder.glob(f"*-{earliest}.json"))
         require(starts, f"No first checkpoint at {folder}")
         for path in starts:
             policy = path.stem[:-2]
             require(policy not in seen, f"Duplicate policy {policy}")
             seen.add(policy)
-            rows.extend(verify_slots([folder / f"{policy}-{y}.json" for y in checkpoints]))
+            if earliest == 5:
+                require(args.years >= 5, f"No first year at {folder}")
+            horizons = ([1] if earliest == 1 else []) + checkpoints
+            rows.extend(verify_slots([folder / f"{policy}-{y}.json" for y in horizons]))
     writer = csv.DictWriter(sys.stdout, fieldnames=rows[0].keys(), lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)

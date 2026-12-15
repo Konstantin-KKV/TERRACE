@@ -44,14 +44,19 @@ internal static class CareerHorizon
         var world = CampaignFactory.CreateNewCampaign(seed);
         world.SelectOrganization(Group);
         var game = CampaignSimulator.ForLivePilot(world);
-        game.BeginPersonalCareer(Actor);
+        game.BeginPersonalCareer(Actor, route switch
+        {
+            "press" => CareerOpening.Trainee,
+            "recovery" => CareerOpening.Carer,
+            _ => CareerOpening.Regular
+        });
         var start = world.CurrentDate;
         var store = new JsonCampaignStore();
         var original = world.Characters.Keys.ToHashSet();
         HashSet<string> seenOptions = new(), seenEvents = new();
         int prior = 0, day = 0;
         Console.WriteLine($"{route} | {world.Characters[Actor].Name} | {world.Organizations[Group].Name} | {world.Organizations.Count - 1} other groups");
-        foreach (var target in new[] { 5, 10, 25, 50 }.Where(y => y <= years))
+        foreach (var target in new[] { 1, 5, 10, 25, 50 }.Where(y => y <= years))
         {
             var end = start.AddYears(target);
             int history = world.History.Count, events = world.TriggeredEvents.Count;
@@ -88,6 +93,8 @@ internal static class CareerHorizon
                 throw new InvalidDataException($"Personal ledger mismatch at {key}.");
             var bills = payments.Where(t => t.Category == "Personal: " + PersonalCareer.HouseholdCategory)
                 .ToDictionary(t => t.Date, t => -t.Amount);
+            var outside = payments.Where(t => t.Category == "Personal: " + PersonalCareer.CoverCategory)
+                .ToDictionary(t => t.Date, t => -t.Amount);
             int due = 0, underpaid = 0;
             decimal missed = 0;
             if (career.FirstHouseholdBill is { } first)
@@ -95,7 +102,8 @@ internal static class CareerHorizon
                 {
                     if (monday < first) continue;
                     due++;
-                    var shortfall = PersonalCareer.HouseholdBill(career.HasHousework(monday)) - bills.GetValueOrDefault(monday);
+                    var shortfall = career.WeeklyCost(monday, career.HasHousework(monday)) - bills.GetValueOrDefault(monday);
+                    if (career.NeedsCover(monday)) shortfall += PersonalCareer.CoverCost - outside.GetValueOrDefault(monday);
                     if (shortfall < 0) throw new InvalidDataException($"Household overpayment on {monday:yyyy-MM-dd}.");
                     if (shortfall > 0) { underpaid++; missed += shortfall; }
                 }
@@ -108,7 +116,7 @@ internal static class CareerHorizon
                 + $" sharedStories={career.Commitments.Count(c => c.Kind == CareerCommitmentKind.ShareHistory)}"
                 + $" distinctDebriefs={career.Commitments.Count(c => c.Kind == CareerCommitmentKind.MatchDebrief)}"
                 + $" exits={historyDelta.Count(h => h.Type == "NpcAwayMemberLeft")}");
-            Console.WriteLine($"{key} | billsDue={due} essentialsPaid={bills.Values.Sum()} shortWeeks={underpaid} unmet={missed}");
+            Console.WriteLine($"{key} | billsDue={due} essentialsPaid={bills.Values.Sum()} shortWeeks={underpaid} unmet={missed} homeHelp={outside.Values.Sum()}");
             Console.WriteLine($"{key} | {end:yyyy-MM-dd} age={actor.Age(end)} job={career.Employment} savings={world.PersonalBalance(Actor)}"
                 + $" health={career.Health} family={career.FamilySupport} reputation={career.Reputation}"
                 + $" study={career.EducationSessions} contactsTotal={contacts}");
@@ -172,6 +180,10 @@ internal static class CareerHorizon
         bool handover = path is "handover" or "defer";
         decimal cash = world.PersonalBalance(Actor);
         var job = cash < 100 || !travel && cash < 400 ? PersonalEmployment.FullTime : PersonalEmployment.PartTime;
+        // The stress case lives without shifts for twelve weeks and then
+        // rebuilds income through actual work. The editor keeps the placement.
+        if (path == "press") job = PersonalEmployment.PartTime;
+        if (path == "recovery" && tick < 6) job = PersonalEmployment.Unemployed;
         if (!passive && job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null
             && game.PreviewPersonalEmployment(job).ConflictDay == null)
         {
@@ -228,7 +240,9 @@ internal static class CareerHorizon
                 foreach (var o in game.PersonalAwayOffers(f.Id).Where(o => o.Block == null && (o.Group == null || o.Group == Group)))
                     options.TryAdd(o.Choice.ToString(), () => game.CommitPersonalAwayDay(f.Id, o.Choice, o.Group));
         }
-        if (passive)
+        if (path == "press" && game.PersonalActivityUnavailableReason(PersonalActionKind.Volunteer) == null)
+            options.Add("Workshop", () => game.DoPersonalActivity(PersonalActionKind.Volunteer));
+        if (passive || path == "recovery" && tick < 6)
         {
             s.Record(options.Keys, null);
             return;
@@ -242,6 +256,11 @@ internal static class CareerHorizon
             string[] intent = travel ? ["Study", "Register", "WithGroup", "AtHome"]
                 : ["Study", career.FamilySupport < 50 || career.Health < 55 ? "AtHome" : "StationShift", "WithGroup"];
             priority = intent.Concat(priority).Distinct().ToArray();
+        }
+        if (path == "press")
+        {
+            string[] editorial = ["Study", "Register", "Promote", "Issue", "Apply", "SeekSponsor", "MatchDebrief", "Ticket", "Workshop"];
+            priority = editorial.Concat(priority).Distinct().ToArray();
         }
         // Preserve the choice for a native user at year 50. It still counts as offered.
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
