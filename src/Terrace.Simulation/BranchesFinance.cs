@@ -476,6 +476,25 @@ public sealed partial class CampaignSimulator
 
     private decimal FundraiserAmount(Organization organization) => BranchPolicy.FundraiserPerMember * VotingMembers(organization).Count;
 
+    public const string FundCovered = "Existing gifts cover a year of activity or the largest single project. Use the fund before asking again.";
+
+    // Members see actual use of their gifts. A group can still fund the
+    // largest single order even when last year's use was low. Do not count
+    // diverted money, deposits, or funds belonging to another organization.
+    private bool GiftsCoverWork(OrganizationId owner, string purpose)
+    {
+        var gifts = _world.RestrictedFunds.Where(f => f.HolderId == owner && f.PurposeId == purpose
+            && f.Source == FundSource.Fundraising).ToList();
+        if (gifts.Count == 0) return false;
+        var largest = purpose == CommunityEventCatalog.FundingPurpose
+            ? CommunityEventCatalog.Events.Max(t => CommunityTerms(t, CommunityEventScale.Open).Cost)
+            : BranchPolicy.Expenses.Where(e => e.PurposeId == purpose).Max(e => e.Cost);
+        var since = _world.CurrentDate.AddYears(-1);
+        var used = gifts.SelectMany(f => f.Movements).Where(m => m.Kind == FundMovementKind.PurposeSpend
+            && m.On > since).Sum(m => m.Amount);
+        return gifts.Where(f => f.IsOpen).Sum(f => f.Balance) >= Math.Max(used, largest);
+    }
+
     public string? FundraiserUnavailableReason(OrganizationId organizationId, string purposeId)
     {
         var organization = GetOrganization(organizationId);
@@ -487,6 +506,7 @@ public sealed partial class CampaignSimulator
             .Select(movement => (DateOnly?)movement.On).Max();
         if (last is { } held && _world.CurrentDate.DayNumber - held.DayNumber < BranchPolicy.FundraiserCooldownDays)
             return $"Members gave on {held:yyyy-MM-dd}; the next collection can be held from {held.AddDays(BranchPolicy.FundraiserCooldownDays):yyyy-MM-dd}.";
+        if (GiftsCoverWork(organizationId, purposeId)) return FundCovered;
         return null;
     }
 

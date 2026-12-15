@@ -471,9 +471,12 @@ public partial class MainScene
                     $"{nextCall:dd.MM.yyyy} · Dues {income:0.##} · Member cards {register:0.##} · Net {income-register:0.##}",
                     $"{nextCall:dd.MM.yyyy} · Взносы {income:0.##} · Членские билеты {register:0.##} · Итого {income-register:0.##}");
                 if (covered) _budgetProjection.Text += BiographyText(" · Collection paused", " · Сбор приостановлен");
+                var plan = _simulator.DuesPlan(organization.Id, nextCall);
                 _budgetProjection.TooltipText = BiographyText(
-                    "After three seasons, collection pauses at 18 months of dues and resumes below 12. Rent or a branch requires regular payments. July renewal covers the first eight cards.",
-                    "После трёх сезонов при запасе на 18 месяцев сбор прекращается. Он возобновится при запасе меньше года, аренде или открытии филиала. В июле первые восемь билетов бесплатны.");
+                    $"After three seasons, pause at {plan.PauseAt:0.##} and resume below {plan.Floor:0.##}. "
+                    + $"Allow for bills and cards ({plan.Bills:0.##}) plus last year's activity ({plan.AnnualWork:0.##}) or a year of dues, whichever is higher. Rent and branches keep collections open.",
+                    $"После трёх сезонов при запасе {plan.PauseAt:0.##} сбор остановится, ниже {plan.Floor:0.##} возобновится. "
+                    + $"Резерв включает долги и билеты ({plan.Bills:0.##}) и бо́льшую из двух сумм — расходы на работу группы за год ({plan.AnnualWork:0.##}) или год взносов. При аренде и филиалах сбор продолжается.");
             }
         }
         foreach (var fund in view.Funds)
@@ -537,7 +540,9 @@ public partial class MainScene
                 var fund = _simulator.HoldFundraiser(GetSelectedOrganization().Id, purposeId);
                 return BiographyText($"Members gave. The fund for {BranchPolicy.PurposeLabel(fund.PurposeId)} now holds {fund.Balance:0.00}; donors restricted it to that purpose.",
                     $"Участники внесли деньги. Баланс фонда «{LedgerPurpose(fund.PurposeId)}» — {Money(fund.Balance)}. Взносы можно потратить только на указанную цель.");
-            })), fundraiser.UnavailableReason);
+            })), _russian && fundraiser.UnavailableReason == CampaignSimulator.FundCovered
+                ? "В фонде уже есть деньги на год работы или на самый дорогой проект. Сначала используйте собранные средства."
+                : fundraiser.UnavailableReason);
         }
         SetAvailability(_reviewBooksButton, view.ReviewUnavailableReason);
     }

@@ -9,17 +9,42 @@ public sealed partial class CampaignSimulator
         && !PilotPyramid.IsEnrolled(_world) && _world.Seasons.Count(s => s.IsComplete
             && s.CompetitionId == PilotLeagueCalendar.CompetitionId && s.Participants.Contains(group.ClubId)) >= completed;
 
-    // A year of dues and half a year's contingency. Use ordinary cash,
-    // never restricted balances. No personal charge is created for a skipped call.
+    // A rolling operating year, plus unpaid obligations and the next card run.
+    // Paid bookings are samples for next year's cost, never open invoices.
+    // No restricted transfer, refund, rent payment or one-off gift is a run rate.
+    public (decimal Floor, decimal PauseAt, decimal Bills, decimal AnnualWork) DuesPlan(OrganizationId id, DateOnly day)
+    {
+        var group = GetOrganization(id);
+        var due = _world.MonthlyDues(group, day);
+        var next = new DateOnly(day.Year, PilotLeagueCalendar.WindowMonth, 1);
+        if (next < day) next = next.AddYears(1);
+        var bills = MonthlyOperatingCost(id, next) + _world.RelationshipFacts
+            .Where(f => f.Kind == RelationshipFactKind.Obligation && f.IsOpen && f.From == id
+                && f.To != null && f.DueOn <= day.AddYears(1)).Sum(f => f.Amount);
+        var owner = id.Value.ToString();
+        var since = day.AddYears(-1);
+        var earmarked = _world.RestrictedFunds.Where(f => f.HolderId == id)
+            .SelectMany(f => f.Movements).Select(m => m.TransactionId).ToHashSet();
+        var spent = -_world.Transactions.Where(t => t.Date >= since && t.Date < day && t.Source == owner
+            && t.Amount < 0 && !earmarked.Contains(t.Id)
+            && t.Category is "Community event" or "Fanzine printing" or "Anniversary print")
+            .Sum(t => t.Amount);
+        spent += _world.MatchdayPlans.Where(p => p.OrganizationId == id && p.Cancellation == null
+            && p.Outcome is { } o && o.ResolvedOn >= since && o.ResolvedOn < day && !earmarked.Contains(p.TransactionId))
+            .Sum(p => p.Cost);
+        var floor = bills + Math.Max(12 * due, spent);
+        return (floor, floor + 6 * due, bills, spent);
+    }
+
     public bool DuesCovered(OrganizationId id, DateOnly day)
     {
         var group = GetOrganization(id);
         var due = _world.MonthlyDues(group, day);
-        // Avoid toggling dues every time somebody pays for one home fixture.
-        return due > 0 && group.Cash >= 12 * due && ClassicAssembly(group, 3)
-            && (group.Cash >= 18 * due || PreviousCall(id)?.Type == DuesBreak)
-            && _world.HeadquartersTenancyOn(id, day) == null
-            && !_world.RegionalBranches.Any(b => b.IsAffiliated && (b.ParentId == id || b.BranchOrganizationId == id));
+        if (due <= 0 || group.Cash < 12 * due || !ClassicAssembly(group, 3)
+            || _world.HeadquartersTenancyOn(id, day) != null
+            || _world.RegionalBranches.Any(b => b.IsAffiliated && (b.ParentId == id || b.BranchOrganizationId == id))) return false;
+        var plan = DuesPlan(id, day);
+        return group.Cash >= (PreviousCall(id)?.Type == DuesBreak ? plan.Floor : plan.PauseAt);
     }
 
     private HistoricalEvent? PreviousCall(OrganizationId group) =>
