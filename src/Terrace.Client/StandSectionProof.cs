@@ -507,48 +507,53 @@ public partial class StandSectionProof : Control
     // A fixture-specific seating order groups arrivals around the central bank.
     // Allocate regular seats first. Extra people may stand in aisles after that.
     private const int DeckRows = 18, SeatsPerRow = 56;
-    private const int ShadowEdges = 12;
     private readonly (Vector2 Feet, float Height, int Pose, float Shade, bool Mirror)[] _rowFigures =
         new (Vector2, float, int, float, bool)[SeatsPerRow];
-    private readonly Vector2[] _feetShadows = new Vector2[SeatsPerRow * ShadowEdges];
-    private readonly int[] _shadowTriangles = new int[SeatsPerRow * (ShadowEdges - 2) * 3];
-    private static readonly Color[] ShadowInk = { new(0, 0, 0, .26f) };
-    private static readonly Vector2[] ShadowRing = MakeShadowRing();
-    private static Vector2[] MakeShadowRing()
+    private Texture2D _contact;
+    private static readonly Color ContactInk = new(0, 0, 0, .26f);
+
+    // One immutable alpha mask of the original twelve-sided footprint. Only
+    // its bounding box moves with a foot. Each row still casts shadows behind
+    // its own figures and in front of the previous row.
+    private static Texture2D ContactMask()
     {
-        var points = new Vector2[ShadowEdges];
-        for (int i = 0; i < ShadowEdges; i++)
-            points[i] = Vector2.Right.Rotated(Mathf.Tau * i / ShadowEdges) * new Vector2(.22f, .22f * .17f);
-        return points;
+        const int edge = 96;
+        var pixels = new byte[edge * edge * 4];
+        for (int y = 0; y < edge; ++y)
+        for (int x = 0; x < edge; ++x)
+        {
+            float u = Math.Abs((2*x + 1 - edge) / (float)edge);
+            float v = Math.Abs((2*y + 1 - edge) / (float)edge);
+            // The first quadrant has vertices (1,0), (sqrt(3)/2,1/2),
+            // (1/2,sqrt(3)/2) and (0,1). Reflect the three edge tests.
+            if (Math.Max(u,v) + .2679492f * Math.Min(u,v) <= 1 && u + v <= 1.3660254f)
+                pixels[(y*edge+x)*4+3] = 255;
+        }
+        using var image = Image.CreateFromData(edge, edge, false, Image.Format.Rgba8, pixels);
+        return ImageTexture.CreateFromImage(image);
     }
 
-    // Keep near rows and flags in front. Within a distant rank, submit all foot
-    // shadows in one pass so switching transforms never breaks the sprite batch.
     private void PaintRank(int count)
     {
-        int points = 0, indices = 0;
+        ulong started = _traceStage ? Time.GetTicksUsec() : 0;
         for (int i = 0; i < count; i++)
         {
             var figure = _rowFigures[i];
             if (figure.Height < 18) continue;
-            int first = points;
-            for (int j = 0; j < ShadowEdges; j++)
-                _feetShadows[points++] = figure.Feet + ShadowRing[j] * figure.Height;
-            for (int j = 2; j < ShadowEdges; j++)
-            {
-                _shadowTriangles[indices++] = first;
-                _shadowTriangles[indices++] = first + j - 1;
-                _shadowTriangles[indices++] = first + j;
-            }
+            var radius = new Vector2(.22f, .22f * .17f) * figure.Height;
+            DrawTextureRect(_contact ??= ContactMask(), new Rect2(figure.Feet-radius, radius*2), false, ContactInk);
         }
-        if (indices > 0)
-            RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), _shadowTriangles.AsSpan(0, indices),
-                _feetShadows.AsSpan(0, points), ShadowInk, ReadOnlySpan<Vector2>.Empty,
-                ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, default, -1);
+        ulong shadowDone = _traceStage ? Time.GetTicksUsec() : 0;
         for (int i = 0; i < count; i++)
         {
             var figure = _rowFigures[i];
             Spectator(figure.Feet, figure.Height, figure.Pose, figure.Shade, figure.Mirror);
+        }
+        if (_traceStage)
+        {
+            _trace[6] += (long)(shadowDone - started);
+            _trace[7] += (long)(Time.GetTicksUsec() - shadowDone);
+            _trace[8] += count;
         }
     }
     // Cache only the geometry and poses of the large booked bank. The
@@ -570,6 +575,7 @@ public partial class StandSectionProof : Control
     private void ReservePlaces(EndAtmosphere house)
     {
         if (_arrival != null && _arrivalSeed == house.Seed) return;
+        ulong started = _traceStage ? Time.GetTicksUsec() : 0;
         _arrivalSeed = house.Seed;
         _arrival ??= new int[DeckRows * SeatsPerRow];
         Span<long> order = stackalloc long[DeckRows * SeatsPerRow];
@@ -584,6 +590,7 @@ public partial class StandSectionProof : Control
             order[i] = ((priority + (IsAisle(c) ? 4096 : 0)) << 12) | (uint)i;
         }
         order.Sort();
+        if (_traceStage) _trace[9] = (long)(Time.GetTicksUsec() - started);
         for (int rank = 0; rank < order.Length; rank++) _arrival[(int)(order[rank] & 4095)] = rank;
     }
 
@@ -620,7 +627,9 @@ public partial class StandSectionProof : Control
         PlaceHolders(rig,project);
         var house = _audience ?? default;
         if (_people > 96 || _people < 0) ReservePlaces(house);
+        ulong publicStart = _traceStage ? Time.GetTicksUsec() : 0;
         PaintPublic(project,front);
+        if (_traceStage) _trace[10] = (long)(Time.GetTicksUsec() - publicStart);
         if (_extent != _coverage) SetMeta("visible_extent", _extent = _coverage);
         var count = _people < 0 ? capacity * _density / 100 : Math.Min(capacity, _people);
 
@@ -693,6 +702,7 @@ public partial class StandSectionProof : Control
             var key = new BankKey(_view,at(0,0),at(1,1),viewport,_people,count,alongHem,_weather,_voices,
                 _outcome,season,_gestureStudy,house.Seed,flag != null,_cutoutCount);
             reuse = _bankSeats != null && key == _bankKey;
+            if (_traceStage && reuse) _trace[11] = 1;
             _bankKey = key;
             _bankSeats ??= new BankSeat[DeckRows * SeatsPerRow];
         }
@@ -1019,6 +1029,10 @@ public partial class StandSectionProof : Control
     // Opt-in timings measure command preparation, not GPU completion.
     private static readonly bool _traceStage = System.Environment.GetEnvironmentVariable("TERRACE_TRACE_BENCH") == "1";
 
+    // The opt-in profile is read on frame_post_draw. Keep its order in sync
+    // with tools/qa/phase72_verify_profiles.py. No per-supporter sample objects.
+    private readonly long[] _trace = _traceStage ? new long[15] : null;
+
     public override void _Draw()
     {
         ClipContents = true;
@@ -1204,6 +1218,12 @@ public partial class StandSectionProof : Control
         _seenPoses = 0;
         _streetCount = 0;
         PrepareEnd();
+        long allocationStart = 0;
+        if (_traceStage)
+        {
+            Array.Clear(_trace);
+            allocationStart = GC.GetAllocatedBytesForCurrentThread();
+        }
         ulong bench = _traceStage ? Time.GetTicksUsec() : 0;
         DrawDeck(Seat, PositionOnStand, Rig);
         ulong bankDone = _traceStage ? Time.GetTicksUsec() : 0;
@@ -1224,6 +1244,16 @@ public partial class StandSectionProof : Control
         if (_traceStage)
         {
             ulong done = Time.GetTicksUsec();
+            _trace[0] = (long)done;
+            _trace[1] = (long)(bankDone - bench);
+            _trace[2] = (long)(done - bankDone);
+            _trace[3] = GC.GetAllocatedBytesForCurrentThread() - allocationStart;
+            _trace[4] = GC.CollectionCount(0);
+            _trace[5] = GC.CollectionCount(2);
+            _trace[12] = GC.CollectionCount(1);
+            _trace[13] = GC.GetTotalPauseDuration().Ticks / 10;
+            _trace[14] = (long)OS.GetThreadCallerId();
+            SetMeta("trace72", _trace);
             SetMeta("bench_bank_us", (long)(bankDone - bench));
             SetMeta("bench_material_us", (long)(done - bankDone));
         }
