@@ -22,23 +22,59 @@ public sealed class ArtContinuityTests
                 Reserve(new CharacterId(Guid.Parse($"30000000-0000-{group:x4}-0000-{n:x12}")));
         var cast = world.Characters.Values.Where(c => c.Id.Value.ToString().StartsWith("30000000-0000-0005-")).ToList();
         Assert.Equal(48, cast.Count);
-        Assert.Equal(12, cast.Count(c => SupporterRegister.IsEarlierFile(c.Id)));
+        Assert.Equal(36, cast.Count(c => SupporterRegister.IsEarlierFile(c.Id)));
+        var hashes = new HashSet<string>();
+        var memory = new Dictionary<CharacterId, SupporterRegister>();
         foreach (var person in cast)
         {
             Assert.Null(SupporterRegister.IntakeYear(person.Id));
             var file = SupporterRegister.FilePhoto(person.Id, seed);
             Assert.Equal(file, SupporterRegister.Find(person.Id));
-            if (file is null) continue;
+            var address = Assert.IsType<SupporterRegister>(file);
             Reserve(person.Id);
-            Assert.Equal(15, file.Value.Sheet);
-            Assert.InRange(file.Value.Cell, 5, 63);
+            memory.Add(person.Id, address);
+            if (address.SinglePrint is { } single)
+            {
+                Assert.Equal(person.Id.Value, single.Founder);
+                Assert.Equal(SupporterRegister.FounderSingles, address.Sheet);
+                Assert.True(hashes.Add(single.Sha256));
+                Assert.False(single.ReleaseAllowed);
+                Assert.DoesNotContain(single.Number, new[] { 8, 17, 20, 21, 25, 28 });
+                Assert.True(SupporterRegister.IsEarlierFile(person.Id));
+            }
+            else
+            {
+                Assert.Equal(15, address.Sheet);
+                Assert.InRange(address.Cell, 5, 63);
+            }
             if (!SupporterRegister.IsEarlierFile(person.Id))
             {
                 Assert.True(person.BirthDate.AddYears(20) <= world.CurrentDate);
                 Assert.True(person.BirthDate.AddYears(25) > world.CurrentDate);
             }
         }
-        Assert.Equal(869, all.Count);
+        Assert.Equal(893, all.Count);
+        Assert.Equal(11, hashes.Count);
+        Assert.Equal(37, memory.Values.Count(file => file.Sheet == 15));
+        foreach (var (id, photo) in memory.Reverse())
+            Assert.Equal(photo, SupporterRegister.FilePhoto(new CharacterId(Guid.Parse(id.Value.ToString())), seed));
+        Assert.Null(SupporterRegister.Find(new CharacterId(Guid.Parse("30000000-0000-0005-0000-000000000068"))));
+    }
+
+    [Fact]
+    public void Every_previously_cast_regional_founder_keeps_the_same_negative()
+    {
+        int[] earlier = [25, 6, 27, 15, 7, 18, 29, 12, 32, 34, 43, 50];
+        int[] current = [9, 11, 36, 41, 59, 55, 5, 19, 45, 61, 54, 63];
+        for (int i = 0; i < 12; i++)
+        {
+            CharacterId Founder(int offset) =>
+                new(Guid.Parse($"30000000-0000-0005-0000-{100 * (i + 1) + offset:x12}"));
+            Assert.Equal(new SupporterRegister(15, earlier[i]), SupporterRegister.Find(Founder(1)));
+            Assert.Equal(new SupporterRegister(15, current[i]), SupporterRegister.Find(Founder(3)));
+            Assert.True(SupporterRegister.IsEarlierFile(Founder(1)));
+            Assert.False(SupporterRegister.IsEarlierFile(Founder(3)));
+        }
     }
 
     private static readonly DateOnly Day = new(2031, 7, 24);

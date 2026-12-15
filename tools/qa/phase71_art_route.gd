@@ -19,6 +19,13 @@ func faces(reopen: bool) -> bool:
     var list := node("group-register-members") as ItemList
     if not check(list != null and list.item_count == 4, "Expected four regional founders"): return false
     var originals: Dictionary = {}
+    var library := OS.get_environment("TERRACE_DEV_LIBRARY")
+    if not library.is_absolute_path() or not DirAccess.dir_exists_absolute(library):
+        library = OS.get_data_dir().path_join("TERRACE Design Library")
+    var single := library.path_join("portraits/founders/global_030.png")
+    var valid_single := FileAccess.file_exists(single) and FileAccess.get_sha256(single) == (
+        "7c2d28ce97fc4606699cab0887dc5f6e601eb830ca7bdca35da5d0d4a27a508d")
+    var files := {"0064":[15,21], "0065":[15,25], "0066":[16,30], "0067":[15,9]}
     for row in list.item_count:
         list.select(row)
         list.item_selected.emit(row)
@@ -28,18 +35,20 @@ func faces(reopen: bool) -> bool:
             if image.has_meta("portrait_id"): identity = image as TextureRect
         if not check(identity != null and identity.texture == list.get_item_icon(row), "List and file disagree"): return false
         var id: String = identity.get_meta("portrait_id")
-        var earlier := id.ends_with("0065")
-        var current := id.ends_with("0067")
-        var expected := (earlier or current) and not OS.get_cmdline_user_args().has("--without-local-kit")
+        if not check(files.has(id.right(4)), "Missing regional address"): return false
+        var file: Array = files[id.right(4)]
+        var earlier := not id.ends_with("0067")
+        var expected: bool = not OS.get_cmdline_user_args().has("--without-local-kit") and (
+            file[0] == 15 or valid_single)
         if not check((identity.get_meta("portrait_kind") == "photograph") == expected, "Unexpected portrait source for "+id): return false
-        if expected and not check(identity.get_meta("portrait_sheet",0)==15 and identity.get_meta("portrait_cell",0)==(25 if earlier else 9)
+        if expected and not check(identity.get_meta("portrait_sheet",0)==file[0] and identity.get_meta("portrait_cell",0)==file[1]
             and identity.get_meta("file_photo",false)==earlier and not identity.has_meta("intake_photo_year"), "Incorrect founder file"): return false
         var digest := hash(identity.texture.get_image().get_data())
         if not check(not originals.has(digest), "A regional identity is repeated"): return false
         originals[digest] = id
         if reopen and not check(marks.has(id) and marks[id]==digest, "Photograph changed after reopen"): return false
         marks[id] = digest
-        if expected and not reopen:
+        if expected and not reopen and (id.ends_with("0065") or id.ends_with("0067")):
             if not await capture_folio("01-earlier.png" if earlier else "02-founder.png", node("group-register-sheet")): return false
     return check(marks.size()==4, "Missing an identity")
 

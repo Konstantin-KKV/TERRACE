@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Text.Json;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -43,18 +44,37 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         [SupporterIntake.CharacterIdFor(2058, 1)] = 52
     };
 
-    // Two individually cast founders per regional club. These are permanent
-    // IDs from the two authored rosters, never the first people in a live list.
-    // Cells 0–4 and all pilot retakes stay reserved even in campaigns where
-    // those people have not arrived. Sheet 15 depicts young adults. Earlier
-    // file pictures carry no invented capture date.
-    private static readonly IReadOnlyDictionary<CharacterId, (int Cell, bool Earlier)> Regional = RegionalFiles();
+    // Sheet 16 is a logical set of individual, hash-pinned prints. Positive
+    // cell IDs preserve the original global_NNN number in the supplied kit.
+    public const int FounderSingles = 16;
+    public sealed record FounderPrint(Guid Founder, int Number, string Sha256, bool ReleaseAllowed);
+    private static readonly IReadOnlyDictionary<int, FounderPrint> Singles = ReadSingles();
 
-    private static Dictionary<CharacterId, (int, bool)> RegionalFiles()
+    private static Dictionary<int, FounderPrint> ReadSingles()
     {
-        var files = new Dictionary<CharacterId, (int, bool)>();
+        using var source = typeof(SupporterRegister).Assembly
+            .GetManifestResourceStream("Terrace.Content.regional-founder-photos.json")
+            ?? throw new InvalidDataException("Missing internal portrait index.");
+        var files = JsonSerializer.Deserialize<FounderPrint[]>(source)
+            ?? throw new InvalidDataException("Invalid internal portrait index.");
+        if (files.Any(f => f.ReleaseAllowed || f.Number is < 1 or > 72 ||
+            f.Sha256 is not { Length: 64 } || !f.Sha256.All(Uri.IsHexDigit)))
+            throw new InvalidDataException("Invalid internal portrait entry.");
+        return files.ToDictionary(f => f.Number);
+    }
+
+    public FounderPrint? SinglePrint => Sheet == FounderSingles ? Singles.GetValueOrDefault(Cell) : null;
+
+    // These are permanent founder IDs, never the first people in a live list.
+    // Preserve all pilot retakes and the earlier placements. Undated file
+    // photographs have no inferred date or attributes.
+    private static readonly IReadOnlyDictionary<CharacterId, (SupporterRegister Photo, bool Earlier)> Regional = RegionalFiles();
+
+    private static Dictionary<CharacterId, (SupporterRegister, bool)> RegionalFiles()
+    {
+        var files = new Dictionary<CharacterId, (SupporterRegister, bool)>();
         void File(int permanentTail, int cell, bool earlier) =>
-            files.Add(new CharacterId(Guid.Parse($"30000000-0000-0005-0000-{permanentTail:x12}")), (cell, earlier));
+            files.Add(new CharacterId(Guid.Parse($"30000000-0000-0005-0000-{permanentTail:x12}")), (new(15, cell), earlier));
         File(101, 25, true); File(103, 9, false);
         File(201, 6, true); File(203, 11, false);
         File(301, 27, true); File(303, 36, false);
@@ -67,6 +87,14 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         File(1001, 34, true); File(1003, 61, false);
         File(1101, 43, true); File(1103, 54, false);
         File(1201, 50, true); File(1203, 63, false);
+
+        File(100, 21, true); File(200, 24, true); File(300, 30, true);
+        File(400, 39, true); File(500, 31, true); File(600, 40, true);
+        File(700, 44, true); File(800, 47, true); File(802, 48, true);
+        File(900, 56, true); File(1000, 58, true); File(1100, 60, true);
+        File(1200, 62, true);
+        foreach (var single in Singles.Values)
+            files.Add(new CharacterId(single.Founder), (new(FounderSingles, single.Number), true));
         return files;
     }
 
@@ -104,7 +132,7 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         var tail = BinaryPrimitives.ReadUInt64BigEndian(id[8..]);
         if (family == 0x30000000)
         {
-            if (group == 5 && Regional.TryGetValue(character, out var regional)) return new(15, regional.Cell);
+            if (group == 5 && Regional.TryGetValue(character, out var regional)) return regional.Photo;
             // Fixed cast in CampaignFactory and the exchange programmes.
             if (tail == 0 || tail > 14) return null;
             int person = (int)tail;

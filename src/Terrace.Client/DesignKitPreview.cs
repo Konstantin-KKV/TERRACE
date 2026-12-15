@@ -152,6 +152,19 @@ internal static class DesignKitPreview
         // the actual negative, never a previous campaign's ID-to-photo choice.
         var key = $"register/{entry.Sheet}/{entry.Cell}";
         if (Pictures.TryGetValue(key, out var existing)) return existing;
+        if (entry.SinglePrint is { } single)
+        {
+            if (!TerraceKitArt.Active) return null;
+            var name = $"global_{single.Number:D3}.png";
+            var path = Path.Combine(TerraceKitArt.LibraryRoot, "portraits", "founders", name);
+            if (!File.Exists(path) || TerraceKitArt.VerifiedPng(key, path, single.Sha256) is not { } source)
+                return null;
+            // Keep the source PNG intact. Match the other monochrome register
+            // prints on the cached display copy only.
+            using var copy = source.GetImage();
+            copy.Convert(Image.Format.L8);
+            return Pictures[key] = ImageTexture.CreateFromImage(copy);
+        }
         if (RegisterSheet(entry.Sheet) is not { } sheet) return null;
         int columns = entry.Sheet == 1 ? 4 : 8;
         int rows = entry.Sheet == 1 ? 2 : 8;
