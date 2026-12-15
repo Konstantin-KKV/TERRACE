@@ -33,8 +33,8 @@ def careers(root):
                 check(expected["sha256"].lower() == hashlib.sha256(path.read_bytes()).hexdigest(), path)
                 replay = f"seed{seed}-{path.stem}.log"
                 lines = [(root / series / replay).read_text().splitlines()[-1]
-                         for series in ("after-load", "final-load")]
-                check(lines[0] == lines[1] and re.fullmatch(
+                         for series in ("after-load", "final-load", "remote-load")]
+                check(len(set(lines)) == 1 and re.fullmatch(
                     rf"SAVE REPLAY PASS {2026 + years}-07-02 [0-9A-F]{{64}}", lines[0]), replay)
         print(f"Seed {seed} passed with {len(manifest)} validated checkpoints and matching next days.")
 
@@ -48,7 +48,7 @@ def runtime(root):
     tasks = json.loads(read("full-suite/tasks.json"))
     names = {name for _, _, name, _ in tasks}
     check(len(names) == len(tasks) == 129, "Incomplete or repeated standalone route")
-    for folder, count in (("full-suite", 129), ("membership", 7), ("catalogue", 14)):
+    for folder, count in (("full-suite", 129), ("membership", 7), ("catalogue", 14), ("region", 6)):
         passed = read(folder + ".log").splitlines()
         check(len(set(passed)) == len(passed) == count, folder)
         for route, marker, name, _ in tasks:
@@ -60,9 +60,9 @@ def runtime(root):
                    "tradition-en tradition-ru annual-minutes").split():
         check("PASS" in read("live-extra/" + record + ".log"), record)
     check("Live pilot checks passed." in read("extra.log"), "prepared scenarios")
-    suites = re.findall(r"Failed:\s+0, Passed:\s+(\d+), Skipped:\s+0,", read("managed-final.log"))
-    check(len(suites) == 2 and sum(map(int, suites)) >= 688, "Managed suite missing or incomplete")
-    print(f"Managed tests {sum(map(int, suites))}, standalone {len(names)}, prepared 9, membership reruns 7, catalogue reruns 14.")
+    suites = re.findall(r"Failed:\s+0, Passed:\s+(\d+), Skipped:\s+0,", read("managed-remote.log"))
+    check(len(suites) == 2 and sum(map(int, suites)) >= 689, "Managed suite missing or incomplete")
+    print(f"Managed tests {sum(map(int, suites))}, standalone {len(names)}, prepared 9, membership reruns 7, catalogue reruns 14, regional reruns 6.")
     for name, marker, count in [
         ("veterans.log", "GODOT VETERAN STORY PASS", 6),
         ("journey.log", "GODOT E03 RESTART PASS", 2),
@@ -74,6 +74,9 @@ def runtime(root):
         ("original-ru/run.log", "GODOT ARCHIVE ORIGINAL PASS", 1),
         ("original-en/run.log", "GODOT ARCHIVE ORIGINAL PASS", 1),
         ("pyramid.log", "Full save after independent checkpoint replay · identical", 1),
+        ("remote-pyramid.log", "Full save after independent checkpoint replay · identical", 1),
+        ("remote-app-test.log", "EXPORTED SAVE PASS", 2),
+        ("remote-app-test.log", "EXPORTED RELOAD PASS", 2),
         ("film/stand.log", "GODOT GRIP STUDY PASS", 1),
         ("visits/run.log", "hours=12 support=60 household+visits=128", 1),
         ("chores/run.log", "hours=12 support=20 household+visits=80", 1),
@@ -98,9 +101,11 @@ def scale(root):
                 check(digest == r["replay_sha256"].lower(), path)
             del r["ms"]
         return rows
-    check(series("scale") == series("fast"), "Optimized seasonal results changed")
-    series("fast99")
-    print("All 8 matched density/year outcomes and 48 stored digests across two seeds passed.")
+    initial = series("fast")
+    check(series("scale") == initial, "Optimized seasonal results changed")
+    check(initial == series("remote2026"), "Remote review changed seed 2026")
+    check(series("fast99") == series("remote99"), "Remote review changed seed 99")
+    print("All 16 remote density/year outcomes and 80 stored digests across two seeds passed.")
 
 
 def contrast(root):
