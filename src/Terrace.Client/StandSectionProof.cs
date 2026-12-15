@@ -635,11 +635,7 @@ public partial class StandSectionProof : Control
         {
             // Centre the front rank on the front course. Step back for a party of more than eight.
             _railCentre = project(.5f, .986f);
-            int frontage = Math.Min(8, count);
-            _railScale = Math.Min(Size.Y * (count <= 4 ? .423f : count <= 8 ? .344f : .308f),
-                Size.X * .80f / (frontage * .65f));
-            // The first row is only one short flight down from the public.
-            if (_nearTreadHeight > 0) _railScale = Math.Min(_railScale, _nearTreadHeight * 1.24f);
+            _railScale = FrontRowScale(count);
         }
         SetMeta("group_banner", GroupBanner && count > 0);
         var flag = showFlag && occupied ? _flagInk : null;
@@ -738,16 +734,16 @@ public partial class StandSectionProof : Control
                 if (_cutouts != null)
                 {
                     ulong adjacent = Nearby(r,c);
-                    facing = EndAtmosphere.SelectPose(season,style,adjacent);
+                    facing = ChooseFigure(season,style,adjacent);
                     // Assign a pose once for the whole replay. Chant pulses move
                     // the original supporter rather than cycling identities.
                     bool vocal = _people < 0 ? _gestureStudy == 1 :
                         rank < _voices || (_outcome > 0 && (style & 3) == 1);
-                    if (vocal && rank % 3 != 0) facing = expanded ? EndAtmosphere.SelectPose(Support,style,adjacent) : 2;
+                    if (vocal && rank % 3 != 0) facing = expanded ? ChooseFigure(Support,style,adjacent) : 2;
                     if (atRail && rank < 2 && GroupBanner) facing = rank == 0 ? 9 : 4;
                     if (atRail && rank < 2 && vocal) facing = rank == 0 ? 1 : 2;
                     if (_outcome < 0 && !vocal && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)
-                        facing = expanded ? EndAtmosphere.SelectPose(Quiet,style,adjacent) : 0;
+                        facing = expanded ? ChooseFigure(Quiet,style,adjacent) : 0;
                     if (carries) facing = expanded ? 32 + rank%2 : 5;
                     Remember(r,c,facing);
                 }

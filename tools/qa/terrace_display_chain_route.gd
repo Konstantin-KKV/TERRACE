@@ -861,18 +861,45 @@ func exercise() -> void:
         var actual_coverage := float(stage.get_meta("coverage"))
         var night := bool(stage.get_meta("night"))
         var kept := int(stage.get_meta("deployed_cells"))
+        var detailed := int(stage.get_meta("cutout_count",0)) == 36
+        var slate: Label
+        if film:
+            # Keep the deliberately staged counts distinct from the receipt
+            # on the right, which always reports the real paid attendance.
+            slate = Label.new()
+            slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            slate.add_theme_font_size_override("font_size", 20)
+            slate.add_theme_color_override("font_color", Color("f5e4bd"))
+            var strip := StyleBoxFlat.new()
+            strip.bg_color = Color(0.06,0.07,0.08,0.94)
+            strip.set_content_margin_all(7)
+            slate.add_theme_stylebox_override("normal",strip)
+            stage.add_child(slate)
+            slate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+            slate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+            slate.position += Vector2(-14, 52)
         for people in [96,97,200,1008]:
             stage.call("Stage",people,actual_coverage,night,7)
+            if film:
+                slate.text = local("Stand study · %d supporters · 7 holders", "Проверка трибуны · %d человек · 7 держателей") % people
             await process_frame
             await present_frame()
             if not need(stage.get_meta("positioned_holders",0)==7 and stage.get_meta("rendered_people")==people
                 and stage.get_meta("deployed_cells")==kept, "Lost support or altered print at %d" % people):return
+            if detailed and not need(stage.get_meta("visible_gripping_hands",0)==14,
+                "Missing hand layer at %d people" % people): return
             if not await shot("grips-%04d" % people,stage,0.02):return
+            if film: await create_timer(0.75).timeout
+        if film: slate.queue_free()
         stage.call("Stage",crowd.size(),actual_coverage,night,actual_holders)
         await process_frame
         await present_frame()
         if not need(actual_holders>0 and stage.get_meta("positioned_holders")==actual_holders
             and await snapshot()==played,"Synthetic grips leaked into the archive"):return
+        if detailed and not need(stage.get_meta("visible_gripping_hands",0)==2*actual_holders,
+            "Recorded hand layer was not restored"):return
+        print("GODOT GRIP STUDY PASS 96/97/200/1008 · restored hands ", stage.get_meta("visible_gripping_hands",0))
+        if film: await create_timer(1.0).timeout
     if not await activate(named("match-programme") as Button): return
     var imprint := named("programme-design")
     if not need(imprint != null and imprint.is_visible_in_tree() and imprint.get_meta("revision") == revision

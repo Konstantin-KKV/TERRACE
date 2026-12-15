@@ -90,6 +90,21 @@ public partial class StandSectionProof
         _rankPoses[(row % 3)*BankWidth + seat + 4] = 1UL << pose;
         return pose;
     }
+
+    // Avoid runs of adjacent cells from the contact sheet when several
+    // neighbours have already taken the preferred pose. Each place has
+    // its own stable alternatives, independent of the current occupancy.
+    private static int ChooseFigure(int[] palette, uint choice, ulong occupied)
+    {
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            int pose = palette[choice % (uint)palette.Length];
+            if ((occupied & (1UL << pose)) == 0) return pose;
+            choice = unchecked(choice * 1664525u + 1013904223u);
+        }
+        return EndAtmosphere.SelectPose(palette, choice, occupied);
+    }
+
     private void Spectator(Vector2 feet,float scale,int pose,float shade,bool mirror=false)
     {
         _seenPoses |= 1UL << pose;
@@ -175,7 +190,7 @@ public partial class StandSectionProof
                 var feet = project(x,depth);
                 if (_view.Sag != 0)
                     feet.Y = project(0,y).Y;
-                var pose = Remember(r,c,EndAtmosphere.SelectPose(array,bits,Nearby(r,c)));
+                var pose = Remember(r,c,ChooseFigure(array,bits,Nearby(r,c)));
                 if (!house.Occupied(r+70,c,EndAtmosphere.BankDensity(density*.77f,(float)c/seats,t))) continue;
                 if (feet.Y < 0 || feet.Y > Size.Y || feet.X < 0 || feet.X > Size.X) continue;
                 Spectator(feet,pitch * (1.47f + t * .32f + (bits>>16&15)*.024f), pose,
@@ -186,6 +201,30 @@ public partial class StandSectionProof
     }
 
     private float _nearTreadHeight;
+
+    // Match the near group to a row of individual places. A sparse party
+    // should not leave a rectangular hole across several public courses.
+    private bool FrontPlaceReserved(Vector2 feet, float height, Func<float,float,Vector2> project)
+    {
+        float scale = FrontRowScale(_people);
+        for (int back = 0; back * 8 < _people; back++)
+        {
+            int inRow = Math.Min(8, _people - back * 8);
+            var centre = project(.5f, .986f - .15f * back);
+            float span = (inRow - 1) * scale * (_people <= 4 ? .61f : .53f);
+            if (Math.Abs(centre.Y - feet.Y) < .24f * (height + scale)
+                && Math.Abs(centre.X - feet.X) < span * .5f + .20f * (height + scale))
+                return true;
+        }
+        return false;
+    }
+
+    private float FrontRowScale(int count)
+    {
+        float scale = Math.Min(Size.Y * (count <= 4 ? .423f : count <= 8 ? .344f : .308f),
+            Size.X * .80f / (Math.Min(8, count) * .65f));
+        return _nearTreadHeight > 0 ? Math.Min(scale, _nearTreadHeight * 1.24f) : scale;
+    }
 
     // These are drawn locations within a photographic bank, not numbered seats.
     // Upper rings and side blocks have separate masks so the image never fills the
@@ -232,15 +271,18 @@ public partial class StandSectionProof
             float height = share ? Math.Max(3,Math.Min(step*1.13f*2.42f,rowPitch*2.23f))
                 : Math.Max(3,Math.Min(step*2.80f,rowPitch*2.54f)*(.92f+.13f*t));
             if (depth <= 1.04f) _nearTreadHeight = height;
+            int queued = 0;
             for (int c = -seats/2; c < seats + seats/2; ++c)
             {
                 if ((c < 0 || c >= seats) && (c + seats*2)%aisle == 0) continue;
                 int seat = c + 2 * seats;
                 uint bits = publicView.Site(r, seat);
                 float variation = (bits>>10 & 255)/255f;
-                float x = (c+.17f+(r % 2)*.19f+variation*.49f)/seats;
+                // Offset short clusters as a unit. Independent half-seat
+                // jitter used to place two neighbours on the same tread.
+                float cluster = (publicView.Site(r,seat / 4,12) & 255) / 255f;
+                float x = (c+.23f+(r % 2)*.23f+variation*.19f+cluster*.12f)/seats;
                 // Keep the reservation clear. No count is added to the match record.
-                if (front && depth > (_people > 8 ? .61f : .76f) && Math.Abs(x-.5f)<Math.Min(.38f, .058f * _people + .05f)) continue;
                 if (!front && !share && _people>_gripCount && depth>.80f && Math.Abs(x-.5f) < .012f * _people) continue;
                 if (share)
                 {
@@ -256,7 +298,7 @@ public partial class StandSectionProof
                 // standing or sitting must never change this person's clothes.
                 int slot = c + seats/2;
                 ulong adjacent = Nearby(r,slot);
-                int pose = EndAtmosphere.SelectPose(array,publicView.Site(r,seat,6),adjacent);
+                int pose = ChooseFigure(array,publicView.Site(r,seat,6),adjacent);
                 if (seated && (bits & 7) < (IsResult ? 1 : 3))
                 {
                     int rest = 34 + (int)(bits >> 8 & 1);
@@ -265,6 +307,7 @@ public partial class StandSectionProof
                 Remember(r,slot,pose);
                 if (!publicView.Occupied(r, seat, EndAtmosphere.BankDensity(density,(c+.5f)/seats,t))) continue;
                 if (feet.X < -height || feet.X>bounds.X+height || feet.Y < -1 || feet.Y>bounds.Y+height) continue;
+                if (front && depth > .5f && FrontPlaceReserved(feet, height, project)) continue;
                 if (_gripCount > 0 && HolderStandingAt(feet,height)) continue;
                 float length = height*(.87f+.22f*((bits >> 18 & 255)/255f));
                 // Let a response travel away from the core in small cohorts.
@@ -275,9 +318,13 @@ public partial class StandSectionProof
                 feet.Y -= length * .045f * ((bits>>26 & 7)/7f);
                 if (pose < 34 && mood > 0 && (bits & 3) != 0)
                     feet.Y -= length * .105f * Math.Max(0, mood-.38f);
-                Spectator(feet,length,pose,.24f+.24f*(1-t)+.17f*variation,(bits&0x80000000u)!=0);
+                // Use the same contact shadows and back-to-front ordering as
+                // the booked party. A bank may include both adjacent wings.
+                _rowFigures[queued++] = (feet,length,pose,.20f+.27f*(1-t)+.14f*variation,(bits&0x80000000u)!=0);
+                if (queued == _rowFigures.Length) { PaintRank(queued); queued = 0; }
                 ++painted;
             }
+            if (queued != 0) PaintRank(queued);
         }
         if (_backgroundCount != painted) SetMeta("background_marks",_backgroundCount=painted);
     }

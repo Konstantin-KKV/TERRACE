@@ -56,6 +56,19 @@ func run() -> void:
     search.text_changed.emit(search.text)
     await process_frame
     if not check(text_visible("Margarita Nazarova"), "The first generation of trainees cannot be found by surname."): return
+    if OS.get_cmdline_user_args().has("--archive-prints"):
+        var portraits := node("career-people-grid").find_children("*", "TextureRect", true, false)
+        var first_generation := false
+        for portrait in portraits:
+            var identity: String = portrait.get_meta("portrait_id","")
+            if not identity.begins_with("31000000-"): continue
+            var year := int(identity.get_slice("-", 3))
+            if year > 2066: continue
+            if not check(portrait.get_meta("portrait_kind", "") == "photograph"
+                and portrait.get_meta("intake_photo_year", 0) == year, "Wrong intake on the archived print"): return
+            first_generation = true
+        if not check(first_generation, "No dated intake print in the filtered register"): return
+        print("GODOT ARCHIVE PRINT PASS · dates match generated contact IDs")
     if not await capture_folio("03-contact.png", node("career-people-grid")): return
     if not await click("read-career-path", true) or not await capture("04-diary.png"): return
     if not await click("campaign-advance-week", true) or not await click("campaign-save-command", true): return

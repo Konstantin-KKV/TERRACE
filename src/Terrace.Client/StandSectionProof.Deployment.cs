@@ -40,7 +40,7 @@ public partial class StandSectionProof
                 ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, texture.GetRid(), -1);
     }
     private readonly record struct Grip(Vector2 Edge, Vector2 Feet, Vector2 Left, Vector2 Right,
-        float Height, int Pose, bool Pole, bool Mirror, bool Engaged);
+        float Height, int Pose, bool Pole, bool Mirror, bool Engaged, Vector2 LeftHem, Vector2 RightHem);
     private readonly Grip[] _grips = new Grip[16];
     private int _gripCount;
     private float _openedLeft, _openedRight;
@@ -185,13 +185,24 @@ public partial class StandSectionProof
                 var span = Vector2.Right * height * .16f;
                 var centre = rest + Vector2.Down * height * .04f;
                 _grips[i] = new(edge,centre + Vector2.Down*height*1.11f,centre-span,centre+span,
-                    height,i%2 == 0 ? 1 : 11,pole,mirror,engaged);
+                    height,i%2 == 0 ? 1 : 11,pole,mirror,engaged,edge,edge);
                 continue;
             }
             int pose = (pole ? 32 : 28) + ((house.Seed + i) & (pole ? 1 : 3));
             var (a,b) = Hands(pose,height,mirror);
-            var feet = rest - (pole ? a : (a+b)*.5f) + Vector2.Down * (pole ? 0 : height*.038f);
-            _grips[i] = new(edge,feet,feet+a,feet+b,height,pose,pole,mirror,engaged);
+            var feet = rest - (pole ? a : (a+b)*.5f) + Vector2.Down * (pole ? 0 : height*.012f);
+            // Locate each palm on this actual lower edge. At the end of a
+            // short or partially raised piece the outside hand takes a loop.
+            Vector2 Hem(Vector2 palm)
+            {
+                if (pole) return edge;
+                float local = partX + (palm.X - rest.X) * columns / Math.Max(1f, width * (cloth ? 1 : .89f));
+                local = Math.Clamp(local, 0, _sheet.Fraction(row, col, _coverage));
+                if (!cloth) return Pin(row, col, columns, _pattern.Count, local, 1, material, false, Air, 1, project);
+                float along = (col + local) / columns;
+                return project(along, FoldDepth(along, depth, material));
+            }
+            _grips[i] = new(edge,feet,feet+a,feet+b,height,pose,pole,mirror,engaged,Hem(feet+a),Hem(feet+b));
         }
         bool changed = _holderFeet.Length != _gripCount;
         if (changed) _holderFeet = new Vector2[_gripCount];
@@ -237,6 +248,7 @@ public partial class StandSectionProof
         if (_coverage <= 0 || _pattern.Count == 0 || _pattern[0].Length == 0)
         {
             StampMaterials(0);
+            if (_paintedHands != 0) SetMeta("visible_gripping_hands", _paintedHands = 0);
             if (_drawnPieces != 0) SetMeta("deployed_cells", _drawnPieces = 0);
             return;
         }
@@ -248,8 +260,11 @@ public partial class StandSectionProof
         float light = _night ? .84f : 1f;
         float wind = Air;
         bool Open(int r, int c) => r >= 0 && c >= 0 && r < rows && c < columns && _sheet.Fraction(r, c, _coverage) > .0001f;
-        // Cards clip to narrow vertical lines, which stay visible through the gaps.
-        // The support is part of the rig, never an extra spectator.
+        // Connect card drops to a common line. The line follows the projected
+        // bank, with a little slack between neighbouring clips. Keep separate
+        // blocks independent and never string across a missing column.
+        Vector2? priorClip = null;
+        var thread = new Color("bda47b");
         for (int col = 0; col < columns; col++)
         {
             int first = rows, last = -1;
@@ -260,11 +275,18 @@ public partial class StandSectionProof
                 first = Math.Min(first, row);
                 last = row;
             }
-            if (last < 0) continue;
-            float x = (col + .46f) / columns;
-            var start = project(x, (first - .38f) / rows);
-            DrawLine(start, project(x, (last + 1f) / rows), new Color("bda47b"), 1.15f);
-            DrawCircle(start, 1.8f, new Color("32281f"));
+            if (last < 0) { priorClip = null; continue; }
+            float x = (col + .5f) / columns;
+            var start = project(x, (first - .20f) / rows);
+            if (priorClip is { } previous)
+            {
+                var middle = (start + previous) * .5f + Vector2.Down * Math.Min(3, previous.DistanceTo(start) * .04f);
+                DrawLine(previous, middle, thread, 1f, true);
+                DrawLine(middle, start, thread, 1f, true);
+            }
+            priorClip = start;
+            DrawLine(start, project(x, (last + .88f) / rows), thread, 1.15f, true);
+            DrawCircle(start, 1.55f, new Color("32281f"));
         }
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < columns; col++)
@@ -377,7 +399,8 @@ public partial class StandSectionProof
         StampMaterials(mask);
         if (_drawnPieces != pieces) SetMeta("deployed_cells", _drawnPieces = pieces);
         // The same grip places the photographed supporter and the fastener.
-        // A pole continues through both fists, never through the face.
+        // Composite only the knuckles over the finished print and the pole.
+        int hands = 0;
         for (int i = 0; i < _gripCount; i++)
         {
             ref readonly var grip = ref _grips[i];
@@ -389,11 +412,33 @@ public partial class StandSectionProof
                 float radius = Math.Clamp(grip.Height*.016f,.7f,2.4f);
                 DrawLine(grip.Edge + axis*radius,bottom - axis*radius,new Color("cfb58c"),radius*1.5f,true);
                 DrawLine(bottom + axis*radius, bottom + axis*(grip.Height*.13f),new Color("cfb58c"),radius*1.5f,true);
-                continue;
             }
-            DrawTie(grip.Edge,grip.Left);
-            DrawTie(grip.Edge,grip.Right);
+            else
+            {
+                if (grip.LeftHem.DistanceTo(grip.Left) > grip.Height * .043f) DrawTie(grip.LeftHem, grip.Left);
+                if (grip.RightHem.DistanceTo(grip.Right) > grip.Height * .043f) DrawTie(grip.RightHem, grip.Right);
+            }
+            if (_cutoutCount <= 12 || grip.Height < 14) continue;
+            DrawHand(grip, true);
+            DrawHand(grip, false);
+            hands += 2;
         }
+        if (_paintedHands != hands) SetMeta("visible_gripping_hands", _paintedHands = hands);
+    }
+
+    private int _paintedHands = -1;
+    private void DrawHand(in Grip grip, bool first)
+    {
+        var source = HandFixtures[grip.Pose - 28];
+        var local = first ? source.A : source.B;
+        var centre = first ? grip.Left : grip.Right;
+        var size = grip.Pole ? new Vector2(18, 15) : new Vector2(23, 18);
+        float scale = grip.Height / HeadHeight[grip.Pose - 12];
+        var uv = new Rect2(new Vector2((grip.Pose - 28) * 192, 1024 + 697) + local - size * .5f, size);
+        var dst = new Rect2(centre - size * (.5f * scale), size * scale);
+        if (grip.Mirror) dst.Size = new Vector2(-dst.Size.X, dst.Size.Y);
+        var light = _night || _weather == 4 ? new Color(.82f,.86f,.96f) : new Color(1,.98f,.95f);
+        DrawTextureRectRegion(_cutouts, dst, uv, light.Darkened(.07f));
     }
 
     private void DrawTie(Vector2 eye, Vector2 anchor)

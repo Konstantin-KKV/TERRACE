@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 
 public partial class MainScene
@@ -18,8 +19,42 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = CharacterName(id)
         };
         view.SetMeta("portrait_id", id.Value.ToString());
-        view.SetMeta("portrait_kind", DesignKitPreview.Portrait(id, _world.RandomSeed) != null ? "photograph" : "initials");
+        bool photograph = DesignKitPreview.Portrait(id, _world.RandomSeed) != null;
+        view.SetMeta("portrait_kind", photograph ? "photograph" : "initials");
+        if (photograph && edge >= 70) MarkArchivedPhotograph(view, id, edge);
         parent.AddChild(view);
+    }
+
+    // Keep the original negative across careers and elections. A photograph
+    // on file for a decade should read as a record, not a current likeness.
+    // Only the generated intake has a known photograph year.
+    private void MarkArchivedPhotograph(TextureRect view, CharacterId id, int edge)
+    {
+        int? intake = SupporterRegister.IntakeYear(id);
+        int? filed = intake ?? _world.History.FirstOrDefault(e => e.Type == "CampaignStarted")?.Date.Year;
+        if (filed is null || _world.CurrentDate.Year - filed.Value < 10) return;
+        var archive = BiographyText("FILE", "АРХИВ");
+        string text = intake is int year
+            ? edge >= 124 ? BiographyText($"INTAKE {year}", $"НАБОР {year}") : year.ToString()
+            : archive;
+        view.AccessibilityName += intake is int known
+            ? BiographyText($", intake photograph from {known}", $", фото набора {known} года")
+            : BiographyText(", file photograph", ", архивное фото");
+        view.SetMeta("file_photo", true);
+        if (intake is int source) view.SetMeta("intake_photo_year", source);
+        // A warm print stock and a reverse year imprint leave the face and
+        // the cached atlas intact. The small assembly register stays unmarked.
+        float years = Math.Min(1, (_world.CurrentDate.Year - filed.Value) / 45f);
+        view.SelfModulate = new Color(1f, 1f - .05f * years, 1f - .13f * years);
+        var face = _figureFont ?? view.GetThemeDefaultFont();
+        int size = edge >= 124 ? 15 : 13;
+        float width = face.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 8;
+        view.Draw += () =>
+        {
+            var origin = new Vector2(0, view.Size.Y - size - 5);
+            view.DrawRect(new Rect2(origin, new Vector2(width, size + 5)), new Color(.09f, .08f, .07f, .88f));
+            view.DrawString(face, origin + new Vector2(4, size), text, HorizontalAlignment.Left, -1, size, new Color("f5e4bd"));
+        };
     }
 
     private void AddCareerPortrait(Container page, Character character, int size) =>
