@@ -100,7 +100,7 @@ public sealed record PersonalMemory(
     bool IsKnown);
 
 /// <summary><see cref="CooperationRequest"/> events are raised by another organization's request, never by a date rule.</summary>
-public enum EventTriggerKind { FixtureResolved, MembershipIncome, LeadershipCrisis, CooperationRequest, CommunityTradition, ArchiveCustody, StandReturn }
+public enum EventTriggerKind { FixtureResolved, MembershipIncome, LeadershipCrisis, CooperationRequest, CommunityTradition, ArchiveCustody, StandReturn, GroupService }
 
 public enum EventEligibilityKind { OrganizationMembers, ActiveMembers, OrganizersAndVeterans, CurrentLeader }
 

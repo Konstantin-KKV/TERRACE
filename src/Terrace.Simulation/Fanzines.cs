@@ -82,6 +82,7 @@ public sealed partial class CampaignSimulator
                 .. handout is { } match ? new[] { match.Value } : Array.Empty<Guid>()]);
         var issue = new FanzineIssue(id, organization.Id, _world.CurrentDate, cleanTitle, cleanText, copies, cost, transactionId, history.Id) { EditorId = editorId, Handout = handout };
         _world.FanzineIssues.Add(issue);
+        OfferGroupService(organization.Id);
         return issue;
     }
 }

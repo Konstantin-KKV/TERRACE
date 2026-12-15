@@ -11,10 +11,10 @@ namespace Terrace.SimulationHarness;
 public static partial class StrategySeasonComparison
 {
     // One common start, ordinary player commands, no injected skill, ties, admission, cash or office.
-    internal static int Horizon(int seed, string directory, string policy)
+    internal static int Horizon(int seed, string directory, string policy, string? service = null)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        if (Path.Exists(directory) || policy is not ("conservative" or "expansion" or "travelclub"
+        if (Path.Exists(directory) || service is not (null or "teach" or "decline") || policy is not ("conservative" or "expansion" or "travelclub"
             or "creative" or "community" or "neglect" or "rebuild")) return 1;
         Directory.CreateDirectory(directory);
         var world = CampaignFactory.CreateNewCampaign(seed);
@@ -37,7 +37,7 @@ public static partial class StrategySeasonComparison
                 if (recover && sim.CanReviveSelectedOrganization(id)) sim.ReviveSelectedOrganization(id);
                 if (sim.IsPlayerControlled(id))
                 {
-                    AnswerAgenda(run);
+                    AnswerAgenda(run, service);
                     if (failing)
                     {
                         // Commit to a rented room without generating any activity or cutting costs.

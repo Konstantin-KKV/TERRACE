@@ -517,6 +517,7 @@ public sealed partial class JsonCampaignStore
         ValidateStandReturns(world);
         RecordPhase("community");
         LoadFanzines(snapshot, world);
+        ValidateGroupService(world);
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);

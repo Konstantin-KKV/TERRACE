@@ -283,13 +283,19 @@ public static partial class StrategySeasonComparison
         return true;
     }
 
-    private static void AnswerAgenda(Playtest run)
+    private static void AnswerAgenda(Playtest run, string? service = null)
     {
         foreach (var pending in run.Simulator.PendingPlayerEvents())
         {
             if (run.World.TriggeredEvents.Single(item => item.Id == pending.Id).ResolvedOn is not null) continue;
             var definition = run.World.EventDefinitions[pending.DefinitionId];
             var choice = definition.Choices.FirstOrDefault(option => run.Simulator.ChoiceUnavailableReason(pending.Id, option.Id) is null);
+            if (service != null && pending.DefinitionId == GroupService.Key)
+            {
+                var response = service == "teach" && run.Simulator.ChoiceUnavailableReason(pending.Id, GroupService.Teach) == null
+                    ? GroupService.Teach : GroupService.Decline;
+                choice = definition.Choices.Single(c => c.Id == response);
+            }
             if (choice is null)
             {
                 if (run.Notes.Add(Inv($"agenda:{pending.Id.Value}")))

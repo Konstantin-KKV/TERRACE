@@ -251,6 +251,7 @@ public sealed partial class CampaignSimulator
             };
             TeachCommunityHost(organization, _world.CommunityEvents[index], template.Skill);
             OfferArchiveCustody(_world.CommunityEvents[index]);
+            if (result == CommunityEventResult.Completed) OfferGroupService(item.OrganizationId);
             if (traditionId is { } source) OfferTraditionProject(_world.CommunityEvents[index],source);
         }
     }

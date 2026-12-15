@@ -120,9 +120,11 @@ public sealed partial class CampaignSimulator
                 .Any(a => a.UnavailableReason == null) ? DecisionPriority.Deadline : DecisionPriority.Opportunity, today, Group: id);
         foreach (var request in PendingPlayerEvents())
         {
-            if (request.DefinitionId == TraditionProject.Key || request.DefinitionId == ArchiveCustody.Key || StandReturn.Applies(request.DefinitionId))
+            if (request.DefinitionId == GroupService.Key || request.DefinitionId == TraditionProject.Key
+                || request.DefinitionId == ArchiveCustody.Key || StandReturn.Applies(request.DefinitionId))
             {
-                var closes = request.TriggeredOn.AddDays(StandReturn.Applies(request.DefinitionId) ? StandReturn.Window
+                var closes = request.TriggeredOn.AddDays(request.DefinitionId == GroupService.Key ? GroupService.Window
+                    : StandReturn.Applies(request.DefinitionId) ? StandReturn.Window
                     : request.DefinitionId == ArchiveCustody.Key ? ArchiveCustody.Window : TraditionProject.Current.DecisionDays);
                 yield return new(DecisionTopic.Council, DecisionPriority.Deadline, closes.AddDays(-1), closes,
                     Group: id, Event: request.Id);

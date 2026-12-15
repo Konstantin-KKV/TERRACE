@@ -275,6 +275,8 @@ public sealed partial class CampaignSimulator
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 OfferStandReturns(resolved);
+                if (_world.SelectedOrganizationId is { } group && _world.MatchdayPlans.Any(p => p.OrganizationId == group
+                    && p.FixtureId == fixture.Id && p.Outcome is { Attendance: > 0 })) OfferGroupService(group);
                 resolvedToday.Add((resolved, history));
                 fixturesResolved++;
             }
@@ -494,7 +496,8 @@ public sealed partial class CampaignSimulator
     {
         var triggered = _world.TriggeredEvents.FirstOrDefault(e => e.Id == eventId)
             ?? throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
-        if (StandReturn.Applies(triggered.DefinitionId) && !IsPlayerControlled(triggered.OrganizationId))
+        if ((StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == GroupService.Key)
+            && !IsPlayerControlled(triggered.OrganizationId))
             return "This decision belongs to another council.";
         if (triggered.DefinitionId == ArchiveCustody.Key && !IsPlayerControlled(triggered.OrganizationId))
             return "This archive decision belongs to another council.";
@@ -510,6 +513,7 @@ public sealed partial class CampaignSimulator
     {
         // Effects are checked in application order against a projected cash balance and leader, so a composite
         // choice is accepted only if every effect will succeed when applied in sequence.
+        if (triggered.DefinitionId == GroupService.Key) return ServiceProblem(triggered,choice.Id);
         if (StandReturn.Applies(triggered.DefinitionId)) return StandProblem(triggered,choice.Id);
         if (triggered.DefinitionId == ArchiveCustody.Key) return ArchiveProblem(triggered,choice.Id);
         if (MuseumCollaborationChoiceReason(triggered, choice) is { } blocked) return blocked;
@@ -657,6 +661,7 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException(reason);
 
         ApplyMuseumCollaborationChoice(triggered, choice);
+        if (triggered.DefinitionId == GroupService.Key) RecordGroupService(triggered,choice.Id);
         if (triggered.DefinitionId == ArchiveCustody.Key && choice.Id == ArchiveCustody.Copy) BuyArchiveCopy(triggered);
         if (ProjectOption(triggered, choice) is { } project) BookTraditionProject(triggered, project);
         _world.TriggeredEvents[index] = triggered with { SelectedChoiceId = choice.Id, ResolvedOn = _world.CurrentDate };
@@ -667,7 +672,8 @@ public sealed partial class CampaignSimulator
         var related = new List<Guid> { triggered.Id.Value, triggered.OrganizationId.Value, triggered.TriggeringHistoryId.Value };
         if (triggered.CounterpartOrganizationId is { } counterpartId)
             related.Add(counterpartId.Value);
-        var history = StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key
+        var history = triggered.DefinitionId == GroupService.Key || StandReturn.Applies(triggered.DefinitionId)
+            || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key
             ? AddRestrictedHistory("EventResolved",$"{definition.Title}: {choice.Label}.",[triggered.OrganizationId],related.ToArray())
             : AddHistory(_world.CurrentDate, "EventResolved", $"{definition.Title}: {choice.Label}.", related.ToArray());
         AddMemories(EventMemoryRecipients(triggered, choice, automatic), history, choice.Label, 3, true);
@@ -697,6 +703,8 @@ public sealed partial class CampaignSimulator
 
     private static void ValidateEventDefinition(EventDefinition definition)
     {
+        if ((definition.Trigger == EventTriggerKind.GroupService || definition.Id == GroupService.Key) && !GroupService.Matches(definition))
+            throw new InvalidDataException("Invalid service milestone terms.");
         if ((definition.Trigger == EventTriggerKind.StandReturn || StandReturn.Applies(definition.Id)) && !StandReturn.Matches(definition))
             throw new InvalidDataException("Invalid return invitation terms.");
         if ((definition.Trigger == EventTriggerKind.ArchiveCustody || definition.Id == ArchiveCustody.Key)
@@ -896,7 +904,8 @@ public sealed partial class CampaignSimulator
         var pendingIndices = _world.TriggeredEvents
             .Select((item, index) => (Item: item, Index: index))
             .Where(entry => entry.Item.ResolvedOn is null &&
-                (!IsPlayerControlled(entry.Item.OrganizationId) || ProjectExpired(entry.Item) || ArchiveExpired(entry.Item) || StandExpired(entry.Item)))
+                (entry.Item.DefinitionId == GroupService.Key ? ServiceExpired(entry.Item) :
+                    !IsPlayerControlled(entry.Item.OrganizationId) || ProjectExpired(entry.Item) || ArchiveExpired(entry.Item) || StandExpired(entry.Item)))
             .OrderBy(entry => entry.Item.Id.Value)
             .Select(entry => entry.Index)
             .ToArray();
@@ -905,7 +914,7 @@ public sealed partial class CampaignSimulator
             // An earlier appointment in this pass can supersede another pending vacancy.
             var pending = _world.TriggeredEvents[index];
             if (pending.ResolvedOn is not null) continue;
-            if (StandExpired(pending))
+            if (StandExpired(pending) || pending.DefinitionId == GroupService.Key)
             {
                 _world.TriggeredEvents[index] = pending with { ResolvedOn = _world.CurrentDate };
                 AddRestrictedHistory("EventSuperseded",$"{_world.EventDefinitions[pending.DefinitionId].Title}: The invitation expired.",

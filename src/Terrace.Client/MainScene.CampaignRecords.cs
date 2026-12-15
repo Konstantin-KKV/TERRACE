@@ -634,6 +634,7 @@ public partial class MainScene
         BannerRestoration.LedgerCategory => FanzineCopy("Banner restoration", "Реставрация баннера"),
         FanzineCatalog.LedgerCategory => FanzineCopy("Fanzine printing", "Печать фанзина"),
         ChantCatalog.LedgerCategory => BiographyText("Chant rehearsal", "Репетиция заряда"),
+        GroupService.Expense => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         ArchiveCustody.Expense => BiographyText("Programme facsimile", "Копия программки"),
         CommunityEventCatalog.LedgerCategory => BiographyText("Community event", "Событие группы"),
         RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
@@ -656,6 +657,7 @@ public partial class MainScene
         if (transaction.Category == ChantCatalog.LedgerCategory && _world.ChantPlans.FirstOrDefault(c =>
                 c.OrganizationId == organization && c.TransactionId == transaction.Id) is { } chant)
             return ChantName(chant.MotifId, chant.MotifName);
+        if (transaction.Category == GroupService.Expense) return "Юбилейный сборник";
         if (transaction.Category == ArchiveCustody.Expense) return "Копия программки";
         if (transaction.Category == CommunityEventCatalog.LedgerCategory && _world.CommunityEvents.FirstOrDefault(e =>
                 e.OrganizationId == organization && e.TransactionId == transaction.Id) is { } activity)
@@ -682,7 +684,8 @@ public partial class MainScene
             return program.PartnerId is { } partner
                 ? ExchangeUi(program.Kind == InternationalProgramKind.VisitAbroad ? "ledger-visit" : "ledger-host", OrganizationName(partner))
                 : ExchangeUi("national-action");
-        if (transaction.Category == CampaignSimulator.OperatingCostLedgerCategory) return Ui("ledger-operations-recurring");
+        if (transaction.Category == CampaignSimulator.OperatingCostLedgerCategory)
+            return transaction.Destination == "Season register and member cards" ? "Сезонная опись и членские билеты" : Ui("ledger-operations-recurring");
         if (transaction.Category == ChoreographyCatalog.LedgerCategory && _world.Choreographies.FirstOrDefault(item =>
                 item.TransactionId == transaction.Id || item.Partner?.TransactionId == transaction.Id) is { } display)
             return LayoutName(display.LayoutId, display.LayoutLabel) +
@@ -806,6 +809,9 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        GroupService.Source => BiographyText("Years on the terrace", ServiceTitleRu),
+        GroupService.Paid => BiographyText("Anniversary booklet", "Юбилейный сборник"),
+        GroupService.Taught => BiographyText("Passing on experience", "Передача опыта"),
         AssociationMinute.RoomWarning => BiographyText("Room lost", "Потеря помещения"),
         AssociationMinute.RoomWalkout => BiographyText("Committee split", "Раскол в группе"),
         AssociationMinute.RoomVacancy => BiographyText("Vacant office", "Некому возглавить группу"),

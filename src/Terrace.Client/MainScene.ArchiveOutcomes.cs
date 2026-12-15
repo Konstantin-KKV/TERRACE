@@ -37,6 +37,10 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case GroupService.Source:
+            case GroupService.Paid:
+            case GroupService.Taught:
+                return ServiceReceipt(entry, group);
             case AssociationMinute.RoomWarning:
                 return "Группа потеряла помещение и не собиралась весь сезон. Ещё одно выселение без общего дела грозит расколом.";
             case AssociationMinute.RoomWalkout:
@@ -237,6 +241,18 @@ public partial class MainScene
     {
         var parts = entry.Text.TrimEnd('.').Split(entry.Type == "EventTriggered" ? " was triggered for " : ": ", 2);
         if (parts.Length != 2) return null;
+        if (parts[0] == GroupService.Title)
+        {
+            if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {ServiceTitleRu}";
+            if (entry.Type == "EventSuperseded") return $"{ServiceTitleRu}. Время истекло.";
+            return GroupService.Definition().Choices.FirstOrDefault(c => c.Label == parts[1])?.Id switch
+            {
+                GroupService.Print => "Годы на трибуне. Юбилейный выпуск.",
+                GroupService.Teach => "Годы на трибуне. Передача опыта.",
+                GroupService.Decline => "Годы на трибуне. Запись в архиве.",
+                _ => null
+            };
+        }
         foreach (var id in new[] { StandReturn.Home, StandReturn.Trip, StandReturn.Repair })
         {
             var terms = StandReturn.Definition(id);

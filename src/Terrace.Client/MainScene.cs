@@ -1133,7 +1133,8 @@ public partial class MainScene : Control
         var project = triggered.DefinitionId == TraditionProject.Key;
         var custody = triggered.DefinitionId == ArchiveCustody.Key;
         var returning = StandReturn.Applies(triggered.DefinitionId);
-        _pendingEventDetails.Text = returning ? StandBrief(triggered) : custody ? CustodyBrief(triggered) : project ? ProjectBrief(triggered) : details;
+        var service = triggered.DefinitionId == GroupService.Key;
+        _pendingEventDetails.Text = service ? ServiceBrief(triggered) : returning ? StandBrief(triggered) : custody ? CustodyBrief(triggered) : project ? ProjectBrief(triggered) : details;
 
         ClearChoiceButtons();
         // Only offered choices are listed: an option that needs corroborated knowledge appears once that knowledge is held.
@@ -1141,8 +1142,9 @@ public partial class MainScene : Control
         {
             var eventId = triggered.Id;
             var choiceId = choice.Id;
-            var action = AddButton(_choiceButtons, returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
+            var action = AddButton(_choiceButtons, service ? ServiceLabel(choiceId) : returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
                 () => SubmitEventChoice(eventId, choiceId));
+            if (service) action.Name = "service-choice-" + choice.Id;
             if (returning) action.Name = "return-choice-" + choice.Id;
             if (project) action.Name = "project-choice-" + choice.Id;
             if (custody) action.Name = "custody-choice-" + choice.Id;
@@ -1151,7 +1153,7 @@ public partial class MainScene : Control
                 && _choiceButtons.GetChild(_choiceButtons.GetChildCount() - 1) is Button button)
             {
                 button.Disabled = true;
-                button.TooltipText = project || custody || returning ? ProjectProblem(reason) : reason;
+                button.TooltipText = project || custody || service || returning ? ProjectProblem(reason) : reason;
             }
         }
     }
@@ -1185,7 +1187,9 @@ public partial class MainScene : Control
         {
             _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
             RefreshAll();
-            _statusLabel.Text = triggered != null && StandReturn.Applies(triggered.DefinitionId)
+            _statusLabel.Text = triggered?.DefinitionId == GroupService.Key
+                ? BiographyText("Decision recorded", "Решение принято") + " · " + ServiceLabel(choiceId)
+                : triggered != null && StandReturn.Applies(triggered.DefinitionId)
                 ? BiographyText("Decision recorded", "Решение принято") + " · " +
                     StandChoice(_world.EventDefinitions[triggered.DefinitionId].Choices.Single(c => c.Id == choiceId))
                 : triggered?.DefinitionId == ArchiveCustody.Key
@@ -1199,7 +1203,7 @@ public partial class MainScene : Control
         {
             // The simulation validates before mutating, so the event remains pending; refresh only the decision view.
             RefreshPendingEvents();
-            if (triggered != null && (StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key))
+            if (triggered != null && (triggered.DefinitionId == GroupService.Key || StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key))
             {
                 _statusLabel.Text = ProjectProblem(exception.Message);
                 ShowDecisionError(_statusLabel.Text);
@@ -1219,6 +1223,7 @@ public partial class MainScene : Control
     private void ClearDecisionError() => ShowDecisionError(string.Empty);
 
     private string EventTitle(TriggeredEvent triggered) =>
+        triggered.DefinitionId == GroupService.Key && _russian ? ServiceTitleRu :
         StandReturn.Applies(triggered.DefinitionId) && _russian ? StandTitle(triggered.DefinitionId) :
         triggered.DefinitionId == ArchiveCustody.Key && _russian ? ArchiveCustody.Ru :
         triggered.DefinitionId == TraditionProject.Key && _russian ? TraditionProject.Current.Ru :
@@ -1309,6 +1314,8 @@ public partial class MainScene : Control
     private string ProjectProblem(string reason) => !_russian ? reason : reason switch
     {
         "No matching fixture in the next six weeks." => "В ближайшие шесть недель нет подходящего матча.",
+        "No eligible younger member is available." => "Сейчас некому передать дело.",
+        "This service invitation is closed." => "Решение уже закрыто.",
         "The pair is no longer available." => "Один из участников выбыл.",
         "The learner already has this skill." => "Ученик уже владеет этим навыком.",
         "No qualified volunteer from that evening is available." => "Нет организатора из числа участников вечера.",

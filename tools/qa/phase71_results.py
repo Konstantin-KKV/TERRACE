@@ -1,6 +1,7 @@
 """Audit the two deterministic campaign trees and write the comparison CSV.
 
 Run from the checkout with python3 -B tools/qa/phase71_results.py Local-TERRACE/p71.
+The final tree takes priority when present. --after selects an earlier candidate.
 Uses only saved records, the matching harness logs and the two pilot starts.
 """
 import argparse
@@ -21,7 +22,7 @@ STAGES = {"OrganizationDeclineRecorded": "Declining", "OrganizationDeclineLifted
           "OrganizationDissolved": "Dissolved", "OrganizationRevived": "Operating"}
 COSTS = {"Away travel": "away", "Matchday preparation": "home", "Organization operations": "operations",
          "Headquarters": "premises", "Choreography": "choreography", "Fanzine printing": "publication",
-         "Community event": "community", "Merchandise": "merchandise"}
+         "Community event": "community", "Merchandise": "merchandise", "Anniversary print": "anniversary"}
 
 
 def require(ok, message):
@@ -112,6 +113,19 @@ def indicators(data, policy):
                reserve_months=round(row["cash"] / (10*eligible), 2) if eligible else "")
     events = [e for e in data["TriggeredEvents"] if e["OrganizationId"] == me]
     decisions = {(e["DefinitionId"], e["SelectedChoiceId"]) for e in events if e.get("SelectedChoiceId")}
+    service = [e for e in events if e["DefinitionId"] == "group-service-v1"]
+    options = Counter(e.get("SelectedChoiceId") for e in service)
+    receipts = {t["Id"]: t for t in data["Transactions"]
+                if t["Source"] == me and t["Category"] == "Anniversary print"}
+    printed = [h for h in history if h["Type"] == "ServicePrinted"]
+    require(len(service) == records["ServiceMilestone"]
+            and options["pass-the-work"] == records["ServiceTaught"]
+            and options["anniversary-print"] == len(printed) == len(receipts)
+            and {h["RelatedEntityIds"][-1] for h in printed} == set(receipts)
+            and all(t["Amount"] == -45 for t in receipts.values()),
+            f"service decision or anniversary payment mismatch for {policy}")
+    row.update(service_invitations=len(service), service_prints=len(printed), service_teach=options["pass-the-work"],
+               service_decline=options["leave-in-records"], service_unselected=options[None])
     plans = [p for p in data["MatchdayPlans"] if p["OrganizationId"] == me and p.get("Outcome")]
     outcomes = [p["Outcome"] for p in plans]
     attendees = [a for p in outcomes for a in p["AttendeeIds"]]
@@ -124,6 +138,7 @@ def indicators(data, policy):
                 if e["OrganizationId"] == me and e.get("Outcome")]
     last_year = int(data["CurrentDate"][:4])
     last_five = f"{last_year-5}-07-01"
+    row["recent_service"] = sum(e["TriggeredOn"] > last_five for e in service)
     row.update(events=len(events), event_kinds=len({e["DefinitionId"] for e in events}), distinct_choices=len(decisions),
                resolved=sum(bool(e.get("SelectedChoiceId")) for e in events),
                recent_events=sum(e["TriggeredOn"] > last_five for e in events),
@@ -189,16 +204,35 @@ def trajectory(root, version, seed, policy):
                    total_seconds=elapsed if year == 50 else "", sha256=digest)
 
 
+def verify_jobs(root):
+    """The producer writes the log beside the candidate tree, one line per completed campaign."""
+    jobs = root.with_name(root.name + ".log").read_text().splitlines()
+    expected = {(seed, policy) for seed in SEEDS for policy in GROUP + PERSONAL}
+    pairs = set()
+    for line in jobs:
+        seed, policy, status, seconds = line.split()
+        require(status == "0" and Decimal(seconds) > 0, f"unsuccessful job {line}")
+        pairs.add((int(seed), policy))
+    require(pairs == expected and len(jobs) == len(expected), f"incomplete job matrix in {root}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, nargs="?", help="parent of baseline/ and after/")
+    parser.add_argument("folder", type=Path, nargs="?", help="parent of baseline/ and final/ or after/")
     parser.add_argument("--baseline", type=Path, help="override baseline root containing seed99/ and seed2026/")
-    parser.add_argument("--after", type=Path, help="override candidate root containing seed99/ and seed2026/")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--after", type=Path, help="select an earlier or alternate candidate without a batch log")
+    choice.add_argument("--final", type=Path, help="use a final candidate with a complete sibling .log")
     parser.add_argument("--csv", type=Path, help="destination file or - for stdout")
     args = parser.parse_args()
-    if not args.folder and not (args.baseline and args.after):
-        parser.error("Supply a root folder or both --baseline and --after.")
-    targets = {"baseline": args.baseline or args.folder / "baseline", "after": args.after or args.folder / "after"}
+    if not args.folder and not (args.baseline and (args.after or args.final)):
+        parser.error("Supply a root folder or --baseline with --after or --final.")
+    targets = {"baseline": args.baseline or args.folder / "baseline"}
+    if args.final or (not args.after and (args.folder / "final").is_dir()):
+        targets["final"] = args.final or args.folder / "final"
+        verify_jobs(targets["final"])
+    else:
+        targets["after"] = args.after or args.folder / "after"
     destination = args.csv or Path("docs/production/PHASE_71_BALANCE.csv")
     rows = []
     for version, root in targets.items():

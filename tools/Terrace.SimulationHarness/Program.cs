@@ -13,10 +13,12 @@ using Terrace.SimulationHarness;
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
 if (args.FirstOrDefault() == "--group-horizon")
-    return args.Length == 4 && int.TryParse(args[1], out var groupSeed)
-        ? StrategySeasonComparison.Horizon(groupSeed, args[2], args[3])
-        : Fail("Use --group-horizon <seed> <new directory> <strategy>.");
+    return args.Length is 4 or 5 && int.TryParse(args[1], out var groupSeed)
+        ? StrategySeasonComparison.Horizon(groupSeed, args[2], args[3], args.ElementAtOrDefault(4))
+        : Fail("Use --group-horizon <seed> <new directory> <strategy> [teach|decline].");
 
+if (args.FirstOrDefault() == "--service-slot")
+    return args.Length == 3 ? ServiceSlot.Run(args[1], args[2]) : Fail("Use --service-slot <expansion-5.json> <new file>.");
 if (args.FirstOrDefault() == "--return-slot")
     return args.Length == 2 ? StandReturnSlot.Run(args[1]) : Fail("Use --return-slot <new file>.");
 if (args.FirstOrDefault() == "--organization-contrast")

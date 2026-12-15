@@ -35,7 +35,7 @@ The [five focused cases](../../tests/Terrace.Persistence.Tests/StandReturnTests.
 Run from the repository root with the 20 baseline and 20 current endpoint files available.
 
 ```sh
-python3 -B tools/qa/phase71_events.py Local-TERRACE/p71/baseline Local-TERRACE/p71/after
+python3 -B tools/qa/phase71_events.py Local-TERRACE/p71/baseline Local-TERRACE/p71/final
 ```
 
 [The audit](../../tools/qa/phase71_events.py) reports cumulative counts through years 1, 5, 10, 25 and 50 by reconstructing trigger dates from final histories. It reconciles source records and responses, distinguishes eligible lists from repeat decisions, and checks opponent-side changes, results, prior decisions, receipts and delayed teaching evidence. Trigger counts include both organizations. Decision frequency is not click frequency. The policies combine changes to attendance, budgets, turnover and event rules. Only controlled forks isolate the effect of a specific answer. Stable simulation does not establish sustained enjoyment.
@@ -50,21 +50,21 @@ Each policy combines two 50-year careers. Each column pair follows the earlier a
 | council | 176 → 171 | 166 → 125 | 53 → 13 | 36 | 9 | 26 | 1 |
 | household | 119 → 109 | 111 → 87 | 44 → 12 | 14 | 1 | 12 | 1 |
 | neglect | 318 → 242 | 308 → 212 | 108 → 12 | 22 | 6 | 13 | 3 |
-| rebuild | 312 → 250 | 300 → 212 | 108 → 14 | 22 | 10 | 11 | 1 |
-| expansion | 214 → 120 | 210 → 114 | 106 → 10 | 2 | 1 | 1 | 0 |
-| creative | 316 → 247 | 304 → 214 | 108 → 14 | 21 | 10 | 8 | 3 |
-| travelclub | 318 → 244 | 308 → 212 | 108 → 12 | 22 | 6 | 13 | 3 |
-| conservative | 318 → 244 | 308 → 212 | 108 → 12 | 22 | 6 | 13 | 3 |
-| community | 318 → 244 | 308 → 212 | 108 → 12 | 22 | 6 | 13 | 3 |
-| Total | 2741 → 2128 | 2641 → 1820 | 965 → 127 | 206 | 64 | 123 | 19 |
+| rebuild | 312 → 256 | 300 → 212 | 108 → 14 | 22 | 10 | 11 | 1 |
+| expansion | 214 → 128 | 210 → 114 | 106 → 10 | 2 | 1 | 1 | 0 |
+| creative | 316 → 255 | 304 → 214 | 108 → 14 | 21 | 10 | 8 | 3 |
+| travelclub | 318 → 252 | 308 → 212 | 108 → 12 | 22 | 6 | 13 | 3 |
+| conservative | 318 → 252 | 308 → 212 | 108 → 12 | 22 | 6 | 13 | 3 |
+| community | 318 → 252 | 308 → 212 | 108 → 12 | 22 | 6 | 13 | 3 |
+| Total | 2741 → 2174 | 2641 → 1820 | 965 → 127 | 206 | 64 | 123 | 19 |
 
 | Through year | Events | Repeated answers | Returns |
 |---|---:|---:|---:|
 | 1 | 160 → 160 | 78 → 78 | 0 |
 | 5 | 357 → 315 | 150 → 78 | 27 |
-| 10 | 656 → 552 | 253 → 83 | 50 |
-| 25 | 1407 → 1137 | 510 → 83 | 140 |
-| 50 | 2741 → 2128 | 965 → 127 | 206 |
+| 10 | 656 → 562 | 253 → 83 | 50 |
+| 25 | 1407 → 1159 | 510 → 83 | 140 |
+| 50 | 2741 → 2174 | 965 → 127 | 206 |
 
 | Distribution | Earlier | Later |
 |---|---:|---:|
@@ -76,10 +76,12 @@ Each policy combines two 50-year careers. Each column pair follows the earlier a
 | kind · archive-custody-v1 | 18 | 20 |
 | kind · dues-review | 1851 | 1024 |
 | kind · fixture-reflection | 790 | 796 |
+| kind · group-service-v1 | 0 | 46 |
 | kind · leadership-crisis | 62 | 62 |
 | kind · return-home-v1 | 0 | 75 |
 | kind · return-trip-v1 | 0 | 131 |
 | kind · tradition-project-v1 | 20 | 20 |
+| answer · anniversary-print | 0 | 46 |
 | answer · depot-drive | 6 | 6 |
 | answer · edit-programme | 0 | 43 |
 | answer · elect-successor | 46 | 48 |
