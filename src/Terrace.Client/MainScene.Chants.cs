@@ -141,6 +141,7 @@ public partial class MainScene
             if (Guid.TryParse(DraftField(_chantFixture), out var id)) OpenMatchday(new FixtureId(id));
         });
         _chantMatch.Name = "chant-open-match";
+        _chantMatch.ThemeTypeVariation = TerraceDesign.PaperLink;
         _chantMatch.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         // The confirmation belongs to the tab, after both the score and its quote.
         _rehearseChant = AddButton(section, ChantUi("confirm"), RehearseChant);
@@ -148,7 +149,7 @@ public partial class MainScene
         _rehearseChant.CustomMinimumSize = new Vector2(380, 44);
         _rehearseChant.Name = "chant-prepare";
 
-        PrimaryStyle(_rehearseChant);
+        _rehearseChant.ThemeTypeVariation = TerraceDesign.Payment;
         var sound = DocumentSurface(section, "archive_folder", Sheet, 1, 18, 12);
         _chantTraditions = OverviewLabel(sound, "", 19, Ink);
         _chantArchive = NewList(90);
@@ -258,10 +259,28 @@ public partial class MainScene
         ShowChantPreview();
     }
 
+    private void OpenFixtureRehearsal(FixtureId fixture)
+    {
+        // The first upcoming date can be a different match. Carry the exact
+        // ticket ID across, and never copy a pair supplement to another date.
+        for (var index = 0; index < _chantFixture.ItemCount; index++)
+        {
+            if (_chantFixture.GetItemMetadata(index).AsString() != fixture.Value.ToString()) continue;
+            if (_chantFixture.Selected != index) _pairPractice.SetPressedNoSignal(false);
+            _chantFixture.Select(index);
+            _workshopTabs.CurrentTab = _workshopTabs.GetTabIdxFromControl(_rehearseChant.GetParent<Control>());
+            ShowWorkspace(Workspace.Culture);
+            ShowChantPreview();
+            _chantMotif.GrabFocus();
+            return;
+        }
+    }
+
     private void ShowChantPreview()
     {
         _pairPractice.Visible = false;
         _chantMatch.Visible = false;
+        _rehearseChant.Text = ChantUi("confirm");
         MarkChant(DraftField(_chantMotif));
         _chantFixture.TooltipText = _chantFixture.Text;
         if (!Guid.TryParse(DraftField(_chantFixture), out var fixtureId))
@@ -273,6 +292,10 @@ public partial class MainScene
 
         var organizationId = GetSelectedOrganization().Id;
         var fixture = new FixtureId(fixtureId);
+        var attendance = _simulator.MatchdayPlanFor(organizationId, fixture);
+        _chantMatch.Visible = true;
+        _chantMatch.Text = attendance == null ? BiographyText("Plan attendance →", "Оформить участие →")
+            : BiographyText("Match ticket", "К билету") + " · " + OverviewDate(_world.Fixtures.First(f => f.Id == fixture).Date) + " →";
         var confirmed = _simulator.ChantsOf(organizationId).FirstOrDefault(plan => plan.FixtureId == fixture);
         if (confirmed is not null)
         {
@@ -299,14 +322,22 @@ public partial class MainScene
         string reason = preview.UnavailableReason;
         if (reason != null)
         {
-            _chantMatch.Visible = _simulator.MatchdayPlanFor(organizationId, fixture) is null;
-            var explanation = _chantMatch.Visible ? "Сначала оформите участие группы в матче."
+            var explanation = attendance == null ? "Сначала оформите участие группы в матче."
                 : reason.StartsWith("Rehearsal costs", StringComparison.Ordinal) ? $"В кассе не хватает средств на репетицию. Нужно {Money(preview.Motif.Cost)}."
                 : reason.Contains("day(s)",StringComparison.Ordinal) ? $"До матча нужно дней на репетицию — {preview.Motif.RehearsalDays}."
                 : reason.StartsWith("Only",StringComparison.Ordinal) ? "Назначить репетицию может только своя группа."
                 : "Матч уже начался.";
             reason = BiographyText(reason,explanation);
             _chantPreview.Text += "\n" + reason;
+        }
+        else
+        {
+            _rehearseChant.Text = BiographyText("Pay for rehearsal", "Оплатить репетицию") + " · " + Money(preview.Motif.Cost);
+            if (attendance is { Venue: MatchdayVenue.Away } &&
+                _simulator.PreviewAwayTravelCancellation(organizationId, fixture) is { CanCancel: true } terms)
+                _chantPreview.Text += "\n" + BiographyText("Paying locks the trip.", "После оплаты выезд нельзя отменить.")
+                    + (terms.Refund > 0 ? BiographyText($" Refund if cancelled now · {Money(terms.Refund)}",
+                        $" Возврат при отмене сейчас · {Money(terms.Refund)}") : "");
         }
         SetAvailability(_rehearseChant, reason);
     }
@@ -380,8 +411,8 @@ public partial class MainScene
             ["no-fixture"] = ("No upcoming fixture for this organization.", "У группы нет ближайшего матча."),
             ["confirmed"] = ("{0} confirmed on {1}. Paid {2:0.00} units.", "«{0}» подтверждён {1}. Оплачено {2:0.00} ед."),
             ["already-confirmed"] = ("A rehearsal is already confirmed for this fixture.", "Репетиция к этому матчу уже подтверждена."),
-            ["preview"] = ("Rehearsal {0} day(s) | {1:0.00} units | {2} expected voices, {3} needed",
-                "Репетиция · дн. {0} | {1:0.00} ед. | Голосов ожидается {2}, нужно {3}"),
+            ["preview"] = ("Days to rehearse · {0}   /   Cost · {1:0.##}   /   {2} expected voices, {3} needed",
+                "Дней на репетицию · {0}   /   Цена · {1:0.##}   /   Голосов · {2}, нужно {3}"),
             ["established"] = ("Established tradition", "Традиция группы"),
             ["paid"] = ("Rehearsal confirmed and paid.", "Репетиция подтверждена и оплачена."),
             ["choose-record"] = ("Choose a performed chant from the archive.", "Выберите запись заряда в архиве.")

@@ -107,7 +107,24 @@ public partial class MainScene
         review.Name = "travel-focus-fare";
         review.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         review.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        PrimaryStyle(review);
+        review.ThemeTypeVariation = TerraceDesign.PaperLink;
+        // The default cheapest forecast is never consent. Show a separate dated
+        // charge only after the player selects a valid column. Keep full terms
+        // reachable, including their original keyboard and payment route.
+        var charges = new Dictionary<string, Button>();
+        foreach (var fare in fares.Where(item => item.UnavailableReason == null))
+        {
+            var pay = AddMatchdayBookingButton(summary, fixture, fare, "travel-pay");
+            if (fares.Length == 2 && fare.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter)
+            {
+                pay.AccessibilityName = pay.Text;
+                pay.Text = Ui("matchday-book-dated", Money(fare.Option.Cost), TravelOrStandName(fare.Option.Id), MatchDate(fixture.Date));
+            }
+            pay.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            pay.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            pay.Visible = false;
+            charges.Add(fare.Option.Id, pay);
+        }
         // A large party must not push the fare warning and the review action off the page.
         if (roster.Count > 4)
         {
@@ -117,9 +134,10 @@ public partial class MainScene
             names.Visible = false;
             more.Toggled += open => names.Visible = open;
         }
-        void Choose(MatchdayPlanPreview quote)
+        void Choose(MatchdayPlanPreview quote, bool explicitChoice = false)
         {
             selected = quote;
+            foreach (var (id, pay) in charges) pay.Visible = explicitChoice && id == quote.Option.Id;
             showRoute(quote);
             forecast.Select(quote);
             var vehicle = TravelOrStandName(quote.Option.Id);
@@ -168,7 +186,7 @@ public partial class MainScene
                 MatchdayPlanCatalog.InternationalCoach => BiographyText("Intl. coach", "Автобус"),
                 CombinedTravel.Domestic or CombinedTravel.International => BiographyText("Combined", "Сборный"),
                 _ => OptionLabel(option.Id)
-            }, () => Choose(fare));
+            }, () => Choose(fare, true));
             if (fares.Length > 2) key.CustomMinimumSize = new Vector2(0, 76);
             key.Name = "travel-preview-" + option.Id;
             key.ButtonGroup = keys;

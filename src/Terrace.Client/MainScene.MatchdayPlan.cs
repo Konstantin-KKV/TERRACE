@@ -990,6 +990,13 @@ public partial class MainScene
         }
         // The booking is the last payment listed, so its filed record is offered directly beneath its own line.
         BuildTicketArchiveLink(voucher, organization, fixture, booking);
+        if (!played && fixture.Date > _world.CurrentDate && booking is { Cancellation: null } && chant == null &&
+            _simulator.PreviewChant(organization.Id, fixture.Id, ChantCatalog.NorthBankPulse).UnavailableReason == null)
+        {
+            var rehearsal = RoomLink(ticket, BiographyText("Plan a chant", "Выбрать заряд") + " · " + OverviewDate(fixture.Date),
+                () => OpenFixtureRehearsal(fixture.Id));
+            rehearsal.Name = "matchday-open-rehearsal";
+        }
         if (refund is not null)
             MatchRecordField(ticket, BiographyText("Travel refund", "Возврат за выезд"), $"{Money(refund.Refund)} · {MatchDate(refund.CancelledOn)}");
         Rule(ticket, TerracePlanView.Dim, 1);
