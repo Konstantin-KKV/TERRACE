@@ -136,6 +136,27 @@ public sealed class LinkedCountryTests
     }
 
     [Fact]
+    public void RebuildingAdvanceIndexesAcrossAWindowOfBookingsAndKickoffsKeepsTheSameReceipts()
+    {
+        var world = CircuitStarts.CreateLinked(99, null);
+        var original = NewFile();
+        _store.Save(world, original);
+        var daily = _store.Load(original);
+        var ordinary = CampaignSimulator.ForLivePilot(world);
+        var chunked = CampaignSimulator.ForLivePilot(daily);
+        var limit = new DateOnly(2026, 9, 21);
+        ordinary.AdvanceTo(limit);
+        while (daily.CurrentDate < limit)
+            chunked.AdvanceTo(daily.CurrentDate.AddDays(1));
+        Assert.Contains(world.MatchdayPlans, p => p.Outcome is { Attendance: > 0 });
+        Assert.NotEmpty(world.GuestSectors);
+        var split = NewFile();
+        _store.Save(world, original);
+        _store.Save(daily, split);
+        Assert.True(File.ReadAllBytes(original).AsSpan().SequenceEqual(File.ReadAllBytes(split)));
+    }
+
+    [Fact]
     public void RemoteRoutineScoresAreSharedMonthlyWhileAllActualFixturesSurvive()
     {
         var world = CircuitStarts.CreateLinked(2026,null);

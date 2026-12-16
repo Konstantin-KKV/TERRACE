@@ -142,7 +142,7 @@ public sealed partial class CampaignSimulator
 
     /// <summary>The one commitment on record for the organization and fixture, standing or cancelled.</summary>
     private MatchdayPlan? MatchdayPlanRecord(OrganizationId organizationId, FixtureId fixtureId) =>
-        _world.MatchdayPlans.SingleOrDefault(plan => plan.OrganizationId == organizationId && plan.FixtureId == fixtureId);
+        PlansForMatch(fixtureId).SingleOrDefault(plan => plan.OrganizationId == organizationId);
 
     /// <summary>Current eligible members in the same order used for a matchday projection.</summary>
     public IReadOnlyList<CharacterId> ProjectedMatchdayMembers(OrganizationId organizationId, FixtureId fixtureId)
@@ -407,9 +407,8 @@ public sealed partial class CampaignSimulator
     /// </summary>
     private void ResolveMatchdayPlans(Fixture fixture, HistoricalEvent fixtureHistory)
     {
-        var pending = _world.MatchdayPlans
-            .Select((plan, index) => (Plan: plan, Index: index))
-            .Where(entry => entry.Plan.FixtureId == fixture.Id && entry.Plan.Outcome is null && entry.Plan.Cancellation is null)
+        var pending = IndexedPlans(fixture.Id)
+            .Where(entry => entry.Plan.Outcome is null && entry.Plan.Cancellation is null)
             .OrderBy(entry => entry.Plan.Id.Value)
             .ToList();
         var admitted = _world.GuestSectors.ContainsKey(fixture.Id) ? new HashSet<CharacterId>() : null;
@@ -573,7 +572,7 @@ public sealed partial class CampaignSimulator
     }
 
     private Fixture GetFixture(FixtureId fixtureId) =>
-        _world.Fixtures.SingleOrDefault(fixture => fixture.Id == fixtureId)
+        (_advancing != null ? _advancing.Fixture(fixtureId) : _world.Fixtures.SingleOrDefault(fixture => fixture.Id == fixtureId))
         ?? throw new KeyNotFoundException($"Fixture {fixtureId.Value} does not exist.");
 
     private string FixtureLabel(Fixture fixture) => $"{ClubName(fixture.HomeClubId)} v {ClubName(fixture.AwayClubId)}";

@@ -11,7 +11,7 @@ public sealed partial class CampaignSimulator
         var day = fixture.Date;
         if (!_contextualEvents || fixture.Kind != FootballFixtureKind.Club ||
             day.DayNumber > DateOnly.MaxValue.DayNumber - StandReturn.Window - StandReturn.PracticeDays) return;
-        foreach (var plan in _world.MatchdayPlans.Where(p => p.FixtureId == fixture.Id && p.Cost > 0
+        foreach (var plan in PlansForMatch(fixture.Id).Where(p => p.Cost > 0
                      && p.Cancellation == null && p.Outcome is { Attendance: >= 2 }).OrderBy(p => p.OrganizationId.Value))
         {
             var group = GetOrganization(plan.OrganizationId);

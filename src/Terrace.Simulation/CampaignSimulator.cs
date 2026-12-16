@@ -223,6 +223,16 @@ public sealed partial class CampaignSimulator
     {
         if (targetDate < _world.CurrentDate) throw new ArgumentOutOfRangeException(nameof(targetDate));
 
+        // Avoid indexing small campaigns or idle commands. Never retain indexes between controls or after a failure.
+        if (_world.Fixtures.Count < 384 || targetDate == _world.CurrentDate)
+            return AdvanceDays(targetDate, interruptible);
+        _advancing = new AdvanceRecords(_world);
+        try { return AdvanceDays(targetDate, interruptible); }
+        finally { _advancing = null; }
+    }
+
+    private CampaignSimulationResult AdvanceDays(DateOnly targetDate, bool interruptible)
+    {
         var start = _world.CurrentDate;
         var fixturesResolved = 0;
         var seasonsCompleted = 0;

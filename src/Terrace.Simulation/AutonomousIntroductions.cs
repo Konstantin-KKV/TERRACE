@@ -98,8 +98,8 @@ public sealed partial class CampaignSimulator
 
         var retiring = _world.Organizations.Values.Where(group => group.ClubId == fixture.HomeClubId
             && NeedsRetirementTrainee(group)).Select(group => group.Id).ToHashSet();
-        var plans = _world.MatchdayPlans
-            .Where(plan => plan.FixtureId == fixture.Id && plan.Venue == MatchdayVenue.Home && plan.Cost > 0
+        var plans = PlansForMatch(fixture.Id)
+            .Where(plan => plan.Venue == MatchdayVenue.Home && plan.Cost > 0
                 && plan.Outcome is { Attendees.Count: > 0 }
                 && _world.Organizations.TryGetValue(plan.OrganizationId, out var owner) && owner.ClubId == fixture.HomeClubId
                 && (retiring.Contains(owner.Id) || CanSimulateMembershipFor(owner)))
@@ -112,15 +112,16 @@ public sealed partial class CampaignSimulator
         var today = _world.CurrentDate;
         var groupIds = plans.Select(plan => plan.OrganizationId).ToHashSet();
 
-        // One pass over the history, only for a fixture with a qualifying host plan.
+        // Preserve the recorded order within each kind of evidence.
         var arrivals = new Dictionary<CharacterId, HistoricalEvent>();
         var meetings = new List<NpcIntroductionMeeting>();
         var everMet = new HashSet<CharacterId>();
-        foreach (var history in _world.History)
-        {
+        foreach (var history in EvidenceOf(SupporterIntake.HistoryType))
             if (TryReadArrival(history, out var newcomer))
                 arrivals.TryAdd(newcomer, history);
-            else if (TryReadNpcIntroduction(history, out var meeting))
+        foreach (var history in EvidenceOf(NpcIntroductionType))
+        {
+            if (TryReadNpcIntroduction(history, out var meeting))
             {
                 everMet.Add(meeting.GuestId);
                 if (groupIds.Contains(meeting.OrganizationId)) meetings.Add(meeting);

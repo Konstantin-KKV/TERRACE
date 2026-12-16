@@ -13,8 +13,8 @@ public sealed partial class CampaignSimulator
     private void AdvanceNpcMatchdayRoles(Fixture fixture)
     {
         if (!_autonomousMentorship || fixture.Kind != FootballFixtureKind.Club) return;
-        var plans = _world.MatchdayPlans
-            .Where(item => item.FixtureId == fixture.Id && item.Cost > 0 && item.Outcome is { Attendance: > 1 })
+        var plans = PlansForMatch(fixture.Id)
+            .Where(item => item.Cost > 0 && item.Outcome is { Attendance: > 1 })
             .OrderBy(item => item.OrganizationId.Value);
         foreach (var plan in plans)
         {
@@ -34,8 +34,7 @@ public sealed partial class CampaignSimulator
                     || organization.Members.GetValueOrDefault(bid.CharacterId) != MembershipStatus.RegularMember
                     || EventSuccessors(organization, organization.LeaderId).Any(id => id != bid.CharacterId)
                     || !IntroducedByLeader(organization, bid.CharacterId))) continue;
-                if (!_world.History.Any(item => item.Type == SupporterIntake.HistoryType
-                    && item.RelatedEntityIds.Contains(bid.CharacterId.Value)))
+                if (!EvidenceOf(SupporterIntake.HistoryType).Any(item => item.RelatedEntityIds.Contains(bid.CharacterId.Value)))
                     continue;
                 EarnMatchdayResponsibility(organization, fixture, bid, sponsor.RecommenderId, attendees.Count);
             }
@@ -65,12 +64,12 @@ public sealed partial class CampaignSimulator
                 int posts = 1 + (attendance + capacity - 1) / capacity;
                 if (organization.Members.Values.Count(status => status == MembershipStatus.Organizer) >= posts) return;
             }
-            var firstRole = _world.History.LastOrDefault(item => item.Type == NpcSupporterRoleType && IsForMember(item));
+            var firstRole = EvidenceOf(NpcSupporterRoleType).LastOrDefault(IsForMember);
             if (firstRole is null || firstRole.Date >= fixture.Date) return;
             startingDate = firstRole.Date;
         }
 
-        var duties = _world.History.Where(item => item.Type == NpcSupporterDutyType && item.Date > startingDate
+        var duties = EvidenceOf(NpcSupporterDutyType).Where(item => item.Date > startingDate
             && item.RelatedEntityIds.Contains(mentor.Value) && IsForMember(item)).ToList();
         if (duties.Any(item => item.Date == fixture.Date)) return;
         var dutyText = $"{GetCharacter(member).Name} helped {GetCharacter(mentor).Name} with group duties at {FixtureLabel(fixture)}.";
