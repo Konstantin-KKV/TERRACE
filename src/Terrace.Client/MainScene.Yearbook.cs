@@ -10,6 +10,10 @@ public partial class MainScene
 {
     private string AwardTitle(Distinction category) => category switch
     {
+        Distinction.SmallCrew => BiographyText("Design · 1–2 holders","Эскиз · 1–2 участника"),
+        Distinction.LargeCrew => BiographyText("Design · 3+ holders","Эскиз · от 3 участников"),
+        Distinction.Revival => BiographyText("Songs brought back","Возвращённые песни"),
+        Distinction.Exchange => BiographyText("Exchanges attended","Участие в обменах"),
         Distinction.Display => BiographyText("Complete displays","Полные перформансы"),
         Distinction.Community => BiographyText("Community projects","Общие дела"),
         Distinction.Sport => BiographyText("Best tournament finish","Лучшее место на турнире"),
@@ -30,6 +34,90 @@ public partial class MainScene
         if (_world.CommunityEvents.Find(c => c.Outcome?.HistoryId == item.Source) is { } e &&
             e.Name == CommunityEventCatalog.Find(e.Kind).Name) return CommunityEventName(e.Kind);
         return item.Title;
+    }
+
+    // The annual proof uses the paid print and original revision. A later edit,
+    // a change of personnel or reopening the workbench must not repaint the result.
+    private Container AnnualDrawing(Container exhibit,SupporterYearbook book,Citation proof)
+    {
+        if (proof.Fixture == null || _world.Choreographies.Find(c => c.Outcome?.HistoryId == proof.Source) is not
+            { Design: { } order, Outcome.Result: ChoreographyResult.Complete } display) return exhibit;
+        if (book.Personal ? !book.Contributions(proof.Day.Year).Any(c => c.Display == proof.Source) :
+            display.OrganizationId != GetSelectedOrganization().Id) return exhibit;
+        var drawing = _simulator.GetStandDesign(order.DesignId);
+        var revision = drawing.Revisions.Single(r => r.Number == order.Revision);
+        var composition = StandDesignGeometry.Compose(revision.Rows,revision.Columns,revision.Layers);
+        var spread = Columns(exhibit,18);
+        var grid = new GridContainer { Name="honours-drawing", SizeFlagsVertical=SizeFlags.ShrinkCenter,
+            AccessibilityName=LayoutName(display.LayoutId,display.LayoutLabel) };
+        grid.AddThemeConstantOverride("v_separation",1);
+        grid.AddThemeConstantOverride("h_separation",1);
+        spread.AddChild(grid);
+        DrawCultureGrid(grid,display.Pattern,(row,col) => row >= revision.Rows || col >= revision.Columns ||
+            composition[row,col] < 0 ? null : StandDesignGeometry.Letter(revision.Layers[composition[row,col]],row,col),
+            Math.Min(26,320/revision.Columns));
+        grid.SetMeta("pattern",display.Pattern.ToArray());
+        grid.SetMeta("source",proof.Source.Value.ToString());
+        return ColumnBody(spread);
+    }
+
+    private void AnnualBylines(Container page, SupporterYearbook book,int year)
+    {
+        var entries = book.Contributions(year);
+        if (entries.Count == 0) return;
+        string Title(AnnualRole role) => role switch
+        {
+            AnnualRole.Artwork => BiographyText("My design on show","Мой эскиз на трибуне"),
+            AnnualRole.Organizer => BiographyText("Court organizer","Организация занятия"),
+            AnnualRole.Coach => BiographyText("Coaching","Тренерская работа"),
+            AnnualRole.Donor => BiographyText("Ticket donated","Билет в дар музею"),
+            _ => BiographyText("Local cup","Кубок района")
+        };
+        CareerKicker(page,BiographyText("MY CONTRIBUTIONS","МОЙ ВКЛАД"),Burgundy);
+        var selector = new OptionButton { Name="honours-byline", SizeFlagsHorizontal=SizeFlags.ExpandFill };
+        foreach (var e in entries) selector.AddItem(MatchDate(e.Day) + "   /   " + Title(e.Role));
+        page.AddChild(selector);
+        var proof = ColumnBody(page);
+        void Show(int position)
+        {
+            ClearChildren(proof);
+            var e = entries[position];
+            if (e.Fixture is { } id && _world.Fixtures.FirstOrDefault(g => g.Id == id) is { } match)
+                OverviewLabel(proof,FixtureLabel(match),17,Ink);
+            if (e.Award != null)
+            {
+                var place = e.Award switch
+                {
+                    HonoursScope.Local => BiographyText("City","Город"),
+                    HonoursScope.National => BiographyText("Country","Страна"),
+                    _ => BiographyText("International","Мир")
+                };
+                BoldLabel(proof,BiographyText("Winning design","Эскиз-победитель")+"   /   "+place,18,Burgundy).Name = "honours-design-win";
+            }
+            if (e.Place is { } placeInCup)
+                BoldLabel(proof,BiographyText($"Place · {placeInCup} of 4",$"Место · {placeInCup} из 4"),18,Burgundy);
+            if (e.Partners.Count > 0)
+                OverviewLabel(proof,(e.Role == AnnualRole.Artwork ? BiographyText("Co-author","Соавтор") : BiographyText("Together with","Вместе с")) +
+                    "   /   " + string.Join(", ",e.Partners.Select(CharacterName)),18,Ink).Name = "honours-partners";
+            if (e.Qualifiers is { Count: > 0 } others)
+                OverviewLabel(proof,BiographyText("Also in the semifinal","В полуфинале также играли") +
+                    "   /   " + string.Join(", ",others.Select(CharacterName)),17,Ink).Name = "honours-qualifiers";
+            var open = SeasonLink(proof,e.Role == AnnualRole.Artwork ? BiographyText("Original commission","Заказ на эскиз")
+                : BiographyText("Read in my journal","Читать в дневнике"),"honours-contribution",() =>
+            {
+                if (e.Role == AnnualRole.Artwork) OpenArtistBook(e.Source);
+                else
+                {
+                    _storyOwner = _world.Career.CharacterId;
+                    _storyFilter = StoryKind.All;
+                    _storySelection = e.Source;
+                    ReadPaper(_journalDesk,"career-path");
+                }
+            });
+            open.SetMeta("source",e.Source.Value.ToString());
+        }
+        selector.ItemSelected += i => Show((int)i);
+        Show(0);
     }
 
     private void BuildYearbook(VBoxContainer page,SupporterYearbook book)
@@ -81,8 +169,8 @@ public partial class MainScene
                 OverviewLabel(stage,scope == HonoursScope.Members
                     ? BiographyText("Away trips, completed projects, work shown or distributed under a name and restored banners count here.",
                         "Здесь учитываются выезды, завершённые дела, показанные или розданные авторские работы и возвращённые баннеры.")
-                    : BiographyText("Only completed displays, coordinated songs and successful community or sports events qualify.",
-                        "Учитываем полные перформансы, слаженное пение и состоявшиеся встречи и турниры."),19,Ink);
+                    : BiographyText("Completed displays, coordinated songs, community and sports events, or a visit under an exchange qualify.",
+                        "Учитываем полные перформансы, слаженное пение, состоявшиеся встречи, турниры и визиты по обмену."),19,Ink);
             }
             else
             {
@@ -110,13 +198,23 @@ public partial class MainScene
                     var title = AwardSource(proof);
                     MemberPrint(exhibit,"honours-proof",art,LongDate(proof.Day) + "   /   " + AwardTitle(candidate.Category),
                         string.IsNullOrEmpty(title) && fixture != null ? FixtureLabel(fixture) : title,174,30);
-                    var metric = candidate.Category == Distinction.Sport
-                        ? BiographyText($"Best place · {5 - candidate.Merit} of 4",$"Лучшее место · {5 - candidate.Merit} из 4")
-                        : BiographyText($"Distinct days · {candidate.Merit}",$"Дней участия · {candidate.Merit}");
-                    BoldLabel(exhibit,metric + "   /   " + BiographyText($"Earlier wins · {candidate.PreviousWins}",
+                    var score = AnnualDrawing(exhibit,book,proof);
+                    var metric = candidate.Category switch
+                    {
+                        Distinction.Sport => BiographyText($"Best place · {5 - candidate.Merit} of 4",$"Лучшее место · {5 - candidate.Merit} из 4"),
+                        Distinction.SmallCrew or Distinction.LargeCrew => BiographyText($"Best quality · {candidate.Merit}/100",$"Лучшее качество · {candidate.Merit}/100"),
+                        _ => BiographyText($"Distinct days · {candidate.Merit}",$"Дней участия · {candidate.Merit}")
+                    };
+                    if (proof.Quality is { } quality)
+                        OverviewLabel(score,(candidate.Evidence.Count > 1 ?
+                            BiographyText($"On display · {quality}/100   /   ",$"На трибуне · {quality}/100   /   ") : "") +
+                            BiographyText($"Required crew · {proof.Crew}",$"Требовалось участников · {proof.Crew}"),17,Ink);
+                    if (proof.Established is { } founding)
+                        OverviewLabel(score,BiographyText("First established","Начало традиции")+"   /   "+LongDate(founding),17,Ink);
+                    BoldLabel(score,metric + "   /   " + BiographyText($"Earlier wins · {candidate.PreviousWins}",
                         $"Побед прежде · {candidate.PreviousWins}"),18,Burgundy).Name = "honours-score";
                     if (fixture != null && !string.IsNullOrEmpty(title))
-                        OverviewLabel(exhibit,FixtureLabel(fixture),18,Ink);
+                        OverviewLabel(score,FixtureLabel(fixture),18,Ink);
                     if (scope == HonoursScope.International)
                         OverviewLabel(exhibit,BiographyText("A category needs projects from two countries for an award.",
                             "Для награды в номинации нужны проекты хотя бы из двух стран."),17,MutedInk);
@@ -171,6 +269,7 @@ public partial class MainScene
             {
                 PrintLine(details,label,field(sheetYear) + (previous == null ? "" : "    /    " + field(previous)));
             }
+            if (book.Personal) AnnualBylines(details,book,year);
             Stat(BiographyText("Calendar year","Календарный год"),v => v.From.Year.ToString());
             Stat(BiographyText("Visits · away","Матчи · выезды"),v => $"{v.Visits} · {v.Away}");
             Stat(BiographyText("Completed projects","Завершено дел"),v => v.Projects.ToString());

@@ -3,10 +3,23 @@ using Terrace.Core;
 namespace Terrace.Application;
 
 public enum HonoursScope { Local, National, International, Members }
-public enum Distinction { Voices, Display, Community, Sport, Travel, Service, Creator, Archive, Editor }
+public enum Distinction
+{
+    Voices, Display, Community, Sport, Travel, Service, Creator, Archive, Editor,
+    SmallCrew, LargeCrew, Revival, Exchange
+}
+
+public enum AnnualRole { Artwork, Cup, Organizer, Coach, Donor }
+
+/// <summary>Private bylines. The source opens the exact career receipt or accepted design.
+/// A shared public distinction is attached only to a qualifying performance.</summary>
+public sealed record AnnualCredit(AnnualRole Role, DateOnly Day, EventId Source, IReadOnlyList<CharacterId> Partners,
+    FixtureId? Fixture = null, int? Place = null, EventId? Display = null, HonoursScope? Award = null,
+    IReadOnlyList<CharacterId>? Qualifiers = null);
 
 /// <summary>Source is the settled project, never a quote, a scheduled event or a roster as it stands today.</summary>
-public sealed record Citation(EventId Source, DateOnly Day, string Title, FixtureId? Fixture, int? Place = null);
+public sealed record Citation(EventId Source, DateOnly Day, string Title, FixtureId? Fixture, int? Place = null,
+    int? Quality = null, int? Crew = null, DateOnly? Established = null);
 public sealed record Nomination(Distinction Category, OrganizationId Group, CharacterId? Contributor, int Merit,
     IReadOnlyList<Citation> Evidence, bool Awarded, int PreviousWins);
 
@@ -37,6 +50,9 @@ public sealed class SupporterYearbook
         public HashSet<EventId> Club = [], Local = [], Country = [];
     }
     private readonly Dictionary<int,Totals> _totals = [];
+    private readonly Dictionary<int,List<AnnualCredit>> _bylines = [];
+    public IReadOnlyList<AnnualCredit> Contributions(int year) =>
+        _bylines.TryGetValue(year,out var credits) ? credits : [];
     private readonly Dictionary<(int,HonoursScope),List<Nomination>> _editions = [];
     private readonly DateOnly _from, _today;
     public IReadOnlyList<int> Years { get; }
@@ -108,6 +124,15 @@ public sealed class SupporterYearbook
             (published ? row.RestrictedTo == null : owner != null &&
                 (row.RestrictedTo?.Contains(owner.Value) ?? row.RelatedEntityIds.Contains(owner.Value.Value)));
         static bool Fiction(DataProvenance value) => value is DataProvenance.Fictional or DataProvenance.Simulated;
+        void Byline(AnnualCredit item)
+        {
+            if (career == null || item.Day < _from || item.Day > _today ||
+                !Fiction(world.Characters[career.CharacterId].Provenance) ||
+                item.Partners.Concat(item.Qualifiers ?? []).Any(p => !world.Characters.TryGetValue(p,out var person) || !Fiction(person.Provenance))) return;
+            if (!_bylines.TryGetValue(item.Day.Year,out var entries)) _bylines.Add(item.Day.Year,entries = []);
+            entries.Add(item);
+        }
+
         void Credit(OrganizationId group,Distinction category,Citation proof,CharacterId? person = null)
         {
             if (person is { } member && (owner != group || !world.Characters.TryGetValue(member,out var supporter)
@@ -116,9 +141,8 @@ public sealed class SupporterYearbook
                 work.Add(new(category,group,person,proof));
         }
 
-        // Public nominations use only the three unrestricted project outcome types
-        // also admitted by the simulation's public newspaper. Names stay in the local
-        // members' book. A willing partner receives credit only when it participated.
+        // Category and role credits reuse the original performance. They cannot increase
+        // project totals, reveal private names in public, or reward a booking alone.
         void PublicProject(OrganizationId group,Distinction category,Citation proof,IReadOnlyList<CharacterId> people)
         {
             if (people.Count == 0) return;
@@ -127,10 +151,38 @@ public sealed class SupporterYearbook
             foreach (var member in people)
                 Credit(group,Distinction.Service,proof,member);
         }
+        // Preserve the link to the original tradition even when it predates the career.
+        var founders = world.ChantPlans.Where(c => c.Outcome?.TraditionHistoryId != null)
+            .ToDictionary(c => c.Outcome!.TraditionHistoryId!.Value.Value);
+        var roots = world.History.Where(h => h.Type == "ChantTraditionEstablished" && h.RestrictedTo == null &&
+            founders.ContainsKey(h.Id.Value)).ToDictionary(h => h.Id.Value);
+        var returns = events.Values.Where(h => h.Type == "ChantTraditionRevived" && h.RestrictedTo == null &&
+            h.RelatedEntityIds.Count == 5).ToLookup(h => h.RelatedEntityIds.First());
         foreach (var c in world.ChantPlans)
             if (c.Outcome is { Performance: ChantPerformance.Coordinated } o &&
                 Valid(o.HistoryId,o.PerformedOn,"ChantPerformance",c.Id.Value,true))
-                PublicProject(c.OrganizationId,Distinction.Voices,new(o.HistoryId,o.PerformedOn,c.MotifName,c.FixtureId),o.Voices);
+            {
+                var proof = new Citation(o.HistoryId,o.PerformedOn,c.MotifName,c.FixtureId);
+                PublicProject(c.OrganizationId,Distinction.Voices,proof,o.Voices);
+                foreach (var revival in returns[c.Id.Value])
+                {
+                    if (o.Voices.Count == 0 || revival.Date != o.PerformedOn ||
+                        !roots.TryGetValue(revival.RelatedEntityIds.Last(),out var root)) continue;
+                    var founder = founders[root.Id.Value];
+                    if (root.Date >= o.PerformedOn || root.Date != founder.Outcome!.PerformedOn ||
+                        founder.OrganizationId != c.OrganizationId || founder.MotifId != c.MotifId ||
+                        !root.RelatedEntityIds.SequenceEqual([founder.Id.Value,c.OrganizationId.Value,
+                            founder.FixtureId.Value,founder.Outcome.HistoryId.Value]) ||
+                        !revival.RelatedEntityIds.SequenceEqual([c.Id.Value,c.OrganizationId.Value,
+                            c.FixtureId.Value,o.HistoryId.Value,root.Id.Value])) continue;
+                    Credit(c.OrganizationId,Distinction.Revival,proof with { Established=root.Date });
+                }
+            }
+        foreach (var agreement in world.InternationalPrograms)
+            if (agreement.PartnerId != null && agreement.Outcome is { Participants.Count: > 0 } exchange &&
+                Valid(exchange.HistoryId,exchange.On,"InternationalProgramResolved",agreement.Id.Value,true))
+                PublicProject(agreement.OrganizerId,Distinction.Exchange,
+                    new(exchange.HistoryId,exchange.On,"",agreement.FixtureId),exchange.Participants);
         foreach (var project in world.CommunityEvents)
             if (project.Outcome is { Result: CommunityEventResult.Completed } o &&
                 Valid(o.HistoryId,o.Date,"CommunityEventResolved",project.Id.Value,true))
@@ -140,7 +192,16 @@ public sealed class SupporterYearbook
                 PublicProject(project.OrganizationId,sport ? Distinction.Sport : Distinction.Community,
                     new(o.HistoryId,o.Date,project.Name,null,o.TournamentPlace),o.Participants);
             }
-        var designers = world.StandDesigns.ToDictionary(d => d.Id,d => d.DesignerId);
+        var designers = world.StandDesigns.ToDictionary(d => d.Id);
+        var commissions = (world.Career?.DesignCommissions ?? []).Where(c =>
+            c.Reserve != null && c.Closure is { Result: ArtResult.Accepted, Drawing: not null } close &&
+            close.Share.HasValue == c.Terms.Contributor.HasValue &&
+            events.TryGetValue(c.Brief,out var signed) && signed.Type == ArtCommission.Signed &&
+            signed.RestrictedTo is { Count: 0 } && signed.Date == c.Terms.Offered &&
+            signed.RelatedEntityIds.SequenceEqual(c.Terms.Links(c.Reserve)) &&
+            events.TryGetValue(close.Receipt,out var receipt) && receipt.Type == ArtCommission.Closed &&
+            receipt.RestrictedTo is { Count: 0 } && receipt.Date == close.On &&
+            receipt.RelatedEntityIds.SequenceEqual(close.Links(c))).ToDictionary(c => c.Closure!.Drawing!.Value);
         foreach (var display in world.Choreographies)
             if (display.Outcome is { Result: ChoreographyResult.Complete } o &&
                 Valid(o.HistoryId,o.ResolvedOn,"ChoreographyOutcome",display.Id.Value,true))
@@ -149,8 +210,28 @@ public sealed class SupporterYearbook
                 PublicProject(display.OrganizationId,Distinction.Display,proof,o.OrganizerParticipants);
                 if (display.Partner is { } partner)
                     PublicProject(partner.OrganizationId,Distinction.Display,proof,o.PartnerParticipants);
-                if (display.Design is { } terms && designers.GetValueOrDefault(terms.DesignId) is { } designer)
-                    Credit(display.OrganizationId,Distinction.Creator,proof,designer);
+                if (display.Design is not { } terms || !designers.TryGetValue(terms.DesignId,out var drawing) ||
+                    drawing.OwnerId != display.OrganizationId || !events[o.HistoryId].RelatedEntityIds.Contains(drawing.Id.Value)) continue;
+                if (o.Quality is >= 0 and <= 100 && o.Quality == terms.EstimatedQuality && o.Participants >= display.MinimumParticipants)
+                {
+                    // Comparable production requirements at booking, never the current size of either club.
+                    var category = display.MinimumParticipants <= 2 ? Distinction.SmallCrew : Distinction.LargeCrew;
+                    var scored = proof with { Quality=o.Quality, Crew=display.MinimumParticipants };
+                    if (o.OrganizerParticipants.Count > 0) Credit(display.OrganizationId,category,scored);
+                    if (display.Partner is { } ally && o.PartnerParticipants.Count > 0) Credit(ally.OrganizationId,category,scored);
+                }
+                if (drawing.DesignerId is not { } artist) continue;
+                Credit(display.OrganizationId,Distinction.Creator,proof,artist);
+                // The paid collaboration covers the first approved drawing only, never later edits.
+                if (terms.Revision != 1 || !commissions.TryGetValue(drawing.Id,out var job) ||
+                    job.Terms.Artist != artist || job.Terms.Client != drawing.OwnerId || job.Closure!.On > o.ResolvedOn) continue;
+                if (job.Terms.Contributor is { } coauthor && job.Closure.Share != null)
+                    Credit(display.OrganizationId,Distinction.Creator,proof,coauthor);
+                if (career?.CharacterId != artist) continue;
+                Byline(new(AnnualRole.Artwork,o.ResolvedOn,job.Brief,
+                    job.Terms.Contributor is { } co ? [co] : [],display.FixtureId,Display:o.HistoryId));
+                if (o.ResolvedOn >= _from && !o.OrganizerParticipants.Contains(artist) && !o.PartnerParticipants.Contains(artist))
+                    At(o.ResolvedOn).Projects++;
             }
         if (owner is { } id)
         {
@@ -194,6 +275,36 @@ public sealed class SupporterYearbook
         }
         else if (career != null)
         {
+            bool Private(EventId source,DateOnly date,string type,Guid[] links) =>
+                events.TryGetValue(source,out var entry) && entry.Date == date && entry.Type == type &&
+                entry.RestrictedTo is { Count: 0 } && links[0] == career.CharacterId.Value &&
+                entry.RelatedEntityIds.SequenceEqual(links);
+            foreach (var gift in career.TicketGifts ?? [])
+                if (Private(gift.Receipt,gift.On,TicketGift.Given,gift.PrivateLinks()) &&
+                    events.TryGetValue(gift.Accession,out var accession) && accession.Type == MuseumTicket.Received &&
+                    accession.Date == gift.On && accession.RestrictedTo is { Count: 1 } && accession.RestrictedTo.Contains(gift.Group) &&
+                    accession.RelatedEntityIds.SequenceEqual(gift.Exhibit().References()))
+                    Byline(new(AnnualRole.Donor,gift.On,gift.Receipt,[],gift.Stub.Fixture));
+            var semifinals = (career.Sport ?? []).Where(g => g.Result == CourtResult.Completed &&
+                g.Round?.Place == 0 && g.Record is { } source &&
+                Private(source,g.Day,CourtSession.Settled,g.References(career.CharacterId)))
+                .ToDictionary(g => g.Day.DayNumber,g => g.Round!.Partners);
+            foreach (var game in career.Sport ?? [])
+            {
+                if (game.Result != CourtResult.Completed || game.Record is not { } receipt ||
+                    !Private(receipt,game.Day,CourtSession.Settled,game.References(career.CharacterId))) continue;
+                if (game.Round is { Place: >= 1 and <= 4 } final && semifinals.TryGetValue(game.Day.DayNumber - 7,out var semi))
+                {
+                    // Both rosters come from the games actually played. A volunteer may
+                    // miss the placing game, or be replaced after the team is entered.
+                    var team = new[] { final.Partners.First,final.Partners.Second };
+                    var earlier = new[] { semi.First,semi.Second }.Except(team).ToArray();
+                    Byline(new(AnnualRole.Cup,game.Day,receipt,team,Place:final.Place,Qualifiers:earlier));
+                }
+                else if (game.Shift != null && game.Slot().IsShift)
+                    Byline(new(game.Slot().Class == CourtClass.Coach ? AnnualRole.Coach : AnnualRole.Organizer,
+                        game.Day,receipt,game.Shift.Volunteers.People().ToArray()));
+            }
             foreach (var stamp in world.PassportStamps)
                 if (stamp.CharacterId == career.CharacterId && stamp.Date >= _from && events.ContainsKey(stamp.HistoryId))
                 {
@@ -282,8 +393,13 @@ public sealed class SupporterYearbook
                     var candidates = field.GroupBy(w => (w.Group,w.Person)).Select(group =>
                     {
                         var proof = group.Select(w => w.Proof).DistinctBy(p => p.Source)
-                            .OrderBy(p => p.Place).ThenByDescending(p => p.Day).ThenBy(p => p.Source.Value).ToArray();
-                        var merit = field.Key == Distinction.Sport ? 5 - proof[0].Place!.Value : proof.Select(p => p.Day).Distinct().Count();
+                            .OrderBy(p => p.Place).ThenByDescending(p => p.Quality).ThenByDescending(p => p.Day).ThenBy(p => p.Source.Value).ToArray();
+                        var merit = field.Key switch
+                        {
+                            Distinction.Sport => 5 - proof[0].Place!.Value,
+                            Distinction.SmallCrew or Distinction.LargeCrew => proof[0].Quality!.Value,
+                            _ => proof.Select(p => p.Day).Distinct().Count()
+                        };
                         return new Nomination(field.Key,group.Key.Group,group.Key.Person,merit,proof,false,
                             wins.GetValueOrDefault((field.Key,group.Key.Group,group.Key.Person)));
                     }).OrderByDescending(n => n.Merit).ThenBy(n => n.Group.Value).ThenBy(n => n.Contributor?.Value).ToArray();
@@ -298,6 +414,19 @@ public sealed class SupporterYearbook
                 }
                 _editions.Add((year.Key,scope),edition);
             }
+        }
+        foreach (var (year,credits) in _bylines)
+        {
+            // A lower-scoring design in a winning portfolio does not inherit the award.
+            var awarded = new Dictionary<EventId,HonoursScope>();
+            foreach (var scope in Scopes)
+                foreach (var entry in Edition(year,scope).Where(n => n.Awarded &&
+                    n.Category is Distinction.SmallCrew or Distinction.LargeCrew))
+                    foreach (var item in entry.Evidence.Where(p => p.Quality == entry.Merit)) awarded[item.Source] = scope;
+            for (int i = 0; i < credits.Count; i++)
+                if (credits[i].Display is { } show && awarded.TryGetValue(show,out var scope))
+                    credits[i] = credits[i] with { Award=scope };
+            credits.Sort((a,b) => a.Day == b.Day ? a.Source.Value.CompareTo(b.Source.Value) : b.Day.CompareTo(a.Day));
         }
     }
 }

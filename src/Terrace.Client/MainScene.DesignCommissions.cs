@@ -34,10 +34,10 @@ public partial class MainScene
     {
         var title = BiographyText("Design commissions","Заказы на эскизы");
         if (career.CurrentCommission is { } current) title += "   /   "+OverviewDate(current.Terms.Deadline);
-        RoomLink(owner,title,OpenArtistBook).Name = "art-open";
+        RoomLink(owner,title,() => OpenArtistBook()).Name = "art-open";
     }
 
-    private void OpenArtistBook()
+    private void OpenArtistBook(EventId? source = null)
     {
         if (_world.Career is not { IsPersonalMode:true } career) return;
         string T(string en,string ru) => BiographyText(en,ru);
@@ -172,9 +172,11 @@ public partial class MainScene
             for (int i=0;i<submitted.Count;i++) rounds.AddItem($"r{i+1}   /   "+submitted[i].Cut.Title);
             if (submitted.Count > 0) rounds.Select(submitted.Count-1);
         }
+        int original = source is { } citation ? log.FindIndex(job => job.Brief == citation) : -1;
+        if (original >= 0) catalog.Select(original);
         Editions();
         var pending = "";
-        bool archive = false;
+        bool archive = original >= 0;
         ArtBrief proposal = null;
         ArtStudy ready = null;
         EventId? reviewedJob = null;
