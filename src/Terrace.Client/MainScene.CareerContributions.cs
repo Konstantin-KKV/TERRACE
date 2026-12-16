@@ -59,6 +59,9 @@ public partial class MainScene
             return;
         }
 
+        var invitation = _simulator.PendingTeachingInvitation();
+        if (invitation?.Letter.Group != group.Id) invitation = null;
+        if (invitation != null) work = work.OrderByDescending(c => c == invitation.Lesson).ToArray();
         var guest = _world.Characters[work[0].Guest];
         var spread = Columns(desk,18);
         spread.Name = "contribution-desk";
@@ -69,6 +72,7 @@ public partial class MainScene
             _ => TerraceKitArt.Photo("world_station_platform")
         };
         MemberPrint(spread,"contribution-photo",photograph,
+            invitation != null ? BiographyText("Introduction","Рекомендация") :
             work[0].Requested ? BiographyText("A request from the stand","Просьба с трибуны")
                 : BiographyText("Offer your help","Ваша инициатива"),
             ContributionTitle(work[0].Source.Kind),178,32,.8f);
@@ -90,7 +94,20 @@ public partial class MainScene
             ? BiographyText($"You met on {contactDate}. “{request}”", $"Встреча {contactDate} · «{request}»")
             : BiographyText($"Your home visit on {contactDate} lets you offer help to a newcomer.",
                 $"Вы были на домашнем матче {contactDate}. Можно предложить помощь новичку.");
-        OverviewLabel(contact,who,18,Ink);
+        if (invitation != null)
+        {
+            var from = CharacterName(invitation.Letter.Sender);
+            who = invitation.Letter.Topic switch
+            {
+                ContributionKind.Edition => BiographyText($"{from} asks you to help with a first article.",
+                    $"{from} просит вас помочь с первой заметкой."),
+                ContributionKind.Journey => BiographyText($"{from} asks you to explain how to plan a trip.",
+                    $"{from} просит вас разобрать с новичком подготовку выезда."),
+                _ => BiographyText($"{from} asks you to show how to preserve a match memory.",
+                    $"{from} просит вас показать, как сохранить историю матча.")
+            };
+        }
+        OverviewLabel(contact,who,18,Ink).Name = "contribution-contact";
         foreach (var task in work)
         {
             var example = task.Source;
@@ -111,7 +128,8 @@ public partial class MainScene
             var action = Columns(copy,14);
             var button = AddButton(action,label + BiographyText(" · 2h", " · 2 ч"),() => RunCareerAction(() =>
             {
-                _simulator.CompleteContribution(group.Id,task);
+                if (invitation?.Lesson == task) _simulator.AnswerTeachingInvitation(invitation,true);
+                else _simulator.CompleteContribution(group.Id,task);
                 return ContributionText(career,career.Commitments[^1]);
             }));
             button.Name = "contribution-" + example.Kind;
@@ -119,7 +137,7 @@ public partial class MainScene
             button.SetMeta("guest",guest.Id.Value.ToString());
             button.SetMeta("requested",task.Requested);
             button.SetMeta("skill",(int)example.Skill);
-            var until = OverviewDate(task.Until);
+            var until = OverviewDate(invitation?.Lesson == task ? invitation.Letter.Until : task.Until);
             var detail = BiographyText($"By {until} · Skill gained by the learner","До " + until + " · Навык для ученика")
                 + " · " + LocalizedSkill(example.Skill);
             OverviewLabel(action,detail,17,Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -133,6 +151,14 @@ public partial class MainScene
             };
             SetAvailability(button,block);
             if (block != null) OverviewLabel(copy,block,17,Burgundy);
+            if (invitation?.Lesson == task)
+                SeasonLink(copy,BiographyText("Decline this invitation","Отказаться от приглашения"),"teaching-pass",() =>
+                    RunCareerAction(() =>
+                    {
+                        _simulator.AnswerTeachingInvitation(invitation,false);
+                        return BiographyText("Invitation declined. You can still volunteer.",
+                            "Вы отказались. Предложить помощь самостоятельно по-прежнему можно.");
+                    },"read-membership"));
         }
         Rule(desk, RuleInk, 1);
     }

@@ -456,6 +456,7 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career) return;
         if (career.StandingVersion == null || date.DayOfYear == 1) UpdateRecognition(career);
         ReadPressShares(career,date);
+        OfferTeachingReferral(career,date);
         if (career.SundayBooking(date) is { } booking)
         {
             var record = PersonalCareer.SundayRecord(booking.RecordId, date);

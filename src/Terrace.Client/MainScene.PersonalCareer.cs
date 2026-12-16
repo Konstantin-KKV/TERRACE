@@ -564,6 +564,20 @@ public partial class MainScene
             });
             link.Name = "jump-" + node;
         }
+        if (_simulator.PendingTeachingInvitation() is { } invite)
+        {
+            var sender = CharacterName(invite.Letter.Sender);
+            var prompt = BiographyText($"From {sender} · 2h", $"Просьба от {sender} · 2 ч");
+            RoomLink(links,prompt,() =>
+            {
+                if (_careerGroup != invite.Letter.Group)
+                {
+                    _careerGroup = invite.Letter.Group;
+                    RefreshPersonalCareer();
+                }
+                ReadPaper(_journalDesk,"membership");
+            }).Name = "jump-teaching-letter";
+        }
         RoomLink(links, BiographyText("My story", "Мой путь"), () => ReadPaper(_journalDesk, "career-path")).Name = "jump-career-path";
         Bookmark(BiographyText("Passport", "Паспорт"), "career-passport");
         Bookmark(BiographyText("Diary", "Дневник"), "career-diary-pages");

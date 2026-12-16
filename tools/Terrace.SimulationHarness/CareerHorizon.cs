@@ -68,6 +68,7 @@ internal static class CareerHorizon
         int prior = 0, day = 0;
         var trace = Environment.GetEnvironmentVariable("TERRACE_QA_CONTRIBUTIONS");
         var firstSeen = new HashSet<(CharacterId,ContributionKind,bool)>();
+        var teaching = TeachingProbe.Start(directory,route);
         var recent = start.AddYears(45);
         Console.WriteLine($"{route} | {world.Characters[Actor].Name} | {world.Organizations[Group].Name} | {world.Organizations.Count - 1} other groups");
         foreach (var target in new[] { 1, 5, 10, 25, 50 }.Where(y => y <= years))
@@ -81,7 +82,7 @@ internal static class CareerHorizon
             while (world.CurrentDate < end)
             {
                 if (day % 14 == 0) Act(world, game, route, day / 14, samples,
-                    world.CurrentDate >= recent ? trace : null,firstSeen);
+                    world.CurrentDate >= recent ? trace : null,firstSeen,teaching);
                 int span = Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
                 game.AdvanceTo(world.CurrentDate.AddDays(span));
                 day += span;
@@ -190,7 +191,7 @@ internal static class CareerHorizon
     }
 
     private static void Act(WorldState world, CampaignSimulator game, string path, int tick, Samples s,
-        string? trace, HashSet<(CharacterId,ContributionKind,bool)> firstSeen)
+        string? trace, HashSet<(CharacterId,ContributionKind,bool)> firstSeen, TeachingProbe? teaching)
     {
         var career = world.Career!;
         bool travel = path is "travel" or "crew";
@@ -333,7 +334,8 @@ internal static class CareerHorizon
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
             && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));
         s.Record(options.Keys, selected);
-        if (selected != null) { options[selected](); s.Actions.Add(selected); }
+        if (teaching?.Visit(world,game,Group) == true) s.Actions.Add("TeachingReferral");
+        else if (selected != null) { options[selected](); s.Actions.Add(selected); }
         else if (tick % 4 == 0 && possible.FirstOrDefault(c => c.Kind == CareerCommitmentKind.MeetSupporter && c.Outreach == null) is { } meet)
         {
             game.DoCareerChoice(meet.Kind, Group, meet.Counterpart, meet.Position);
