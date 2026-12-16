@@ -146,6 +146,15 @@ public partial class MainScene
                 return "Из музейного хранилища в витрину штаба передан предмет коллекции.";
             case HeadquartersCase.Removed:
                 return "Предмет из витрины штаба вернулся в музейное хранилище.";
+            case GroundTransfer.FiledKind:
+            case GroundTransfer.FarewellKind:
+            case GroundTransfer.ClosedKind:
+            case GroundTransfer.AnniversaryKind:
+                if (_world.OldEnd is not { } site || site.First.Group != group) return null;
+                if (entry.Id == site.Notice) return $"Цель · {EndGoal(site.Goal)}. Последняя игра на North Bank · {LongDate(site.LastMatch)}.";
+                if (entry.Id == site.FarewellRecord) return $"На прощальном матче побывали {site.ReturningParty(_world).Length} участников группы. Сектор · {EndName(site.First)}.";
+                if (site.Settlement?.Record == entry.Id) return EndFinding(site.Settlement.Review.Decision);
+                return $"Годовщина первого показа. Сектор · {EndName(site.First)}. Первый показ · {LongDate(site.First.On)}.";
             case MuseumTicket.Received:
                 var ticket = _simulator.MuseumTicketsOf(group).FirstOrDefault(t => t.Accession == entry.Id);
                 return ticket == null ? null : $"Музей принял в дар билет с матча {LongDate(ticket.Used)}. Сохранность {ticket.Condition(ticket.Acquired)}/100. Без оплаты.";

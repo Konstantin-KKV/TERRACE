@@ -23,10 +23,12 @@ public partial class MainScene
         var id = organization.Id;
         var policy = _simulator.DomesticInstitutionOf(id);
         var home = _world.Clubs[organization.ClubId];
+        BuildGroundHeritage(_institutions,organization);
+        var address = home.Id == GroundTransfer.Club && _world.OldEnd?.Settlement != null ? GroundTransfer.Wharf.Name : home.Ground;
         var spread = Columns(_institutions, 9);
         var gate = WorldPhotograph(spread, "club-notice", "world_ground_gate", .88f, 468,
             BiographyText("Club notice", "Объявление клуба") + "   /   " + MatchDate(_world.CurrentDate), home.Name);
-        OverviewLabel(gate, string.Join("   ·   ", new[] { AtlasCityLabel(home.City), home.Ground }
+        OverviewLabel(gate, string.Join("   ·   ", new[] { AtlasCityLabel(home.City), address }
             .Where(item => !string.IsNullOrWhiteSpace(item))), 19, Sheet);
         var homeGames = _simulator.UpcomingMatchdays(id).Where(item => item.HomeClubId == home.Id)
             .OrderBy(item => item.Date).Take(4).ToList();
@@ -37,6 +39,10 @@ public partial class MainScene
             BoldLabel(gate, BiographyText("Next home game", "Ближайший домашний матч") + "   /   " + MatchDate(next.Date), 18, Sheet);
             SeasonLink(gate, FixtureLabel(next), "club-home-plan", () => OpenMatchday(next.Id));
         }
+        if (home.Id == GroundTransfer.Club && _world.OldEnd == null && GroundTransfer.Pilot(_world) &&
+            _institutions.FindChild("end-open",true,false) == null)
+            OverviewLabel(gate,BiographyText("Ground heritage opens after your group stages a paid workshop design at home.",
+                "Проект сохранения стадиона откроется после домашнего показа оплаченного эскиза из мастерской."),17,Sheet);
         if (homeGames.Count > 1)
         {
             var dates = DocumentSurface(_institutions, "ticket", Sheet);

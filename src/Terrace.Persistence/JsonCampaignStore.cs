@@ -107,6 +107,7 @@ public sealed partial class JsonCampaignStore
     internal const int MotifVersion = 78;
     internal const int ShirtFormatVersion = 79;
     internal const int CivicLifeVersion = 80;
+    internal const int GroundTransferVersion = 81;
     internal const int TypefaceVersion = 82;
     internal const int ResaleVersion = 84;
     public const int CurrentFormatVersion = ResaleVersion;
@@ -134,8 +135,10 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
+            OldEnd = world.OldEnd,
             FormatVersion = world.Career?.ShirtTransfers!=null ? ResaleVersion
                 : UsesTypefaces(world) ? TypefaceVersion
+                : world.OldEnd != null ? GroundTransferVersion
                 : world.CivicLife.Count != 0 ? CivicLifeVersion
                 : world.Career?.ShirtSlips != null ? ShirtFormatVersion
                 : world.MotifReviews.Count > 0 ? MotifVersion
@@ -384,7 +387,7 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion or 81 or 83)
+        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion or 83)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
@@ -414,6 +417,7 @@ public sealed partial class JsonCampaignStore
         var world = new WorldState(snapshot.CurrentDate, snapshot.RandomSeed);
         world.RestoreIdentifierSequence(snapshot.IdentifierSequence ?? 0);
         LoadGeography(snapshot, world);
+        world.OldEnd = snapshot.OldEnd;
         foreach (var club in snapshot.Clubs)
         {
             if (club.HomeVenueId is { } ground && !world.Venues.ContainsKey(new VenueId(ground)))
@@ -657,6 +661,7 @@ public sealed partial class JsonCampaignStore
         ValidateTicketGifts(world, snapshot.FormatVersion);
         ValidateShirtCounter(world, snapshot.FormatVersion);
         ValidateResales(world, snapshot.FormatVersion);
+        ValidateGroundTransfer(world,snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
         ValidateChapters(world,snapshot.FormatVersion);
         if (world.History.Any(h => MuseumWish.IsRecord(h.Type)))
@@ -1401,6 +1406,8 @@ public sealed partial class JsonCampaignStore
         public List<HeadquartersImprovement>? HeadquartersImprovements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<NationalInstitutionalProfile>? CivicLife { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public GroundTransfer? OldEnd { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ClubTransition>? ClubTransitions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

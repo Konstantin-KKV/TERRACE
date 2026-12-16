@@ -27,6 +27,8 @@ public sealed partial class WorldState
             return (souvenir.HistoryId,souvenir.AcquiredOn);
         if (Career?.TicketGifts?.FirstOrDefault(g => g.Group == owner && g.Stub.Id == item) is { } gift)
             return (gift.Accession,gift.On);
+        if (OldEnd is { Settlement: { } close } && OldEnd.OwnsPlate(owner,item))
+            return (close.Record,close.On);
         return null;
     }
 }

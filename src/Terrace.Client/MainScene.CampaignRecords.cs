@@ -707,6 +707,10 @@ public partial class MainScene
 
     private string LedgerCategoryText(string category) => category switch
     {
+        GroundTransfer.Filing => BiographyText("Heritage application","Заявка на сохранение трибуны"),
+        GroundTransfer.Transfer => BiographyText("Archive plate","Выкуп таблички"),
+        GroundTransfer.Conservation => BiographyText("Gate conservation","Сохранение ворот"),
+        GroundTransfer.Publication => BiographyText("Sector anniversary","Годовщина сектора"),
         SectionPrint.DebitType => BiographyText("Section display","Показ секции"),
         GoodsRun.Cost => BiographyText("Club goods","Атрибутика"),
         GoodsRun.Refund => BiographyText("Unfinished goods","Возврат за тираж"),
@@ -956,6 +960,10 @@ public partial class MainScene
         MuseumWish.Withdrawn => BiographyText("Ticket request withdrawn", "Поиск билета прекращён"),
         HeadquartersCase.Placed => BiographyText("Headquarters display", "Передача в штаб"),
         HeadquartersCase.Removed => BiographyText("Return to storage", "Возврат в хранилище"),
+        GroundTransfer.FiledKind => BiographyText("Ground handover","Заявка на сохранение трибуны"),
+        GroundTransfer.FarewellKind => BiographyText("Last game at North Bank","Последняя игра на North Bank"),
+        GroundTransfer.ClosedKind => BiographyText("Heritage decision","Решение попечителей стадиона"),
+        GroundTransfer.AnniversaryKind => BiographyText("Sector anniversary","Годовщина сектора"),
         MuseumTicket.Received => BiographyText("Donated ticket", "Билет в дар музею"),
         "CommunityCollectibleAcquired" => BiographyText("Museum accession", "Пополнение музея"),
         "CommunityTraditionEstablished" => BiographyText("New tradition", "Новая традиция"),

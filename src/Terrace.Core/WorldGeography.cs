@@ -49,8 +49,12 @@ public sealed partial class WorldState
         Venues.TryGetValue(venueId, out var venue) && Cities.TryGetValue(venue.CityId, out var city)
             && Countries.TryGetValue(city.CountryId, out var country) ? country : null;
 
-    public VenueId? GroundIdOf(Fixture fixture) =>
-        fixture.VenueId ?? (Clubs.TryGetValue(fixture.HomeClubId, out var host) ? host.HomeVenueId : null);
+    public VenueId? GroundIdOf(Fixture fixture)
+    {
+        var original = fixture.VenueId ?? (Clubs.TryGetValue(fixture.HomeClubId, out var host) ? host.HomeVenueId : null);
+        return OldEnd != null && fixture.HomeClubId == GroundTransfer.Club && original == GroundTransfer.Bank &&
+            fixture.Date > OldEnd.LastMatch ? GroundTransfer.Wharf.Id : original;
+    }
 
     public WorldCountry? CountryOf(Fixture fixture) =>
         GroundIdOf(fixture) is { } venue ? CountryOf(venue) : null;

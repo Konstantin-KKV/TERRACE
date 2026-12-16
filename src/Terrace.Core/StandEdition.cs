@@ -36,6 +36,7 @@ public sealed record StandTradition(string Key, float Singing, float Rhythm, flo
     private static readonly StandTradition Common = new("common", .7f, .4f, .65f, .6f, .48f, true, false, StandProgramme.Colours);
     private static readonly Dictionary<Guid, StandTradition> Grounds = new()
     {
+        [GroundTransfer.Wharf.Id.Value] = new("wharf",.68f,.78f,.69f,.48f,.57f,true,false,StandProgramme.Paper),
         [Guid.Parse("73000000-0000-0000-0000-000000000001")] = new("bank", .94f,.7f,.8f,.55f,.71f,true,true,StandProgramme.Panorama),
         [Guid.Parse("73000000-0000-0000-0000-000000000002")] = new("oval", .65f,.92f,.65f,.78f,.56f,false,false,StandProgramme.Lights),
         [Guid.Parse("73000000-0000-0000-0000-000000000003")] = new("meadow", .84f,.3f,.62f,.72f,.32f,true,false,StandProgramme.Paper),
