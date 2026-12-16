@@ -253,20 +253,32 @@ public partial class MainScene
                 _ => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value))
             };
         }
-        if (entry.Commitment != null && career.CityVisits?.Find(v => v.Meeting == entry.Id) is { } visit)
+        var visit = entry.Commitment == null ? null : career.CityVisits?.Find(v => v.Meeting == entry.Id);
+        if (visit != null)
         {
             heading = VisitTitle(visit);
             picture = visit.Activity switch
             {
                 CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(visit.Venue)),
                 CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
-                _ => TerraceKitArt.Photo("hq_native")
+                _ => visit.Tenancy == null ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")
             };
         }
         var issued = LongDate(entry.Date);
         MemberPrint(detail, "career-path-print", picture, issued, heading, 234);
         var note = DocumentSurface(detail, match == null ? "document" : "ticket", Sheet, 1, 18, 14);
         var links = new HFlowContainer { Name = "career-path-links" };
+        if (visit != null && _simulator.CityReply(visit) is { } reply)
+        {
+            OverviewLabel(note,CityReplyText(visit,reply),19,Burgundy);
+            if (reply.Type == CityVisit.FollowUp)
+                SeasonLink(links,BiographyText("After the visit","После встречи"),"city-follow-up",() =>
+                {
+                    _storyFilter = StoryKind.All;
+                    _storySelection = new EventId(reply.RelatedEntityIds.Last());
+                    ReadPaper(_journalDesk,"career-path");
+                });
+        }
         void Link(string key, string en, string ru, Action after = null)
         {
             var button = RoomLink(links, BiographyText(en, ru), () =>

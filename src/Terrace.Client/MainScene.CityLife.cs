@@ -37,6 +37,64 @@ public partial class MainScene
     private string VisitTitle(CityVisit visit) =>
         ActivityTitle(visit.Activity) + "   /   " + FiledPlace(visit.Place) + "   ·   " + _world.Characters[visit.Host].Name;
 
+    private string CityReplyText(CityVisit visit,HistoricalEvent reply)
+    {
+        if (reply.Type == CityVisit.Declined) return BiographyText("You left after the meeting.","Вы ушли после встречи.");
+        return visit.Activity switch
+        {
+            CityActivity.PrintTable => BiographyText("You stayed for a volunteer shift at the print table.",
+                "Вы остались помогать в печатной мастерской."),
+            CityActivity.Training => BiographyText("You attended a logistics class after training.",
+                "После тренировки вы сходили на занятие по логистике."),
+            _ => BiographyText("You worked a group shift after the tour.",
+                "После экскурсии вы отработали смену в мастерской группы.")
+        };
+    }
+
+    private void ShowCityEncounter(VBoxContainer desk,CityVisit visit)
+    {
+        var host = _world.Characters[visit.Host].Name;
+        var reply = _simulator.CityReply(visit);
+        if (reply != null)
+        {
+            OverviewLabel(desk,CityReplyText(visit,reply),20,Burgundy).Name = "city-answer";
+            return;
+        }
+        var offer = _simulator.CurrentCityInvitation();
+        if (offer == null)
+        {
+            OverviewLabel(desk,BiographyText("The visit is over.","Встреча окончена."),19,Burgundy);
+            return;
+        }
+        string question = visit.Activity switch
+        {
+            CityActivity.PrintTable => BiographyText("“We still have a stack to fold. Can you do a volunteer shift?”",
+                "«У нас ещё целая стопка. Останешься помочь с фальцовкой?»"),
+            CityActivity.Training => BiographyText("“There’s a logistics class after training. Want to come along?”",
+                "«После тренировки занятие по логистике. Пойдём вместе?»"),
+            _ => BiographyText("“We need a hand with the display mounts. Can you work a group shift?”",
+                "«Надо помочь с креплениями для экспонатов. Выйдешь на смену в мастерской?»")
+        };
+        var exchange = Columns(desk,12);
+        AddCareerPortrait(exchange,_world.Characters[visit.Host],100);
+        var voice = ColumnBody(exchange);
+        BoldLabel(voice,host,20,Burgundy).Name = "city-speaker";
+        OverviewLabel(voice,question,21,Ink);
+        var terms = BiographyText($"Stay · {offer.Hours}h",$"Остаться · {offer.Hours} ч");
+        if (offer.Cost > 0) terms += BiographyText(" · fee "," · оплата ") + Money(offer.Cost);
+        if (offer.Fatigue > 0) terms += BiographyText(" · health −"," · здоровье −") + offer.Fatigue;
+        void Reply(bool stay) => RunCareerAction(() => CityReplyText(visit,_simulator.AnswerCityInvitation(offer,stay)),"read-city-life");
+        var choices = Columns(desk,8);
+        var agree = AddButton(choices,terms,() => Reply(true));
+        agree.Name = "city-stay";
+        agree.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        agree.SizeFlagsStretchRatio = 2f;
+        var blocked = CareerRestrictionText(offer.Blocked);
+        SetAvailability(agree,blocked);
+        SeasonLink(choices,BiographyText("Leave","Уйти"),"city-leave",() => Reply(false));
+        if (blocked != null) OverviewLabel(desk,blocked,18,Burgundy);
+    }
+
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
         var city = supporter.Locality ?? _world.Clubs[supporter.ClubAffinity].City;
@@ -107,60 +165,68 @@ public partial class MainScene
             {
                 ClearChildren(desk);
                 var date = dates[index];
+                var lastEntry = career.CityVisits?.LastOrDefault();
+                var recent = lastEntry != null && lastEntry.On == date.Day && lastEntry.Group == date.Group &&
+                    lastEntry.Activity == date.Activity ? lastEntry : null;
                 var art = date.Activity switch
                 {
-                    CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(date.Venue)),
+                    CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(recent?.Venue ?? date.Venue)),
                     CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
-                    _ => date.Tenancy == null ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")
+                    _ => (recent == null ? date.Tenancy : recent.Tenancy) == null
+                        ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")
                 };
                 MemberPrint(desk,"local-activity",art,LongDate(date.Day) + "    /    " + owner.Name,
                     ActivityTitle(date.Activity),212,34);
-                EditorialLabel(desk,FiledPlace(date.Place),25,Ink);
-                var terms = date.Activity switch
+                EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink);
+                if (recent != null) ShowCityEncounter(desk,recent);
+                else
                 {
-                    CityActivity.PrintTable => BiographyText("Fold and stitch a sample issue. Practice counts once a week. Supplies",
-                        "Сложите и сшейте пробный выпуск. Практика засчитывается раз в неделю. Материалы"),
-                    CityActivity.Training => BiographyText("Meet a supporter at the training court beside the ground. Court hire",
-                        "Познакомьтесь с болельщиком на площадке у стадиона. Доля аренды"),
-                    _ => BiographyText("Meet the host of the group's current exhibition. Programme",
-                        "Встретьтесь с ведущим действующей выставки группы. Программка")
-                };
-                OverviewLabel(desk,terms + " · " + Money(date.Cost),19,Ink);
-                Rule(desk,RuleInk,1);
-                if (date.Activity == CityActivity.PrintTable)
-                {
-                    var practice = _simulator.CareerPractice();
-                    PrintLine(desk,BiographyText("Workshop weeks","Недель практики"),practice.HasWorkshopRoutine
-                        ? BiographyText("Experienced","Есть опыт")
-                        : $"{practice.WorkshopWeeks} / {PersonalPractice.WorkshopWeekTarget}");
+                    var terms = date.Activity switch
+                    {
+                        CityActivity.PrintTable => BiographyText("Fold and stitch a sample issue. Practice counts once a week. Supplies",
+                            "Сложите и сшейте пробный выпуск. Практика засчитывается раз в неделю. Материалы"),
+                        CityActivity.Training => BiographyText("Meet a supporter at the training court beside the ground. Court hire",
+                            "Познакомьтесь с болельщиком на площадке у стадиона. Доля аренды"),
+                        _ => BiographyText("Meet the host of the group's current exhibition. Programme",
+                            "Встретьтесь с ведущим действующей выставки группы. Программка")
+                    };
+                    OverviewLabel(desk,terms + " · " + Money(date.Cost),19,Ink);
+                    Rule(desk,RuleInk,1);
+                    if (date.Activity == CityActivity.PrintTable)
+                    {
+                        var practice = _simulator.CareerPractice();
+                        PrintLine(desk,BiographyText("Workshop weeks","Недель практики"),practice.HasWorkshopRoutine
+                            ? BiographyText("Experienced","Есть опыт")
+                            : $"{practice.WorkshopWeeks} / {PersonalPractice.WorkshopWeekTarget}");
+                    }
+                    if (date.Activity == CityActivity.Exhibition && date.Venue is { } show &&
+                        _simulator.MuseumExhibitionsOf(owner.Id).FirstOrDefault(e => e.Id.Value == show) is { } current)
+                    {
+                        var first = current.ArtifactIds.First();
+                        var artifactName = _world.Banners.FirstOrDefault(b => b.Id.Value == first)?.Name ??
+                            _world.Collectibles.FirstOrDefault(c => c.Id.Value == first)?.Name;
+                        if (artifactName != null) PrintLine(desk,BiographyText("On display","На выставке"),artifactName);
+                    }
+                    if (date.Host is { } person)
+                    {
+                        PrintLine(desk,BiographyText("Host","Ведущий"),_world.Characters[person].Name);
+                        PrintLine(desk,BiographyText("Places remaining","Свободно мест"),
+                            $"{date.Capacity - date.Crew.Count} / {date.Capacity}");
+                    }
+                    var reason = date.Block is { } blocked ? CityReason(blocked) :
+                        date.Day > _world.CurrentDate ? BiographyText("Come back on the day.","Приходите в день встречи.") : null;
+                    if (reason != null) OverviewLabel(desk,reason,18,Burgundy).Name = "city-reason";
+                    var label = BiographyText("Attend · 2h · personal expense ","Прийти · 2 ч · из личных средств ") + Money(date.Cost);
+                    var visit = AddButton(desk,label,() => RunCareerAction(() =>
+                    {
+                        var recorded = _simulator.AttendCitySession(date);
+                        _cityHost = owner.Id;
+                        _visitDate = null;
+                        return VisitTitle(recorded);
+                    },"read-city-life"));
+                    visit.Name = "city-attend";
+                    SetAvailability(visit,reason);
                 }
-                if (date.Activity == CityActivity.Exhibition && date.Venue is { } show &&
-                    _simulator.MuseumExhibitionsOf(owner.Id).FirstOrDefault(e => e.Id.Value == show) is { } current)
-                {
-                    var first = current.ArtifactIds.First();
-                    var artifactName = _world.Banners.FirstOrDefault(b => b.Id.Value == first)?.Name ??
-                        _world.Collectibles.FirstOrDefault(c => c.Id.Value == first)?.Name;
-                    if (artifactName != null) PrintLine(desk,BiographyText("On display","На выставке"),artifactName);
-                }
-                if (date.Host is { } person)
-                {
-                    PrintLine(desk,BiographyText("Host","Ведущий"),_world.Characters[person].Name);
-                    PrintLine(desk,BiographyText("Places remaining","Свободно мест"),
-                        $"{date.Capacity - date.Crew.Count} / {date.Capacity}");
-                }
-                var reason = date.Block is { } blocked ? CityReason(blocked) :
-                    date.Day > _world.CurrentDate ? BiographyText("Come back on the day.","Приходите в день встречи.") : null;
-                if (reason != null) OverviewLabel(desk,reason,18,Burgundy).Name = "city-reason";
-                var label = BiographyText("Attend · 2h · personal expense ","Прийти · 2 ч · из личных средств ") + Money(date.Cost);
-                var visit = AddButton(desk,label,() => RunCareerAction(() =>
-                {
-                    var recorded = _simulator.AttendCitySession(date);
-                    _cityHost = owner.Id;
-                    _visitDate = null;
-                    return VisitTitle(recorded);
-                },"read-city-life"));
-                visit.Name = "city-attend";
-                SetAvailability(visit,reason);
                 if (_simulator.UpcomingPersonalFixtures().FirstOrDefault() is { } game &&
                     game.Date.DayNumber - _world.CurrentDate.DayNumber < 14)
                     SeasonLink(desk,MatchDate(game.Date) + "   /   " + FixtureLabel(game),"city-next-match",() =>

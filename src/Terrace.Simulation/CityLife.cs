@@ -28,7 +28,10 @@ public sealed partial class CampaignSimulator
         return sessions;
     }
 
-    public CitySession PreviewCitySession(OrganizationId group,CityActivity activity,DateOnly day)
+    public CitySession PreviewCitySession(OrganizationId group,CityActivity activity,DateOnly day) =>
+        LocalSession(group,activity,day,null);
+
+    private CitySession LocalSession(OrganizationId group,CityActivity activity,DateOnly day,CityVisit? inside)
     {
         var career = ActiveCareer();
         var visitor = GetCharacter(career.CharacterId);
@@ -61,7 +64,7 @@ public sealed partial class CampaignSimulator
             if (source == null) return Return(CityBlock.NoExhibition);
         }
         if (!CityVisit.Scheduled(activity,day) || !indoors && source == null) return Return(CityBlock.Closed);
-        if (career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
+        if (inside == null && career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
         if (_world.Fixtures.Any(f => f.Date == day && _world.SupporterVenueOf(owner.ClubId,f) != null))
             return Return(CityBlock.Fixture);
         if (tenancy is { } rent && _world.HeadquartersImprovementOf(rent) is { } work &&
@@ -88,6 +91,9 @@ public sealed partial class CampaignSimulator
         crew.AddRange(residents.Select(c => c.Id));
         if (crew.Count == 0) return Return(CityBlock.NoHost);
         if (crew.Count == capacity) return Return(CityBlock.Full);
+        // The person who actually hosted the visit has to be present for a follow-up.
+        // A more recently selected organizer cannot answer on their behalf.
+        if (inside != null) return Return(crew.Contains(inside.Host) ? null : CityBlock.NoHost);
         if (career.Commitments.Any(c => c.Kind == CareerCommitmentKind.MeetSupporter &&
             c.Counterpart == crew[0] && c.On == day)) return Return(CityBlock.AlreadyMet);
         if (PersonalFreeHours(day) < CityVisit.Hours) return Return(CityBlock.Hours);

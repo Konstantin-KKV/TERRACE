@@ -8,10 +8,11 @@ public sealed partial class JsonCampaignStore
     {
         const string category = "Personal: " + CityVisit.Fee;
         var receipts = world.History.Where(h => h.Type == CityVisit.HistoryType).ToArray();
+        var replies = world.History.Where(h => h.Type is CityVisit.FollowUp or CityVisit.Declined).ToArray();
         var fees = world.Transactions.Count(t => t.Category == category);
         if (world.Career is not { CityVisits: { } visits } career)
         {
-            if (version == CityVisitFormatVersion || receipts.Length != 0 || fees != 0)
+            if (version == CityVisitFormatVersion || receipts.Length != 0 || replies.Length != 0 || fees != 0)
                 throw new InvalidDataException("A city session is missing its participants.");
             return;
         }
@@ -83,6 +84,37 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("The visit needs a real open exhibition.");
             }
             else if (v.Venue != null) throw new InvalidDataException("A workshop entry has a spurious venue reference.");
+        }
+
+        if (replies.Length == 0) return;
+        var seen = new HashSet<EventId>();
+        var doors = visits.ToDictionary(v => v.Receipt);
+        var activities = career.Activities.ToDictionary(a => a.RecordId);
+        foreach (var reply in replies)
+        {
+            var links = reply.RelatedEntityIds.ToArray();
+            bool stayed = reply.Type == CityVisit.FollowUp;
+            if (links.Length != (stayed ? 4 : 3) || reply.RestrictedTo is not { Count: 0 } ||
+                !doors.TryGetValue(new(links[2]),out var visit) || !seen.Add(visit.Receipt) ||
+                links[0] != career.CharacterId.Value || links[1] != visit.Host.Value ||
+                visit.On != reply.Date || reply.Description != visit.Activity.ToString() ||
+                positions[reply.Id] <= positions[visit.Receipt])
+                throw new InvalidDataException("A city invitation requires exactly one reply to the host on the day.");
+            if (!stayed) continue;
+
+            EventId work = new(links[3]);
+            if (!positions.TryGetValue(work,out var shift) || shift <= positions[visit.Receipt] || shift >= positions[reply.Id])
+                throw new InvalidDataException("A follow-up cannot claim earlier or missing work.");
+            if (visit.Activity == CityActivity.Exhibition)
+            {
+                if (!meetings.TryGetValue(work,out var duty) || duty.Kind != CareerCommitmentKind.HelpGroup ||
+                    duty.OrganizationId != visit.Group || duty.On != visit.On ||
+                    closings[visit.Venue!.Value].Any(end => positions[end.Id] < shift))
+                    throw new InvalidDataException("An exhibition invitation requires an actual shift before closure.");
+            }
+            else if (!activities.TryGetValue(work,out var session) || session.On != visit.On ||
+                session.Kind != (visit.Activity == CityActivity.Training ? PersonalActionKind.Study : PersonalActionKind.Volunteer))
+                throw new InvalidDataException("A city invitation needs the agreed activity.");
         }
     }
 }

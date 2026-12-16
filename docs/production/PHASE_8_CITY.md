@@ -33,3 +33,19 @@ mkdir -p "$TERRACE_CAPTURE_DIR"
 ```
 
 This route uses a private QA profile and does not test OS input automation, sound, physical scene hotspots or commercial clearance. Broader regional architecture, shops, pubs and staffed cultural venues need separate content and verification.
+
+## P8-346 · Invitations after a visit
+
+The actual host can ask the visitor to stay on the day of a recorded visit. The invitation expires without a penalty. Leaving closes it immediately. Remaining in the room requires the same person, group and premises to be available. A closed exhibition, departed host or expired day cannot start an activity. The answer remains private.
+
+| Location | Accepted activity | Evidence and consequence |
+|---|---|---|
+| Print table | Volunteer shift | Three hours, existing fatigue and recognition. Practice still counts only once per week. |
+| Training court | Logistics class | Three hours, 12 from personal funds, one education session. Finishing the course ends further invitations. |
+| Museum | Workshop shift to help with exhibition mounts | Three hours, member eligibility, fatigue and actual service in that group. |
+
+All three use the existing activity or commitment. Staying builds a small additional amount of trust with the host. A linked receipt opens the actual work from **My story / Мой путь**. Save validation checks the date, speaker, privacy and order of events, plus a matching activity or group shift for every accepted invitation. This uses format 45. A pre-existing visit carries no invented response.
+
+The invitation covers one same-day exchange per visit. Longer conversations, invitations initiated days later and other local venues remain open.
+
+After adding invitations, a clean Debug build and full managed run passed 387 simulation and 433 persistence tests in this worktree. Six new targeted cases exercise acceptance and refusal, vanished hosts, stale offers, training costs, same-day closure, save/reload and four damaged reply links. Repeating the three native configurations above produced nine frames each. The route accepts print work, opens the dated work via the visit, matches its ID to the saved historical link, declines a course and checks both decisions after reload. Reviewed the Russian 1280×720 encounter, work evidence and English 1920×1080 course invitation.

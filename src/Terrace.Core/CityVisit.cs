@@ -10,6 +10,8 @@ public sealed record CityVisit(DateOnly On,CityActivity Activity,OrganizationId 
     HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,EventId Meeting,Guid Payment,EventId Receipt)
 {
     public const string HistoryType = "CityVisit";
+    public const string FollowUp = "CityInvitationAccepted";
+    public const string Declined = "CityInvitationDeclined";
     public const string Fee = "City session";
     public const int Hours = 2;
     public const int CourtPlaces = 10;
