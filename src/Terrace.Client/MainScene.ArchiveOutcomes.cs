@@ -127,6 +127,15 @@ public partial class MainScene
             case "BannerRetired":
             case BannerRestoration.HistoryType:
                 return RussianBannerRecord(entry, group);
+            case MuseumWish.Requested:
+            case MuseumWish.Withdrawn:
+                var request = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
+                if (request?.RelatedEntityIds.Count >= 2 &&
+                    _world.Fixtures.FirstOrDefault(f => f.Id.Value == request.RelatedEntityIds.ElementAt(1)) is { } sought)
+                    return entry.Type == MuseumWish.Requested
+                        ? $"Музей ищет использованный билет на матч {FixtureLabel(sought)} от {LongDate(sought.Date)}. Приём в дар до {LongDate(sought.Date.AddDays(MuseumWish.CollectionDays))}."
+                        : $"Музей отозвал заявку на билет с матча {FixtureLabel(sought)} от {LongDate(sought.Date)}.";
+                break;
             case HeadquartersCase.Placed:
                 return "Из музейного хранилища в витрину штаба передан предмет коллекции.";
             case HeadquartersCase.Removed:

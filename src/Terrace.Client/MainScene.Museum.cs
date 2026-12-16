@@ -227,6 +227,7 @@ public partial class MainScene
             _museumShelf = Enum.TryParse<MuseumShelf>(DraftField(_museumFilter), out var shelf) ? shelf : MuseumShelf.All;
             RefreshMuseum();
         };
+        BuildWishDrawer(register);
         BuildCollectionSearch(register);
         _museumYear = new OptionButton { Name = "museum-accession-year" };
         register.AddChild(_museumYear);
@@ -283,8 +284,11 @@ public partial class MainScene
             _museumShelf = MuseumShelf.All;
             ResetMuseumExhibitionDraft();
             ClearMuseumSearch();
+            _wantedFixture = null;
+            _wishDrawer.Visible = false;
         }
 
+        RefreshWishDrawer();
         var all = owner is { } id ? MuseumEntries(id) : new List<MuseumEntry>();
         _museumGalleryOwner.Text = owner is { } holder ? OrganizationName(holder) : string.Empty;
         _museumList.Visible = all.Count > 0;

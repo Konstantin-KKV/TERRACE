@@ -221,18 +221,7 @@ public partial class MainScene
                 action = T("Profile", "Личное дело");
                 open = () => game.OpenMemberProfile(leader);
             }
-            if (held != null && item != null)
-            {
-                material = item.Gift != null ? "ticket" : "museum_label";
-                kind = T("HQ CASE", "ВИТРИНА ШТАБА") + "   /   " + game.MatchDate(held.Since);
-                portrait = item.Source != null ? ArchivePhotograph(HistoricalPrint.ForAccession(item.Source)) :
-                    item.Gift is { } ticket ? StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(
-                        World.GroundIdOf(World.Fixtures.Single(f => f.Id == ticket.Fixture))?.Value)) : null;
-                description = item.Name;
-                action = T("Inspect", "Осмотреть");
-                open = () => game.OpenCaseObject(group.Id,item.Id);
-            }
-            else if (awayStamp != null && (paper == null || awayStamp.Date >= paper.PublishedOn)
+            if (held == null && awayStamp != null && (paper == null || awayStamp.Date >= paper.PublishedOn)
                 && (item == null || awayStamp.Date >= item.AccessionedOn))
             {
                 material = "ticket";
@@ -242,7 +231,7 @@ public partial class MainScene
                 action = T("Matchday", "День матча");
                 open = () => game.OpenMatchday(awayStamp.FixtureId);
             }
-            else if (paper != null && (item == null || paper.PublishedOn >= item.AccessionedOn))
+            else if (held == null && paper != null && (item == null || paper.PublishedOn >= item.AccessionedOn))
             {
                 material = "fanzine";
                 kind = T("IN PRINT", "ВЫШЕЛ НОМЕР") + "   /   " + game.MatchDate(paper.PublishedOn);
@@ -253,10 +242,15 @@ public partial class MainScene
             }
             else if (item != null)
             {
-                material = "museum_label";
-                kind = T("IN THE COLLECTION", "В КОЛЛЕКЦИИ") + "   /   " + game.MatchDate(item.AccessionedOn);
+                material = item.Gift != null ? "ticket" : "museum_label";
+                kind = (held != null ? T("HQ CASE", "ВИТРИНА ШТАБА") : T("IN THE COLLECTION", "В КОЛЛЕКЦИИ"))
+                    + "   /   " + game.MatchDate(held?.Since ?? item.AccessionedOn);
+                // A stored object must never inherit the leader portrait from the empty-desk fallback.
+                portrait = item.Source != null ? ArchivePhotograph(HistoricalPrint.ForAccession(item.Source)) :
+                    item.Gift is { } ticket ? StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(
+                        World.GroundIdOf(World.Fixtures.Single(f => f.Id == ticket.Fixture))?.Value)) : null;
                 description = item.Name;
-                action = T("Museum", "В музей");
+                action = held != null ? T("Inspect", "Осмотреть") : T("Museum", "В музей");
                 open = () => game.OpenCaseObject(group.Id,item.Id);
             }
             Fill(264,386,928,91, new Color("e4d7b8"));

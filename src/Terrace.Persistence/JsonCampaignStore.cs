@@ -605,6 +605,13 @@ public sealed partial class JsonCampaignStore
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
+        if (world.History.Any(h => MuseumWish.IsRecord(h.Type)))
+        {
+            var museumIndex = IndexFor(world);
+            if (world.History.Any(h => MuseumWish.IsRecord(h.Type) && museumIndex.History[h.Id].Count != 1))
+                throw new InvalidDataException("Duplicate museum wishlist record.");
+            MuseumWish.Validate(world);
+        }
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))

@@ -938,6 +938,8 @@ public partial class MainScene
         "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
         "MembershipIncome" => LedgerUi("category-dues"),
         "CommunityEventResolved" => BiographyText("Community event result", "Итоги встречи болельщиков"),
+        MuseumWish.Requested => BiographyText("Museum ticket request", "Билет для музея"),
+        MuseumWish.Withdrawn => BiographyText("Ticket request withdrawn", "Поиск билета прекращён"),
         HeadquartersCase.Placed => BiographyText("Headquarters display", "Передача в штаб"),
         HeadquartersCase.Removed => BiographyText("Return to storage", "Возврат в хранилище"),
         MuseumTicket.Received => BiographyText("Donated ticket", "Билет в дар музею"),

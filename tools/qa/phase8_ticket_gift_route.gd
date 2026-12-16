@@ -14,6 +14,8 @@ func run() -> void:
     if not await career_open("Aida Karimova") or not await click("trip-HomeTicket",true): return
     # Leave this group's stand unbooked. Only the personal order can supply the admission.
     if not await click("campaign-career-mode",true): return
+    var wishlist := OS.get_cmdline_user_args().has("--wishlist")
+    if wishlist and not await start_wishes(): return
     for week in 2:
         if not await click("campaign-advance-week",true): return
     if not await click("campaign-career-mode",true): return
@@ -38,6 +40,9 @@ func run() -> void:
     if not await reload_career() or not await click("read-ticket-box",true): return
     if not check(node("stub-offer") == null and node("stub-donate") == null, "Former owner could dispose of a gift"): return
     if not await click("campaign-career-mode",true) or not await click("nav-museum",true): return
+    if wishlist:
+        await finish_wishes(visit,item_id)
+        return
     if OS.get_cmdline_user_args().has("--hq-case"):
         await headquarters_case(gift)
         return
@@ -114,4 +119,58 @@ func headquarters_case(gift: Dictionary) -> void:
         node("museum-record").get_meta("object_id","") == item_id and after.Transactions == before.Transactions and
         after.PersonalCareer == before.PersonalCareer, "Object held in two places, charged or transferred twice"): return
     print("GODOT HQ CASE PASS ",choose("EN","RU"), " ",root.size," gift, filters, fit-out, receipt, reload, exhibit")
+    root.close_requested.emit()
+
+# Only the first of two requests gets a physical ticket. No extra order for the second.
+var wanted_away := ""
+
+func wishes() -> bool:
+    if not await click("museum-tab-register",true): return false
+    return node("museum-wishes").is_visible_in_tree() or await click("museum-wish-toggle",true)
+
+func select_target(id: String,state: String) -> bool:
+    var selector := node("museum-wish-match") as OptionButton
+    for i in selector.item_count:
+        if selector.get_item_metadata(i) != id: continue
+        selector.select(i)
+        selector.item_selected.emit(i)
+        await process_frame
+        var note := node("museum-wish-state")
+        return check(note.get_meta("fixture_id","")==id and note.get_meta("state","")==state,"Wrong fixture state for "+id+" expected "+state)
+    return check(false,"Missing museum target "+id)
+
+func start_wishes() -> bool:
+    var before := await read_pointer_save()
+    if not await click("nav-museum",true) or not await wishes(): return false
+    if not await click("museum-wish-add",true): return false
+    var picker := node("museum-wish-match") as OptionButton
+    wanted_away = str(picker.get_item_metadata(1))
+    if not await select_target(wanted_away,"New") or not await click("museum-wish-add",true): return false
+    if not await capture_folio("00-waiting.png",node("museum-wish-match")): return false
+    var asked := await read_pointer_save()
+    var records: Array = asked.History.filter(func(h):return h.Type == "MuseumTicketWanted")
+    if not check(records.size()==2 and before.PersonalCareer == asked.PersonalCareer and asked.Transactions == before.Transactions and
+        records[0].RelatedEntityIds.size()==2 and records[1].RelatedEntityIds.size()==2,"Request created an object, purchase or personal link"): return false
+    return await click("nav-overview",true)
+
+func finish_wishes(home: String,item: String) -> void:
+    if not await wishes() or not await select_target(home,"Acquired"): return
+    if not await capture_folio("03-received.png",node("museum-wish-object")) or not await click("museum-wish-object",true): return
+    if not check(node("museum-record").get_meta("object_id","")==item,"Wishlist opened the wrong item"): return
+    if not await click("nav-overview",true): return
+    for week in 4:
+        if not await click("campaign-advance-week",true): return
+    var before_reload := await read_pointer_save()
+    if not check(before_reload.CurrentDate=="2026-08-12" and not before_reload.PersonalCareer.IsPersonalMode,
+        "Expected the group checkpoint after both collecting windows"): return
+    if not await reload_career() or not await capture("04-hq.png"): return
+    if not await click("nav-museum",true) or not await wishes(): return
+    if not await select_target(wanted_away,"Missed") or not await capture_folio("04-missed.png",node("museum-wish-state")): return
+    var after := await read_pointer_save()
+    if not check(node("museum-wish-object")==null and node("museum-wish-add")==null and
+        node("museum-wish-withdraw")==null and after.PersonalCareer.TicketGifts.size()==1,"Expired goal manufactured an accession or reopened"): return
+    if not await select_target(home,"Acquired") or not await click("museum-wish-record",true): return
+    if not await click("archive-return-to-source",true): return
+    if not check(node("museum-record").get_meta("object_id","")==item,"Archive lost target after reload"): return
+    print("GODOT MUSEUM WISHLIST PASS ",choose("EN","RU"), " ",root.size," request, gift, expiry, reload, archive")
     root.close_requested.emit()
