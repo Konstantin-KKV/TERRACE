@@ -1,0 +1,378 @@
+using System;
+using System.Linq;
+using Godot;
+
+public partial class MainScene
+{
+    // A reference index, local to the active campaign window. Following a reference is
+    // separate from opening its destination so reading cannot spend money or change roles.
+    private sealed record Entry(string Id, int Section, Workspace? Page, string Picture,
+        string Heading, string Text, string Example, string Related, string Keywords)
+    {
+        public int MatchScore(string query)
+        {
+            static string Fold(string value) => value.ToLowerInvariant().Replace('ё','е');
+            if (string.IsNullOrWhiteSpace(query)) return 0;
+            var terms = Fold(query).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var heading = Fold(Heading);
+            var index = heading + " " + Fold(Keywords);
+            var body = index + " " + Fold(Text + " " + Example);
+            if (terms.All(word => heading.Contains(word))) return 3;
+            if (terms.All(word => index.Contains(word))) return 2;
+            return terms.All(word => body.Contains(word)) ? 1 : 0;
+        }
+    }
+
+    private Entry[] HandbookEntries()
+    {
+        string T(string en, string ru) => BiographyText(en, ru);
+        return new Entry[]
+        {
+            new("hq",1,Workspace.Overview,"01-basement",T("Around HQ","В штабе"),
+                T("Start with the next fixture. The cashbook opens group payments. Once the group has a room, the meeting table leads to the council and the cabinet to the archive.",
+                  "Сначала посмотрите, когда следующий матч. В кассе видны платежи группы. В арендованной комнате стол собраний ведёт в совет, а шкаф — в архив."),
+                T("Use Tab to reach a room link and Space to follow it. Alt + 1 returns to HQ. Hover over an unavailable action and press F1 to see its reason.",
+                  "Нажимайте Tab, чтобы выбрать предмет, и пробел, чтобы открыть его. Alt + 1 возвращает в штаб. Наведите мышь на недоступное действие и нажмите F1, чтобы узнать причину."),
+                "council","headquarters room штаб доска объявлений комната"),
+            new("council",1,Workspace.Group,"meeting-room",T("Council decisions","Решения совета"),
+                T("Check who belongs to the group and what is waiting on the agenda. A proposal can fail. Read the decision before relying on the proposed policy.",
+                  "Сверьте состав группы и вопросы на повестке. Предложение могут отклонить. Прежде чем рассчитывать на новый порядок, прочтите решение совета."),
+                T("An approval and a payment leave different records. Check the minutes for the decision and the cashbook for an actual debit.",
+                  "Одобрение и расход оставляют разные записи. Решение ищите в протоколе, списание со счёта проверяйте в кассе."),
+                "funds","council agenda vote politics совет повестка голосование протокол"),
+            new("funds",1,Workspace.Records,"01-basement",T("Group cashbook","Касса группы"),
+                T("Use the dated ledger to trace money in and out. A proposed trip can compete with print costs. Check the balance left after each choice.",
+                  "В книге кассы видны поступления и расходы по датам. Если потратиться на выезд, на печать может не хватить. Сравните остаток после каждого решения."),
+                T("A forecast for the rest of the month can change. Find the dated transaction to confirm an expense already paid.",
+                  "Прогноз до конца месяца ещё может измениться. Подтверждение уже оплаченного расхода ищите в записи с датой."),
+                "travel","cashbook budget ledger payment finance money касса бюджет оплата деньги финансы"),
+            new("career",1,null,"meeting-room",T("Your own week","Личная неделя"),
+                T("Read the fixture alongside your own free time, health and money. A shift may pay for a ticket while leaving less time for group work.",
+                  "Перед матчем сверьте свои свободные часы, здоровье и деньги. Смена поможет заработать на билет, но на дела группы останется меньше времени."),
+                T("A group booking does not settle your personal plans. Check the journal after the match to see whether you went and with whom.",
+                  "Даже если группа оформила бронь, у вас остаются личные планы. В дневнике после матча проверьте, поехали ли вы и с кем."),
+                "travel","personal career time income health job семья карьера работа здоровье время дневник"),
+            new("relations",1,Workspace.Relationships,"meeting-room",T("Reading the iceberg","Как читать айсберг"),
+                T("Choose an organization and inspect the source and status of each claim. Two accounts of the same relationship can disagree.",
+                  "Выберите организацию и проверьте источник и статус каждого сообщения. Свидетельства об одних и тех же отношениях могут расходиться."),
+                T("An unconfirmed story about a merger is a lead. Check its status again before treating the groups as one.",
+                  "Слух об объединении групп ещё предстоит проверить. Вернитесь к сообщению и уточните его статус, прежде чем считать группы единым целым."),
+                "archive","relationships iceberg rumours alliance rivalry отношения айсберг союз слух"),
+            new("draft",2,Workspace.Culture,"workshop-threshold",T("Draft and revision","Эскиз и версия"),
+                T("Choose a sector, add visible artwork and give it a name. Save creates a revision for the group, free of charge. First banner lets you practise separately.",
+                  "Выберите сектор, добавьте видимое изображение и дайте ему название. Сохранение создаёт версию для группы бесплатно. Потренироваться можно в разделе «Первый баннер»."),
+                T("Move lettering with the arrows and resize with Shift + arrows. If version 1 is already on order, saving version 2 leaves that order intact.",
+                  "Стрелки сдвигают надпись, Shift со стрелками меняет размер. Если версию 1 уже заказали, сохранение версии 2 не затронет заказ."),
+                "quote","draft revision sketch workshop layer editor design эскиз черновик макет мастерская версия слой"),
+            new("quote",2,Workspace.Culture,"print-workshop",T("Material quote","Смета материалов"),
+                T("A quote estimates the cost of the current cut. Fix any errors and compare the required hands with the forecast crowd. Reading the estimate is free.",
+                  "Смета показывает стоимость текущего раскроя. Исправьте ошибки и сравните, сколько рук нужно и сколько людей ожидается. Просмотр сметы бесплатный."),
+                T("Change the size of the lettering and check the new cost before ordering. Expected attendance may still fall before kick-off.",
+                  "Измените размер надписи и сверьте новую цену перед заказом. До начала матча часть участников ещё может отказаться."),
+                "order","quote estimate price material cost смета расчёт цена стоимость материал"),
+            new("order",2,Workspace.Matchday,"print-workshop",T("Paid order","Оплаченный заказ"),
+                T("Choose a saved revision and an eligible fixture. Check the deadline, available funds and quoted amount. Confirming pays for that revision from the group account.",
+                  "Выберите сохранённую версию и подходящий матч. Проверьте срок, остаток в кассе и сумму. При подтверждении группа оплачивает выбранную версию."),
+                T("Look up the payment in the cashbook and the print lot under that fixture. Before cancelling, check the refund offered today.",
+                  "Платёж ищите в кассе, партию материалов — в записи матча. Перед отменой проверьте, сколько вернут сегодня."),
+                "stock","order debit refund booking заказ платёж возврат отмена"),
+            new("stock",2,Workspace.Matchday,"workshop-threshold",T("Material inventory","Учёт материалов"),
+                T("Open the fixture with a paid display. The lot lists cells by material and the revision they belong to. Check whether they are reserved, used or retained.",
+                  "Откройте матч с оплаченным перформансом. В партии указаны версия и число ячеек каждого материала. Проверьте, что в резерве, что израсходовано и что осталось на хранении."),
+                T("A paid cut and a display in the stand can differ. Compare the paid cells with what the available supporters could actually hold.",
+                  "Оплаченный раскрой и картина на трибуне могут отличаться. Сравните число оплаченных ячеек с тем, сколько болельщики смогли поднять."),
+                "stand","inventory stock reserved lot custody склад запас учёт партия резерв хранение"),
+            new("banner",2,Workspace.Culture,"workshop-threshold",T("Reusable banners","Баннеры группы"),
+                T("Check the material, size and manufacturing price before making a banner. Select an active banner on the shelf to book it for a fixture.",
+                  "Перед изготовлением проверьте материал, размер и цену. Выберите действующий баннер на полке, чтобы закрепить его за матчем."),
+                T("Home and away use can cause different wear. Inspect condition and restoration cost before the next trip.",
+                  "Дома и на выезде баннер изнашивается по-разному. Перед следующей поездкой проверьте состояние и цену ремонта."),
+                "draft","banner restoration wear баннер растяжка износ ремонт"),
+            new("travel",3,Workspace.Matchday,"01-basement",T("Away travel","Выезд с группой"),
+                T("Pick an away fixture and compare the fare, seats and expected travellers. Check the booking deadline before spending group funds.",
+                  "Выберите гостевой матч и сравните тарифы, число мест и прогноз явки. Проверьте срок брони, прежде чем тратить деньги группы."),
+                T("If both offers fit the expected party, compare how much each leaves for the display. A seat alone does not guarantee attendance.",
+                  "Если оба варианта вмещают всех желающих, сравните, сколько останется на перформанс. Наличие места ещё не гарантирует явку."),
+                "funds","travel away train bus ticket выезд поезд автобус билет бронь"),
+            new("stand",3,Workspace.Matchday,"gallery",T("The stand on matchday","Трибуна в день матча"),
+                T("Compare available hands with the material plan. Ordering the artwork commits money. The stand preview still depends on the people expected to turn up.",
+                  "Сравните число участников и план раскладки. При заказе деньги уже списаны. Предпросмотр трибуны всё ещё зависит от прогноза явки."),
+                T("After the fixture, compare turnout and the recorded display with your plan. A replay uses the recorded result.",
+                  "После матча сравните явку и показанный перформанс с планом. Повтор опирается на запись этого матча."),
+                "order","stand stadium matchday choreography crowd стадион трибуна день матча хореография явка"),
+            new("calendar",3,Workspace.World,"gallery",T("Dates and grounds","Даты и стадионы"),
+                T("Find the host city and stadium before choosing transport. Distinguish the match date from the earlier deadline to place an order.",
+                  "Уточните город и стадион, прежде чем выбирать транспорт. Сверьте дату матча и более ранний срок оформления заказа."),
+                T("Before advancing a week, check whether you would cross the last day to book the next trip.",
+                  "Перед переходом на неделю вперёд проверьте, не пропустите ли вы последний день бронирования."),
+                "travel","world map stadium calendar deadline мир карта стадион календарь срок"),
+            new("archive",3,Workspace.Records,"gallery",T("Search the archive","Поиск в архиве"),
+                T("Use the date, subject or search field to locate an earlier event. Read the entry alongside the original fixture or transaction.",
+                  "Найдите событие по дате, теме или через строку поиска. Сопоставьте запись с исходным матчем или операцией в кассе."),
+                T("An empty result can mean a filter is still active. Clear the query and broaden the date range before looking again.",
+                  "Пустая выдача бывает следствием активного фильтра. Очистите запрос и расширьте период поиска."),
+                "museum","archive history search ledger архив поиск история"),
+            new("museum",3,Workspace.Museum,"gallery",T("Match keepsakes","Память о матчах"),
+                T("Open the album to compare past visits. Look for the ground and the first visit stamp as well as the score.",
+                  "Откройте альбом, чтобы сравнить прошлые поездки. Кроме счёта, обратите внимание на стадион и отметку о первом посещении."),
+                T("An away-only filter hides home fixtures. Return to the full album to check the first home match.",
+                  "Фильтр выездов скрывает домашние матчи. Вернитесь ко всему альбому, чтобы найти первую домашнюю игру."),
+                "archive","museum album ticket passport stamp музей альбом билет паспорт штамп")
+        };
+    }
+
+    private string HandbookSubject(Control source)
+    {
+        if (_careerPanel.Visible) return "career";
+        for (Node node = source; node is Control; node = node.GetParent())
+        {
+            var key = node.Name.ToString();
+            if (key is "design-save" or "hq-work-bench" or "hq-workshop-order") return "draft";
+            if (key is "workshop-review-saved-design" or "matchday-choreography-commit"
+                or "matchday-cancel-display" or "stand-edition-order") return "order";
+            if (key is "workshop-materials" or "order-material-lot") return "stock";
+            if (key is "workshop-cut-price" or "design-order-summary" or "stand-edition-quote") return "quote";
+            if (key is "hq-meeting-table" or "nav-group") return "council";
+            if (key is "hq-archive-cabinet") return "archive";
+            if (key is "hq-banner-shelf") return "banner";
+            if (key is "hq-noticeboard" or "hq-travel-map" or "nav-world") return "calendar";
+            if (key is "nav-overview") return "hq";
+            if (key is "nav-culture") return "draft";
+            if (key is "nav-matchday" or "hq-agenda") return "stand";
+            if (key is "nav-relationships") return "relations";
+            if (key is "nav-records" or "hq-cashbook" or "hq-rent-cashbook") return "funds";
+            if (key is "nav-museum" or "hq-history") return "museum";
+            if (key.StartsWith("travel-") || key is "matchday-cancel-travel") return "travel";
+        }
+        var workspace = _workspaces.FirstOrDefault(entry => entry.Value.Visible).Key;
+        return workspace switch
+        {
+            Workspace.Group => "council",
+            Workspace.Matchday => "stand",
+            Workspace.Relationships => "relations",
+            Workspace.Culture => _workshopTabs.CurrentTab switch { 1 => "banner", 2 => "museum", _ => "draft" },
+            Workspace.Museum => "museum",
+            Workspace.World => "calendar",
+            Workspace.Records => _readingKey == "archive" ? "archive" : "funds",
+            _ => "hq"
+        };
+    }
+
+    private void OpenHandbook()
+    {
+        var viewport = GetViewport();
+        var origin = viewport.GuiGetFocusOwner();
+        // Disabled actions cannot receive keyboard focus. F1 while pointing at one
+        // uses the same explanation that the active command received from simulation.
+        Control blocked = viewport.GuiGetHoveredControl();
+        while (blocked != null && blocked is not Button { Disabled:true }) blocked = blocked.GetParentControl();
+        var reason = blocked?.TooltipText;
+        var context = HandbookSubject(blocked ?? origin);
+        if (_toolSwitch.ButtonPressed)
+        {
+            CloseToolStrip();
+            origin = _toolSwitch;
+        }
+        var entries = HandbookEntries();
+        string T(string en, string ru) => BiographyText(en, ru);
+        var categories = new[] { T("All topics","Все темы"), T("People and money","Люди и деньги"),
+            T("Making a display","Подготовка перформанса"), T("Matchday and records","Матчи и история") };
+        var book = new Window { Name = "campaign-handbook", Transient = true, Exclusive = true,
+            Borderless = true, Theme = _campaignFrame, Title = T("Handbook","Справочник"), Visible = false };
+        AddChild(book);
+        var panel = new PanelContainer();
+        book.AddChild(panel);
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        TerracePresentation.UseStyle(panel,"panel",TerraceDesign.FlatStyle(TerraceDesign.Base,TerraceDesign.Rule,23,17));
+        var sheet = ColumnBody(panel);
+        sheet.AddThemeConstantOverride("separation",16);
+        var binding = Columns(sheet,16);
+        var title = BoldLabel(binding,book.Title.ToUpper(UiCulture),32,TerraceDesign.Text);
+        title.AddThemeFontOverride("font",_displayFont);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        title.VerticalAlignment = VerticalAlignment.Center;
+
+        void Close()
+        {
+            if (!book.Visible) return;
+            book.Hide();
+            book.QueueFree();
+            if (IsInstanceValid(origin) && origin.IsVisibleInTree()) origin.GrabFocus();
+            else _toolSwitch.GrabFocus();
+        }
+        Button Command(Container parent, string name, string text, Action action)
+        {
+            var b = AddButton(parent,text,action);
+            b.Name = "handbook-" + name;
+            b.CustomMinimumSize = new Vector2(0,44);
+            b.AddThemeFontSizeOverride("font_size",19);
+            return b;
+        }
+        Action<string> go = null;
+        Command(binding,"context",T("Current screen","Текущий экран"), () => go(context));
+        Command(binding,"close",T("Back to game    Esc","Вернуться в игру    Esc"), Close);
+
+        var spread = Columns(sheet,18);
+        spread.SizeFlagsVertical = SizeFlags.ExpandFill;
+        var rail = ColumnBody(spread,.82f);
+        rail.AddThemeConstantOverride("separation",10);
+        var search = new LineEdit { Name = "handbook-search", PlaceholderText = T("Find a term…","Найти термин…"),
+            ClearButtonEnabled = true, CustomMinimumSize = new Vector2(0,49), MaxLength = 100 };
+        search.AccessibilityName = search.PlaceholderText;
+        search.AddThemeFontSizeOverride("font_size",22);
+        rail.AddChild(search);
+        var category = new OptionButton { Name = "handbook-section", AccessibilityName = T("Subject","Раздел"),
+            CustomMinimumSize = new Vector2(0,46) };
+        rail.AddChild(category);
+        foreach (var categoryName in categories) category.AddItem(categoryName);
+        category.AddThemeFontSizeOverride("font_size",20);
+        var results = NewList(100);
+        results.Name = "handbook-results";
+        results.SizeFlagsVertical = SizeFlags.ExpandFill;
+        results.AddThemeFontSizeOverride("font_size",22);
+        results.AddThemeConstantOverride("v_separation",12);
+        results.AddThemeColorOverride("font_color",TerraceDesign.Text);
+        results.AddThemeColorOverride("font_selected_color",TerraceDesign.Base);
+        TerracePresentation.UseStyle(results,"panel",TerraceDesign.FlatStyle(TerraceDesign.Panel,TerraceDesign.Rule,13,12));
+        foreach (var state in new[] { "selected", "selected_focus" })
+            TerracePresentation.UseStyle(results,state,TerraceDesign.FlatStyle(TerraceDesign.Focus,TerraceDesign.Focus,5,4));
+        rail.AddChild(results);
+        var clear = Command(rail,"clear",T("Clear search and filters","Сбросить поиск и фильтры"), () =>
+        {
+            go(context);
+            search.GrabFocus();
+        });
+        var right = ColumnBody(spread,1.8f);
+        var clip = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical = SizeFlags.ExpandFill, FollowFocus = true };
+        right.AddChild(clip);
+        var leaf = DocumentSurface(clip,"document",Sheet,1,29,25);
+        leaf.GetParent<PanelContainer>().SizeFlagsVertical = SizeFlags.ExpandFill;
+        leaf.AddThemeConstantOverride("separation",15);
+        var photo = new TextureRect { Name = "handbook-print", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore };
+        leaf.AddChild(photo);
+        var section = BoldLabel(leaf,"",19,Burgundy);
+        section.AddThemeFontOverride("font",_figureFont);
+        Rule(leaf,Burgundy,2);
+        var heading = EditorialLabel(leaf,"",39,Ink);
+        heading.Name = "handbook-heading";
+        var body = OverviewLabel(leaf,"",24,Ink);
+        body.Name = "handbook-definition";
+        var block = BoldLabel(leaf,"",21,Burgundy);
+        block.Name = "handbook-reason";
+        Rule(leaf,RuleInk,1);
+        var expand = Command(leaf,"details",T("Practical example","Пример"),() => { });
+        expand.ToggleMode = true;
+        expand.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        expand.ButtonPressed = true;
+        var note = EditorialLabel(leaf,"",23,Ink);
+        expand.Toggled += opened => note.Visible = opened;
+        note.Name = "handbook-example";
+        var actions = Columns(right,10);
+        string related = "";
+        var next = Command(actions,"related","",() => go(related));
+        next.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        Entry active = null;
+        var jump = Command(actions,"open","",() =>
+        {
+            if (active?.Page is not { } target || !_organizationMode.Visible ||
+                !_navigationButtons.TryGetValue(target,out var tab) || tab.Disabled) return;
+            Close();
+            if (active.Id is "draft" or "quote") OpenWorkBench();
+            else if (active.Id == "banner") OpenBannerShelf();
+            else if (active.Id == "archive") OpenArchiveCabinet();
+            else if (active.Id == "council") OpenMeetingTable();
+            else if (active.Id == "calendar") OpenTravelMap();
+            else
+            {
+                ShowWorkspace(target);
+                tab.GrabFocus();
+            }
+        });
+        jump.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        StylePrimaryAdvance(jump);
+        void Read(Entry item)
+        {
+            active = item;
+            book.SetMeta("topic",item?.Id ?? "");
+            clip.ScrollVertical = 0;
+            photo.Texture = item == null ? null : PhaseSixArt.Environment(item.Picture);
+            photo.Visible = photo.Texture != null;
+            section.Text = categories[item?.Section ?? category.Selected].ToUpper(UiCulture);
+            heading.Text = item?.Heading ?? T("No matching topics","Ничего не найдено");
+            body.Text = item?.Text ?? T("Try one keyword or clear the section filter.","Попробуйте одно слово или сбросьте фильтр раздела.");
+            block.Visible = item?.Id == context && !string.IsNullOrWhiteSpace(reason);
+            block.Text = block.Visible ? T("This action is unavailable. ","Действие недоступно. ") + reason : "";
+            expand.Visible = item != null;
+            note.Text = item?.Example ?? "";
+            related = item?.Related;
+            actions.Visible = item != null;
+            if (item == null) return;
+            next.Text = T("See also","См. также") + "   →   " + entries.Single(row => row.Id == related).Heading;
+            jump.Visible = false;
+            if (item.Page is { } target && _organizationMode.Visible && _navigationButtons.TryGetValue(target,out var tab))
+            {
+                jump.Text = T("Open","Открыть") + "   →   " + tab.Text;
+                jump.Visible = true;
+                jump.Disabled = tab.Disabled;
+                jump.TooltipText = tab.Disabled ? tab.TooltipText : "";
+            }
+        }
+        Entry[] shown = entries;
+        void Filter(string preferred)
+        {
+            var all = string.IsNullOrWhiteSpace(search.Text);
+            shown = entries.Where(it => category.Selected == 0 || it.Section == category.Selected)
+                .Select(it => (Topic:it, Score:it.MatchScore(search.Text)))
+                .Where(hit => all || hit.Score > 0).OrderByDescending(hit => hit.Score)
+                .Select(hit => hit.Topic).ToArray();
+            results.Clear();
+            foreach (var entry in shown) results.AddItem(entry.Heading);
+            var position = Math.Max(0,Array.FindIndex(shown,x => x.Id == preferred));
+            if (shown.Length > 0)
+            {
+                results.Select(position);
+                results.EnsureCurrentIsVisible();
+            }
+            Read(shown.ElementAtOrDefault(position));
+            clear.Disabled = category.Selected == 0 && search.Text.Length == 0;
+        }
+        go = key =>
+        {
+            category.Select(0);
+            search.Text = "";
+            Filter(key);
+        };
+        search.TextChanged += _ => Filter(null);
+        search.TextSubmitted += _ => { if (shown.Length > 0) results.GrabFocus(); };
+        category.ItemSelected += _ => Filter(active?.Id);
+        results.ItemSelected += index => Read(shown[index]);
+        book.CloseRequested += Close;
+        book.WindowInput += e =>
+        {
+            if (e is InputEventKey { Pressed: true, Echo:false, Keycode:Key.Escape or Key.F1 })
+            {
+                book.SetInputAsHandled();
+                Close();
+            }
+        };
+        book.PopupCenteredRatio(1);
+        void Fit()
+        {
+            if (!book.Visible) return;
+            var area = (Rect2I)viewport.GetVisibleRect();
+            if (book.IsEmbedded())
+            {
+                book.Position = area.Position;
+                book.Size = area.Size;
+            }
+            photo.CustomMinimumSize = new Vector2(0,Math.Clamp(book.Size.Y * .25f,100,310));
+        }
+        viewport.SizeChanged += Fit;
+        book.TreeExiting += () => viewport.SizeChanged -= Fit;
+        Fit();
+        go(context);
+        search.GrabFocus();
+    }
+}

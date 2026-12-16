@@ -1858,6 +1858,12 @@ public partial class MainScene : Control
     public override void _Input(InputEvent input)
     {
         if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();
+        else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F1 }
+            && _world != null && _toolSwitch?.IsVisibleInTree() == true)
+        {
+            GetViewport().SetInputAsHandled();
+            OpenHandbook();
+        }
         else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && _toolSwitch?.ButtonPressed == true)
         {
             GetViewport().SetInputAsHandled();

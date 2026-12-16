@@ -186,11 +186,14 @@ public partial class MainScene
         });
         display.Name = "presentation-open";
         QuietSystemControl(display);
+        var handbook = AddButton(system, BiographyText("Handbook    F1", "Справочник    F1"), OpenHandbook);
+        handbook.Name = "handbook-command";
+        QuietSystemControl(handbook);
         _toolSwitch = new Button { Name = "campaign-tools", ToggleMode = true, Text = "•••" };
         _fileBar.AddChild(_toolSwitch);
         QuietSystemControl(_toolSwitch);
         _toolSwitch.CustomMinimumSize = new Vector2(54, 46);
-        _toolSwitch.AccessibilityName = _toolSwitch.TooltipText = BiographyText("Language, display and sound", "Язык, экран и звук");
+        _toolSwitch.AccessibilityName = _toolSwitch.TooltipText = BiographyText("Handbook (F1), language, display and sound", "Справочник (F1), язык, экран и звук");
         _toolSwitch.Toggled += opened =>
         {
             system.Visible = opened;
