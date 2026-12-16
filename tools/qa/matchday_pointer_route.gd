@@ -101,18 +101,26 @@ func click_button(button: Button) -> bool:
     var point := button.get_global_rect().get_center()
     if not check(root.get_visible_rect().has_point(point), "Control outside the viewport: %s %s %s" % [button.name, button.text, button.get_global_rect()]):
         return false
-    var motion := InputEventMouseMotion.new()
-    motion.position = point
-    motion.global_position = point
-    root.push_input(motion, true)
-    await process_frame
-    var settled := button.get_global_rect().get_center()
-    if settled != point:
-        point = settled
+    # OS pointer events may clear the hover between real frames. Confirm the
+    # hit target before a single press, without ever repeating a purchase.
+    var acquired := false
+    for attempt in 18:
+        if not is_instance_valid(button) or not button.is_visible_in_tree() or button.disabled:
+            break
+        point = button.get_global_rect().get_center()
+        var motion := InputEventMouseMotion.new()
         motion.position = point
         motion.global_position = point
         root.push_input(motion, true)
+        var hovered := root.gui_get_hovered_control()
+        if hovered == button or (hovered != null and button.is_ancestor_of(hovered)):
+            acquired = true
+            break
         await process_frame
+    if not acquired:
+        if is_instance_valid(button) and button.pressed.is_connected(observe):
+            button.pressed.disconnect(observe)
+        return check(false, "Pointer could not acquire %s at %s. Hover %s" % [title,point,root.gui_get_hovered_control()])
     for pressed in [true, false]:
         var event := InputEventMouseButton.new()
         event.position = point
