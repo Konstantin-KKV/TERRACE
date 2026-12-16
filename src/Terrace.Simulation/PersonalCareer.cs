@@ -155,6 +155,16 @@ public sealed partial class CampaignSimulator
             ? "Today's commitments leave too little time for this shift." : null;
     }
 
+    private IEnumerable<DateOnly> PendingTravelDates(PersonalCareer career)
+    {
+        var today = _world.CurrentDate;
+        var booked = career.Trips.Where(trip => trip.Result is null).Select(trip => GetFixture(trip.FixtureId).Date);
+        var other = (career.AwayDays ?? []).Where(d => d.Result == null
+                || d.Result == AwayDayResult.Travelled && d.Journey != null && d.Day.DayNumber + 1 >= today.DayNumber)
+            .SelectMany(d => d.ScheduleDates()).Where(date => date >= today);
+        return booked.Concat(other).Distinct().Order();
+    }
+
     public WorkScheduleOffer PreviewPersonalEmployment(PersonalEmployment employment)
     {
         var career = ActiveCareer();
@@ -166,9 +176,7 @@ public sealed partial class CampaignSimulator
         var age = GetCharacter(career.CharacterId).Age(monday);
         pay = pay with { HealthChange = career.WorkHealth(pay, age, (today, employment)) };
         var hours = PersonalDayHours(career, monday, employment);
-        foreach (var day in career.Trips.Where(trip => trip.Result is null)
-            .Select(trip => GetFixture(trip.FixtureId).Date)
-            .Concat((career.AwayDays ?? []).Where(d => d.Result == null).Select(d => d.Day)).Distinct().Order())
+        foreach (var day in PendingTravelDates(career))
         {
             var balance = PersonalHoursBalance(day) + PersonalDayHours(career, day, employment) - PersonalDayHours(career, day);
             if (balance < 0) return new(pay, hours, day, -balance);
@@ -220,7 +228,7 @@ public sealed partial class CampaignSimulator
     }
 
     private static int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
-        (career.AwayDays?.Where(item => item.Day == day).Sum(item => item.ReservedHours()) ?? 0)
+        (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
         + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)

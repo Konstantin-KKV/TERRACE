@@ -329,7 +329,7 @@ public partial class MainScene
                 if (plan.Group is { } party) BoldLabel(note, OrganizationName(party), 18, Ink);
                 if (plan.Decision == entry.Id)
                 {
-                    PrintLine(note, BiographyText("Time reserved", "Время в плане"), CareerUi("hours-short", PersonalAwayDay.Hours(plan.Choice)));
+                    PrintLine(note, BiographyText("Time reserved", "Время в плане"), CareerUi("hours-short", plan.Journey?.TotalHours() ?? PersonalAwayDay.Hours(plan.Choice)));
                     if (plan.Result == null) Link("day", "Plan for this day", "План на этот день");
                 }
             }
@@ -463,7 +463,7 @@ public partial class MainScene
         {
             transaction = settledDay.Wage;
             if (settledDay.ReservedHours() > 0)
-                PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", settledDay.ReservedHours()));
+                PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", settledDay.Journey?.TotalHours() ?? settledDay.ReservedHours()));
         }
         if (transaction is { } uid && payments.FirstOrDefault(item => item.Id == uid) is { } payment)
         {

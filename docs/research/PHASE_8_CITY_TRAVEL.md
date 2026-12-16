@@ -38,3 +38,46 @@ For a known domestic away fixture, a rail ticket costs 24 plus 0.09 per one-way 
 The ticket uses personal savings and free time. The actor can wait for wages, change plans, or decline. Reopening a paid ticket returns the recorded expense and hours even if the price environment or supporter routine changes. Uncovered pilot routes retain the old 46/75 tariffs and 7/4-hour starting budgets.
 
 A private test slot imported the German pack with a supporter from München, two test Saturday fixtures at Augsburg and Berlin, and two paydays. On 13 July 2026 the menu showed 70 km to Augsburg with rail at 32.72 for five hours, and 615 km to Berlin with rail at 85.70 for thirteen hours. A ten-hour Saturday blocked the longer rail option. Express required nine hours and 131.87 from 167.20 in savings. Godot 4.7.2 Mono passed the purchase and reload in Russian 1280×720 and English 1920×1080 with pointer input, and Russian 2560×1440 using keyboard activation. These are isolated fixtures for checking tariffs, independent of the historical season calendar.
+
+## Joining the group
+
+Signing up reserves time. Only the group's transport booking spends group cash, and a private ticket still uses the actor's own savings. A member can join a paid plan after the transport office closes. Without an existing booking, the last chance is the group's deadline for a player-managed trip, or the day before an autonomous group makes that decision. An accepted answer does not guarantee a seat. A cancelled or failed trip releases unused time when the result settles.
+
+The full group outing reserves three hours plus the rounded-up duration of both legs together. Short journeys with a one-day deadline fit on one date or require another choice. For longer trips a common timetable tries to leave up to seven hours on matchday, four on Sunday. Any extra hours spill onto the previous and following dates within the corresponding leg lengths and the group's usual daily travel windows of ten hours on Saturday, four on Sunday and seven otherwise. Any remainder belongs to the match date. Individual shifts, a new commute, family and study obligations can still make any leg unworkable. This is a shared calendar model with no simulated hotel or real-world departure timetable.
+
+For the Saturday Berlin control the group journey needs 21 hours across Friday (7), Saturday (10) and Sunday (4). A switch to full-time work conflicts on Friday. The lower-rent shared room also consumes a commuting hour on that date and cannot be signed after reserving the trip. The express ticket remains an independent nine-hour alternative. The diary and sign-up button show the total time. The daily agenda and ticket show the split.
+
+New timed answers carry the origin, destination and three hour counts in format 46, with both city references in the matching private history entry. Loading verifies those references and recalculates the itinerary. Keep this formula stable for existing answers, or version the change. A receipt predating these journeys keeps its original seven hours. A new ticket, a dated access case and a timed group answer remain independent records.
+
+## Availability study
+
+The table counts eligible sign-ups at the start of an isolated one-member career for every ordered pair of distinct domestic cities. Each case tests a single synthetic fixture with 21, 24 or 25 days' notice on 22, 25 or 26 July 2026 respectively. Every case conserves the round trip in hours. The old baseline asks whether seven hours are free on that date only. No crowds, seat allocations, delayed wage payments or subsequent decisions enter this comparison.
+
+| Pack | Opening | Pairs per day | Wednesday | Saturday | Sunday | Previous Wed / Sat / Sun |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Germany | Regular | 1,122 | 1,074 | 1,074 | 1,086 | 1,122 / 1,122 / 0 |
+| Germany | Trainee | 1,122 | 862 | 1,074 | 1,086 | 1,122 / 1,122 / 0 |
+| Germany | Carer | 1,122 | 4 | 704 | 520 | 0 / 1,122 / 0 |
+| Serbia | Regular | 110 | 110 | 110 | 100 | 110 / 110 / 0 |
+| Serbia | Trainee | 110 | 110 | 110 | 100 | 110 / 110 / 0 |
+| Serbia | Carer | 110 | 0 | 110 | 94 | 0 / 110 / 0 |
+
+The 11,088 controls identify two balance risks. Carers have almost no midweek opportunities under their initial schedule. The one-day booking rule can make a short Sunday trip less accessible than a longer staged outing. Test these with real season calendars, employer changes, family support and repeated play before claiming career balance.
+
+## Reproduction
+
+Use an unused local fixture directory. The study imports the provided country packs directly. The second pack is available in the integrated workspace. The sample slot uses isolated German test fixtures. The native script copies it into an unused private profile and checks that the original file hash remains unchanged.
+
+```sh
+dotnet test Terrace.sln
+dotnet run --project tools/qa/Terrace.CityStudy -- --grid src/Terrace.Application/Content/regional-rhine.json src/Terrace.Application/Content/regional-danube.json
+dotnet run --project tools/qa/Terrace.CityStudy -- --slot Local-TERRACE/city-fixture
+export TERRACE_DISTANCE_FIXTURE="$PWD/Local-TERRACE/city-fixture/sample.json.gz"
+export TERRACE_CAPTURE_DIR="$PWD/Local-TERRACE/city-ru"
+mkdir -p "$TERRACE_CAPTURE_DIR"
+TERRACE_QA_DRAIN_MANAGED_SCENES=1 "$GODOT_BIN" --path src/Terrace.Client --windowed --max-fps 75 --resolution 1280x720 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 3200 --script "$PWD/tools/qa/phase8_group_trip_route.gd" -- --language=ru --window-size=1280x720 --qa-draw --group
+```
+
+Use a fresh capture directory per run. Omit `--group` for the express purchase. Add `--keyboard` for keyboard activation. The legacy `phase7_away_day_route.gd` route also checks the three pilot alternatives including group attendance, shift wages and family time.
+
+The isolated Godot 4.7.2 Mono run on 16 December 2026 exercised a compressed initial load, the 21-hour sign-up, save and reload at Russian 1280×720 and English 1920×1080 with pointer input, and Russian 2560×1440 with keyboard activation. The English 1280×720 express purchase remained available. The original pilot route produced one attendance stamp for the group answer, one payment for the station shift and neither for the family choice. The native controls stop at reload for the synthetic German trip. CityTravelTests checks settlement, repeated saves, six altered records, the dated access case and the housing and employment conflicts separately.

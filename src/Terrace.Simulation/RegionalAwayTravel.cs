@@ -39,11 +39,8 @@ public sealed partial class CampaignSimulator
 
     private RegionalAwayJourney? MunicipalJourneyFor(ClubId club, Fixture fixture)
     {
-        if (club != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club ||
-            _world.Clubs[club].HomeVenueId is not { } departure || _world.GroundIdOf(fixture) is not { } destination ||
-            !_world.Venues.TryGetValue(departure, out var home) || !_world.Venues.TryGetValue(destination, out var ground) ||
-            CityJourneyRegistry.Between(home.CityId, ground.CityId) is not { } trip) return null;
-        return new(_world.Cities[home.CityId].Name, _world.Cities[ground.CityId].Name,
-            trip.Kilometres, trip.Minutes, trip.BookingDays);
+        if (CityJourneyRegistry.ForVisitor(_world, club, fixture) is not { } route) return null;
+        return new(route.Origin.Name, route.Destination.Name, route.Journey.Kilometres,
+            route.Journey.Minutes, route.Journey.BookingDays);
     }
 }

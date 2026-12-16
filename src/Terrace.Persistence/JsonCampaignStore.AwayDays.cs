@@ -6,6 +6,10 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateAwayDays(CampaignSnapshot snapshot, WorldState world)
     {
+        var timed = world.Career?.AwayDays?.Any(day => day?.Journey != null) == true;
+        if (timed && snapshot.FormatVersion < CityReservationFormatVersion ||
+            !timed && snapshot.FormatVersion == CityReservationFormatVersion)
+            throw new InvalidDataException("A city travel reservation does not match the save format.");
         var records = world.History.Where(r => r.Type.StartsWith("PersonalAway", StringComparison.Ordinal)).ToArray();
         var wages = world.Transactions.Where(t => t.Category == "Personal: " + PersonalAwayDay.WageCategory).ToArray();
         if (world.Career is not { AwayDays: { Count: > 0 } days } career)
@@ -48,6 +52,13 @@ public sealed partial class JsonCampaignStore
             last = day.ChosenOn;
             List<Guid> refs = [actor.Id.Value, day.Fixture.Value];
             if (day.Group.HasValue) refs.Add(day.Group.Value.Value);
+            if (day.Journey is { } route)
+            {
+                if (day.Group == null || route != GroupTravelHours.For(world, actor.ClubAffinity, match))
+                    throw new InvalidDataException("A group travel reservation has invalid cities or hours.");
+                refs.Add(route.Origin.Value);
+                refs.Add(route.Destination.Value);
+            }
             Require(day.Decision, day.ChosenOn, PersonalAwayDay.DecisionType(day.Choice), refs);
             if (day.Result is not { } result) continue;
             refs = [actor.Id.Value, day.Fixture.Value, day.Decision.Value];

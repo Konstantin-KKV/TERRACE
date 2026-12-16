@@ -2,8 +2,12 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum AwayDayBlock { Hours, Health, Access }
-public sealed record AwayDayOffer(AwayDayChoice Choice, OrganizationId? Group, AwayDayBlock? Block);
+public enum AwayDayBlock { Hours, Health, Access, Deadline }
+public sealed record AwayDayOffer(AwayDayChoice Choice, OrganizationId? Group, AwayDayBlock? Block)
+{
+    public GroupTravelHours? Journey { get; init; }
+    public int Hours => Journey?.Matchday ?? PersonalAwayDay.Hours(Choice);
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -21,10 +25,18 @@ public sealed partial class CampaignSimulator
         List<AwayDayOffer> offers = [];
         void Offer(AwayDayChoice choice, OrganizationId? group = null, bool access = true)
         {
+            var journey = group.HasValue ? GroupTravelHours.For(_world, actor.ClubAffinity, fixture) : null;
+            var missed = journey != null && group is { } owner && MatchdayPlanFor(owner, id) == null &&
+                RegionalJourneyFor(owner, id) is { } route &&
+                fixture.Date.DayNumber - _world.CurrentDate.DayNumber <
+                    route.BookingDays + (_autonomousMatchdayPlanning && !IsPlayerControlled(owner) ? 1 : 0);
+            bool time = journey == null ? hours >= PersonalAwayDay.Hours(choice)
+                : journey.Stages(fixture.Date).All(stage => PersonalFreeHours(stage.Day) >= stage.Hours);
             AwayDayBlock? block = !access ? AwayDayBlock.Access
-                : hours < PersonalAwayDay.Hours(choice) ? AwayDayBlock.Hours
+                : missed ? AwayDayBlock.Deadline
+                : !time ? AwayDayBlock.Hours
                 : career.Health < PersonalAwayDay.MinimumHealth(choice) ? AwayDayBlock.Health : null;
-            offers.Add(new(choice, group, block));
+            offers.Add(new(choice, group, block) { Journey = journey });
         }
         foreach (var group in CareerOrganizations().Where(o => MatchdayRoster(o).Contains(actor.Id)).OrderBy(o => o.Id.Value))
             if (CancelledMatchdayPlanFor(group.Id, id) == null)
@@ -37,14 +49,21 @@ public sealed partial class CampaignSimulator
     public void CommitPersonalAwayDay(FixtureId id, AwayDayChoice choice, OrganizationId? group = null)
     {
         var career = ActiveCareer();
-        if (!PersonalAwayOffers(id).Any(o => o.Choice == choice && o.Group == group && o.Block == null))
-            throw new InvalidOperationException("This away day option is unavailable.");
+        var selection = PersonalAwayOffers(id).SingleOrDefault(o => o.Choice == choice && o.Group == group && o.Block == null)
+            ?? throw new InvalidOperationException("This away day option is unavailable.");
         var fixture = GetFixture(id);
         var refs = new List<Guid> { career.CharacterId.Value, id.Value };
         if (group.HasValue) refs.Add(group.Value.Value);
+        int total = selection.Hours;
+        if (selection.Journey is { } route)
+        {
+            refs.Add(route.Origin.Value);
+            refs.Add(route.Destination.Value);
+            total += route.Outward + route.Return;
+        }
         var history = AddPersonalHistory(PersonalAwayDay.DecisionType(choice),
-            $"{Name(career.CharacterId)} set aside {PersonalAwayDay.Hours(choice)} hours for {FixtureLabel(fixture)} ({choice}).", refs.ToArray());
-        (career.AwayDays ??= []).Add(new(id, fixture.Date, choice, group, _world.CurrentDate, history.Id));
+            $"{Name(career.CharacterId)} set aside {total} hours for {FixtureLabel(fixture)} ({choice}).", refs.ToArray());
+        (career.AwayDays ??= []).Add(new(id, fixture.Date, choice, group, _world.CurrentDate, history.Id) { Journey = selection.Journey });
     }
 
     // A group ticket is not a personal RSVP. The actor can buy their own ticket,
@@ -70,7 +89,7 @@ public sealed partial class CampaignSimulator
     }
 
     private AwayDayResult? AwayDayConflict(PersonalCareer career, PersonalAwayDay day) =>
-        PersonalHoursBalance(day.Day) < 0 ? AwayDayResult.TimeConflict :
+        day.ScheduleDates().Any(date => PersonalHoursBalance(date) < 0) ? AwayDayResult.TimeConflict :
         career.Health < PersonalAwayDay.MinimumHealth(day.Choice) ? AwayDayResult.HealthConflict : null;
 
     private void ResolvePersonalAwayDay(Fixture fixture)

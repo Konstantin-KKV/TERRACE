@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Terrace.Application;
 using Terrace.Core;
 using Terrace.Persistence;
@@ -205,5 +206,184 @@ public sealed class CityTravelTests
         Assert.All(offers, offer => Assert.Null(offer.Kilometres));
         Assert.Contains(offers, o => o.Travel == PersonalTravel.AwayRail && o.Cost == 46m && o.Hours == 7);
         Assert.Contains(offers, o => o.Travel == PersonalTravel.AwayExpress && o.Cost == 75m && o.Hours == 4);
+    }
+
+    private static (WorldState World, CampaignSimulator Sim, Organization Group, Fixture Fixture) PersonalAwayStart(bool live)
+    {
+        var (world, group, trip, _) = Away(true);
+        var weekend = trip with { Date = world.CurrentDate.AddDays(24), Id = new FixtureId(world.NextDeterministicGuid()) };
+        world.Fixtures.Add(weekend);
+        var sim = live ? CampaignSimulator.ForLivePilot(world) : new CampaignSimulator(world);
+        sim.BeginPersonalCareer(group.LeaderId!.Value);
+        return (world, sim, group, weekend);
+    }
+
+    [Fact]
+    public void Overnight_group_signup_uses_three_calendar_dates_and_funds_only_one_group_plan()
+    {
+        var (world, sim, group, trip) = PersonalAwayStart(true);
+        var offer = sim.PersonalAwayOffers(trip.Id).Single(o => o.Group == group.Id);
+        Assert.Null(offer.Block);
+        Assert.Equal(10, offer.Hours);
+        var who = group.LeaderId!.Value;
+        var savings = world.PersonalBalance(who);
+        var before = group.Cash;
+        var timetable = offer.Journey!.Stages(trip.Date).ToArray();
+        Assert.Equal(new[] { 7, 10, 4 }, timetable.Select(t => t.Hours));
+        var old = timetable.Select(t => sim.PersonalFreeHours(t.Day)).ToArray();
+        sim.CommitPersonalAwayDay(trip.Id, offer.Choice, group.Id);
+        Assert.Equal(savings, world.PersonalBalance(who));
+        Assert.Equal(before, world.Organizations[group.Id].Cash);
+        Assert.Empty(world.MatchdayPlans);
+        Assert.Equal(trip.Date.AddDays(-1), sim.PreviewPersonalEmployment(PersonalEmployment.FullTime).ConflictDay);
+        for (var i = 0; i < timetable.Length; i++)
+            Assert.Equal(old[i] - timetable[i].Hours, sim.PersonalFreeHours(timetable[i].Day));
+        Assert.Throws<InvalidOperationException>(() => sim.BookPersonalTrip(trip.Id, PersonalTravel.AwayExpress));
+
+        var store = new JsonCampaignStore();
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-rsvp-{Guid.NewGuid():N}.json");
+        try
+        {
+            store.Save(world, path);
+            var original = File.ReadAllText(path);
+            var decoded = JsonNode.Parse(original)!;
+            Assert.Equal(46, decoded["FormatVersion"]!.GetValue<int>());
+            JsonNode Docket(JsonNode json) => json["PersonalCareer"]!["AwayDays"]![0]!;
+            foreach (Action<JsonNode> mutation in new Action<JsonNode>[] {
+                j => j["FormatVersion"] = 41,
+                j => Docket(j)["Journey"]!["Return"] = 0,
+                j => Docket(j)["Journey"]!["Outward"] = 0,
+                j => Docket(j)["Journey"]!["Destination"] = Docket(j)["Journey"]!["Origin"]!.DeepClone(),
+                j => Docket(j).AsObject().Remove("Journey"),
+                j => { Docket(j).AsObject().Remove("Journey"); j["FormatVersion"] = 38; },
+            })
+            {
+                var altered = decoded.DeepClone();
+                mutation(altered);
+                File.WriteAllText(path, altered.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            File.WriteAllText(path, original);
+            var resumed = store.Load(path);
+            var game = CampaignSimulator.ForLivePilot(resumed);
+            game.AdvanceTo(trip.Date.AddDays(-3));
+            var paid = game.MatchdayPlanFor(group.Id, trip.Id)!;
+            Assert.NotNull(paid);
+            Assert.Equal(trip.Date.AddDays(-3), paid.ConfirmedOn);
+            game.AdvanceTo(trip.Date);
+            store.Save(resumed, path, compress: true);
+            var settled = store.Load(path);
+            var day = Assert.Single(settled.Career!.AwayDays!);
+            Assert.Equal(AwayDayResult.Travelled, day.Result);
+            Assert.Equal(4, day.ReservedOn(trip.Date.AddDays(1)));
+            Assert.Single(settled.Transactions, t => t.Id == paid.TransactionId && t.Amount == -paid.Cost);
+            Assert.Empty(settled.Career.Trips);
+            Assert.Single(settled.PassportStamps, stamp => stamp.CharacterId == who && stamp.FixtureId == trip.Id);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void No_transport_releases_time_and_an_unbooked_late_journey_blocks_only_the_group()
+    {
+        var (world, sim, group, trip) = PersonalAwayStart(false);
+        sim.CommitPersonalAwayDay(trip.Id, AwayDayChoice.WithGroup, group.Id);
+        sim.AdvanceTo(trip.Date);
+        var signup = Assert.Single(world.Career!.AwayDays!);
+        Assert.Equal(AwayDayResult.NoTransport, signup.Result);
+        Assert.Equal(0, signup.ReservedOn(trip.Date.AddDays(1)));
+        Assert.DoesNotContain(world.Transactions, t => t.Category == "Away travel");
+
+        var late = PersonalAwayStart(true);
+        late.Sim.AdvanceTo(late.Fixture.Date.AddDays(-2));
+        var offers = late.Sim.PersonalAwayOffers(late.Fixture.Id);
+        Assert.Equal(AwayDayBlock.Deadline, offers.Single(o => o.Group == late.Group.Id).Block);
+        Assert.Contains(offers, o => o.Choice == AwayDayChoice.AtHome && o.Block == null);
+        Assert.Throws<InvalidOperationException>(() =>
+            late.Sim.CommitPersonalAwayDay(late.Fixture.Id, AwayDayChoice.WithGroup, late.Group.Id));
+        Assert.Null(late.World.Career!.AwayDays);
+    }
+
+    [Fact]
+    public void Advance_payment_keeps_the_passenger_list_open_without_charging_twice()
+    {
+        var (world, sim, group, trip) = PersonalAwayStart(true);
+        sim.SetPersonalMode(false);
+        var paid = sim.ConfirmMatchdayPlan(group.Id, trip.Id, MatchdayPlanCatalog.AwayRail);
+        sim.SetPersonalMode(true);
+        sim.AdvanceTo(trip.Date.AddDays(-2));
+        var offer = sim.PersonalAwayOffers(trip.Id).Single(o => o.Group == group.Id);
+        Assert.Null(offer.Block);
+        sim.CommitPersonalAwayDay(trip.Id, AwayDayChoice.WithGroup, group.Id);
+        sim.AdvanceTo(trip.Date);
+        Assert.Equal(AwayDayResult.Travelled, world.Career!.AwayDays!.Single().Result);
+        Assert.Single(world.Transactions, t => t.Id == paid.TransactionId);
+    }
+
+    [Fact]
+    public void A_higher_reservation_format_preserves_the_independent_access_case_and_ordinary_same_day_clock()
+    {
+        var (world, group, _, near) = Away(true);
+        var pilotOwner = world.Organizations.Keys.First(id => id != group.Id && PilotWorldGeography.IsDomesticPilotClub(world.Organizations[id].ClubId));
+        world.SelectOrganization(pilotOwner);
+        var sim = new CampaignSimulator(world);
+        var notice = sim.FollowClubTransition(pilotOwner);
+        world.SelectOrganization(group.Id);
+        sim.BeginPersonalCareer(group.LeaderId!.Value);
+        var offer = sim.PersonalAwayOffers(near.Id).Single(o => o.Group == group.Id);
+        Assert.Equal(6, offer.Hours);
+        Assert.Single(offer.Journey!.Stages(near.Date));
+        sim.CommitPersonalAwayDay(near.Id, AwayDayChoice.WithGroup, group.Id);
+        sim.SetPersonalMode(false);
+        var paid = sim.ConfirmMatchdayPlan(group.Id, near.Id, MatchdayPlanCatalog.AwayRail);
+        var store = new JsonCampaignStore();
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-rsvp-access-{Guid.NewGuid():N}.json");
+        try
+        {
+            store.Save(world,path);
+            Assert.Equal(46, JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
+            var loaded = store.Load(path);
+            var active = new CampaignSimulator(loaded);
+            active.AdvanceTo(notice.AnnouncedOn.AddDays(40));
+            store.Save(loaded,path);
+            var settled = store.Load(path);
+            Assert.NotNull(settled.ClubTransitions.Single().AccessReviews!.First().Decision!.Implemented);
+            var answer = settled.Career!.AwayDays!.Single();
+            Assert.Equal(AwayDayResult.Travelled, answer.Result);
+            Assert.Equal(6, answer.ReservedHours());
+            Assert.Equal(0, answer.ReservedOn(near.Date.AddDays(-1)));
+            Assert.Equal(0, answer.ReservedOn(near.Date.AddDays(1)));
+            Assert.Single(settled.Transactions, t => t.Id == paid.TransactionId && t.Amount == -paid.Cost);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void A_later_shift_can_conflict_with_departure_and_prevent_spending_on_an_empty_group()
+    {
+        var (world, sim, group, trip) = PersonalAwayStart(true);
+        sim.CommitPersonalAwayDay(trip.Id, AwayDayChoice.WithGroup, group.Id);
+        sim.ChangePersonalEmployment(PersonalEmployment.FullTime);
+        sim.AdvanceTo(trip.Date);
+        Assert.Equal(AwayDayResult.TimeConflict, world.Career!.AwayDays!.Single().Result);
+        Assert.Null(sim.MatchdayPlanFor(group.Id, trip.Id));
+        Assert.DoesNotContain(world.PassportStamps, p => p.FixtureId == trip.Id);
+    }
+
+    [Fact]
+    public void Cheaper_room_cannot_consume_the_already_reserved_outbound_shift()
+    {
+        var (world, sim, group, first) = PersonalAwayStart(true);
+        var trip = first with { Date = first.Date.AddDays(28), Id = new FixtureId(world.NextDeterministicGuid()) };
+        world.Fixtures.Add(trip);
+        sim.AdvanceTo(trip.Date.AddDays(-12));
+        Assert.Null(sim.PreviewLease(LivingArrangement.SharedRoom).Block);
+        sim.CommitPersonalAwayDay(trip.Id, AwayDayChoice.WithGroup, group.Id);
+        var offer = sim.PreviewLease(LivingArrangement.SharedRoom);
+        Assert.Equal(LeaseConflict.ReservedTravel, offer.Block);
+        Assert.Equal(trip.Date.AddDays(-1), offer.ConflictDay);
+        Assert.Throws<InvalidOperationException>(() => sim.SignLease(LivingArrangement.SharedRoom));
+        Assert.Null(sim.PreviewLease(LivingArrangement.NearWork).Block);
+        Assert.Null(world.Career!.Leases);
     }
 }

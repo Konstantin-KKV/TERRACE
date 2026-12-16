@@ -48,9 +48,7 @@ public sealed partial class CampaignSimulator
         if (career.Leases?.LastOrDefault()?.End > candidate.First) return Quote(LeaseConflict.AlreadySigned);
         if (delta < 0)
         {
-            var days = career.Trips.Where(t => t.Result == null).Select(t => GetFixture(t.FixtureId).Date)
-                .Concat((career.AwayDays ?? []).Where(d => d.Result == null).Select(d => d.Day));
-            foreach (var date in days.Distinct().Order())
+            foreach (var date in PendingTravelDates(career))
                 if (candidate.Covers(date) && date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
                     && career.EmploymentOn(date) != PersonalEmployment.Unemployed && PersonalHoursBalance(date) < 1)
                     return Quote(LeaseConflict.ReservedTravel,date);

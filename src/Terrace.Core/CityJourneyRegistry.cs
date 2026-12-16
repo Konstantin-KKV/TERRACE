@@ -83,6 +83,19 @@ public static class CityJourneyRegistry
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;
 
+    public static (WorldCity Origin, WorldCity Destination, CityJourney Journey)? ForVisitor(
+        WorldState world, ClubId club, Fixture fixture)
+    {
+        if (club != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club ||
+            !world.Clubs.TryGetValue(club, out var visitor) || visitor.HomeVenueId is not { } departure ||
+            world.GroundIdOf(fixture) is not { } destination ||
+            !world.Venues.TryGetValue(departure, out var home) || !world.Venues.TryGetValue(destination, out var ground) ||
+            !world.Cities.TryGetValue(home.CityId, out var start) || !world.Cities.TryGetValue(ground.CityId, out var end) ||
+            Between(start.Id, end.Id) is not { } journey ||
+            Positions[start.Id].Country != start.CountryId || Positions[end.Id].Country != end.CountryId) return null;
+        return (start, end, journey);
+    }
+
     private static CityJourney Estimate(CityPosition origin, CityPosition destination)
     {
         if (origin.City == destination.City) return new CityJourney(10, 30, 1);

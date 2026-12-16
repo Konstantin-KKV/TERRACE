@@ -946,6 +946,10 @@ public partial class MainScene
         }
     };
 
+    private string GroupTripHours(GroupTravelHours route) =>
+        BiographyText($"Day before {route.Outward} h · matchday {route.Matchday} h · next day {route.Return} h",
+            $"Накануне {route.Outward} ч · в день матча {route.Matchday} ч · на следующий день {route.Return} ч");
+
     private void AwayDayOptions(VBoxContainer ticket, Fixture match, PersonalCareer career)
     {
         var choices = _simulator.PersonalAwayOffers(match.Id);
@@ -971,15 +975,23 @@ public partial class MainScene
                 _ => BiographyText("+12 family support · +6 health · no weekly support loss",
                     "+12 поддержки семьи · +6 здоровья · без снижения поддержки за неделю")
             };
+            if (offer.Journey is { } route && route.Outward + route.Return > 0)
+                text += "\n" + GroupTripHours(route);
             var reason = offer.Block switch
             {
+                AwayDayBlock.Deadline => BiographyText("Group booking closed", "Срок бронирования истёк"),
                 AwayDayBlock.Hours => BiographyText("Too few free hours", "Не хватает времени"),
                 AwayDayBlock.Health => BiographyText("Rest first", "Сначала нужен отдых"),
                 AwayDayBlock.Access => BiographyText("Entry unavailable", "Нет допуска"),
                 _ => null
             };
+            if (offer.Block == AwayDayBlock.Hours && offer.Journey is { } blocked)
+            {
+                var stage = blocked.Stages(match.Date).First(item => _simulator.PersonalFreeHours(item.Day) < item.Hours);
+                reason = OverviewDate(stage.Day) + " · " + CareerUi("short-hours", stage.Hours - _simulator.PersonalFreeHours(stage.Day));
+            }
             var row = Columns(page);
-            var prompt = AwayDayLabel(choice) + " · " + CareerUi("hours-short", PersonalAwayDay.Hours(choice));
+            var prompt = AwayDayLabel(choice) + " · " + CareerUi("hours-short", offer.Journey?.TotalHours() ?? offer.Hours);
             var book = AddButton(row, prompt, () => RunCareerAction(() =>
             {
                 _simulator.CommitPersonalAwayDay(match.Id, choice, offer.Group);
@@ -1008,6 +1020,8 @@ public partial class MainScene
         BoldLabel(ticket, title + " · " + OverviewDate(plan.Day), 21, Burgundy).Name = "away-day-receipt";
         if (plan.Group is { } group)
         {
+            if (plan.Journey is { } route && route.Outward + route.Return > 0)
+                OverviewLabel(ticket, GroupTripHours(route), 17, Ink).Name = "away-day-hours";
             var transport = _simulator.MatchdayPlanFor(group, plan.Fixture);
             var withdrawn = _simulator.CancelledMatchdayPlanFor(group, plan.Fixture) != null;
             string status;
@@ -1033,6 +1047,11 @@ public partial class MainScene
         var health = PersonalAwayDay.MinimumHealth(plan.Choice);
         if (health > 0) OverviewLabel(ticket, BiographyText($"Health required on the day · {health} / 100",
             $"В день матча нужно здоровья · {health} из 100"), 18, career.Health < health ? Burgundy : Ink);
+        foreach (var day in plan.ScheduleDates().Where(d => d != plan.Day))
+        {
+            var left = _simulator.PersonalHoursBalance(day);
+            if (left < 0) BoldLabel(ticket, OverviewDate(day) + " · " + CareerUi("short-hours", -left), 20, Burgundy);
+        }
         if (balance < 0) BoldLabel(ticket, CareerUi("short-hours", -balance), 20, Burgundy);
         else FieldLine(ticket, CareerUi("that-day"), BiographyText(
             $"{plan.ReservedHours()} h reserved · {balance} h free", $"Занято {plan.ReservedHours()} ч · свободно {balance} ч"));
@@ -1689,7 +1708,8 @@ public partial class MainScene
             }
             if (stampOf.TryGetValue(day.Fixture, out var stampIndex)) usedStamps.Add(stampIndex);
             lines.Add((day.Day, FixtureLabel(fixture) + " · " + AwayDayLabel(day.Choice, day.Result),
-                day.ReservedHours(), amount, day.ReservedHours() == 0));
+                day.ReservedHours() > 0 && day.Journey is { } route ? route.TotalHours() : day.ReservedHours(),
+                amount, day.ReservedHours() == 0));
         }
         for (var index = 0; index < passport.Entries.Count; index++)
         {
@@ -1709,8 +1729,14 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
-        foreach (var plan in (career.AwayDays ?? []).Where(item => item.Day == day))
-            yield return (plan.ReservedHours(), AwayDayLabel(plan.Choice, plan.Result));
+        foreach (var plan in career.AwayDays ?? [])
+        {
+            if (plan.Day == day) yield return (plan.ReservedHours(), AwayDayLabel(plan.Choice, plan.Result));
+            else if (plan.ReservedOn(day) > 0)
+                yield return (plan.ReservedOn(day), day < plan.Day
+                    ? BiographyText("Outward trip with the group", "Выезд с группой")
+                    : BiographyText("Return with the group", "Возвращение с группой"));
+        }
         foreach (var duty in (career.Duties ?? []).Where(item => item.Day == day))
             yield return (duty.Hours, DutyLabel(duty.Kind));
         foreach (var item in career.Press?.Reports ?? [])
