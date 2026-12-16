@@ -116,15 +116,15 @@ public partial class MainScene
         _assemblyPolicyTitle = EditorialLabel(docket, string.Empty, 29, Ink);
         _assemblyPolicyTitle.AddThemeFontOverride("font", _displayFont);
         _assemblyPolicyTitle.Name = "council-question";
-        _assemblyRecordDate = OverviewLabel(docket, string.Empty, 16, MutedInk);
+        _assemblyRecordDate = OverviewLabel(docket, string.Empty, 17, Ink);
         Rule(docket, Ink, 2);
-        _assemblyRollHeading = BoldLabel(docket, string.Empty, 19, Burgundy);
+        _assemblyRollHeading = BoldLabel(docket, string.Empty, 21, Burgundy);
         _assemblyRollHeading.Name = "council-eligibility";
         _assemblyDeciders = OverviewLabel(docket, string.Empty, 20, Ink);
         _assemblyDeciders.Name = "council-decision-rule";
         _assemblyQuestionStatus = OverviewLabel(docket, string.Empty, 18, Ink);
         _assemblyQuestionStatus.Name = "council-declared-count";
-        _assemblyBallot = OverviewLabel(docket, string.Empty, 17, Burgundy);
+        _assemblyBallot = OverviewLabel(docket, string.Empty, 18, Burgundy);
         _assemblyBallot.Name = "council-recorded-ballot";
         var rollLinks = new HFlowContainer();
         docket.AddChild(rollLinks);
@@ -521,7 +521,7 @@ public partial class MainScene
                     OpenCouncilMember(id);
             };
             var longName = CharacterName(id).Length > 30;
-            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 296 : 186, 0), SizeFlagsVertical = SizeFlags.ShrinkEnd };
+            var label = new VBoxContainer { CustomMinimumSize = new Vector2(longName ? 296 : 186, 0), SizeFlagsVertical = SizeFlags.ShrinkCenter };
             label.AddThemeConstantOverride("separation", 0);
             plate.AddChild(label);
             var name = AddButton(label, CharacterName(id), () => OpenCouncilMember(id));
@@ -539,7 +539,6 @@ public partial class MainScene
             name.AddThemeColorOverride("font_focus_color", Colors.White);
             name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             name.Alignment = HorizontalAlignment.Left;
-            name.AccessibilityDescription = BiographyText("Open supporter profile", "Открыть личное дело");
             voters.TryGetValue(id, out var seat);
             void ShowSpeaker()
             {
@@ -578,8 +577,9 @@ public partial class MainScene
             standing += view.BallotSeats.Contains(id) ? BiographyText(" · voting seat", " · с голосом") :
                 organization.Governance == GovernanceKind.SingleLeader && organization.LeaderId == id
                     ? BiographyText(" · decides by office", " · решает по должности") : BiographyText(" · no ballot seat", " · без права голоса");
-            var office = OverviewLabel(label, standing, 16, MutedInk);
+            var office = OverviewLabel(label, standing, 17, Ink);
             office.Name = "assembly-standing";
+            name.AccessibilityDescription = standing + ". " + BiographyText("Open supporter profile", "Открыть личное дело");
             // Avoid measuring an autowrapped control at zero width on a freshly rebuilt agenda.
             office.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 0);
             name.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 44);
@@ -591,7 +591,7 @@ public partial class MainScene
                     PolicyPosition.Against => BiographyText("Declared against", "Позиция — против"),
                     _ => BiographyText("Declared undecided", "Позиция — пока не определена")
                 } : BiographyText("No declaration", "Нет заявления");
-                var note = BoldLabel(label, response, 17, stated?.Position switch
+                var note = BoldLabel(label, response, 18, stated?.Position switch
                 {
                     PolicyPosition.For => new Color("205141"),
                     PolicyPosition.Against => Burgundy,
@@ -599,6 +599,8 @@ public partial class MainScene
                     _ => new Color("53451e")
                 });
                 note.Name = "assembly-declared-position";
+                name.AccessibilityDescription = standing + ". " + response + ". " +
+                    BiographyText("Open supporter profile", "Открыть личное дело");
                 note.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 0);
                 if (stated is not null)
                 {

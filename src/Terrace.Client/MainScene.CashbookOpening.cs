@@ -251,8 +251,18 @@ public partial class MainScene
                 }
             };
             if (postings.Length > 0)
-                RoomLink(_cashbookDue, BiographyText("Last receipt", "Последняя квитанция"),
-                    () => FocusPayment(postings.OrderByDescending(p => p.Date).First().Id));
+            {
+                var last = postings.OrderByDescending(p => p.Date).First();
+                var lastTitle = LedgerCategoryText(last.Category) + "   " + Signed(LedgerCashEffect(last));
+                var link = RoomLink(_cashbookDue, lastTitle, () => FocusPayment(last.Id));
+                link.Name = "cashbook-last-receipt";
+                link.TooltipText = BiographyText("Last receipt", "Последняя квитанция") + " · " + MatchDate(last.Date);
+                link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            }
+            else
+                OverviewLabel(_cashbookDue, BiographyText("The first payment this month will appear here.",
+                    "Здесь появится первая квитанция за месяц."), 18, Ink);
             return;
         }
         var dates = due.GroupBy(payment => payment.Due).ToList();
@@ -308,12 +318,12 @@ public partial class MainScene
         var title = BoldLabel(head, BiographyText("MATCH ESTIMATE", "СМЕТА НА МАТЧИ"), 23, Burgundy);
         title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var total = BoldLabel(head, "", 21, Ink);
+        var total = BoldLabel(head, "", 24, Ink);
         total.AddThemeFontOverride("font", _figureFont);
         total.Name = "cashbook-estimated-balance";
         total.AutowrapMode = TextServer.AutowrapMode.Off;
         Rule(sheet, Ink, 2);
-        var working = OverviewLabel(sheet, "", 18, Ink);
+        var working = OverviewLabel(sheet, "", 20, Ink);
         working.Name = "cashbook-estimate-working";
         working.AddThemeFontOverride("font", _figureFont);
         decimal stand = 0, away = 0;
@@ -324,7 +334,7 @@ public partial class MainScene
             var reserve = group.Cash - free;
             var afterDue = reserve > 0 ? $" − {Money(reserve)}" : "";
             working.Text = $"{Money(group.Cash)}{afterDue} − {Money(stand)} − {Money(away)} = {Money(value)}";
-            total.AddThemeColorOverride("font_color", value < 0 ? Burgundy : Ink);
+            total.AddThemeColorOverride("font_color", value < 0 ? Burgundy : new Color("205141"));
             total.TooltipText = BiographyText("After scheduled payments", "После назначенных платежей")
                 + $"   {Money(free)} − {Money(stand)} − {Money(away)} = {Money(value)}";
             total.AccessibilityDescription = total.TooltipText;
@@ -361,6 +371,8 @@ public partial class MainScene
             void Pick(int index)
             {
                 set(index == 0 ? 0 : offers[index-1].Price);
+                open.Text = index == 0 ? date : date + "   ·   " +
+                    BiographyText("by ", "до ") + OverviewDate(offers[index-1].By);
                 picker.TooltipText = picker.GetItemText(index) + (index == 0 ? "" : "\n"
                     + BiographyText("Decide by ", "Решить до ") + MatchDate(offers[index-1].By));
                 Recount();
@@ -385,7 +397,7 @@ public partial class MainScene
         }
         OverviewLabel(sheet, free < group.Cash
             ? BiographyText("After bills due and estimates. Estimates do not reserve or debit cash.", "После обязательств и сметы. Смета не резервирует и не списывает деньги.")
-            : BiographyText("After estimates. No funds reserved or debited.", "После сметы. Без резерва и списания."), 17, MutedInk);
+            : BiographyText("Estimate only. No funds reserved or debited.", "Это смета. Деньги остаются в кассе."), 18, Ink);
     }
 
     private void DrawDueDate(VBoxContainer page, IGrouping<DateOnly, CashbookPayment> payments, decimal? cash)

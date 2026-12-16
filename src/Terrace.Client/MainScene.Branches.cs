@@ -411,7 +411,11 @@ public partial class MainScene
         var right = DocumentSurface(ledger, "document", Sheet, 1.5f);
         _budgetProjection = OverviewLabel(left, string.Empty, 19, Ink);
         _budgetProjection.Name = "budget-projection";
+        var book = RoomLink(right, BiographyText("Check the receipts", "Сверить с квитанциями"), () => OpenAccounts("receipts"));
+        book.Name = "budget-open-receipts";
         _budgetLabel = new Label { Name = "budget-oversight-report", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _budgetLabel.AddThemeFontSizeOverride("font_size", 19);
+        _budgetLabel.AddThemeConstantOverride("line_spacing", 3);
         _budgetLabel.AddThemeColorOverride("font_color", Ink);
         right.AddChild(_budgetLabel);
         _budgetReviewFile = RoomLink(left, BiographyText("Open the latest financial review", "Открыть акт последней ревизии"), () =>
@@ -495,6 +499,7 @@ public partial class MainScene
             lines.Add(BiographyText("Commitments:", "Обязательства"));
             lines.AddRange(BudgetCommitments(view, organization.Id).Select(line => $"  {line}"));
         }
+        lines.Add(string.Empty);
         lines.Add(_russian ? $"Ревизия. {LocalBudgetReviewScope(view.ReviewScope)}" : $"Review: {view.ReviewScope}");
         lines.AddRange((_russian ? _world.FinancialReviews.Where(item => item.ReviewerId == organization.Id)
             .OrderByDescending(item => item.On).Select(item =>
