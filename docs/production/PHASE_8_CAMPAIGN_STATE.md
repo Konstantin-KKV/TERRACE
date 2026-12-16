@@ -9,3 +9,7 @@ Next integrate the registry with the existing regional circuit, dated affiliatio
 ## After 5a38fed
 
 The existing circuits now provide twelve selectable starts and an isolated teaching workflow is live. Check the [change evidence](PHASE_8_CHECKPOINTS.md). Next integrate the optional independent reports, institutional decisions and handbook, verify combinations of versions 41–43, and implement split-year play using verified dates and distinct fictional identities. Maintain separate active content and source-only ground entries. Do not copy the full directive into the repository.
+
+## After 8357c4f
+
+Optional reporting, handbook and institutional decisions integrated. PhaseEightOverlapTests verifies v41 hearings under v42 and v43, personal receipts, origin and identical continuation through the ruling. Version 41 also requires actual reviews. Next add dated seasonal structures and separate sourced geography from authored club identities. The pilot access policy remains restricted to its original jurisdiction. A real Russian season and national access mappings are outstanding. Additional work on the opening tutorial, cultural honors and German season evidence is isolated until verified.
