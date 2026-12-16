@@ -35,7 +35,18 @@ internal static class PresentationSettingsDialog
 
     internal static bool ReducedMotion { get; private set; }
 
-    private readonly record struct Levels(int Interface, int Environment, int Stadium, int Travel)
+    private readonly record struct Access(bool DisableFlashes, bool ReducedLighting, bool ReducedSmoke,
+        bool ReducedCrowdMotion, bool DisableCameraShake, bool MuteAmbience);
+    private static Access _access;
+    internal static bool DisableFlashes => ReducedMotion || _access.DisableFlashes;
+    internal static bool ReducedLighting => _access.ReducedLighting;
+    internal static bool ReducedSmoke => _access.ReducedSmoke;
+    internal static bool ReducedCrowdMotion => ReducedMotion || _access.ReducedCrowdMotion;
+    internal static bool DisableCameraShake => ReducedMotion || _access.DisableCameraShake;
+    internal static bool MuteAmbience => _access.MuteAmbience;
+
+    private readonly record struct Levels(int Interface, int Environment, int Stadium, int Travel, int Chants,
+        int Percussion, int Atmosphere)
     {
         internal int For(PresentationAudio.Channel channel) => channel switch
         {
@@ -43,15 +54,20 @@ internal static class PresentationSettingsDialog
             PresentationAudio.Channel.Environment => Environment,
             PresentationAudio.Channel.Stadium => Stadium,
             PresentationAudio.Channel.Travel => Travel,
+            PresentationAudio.Channel.Chants => Chants,
+            PresentationAudio.Channel.Percussion => Percussion,
+            PresentationAudio.Channel.Atmosphere => Atmosphere,
             _ => throw new ArgumentOutOfRangeException(nameof(channel))
         };
 
         internal static Levels Read(Func<PresentationAudio.Channel, int> read) =>
             new(read(PresentationAudio.Channel.Interface), read(PresentationAudio.Channel.Environment),
-                read(PresentationAudio.Channel.Stadium), read(PresentationAudio.Channel.Travel));
+                read(PresentationAudio.Channel.Stadium), read(PresentationAudio.Channel.Travel),
+                read(PresentationAudio.Channel.Chants), read(PresentationAudio.Channel.Percussion),
+                read(PresentationAudio.Channel.Atmosphere));
     }
 
-    private readonly record struct Settings(int Volume, bool Fullscreen, int SizeId, bool Larger, Levels Mix, bool ReducedMotion);
+    private readonly record struct Settings(int Volume, bool Fullscreen, int SizeId, bool Larger, Levels Mix, bool ReducedMotion, Access Access);
     private static string ChannelKey(PresentationAudio.Channel channel) => channel.ToString().ToLowerInvariant() + "_volume";
 
     /// <summary>Applies previously saved settings. Does nothing when no valid settings file exists.</summary>
@@ -92,6 +108,15 @@ internal static class PresentationSettingsDialog
 
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 12);
+        var columns = new HBoxContainer();
+        columns.AddThemeConstantOverride("separation", 25);
+        var left = new VBoxContainer { CustomMinimumSize = new Vector2(525, 0) };
+        var right = new VBoxContainer { CustomMinimumSize = new Vector2(540, 0) };
+        foreach (var column in new[] { left, right }) column.AddThemeConstantOverride("separation", 10);
+        columns.AddChild(left);
+        columns.AddChild(new VSeparator());
+        columns.AddChild(right);
+        body.AddChild(columns);
         var grid = new GridContainer { Columns = 2 };
         grid.AddThemeConstantOverride("h_separation", 16);
         grid.AddThemeConstantOverride("v_separation", 10);
@@ -111,7 +136,7 @@ internal static class PresentationSettingsDialog
         var mixer = new HBoxContainer { Name = "presentation-mix-header" };
         heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         mixer.AddChild(heading);
-        body.AddChild(mixer);
+        left.AddChild(mixer);
         TerraceDesign.Command(dialog.GetOkButton(), "primary", 20, 7);
         TerraceDesign.Command(dialog.GetCancelButton(), "secondary", 20, 7);
         foreach (var command in new[] { dialog.GetOkButton(), dialog.GetCancelButton() })
@@ -123,7 +148,7 @@ internal static class PresentationSettingsDialog
         // Master volume.
         var sound = new HBoxContainer();
         sound.AddThemeConstantOverride("separation", 20);
-        body.AddChild(sound);
+        left.AddChild(sound);
         sound.AddChild(new Label { Text = T("Master volume", "Общая громкость") });
         var volumeRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var volume = new HSlider
@@ -163,8 +188,8 @@ internal static class PresentationSettingsDialog
             }
         };
         volume.ValueChanged += _ => meter.QueueRedraw();
-        body.AddChild(new HSeparator());
-        body.AddChild(grid);
+        left.AddChild(new HSeparator());
+        left.AddChild(grid);
 
         void StyleFader(HSlider fader, Label reading)
         {
@@ -184,10 +209,14 @@ internal static class PresentationSettingsDialog
                 PresentationAudio.Channel.Interface => T("Buttons and paper", "Кнопки и бумага"),
                 PresentationAudio.Channel.Environment => T("Room", "Помещение"),
                 PresentationAudio.Channel.Stadium => T("Stands", "Трибуны"),
-                _ => T("Travel", "Дорога")
+                PresentationAudio.Channel.Travel => T("Travel", "Дорога"),
+                PresentationAudio.Channel.Chants => T("Chants", "Заряды"),
+                PresentationAudio.Channel.Percussion => T("Drums and clapping", "Барабаны и хлопки"),
+                PresentationAudio.Channel.Atmosphere => T("Display effects", "Эффекты показа"),
+                _ => throw new ArgumentOutOfRangeException(nameof(channel))
             };
             grid.AddChild(new Label { Text = name });
-            var row = new HBoxContainer();
+            var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             grid.AddChild(row);
             var slider = new HSlider
             {
@@ -197,12 +226,27 @@ internal static class PresentationSettingsDialog
                 FocusMode = Control.FocusModeEnum.All, TooltipText = name
             };
             row.AddChild(slider);
-            var level = new Label { Text = $"{(int)slider.Value}%", CustomMinimumSize = new Vector2(48, 0) };
+            var level = new Label { Text = $"{(int)slider.Value}%", CustomMinimumSize = new Vector2(56, 0) };
             row.AddChild(level);
             slider.ValueChanged += amount => level.Text = $"{(int)amount}%";
             StyleFader(slider, level);
             gains.Add(channel, slider);
         }
+        CheckButton Switch(Control host, string key, string label, bool active)
+        {
+            var toggle = new CheckButton { Name = "presentation-" + key, Text = label, AccessibilityName = label,
+                ButtonPressed = active, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            host.AddChild(toggle);
+            return toggle;
+        }
+        left.AddChild(new HSeparator());
+        var mute = Switch(left, "mute-ambience", T("Mute background sound", "Без фоновых звуков"), initial.Access.MuteAmbience);
+        mute.TooltipText = T("Keep button sounds and manual chant playback.", "Оставить кнопки и прослушивание зарядов вручную.");
+
+        grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 14);
+        grid.AddThemeConstantOverride("v_separation", 8);
+        right.AddChild(grid);
         var display = new Label { Text = T("02   /   DISPLAY", "02   /   ЭКРАН") };
         display.AddThemeColorOverride("font_color", TerraceDesign.Focus);
         display.AddThemeFontOverride("font", heading.GetThemeFont("font"));
@@ -212,14 +256,6 @@ internal static class PresentationSettingsDialog
             VerticalAlignment = VerticalAlignment.Center };
         displayPreview.AddThemeFontSizeOverride("font_size", 17);
         grid.AddChild(displayPreview);
-        grid.AddChild(new Label { Text = T("Motion", "Движение") });
-        var reducedMotion = new CheckButton
-        {
-            Name = "presentation-reduced-motion", Text = T("Reduce motion", "Уменьшить движение"),
-            ButtonPressed = initial.ReducedMotion
-        };
-        grid.AddChild(reducedMotion);
-
         // Windowed / fullscreen.
         grid.AddChild(new Label { Text = T("Display mode", "Режим экрана") });
         var mode = new OptionButton { Name = ModeName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -287,6 +323,36 @@ internal static class PresentationSettingsDialog
         scale.ItemSelected += _ => ShowSelection();
         ShowSelection();
 
+        right.AddChild(new HSeparator());
+        var access = new Label { Text = T("03   /   ACCESSIBILITY", "03   /   ДОСТУПНОСТЬ") };
+        access.AddThemeColorOverride("font_color", TerraceDesign.Focus);
+        access.AddThemeFontOverride("font", heading.GetThemeFont("font"));
+        access.AddThemeFontSizeOverride("font_size", 25);
+        right.AddChild(access);
+        var effects = new GridContainer { Columns = 2 };
+        effects.AddThemeConstantOverride("h_separation", 12);
+        effects.AddThemeConstantOverride("v_separation", 8);
+        right.AddChild(effects);
+        var reducedMotion = Switch(effects, "reduced-motion", T("Reduce motion", "Меньше движения"), initial.ReducedMotion);
+        var flashes = Switch(effects, "disable-flashes", T("No flashes", "Без вспышек"), initial.Access.DisableFlashes);
+        var lighting = Switch(effects, "reduced-lighting", T("Dim the lights", "Приглушить свет"), initial.Access.ReducedLighting);
+        var smoke = Switch(effects, "reduced-smoke", T("Less smoke", "Меньше дыма"), initial.Access.ReducedSmoke);
+        var crowd = Switch(effects, "reduced-crowd-motion", T("Calmer crowd", "Спокойнее трибуны"), initial.Access.ReducedCrowdMotion);
+        var shake = Switch(effects, "disable-camera-shake", T("No camera shake", "Без тряски камеры"), initial.Access.DisableCameraShake);
+        // Show the effective overrides without losing the user's individual choices when reduced motion is turned off.
+        void ShowOverrides(bool reduced)
+        {
+            foreach (var control in new[] { flashes, crowd, shake })
+            {
+                if (reduced) control.SetMeta("preferred", control.ButtonPressed);
+                control.Disabled = reduced;
+                if (control.HasMeta("preferred")) control.SetPressedNoSignal(reduced || control.GetMeta("preferred").AsBool());
+            }
+        }
+        bool Preference(CheckButton control) => control.Disabled ? control.GetMeta("preferred").AsBool() : control.ButtonPressed;
+        reducedMotion.Toggled += ShowOverrides;
+        ShowOverrides(initial.ReducedMotion);
+
         var status = new Label
         {
             Name = StatusName,
@@ -299,7 +365,7 @@ internal static class PresentationSettingsDialog
         body.AddChild(status);
         dialog.AddChild(body);
         foreach (var child in body.FindChildren("*", "Label", true, false))
-            if (child is Label label && label != heading && label != display)
+            if (child is Label label && label != heading && label != display && label != access)
                 label.AddThemeColorOverride("font_color", label == status ? TerraceDesign.Focus : TerraceDesign.Text);
         volume.AccessibilityName = T("Master volume", "Общая громкость");
         foreach (var gain in gains.Values) gain.AccessibilityName = gain.TooltipText;
@@ -310,7 +376,9 @@ internal static class PresentationSettingsDialog
                 Math.Clamp((int)Math.Round(volume.Value), 0, 100),
                 mode.Selected == 1,
                 size.GetSelectedId(),
-                scale.Selected == 1, Levels.Read(channel => (int)gains[channel].Value), reducedMotion.ButtonPressed);
+                scale.Selected == 1, Levels.Read(channel => (int)gains[channel].Value), reducedMotion.ButtonPressed,
+                new Access(Preference(flashes), lighting.ButtonPressed, smoke.ButtonPressed, Preference(crowd),
+                    Preference(shake), mute.ButtonPressed));
             if (!Write(chosen))
             {
                 status.Text = T(
@@ -348,12 +416,13 @@ internal static class PresentationSettingsDialog
         var volume = AudioServer.IsBusMute(MasterBus) ? 0
             : Math.Clamp((int)Math.Round(linear * 100f / VolumeStep) * VolumeStep, 0, 100);
         return new Settings(volume, IsFullscreen(window), 0, window.ContentScaleFactor >= (NormalScale + LargerScale) / 2f,
-            Levels.Read(PresentationAudio.Gain), ReducedMotion);
+            Levels.Read(PresentationAudio.Gain), ReducedMotion, _access);
     }
 
     private static void Apply(Window window, Settings settings)
     {
         ReducedMotion = settings.ReducedMotion;
+        _access = settings.Access;
         foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
             PresentationAudio.SetGain(channel, settings.Mix.For(channel));
         AudioServer.SetBusMute(MasterBus, settings.Volume == 0);
@@ -423,8 +492,16 @@ internal static class PresentationSettingsDialog
         for (var i = 0; i < WindowSizes.Length; i++)
             if (WindowSizes[i].X == width && WindowSizes[i].Y == height) sizeId = i + 1;
 
-        var mix = Levels.Read(channel => Math.Clamp(ReadInt(config, ChannelKey(channel), PresentationAudio.DefaultGain(channel)), 0, 100));
-        settings = new Settings(volume, fullscreen, sizeId, larger, mix, ReadInt(config, "reduced_motion", 0) == 1);
+        // Old saves had a single stadium bus. Splitting it must never resurrect muted chants.
+        var oldStand = Math.Clamp(ReadInt(config, "stadium_volume", 100), 0, 100);
+        int Default(PresentationAudio.Channel channel) => channel is PresentationAudio.Channel.Chants
+            or PresentationAudio.Channel.Percussion or PresentationAudio.Channel.Atmosphere
+                ? Math.Min(oldStand, PresentationAudio.DefaultGain(channel)) : PresentationAudio.DefaultGain(channel);
+        var mix = Levels.Read(channel => Math.Clamp(ReadInt(config, ChannelKey(channel), Default(channel)), 0, 100));
+        bool On(string key) => ReadInt(config, key, 0) == 1;
+        settings = new Settings(volume, fullscreen, sizeId, larger, mix, On("reduced_motion"),
+            new Access(On("disable_flashes"), On("reduced_lighting"), On("reduced_smoke"), On("reduced_crowd_motion"),
+                On("disable_camera_shake"), On("mute_ambience")));
         return true;
     }
 
@@ -446,7 +523,13 @@ internal static class PresentationSettingsDialog
     {
         var chosen = settings.SizeId > 0 ? WindowSizes[settings.SizeId - 1] : Vector2I.Zero;
         using var config = new ConfigFile();
-        config.SetValue(Section, "version", 2);
+        config.SetValue(Section, "version", 3);
+        config.SetValue(Section, "disable_flashes", settings.Access.DisableFlashes ? 1 : 0);
+        config.SetValue(Section, "reduced_lighting", settings.Access.ReducedLighting ? 1 : 0);
+        config.SetValue(Section, "reduced_smoke", settings.Access.ReducedSmoke ? 1 : 0);
+        config.SetValue(Section, "reduced_crowd_motion", settings.Access.ReducedCrowdMotion ? 1 : 0);
+        config.SetValue(Section, "disable_camera_shake", settings.Access.DisableCameraShake ? 1 : 0);
+        config.SetValue(Section, "mute_ambience", settings.Access.MuteAmbience ? 1 : 0);
         config.SetValue(Section, "reduced_motion", settings.ReducedMotion ? 1 : 0);
         foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
             config.SetValue(Section, ChannelKey(channel), settings.Mix.For(channel));

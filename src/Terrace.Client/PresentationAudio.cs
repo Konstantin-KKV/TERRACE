@@ -10,11 +10,8 @@ using System.Threading.Tasks;
 using Godot;
 
 /// <summary>
-/// Client sound outside the campaign: four mixer buses under Master, a quiet ambience bed for the screen in view and short
-/// interface cues. Everything here is original and generated in code. Nothing is stored in saves.
-///
-/// Buses: Interface (cues), Environment (headquarters room tone), Stadium (crowd bed and chant replays) and Travel
-/// (train). Master stays bus 0. Gains are owned by <see cref="PresentationSettingsDialog"/>, which persists them.
+/// The screen bed, independent stand layers and short interface cues are client-only.
+/// Channel gains are persisted in presentation.cfg. No mixer state enters campaign saves.
 ///
 /// The host node lives under the root window, so it survives scene changes. It follows the visible screen by itself (see
 /// <see cref="FollowScreens"/>). Root code may also call <see cref="Enter"/> directly. Silence is a valid context: the
@@ -27,9 +24,9 @@ using Godot;
 /// </summary>
 public partial class PresentationAudio : Node
 {
-    internal enum Channel { Interface, Environment, Stadium, Travel }
+    internal enum Channel { Interface, Environment, Stadium, Travel, Chants, Percussion, Atmosphere }
 
-    internal enum Context { Silence, Headquarters, Stadium, Travel, Workshop, Archive }
+    internal enum Context { Silence, Headquarters, Stadium, Travel, Workshop, Archive, Council, Publications }
 
     internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp, Till, Print }
 
@@ -41,13 +38,13 @@ public partial class PresentationAudio : Node
     private const int MixRate = 22050;
     private const int LoopSeconds = 12;
     private const float FadeSeconds = 1.6f;
-    private const double PollSeconds = 0.5;
+    private const double PollSeconds = 0.35;
     private const float DuckGain = 0.35f;
     private const double TargetRms = 0.126; // about -18 dBFS, the level measured on the kit loops
     private const long MaxKitBytes = 24L * 1024 * 1024;
 
-    private static readonly string[] BusNames = { "Interface", "Environment", "Stadium", "Travel" };
-    private static readonly int[] DefaultGains = { 60, 80, 100, 80 };
+    private static readonly string[] BusNames = Enum.GetNames<Channel>();
+    private static readonly int[] DefaultGains = { 60, 80, 100, 80, 85, 75, 65 };
 
     private static PresentationAudio _host;
     private static Context _context = Context.Silence;
@@ -71,7 +68,7 @@ public partial class PresentationAudio : Node
 
     private sealed record Loop(byte[] Pcm, int Rate, bool Stereo, int Frames, string Source, string Warning);
 
-    /// <summary>When true (default), the host derives the context from the current scene twice a second and changes it only
+    /// <summary>When true (default), the host derives the context from the current scene periodically and changes it only
     /// when that observation changes. Set it to false if root code drives <see cref="Enter"/> itself.</summary>
     internal static bool FollowScreens { get; set; } = true;
 
@@ -93,7 +90,7 @@ public partial class PresentationAudio : Node
         _ => Channel.Environment
     };
 
-    /// <summary>Creates the four buses once, after Master, at their default gains. Existing buses are left alone.</summary>
+    /// <summary>Creates the sound buses once, after Master, at their default gains. Existing buses are left alone.</summary>
     internal static void EnsureBuses()
     {
         for (var index = 0; index < BusNames.Length; index++)
@@ -207,6 +204,7 @@ public partial class PresentationAudio : Node
             _beds[index] = new AudioStreamPlayer { Name = $"PresentationAmbience{index + 1}", VolumeDb = SilentDb };
             AddChild(_beds[index]);
         }
+        InstallStand();
         UpdateBeds();
     }
 
@@ -236,6 +234,7 @@ public partial class PresentationAudio : Node
         }
         if (_host != this) return;
         _host = null;
+        ReleaseStand();
         foreach (var player in _cuePlayers.Values.Concat(_beds))
         {
             if (!IsInstanceValid(player)) continue;
@@ -254,14 +253,15 @@ public partial class PresentationAudio : Node
     public override void _Process(double delta)
     {
         _pollClock += delta;
-        if (FollowScreens && _pollClock >= PollSeconds)
+        if (FollowScreens && _pollClock >= (_context == Context.Stadium ? 0.08 : PollSeconds))
         {
             _pollClock = 0;
             FollowCurrentScene();
         }
 
         // A bed waiting for its render starts as soon as the render is ready.
-        if (_bedContext[_front] != _context && _context != Context.Silence) UpdateBeds();
+        if (_bedContext[_front] != _context && _context != Context.Silence && !PresentationSettingsDialog.MuteAmbience) UpdateBeds();
+        MixStand((float)delta);
 
         var step = (float)(delta / FadeSeconds);
         for (var index = 0; index < _beds.Length; index++)
@@ -326,6 +326,7 @@ public partial class PresentationAudio : Node
                 try
                 {
                     (context, intensity) = main.AmbienceContext();
+                    _stand = context == Context.Stadium ? main.StandSound : default;
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ObjectDisposedException)
                 {
@@ -333,6 +334,7 @@ public partial class PresentationAudio : Node
                 }
                 break;
             case StartScene:
+                _stand = default;
                 context = Context.Silence;
                 break;
             default:
@@ -357,7 +359,12 @@ public partial class PresentationAudio : Node
     {
         if (_beds[0] is null) return;
         var wanted = _context;
-        var audible = wanted != Context.Silence && IsAudible(ChannelOf(wanted));
+        if (wanted == Context.Silence && !PresentationSettingsDialog.MuteAmbience)
+        {
+            _bedTarget[0] = _bedTarget[1] = 0f;
+            return;
+        }
+        var audible = !PresentationSettingsDialog.MuteAmbience && IsAudible(ChannelOf(wanted));
         if (!audible)
         {
             // Inaudible beds are stopped outright, so a muted channel costs nothing and reports not playing.
@@ -413,10 +420,12 @@ public partial class PresentationAudio : Node
         var level = context switch
         {
             Context.Headquarters => 0.20f,
-            Context.Stadium => 0.16f + 0.22f * _intensity,
+            Context.Stadium => 0.10f + 0.20f * _intensity,
             Context.Travel => 0.24f,
             Context.Workshop => 0.14f,
             Context.Archive => 0.085f,
+            Context.Council => 0.135f,
+            Context.Publications => 0.12f,
             _ => 0f
         };
         return _ducked ? level * DuckGain : level;
@@ -603,6 +612,8 @@ public partial class PresentationAudio : Node
             Context.Travel => TravelBed(frames, fade),
             Context.Workshop => PaperRoom(frames, fade, press: true),
             Context.Archive => PaperRoom(frames, fade, press: false),
+            Context.Council => CouncilBed(frames, fade),
+            Context.Publications => PaperRoom(frames, fade, press: true, binding: true),
             _ => RoomBed(frames, fade)
         };
         return Encode(bed, 1, MixRate, "procedural", maxGain: 64.0);
@@ -611,7 +622,7 @@ public partial class PresentationAudio : Node
     // Both spaces use the room bus. A distant print roller feeds paper in the
     // workshop. In the archive there is only air and the occasional page turn.
     // These are synthesized from noise, with no imported recordings or vocals.
-    private static float[] PaperRoom(int frames, int fade, bool press)
+    private static float[] PaperRoom(int frames, int fade, bool press, bool binding = false)
     {
         var noise = new Noise(press ? 0x6E27_1357u : 0x6E27_A128u);
         var floor = new float[frames + fade];
@@ -622,7 +633,7 @@ public partial class PresentationAudio : Node
             air += 0.038f * (noise.Next() - air);
             motor += 0.13f * (noise.Next() - motor);
             floor[i] = 0.35f * air;
-            if (press)
+            if (press && !binding)
                 floor[i] += (float)((0.18 + 0.09 * Math.Cos(Math.Tau * 1.5 * t)) * motor
                     + 0.026 * Math.Sin(Math.Tau * 97 * t + 0.4 * Math.Sin(Math.Tau * 3 * t)));
         }
@@ -639,7 +650,14 @@ public partial class PresentationAudio : Node
                 return rub;
             });
         }
-        if (press)
+        if (binding)
+        {
+            // A short run of folded sheets and the staple at the spine.
+            foreach (var t in new[] { 1.5, 1.87, 2.3, 5.2, 8.6 }) Sheet(t, .37);
+            AddEvent(result, 9.1, .14, (time, _) => (.075 * noise.Next() + .21 * Math.Sin(Math.Tau * 316 * time))
+                * Math.Min(1, time * 220) * Math.Exp(-time * 48));
+        }
+        else if (press)
         {
             foreach (var t in new[] { 0.7, 2.03, 3.36, 7.5, 8.83 })
             {
@@ -655,6 +673,18 @@ public partial class PresentationAudio : Node
             Sheet(9.2, 0.21);
         }
         return result;
+    }
+
+    // A quieter meeting room. A pencil moving across the minutes and the scrape of a chair.
+    private static float[] CouncilBed(int frames, int fade)
+    {
+        var floor = RoomBed(frames, fade);
+        var noise = new Noise(0x71CC_1702);
+        var pencil = Biquad.BandPass(1900, .8);
+        foreach (var t in new[] { 1.8, 2.06, 2.48, 6.7, 7.07, 8.5 })
+            AddEvent(floor, t, .24, (time, _) => pencil.Process(noise.Next()) *
+                Math.Sin(Math.PI * time / .24) * (.04 + .028 * Math.Cos(93 * time)));
+        return floor;
     }
 
     // Headquarters: still room air, a muffled street beyond the window and the odd chair creak.
@@ -723,22 +753,7 @@ public partial class PresentationAudio : Node
             output[index] = (float)(crowd[index] * swell + rumble[index] * 0.8);
         }
 
-        // Scattered claps: short bright bursts at fixed pseudo-random places on the loop.
-        var claps = new Noise(0x5EED_0012);
-        for (var clap = 0; clap < 22; clap++)
-        {
-            var at = (claps.Next() * 0.5 + 0.5) * LoopSeconds;
-            var gain = 0.05 + 0.04 * (claps.Next() * 0.5 + 0.5);
-            var burst = new Noise((uint)(0x5EED_1000 + clap));
-            float previous = 0;
-            AddEvent(output, at, 0.06, (time, _) =>
-            {
-                var white = burst.Next();
-                var bright = white - previous;
-                previous = white;
-                return bright * Math.Exp(-time * 90) * gain;
-            });
-        }
+        // Claps are on the separately adjustable percussion layer.
         return output;
     }
 

@@ -9,30 +9,71 @@ public partial class MainScene
 {
     internal (PresentationAudio.Context, float) AmbienceContext()
     {
+        if (_liveSound is { } live) return (PresentationAudio.Context.Stadium, live.Intensity);
         if (_workspaces.Count == 0 || !_organizationMode.Visible)
             return (PresentationAudio.Context.Silence, 0);
         if (_workspaces[Workspace.Overview].Visible) return (PresentationAudio.Context.Headquarters, 0.35f);
+        if (_workspaces[Workspace.Group].Visible) return (PresentationAudio.Context.Council, 0.30f);
+        if (_fanzinePage?.IsVisibleInTree() == true) return (PresentationAudio.Context.Publications, 0.30f);
         if (_workspaces[Workspace.Culture].Visible) return (PresentationAudio.Context.Workshop, 0.35f);
         if (_workspaces[Workspace.Museum].Visible || _workspaces[Workspace.Records].Visible)
             return (PresentationAudio.Context.Archive, 0.25f);
         if (_journeyRail && _journeyPrint?.IsVisibleInTree() == true)
             return (PresentationAudio.Context.Travel, 0.35f);
-        if (_workspaces[Workspace.Matchday].Visible)
-            return (_matchdayAudioContext, _matchdayAudioIntensity);
+        if (_workspaces[Workspace.Matchday].Visible && _fixtureSound is { } fixture)
+            return (PresentationAudio.Context.Stadium, fixture.Intensity);
         if (_workspaces[Workspace.World].Visible && _atlasAwayFixture.HasValue)
             return (PresentationAudio.Context.Travel, 0.35f);
         return (PresentationAudio.Context.Silence, 0);
     }
 
-    private PresentationAudio.Context _matchdayAudioContext;
-    private float _matchdayAudioIntensity;
+    private PresentationAudio.Stand? _fixtureSound, _liveSound;
+    internal PresentationAudio.Stand StandSound
+    {
+        get
+        {
+            var stand = _liveSound ?? _fixtureSound ?? default;
+            var volume = ChantSoundMuted ? 0f : (float)(_chantVolume.Value / _chantVolume.MaxValue);
+            return stand with { SongLevel = stand.SongLevel * volume };
+        }
+    }
+
+    // Presentation timeline supplied by the terrace replay. No timers advance the campaign or invent scores.
+    private void SoundTerrace(int cues, int mood, float progress, float intensity, bool away, int participants)
+    {
+        var stand = _fixtureSound ?? default;
+        _liveSound = stand with
+        {
+            Cues = cues, Mood = (PresentationAudio.Reaction)mood, Progress = Math.Clamp(progress, 0, 1),
+            Intensity = Math.Clamp(intensity, 0, 1), Away = away, Participants = Math.Max(0, participants)
+        };
+    }
+
+    private void EndTerraceSound() => _liveSound = null;
 
     private void SelectMatchdayAmbience(Fixture fixture)
     {
-        _matchdayAudioContext = fixture?.Result is null ? PresentationAudio.Context.Silence : PresentationAudio.Context.Stadium;
-        if (_matchdayAudioContext != PresentationAudio.Context.Stadium) return;
-        var chant = _simulator.ChantsOf(GetSelectedOrganization().Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
-        _matchdayAudioIntensity = chant?.Outcome is { } outcome ? Math.Clamp(outcome.CrowdIntensity / 100f, 0f, 1f) : 0.25f;
+        _fixtureSound = null;
+        if (fixture == null) return;
+        var organization = GetSelectedOrganization();
+        var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
+        var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
+        var visit = _simulator.MatchdayPlanFor(organization.Id, fixture.Id)?.Outcome;
+        var display = _simulator.ChoreographyFor(organization.Id, fixture.Id)?.Outcome;
+        var participants = visit?.Attendance ?? display?.Participants ?? 0;
+        var hasSong = chant?.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 };
+        var strength = hasSong ? Math.Clamp(chant.Outcome.CrowdIntensity / 100f, 0, 1) : 0f;
+        int margin = fixture.Kind != FootballFixtureKind.NationalFriendly && fixture.Result is { } score &&
+            (away ? fixture.AwayClubId : fixture.HomeClubId) == organization.ClubId
+                ? (away ? -1 : 1) * (score.HomeGoals - score.AwayGoals) : 0;
+        var mood = fixture.Result == null ? PresentationAudio.Reaction.Anticipation :
+            margin < 0 ? PresentationAudio.Reaction.Disappointment :
+            margin > 0 ? PresentationAudio.Reaction.Celebration : PresentationAudio.Reaction.Applause;
+        var intensity = fixture.Result == null ? .12f : Math.Max(strength, participants > 0 ? .42f : .23f);
+        var song = chant?.Outcome?.Performance == ChantPerformance.Coordinated ? strength : strength * .44f;
+        _fixtureSound = new PresentationAudio.Stand(
+            display?.Result is ChoreographyResult.Complete or ChoreographyResult.Partial ? 32 : 0,
+            mood, 1, intensity, away, participants, chant?.MotifId == ChantCatalog.TwoEndsEcho, song);
     }
 
     private OptionButton _chantFixture = null!;
@@ -56,7 +97,7 @@ public partial class MainScene
     private string _scoredMotif;
 
     // The ink bars and the PCM player share a single sequence, including rests.
-    private static double[] ChantAccents(bool echo) => echo
+    internal static double[] ChantAccents(bool echo) => echo
         ? new[] { 1.0, 0.35, 0.0, 0.78, 0.93, 0.0, 0.58, 0.36 }
         : new[] { 0.88, 0.62, 0.0, 0.91, 0.55, 0.42, 0.0, 0.66 };
 
@@ -175,7 +216,7 @@ public partial class MainScene
         audioControls.AddChild(_chantMute);
         _chantFeedback = OverviewLabel(sound, "", 18, Burgundy);
         _chantFeedback.Name = "chant-feedback";
-        _chantAudio = new AudioStreamPlayer { Name = "ChantAtmospherePlayback", Bus = PresentationAudio.BusName(PresentationAudio.Channel.Stadium) };
+        _chantAudio = new AudioStreamPlayer { Name = "ChantAtmospherePlayback", Bus = PresentationAudio.BusName(PresentationAudio.Channel.Chants) };
         AddChild(_chantAudio);
         _chantAudio.Finished += () =>
         {
@@ -354,7 +395,8 @@ public partial class MainScene
     private ChantPlan SelectedChant() =>
         _simulator.ChantsOf(GetSelectedOrganization().Id).SingleOrDefault(plan => plan.Id == _recordedChant);
 
-    private bool ChantSoundMuted => _chantMute.ButtonPressed || _chantVolume.Value <= 0 || AudioServer.IsBusMute(0);
+    private bool ChantSoundMuted => _chantMute is null || _chantMute.ButtonPressed || _chantVolume.Value <= 0 ||
+        !PresentationAudio.IsAudible(PresentationAudio.Channel.Chants);
 
     private void ShowChantAudioButton()
     {
@@ -424,7 +466,8 @@ public partial class MainScene
     {
         if (chant?.Outcome is not { CrowdIntensity: > 0 } outcome || ChantSoundMuted) return;
         StopChantPlayback();
-        _chantAudio.Stream = SynthesizeAtmosphere(chant.MotifId, outcome);
+        _chantAudio.Stream = PresentationAudio.ChantReplay(chant.MotifId == ChantCatalog.TwoEndsEcho,
+            outcome.CrowdIntensity, outcome.Voices.Count, outcome.Performance == ChantPerformance.Coordinated);
         _playingChant = chant.Id;
         PresentationAudio.Duck(true);
         _chantAudio.Play();
@@ -440,7 +483,7 @@ public partial class MainScene
 
     private void PlayLatestNewChant(DateOnly previousDate)
     {
-        if (ChantSoundMuted) return;
+        if (ChantSoundMuted || PresentationSettingsDialog.MuteAmbience) return;
         var latest = _simulator.ChantsOf(GetSelectedOrganization().Id)
             .Where(item => item.Outcome is { CrowdIntensity: > 0 } result && result.PerformedOn > previousDate)
             .OrderByDescending(item => item.Outcome!.PerformedOn).ThenBy(item => item.Id.Value).FirstOrDefault();
@@ -458,34 +501,4 @@ public partial class MainScene
         if (silent) StopChantPlayback();
     }
 
-    // Original pulse patterns rendered into short PCM clips. Intensity affects tempo and timbre and keeps each record reproducible.
-    private static AudioStreamWav SynthesizeAtmosphere(string motifId, ChantOutcome outcome)
-    {
-        const int mixRate = 22050;
-        var echo = motifId == ChantCatalog.TwoEndsEcho;
-        var accents = ChantAccents(echo);
-        var intensity = outcome.CrowdIntensity / 100.0;
-        var beatSamples = (int)(mixRate * (0.44 - 0.16 * intensity));
-        var samples = new byte[beatSamples * accents.Length * 2];
-        for (var beat = 0; beat < accents.Length; beat++)
-        {
-            var accent = accents[beat];
-            if (accent == 0) continue;
-            var tone = echo && beat >= 4 ? 153.0 : 132.0;
-            for (var sample = 0; sample < beatSamples; sample++)
-            {
-                var time = sample / (double)mixRate;
-                var fraction = sample / (double)beatSamples;
-                var envelope = Math.Min(1, fraction * 16) * Math.Pow(1 - fraction, 2);
-                var hum = Math.Sin(2 * Math.PI * tone * time) * 0.35
-                    + Math.Sin(2 * Math.PI * tone * 1.02 * time) * (0.12 + intensity * 0.17)
-                    + Math.Sin(2 * Math.PI * 53 * time) * 0.26 * Math.Exp(-12 * fraction);
-                var value = (short)(short.MaxValue * 0.55 * accent * envelope * hum * (0.35 + 0.55 * intensity));
-                var offset = (beat * beatSamples + sample) * 2;
-                samples[offset] = (byte)value;
-                samples[offset + 1] = (byte)(value >> 8);
-            }
-        }
-        return new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = mixRate, Data = samples };
-    }
 }
