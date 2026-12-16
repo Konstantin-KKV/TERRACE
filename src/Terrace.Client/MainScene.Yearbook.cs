@@ -58,7 +58,9 @@ public partial class MainScene
             Math.Min(26,320/revision.Columns));
         grid.SetMeta("pattern",display.Pattern.ToArray());
         grid.SetMeta("source",proof.Source.Value.ToString());
-        return ColumnBody(spread);
+        var notes = ColumnBody(spread);
+        if (SourcePlates(revision) is { Length: >0 } source) OverviewLabel(notes,source,17,Ink);
+        return notes;
     }
 
     private void AnnualBylines(Container page, SupporterYearbook book,int year)
@@ -139,6 +141,7 @@ public partial class MainScene
         var margin = DocumentSurface(spread,"receipt",Newsprint,1f,16,14);
         var mast = Columns(sheet,12);
         EditorialLabel(mast,BiographyText("From the terraces","Итоги трибун"),34,Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var personalPlate = SymbolBlock.Box(mast,"symbol-yearbook-cover");
         var picker = new OptionButton { Name = "honours-year" };
         foreach (var season in years) picker.AddItem(season.ToString());
         mast.AddChild(picker);
@@ -153,6 +156,9 @@ public partial class MainScene
             ClearChildren(details);
             var sheetYear = book.Review(year);
             var closed = year < _world.CurrentDate.Year;
+            if (book.Personal)
+                SymbolBlock.Set(personalPlate,_world.Career.PersonalMark(SymbolContext.Yearbook,
+                    closed ? new DateOnly(year,12,31) : _world.CurrentDate),_russian);
             var previous = comparison == year ? null : book.Review(comparison);
             var rows = book.Edition(year,scope);
             foreach (var tool in scopes.GetChildren().OfType<Button>())

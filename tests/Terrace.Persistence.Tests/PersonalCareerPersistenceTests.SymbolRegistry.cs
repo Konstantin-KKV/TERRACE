@@ -1,0 +1,161 @@
+using System.Text.Json.Nodes;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public sealed partial class PersonalCareerPersistenceTests
+{
+    [Fact]
+    public void SymbolRegistry_keeps_union_geography_and_artwork_separate_at_a_change_of_flag()
+    {
+        var before = new DateOnly(2027,12,31);
+        var after = before.AddDays(1);
+        var options = CircuitStarts.Options(true);
+        foreach (var town in options)
+        {
+            var country = SymbolRegistry.Official(town.Country.Id,before)!;
+            var association = SymbolRegistry.Union(town.Association.Id,before)!;
+            Assert.Equal(SymbolKind.Country,country.Kind);
+            Assert.Equal(SymbolKind.Association,association.Kind);
+            Assert.Equal(town.Country.Id,association.Country);
+            Assert.False(country.Available(SymbolUse.Personal,before));
+            Assert.False(association.Available(SymbolUse.Workshop,before));
+            Assert.NotEqual(country.Id,association.Id);
+        }
+        foreach (var plate in SymbolRegistry.Plates)
+        {
+            Assert.Same(plate,SymbolRegistry.Resolve(plate.Id));
+            Assert.Equal(18,plate.Cut.Length);
+            Assert.All(plate.Cut,c => Assert.True(c is '#' or '.'));
+            Assert.NotEqual(plate.Ink,plate.Paper);
+            Assert.NotEqual(plate.En,plate.Ru);
+            Assert.NotEqual(plate.Meaning,plate.MeaningRu);
+            Assert.Equal(SymbolReview.OriginalInternal,plate.Review);
+            Assert.NotEmpty(plate.Attribution);
+        }
+        Assert.Null(SymbolRegistry.Official(new CountryId(Guid.Empty),before));
+        var home = options.Single(s => s.Group == RegionalCircuitCampaign.CustomsHouseStand);
+        var old = SymbolRegistry.Official(home.Country.Id,before)!;
+        Assert.False(old.Available(SymbolUse.Workshop,before));
+        Assert.True(old.Available(SymbolUse.Workshop,after));
+        Assert.False(old.Available(SymbolUse.Geography,after));
+        Assert.NotEqual(old.Id,SymbolRegistry.Official(home.Country.Id,after)!.Id);
+        Assert.Equal("##..###....#######",SymbolRegistry.Resolve(old.Id)!.Cut);
+        Assert.Empty(SymbolRegistry.Notebook(CampaignFactory.CreateNewCampaign(99),after));
+    }
+
+    [Fact]
+    public void SymbolRegistry_replays_a_paid_historic_plate_after_revision_and_change_of_flag()
+    {
+        var owner = RegionalCircuitCampaign.CustomsHouseStand;
+        var world = CircuitStarts.Create(99,false,owner);
+        var group = world.Organizations[owner];
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var available = SymbolRegistry.Plates.Where(p => SymbolRegistry.CanPrint(world,owner,p,world.CurrentDate)).ToList();
+        Assert.Equal(4,available.Count);
+        var quay = available.Single(p => p.Kind == SymbolKind.Historical);
+        var layer = quay.Layer(Guid.NewGuid());
+        var pattern = StandDesignGeometry.Pattern(3,6,[layer]);
+        Assert.Equal(["RRRRWR","WRWWRW","WRWWRW"],pattern);
+        foreach (var blocked in SymbolRegistry.Plates.Except(available))
+            Assert.Throws<InvalidOperationException>(() => sim.SaveStandDesign(owner,null,"Not available",StandSurface.LowerId,
+                [blocked.Layer(Guid.NewGuid())]));
+        var drawing = sim.SaveStandDesign(owner,null,"The landing",StandSurface.LowerId,[layer]);
+        var fixture = world.Fixtures.Where(f => f.HomeClubId == group.ClubId && f.Date > world.CurrentDate.AddDays(5))
+            .OrderBy(f => f.Date).First();
+        sim.ConfirmChoreography(owner,fixture.Id,StandDesignCatalog.LayoutIdFor(drawing.Id,1));
+        var original = Assert.Single(world.Choreographies).Pattern;
+        var second = available.Single(p => p.Kind == SymbolKind.Organization).Layer(layer.LayerId!.Value);
+        sim.SaveStandDesign(owner,drawing.Id,drawing.Name,StandSurface.LowerId,[second]);
+        sim.AdvanceTo(new DateOnly(2028,1,1));
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(69,json["FormatVersion"]!.GetValue<int>());
+            var restored = store.Load(path);
+            var display = restored.Choreographies.Single(c => c.Design?.DesignId == drawing.Id);
+            Assert.Equal(ChoreographyResult.Complete,display.Outcome!.Result);
+            Assert.Equal(original,display.Pattern);
+            var saved = Assert.Single(restored.StandDesigns);
+            Assert.Equal(pattern,StandDesignGeometry.Pattern(3,6,saved.Revisions[0].Layers));
+            Assert.Equal(quay.Id,saved.Revisions[0].Layers.Single().StencilId);
+            Assert.Equal(second.StencilId,saved.Latest.Layers.Single().StencilId);
+            var plate = json["StandDesigns"]![0]!["Revisions"]![1]!["Layers"]![0]!;
+            foreach (var bad in new[] { "symbol/union-ports-01","symbol/inland-01","symbol/serrandia-01","symbol/missing" })
+            {
+                plate["StencilId"] = bad;
+                File.WriteAllText(path,json.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            plate["StencilId"] = second.StencilId;
+            json["FormatVersion"] = 65;
+            File.WriteAllText(path,json.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
+    public void SymbolRegistry_choices_are_optional_private_dated_and_never_a_public_position()
+    {
+        var owner = RegionalCircuitCampaign.CustomsHouseStand;
+        var world = CircuitStarts.Create(99,false,owner);
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var person = world.Organizations[owner].Members.Keys.First();
+        sim.BeginPersonalCareer(person);
+        var career = world.Career!;
+        var start = world.CurrentDate;
+        var marks = SymbolRegistry.Notebook(world,start).ToList();
+        var a = marks.First().Id;
+        var b = marks.Last().Id;
+        Assert.Null(career.SymbolChoices);
+        Assert.Null(career.PersonalMark(SymbolContext.Notebook,start));
+        var publicCard = sim.IntroductionOf(person);
+        sim.SetPersonalMark(a,SymbolContext.Notebook,-2);
+        sim.SetPersonalMark(a,SymbolContext.Yearbook,2);
+        sim.SetPersonalMark(b,SymbolContext.Yearbook,1);
+        Assert.Throws<InvalidOperationException>(() => sim.SetPersonalMark(a,SymbolContext.Yearbook,2));
+        Assert.Throws<InvalidOperationException>(() => sim.SetPersonalMark("symbol/unknown",SymbolContext.Yearbook,1));
+        Assert.Throws<InvalidOperationException>(() => sim.SetPersonalMark("symbol/serrandia-01",SymbolContext.Yearbook,1));
+        Assert.Throws<InvalidOperationException>(() => sim.SetPersonalMark(a,SymbolContext.Yearbook,3));
+        sim.AdvanceTo(start.AddDays(1));
+        sim.SetPersonalMark(a,SymbolContext.Yearbook,0);
+        Assert.Equal(publicCard.Views,sim.IntroductionOf(person).Views);
+        Assert.Equal(SelfDescription.Blank,career.CurrentDescription);
+        Assert.All(world.History.Where(h => h.Type==SymbolChoice.Evidence),e =>
+        {
+            Assert.Empty(e.RestrictedTo!);
+            Assert.DoesNotContain("symbol/",e.Description);
+            Assert.Null(sim.PublishedNewsItem(owner,e.Id));
+        });
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var saved = File.ReadAllText(path);
+            var after = store.Load(path).Career!;
+            Assert.Equal(-2,after.SymbolStrength(a,SymbolContext.Notebook));
+            Assert.Null(after.PersonalMark(SymbolContext.Notebook,world.CurrentDate));
+            Assert.Equal(a,after.PersonalMark(SymbolContext.Yearbook,start)!.Id);
+            Assert.Equal(b,after.PersonalMark(SymbolContext.Yearbook,world.CurrentDate)!.Id);
+            void Reject(Action<JsonNode,JsonNode> change)
+            {
+                var root = JsonNode.Parse(saved)!;
+                change(root,root["PersonalCareer"]!["SymbolChoices"]!);
+                File.WriteAllText(path,root.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            Reject((root,_) => root["FormatVersion"]=65);
+            Reject((_,list) => list[0]!["Strength"]=1);
+            Reject((_,list) => list[1]!["Plate"]=b);
+            Reject((_,list) => list[2]!["Context"]=0);
+            Reject((_,list) => list.AsArray().RemoveAt(2));
+            Reject((root,_) => root["History"]!.AsArray().First(e =>
+                e!["Type"]!.GetValue<string>()==SymbolChoice.Evidence)!["RestrictedTo"]=null);
+        });
+    }
+}

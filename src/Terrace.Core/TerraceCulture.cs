@@ -145,6 +145,8 @@ public static class StandDesignGeometry
             case DesignElementKind.Flags:
                 return (sourceRow + sourceColumn) % 2 == 0 ? element.Colour : element.SecondaryColour;
             case DesignElementKind.Cards:
+                if (element.StencilId != null && SymbolRegistry.Resolve(element.StencilId) is { } mark)
+                    return mark.InkAt(sourceRow,sourceColumn,width,height) ? element.Colour : element.SecondaryColour;
                 return sourceRow % 2 == 0 ? element.Colour : element.SecondaryColour ?? element.Colour;
             case DesignElementKind.FabricBanner:
                 return element.Colour;
@@ -278,6 +280,12 @@ public static class StandDesignGeometry
         {
             if (element.StencilId != LocalMosaic.Stencil || element.Kind != DesignElementKind.Cards ||
                 element.LayerId == null || !mosaic.Valid()) return "invalid private PNG trace.";
+        }
+        else if (element.StencilId != null && SymbolRegistry.Resolve(element.StencilId) is { } mark)
+        {
+            if (!mark.Uses.HasFlag(SymbolUse.Workshop) || element.Kind != DesignElementKind.Cards ||
+                element.LayerId == null || element.SecondaryColour == null || element.Colour == element.SecondaryColour)
+                return "a local motif requires two different card colours.";
         }
         else if (element.StencilId is not (null or "stripes-v1" or "flags-v1" or "diamond-v1" or "disc-v1" or "pennant-v1" or "bar-v1"))
             return "unknown artwork source.";

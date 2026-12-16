@@ -202,6 +202,9 @@ public sealed partial class CampaignSimulator
                 return $"{organization.Name} already has a design named '{trimmed}'. Save a revision of it or choose another name.";
         }
 
+        if (layers.Any(layer => SymbolRegistry.Resolve(layer?.StencilId) is { } mark &&
+                !SymbolRegistry.CanPrint(_world,organizationId,mark,_world.CurrentDate)))
+            return "This motif is unavailable in this workshop on this date.";
         return EstimateStandDesign(organizationId, sectorId, layers).Problems.FirstOrDefault();
     }
 

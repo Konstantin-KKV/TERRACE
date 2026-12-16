@@ -619,6 +619,12 @@ public partial class MainScene
         if (ShowCountryRoutes(country)) return;
         _routePlot = null;
         ClearChildren(_atlasLeagueSheet);
+        if (SymbolRegistry.Official(country,_world.CurrentDate) is { } flag)
+        {
+            var strip = Columns(_atlasLeagueSheet,12);
+            SymbolBlock.Set(SymbolBlock.Box(strip,"atlas-official"),flag,_russian);
+            OverviewLabel(strip,SymbolBlock.Caption(flag,_russian),17,TerracePlanView.Pencil).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
         var custom=_world.Sandbox?.Countries.FirstOrDefault(c=>c.Key("country")==country.Value);
         var heading = custom!=null ? $"{custom.Name} · {custom.League}" : regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")

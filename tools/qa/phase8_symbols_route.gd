@@ -1,0 +1,94 @@
+extends "phase8_circuit_route.gd"
+
+func option_key(key: String, delta: int) -> bool:
+    var field := named_control(key) as OptionButton
+    if not check(field!=null and field.is_visible_in_tree() and not field.disabled,"Missing choice "+key):return false
+    var expected := field.selected + delta
+    field.grab_focus()
+    for i in 3:await process_frame
+    await key_in(root,KEY_SPACE)
+    for i in 40:
+        if field.get_popup().visible and field.get_popup().has_focus():break
+        await process_frame
+    if not check(field.get_popup().visible,"Menu closed "+key):return false
+    for i in abs(delta):await key_in(root,KEY_UP if delta<0 else KEY_DOWN)
+    await key_in(root,KEY_ENTER)
+    for i in 16:await process_frame
+    var changed := named_control(key) as OptionButton
+    return check(changed!=null and changed.selected==expected,"Value lost "+key)
+
+func run() -> void:
+    var profile := "terrace-symbols-" + Crypto.new().generate_random_bytes(12).hex_encode()
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", profile)
+    save_path = ProjectSettings.globalize_path("user://campaign-save.json")
+    if not check(save_path.get_base_dir().get_file()==profile and not FileAccess.file_exists(save_path),"Private slot missing"):return
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    change_scene_to_file("res://StartScene.tscn")
+    await scene_changed
+    (named_control("start-setup") as FoldableContainer).folded = false
+    var format := named_control("start-format") as OptionButton
+    format.select(format.get_item_index(4))
+    format.item_selected.emit(format.selected)
+    (named_control("start-seed") as LineEdit).text = "99"
+    for tick in 4:await process_frame
+    if not await click("start-home-end",true):return
+    for tick in 3:await process_frame
+    var panel := named_control("start-directory") as Window
+    var query := named_control("directory-filter") as LineEdit
+    var flag := named_control("directory-official") as TextureRect
+    var seal := named_control("directory-union") as TextureRect
+    if not check(flag!=null and seal!=null,"Missing directory emblem controls"):return
+    await type_query(panel,"zzzz")
+    if not check(not flag.visible and not seal.visible,"Stale labels on an empty result"):return
+    query.select_all()
+    await type_query(panel,"Belvarre")
+    if not check(flag.texture!=null and flag.get_meta("plate")=="symbol/lorvenne-01","Lorvenne flag missing"):return
+    query.select_all()
+    await type_query(panel,"Puerto Calandra")
+    if not check(flag.texture!=null and flag.get_meta("plate")=="symbol/serrandia-01" and
+        seal.texture!=null and seal.get_meta("plate")=="symbol/union-ports-01","Wrong geography or association"):return
+    if not await capture("01-register.png"):return
+    (named_control("directory-choose") as Button).grab_focus()
+    await key_in(panel,KEY_ENTER)
+    for tick in 4:await process_frame
+    if not await click("start-new",true):return
+    for tick in 15:await process_frame
+    if not await click("nav-culture",true):return
+    var title := choose("Landing","Пристань")
+    var label := named_control("design-name-input") as LineEdit
+    label.text = title
+    label.text_changed.emit(title)
+    var marks := named_control("design-motif") as OptionButton
+    if not check(marks.item_count==4 and marks.is_visible_in_tree(),"Local workshop library missing"):return
+    if not await option_key("design-motif",1):return
+    if not check(marks.get_item_metadata(1)=="symbol/quay-01" and marks.get_item_icon(1)!=null,"Historic print missing"):return
+    if not await click("design-motif-add",true) or not await capture("02-workshop.png"):return
+    if not await click("design-save",true):return
+    var state := await read_pointer_save()
+    if not check(state.get("FormatVersion")==69 and state.StandDesigns[0].Revisions[0].Layers[0].StencilId=="symbol/quay-01","Wrong revision"):return
+    if not await click("campaign-career-mode",true):return
+    var people := named_control("career-candidate") as OptionButton
+    var name := "Ileana Ortúzar"
+    for index in people.item_count:
+        if people.get_item_text(index).begins_with(name):
+            people.select(index)
+            people.item_selected.emit(index)
+            await process_frame
+            break
+    if not await click(choose("Begin as ", "Начать за: ")+name):return
+    if not await click("read-personal-profile",true) or not await click("profile-tab-3",true):return
+    if not await option_key("symbol-Notebook-0",2) or not await option_key("symbol-Yearbook-1",1):return
+    if not await option_key("symbol-Notebook-1",-1) or not await capture("03-personal.png"):return
+    for i in 7:
+        var heading := named_control("symbol-heading-"+str(i)) as Label
+        if not check(heading.size.x>250 and heading.get_line_count()<=2,"Motif caption too narrow"):return
+    var changed := await read_pointer_save()
+    if not check(changed.PersonalCareer.SymbolChoices.size()==3 and changed.StandDesigns==state.StandDesigns,
+        "Private cover changed a group design"):return
+    if not await click("campaign-load-command",true) or not await click("read-personal-profile",true):return
+    if not check(named_control("symbol-notebook-cover").get_meta("plate")=="symbol/coast-01","Lost personal preference"):return
+    if not await click("read-annual",true) or not await capture("04-yearbook.png"):return
+    if not check(named_control("symbol-yearbook-cover").get_meta("plate")=="symbol/inland-01","Wrong book"):return
+    print("GODOT SYMBOLS PASS ",choose("EN","RU")," ",root.size," dated country, union, regional artwork, private covers and reload")
+    root.close_requested.emit()

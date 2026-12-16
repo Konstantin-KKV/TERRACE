@@ -63,9 +63,13 @@ public partial class MainScene
         string T(string en,string ru) => BiographyText(en,ru);
         var index = new HBoxContainer();
         page.AddChild(index);
-        var leaves = new VBoxContainer[3];
-        var tabs = new Button[3];
-        var titles = new[]{T("Profile and signature","Профиль и подпись"),T("In my own words","О себе"),T("My views","Моя позиция")};
+        var plates = SymbolRegistry.Notebook(_world,_world.CurrentDate).ToArray();
+        var titles = new List<string>{T("Profile and signature","Профиль и подпись"),T("In my own words","О себе"),T("My views","Моя позиция")};
+        if (plates.Length != 0) titles.Add(T("My symbols","Мои символы"));
+        var leaves = new VBoxContainer[titles.Count];
+        var tabs = new Button[titles.Count];
+        if (career.PersonalMark(SymbolContext.Notebook,_world.CurrentDate) is { } badge)
+            SymbolBlock.Set(SymbolBlock.Box(index,"symbol-notebook-cover"),badge,_russian);
         void Select(int selected)
         {
             _profileLeaf = selected;
@@ -203,6 +207,7 @@ public partial class MainScene
             if (view == career.PersonalView(view.Topic)) { prior.Text = T("No change.","Изменений нет.");return; }
             RunCareerAction(() => { _simulator.ReflectOn(view); return T("View recorded.","Позиция записана."); });
         }).Name = "self-confirm-view";
-        Select(_profileLeaf);
+        if (plates.Length > 0) BuildSymbolNotebook(leaves[3],career,plates);
+        Select(Math.Min(_profileLeaf,tabs.Length-1));
     }
 }

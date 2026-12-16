@@ -470,6 +470,7 @@ public partial class MainScene
         var rack = DraftWell(stack, "design-rack-scroll", 104);
         BenchHeading(rack, "02", BiographyText("Stencils", "Трафареты"));
         BuildStencilRack(rack);
+        BuildMotifRack(rack);
         BenchHeading(groupTools, "05", BiographyText("Arrange a set", "Набор и выравнивание"));
         BuildLayerAlignment(groupTools);
         BuildLinkedCuts(groupTools);
@@ -1200,7 +1201,7 @@ public partial class MainScene
         }
     }
 
-    private static Color CultureCellColour(char cell) => cell switch
+    internal static Color CultureCellColour(char cell) => cell switch
     {
         'R' => Colors.Firebrick, 'W' => Colors.WhiteSmoke, 'K' => Colors.Black, 'B' => Colors.RoyalBlue,
         'Y' => Colors.Gold, 'G' => Colors.SeaGreen, 'O' => Colors.DarkOrange, 'P' => Colors.MediumPurple,
@@ -1278,6 +1279,9 @@ public partial class MainScene
         { } reason when _russian && reason.StartsWith("Nothing has changed since revision ", StringComparison.Ordinal)
             && _editedDesign is { } id => $"Сохранена версия {_simulator.GetStandDesign(id).Latest.Number}.",
         "A design needs a name." => WorkshopUi("design-needs-name"),
+        { } reason when _russian && reason.Contains("a local motif requires two different card colours.") =>
+            "Для местного мотива выберите карточки двух разных цветов.",
+        "This motif is unavailable in this workshop on this date." when _russian => "Сейчас этот мотив недоступен в вашей мастерской.",
         "A design needs at least one element." => WorkshopUi("design-needs-element"),
         _ => message
     };

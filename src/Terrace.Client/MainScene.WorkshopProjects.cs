@@ -206,6 +206,7 @@ public partial class MainScene
                     $"Выбранный эскиз   /   заказов {uses.Count} · матчей {played} · тиражей {runs}");
                 var artist = drawing.DesignerId is { } author ? CharacterName(author) : OrganizationName(owner);
                 caption.Text = stamp+"\n"+artist+"   /   "+SectorShortName(art.Sector)+T($"   ·   {r.Layers.Count} layers",$"   ·   слоёв {r.Layers.Count}");
+                if (SourcePlates(r) is { Length: >0 } source) caption.Text += "\n"+source;
                 if (r.Number == 1 && _world.Career?.DesignCommissions?.FirstOrDefault(c =>
                         c.Closure?.Drawing == drawing.Id)?.Terms is { } credits)
                 {

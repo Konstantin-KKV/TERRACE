@@ -103,9 +103,16 @@ public partial class StartScene
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation",9);
         main.AddChild(body);
-        var location = Heading(body,"",18,wheat);
+        var placeRow = new HBoxContainer();
+        body.AddChild(placeRow);
+        var flag = SymbolBlock.Box(placeRow,"directory-official");
+        var location = Heading(placeRow,"",18,wheat);
         var title = Heading(body,"",30,ink);
-        var ground = Heading(body,"",18,ink);
+        var venueRow = new HBoxContainer();
+        body.AddChild(venueRow);
+        var seal = SymbolBlock.Box(venueRow,"directory-union");
+        seal.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        var ground = Heading(venueRow,"",18,ink);
         body.AddChild(RuleLine(GroundRule,1));
         var group = Heading(body,"",26,ink);
         var register = Heading(body,"",18,ink);
@@ -126,10 +133,15 @@ public partial class StartScene
             {
                 title.Text = Local("No matching groups","Группы не найдены");
                 location.Text = ground.Text = group.Text = register.Text = next.Text = "";
+                SymbolBlock.Set(flag,null,_russian);
+                SymbolBlock.Set(seal,null,_russian);
                 return;
             }
             var item = candidates[index];
             location.Text = item.Location(_russian);
+            var opening = CircuitRegister.Current.Epoch;
+            SymbolBlock.Set(flag,SymbolRegistry.Official(item.Country.Id,opening),_russian);
+            SymbolBlock.Set(seal,SymbolRegistry.Union(item.Association.Id,opening),_russian);
             title.Text = item.Club.Name;
             title.AddThemeColorOverride("font_color",TerracePresentation.AccentFor(item.Club.Id));
             ground.Text = item.Ground.Name + "\n" + item.Division + "\n" + (_russian ? item.Association.Ru : item.Association.Name);
