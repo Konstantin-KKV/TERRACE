@@ -144,7 +144,8 @@ public sealed partial class JsonCampaignStore
     internal const int InterruptedVersion = 115;
     internal const int ReturnVersion = 116;
     internal const int MillhavenVersion = 117;
-    public const int CurrentFormatVersion = MillhavenVersion;
+    internal const int ReaderVersion = 118;
+    public const int CurrentFormatVersion = ReaderVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -179,7 +180,9 @@ public sealed partial class JsonCampaignStore
             Interruption = world.Interruption,
             Homecoming = world.Homecoming,
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
-            FormatVersion = world.MillhavenLetters.Count!=0 ? MillhavenVersion
+            ArchiveRequest = world.ArchiveRequest,
+            FormatVersion = world.ArchiveRequest!=null ? ReaderVersion
+                : world.MillhavenLetters.Count!=0 ? MillhavenVersion
                 : world.Homecoming!=null ? ReturnVersion
                 : world.Interruption!=null ? InterruptedVersion
                 : world.Career?.National!=null ? NationalFollowingVersion
@@ -704,7 +707,6 @@ public sealed partial class JsonCampaignStore
         RecordPhase("branches");
         LoadCommunityState(snapshot, world);
         ValidateTraditionProjects(world);
-        ValidateArchiveCustody(world);
         ValidateStandReturns(world);
         RecordPhase("community");
         LoadFanzines(snapshot, world);
@@ -720,6 +722,8 @@ public sealed partial class JsonCampaignStore
         LoadCoasts(snapshot,world);
         LoadInterruptedSeason(snapshot,world);
         LoadMillhaven(snapshot,world);
+        LoadMillhavenArchive(snapshot,world);
+        ValidateArchiveCustody(world);
         LoadPrintStay(snapshot,world);
         LoadPrintLessons(snapshot,world);
         LoadClubInstitutions(snapshot, world);
@@ -1541,6 +1545,8 @@ public sealed partial class JsonCampaignStore
         public List<StandDebate>? StandDebates { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<StandRelief>? StandBreaks { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public MillhavenArchive? ArchiveRequest { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<MillhavenLetter>? MillhavenLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

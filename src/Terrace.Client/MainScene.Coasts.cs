@@ -452,12 +452,116 @@ public partial class MainScene
         Rule(_exchangeLead,RuleInk,1);
     }
 
+    private void ShowReadingArchive(Organization group)
+    {
+        if (!_world.RegionalBranches.Any(b=>b.BranchOrganizationId==group.Id && b.SiteId==MillhavenLetter.Site)) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var date=MillhavenArchive.Anniversary(_world);
+        var student=MillhavenArchive.Applicant;
+        var issue=_world.MillhavenLetters[0];
+        BoldLabel(_exchangeLead,T("MILLHAVEN    /    THE FIRST PROGRAMME","МИЛЛХЕЙВЕН    /    ПЕРВАЯ ПРОГРАММКА"),18,Burgundy).Name="loan-title";
+        var refs=new HFlowContainer();
+        _exchangeLead.AddChild(refs);
+        RoomLink(refs,T("The move","Переезд"),()=>OpenArchiveRecord(_world.Interruption.Notice)).Name="loan-move";
+        RoomLink(refs,T("Letter from Elin","Письмо Элин"),()=>OpenArchiveRecord(issue.Record)).Name="loan-letter";
+        RoomLink(refs,T("Return home","Возвращение"),()=>OpenArchiveRecord(_world.Homecoming.Record)).Name="loan-return";
+        if (_world.ArchiveRequest is not { } entry)
+        {
+            if (_world.CurrentDate<date)
+                OverviewLabel(_exchangeLead,T("25th anniversary · ","25 лет со дня письма · ")+MatchDate(date),17,Ink);
+            if (!_simulator.CanInviteReader(group.Id)) return;
+            OverviewLabel(_exchangeLead,T(
+                "Liv Halm was born after the move. She wants to study the programme with Erik Vale. The original stays in Northport. She needs a place in the branch first.",
+                "Лив Хальм родилась после переезда. Она хочет изучить программку вместе с Эриком Вейлом. Оригинал останется в Нортпорте. Сначала Лив нужно вступить в отделение."),17,Ink);
+            RoomLink(_exchangeLead,T("Nominate Liv Halm","Предложить кандидатуру Лив"),()=>RunCultureAction(()=>
+            {
+                _simulator.InviteMillhavenReader(group.Id);
+                return T("Nomination filed.","Кандидатура выдвинута.");
+            })).Name="loan-invite";
+            return;
+        }
+        RoomLink(refs,T("Application","Заявка"),()=>OpenArchiveRecord(entry.Record)).Name="loan-request";
+        var custody=_world.TriggeredEvents.FirstOrDefault(e=>e.OrganizationId==group.Id && e.DefinitionId==ArchiveCustody.Key);
+        if (custody!=null)
+        {
+            if (custody.ResolvedOn!=null)
+            {
+                var outcome=_world.History.FirstOrDefault(h=>h.Type is ArchiveCustody.Taught or ArchiveCustody.Lost &&
+                    h.RelatedEntityIds.FirstOrDefault()==custody.Id.Value);
+                if (outcome!=null)
+                {
+                    var taught=outcome.Type==ArchiveCustody.Taught;
+                    var title=!taught ? T("Lesson missed","Занятие сорвалось")
+                        : custody.SelectedChoiceId==ArchiveCustody.Copy ? T("Cultural work","Культурная работа") : T("Mentorship","Наставничество");
+                    var line=RoomLink(_exchangeLead,CharacterName(custody.EligibleCharacters[1])+"   /   "+title,()=>OpenArchiveRecord(outcome.Id));
+                    line.Name="loan-outcome";
+                    line.SetMeta("source",outcome.Id.Value.ToString("N"));
+                }
+                else
+                    OverviewLabel(_exchangeLead,ArchiveCustody.Skill(custody.SelectedChoiceId)==null
+                        ? T("The programme stayed in the archive.","Программка осталась в архиве.")
+                        : T("Lesson due · ","Занятие · ")+MatchDate(custody.ResolvedOn.Value.AddDays(ArchiveCustody.Delay)),17,Ink).Name="loan-wait";
+                return;
+            }
+            OverviewLabel(_exchangeLead,CustodyBrief(custody),17,Ink).Name="loan-terms";
+            var row=new HFlowContainer();
+            _exchangeLead.AddChild(row);
+            foreach (var id in new[]{ArchiveCustody.Copy,ArchiveCustody.Oral,ArchiveCustody.Leave})
+            {
+                var action=RoomLink(row,CustodyLabel(id),()=>RunCultureAction(()=>
+                {
+                    _simulator.ResolveEvent(custody.Id,id);
+                    return CustodyLabel(id);
+                }));
+                action.Name="loan-"+id;
+                action.Disabled=_simulator.ChoiceUnavailableReason(custody.Id,id)!=null;
+            }
+            return;
+        }
+        if (!_simulator.IsPlayerControlled(group.Id)) return;
+        if (_simulator.OpenCandidacy(group.Id,student)!=null)
+        {
+            var needsException=_simulator.AdmissionUnavailableReason(group.Id,student)!=null;
+            if (needsException)
+                OverviewLabel(_exchangeLead,T("Seek a recommendation in Council, or have the leader take responsibility.",
+                    "Попросите поручительство в совете или предложите руководителю взять ответственность на себя."),17,Ink);
+            if (needsException && _simulator.WaiverUnavailableReason(group.Id,student)!=null) return;
+            var text=needsException ? T($"Waive the rule and admit Liv · confidence −{GovernancePolicy.WaiverConfidenceCost}",
+                $"Принять Лив в порядке исключения · доверие −{GovernancePolicy.WaiverConfidenceCost}") : T("Admit Liv","Принять Лив");
+            RoomLink(_exchangeLead,text,()=>RunCultureAction(()=>
+            {
+                if (needsException) _simulator.WaiveAdmissionRule(group.Id,student);
+                _simulator.AdmitCandidate(group.Id,student);
+                return T("Liv joined the reading room.","Лив вступила в отделение.");
+            })).Name="loan-admit";
+            return;
+        }
+        if (_simulator.MillhavenLesson(group.Id) is { } forecast)
+        {
+            var when=MatchDate(forecast.Date);
+            var night=RoomLink(_exchangeLead,T($"Story evening with Erik and Liv · {when} · {forecast.Cost}",
+                $"Вечер историй с Эриком и Лив · {when} · {forecast.Cost}"),()=>RunCultureAction(()=>
+            {
+                _simulator.ScheduleCommunityEvent(group.Id,CommunityEventKind.Culture,CommunityEventScale.Local,forecast.Date,null);
+                return T("Evening booked · ","Вечер назначен · ")+when;
+            }));
+            night.Disabled=forecast.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
+            night.Name="loan-evening";
+        }
+        else if (_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==group.Id && e.Outcome==null &&
+            e.Kind==CommunityEventKind.Culture) is { } pending)
+            OverviewLabel(_exchangeLead,T("Evening booked · ","Вечер назначен · ")+MatchDate(pending.EventDate),17,Ink).Name="loan-booked";
+        else OverviewLabel(_exchangeLead,T("The reading needs both active members and a link to the original assembly.",
+            "Для встречи нужны оба действующих участника и связь с основным объединением."),17,Ink);
+    }
+
     private void ShowPassageQuote(Organization owner)
     {
         if (_world.CoastOn(_world.CurrentDate) is not { } current) return;
         var next = _world.CoastAgreements.Last();
         ShowCupNotice(owner);
         if (_world.Interruption!=null && owner.Id==HarbourLease.Assembly) ShowMillhaven();
+        if (_world.MillhavenLetters.Count==2) ShowReadingArchive(owner);
         PrintTableInvitation(owner);
         string Terms(CoastAgreement p) => Passage(p.Entry) + BiographyText(" · Club agreement · "," · Договор клубов · ") + ClubAccord(p);
         SeasonLink(_exchangeLead,BiographyText("Two Coasts · ","Два берега · ") + Terms(current),

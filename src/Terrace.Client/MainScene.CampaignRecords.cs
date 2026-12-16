@@ -964,6 +964,7 @@ public partial class MainScene
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
+        MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
         MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
         HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
         InterruptedSeason.Halt => BiographyText("Harbour Cup suspended","Кубок гавани приостановлен"),
@@ -1096,6 +1097,9 @@ public partial class MainScene
     {
         if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
             return CharterReport(charter);
+        if (entry.Type==MillhavenArchive.Evidence)
+            return BiographyText("Liv Halm applied to study Erik Vale’s account of the move from Northport to Millhaven.",
+                "Лив Хальм подала заявку, чтобы изучить рассказ Эрика Вейла о переезде из Нортпорта в Миллхейвен.");
         if (entry.Type==MillhavenLetter.Evidence && _world.MillhavenLetters.Find(l=>l.Record==entry.Id) is { } reader)
             return MillhavenLine(reader);
         if (entry.Type==HarbourReturn.Evidence && _world.Homecoming is { } returned)

@@ -4,6 +4,39 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void LoadMillhavenArchive(CampaignSnapshot snapshot,WorldState world)
+    {
+        var papers=world.History.Where(h=>h.Type==MillhavenArchive.Evidence).ToArray();
+        var resident=MillhavenArchive.Resident();
+        if (snapshot.ArchiveRequest is not { } entry)
+        {
+            if (papers.Length!=0 || world.Characters.ContainsKey(resident.Id) || snapshot.FormatVersion==ReaderVersion)
+                throw new InvalidDataException("A Millhaven archive request is missing.");
+            return;
+        }
+        var branch=world.RegionalBranches.FirstOrDefault(b=>b.BranchOrganizationId==entry.Branch);
+        if (snapshot.FormatVersion<ReaderVersion || world.MillhavenLetters.Count!=2 ||
+            branch?.SiteId!=MillhavenLetter.Site || branch.FoundedOn>entry.Filed || branch.Split?.On<entry.Filed ||
+            entry.Filed<MillhavenArchive.Anniversary(world) || entry.Filed>=MillhavenArchive.Anniversary(world).AddYears(5) ||
+            entry.Filed>world.CurrentDate || !world.Characters.TryGetValue(resident.Id,out var reader) ||
+            reader.Name!=resident.Name || reader.BirthDate!=resident.BirthDate || reader.ClubAffinity!=resident.ClubAffinity ||
+            reader.Locality!=resident.Locality || reader.Provenance!=resident.Provenance ||
+            world.MembershipCandidacies.Count(c=>c.CharacterId==reader.Id && c.OrganizationId==entry.Branch &&
+                c.NominatedOn==entry.Filed && c.NominationHistoryId==entry.Nomination && !c.NominatedByNpc)!=1 ||
+            IndexFor(world).History[entry.Nomination] is not [{Type:"CandidateNominated"} nomination] ||
+            nomination.Date!=entry.Filed || !nomination.RelatedEntityIds.Contains(reader.Id.Value) ||
+            !nomination.RelatedEntityIds.Contains(branch.BranchOrganizationId.Value))
+            throw new InvalidDataException("An archive applicant has no valid dated nomination.");
+        var proof=entry.Paper(world,branch);
+        if (papers is not [var report] || report.Id!=entry.Record || report.Id==default ||
+            IndexFor(world).History[report.Id].Count!=1 || report.Date!=entry.Filed ||
+            report.RestrictedTo is not { Count:1 } || !report.RestrictedTo.Contains(entry.Branch) ||
+            report.Description!=proof.Description || report.Provenance!=proof.Provenance ||
+            !report.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds))
+            throw new InvalidDataException("The readers' request or its audience was altered.");
+        world.ArchiveRequest=entry;
+    }
+
     private static void LoadMillhaven(CampaignSnapshot snapshot,WorldState world)
     {
         var papers=world.History.Where(h=>h.Type==MillhavenLetter.Evidence).ToArray();

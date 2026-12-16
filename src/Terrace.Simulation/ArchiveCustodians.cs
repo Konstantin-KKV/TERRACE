@@ -16,13 +16,18 @@ public sealed partial class CampaignSimulator
         var cutoff = meeting.EventDate.AddYears(-ArchiveCustody.Years);
         var attendees = today.Participants.Where(id => id != _world.Career?.CharacterId && GetCharacter(id).SteppedBackOn == null)
             .Select(GetCharacter).ToArray();
-        foreach (var old in _world.CommunityEvents.Where(e => e.OrganizationId == group.Id && e.Kind == CommunityEventKind.Culture
-                     && e.EventDate <= cutoff && e.Outcome?.CollectibleId != null).OrderBy(e => e.EventDate).ThenBy(e => e.Id.Value))
+        foreach (var old in _world.CommunityEvents.Where(e =>
+                     (e.OrganizationId == group.Id || _world.CanBorrowProgramme(group.Id,e,meeting.EventDate)) &&
+                     e.Kind == CommunityEventKind.Culture
+                     && e.EventDate <= cutoff && e.Outcome?.CollectibleId != null).OrderByDescending(e => _world.CanBorrowProgramme(group.Id,e,meeting.EventDate))
+                     .ThenBy(e => e.EventDate).ThenBy(e => e.Id.Value))
         {
             var original = old.Outcome!;
-            var witness = attendees.Where(c => original.Participants.Contains(c.Id)).OrderBy(c => c.BirthDate).ThenBy(c => c.Id.Value).FirstOrDefault();
+            bool borrowed=old.OrganizationId!=group.Id;
+            var witness = attendees.Where(c => original.Participants.Contains(c.Id) && (!borrowed || c.Id==PrintResidency.Guest)).OrderBy(c => c.BirthDate).ThenBy(c => c.Id.Value).FirstOrDefault();
             if (witness == null) continue;
             var learner = attendees.Where(c => !original.Participants.Contains(c.Id)
+                    && (!borrowed || c.Id==MillhavenArchive.Applicant)
                     && c.Age(meeting.EventDate) >= 18 && witness.Age(c.BirthDate) >= 16
                     && !c.Skills.Contains(CharacterSkill.CulturalWork) && !c.Skills.Contains(CharacterSkill.Mentorship))
                 .OrderByDescending(c => c.BirthDate).ThenBy(c => c.Id.Value).FirstOrDefault();

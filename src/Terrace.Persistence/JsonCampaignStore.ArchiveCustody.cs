@@ -35,7 +35,9 @@ public sealed partial class JsonCampaignStore
             var book = world.Collectibles.FirstOrDefault(c => c.Id.Value == found.RelatedEntityIds.ElementAt(1));
             var first = world.CommunityEvents.FirstOrDefault(m => m.Id == book?.SourceEventId);
             var meeting = world.CommunityEvents.FirstOrDefault(m => m.Id.Value == found.RelatedEntityIds.ElementAt(2));
-            if (book?.OwnerId != owner || book.AcquiredOn > found.Date.AddYears(-ArchiveCustody.Years)
+            bool borrowed=book?.OwnerId!=owner && first!=null && world.CanBorrowProgramme(owner,first,found.Date) &&
+                pair[0]==PrintResidency.Guest && pair[1]==MillhavenArchive.Applicant;
+            if (book==null || book.OwnerId!=owner && !borrowed || book.AcquiredOn > found.Date.AddYears(-ArchiveCustody.Years)
                 || first?.Kind != CommunityEventKind.Culture || first.Outcome?.CollectibleId != book.Id
                 || !first.Outcome.Participants.Contains(pair[0]) || first.Outcome.Participants.Contains(pair[1])
                 || meeting?.OrganizationId != owner || meeting.EventDate != found.Date || meeting.Kind != CommunityEventKind.Culture

@@ -126,7 +126,8 @@ public sealed partial class CampaignSimulator
             }
             return partners.Where(item => !_world.IsDissolved(item.Id)).ToList();
         }
-        if (organizer != PilotWorldGeography.NorthportAssembly)
+        if (organizer != PilotWorldGeography.NorthportAssembly &&
+            organization.ClubId != PilotWorldGeography.NorthportClub)
             partners.Add(new InternationalExchangePartner(PilotWorldGeography.NorthportAssembly,
                 InternationalExchangeCatalogue.NorthportAssemblyName, "Northport", "Norhaven"));
         if (IsDomesticExchangeOrganizer(organization))
