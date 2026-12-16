@@ -1,0 +1,119 @@
+using System.Text.Json.Nodes;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public sealed class SportingSocietyTests
+{
+    private static (WorldState World,CampaignSimulator Sim,Character Actor) Start(int seed=99,string name="Mikhail Orlov")
+    {
+        var world=CampaignFactory.CreateNewCampaign(seed);
+        var sim=CampaignSimulator.ForLivePilot(world);
+        var actor=sim.CareerChoices().Single(c=>c.Name==name);
+        sim.BeginPersonalCareer(actor.Id);
+        return (world,sim,actor);
+    }
+
+    private static WorldState Roundtrip(WorldState world,Action<JsonObject>? tamper=null)
+    {
+        var file=Path.GetTempFileName();
+        try
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,file);
+            if (tamper!=null)
+            {
+                var j=JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+                tamper(j);
+                File.WriteAllText(file,j.ToJsonString());
+            }
+            return store.Load(file);
+        }
+        finally { File.Delete(file); }
+    }
+
+    [Theory]
+    [InlineData(99)]
+    [InlineData(2026)]
+    public void Hockey_takes_a_real_member_out_of_the_matchday_roster_and_leaves_no_football_stamp(int seed)
+    {
+        var (world,sim,actor)=Start(seed);
+        var offer=sim.SocietyCalendar().First(o=>o.Game.Section.Game==SectionGame.IceHockey);
+        Assert.Null(offer.Block);
+        var id=offer.Football!.Value;
+        var before=world.PersonalBalance(actor.Id);
+        var hours=sim.PersonalFreeHours(offer.Game.Day);
+        var ticket=sim.BuySocietyTicket(offer);
+        Assert.Equal(before-14m,world.PersonalBalance(actor.Id));
+        Assert.Equal(hours-3,sim.PersonalFreeHours(ticket.Day));
+        Assert.Throws<InvalidOperationException>(()=>sim.BuySocietyTicket(offer));
+        Assert.Throws<InvalidOperationException>(()=>sim.BookPersonalTrip(id,PersonalTravel.HomeTicket));
+        var loaded=Roundtrip(world);
+        var resumed=CampaignSimulator.ForLivePilot(loaded);
+        resumed.SetPersonalMode(false);
+        var group=loaded.Organizations.Values.Single(g=>g.Members.ContainsKey(actor.Id) && g.Name=="North Stand Collective");
+        loaded.SelectOrganization(group.Id);
+        resumed.ConfirmMatchdayPlan(group.Id,id,MatchdayPlanCatalog.HomeBanner);
+        resumed.AdvanceTo(ticket.Day);
+        var saved=Roundtrip(loaded);
+        var report=saved.Career!.SectionPasses!.Single().Result!;
+        Assert.Equal(SectionEntry.Present,report.Entry);
+        Assert.DoesNotContain(actor.Id,saved.MatchdayPlans.Single(p=>p.FixtureId==id && p.OrganizationId==group.Id).Outcome!.Attendees);
+        Assert.Single(saved.Memories,m=>m.HistoricalEventId==report.Record);
+        Assert.False(resumed.HasAttended(actor.Id,id));
+        Assert.Equal(offer.Game.Home,report.Home);
+        Assert.Equal(offer.Game.Gate,report.Gate);
+        Assert.Equal(1,saved.Transactions.Count(t=>t.Category=="Personal: "+SectionPass.Charge));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(loaded,j=>j["FormatVersion"]=71));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(loaded,j=>j["PersonalCareer"]!["SectionPasses"]![0]!["Result"]!["Gate"]=1));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(loaded,j=>j["PersonalCareer"]!["SectionPasses"]![0]!["Section"]="other"));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(loaded,j=>j["Transactions"]!.AsArray().First(x=>(string?)x!["Destination"]==SectionPass.Charge)!["Amount"]=-1));
+    }
+
+    [Fact]
+    public void Football_first_prevents_hockey_and_reading_the_offers_does_not_activate_the_module()
+    {
+        var (world,sim,actor)=Start();
+        var ticket=sim.SocietyCalendar().First(o=>o.Game.Section.Game==SectionGame.IceHockey);
+        sim.BookPersonalTrip(ticket.Football!.Value,PersonalTravel.HomeTicket);
+        Assert.Equal(SectionBlock.Football,sim.SocietyCalendar().Single(o=>o.Game.Id==ticket.Game.Id).Block);
+        Assert.Throws<InvalidOperationException>(()=>sim.BuySocietyTicket(ticket));
+        sim.AdvanceTo(ticket.Game.Day);
+        Assert.True(sim.HasAttended(actor.Id,ticket.Football!.Value));
+        var saved=Roundtrip(world,j=>Assert.True((int)j["FormatVersion"]!<74));
+        Assert.Null(saved.Career!.SectionPasses);
+        Assert.DoesNotContain(saved.History,h=>h.Type is SectionPass.Ordered or SectionPass.Played);
+    }
+
+    [Fact]
+    public void Four_separate_scored_events_replay_without_indexing_results_by_purchase_order()
+    {
+        var (world,sim,actor)=Start(99,"Aida Karimova");
+        var offers=sim.SocietyCalendar().DistinctBy(o=>o.Game.Section.Game).Reverse().ToArray();
+        Assert.Equal(4,offers.Length);
+        foreach (var offer in offers) sim.BuySocietyTicket(offer);
+        sim.AdvanceTo(offers.Max(o=>o.Game.Day));
+        var saved=Roundtrip(world);
+        Assert.All(saved.Career!.SectionPasses!,p=>Assert.Equal(SectionEntry.Present,p.Result!.Entry));
+        Assert.Equal(4,saved.Career.SectionPasses!.Select(p=>p.Section).Distinct().Count());
+        Assert.Equal(4,saved.History.Count(h=>h.Type==SectionPass.Played));
+        Assert.Equal(39m,-saved.Transactions.Where(t=>t.Category=="Personal: "+SectionPass.Charge).Sum(t=>t.Amount));
+    }
+
+    [Fact]
+    public void Remote_supporters_cannot_walk_into_a_city_game_and_unsupported_clubs_have_no_schedule()
+    {
+        var (_,remote,_)=Start(99,"Yuri Gromov");
+        var home=remote.SocietyCalendar();
+        Assert.NotEmpty(home);
+        Assert.All(home,o=>Assert.IsType<SectionBlock>(o.Block));
+        Assert.Contains(home,o=>o.Block==SectionBlock.Location);
+        Assert.Throws<InvalidOperationException>(()=>remote.BuySocietyTicket(home[0]));
+        var world=CircuitStarts.Create(99,false,CircuitStarts.Options(false).First().Group);
+        var other=CampaignSimulator.ForLivePilot(world);
+        other.BeginPersonalCareer(other.CareerChoices().First(c=>c.ClubAffinity!=SportingSociety.North.Club).Id);
+        Assert.Empty(other.SocietyCalendar());
+    }
+}

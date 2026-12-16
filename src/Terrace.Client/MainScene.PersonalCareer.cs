@@ -1749,6 +1749,15 @@ public partial class MainScene
             if (lot.Result != null)
                 lines.Add((lot.Ends(), StubHeadline(career,lot.Result.Record), 0, null, lot.Result.Buyer == null));
         }
+        foreach (var pass in career.SectionPasses ?? [])
+        {
+            linked.Add(pass.Payment);
+            var title=SectionTitle(pass.Game);
+            lines.Add((pass.Bought,title+" · "+OverviewDate(pass.Day),0,-pass.Cost,false));
+            if (pass.Result is not { } report) continue;
+            var here=report.Entry==SectionEntry.Present;
+            lines.Add((pass.Day,$"{title}  {report.Home}–{report.Away}  ·  "+SectionMessage(report.Entry),here ? pass.Hours : 0,null,!here));
+        }
         foreach (var session in career.Sport ?? [])
         {
             if (session.Record is not { } result) continue;
@@ -1862,6 +1871,8 @@ public partial class MainScene
             if (gift.On == day) yield return (1,GiftHeading(gift));
         if (career.Charity?.Auctions.Exists(a => a.Listed == day) == true)
             yield return (1,BiographyText("Ticket offered for charity","Билет на благотворительных торгах"));
+        if (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass)
+            yield return (pass.Hours,SectionTitle(pass.Game));
         if (career.Sport?.FindLast(s => s.Day == day && s.Result == CourtResult.Completed) is { } session)
             yield return (session.ReservedHours(), CourtTitle(session.Slot().Class));
         if (_simulator.JourneyHomeHours(day) is var journey && journey > 0)
@@ -2209,6 +2220,8 @@ public partial class MainScene
             PersonalRefund.Label => BiographyText(label, "Возврат за билет"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
             CourtSession.Payment => BiographyText("Court fee", "Взнос за занятие"),
+            SectionPass.Charge => BiographyText("Sporting society ticket","Билет на секцию"),
+            "Joint cover share" => BiographyText("Co-author share","Доля соавтора"),
             CityVisit.Fee => BiographyText("City session","Встреча в городе"),
             IndependentPublication.TransferLabel => BiographyText("Independent zine", "Независимый фанзин"),
             PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),

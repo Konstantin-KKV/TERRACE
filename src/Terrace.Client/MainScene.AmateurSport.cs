@@ -71,6 +71,12 @@ public partial class MainScene
 
     private void BuildAmateurSport(VBoxContainer page, PersonalCareer career, Character supporter)
     {
+        var society=SportingSociety.For(_world,supporter.ClubAffinity);
+        if (_sectionsOpen && society!=null)
+        {
+            BuildSociety(page,career,society);
+            return;
+        }
         var today = _world.CurrentDate;
         var me = career.Conditioning(supporter, today);
         var calendar = _simulator.CourtCalendar(_courtHelper, _courtSelection, _courtPreferred);
@@ -81,6 +87,7 @@ public partial class MainScene
         CareerKicker(dates, BiographyText("SPORT   /   NEXT 14 DAYS", "СПОРТ   /   БЛИЖАЙШИЕ 14 ДНЕЙ"), Burgundy);
         EditorialLabel(dates, supporter.Name, 28, Ink);
         CourtRoleSwitch(dates, last);
+        if (society!=null) SocietySwitch(dates,true);
         var interest = me.Interest is { } preferred ? CourtTitle(preferred) : BiographyText("Casual", "По настроению");
         if (_courtHelper) CourtServiceRecord(dates, career, today);
         else

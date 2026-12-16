@@ -11,6 +11,7 @@ public partial class MainScene
 
     private void SelectCourtPage(bool helping, DateOnly? day = null, CharacterId? preferred = null)
     {
+        _sectionsOpen=false;
         _courtHelper = helping;
         _courtSelection = day;
         _courtPreferred = preferred;

@@ -1,0 +1,84 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Serialization;
+
+namespace Terrace.Core;
+
+public enum SectionGame { IceHockey, Basketball, Volleyball, Handball }
+public enum SectionTradition { Scarves, Clappers, Ribbons, Drums }
+public enum SectionEntry { Present, WorkConflict, Unwell, Football, Away }
+
+public sealed record SocietySection(SectionGame Game, string Code, string Hall, string Opponent,
+    DayOfWeek Weekday, int Week, int Capacity, int Regulars, int Hours, decimal Price,
+    SectionTradition Tradition)
+{
+    public bool Plays(DateOnly date) => date.DayOfWeek == Weekday && (date.Day-1)/7+1 == Week;
+}
+
+/// <summary>One fictional local society. Only explicitly configured clubs expose other sections.</summary>
+public sealed record SportingSociety(string Code, ClubId Club, IReadOnlyList<SocietySection> Sections)
+{
+    public const int Window = 35;
+    public static readonly SportingSociety North = new("north-society",
+        new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000001")),
+        [new(SectionGame.IceHockey,"north-ice","Foundry Rink","Lake Pilots",DayOfWeek.Friday,2,
+             2600,2050,3,14,SectionTradition.Scarves),
+         new(SectionGame.Basketball,"north-hoops","Depot Hall","River Five",DayOfWeek.Saturday,3,
+             1800,1280,2,11,SectionTradition.Clappers),
+         new(SectionGame.Volleyball,"north-net","Works Hall","East Lines",DayOfWeek.Saturday,1,
+             600,410,2,6,SectionTradition.Ribbons),
+         new(SectionGame.Handball,"north-seven","Station Hall","Harbour Seven",DayOfWeek.Tuesday,4,
+             820,540,2,8,SectionTradition.Drums)]);
+    public static SportingSociety? For(WorldState world,ClubId club) =>
+        club==North.Club && world.Clubs.ContainsKey(club) && world.Sandbox==null ? North : null;
+
+    // No global RNG draw, no daily rows per section. The draw is independent of purchases.
+    public SectionFixture Fixture(int seed, SectionGame game, DateOnly day)
+    {
+        var section=Sections.Single(s=>s.Game==game);
+        if (!section.Plays(day)) throw new ArgumentOutOfRangeException(nameof(day));
+        var key=FormattableString.Invariant($"society/1/{Code}/{section.Code}/{day.DayNumber}");
+        var id=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0,16));
+        var draw=SHA256.HashData(Encoding.UTF8.GetBytes(FormattableString.Invariant($"{key}/{seed}")));
+        var drawHome=draw[0]; var drawVisitors=draw[1];
+        var (home,away)=game switch
+        {
+            SectionGame.Basketball => (65+drawHome%42,65+drawVisitors%42),
+            SectionGame.IceHockey => (drawHome%6,drawVisitors%6),
+            SectionGame.Handball => (20+drawHome%16,20+drawVisitors%16),
+            _ => drawHome>=drawVisitors ? (3,drawVisitors%3) : (drawHome%3,3)
+        };
+        if (home==away && game!=SectionGame.Handball)
+        {
+            if (draw[2]<128) home++; else away++;
+        }
+        var gate=Math.Min(section.Capacity, section.Regulars*(80+draw[3]%46)/100);
+        return new(id,Code,section,day,gate,home,away);
+    }
+}
+
+public sealed record SectionFixture(Guid Id,string Society,SocietySection Section,DateOnly Day,int Gate,int Home,int Away)
+{
+    public string Booking => FormattableString.Invariant($"{Society} / {Section.Code} · {Section.Hall} · {Day:yyyy-MM-dd} · {Section.Price:G29}");
+    public string Report(SectionEntry status) =>
+        FormattableString.Invariant($"{Section.Code} v {Section.Opponent} · {Home}–{Away} · {Gate} · {status}");
+}
+
+public sealed record SectionPass(string Society, string Section, Guid Match, DateOnly Day, DateOnly Bought,
+    SectionGame Game, decimal Cost, int Hours, Guid Payment, EventId Receipt)
+{
+    public const string Charge="Sporting society ticket";
+    public const string Ordered="SectionTicketPaid";
+    public const string Played="SectionTicketSettled";
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SectionReport? Result { get; init; }
+}
+
+public sealed record SectionReport(SectionEntry Entry,int Home,int Away,int Gate,EventId Record);
+
+public sealed partial record PersonalCareer
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public List<SectionPass>? SectionPasses { get; set; }
+    public SectionPass? SocietyDay(DateOnly day) => SectionPasses?.FindLast(p=>p.Day==day);
+}

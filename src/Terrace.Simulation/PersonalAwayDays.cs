@@ -18,7 +18,7 @@ public sealed partial class CampaignSimulator
         var actor = GetCharacter(career.CharacterId);
         if (fixture.Kind != FootballFixtureKind.Club || fixture.AwayClubId != actor.ClubAffinity ||
             fixture.Result is not null || fixture.Date.DayNumber - _world.CurrentDate.DayNumber is < 1 or > PersonalAwayDay.NoticeDays
-            || ItineraryAt(career, fixture.Date) != null
+            || career.SocietyDay(fixture.Date)!=null || ItineraryAt(career, fixture.Date) != null
             || career.AwayDays?.Any(d => d.Day == fixture.Date) == true)
             return [];
         // A surrendered ticket frees the date for local activities, never a second claim on
