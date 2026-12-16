@@ -85,7 +85,7 @@ public partial class MainScene
         Organization group, Fixture game, Choreography order, int people, OptionButton light)
     {
         var sequence = _simulator.StandSequence(group.Id, game.Id);
-        var beat = sequence.Beats.FirstOrDefault(b => b.Moment == StandMoment.Display);
+        var sample = sequence;
         var actual = game.Result.HasValue;
         stage.SetMeta("occasion", sequence.Pressure.ToString());
         stage.SetMeta("programme", order?.Edition?.Programme.ToString() ?? "");
@@ -94,7 +94,8 @@ public partial class MainScene
         stage.SetPublicOccupancy(sequence.PublicStudy, false);
         void Restore()
         {
-            stage.PresentAtmosphere(VisualLayers(beat.Layers), beat.Mood, -1, StandQuality, beat.Seconds > 0 ? beat.Strength : 1);
+            var preview = sample.Beats.FirstOrDefault(b => b.Moment == StandMoment.Display);
+            stage.PresentAtmosphere(VisualLayers(preview.Layers), preview.Mood, -1, StandQuality, preview.Seconds > 0 ? preview.Strength : 1);
             stage.StudyLight(light.Selected);
         }
         Restore();
@@ -102,7 +103,7 @@ public partial class MainScene
             Text = actual ? BiographyText("Watch", "Обзор") : BiographyText("Preview", "Примерка"),
             TooltipText = BiographyText("Full screen · supporter view", "Трибуна во весь экран") };
         camera.AddChild(open);
-        open.Pressed += () => OpenStandReview(aperture, stage, game, sequence, order, people, open, light.Selected, Restore);
+        open.Pressed += () => OpenStandReview(aperture, stage, game, sample, order, people, open, light.Selected, Restore);
         if (order == null) return;
         if (order.Edition is { } purchased)
         {
@@ -129,7 +130,9 @@ public partial class MainScene
         note.Name = "stand-edition-quote";
         void Select(long index)
         {
+            sample = sequence;
             pay.Disabled = true;
+            pay.Text = BiographyText("Order", "Заказать");
             if (index == 0)
             {
                 Restore();
@@ -143,7 +146,11 @@ public partial class MainScene
             pay.Disabled = permission != StandPermission.Approved;
             pay.Text = BiographyText($"Pay {Money(cost)}", $"Оплатить {Money(cost)}");
             if (pay.Disabled) Restore();
-            else stage.PresentAtmosphere(VisualLayers(MatchdaySequence.LayersFor(item)), 4, .45f, StandQuality);
+            else
+            {
+                sample = _simulator.StandSequence(group.Id,game.Id,item);
+                Restore();
+            }
             note.Text = permission switch
             {
                 StandPermission.Funds => BiographyText("Insufficient funds", "Недостаточно денег в кассе"),

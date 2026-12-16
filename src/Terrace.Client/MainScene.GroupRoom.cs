@@ -722,7 +722,7 @@ public partial class MainScene
     {
         // Previewed from the organizer's side, with the same partner, so a joined display is counted on the same terms.
         var partner = display.Partner?.OrganizationId;
-        var preview = _simulator.PreviewChoreographyOptions(display.OrganizationId, fixture.Id)
+        var preview = _simulator.PreviewChoreographyOptions(display.OrganizationId, fixture.Id, display.LayoutId)
             .FirstOrDefault(item => item.Layout.Id == display.LayoutId && item.PartnerId == partner);
         return preview?.ProjectedParticipants;
     }

@@ -657,6 +657,13 @@ func withdraw_display(paid: Dictionary) -> void:
     print("GODOT DISPLAY WITHDRAWAL PASS ", local("EN","RU"), " · ", order.Cost,
         " paid once · dismissed, withdrawn, played, reloaded · debit ", order.TransactionId)
 
+# Optional checks for the same live booking and archive journey.
+func before_fixture() -> bool:
+    return true
+
+func after_fixture(_state: Dictionary, _loaded: bool) -> bool:
+    return true
+
 func exercise() -> void:
     var start := button("New campaign", "Новая кампания")
     if not need(start != null, "Missing launcher action"): return
@@ -805,6 +812,7 @@ func exercise() -> void:
         if not need(named("home-order-sheet") != null and named("home-order-sheet").is_visible_in_tree(), "Missing live price and people at payment"): return
         if not await shot("03-prepayment",named("home-order-sheet")): return
     if not await activate(payment): return
+    if not await before_fixture(): return
     var commitment := await snapshot()
     var designs: Array = commitment.get("StandDesigns", [])
     var displays: Array = commitment.get("Choreographies", [])
@@ -861,6 +869,7 @@ func exercise() -> void:
     if OS.get_cmdline_user_args().has("--venues"):
         if not need(stage.get_meta("preview_venue","") == "compact-english" and stage.get_meta("poses",0)==(stage.get_meta("cutout_count",0) if stage.get_meta("cutout_count",0) in [12,36] else 5), "Fixture art or supporter poses missing"):return
     if not await shot("04-played-sector",stage,0.18): return
+    if not await after_fixture(played,false): return
     if not await check_material_lot(played,"04-lot-played"): return
     if OS.get_cmdline_user_args().has("--grip-study"):
         # Compare the same paid work on either side of the sparse-bank switch.
@@ -919,9 +928,11 @@ func exercise() -> void:
         print("GODOT GRIP STUDY PASS 96/97/200/1008 · restored hands ", stage.get_meta("visible_gripping_hands",0))
         if film: await create_timer(1.0).timeout
     if not await activate(named("match-programme") as Button): return
+    if not await shot("04b-print-check"): return
     var imprint := named("programme-design")
-    if not need(imprint != null and imprint.is_visible_in_tree() and imprint.get_meta("revision") == revision
-        and str(imprint.get_meta("design_id")) == gid(terms.DesignId), "Programme shows a different design or revision"): return
+    if not need(imprint != null and imprint.is_visible_in_tree(),"Programme lacks paid design"):return
+    if not need(int(imprint.get_meta("revision")) == int(revision),"Wrong revision on programme"): return
+    if not need(str(imprint.get_meta("design_id")) == gid(terms.DesignId),"Wrong design on programme"): return
     var debit := named("programme-production") as Button
     if not need(debit != null and debit.is_visible_in_tree() and debit.get_meta("transaction") == pay_id.replace("-",""),
         "Display receipt did not link to the committed transaction"): return
@@ -951,6 +962,7 @@ func exercise() -> void:
     if not need(resumed.get("Choreographies", []) == played["Choreographies"] and resumed.get("StandDesigns", []) == designs,
         "Reload changed the sector revision or its measured result"): return
     if not await open_filed_source(gid(result.HistoryId)) or not await check_material_lot(resumed,"08-lot-reloaded"): return
+    if not await after_fixture(resumed,true): return
     if wave:
         if not need(resumed.CurrentDate==played.CurrentDate, "Load did not restore the booked match date"): return
         if not await check_sources(displays[0],result,designs[0],resumed,true): return

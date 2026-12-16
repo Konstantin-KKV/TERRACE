@@ -490,6 +490,20 @@ public partial class StandSectionProof : Control
 
     private int _holders;
 
+    internal Action BeginStandReview()
+    {
+        bool wide = _wide;
+        int lens = _lens;
+        if (_replayTime >= 0) EndDeployment();
+        SetWide(false);
+        SetLens(0);
+        return () =>
+        {
+            SetWide(wide);
+            SetLens(lens);
+        };
+    }
+
     internal void ReviewExtent(float raised, float arrived, float publicStudy)
     {
         // Only the anonymous background changes during arrival. Registered party and holder counts stay exact.
@@ -845,6 +859,8 @@ public partial class StandSectionProof : Control
                 float reaction = CueReaction(delay);
                 if (_stationCount > 0 && rank >= alongHem)
                     NoteStation(DeckSlot(c), y, feet, height, grain);
+                else if (_stationCount > 0 && _cutouts == null && count == alongHem)
+                    NoteStation((rank+.5f)/alongHem,.5f,feet,height,.5f,holder:true);
                 bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f || reaction > .48f;
                 // Clip only the drawing commands. Projected attendance and the hem placement
                 // remain the same for every lens, including close inspection of a single end.

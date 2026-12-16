@@ -161,6 +161,9 @@ public partial class MainScene
             var partner = show.OrganizationId == group.Id ? null : show.Partner;
             OrderReceipt(right, "programme-production", BiographyText("Display", "Показ"), show.ConfirmedOn,
                 partner?.Cost ?? show.Cost, partner?.TransactionId ?? show.TransactionId, LayoutName(show.LayoutId, show.LayoutLabel));
+            if (show.Edition is { } edition)
+                OrderReceipt(right, "programme-edition", BiographyText("Stand programme", "Оформление"), edition.OrderedOn,
+                    edition.Cost, edition.Payment, EditionName(edition.Programme) + "   /   " + ProgrammeStatus(show));
             var display = show.Cancellation is { } stopped ? DisplayCalledOff(stopped) : played ? BiographyText("See the display", "Посмотреть перформанс") :
                 LayoutName(show.LayoutId, show.LayoutLabel) + "   /   " +
                     BiographyText($"Needed {show.MinimumParticipants}", $"Нужно {show.MinimumParticipants}");

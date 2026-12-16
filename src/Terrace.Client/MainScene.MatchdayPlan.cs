@@ -818,8 +818,8 @@ public partial class MainScene
             Name = "display-withdraw-confirm",
             Title = BiographyText("Withdraw the stand display?", "Отменить показ на трибуне?"),
             DialogText = title + "\n" + BiographyText(
-                $"The {Money(order.Cost)} already paid stays on the books. No refund.\nA replacement display cannot be booked for this match.\nAttendance and other orders stay in place.",
-                $"Расход {Money(order.Cost)} сохранится в кассе. Возврата нет.\nПовторный заказ на этот матч невозможен.\nУчастие в матче и остальные заказы сохранятся."),
+                $"The {Money(order.Cost + (order.Edition?.Cost ?? 0))} already paid stays on the books. No refund.\nA replacement display cannot be booked for this match.\nAttendance and other orders stay in place.",
+                $"Расход {Money(order.Cost + (order.Edition?.Cost ?? 0))} сохранится в кассе. Возврата нет.\nПовторный заказ на этот матч невозможен.\nУчастие в матче и остальные заказы сохранятся."),
             OkButtonText = BiographyText("Withdraw display", "Отменить показ"),
             CancelButtonText = BiographyText("Keep display", "Оставить показ")
         };
@@ -940,6 +940,8 @@ public partial class MainScene
             payments.Add((Ui("matchday-exchange-arrangement"), exchange.Cost, exchange.AgreedOn));
         if (display is not null)
             payments.Add((LayoutName(display.LayoutId, display.LayoutLabel), display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
+        if (display?.Edition is { } purchase && display.OrganizationId == organization.Id)
+            payments.Add((EditionName(purchase.Programme), purchase.Cost, purchase.OrderedOn));
         var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         if (chant != null)
             payments.Add((BiographyText("Chant rehearsal", "Репетиция заряда"), chant.Cost, chant.ConfirmedOn));

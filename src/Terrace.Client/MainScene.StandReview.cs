@@ -37,6 +37,7 @@ public partial class MainScene
         var mask = new MarginContainer { ClipContents = true, SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddChild(mask);
         var old = stage.CustomMinimumSize;
+        var reset = stage.BeginStandReview();
         stage.CustomMinimumSize = Vector2.Zero;
         stage.Reparent(mask,false);
         var status = Columns(body,14);
@@ -53,8 +54,8 @@ public partial class MainScene
         var beats = sequence.Beats;
         var progress = 0f;
         bool playing = !PresentationSettingsDialog.ReducedMotion;
-        var timer = new Godot.Timer { WaitTime = 1.0 / 60, OneShot = false };
-        window.AddChild(timer);
+        double elapsed = 0;
+        var tree = GetTree();
         Button play = null, previous = null, next = null;
         OptionButton select = null;
         play = AddButton(controls,"", Toggle);
@@ -100,8 +101,7 @@ public partial class MainScene
             window.SetMeta("moment",beats[index].Moment.ToString());
             window.SetMeta("playing",playing);
             window.SetMeta("art_revision",order?.Design?.Revision ?? 0);
-            if (playing && timer.IsStopped()) timer.Start();
-            if (!playing) timer.Stop();
+            elapsed = 0;
             Paint();
         }
         void Paint()
@@ -115,24 +115,29 @@ public partial class MainScene
             if (playing) SoundTerrace((int)beat.Layers,beat.Mood,progress,beat.Strength,sequence.Away,participants);
             else EndTerraceSound();
         }
-        timer.Timeout += () =>
+        void Step()
         {
-            progress += (float)timer.GetProcessDeltaTime() / beats[index].Seconds;
+            if (!playing || !window.Visible) return;
+            elapsed += window.GetProcessDeltaTime();
+            if (elapsed < 1.0 / 60 - .00001) return;
+            progress += (float)Math.Min(.15,elapsed) / beats[index].Seconds;
+            elapsed = 0;
             if (progress < 1) { Paint(); return; }
             if (index + 1 == beats.Count) { playing = false; progress = .6f; }
             else { index++; progress = 0; }
             Refresh();
-        };
+        }
+        tree.ProcessFrame += Step;
+        window.TreeExiting += () => tree.ProcessFrame -= Step;
         void Close()
         {
             if (window.IsQueuedForDeletion()) return;
-            timer.Stop();
+            playing = false;
             EndTerraceSound();
             stage.Reparent(aperture,false);
             stage.CustomMinimumSize = old;
             stage.ReviewExtent(1,1,sequence.PublicStudy);
-            stage.SetWide(false);
-            stage.SetLens(0);
+            reset();
             restore();
             window.Hide();
             window.QueueFree();
