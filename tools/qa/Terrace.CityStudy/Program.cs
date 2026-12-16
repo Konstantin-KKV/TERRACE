@@ -5,6 +5,12 @@ using Terrace.Simulation;
 
 // Read-only coverage study for selected packs. The optional tiny native fixture uses an unused directory.
 if (args.Length < 2) throw new ArgumentException("Expected --slot DESTINATION or --grid PACK [PACK ...].");
+if (args[0] == "--linked")
+{
+    if (args.Length != 4) throw new ArgumentException("Expected --linked NEW_DIRECTORY SEED YEARS.");
+    CircuitHorizon.Run(args[1],int.Parse(args[2]),int.Parse(args[3]));
+    return;
+}
 if (args[0] == "--legacy")
 {
     foreach (var source in args.Skip(1))
