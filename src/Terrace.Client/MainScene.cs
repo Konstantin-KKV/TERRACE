@@ -309,7 +309,7 @@ public partial class MainScene : Control
         _pendingEventList.ItemSelected += OnPendingEventSelected;
         _pendingEventList.FocusEntered += RevealAgendaChoices;
         decisionsSection.AddChild(_pendingEventList);
-        _pendingEventDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _pendingEventDetails = new Label { Name="council-request-details", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         decisionsSection.AddChild(_pendingEventDetails);
         _choiceButtons = new HFlowContainer();
         decisionsSection.AddChild(_choiceButtons);
@@ -1175,13 +1175,21 @@ public partial class MainScene : Control
         var participants = triggered.EligibleCharacters
             .Select(id => _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString());
         var leadership = triggered.DefinitionId.Value == "leadership-crisis";
-        var details = leadership && _russian
+        var advance = triggered.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest;
+        var details = (leadership || advance) && _russian
             ? $"{EventTitle(triggered)} · {FormatDate(triggered.TriggeredOn)}\nУчаствуют — {string.Join(", ", participants)}"
             : $"{EventTitle(triggered)}\nTriggered {FormatDate(triggered.TriggeredOn)}  |  Involves: {string.Join(", ", participants)}";
         if (triggered.CounterpartOrganizationId is { } counterpart)
         {
             // The request itself and this organization's own grounds; nothing about the requester's private situation.
-            details += $"\nRequested by {OrganizationName(counterpart)}: {HistoryText(triggered.TriggeringHistoryId)}"
+            if (advance && _russian)
+            {
+                var known=_simulator.ViewIceberg(triggered.OrganizationId,counterpart).Claims;
+                details+="\n"+AdvanceRequestRu(counterpart)+"\n"+(known.Count==0
+                    ? "Своих сведений об этой группе пока нет. Навести справки можно в разделе «Отношения»."
+                    : string.Join("\n",known.Select(c=>$"{IcebergClaimLabel(c.Status)} · {IcebergClaimStatement(c.LeadId,c.Statement)} · Свидетельств — {c.Evidence.Count}")));
+            }
+            else details += $"\nRequested by {OrganizationName(counterpart)}: {HistoryText(triggered.TriggeringHistoryId)}"
                 + "\nWhat we have grounds to believe:\n" + string.Join("\n", _simulator.DecisionGrounds(triggered.Id).Select(line => $"- {line}"));
         }
         var project = triggered.DefinitionId == TraditionProject.Key;
@@ -1203,6 +1211,17 @@ public partial class MainScene : Control
             {
                 action.Name = "leadership-choice-" + choice.Id;
                 if (_russian) action.Text = choice.Id == "elect-successor" ? "Выбрать преемника" : "Подтвердить доверие";
+            }
+            if (advance)
+            {
+                action.Name="advance-choice-"+choice.Id;
+                if (_russian) action.Text=choiceId switch
+                {
+                    "decline-advance"=>"Отказать в авансе",
+                    "advance-funds"=>$"Дать {Money(RelationshipIcebergPolicy.AdvanceAmount)} на {RelationshipIcebergPolicy.AdvanceRepaymentDays} дней",
+                    "support-in-kind"=>$"Передать материалы на {Money(RelationshipIcebergPolicy.InKindSupportCost)} без возврата",
+                    _=>choice.Label
+                };
             }
             if (handover) action.Name = "handover-choice-" + choice.Id;
             if (service) action.Name = "service-choice-" + choice.Id;
@@ -1257,7 +1276,9 @@ public partial class MainScene : Control
                 _candidateList.EnsureCurrentIsVisible();
                 _campaignScroll.EnsureControlVisible(_candidateList);
             }
-            _statusLabel.Text = triggered != null && StandHandover.Applies(triggered.DefinitionId)
+            _statusLabel.Text = _russian && triggered?.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest
+                ? "Решение по авансу записано"
+                : triggered != null && StandHandover.Applies(triggered.DefinitionId)
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + HandoverLabel(choiceId)
                 : triggered?.DefinitionId == GroupService.Key
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + ServiceLabel(choiceId)
@@ -1294,7 +1315,11 @@ public partial class MainScene : Control
 
     private void ClearDecisionError() => ShowDecisionError(string.Empty);
 
+    private string AdvanceRequestRu(OrganizationId id) =>
+        $"Группа «{OrganizationName(id)}» просит {Money(RelationshipIcebergPolicy.AdvanceAmount)} на материалы для трибуны. Обещает вернуть деньги в течение {RelationshipIcebergPolicy.AdvanceRepaymentDays} дней.";
+
     private string EventTitle(TriggeredEvent triggered) =>
+        triggered.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest && _russian ? "Просьба об авансе" :
         triggered.DefinitionId.Value == "leadership-crisis" && _russian ? "Вопрос о руководстве группы" :
         StandHandover.Applies(triggered.DefinitionId) && _russian ? HandoverTitleRu(triggered.DefinitionId) :
         triggered.DefinitionId == GroupService.Key && _russian ? ServiceTitleRu :

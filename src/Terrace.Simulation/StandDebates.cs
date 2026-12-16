@@ -1,0 +1,184 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed record DebateOffer(OrganizationId Owner, OrganizationId Other, EventId Meeting, EventId Previous,
+    DateOnly Today, StandReply Reply, DateOnly? Due=null, FixtureId? Match=null, decimal Price=0m);
+
+public sealed partial class CampaignSimulator
+{
+    private bool EligibleReporter(CharacterId id,bool community) =>
+        StandDebate.Reporter(_world,id) && GetCharacter(id).Age(_world.CurrentDate)>=18 &&
+        (!community || GetCharacter(id).Skills.Contains(CharacterSkill.CommunityWork));
+
+    private CharacterId[] DebateDelegates(OrganizationId group, bool community=false)
+    {
+        if (_world.IsDissolved(group)) return [];
+        return MatchdayRoster(GetOrganization(group)).Where(id => EligibleReporter(id,community) &&
+            !(_world.Career is {IsPersonalMode:true} career && career.CharacterId==id)).Take(2).ToArray();
+    }
+
+    private CharacterId[] Spokespeople(OrganizationId owner,OrganizationId other,bool community=false)
+    {
+        var hosts=DebateDelegates(owner,community);
+        var guests=DebateDelegates(other,community);
+        foreach (var host in hosts)
+            foreach (var guest in guests)
+                if (host!=guest) return [host,guest];
+        return [];
+    }
+
+    // The original delegate must still represent the same side. Switching the UI
+    // between personal and organization mode is not itself a calendar conflict.
+    private bool DelegateAvailable(CharacterId person,OrganizationId group,DateOnly date,bool community,
+        CommunityEventId? ownCup=null) =>
+        !_world.IsDissolved(group) && EligibleReporter(person,community) &&
+        MatchdayRoster(GetOrganization(group)).Contains(person) &&
+        !(_world.Career is { } career && career.CharacterId==person && (career.CourtHours(date)>0 ||
+            career.SocietyDay(date)!=null || career.AwayDays?.Any(d=>d.Day==date)==true)) &&
+        !_world.CommunityEvents.Any(e=>e.OrganizationId==group && e.Id!=ownCup && e.EventDate==date);
+
+    private bool CanSharePage(StandDebate d) =>
+        !_world.IsDissolved(d.Owner) && !_world.IsDissolved(d.Other) &&
+        OpenDispute(d.Other)==null && !LeadershipQuestionPending(d.Other) &&
+        !_world.RelationshipFacts.Any(f=>f.Kind==RelationshipFactKind.Grievance && f.IsOpen &&
+            (f.From==d.Owner && f.To==d.Other || f.From==d.Other && f.To==d.Owner)) &&
+        !_world.OrganizationRelationships.Any(r=>r.From==d.Other && r.To==d.Owner && r.Trust<0);
+
+    private bool CanSendSide(OrganizationId group,DateOnly date) =>
+        !_world.CommunityEvents.Any(e=>e.OrganizationId==group && e.EventDate==date) &&
+        !_world.StandDebates.Any(d=>(d.Owner==group || d.Other==group) &&
+            d.Latest() is {Reply:StandReply.Sport} cup && cup.Due==date);
+
+    public IReadOnlyList<DebateOffer> ProgrammeReplies(OrganizationId owner,OrganizationId other)
+    {
+        if (!IsPlayerControlled(owner) || !StandDebate.Pair(_world,owner,other)) return [];
+        var day=_world.CurrentDate;
+        if (DateOnly.MaxValue.DayNumber-day.DayNumber<35) return [];
+        var previous=_world.ProgrammeBetween(owner,other);
+        if (previous?.Latest().Due==null)
+        {
+            if (previous?.Latest().On.Year==day.Year || _world.IsDissolved(other) ||
+                Spokespeople(owner,other).Length!=2) return [];
+            var source=_world.History.LastOrDefault(h=>day.DayNumber-h.Date.DayNumber is >=0 and <14 &&
+                (previous==null || h.Date>previous.Latest().On) && StandDebate.MeetingProof(_world,h,owner,other));
+            return source==null ? [] : [new(owner,other,source.Id,source.Id,day,StandReply.Invite,day.AddDays(7))];
+        }
+        var latest=previous.Latest();
+        if (previous.Owner!=owner || latest.Due<=day) return [];
+        var replies=new List<DebateOffer>();
+        void Add(StandReply reply,DateOnly? deadline=null,FixtureId? match=null,decimal amount=0) =>
+            replies.Add(new(owner,other,previous.Meeting,latest.Record,day,reply,deadline,match,amount));
+        if (latest.Waiting())
+        {
+            if (latest.Reply==StandReply.Invite) Add(StandReply.Postpone,latest.Due!.Value.AddDays(7));
+            if (latest.Reply!=StandReply.Postpone || latest.On<day)
+            {
+                Add(StandReply.Decline);
+                Add(StandReply.Discuss);
+                if (Spokespeople(owner,other,true).Length==2)
+                    Add(StandReply.Mediate,day.AddDays(7));
+                var home=_world.Fixtures.Where(f=>f.HomeClubId==DepotPlacement.Club &&
+                    f.Result==null && f.Date>day && f.Date<=day.AddDays(35)).OrderBy(f=>f.Date).FirstOrDefault();
+                if (home!=null) Add(StandReply.Accept,home.Date,home.Id);
+                var group=GetOrganization(owner);
+                var tournament=CommunityEventCatalog.Find(CommunityEventKind.Tournament);
+                if (DebateDelegates(owner).Length==2 && group.Cash>=tournament.Cost)
+                    for (int wait=tournament.LeadDays;wait<=CommunityEventCatalog.MaximumPlanningDays;wait++)
+                    {
+                        var on=day.AddDays(wait);
+                        if (!CanSendSide(other,on) || !CanSendSide(owner,on) ||
+                            CommunityCalendarReason(group,tournament.Kind,on,tournament.LeadDays)!=null) continue;
+                        Add(StandReply.Sport,on,null,tournament.Cost);
+                        break;
+                    }
+            }
+        }
+        if (latest.Reply is StandReply.Accept or StandReply.Postpone or StandReply.Mediate) Add(StandReply.Withdraw);
+        return replies;
+    }
+
+    public StandDebate ReplyToProgramme(DebateOffer offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        var (owner,other)=(offer.Owner,offer.Other);
+        if (!ProgrammeReplies(owner,other).Contains(offer))
+            throw new InvalidOperationException("Recheck this meeting, the two sides and the reply date.");
+        var file=offer.Reply==StandReply.Invite ? new StandDebate(owner,other,offer.Meeting,[]) :
+            _world.ProgrammeBetween(owner,other)!;
+        bool mediation=offer.Reply==StandReply.Mediate;
+        var people=Spokespeople(owner,other,mediation);
+        if (offer.Reply is StandReply.Accept or StandReply.Sport or StandReply.Discuss &&
+            (!CanSharePage(file) || people.Length!=2))
+            return AddDebateEntry(file,new(StandReply.Refused,offer.Today,default,people));
+        CommunityEventId? cup=null;
+        if (offer.Reply==StandReply.Sport)
+        {
+            var teams=DebateDelegates(owner).Concat(DebateDelegates(other)).Distinct().ToArray();
+            if (teams.Length!=4) return AddDebateEntry(file,new(StandReply.Refused,offer.Today,default,people));
+            var scheduled=ScheduleCommunityEvent(owner,CommunityEventKind.Tournament,CommunityEventScale.Local,
+                offer.Due!.Value,null);
+            cup=scheduled.Id;
+            people=teams;
+        }
+        return AddDebateEntry(file,new(offer.Reply,offer.Today,default,people,offer.Due,offer.Match,cup));
+    }
+
+    private StandDebate AddDebateEntry(StandDebate file, DebateEntry next)
+    {
+        var earlier=file.Entries.Count==0 ? file.Meeting : file.Latest().Record;
+        var record=AddRestrictedHistory(DebateEntry.Kind,next.Caption(),[file.Owner,file.Other],next.References(file,earlier));
+        var complete=file with {Entries=[..file.Entries,next with {Record=record.Id}]};
+        if (file.Entries.Count==0) _world.StandDebates.Add(complete);
+        else _world.StandDebates[_world.StandDebates.IndexOf(file)]=complete;
+        var home=GetOrganization(file.Owner);
+        var guest=GetOrganization(file.Other);
+        foreach (var host in new[]{true,false})
+        {
+            var (trust,affinity,reliability)=next.Effect(host);
+            if ((trust,affinity,reliability)!=default)
+                ShiftOrganizationRelationship(host ? home : guest,host ? guest : home,trust,affinity,reliability,record.Id);
+        }
+        return complete;
+    }
+
+    // Only the four named volunteers can fill a tournament place. A later departure,
+    // a personal commitment or another group booking leaves that seat empty.
+    private CharacterId[]? DebateCupRoster(CommunityEvent session)
+    {
+        if (session.Kind!=CommunityEventKind.Tournament) return null;
+        var file=_world.StandDebates.FirstOrDefault(d=>d.Latest().Cup==session.Id && d.Latest().Reply==StandReply.Sport);
+        if (file==null) return null;
+        var players=file.Latest().People;
+        return players.Where((person,i)=>DelegateAvailable(person,i<2 ? file.Owner : file.Other,
+            session.EventDate,false,session.Id)).ToArray();
+    }
+
+    private void SettleStandDebates(DateOnly day)
+    {
+        if (_world.StandDebates.Count==0) return;
+        for (int i=0;i<_world.StandDebates.Count;i++)
+        {
+            var file=_world.StandDebates[i];
+            var prior=file.Latest();
+            if (prior.Due!=day) continue;
+            StandReply result;
+            CharacterId[] present=[];
+            if (prior.Reply==StandReply.Accept)
+                (result,present)=file.Reports(_world,prior.Match!.Value);
+            else if (prior.Reply==StandReply.Mediate)
+            {
+                present=prior.People.Where((id,n)=>DelegateAvailable(id,n==0 ? file.Owner : file.Other,day,true)).ToArray();
+                result=present.Length==2 ? StandReply.Reconciled : StandReply.NoMandate;
+            }
+            else if (prior.Reply==StandReply.Sport)
+            {
+                var cup=_world.CommunityEvents.Single(e=>e.Id==prior.Cup).Outcome!;
+                present=cup.Participants.ToArray();
+                result=cup.Result==CommunityEventResult.Completed ? StandReply.Played : StandReply.ShortSide;
+            }
+            else result=StandReply.Expired;
+            AddDebateEntry(file,new(result,day,default,present,null,prior.Match,prior.Cup));
+        }
+    }
+}

@@ -72,6 +72,13 @@ CASES = {
     "reopen": ("two_coasts", "TWO COASTS", []),
     "newtown": ("household_move", "RESIDENCE", ["--keyboard"]),
     "staying": ("household_move", "RESIDENCE", ["--stay"]),
+    "arrears": ("debate","DEBATE",["--overdue"]),
+    "playcup": ("debate","DEBATE",["--keyboard"]),
+    "byline": ("debate","DEBATE",["--accept"]),
+    "mediated": ("debate","DEBATE",["--mediate"]),
+    "bytalk": ("debate","DEBATE",["--discuss"]),
+    "bywait": ("debate","DEBATE",["--postpone"]),
+    "bydecline": ("debate","DEBATE",["--decline"]),
     "pantry": ("pantry","PANTRY",["--keyboard"]),
     "pantryhold": ("pantry","PANTRY",["--hold"]),
     "printteach": ("print_guest", "PRINT EDITION", ["--keyboard","--next-year"]),
@@ -148,6 +155,20 @@ PROOFS = {
                 ["01-town","02-offer","03-receipt","04-debit","05-capital","06-family","07-back"]),
     "staying": (["RESIDENCE PASS {lang} {size} moves=0 fare=0"],
                 ["01-town","02-offer","03-stay"]),
+    "arrears": (["DEBATE PASS {lang} {size} reply=Sport result=Refused"],
+        ["00-request","01-invite","02-choice","03-reply","04-result","05-minutes"]),
+    "playcup": (["DEBATE PASS {lang} {size} reply=Sport result=Played"],
+        ["01-invite","02-choice","03-reply","04-result","05-minutes"]),
+    "byline": (["DEBATE PASS {lang} {size} reply=Accept result=JointReport"],
+        ["01-invite","02-choice","03-reply","04-result","05-minutes"]),
+    "mediated": (["DEBATE PASS {lang} {size} reply=Mediate result=Reconciled"],
+        ["01-invite","02-choice","03-reply","04-result","05-minutes"]),
+    "bytalk": (["DEBATE PASS {lang} {size} reply=Discuss result=Discuss"],
+        ["01-invite","02-choice","03-reply","04-result","05-minutes"]),
+    "bywait": (["DEBATE PASS {lang} {size} reply=Postpone result=Withdraw"],
+        ["01-invite","02-choice","03-reply","04-result","05-minutes"]),
+    "bydecline": (["DEBATE PASS {lang} {size} reply=Decline result=Decline"],
+        ["01-invite","02-choice","03-reply","04-result","05-minutes"]),
     "pantry": (["PANTRY PASS {lang} {size} supplied=true health=100 debit=19"],
                 ["00-drive","01-terms","02-fund","03-order","04-household","05-result","06-receipt"]),
     "pantryhold": (["PANTRY PASS {lang} {size} supplied=false health=95 debit=19"],
@@ -380,7 +401,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]

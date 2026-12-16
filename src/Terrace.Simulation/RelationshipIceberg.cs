@@ -522,7 +522,12 @@ public sealed partial class CampaignSimulator
         foreach (var meeting in _world.History.Where(item => item.Type == OpenMeetingHistoryType
                      && item.RelatedEntityIds.Contains(observerId.Value) && item.RelatedEntityIds.Contains(subjectId.Value)))
         {
-            above.Add(new IcebergEntry(meeting.Description, "Public meeting", meeting.Date));
+            var line=new IcebergEntry(meeting.Description, "Public meeting", meeting.Date);
+            if (meeting.RelatedEntityIds.Count>=2 &&
+                _world.Organizations.TryGetValue(new(meeting.RelatedEntityIds.ElementAt(0)),out var host) &&
+                _world.Organizations.TryGetValue(new(meeting.RelatedEntityIds.ElementAt(1)),out var guest))
+                line=line with {WordingValues=[host.Name,guest.Name]};
+            above.Add(line);
             evidence++;
         }
 
@@ -550,7 +555,18 @@ public sealed partial class CampaignSimulator
                     : fact.DefaultedOn is { } defaulted ? $"repayment missed on {defaulted:yyyy-MM-dd}; still owed"
                     : fact.DueOn is { } due ? $"due by {due:yyyy-MM-dd}" : "open"
                 : fact.IsOpen ? "unresolved" : $"resolved {fact.ResolvedOn:yyyy-MM-dd}";
-            below.Add(new IcebergEntry($"{fact.Description} ({state})", fact.Kind == RelationshipFactKind.Obligation ? "Obligation" : "Grievance", fact.RecordedOn));
+            var line=new IcebergEntry($"{fact.Description} ({state})",
+                fact.Kind == RelationshipFactKind.Obligation ? "Obligation" : "Grievance", fact.RecordedOn);
+            if (fact.To is { } other && fact.SourceHistoryId is { } source)
+            {
+                var cause=_world.History.FirstOrDefault(h=>h.Id==source)?.Type;
+                if (fact.Kind==RelationshipFactKind.Obligation && cause=="EventResolved" && fact.DueOn is { } end)
+                    line=line with {WordingValues=[GetOrganization(fact.From).Name,GetOrganization(other).Name,
+                        fact.Amount,end,fact.DefaultedOn??default,fact.ResolvedOn??default]};
+                if (fact.Kind==RelationshipFactKind.Grievance && cause=="ObligationMissed")
+                    line=line with {WordingValues=[GetOrganization(fact.From).Name,GetOrganization(other).Name,fact.IsOpen]};
+            }
+            below.Add(line);
             if (fact.Kind == RelationshipFactKind.Grievance && fact.IsOpen)
             {
                 grievances.Add(new KnownGrievance(fact.Severity, fact.RecordedOn));

@@ -94,9 +94,23 @@ public partial class MainScene
         $"{MatchDate(record.Date)} · {RelationshipUi($"claims.method-{record.Method}")} · "
         + $"{RelationshipUi($"claims.finding-{record.Finding}")}\n{record.Summary}";
 
+    private static string MeetingRu(string host,string visitor) =>
+        $"Группа «{host}» пригласила «{visitor}» на открытую встречу. Обсудили совместную работу на трибуне.";
+
     private string IcebergEvidenceWording(IcebergEntry entry)
     {
         var wording = entry.WordingKey is { } key ? RelationshipUi("entry." + key, entry.WordingValues.ToArray()) : entry.Text;
+        if (_russian && entry.Basis=="Obligation" && entry.WordingValues is
+            [string debtor,string lender,decimal amount,DateOnly due,DateOnly late,DateOnly paid])
+        {
+            var status=paid!=default ? "Долг погашен "+MatchDate(paid) :
+                late!=default ? "Просрочка с "+MatchDate(late)+". Долг остаётся открытым" : "Срок возврата — "+MatchDate(due);
+            return $"«{debtor}» получили от «{lender}» аванс {Money(amount)}. {status}.";
+        }
+        if (_russian && entry.Basis=="Grievance" && entry.WordingValues is [string creditor,string borrower,bool open])
+            return $"«{borrower}» пропустили срок возврата аванса. Претензия группы «{creditor}» "+(open ? "открыта." : "закрыта.");
+        if (_russian && entry.Basis=="Public meeting" && entry.WordingValues is [string host,string visitor])
+            return MeetingRu(host,visitor);
         if (_russian && entry.WordingKey == "principles" && entry.WordingValues is [string publishedPrinciples])
         {
             var principles = publishedPrinciples.Split(", ").Select(value => value switch

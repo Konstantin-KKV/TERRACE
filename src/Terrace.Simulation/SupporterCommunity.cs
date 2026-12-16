@@ -217,6 +217,7 @@ public sealed partial class CampaignSimulator
             var (roster, room) = _world.NorthRoom?.Nights.Contains(item.Id) == true
                 ? (ReadingRoster(organization), (HeadquartersCapacity?)null)
                 : CommunityVenueRoster(organization, item.Kind, date, item.Scale, item.ScheduledOn, out pair);
+            if (DebateCupRoster(item) is { } teams) roster=teams;
             if (room is not null) item = item with { Venue = room.Place };
             var template = CommunityEventCatalog.Find(item.Kind);
             var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;

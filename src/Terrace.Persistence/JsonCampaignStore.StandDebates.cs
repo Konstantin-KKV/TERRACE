@@ -1,0 +1,108 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static void LoadStandDebates(CampaignSnapshot snapshot, WorldState world)
+    {
+        var papers=world.History.Where(h=>h.Type==DebateEntry.Kind).Select(h=>h.Id).ToHashSet();
+        if (snapshot.StandDebates is not {Count:>0} cases)
+        {
+            if (papers.Count>0 || snapshot.FormatVersion==StandDebateVersion)
+                throw new InvalidDataException("A programme debate is missing.");
+            return;
+        }
+        var index=IndexFor(world);
+        var meetings=new HashSet<EventId>();
+        var cups=new HashSet<CommunityEventId>();
+        foreach (var d in cases)
+        {
+            if (snapshot.FormatVersion<StandDebateVersion || d==null || d.Entries is not {Count:>=1 and <=4} ||
+                !StandDebate.Pair(world,d.Owner,d.Other) || !meetings.Add(d.Meeting) ||
+                index.History[d.Meeting].Count()!=1 ||
+                !StandDebate.MeetingProof(world,index.History[d.Meeting].Single(),d.Owner,d.Other))
+                throw new InvalidDataException("The byline dispute needs its own paid meeting.");
+            var meeting=index.History[d.Meeting].Single();
+            var prior=world.ProgrammeBetween(d.Owner,d.Other);
+            DebateEntry? before=null;
+            foreach (var e in d.Entries)
+            {
+                if (e==null || !Enum.IsDefined(e.Reply) || e.Record.Value==Guid.Empty || !papers.Remove(e.Record) ||
+                    e.On>world.CurrentDate || e.On<meeting.Date || e.People==null ||
+                    e.People.Distinct().Count()!=e.People.Count || e.People.Any(p=>!StandDebate.Reporter(world,p)) ||
+                    index.History[e.Record].Count()!=1)
+                    throw new InvalidDataException("Missing or repeated debate entry.");
+                var record=index.History[e.Record].Single();
+                if (record.Provenance!=DataProvenance.Simulated || record.Date!=e.On || record.Description!=e.Caption() ||
+                    record.RestrictedTo is not {Count:2} readers || !readers.SequenceEqual([d.Owner,d.Other]) ||
+                    !record.RelatedEntityIds.SequenceEqual(e.References(d,before?.Record??d.Meeting)) ||
+                    !DebateTransition(world,d,before,e,meeting.Date,cups) ||
+                    before==null && prior!=null && (prior.Latest().Due!=null || prior.Latest().On>=meeting.Date ||
+                        prior.Latest().On.Year>=e.On.Year))
+                    throw new InvalidDataException("An invalid reply, audience or programme source was recorded.");
+                before=e;
+            }
+            if (d.Latest().Due<=world.CurrentDate)
+                throw new InvalidDataException("The question is overdue without a result.");
+            world.StandDebates.Add(d);
+        }
+        if (papers.Count!=0) throw new InvalidDataException("An orphaned programme reply was found.");
+    }
+
+    private static bool DebateTransition(WorldState w,StandDebate debate,DebateEntry? prior,DebateEntry entry,
+        DateOnly meeting,HashSet<CommunityEventId> used)
+    {
+        var people=entry.People;
+        bool plain=entry.Match==null && entry.Cup==null;
+        bool closed=entry.Due==null;
+        int? days=entry.Due?.DayNumber-entry.On.DayNumber;
+        if (prior==null) return entry.Reply==StandReply.Invite && people.Count==2 && plain &&
+            entry.On.DayNumber-meeting.DayNumber<14 && days==7;
+        if (prior.Due is not { } end || entry.On<prior.On || entry.On>end) return false;
+        if (entry.On==end)
+        {
+            if (!closed || prior.Match!=entry.Match || prior.Cup!=entry.Cup) return false;
+            if (prior.Waiting()) return entry.Reply==StandReply.Expired && people.Count==0;
+            if (prior.Reply==StandReply.Accept)
+            {
+                var outcome=debate.Reports(w,prior.Match!.Value);
+                return outcome.Reply==entry.Reply && people.SequenceEqual(outcome.Witnesses);
+            }
+            if (prior.Reply==StandReply.Mediate)
+                return people.All(prior.People.Contains) &&
+                    entry.Reply==(people.Count==2 ? StandReply.Reconciled : StandReply.NoMandate);
+            var result=w.CommunityEvents.FirstOrDefault(e=>e.Id==entry.Cup)?.Outcome;
+            return prior.Reply==StandReply.Sport && result!=null && result.Participants.SequenceEqual(people) &&
+                people.SequenceEqual(prior.People.Where(people.Contains)) &&
+                entry.Reply==(result.Result==CommunityEventResult.Completed ? StandReply.Played : StandReply.ShortSide);
+        }
+        if (entry.Reply==StandReply.Withdraw)
+            return plain && closed && people.Count<=2 &&
+                prior.Reply is StandReply.Accept or StandReply.Postpone or StandReply.Mediate;
+        if (!prior.Waiting() || prior.Reply==StandReply.Postpone && entry.On==prior.On) return false;
+        switch (entry.Reply)
+        {
+            case StandReply.Postpone:
+                return prior.Reply==StandReply.Invite && plain && people.Count<=2 && entry.Due?.DayNumber==end.DayNumber+7;
+            case StandReply.Decline:
+            case StandReply.Refused:
+                return closed && plain && people.Count<=2;
+            case StandReply.Discuss:
+                return closed && plain && people.Count==2;
+            case StandReply.Mediate:
+                return plain && days==7 && people.Count==2 &&
+                    people.All(p=>w.Characters[p].Skills.Contains(CharacterSkill.CommunityWork));
+            case StandReply.Accept:
+                return days is >=1 and <=35 && people.Count==2 && entry.Cup==null &&
+                    w.Fixtures.Any(f=>f.Id==entry.Match && f.Date==entry.Due && f.HomeClubId==DepotPlacement.Club);
+            case StandReply.Sport:
+                return days is >=4 and <=30 && entry.Match==null && people.Count==4 &&
+                    entry.Cup is { } cup && used.Add(cup) &&
+                    w.CommunityEvents.Any(e=>e.Id==cup && e.OrganizationId==debate.Owner &&
+                        e.Kind==CommunityEventKind.Tournament && e.Scale==CommunityEventScale.Local && e.FundId==null &&
+                        e.RequiredParticipants==4 && e.EventDate==entry.Due && e.ScheduledOn==entry.On && e.Cost==65m);
+            default:return false;
+        }
+    }
+}

@@ -161,6 +161,8 @@ public partial class MainScene
         _relationshipRequest = RelationshipButton(actions, "relationship-request", string.Empty, OpenRelationshipRequest);
         _relationshipRequest.Visible = false;
         PrimaryStyle(_relationshipRequest);
+        _programmeDesk = new VBoxContainer {Name="programme-debate", Visible=false};
+        actions.AddChild(_programmeDesk);
         _inquiryButton = RelationshipButton(actions, "relationship-inquiry",
             RelationshipUi("action.inquiry", RelationshipIcebergPolicy.InquiryCost), MakeInquiry);
         _inquiryEffect = OverviewLabel(actions, string.Empty, 17, Ink);
@@ -524,6 +526,7 @@ public partial class MainScene
     private void RefreshRelationshipRequest(OrganizationId? subject)
     {
         var observer = GetSelectedOrganization().Id;
+        RefreshProgrammeDesk(observer,subject);
         var terms = subject is { } partner ? _world.Choreographies
             .Where(item => item.Outcome is null && item.Partner is not null && item.Involves(observer) && item.Involves(partner))
             .Join(_world.Fixtures, item => item.FixtureId, fixture => fixture.Id, (item, fixture) => (item, fixture))

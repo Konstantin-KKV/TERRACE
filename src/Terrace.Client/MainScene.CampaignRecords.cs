@@ -930,6 +930,11 @@ public partial class MainScene
     {
         OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
         OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
+        "OpenMeetingHeld" => BiographyText("Open meeting held","Открытая встреча"),
+        "ObligationMissed" => BiographyText("Repayment missed","Просрочка возврата"),
+        "ObligationSettled" => BiographyText("Advance repaid","Аванс возвращён"),
+        "CooperationRequested" => BiographyText("Request for an advance","Просьба об авансе"),
+        DebateEntry.Kind => BiographyText("Programme byline","Подпись под отчётом"),
         "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
@@ -1056,6 +1061,38 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (_russian && entry.Type is "ObligationMissed" or "ObligationSettled" &&
+            _world.History.FirstOrDefault(h=>h.Id==entry.Id) is {RelatedEntityIds.Count:3} terms &&
+            _simulator.IsHistoryVisibleTo(terms,GetSelectedOrganization().Id) &&
+            _world.RelationshipFacts.FirstOrDefault(f=>f.Id.Value==terms.RelatedEntityIds.First()) is {To:{ } lender} debt)
+        {
+            var parties=$"{OrganizationName(debt.From)} → {OrganizationName(lender)} · {Money(debt.Amount)}";
+            return parties+"\n"+(entry.Type=="ObligationSettled" ? "Аванс вернули." : "В срок аванс не вернули. На эту дату долг остался открытым.");
+        }
+        if (_russian && entry.Type is "OpenMeetingHeld" or "CooperationRequested"
+            && _world.History.FirstOrDefault(h=>h.Id==entry.Id) is {RelatedEntityIds.Count:>=2} original
+            && _simulator.IsHistoryVisibleTo(original,GetSelectedOrganization().Id))
+        {
+            var first=new OrganizationId(original.RelatedEntityIds.ElementAt(0));
+            var second=new OrganizationId(original.RelatedEntityIds.ElementAt(1));
+            if (entry.Type=="CooperationRequested") return AdvanceRequestRu(first);
+            return MeetingRu(OrganizationName(first),OrganizationName(second));
+        }
+        if (_russian && entry.Type=="CommunityEventScheduled" &&
+            _world.CommunityEvents.FirstOrDefault(e=>e.SchedulingHistoryId==entry.Id) is {Kind:CommunityEventKind.Tournament} tournament &&
+            _world.StandDebates.Any(d=>d.Entries.Any(e=>e.Cup==tournament.Id)))
+            return $"{OrganizationName(tournament.OrganizationId)} · {CommunityEventName(tournament.Kind)} · {MatchDate(tournament.EventDate)}\nВзнос уплачен из кассы группы · {Money(tournament.Cost)}. Участников в заявке — {tournament.RequiredParticipants}.";
+        if (_russian && entry.Type=="CommunityCollectibleAcquired" &&
+            _world.Collectibles.FirstOrDefault(c=>c.HistoryId==entry.Id) is { } trophy &&
+            _world.CommunityEvents.FirstOrDefault(e=>e.Id==trophy.SourceEventId) is {Kind:CommunityEventKind.Tournament} played)
+            return $"{OrganizationName(trophy.OwnerId)} · {CommunityEventName(played.Kind)} · {MatchDate(played.EventDate)}\nВ музей передали памятный предмет с турнира."+
+                (played.Outcome?.TournamentPlace is { } rank ? " "+CommunityUi("place",rank) : "");
+        if (entry.Type==DebateEntry.Kind)
+        {
+            foreach (var debate in _world.StandDebates)
+                if (debate.Entries.FirstOrDefault(e=>e.Record==entry.Id) is { } reply)
+                    return DebateNote(reply)+"\n"+OrganizationName(debate.Owner)+"  /  "+OrganizationName(debate.Other);
+        }
         if (entry.Type=="FundraiserHeld")
         {
             foreach (var fund in _world.RestrictedFunds)
