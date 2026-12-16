@@ -140,8 +140,8 @@ public partial class StartScene
             var item = candidates[index];
             location.Text = item.Location(_russian);
             var opening = CircuitRegister.Current.Epoch;
-            SymbolBlock.Set(flag,SymbolRegistry.Official(item.Country.Id,opening),_russian);
-            SymbolBlock.Set(seal,SymbolRegistry.Union(item.Association.Id,opening),_russian);
+            SymbolBlock.Set(flag,SymbolRegistry.Official(item.Country.Id,opening),_russian,opening);
+            SymbolBlock.Set(seal,SymbolRegistry.Union(item.Association.Id,opening),_russian,opening);
             title.Text = item.Club.Name;
             title.AddThemeColorOverride("font_color",TerracePresentation.AccentFor(item.Club.Id));
             ground.Text = item.Ground.Name + "\n" + item.Division + "\n" + (_russian ? item.Association.Ru : item.Association.Name);

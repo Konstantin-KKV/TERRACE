@@ -48,6 +48,39 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Fact]
+    public void SymbolRegistry_explains_official_status_without_implying_a_workshop_permit()
+    {
+        var owner=RegionalCircuitCampaign.CustomsHouseStand;
+        var world=CircuitStarts.Create(99,false,owner);
+        var day=world.CurrentDate;
+        var country=world.CountryOf(world.Organizations[owner].ClubId)!.Id;
+        var atStart=SymbolRegistry.Official(country,day)!;
+        var before=SymbolRegistry.Standing(atStart,day,world,owner);
+        Assert.True(before.Country);
+        Assert.True(before.Archive);
+        Assert.False(before.Association || before.Private || before.Creative);
+        Assert.False(before.Local);
+        Assert.Null(before.ReplacedBy);
+        var after=SymbolRegistry.Standing(atStart,atStart.Until!.Value,world,owner);
+        Assert.False(after.Country);
+        Assert.True(after.Archive && after.Creative && after.Private);
+        Assert.True(after.Local);
+        Assert.Equal("symbol/serrandia-02",after.ReplacedBy!.Id);
+        Assert.Equal(day,world.CurrentDate);
+        var quay=SymbolRegistry.Resolve("symbol/quay-01")!;
+        var heritage=SymbolRegistry.Standing(quay,day);
+        Assert.Null(heritage.Local);
+        Assert.False(heritage.Country || heritage.Association);
+        Assert.True(heritage.Archive && heritage.Creative);
+        var wrongRegion=SymbolRegistry.Standing(SymbolRegistry.Resolve("symbol/inland-01")!,day,world,owner);
+        Assert.True(wrongRegion.Creative && wrongRegion.Private);
+        Assert.False(wrongRegion.Local);
+        var blocked=SymbolRegistry.Standing(quay with { Review=SymbolReview.Hold },day,world,owner);
+        Assert.False(blocked.Archive || blocked.Private || blocked.Creative);
+        Assert.False(blocked.Local);
+    }
+
+    [Fact]
     public void SymbolRegistry_replays_a_paid_historic_plate_after_revision_and_change_of_flag()
     {
         var owner = RegionalCircuitCampaign.CustomsHouseStand;
@@ -79,6 +112,21 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Equal(69,json["FormatVersion"]!.GetValue<int>());
             var restored = store.Load(path);
             var display = restored.Choreographies.Single(c => c.Design?.DesignId == drawing.Id);
+            var prior=Assert.Single(SymbolRegistry.Sources(restored,owner,quay,display.ConfirmedOn));
+            Assert.Equal(display.ConfirmedOn,prior.Paid);
+            Assert.Null(prior.Result);
+            Assert.Null(prior.Played);
+            var proof=Assert.Single(SymbolRegistry.Sources(restored,owner,quay,restored.CurrentDate));
+            Assert.Equal(1,proof.Revision);
+            Assert.Equal(drawing.Latest.HistoryId,proof.Source);
+            Assert.Equal(ChoreographyResult.Complete,proof.Result);
+            Assert.Equal(fixture.Date,proof.Played);
+            var later=Assert.Single(SymbolRegistry.Sources(restored,owner,SymbolRegistry.Resolve(second.StencilId)!,restored.CurrentDate));
+            Assert.Equal(2,later.Revision);
+            Assert.Null(later.Paid);
+            Assert.Null(later.Result);
+            Assert.Empty(SymbolRegistry.Sources(restored,owner,quay,restored.CurrentDate.AddDays(1)));
+            Assert.Empty(SymbolRegistry.Sources(restored,new OrganizationId(Guid.Empty),quay,restored.CurrentDate));
             Assert.Equal(ChoreographyResult.Complete,display.Outcome!.Result);
             Assert.Equal(original,display.Pattern);
             var saved = Assert.Single(restored.StandDesigns);

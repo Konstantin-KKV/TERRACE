@@ -5,7 +5,7 @@ using Terrace.Core;
 using Terrace.Simulation;
 
 // Render the exact two inks used in the stand editor, at an integer scale.
-internal static class SymbolBlock
+internal static partial class SymbolBlock
 {
     internal static Texture2D Print(SymbolRecord plate,int scale = 7)
     {
@@ -24,19 +24,39 @@ internal static class SymbolBlock
         var box = new TextureRect { Name = name, Visible = false, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Pass };
         host.AddChild(box);
+        box.AddToGroup(RegistryGroup);
+        var info=DetailsButton(host,name+"-info");
+        info.Visible=false;
+        info.Pressed+=()=>
+        {
+            if (SymbolRegistry.Resolve(box.GetMeta("plate").AsString()) is { } plate)
+                Open(info,plate,box.GetMeta("ru").AsBool(),DateOnly.FromDayNumber(box.GetMeta("asof").AsInt32()));
+        };
         return box;
     }
 
     public static string Caption(SymbolRecord plate,bool ru) => plate.Name(ru) + "   /   " +
         $"{plate.Since:dd.MM.yyyy}" + (plate.Until is { } end ? $" – {end.AddDays(-1):dd.MM.yyyy}" : "+");
 
-    public static void Set(TextureRect box,SymbolRecord plate,bool ru)
+    public static void Set(TextureRect box,SymbolRecord plate,bool ru,DateOnly date=default)
     {
-        box.Visible = plate != null;
-        box.Texture = plate == null ? null : Print(plate,9);
+        box.SetMeta("ru",ru);
+        box.SetMeta("asof",date.DayNumber);
+        box.Visible = plate != null && !PresentationSettingsDialog.NeutralSymbols;
+        box.Texture = box.Visible ? Print(plate,9) : null;
         box.SetMeta("plate",plate?.Id ?? "");
         box.AccessibilityName = plate == null ? "" : Caption(plate,ru);
         box.TooltipText = plate == null ? "" : Caption(plate,ru)+"\n"+plate.Context(ru)+"\n"+plate.Attribution;
+        var info=box.GetParent().GetNode<Button>(box.Name+"-info");
+        info.Visible=plate!=null;
+        info.Text=!PresentationSettingsDialog.NeutralSymbols ? "i" : plate?.Kind switch
+        {
+            SymbolKind.Country=>ru ? "Страна" : "Country",
+            SymbolKind.Association=>ru ? "Союз" : "Union",
+            _=>ru ? "Знак" : "Mark"
+        };
+        info.AccessibilityName=(ru ? "Справка · " : "Details · ")+box.AccessibilityName;
+        info.TooltipText=box.TooltipText;
     }
 }
 
@@ -65,8 +85,19 @@ public partial class MainScene
         var field = new OptionButton { Name = "design-motif", FitToLongestItem = false, ClipText = true,
             AccessibilityName = BiographyText("Local motifs","Местные мотивы"), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         row.AddChild(field);
+        field.AddToGroup(SymbolBlock.RegistryGroup);
+        field.AddThemeFontOverride("font",_displayFont);
+        field.AddThemeFontSizeOverride("font_size",19);
+        field.TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis;
         SymbolRecord[] plates = [];
-        var add = AddButton(row,BiographyText("Print +","Слой +"),() =>
+        var info=SymbolBlock.DetailsButton(row,"design-motif-info");
+        info.AccessibilityName=BiographyText("Motif history and availability","История и доступность мотива");
+        info.Pressed+=()=>
+        {
+            if (field.Selected>=0 && field.Selected<plates.Length)
+                SymbolBlock.Open(info,plates[field.Selected],_russian,_world.CurrentDate,_world,GetSelectedOrganization().Id);
+        };
+        var add = AddButton(row,"+",() =>
         {
             if (_draftLayers.Count >= StandDesignCatalog.MaximumLayers || field.Selected < 0 ||
                 field.Selected >= plates.Length || DesignSector() is not { } sector) return;
@@ -82,13 +113,15 @@ public partial class MainScene
         });
         add.Name = "design-motif-add";
         StyleWorkshopTool(add);
-        add.AccessibilityName = BiographyText("Add a local motif to the design","Добавить местный мотив на эскиз");
+        add.CustomMinimumSize=new Vector2(36,38);
+        add.AddThemeFontSizeOverride("font_size",22);
+        add.TooltipText = add.AccessibilityName = BiographyText("Add a local motif to the design","Добавить местный мотив на эскиз");
         void Describe()
         {
             if (field.Selected >= 0)
             {
                 var mark = plates[field.Selected];
-                field.TooltipText = field.AccessibilityDescription = PlateLabel(mark)+"\n"+SymbolBlock.Caption(mark,_russian)+"\n"+
+                info.TooltipText = field.TooltipText = field.AccessibilityDescription = PlateLabel(mark)+"\n"+SymbolBlock.Caption(mark,_russian)+"\n"+
                     mark.Context(_russian)+"\n"+mark.Attribution;
             }
         }
@@ -108,7 +141,8 @@ public partial class MainScene
             row.Visible = plates.Length > 0;
             foreach (var mark in plates)
             {
-                field.AddIconItem(SymbolBlock.Print(mark,4),mark.Name(_russian));
+                if (PresentationSettingsDialog.NeutralSymbols) field.AddItem(mark.Name(_russian));
+                else field.AddIconItem(SymbolBlock.Print(mark,4),mark.Name(_russian));
                 field.SetItemMetadata(field.ItemCount-1,mark.Id);
                 field.SetItemTooltip(field.ItemCount-1,PlateLabel(mark)+"\n"+mark.Context(_russian)+"\n"+mark.Attribution);
             }
@@ -142,7 +176,7 @@ public partial class MainScene
             var plate = plates[i];
             var col = ColumnBody(columns);
             var strip = Columns(col,12);
-            SymbolBlock.Set(SymbolBlock.Box(strip,"symbol-sample-"+i),plate,_russian);
+            SymbolBlock.Set(SymbolBlock.Box(strip,"symbol-sample-"+i),plate,_russian,_world.CurrentDate);
             var heading = BoldLabel(strip,PlateLabel(plate),19,Ink);
             heading.Name = "symbol-heading-"+i;
             heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;

@@ -28,7 +28,7 @@ public sealed record SymbolRecord(string Id, SymbolKind Kind, Guid Subject, Coun
 }
 
 /// <summary>Original marks for the fictional circuits. Never edit a plate in place. Add a new ID at a cutover.</summary>
-public static class SymbolRegistry
+public static partial class SymbolRegistry
 {
     private static readonly CountryId Serrandia = new(Guid.Parse("71000000-0000-0003-0000-000000000001"));
     private static readonly CountryId Lorvenne = new(Guid.Parse("71000000-0000-0003-0000-000000000002"));

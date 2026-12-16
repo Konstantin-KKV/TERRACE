@@ -622,7 +622,7 @@ public partial class MainScene
         if (SymbolRegistry.Official(country,_world.CurrentDate) is { } flag)
         {
             var strip = Columns(_atlasLeagueSheet,12);
-            SymbolBlock.Set(SymbolBlock.Box(strip,"atlas-official"),flag,_russian);
+            SymbolBlock.Set(SymbolBlock.Box(strip,"atlas-official"),flag,_russian,_world.CurrentDate);
             OverviewLabel(strip,SymbolBlock.Caption(flag,_russian),17,TerracePlanView.Pencil).SizeFlagsHorizontal = SizeFlags.ExpandFill;
         }
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);

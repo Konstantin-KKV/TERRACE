@@ -69,7 +69,7 @@ public partial class MainScene
         var leaves = new VBoxContainer[titles.Count];
         var tabs = new Button[titles.Count];
         if (career.PersonalMark(SymbolContext.Notebook,_world.CurrentDate) is { } badge)
-            SymbolBlock.Set(SymbolBlock.Box(index,"symbol-notebook-cover"),badge,_russian);
+            SymbolBlock.Set(SymbolBlock.Box(index,"symbol-notebook-cover"),badge,_russian,_world.CurrentDate);
         void Select(int selected)
         {
             _profileLeaf = selected;

@@ -158,7 +158,7 @@ public partial class MainScene
             var closed = year < _world.CurrentDate.Year;
             if (book.Personal)
                 SymbolBlock.Set(personalPlate,_world.Career.PersonalMark(SymbolContext.Yearbook,
-                    closed ? new DateOnly(year,12,31) : _world.CurrentDate),_russian);
+                    closed ? new DateOnly(year,12,31) : _world.CurrentDate),_russian,closed ? new DateOnly(year,12,31) : _world.CurrentDate);
             var previous = comparison == year ? null : book.Review(comparison);
             var rows = book.Edition(year,scope);
             foreach (var tool in scopes.GetChildren().OfType<Button>())
