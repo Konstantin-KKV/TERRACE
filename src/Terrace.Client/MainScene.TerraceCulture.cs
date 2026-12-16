@@ -632,14 +632,7 @@ public partial class MainScene
     private void InsertClubPrint()
     {
         if (_draftLayers.Count != 0 || DesignSector() is not { Columns: >= 12, Rows: >= 4 } sector) return;
-        var club = _world.Clubs[GetSelectedOrganization().ClubId];
-        var ink = TerraceDesign.PaletteFor(club).Kind switch
-        {
-            TerraceDesign.ClubPaletteKind.Red => DesignColour.Red,
-            TerraceDesign.ClubPaletteKind.Green => DesignColour.Green,
-            TerraceDesign.ClubPaletteKind.Blue => DesignColour.Blue,
-            _ => DesignColour.Black
-        };
+        var ink = WorkshopClubInk();
         var first = _stencilLanguage.Selected == 0 ? "ОДИН ГОРОД" : "ONE CITY";
         var second = _stencilLanguage.Selected == 0 ? "ОДНА ТРИБУНА" : "ONE STAND";
         int top = (sector.Rows - 4) / 2;

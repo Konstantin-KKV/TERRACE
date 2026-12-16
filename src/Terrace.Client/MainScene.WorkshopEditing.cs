@@ -614,8 +614,51 @@ public partial class MainScene
         }
     }
 
+    private Action _refreshStencils;
+
+    private DesignColour WorkshopClubInk()
+    {
+        var club = _world.Clubs[GetSelectedOrganization().ClubId];
+        return TerraceDesign.PaletteFor(club).Kind switch
+        {
+            TerraceDesign.ClubPaletteKind.Red => DesignColour.Red,
+            TerraceDesign.ClubPaletteKind.Green => DesignColour.Green,
+            TerraceDesign.ClubPaletteKind.Blue => DesignColour.Blue,
+            _ => DesignColour.Black
+        };
+    }
+
     private void BuildStencilRack(VBoxContainer board)
     {
+        var search = new LineEdit
+        {
+            Name = "design-find-stencil", MaxLength = 72, ClearButtonEnabled = true,
+            PlaceholderText = BiographyText("Find a stencil", "Поиск трафарета"),
+            TooltipText = BiographyText("Name, motif, colour, material or availability",
+                "Название, мотив, цвет, материал или доступность"),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        search.AccessibilityName = search.PlaceholderText;
+        board.AddChild(search);
+        TerracePresentation.UseStyle(search,"normal",TerraceDesign.FlatStyle(TerraceDesign.Base,TerraceDesign.Rule,9,6));
+        search.AddThemeColorOverride("font_color",TerraceDesign.Text);
+        search.AddThemeColorOverride("font_placeholder_color",TerraceDesign.Muted);
+        var filters = new HBoxContainer();
+        board.AddChild(filters);
+        OptionButton Filter(string name,string title)
+        {
+            var choice = new OptionButton { Name = name, FitToLongestItem = false, ClipText = true,
+                AccessibilityName = title, TooltipText = title, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            filters.AddChild(choice);
+            return choice;
+        }
+        var shape = Filter("design-stencil-family",BiographyText("Motif", "Мотив"));
+        shape.AddItem(BiographyText("All", "Все"));
+        foreach (var kind in new[] { DesignElementKind.Shape, DesignElementKind.Cards, DesignElementKind.Flags })
+            shape.AddItem(WorkshopKind(kind));
+        var colours = Filter("design-stencil-palette",BiographyText("Stencil palette","Палитра трафарета"));
+        colours.AddItem(BiographyText("Original","Оригинал"));
+        colours.AddItem(BiographyText("Club","Клуб"));
         var row = new GridContainer { Name = "design-stencil-rack", Columns = 4 };
         row.AddThemeConstantOverride("h_separation", 3);
         row.AddThemeConstantOverride("v_separation", 3);
@@ -639,8 +682,10 @@ public partial class MainScene
             (BiographyText("Pickets", "Столбцы"), new DesignElement(DesignElementKind.Cards, 0, 0, 3, 6, DesignColour.Blue, DesignMaterial.Card)
                 { QuarterTurns = 1, SecondaryColour = DesignColour.White, StencilId = "stripes-v1" })
         };
-        foreach (var (title, cut) in samples)
+        var variants = new List<Action<string[],int,string,DesignColour,bool>>();
+        foreach (var (title, original) in samples)
         {
+            var cut = original;
             var choose = AddButton(row, title, () =>
             {
                 if (_draftLayers.Count >= StandDesignCatalog.MaximumLayers || DesignSector() is not { } sector) return;
@@ -664,19 +709,88 @@ public partial class MainScene
             choose.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             choose.CustomMinimumSize = new Vector2(57, 48);
             StyleWorkshopTool(choose);
-            choose.TooltipText = WorkshopUi("cut-tip", title);
-            choose.Icon = StencilSwatch(cut);
+            choose.ClipText = true;
+            // Each thumbnail is drawn from the same editable cut that the button
+            // inserts. A hidden variant never allocates a preview texture.
+            DesignElement thumb = null;
+            variants.Add((words, family, club, ink, full) =>
+            {
+                cut = club.Length == 0 ? original : original with
+                {
+                    Colour = original.Colour == DesignColour.White ? DesignColour.White : ink,
+                    SecondaryColour = original.SecondaryColour switch
+                    {
+                        null => null, DesignColour.White => DesignColour.White, _ => ink
+                    }
+                };
+                var type = cut.Kind switch { DesignElementKind.Shape => 1, DesignElementKind.Cards => 2, _ => 3 };
+                var aliases = choose.Name.ToString() switch
+                {
+                    "design-cut-pickets" => "vertical columns pickets столбцы вертикальные полосы",
+                    "design-cut-cards" => "horizontal stripes полосы горизонтальные",
+                    "design-cut-flags" => "checker flags шашки флаги клетка",
+                    "design-cut-rake" => "rake teeth зубцы",
+                    "design-cut-shape" => "diamond ромб",
+                    "design-cut-pennant" => "pennant triangle флажок вымпел треугольник",
+                    "design-cut-disc" => "disc circle oval круг овал",
+                    _ => "bar rectangle полоса прямоугольник"
+                };
+                var status = full ? "full заполнено" : "available доступно";
+                var terms = $"{title} {aliases} {WorkshopKind(cut.Kind)} {WorkshopDesignMaterial(cut.Material)} "
+                    + $"{WorkshopColour(cut.Colour)} {cut.Colour} {cut.Kind} {cut.Material} {club} {status} TERRACE v1";
+                if (cut.SecondaryColour is { } accent) terms += $" {WorkshopColour(accent)} {accent}";
+                choose.Visible = (family == 0 || family == type) &&
+                    words.All(w => terms.Contains(w,StringComparison.OrdinalIgnoreCase));
+                if (!choose.Visible) return;
+                if (thumb != cut)
+                {
+                    choose.Icon = StencilSwatch(cut,Math.Min(45 / cut.Width,36 / cut.Height));
+                    choose.Text = choose.Icon == null ? title : string.Empty;
+                    thumb = cut;
+                }
+                choose.Disabled = full;
+                var details = full ? WorkshopUi("layers-full",StandDesignCatalog.MaximumLayers) : WorkshopUi("cut-tip", title);
+                choose.TooltipText = choose.AccessibilityDescription = details + "\n"
+                    + $"{WorkshopDesignMaterial(cut.Material)} · {WorkshopColour(cut.Colour)} · {cut.Width}×{cut.Height}"
+                    + (club.Length == 0 ? "" : " · " + club) + "\nTERRACE · " + cut.StencilId;
+            });
         }
+        var empty = OverviewLabel(board,BiographyText("No matches", "Нет совпадений"),17,TerraceDesign.Muted);
+        empty.Name = "design-stencils-empty";
+        empty.Hide();
+        (string,int,string,DesignColour,bool)? shown = null;
+        void Refresh()
+        {
+            if (!IsInstanceValid(row) || !row.IsVisibleInTree() || _designQuote == null) return;
+            var club = _world.Clubs[GetSelectedOrganization().ClubId];
+            if (colours.GetItemText(1) != club.Name) colours.SetItemText(1,club.Name);
+            var active = colours.Selected == 1 ? club.Name : string.Empty;
+            var ink = WorkshopClubInk();
+            var full = _draftLayers.Count >= StandDesignCatalog.MaximumLayers;
+            var key = (search.Text,shape.Selected,active,ink,full);
+            if (shown == key) return;
+            shown = key;
+            var words = search.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+            foreach (var show in variants) show(words,shape.Selected,active,ink,full);
+            empty.Visible = !row.GetChildren().OfType<Button>().Any(b => b.Visible);
+        }
+        _refreshStencils = Refresh;
+        search.TextChanged += _ => Refresh();
+        search.TextSubmitted += _ => row.GetChildren().OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled)?.GrabFocus();
+        shape.ItemSelected += _ => Refresh();
+        colours.ItemSelected += _ => Refresh();
+        row.VisibilityChanged += Refresh;
     }
 
-    private static Texture2D StencilSwatch(DesignElement cut)
+    private static Texture2D StencilSwatch(DesignElement cut,int pitch = 5)
     {
-        using var sample = Image.CreateEmpty(cut.Width * 5, cut.Height * 5, false, Image.Format.Rgba8);
+        if (pitch < 2) return null;
+        using var sample = Image.CreateEmpty(cut.Width * pitch, cut.Height * pitch, false, Image.Format.Rgba8);
         for (var row = 0; row < cut.Height; row++)
         for (var col = 0; col < cut.Width; col++)
         {
             if (StandDesignGeometry.CellColour(cut, row, col) is not { } ink) continue;
-            sample.FillRect(new Rect2I(col * 5, row * 5, 4, 4), CultureCellColour(StandDesignGeometry.Code(ink)));
+            sample.FillRect(new Rect2I(col * pitch, row * pitch, pitch - 1, pitch - 1), CultureCellColour(StandDesignGeometry.Code(ink)));
         }
         return ImageTexture.CreateFromImage(sample);
     }
@@ -1227,6 +1341,7 @@ public partial class MainScene
         var none = element is null ? WorkshopUi("select-layer-first") : null;
         var full = _draftLayers.Count >= StandDesignCatalog.MaximumLayers ? WorkshopUi("layers-full", StandDesignCatalog.MaximumLayers) : null;
         SetAvailability(_addLayer, full);
+        _refreshStencils?.Invoke();
         SetAvailability(_duplicateLayer, none ?? full);
         if (!_duplicateLayer.Disabled) _duplicateLayer.TooltipText = WorkshopUi("duplicate-tip");
         foreach (var (edge, button) in _alignButtons)
