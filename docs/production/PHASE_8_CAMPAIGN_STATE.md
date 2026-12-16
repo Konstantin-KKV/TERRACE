@@ -105,3 +105,7 @@ The next work includes optional heritage decisions, dated international cooperat
 All 790 IDs checked in both registers. Of 158 implemented, 89 have specific path evidence and 69 retain the original Recheck tag. There are 559 partial, 72 missing and one blocked. P8-420 requires independent playtesting. Neither counting a reference nor passing a specific path confers blanket production acceptance.
 
 Use the current branch and regular SDK build. The integrated version chain is resale 84, bilateral terms 83, lettering 82, ground handover 81, civic records 80 and shirt inventory 79. The combined test starts at 83, issues a private credit and carries the resulting 84 through the handover. Historical controls remain optional. Next exercise restricted club preservation, reconcile the financial and decision records, maintain native entry points and reproduce the current bundle.
+
+## Through f033024
+
+Trust format 85. Both 790-row registers now show 161 implemented (92 with specific path evidence, 69 awaiting recheck), 558 partial, 70 missing and one blocked. The previous internal recovery and application are at 4ea3925. Repeat restoration on a clean revision after the next integration. Keep the standing earned by attendance separate from the protected private gift. Next use the cooperative mandate for a cross-season community recovery decision. Preserve ordinary cultural events and the federation path.

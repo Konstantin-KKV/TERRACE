@@ -88,3 +88,4 @@ From the pilot, select Mikhail, open Sport and choose the other sections. Buy 10
 - Use [the Turnstile dealer](PHASE_8_SHIRT_PROVENANCE.md) after a home ticket. Compare a rejected claim, a discounted sale and keeping the shirt. Trace the old and new receipts after reload.
 - Try both [North Bank proposals](PHASE_8_GROUND_HERITAGE.md). Change who attends the farewell and whether the same sector is used again. Check the original ticket and the museum deed.
 - On [Two Coasts](../qa/PHASE_8_TWO_COASTS.md), compare holding passage over a pause and waiting for invitations to resume. Check the actual visitor list, fees and decision date separately.
+- In [the supporters’ trust](../qa/PHASE_8_CLUB_TRUST.md) compare standard licensing, a failed full guarantee and a split bid. On the workday contribute in person or leave the request open. Return to group mode. Test the same bid with and without two actual attendees. Inspect the decision, then your own receipt.
