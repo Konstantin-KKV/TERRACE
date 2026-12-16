@@ -117,12 +117,44 @@ public partial class MainScene
                   "Откройте альбом, чтобы сравнить прошлые поездки. Кроме счёта, обратите внимание на стадион и отметку о первом посещении."),
                 T("An away-only filter hides home fixtures. Return to the full album to check the first home match.",
                   "Фильтр выездов скрывает домашние матчи. Вернитесь ко всему альбому, чтобы найти первую домашнюю игру."),
-                "archive","museum album ticket passport stamp музей альбом билет паспорт штамп")
+                "archive","museum album ticket passport stamp музей альбом билет паспорт штамп"),
+            new("refund",3,null,"01-basement",T("Personal ticket refunds","Возврат личного билета"),
+                T("Open the paid trip and check how much you will get back. Before setting out, returning either ticket of a paired trip cancels both. You cannot book the same fixture again.",
+                  "Откройте оплаченную поездку и сверьте сумму возврата. До отправления сдача любого билета парной поездки отменит оба. Повторно купить билет на тот же матч нельзя."),
+                T("After the first visit you can give up the second admission. Keep time for the journey home. Only dates fully released in advance allow a local shift or a family day.",
+                  "После первого матча можно сдать второй билет. Оставьте время на дорогу домой. Смена или день с семьёй доступны, только если вы заранее освободили весь день."),
+                "guest","refund cancellation missed departure возврат отмена удержание опоздание"),
+            new("guest",3,Workspace.Matchday,"gallery",T("Places in the away end","Гостевая квота"),
+                T("Read the guest allocation separately from the travel booking. One ticket can be held for an independent buyer. A cancellation or the end of that hold can move the group queue forward.",
+                  "Сверьте квоту сектора с бронью транспорта. Один билет могут придержать для самостоятельной покупки. Возврат или окончание резерва продвигают очередь группы."),
+                T("Eight coach seats and two admissions put six people on the waiting list. A diary stamp needs an actual visit. Find a shared match through the private meeting entry.",
+                  "Если в автобусе восемь мест, а билетов два, в очереди останутся шестеро. Штамп в паспорте появится после посещения. Из записи о знакомстве можно открыть общий матч."),
+                "rehearsal","allocation queue guest visitors очередь квота гости сектор"),
+            new("rehearsal",2,Workspace.Culture,"print-workshop",T("Away rehearsal","Примерка на выезде"),
+                T("Open the draft and select an away ground. Check fare, admissions and the crew. Remove a holder to test uncovered areas. A rehearsal does not buy tickets or order materials.",
+                  "В эскизе выберите гостевой стадион. Сверьте проезд, билеты и состав. Уберите одного держателя и посмотрите, где остались пропуски. Примерка бесплатна."),
+                T("Review a smaller print and apply it to the draft. Undo restores the whole cut. Save the new version separately. Paid production currently covers home games.",
+                  "Сравните меньший вариант и примените его к эскизу. Отмена вернёт весь раскрой. Сохраните новую версию отдельно. Заказать печать пока можно к домашнему матчу."),
+                "draft","rehearsal holder gaps preview примерка держатель пропуски репетиция"),
+            new("practice",1,null,"meeting-room",T("Learning from a teammate","Занятие с товарищем"),
+                T("Look inside the group yearbook for three working days spanning at least a year. A teammate with the skill can teach you after two shared projects on different days, a meeting and mutual trust.",
+                  "В ежегоднике группы найдите три дня работы за год или дольше. Для занятия нужны два дня общих дел, знакомство и взаимное доверие. Наставник должен владеть навыком."),
+                T("Keep two hours free and check your personal review at least a week after meeting. Both of you must be active in the same group and town. You can learn from this teacher once.",
+                  "Через неделю после встречи проверьте личные итоги и оставьте два часа. Оба участника должны действовать в одной группе и городе. У каждого можно научиться один раз."),
+                "career","teammate lesson learning trust занятие наставник обучение доверие")
         };
     }
 
     private string HandbookSubject(Control source)
     {
+        for (Node owner = source; owner is Control; owner = owner.GetParent())
+        {
+            var name = owner.Name.ToString();
+            if (name.StartsWith("ticket-return",StringComparison.Ordinal)) return "refund";
+            if (name.StartsWith("guest-",StringComparison.Ordinal) || name == "career-guest-visit") return "guest";
+            if (name.StartsWith("practice-",StringComparison.Ordinal) || name is "service-timeline" or "service-open") return "practice";
+            if (name is "design-away-study" or "design-run-study" or "matchday-run-study") return "rehearsal";
+        }
         if (_careerPanel.Visible) return "career";
         for (Node node = source; node is Control; node = node.GetParent())
         {

@@ -89,6 +89,11 @@ func exercise() -> void:
     if not await open_article("related",true) or not topic("quote") or not need(not reason.visible,"Carried unrelated reason"):return
     if not await open_article("related") or not topic("order"):return
     if not await open_article("related") or not topic("stock") or not await shot("03-stock"):return
+    if not await find_term(local("order refund","заказ возврат"),"order"):return
+    if not await find_term(local("refund","возврат"),"refund") or not await shot("03b-refund"):return
+    if not await open_article("related") or not topic("guest"):return
+    if not await open_article("related") or not topic("rehearsal") or not await shot("03c-rehearsal"):return
+    if not await find_term(local("teammate","наставник"),"practice") or not await shot("03d-practice"):return
     if not await find_term("xzzxx","") or not await shot("04-empty"):return
     if not await open_article("clear",true) or not topic("draft"):return
     if not await find_term(local("QUOTe","Расчет"),"quote"):return
@@ -119,7 +124,7 @@ func exercise() -> void:
             await process_frame
     for i in 4: await process_frame
     var results := named("handbook-results") as ItemList
-    if not need(category.selected==2 and results.item_count==5,"Wrong category "+str(category.selected)+" "+str(results.item_count)+" "+str(popup.visible)):return
+    if not need(category.selected==2 and results.item_count==6,"Wrong category "+str(category.selected)+" "+str(results.item_count)+" "+str(popup.visible)):return
     if not await shot("05-category"):return
     if not await find_term(local("DRAFT","эскиз"),"draft"):return
     if not await open_article("related") or not topic("quote"):return
