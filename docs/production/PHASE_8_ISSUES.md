@@ -80,3 +80,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 
 - Section suspension and two-hall history are tested in the northern pilot. Broader regional traditions, transitions between sections, bounded background scores and comparison against actual gates still need evidence. The internal citation carries no external rights or general public standing.
 - 7029dc7 closes bounded results and gate parity in this society. Section-specific regional authorship and a broader contact network remain open.
+- f8bf63e tests the same legal entity, name and domestic place after a handover. The personal decision concerns one home date. Primary allegiance, competing successor claims and dissolution are still open. The ticket link and the save before reloading the second date were corrected.

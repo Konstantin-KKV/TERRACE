@@ -189,3 +189,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7029dc7
 
 196 implemented (134 scoped passes and 62 to recheck), 550 partial, 43 missing, one blocked. 1,352 automated tests passed. Next connect ownership status and personal loyalty decisions with dated evidence.
+
+## Through f8bf63e
+
+197 implemented (135 scoped passes and 62 to recheck), 551 partial, 41 missing, one blocked. 1,358 automated tests passed. P8-738 has a dated decision after restructuring. Full primary changes and dissolution remain open. Next test an unsuccessful trust bid against actual gate receipts.

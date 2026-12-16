@@ -531,3 +531,5 @@ V051 and V563 share the [six-start comparison](../qa/PHASE_8_HARBOUR.md). Region
 V471 and V745 now share [suspension and return evidence](../qa/PHASE_8_SOCIETY_PAUSE.md). Next bound background section results by the visible calendar, compare them against actual attended fixtures and ensure they confer no personal credit. Then check section-specific participation and regional fit.
 
 V745 uses the same [bounded schedule](../qa/PHASE_8_SOCIETY_PAUSE.md) for private and group admission. V731 and V756 next need evidence that a transfer can change individual support without rewriting old stamps, membership or the football association record.
+
+V731 and V756 now share a [first home decision](../qa/PHASE_8_CONTINUITY.md). Next reconcile a failed trust with the club's limited contribution to the ordinary licensing route, using only eligible settled admissions. Keep a direct review available and prove both group and individual balances. Dissolution and successor membership require separate evidence.

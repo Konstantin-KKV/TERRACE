@@ -175,3 +175,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7958a5e | [Two halls](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 930 tests. Eight native cases repeated after correcting annual project totals. |
 | 2cc5462 | Two halls recovery | Independent clone passed 1,346 tests. Checked 482 gallery frames, six earlier films and exported save and reload with and without local art. |
 | 7029dc7 | [Public section results](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 936 tests, 15 observers, ten native cases with 52 captures. |
+| f8bf63e | [First home after the transfer](../qa/PHASE_8_CONTINUITY.md) | 416 + 942 tests, 15 observer checks and ten native cases with 64 captures after the receipt link fix. |
