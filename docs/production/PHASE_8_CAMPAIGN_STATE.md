@@ -221,3 +221,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c21b378
 
 206 implemented (144 scoped passes and 62 to recheck), 543 partial, 40 missing, one blocked. 1,400 automated tests passed. Group circulation is now optional and private with role, receipt and attendance checks. Next connect a participant's uncertainty about an incomplete display with the dated outcome, a possible correction and the same reader's future participation.
+
+## Through 2f5301b
+
+209 implemented (147 scoped passes and 62 to recheck), 540 partial, 40 missing and one blocked. 1,405 automated tests passed. A participant can call attention to a shortfall and pause letters to the author until six weeks after the correction deadline. Next test century-scale retrieval and seasonal counts, then cover verified photography and attribution.

@@ -178,3 +178,7 @@ Ask an actual witness to give others a turn or thank them. Use a matching save f
 ### Group-only circulation
 
 Book the home group banner and attend personally as Aida. After publishing, choose Group only and append a correction. Reload in the group and check that the paper and public directory omit the column. Open Group copies and hide it. Save and restore, unhide and switch groups. The other group must not see the copy. Return and separately check the match record and attendance links.
+
+### An incomplete display in print
+
+Book a home banner and confirm the striped card design without a partner. Attend in person as Aida, write a stand column and share the issue. Advance one day. Mikhail should ask about the turnout of two for a four-person design. Add a correction for one free hour or leave the request open. After a week reload and check his letters in the public directory. Follow the performance citation and the separate match record. Repeat with the other choice. Compare who writes after a second shared visit.
