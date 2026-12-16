@@ -209,3 +209,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a94909f
 
 202 implemented (140 scoped passes and 62 to recheck), 547 partial, 40 missing, one blocked. 1,383 automated tests passed. A joint cover is now an optional reference from the shared personal article and creator portfolio. Next reconcile the annual totals with independent stall sales, credited issues, failed orders and the original private receipt.
+
+## Through 872450c
+
+203 implemented (141 scoped passes and 62 to recheck), 546 partial, 40 missing, one blocked. 1,387 automated tests passed. The private yearbook now links sales to an exact issue and receipt. Next test an author's reaction to a real witness against other response choices, private appointments, correction order, and any change in future readership.

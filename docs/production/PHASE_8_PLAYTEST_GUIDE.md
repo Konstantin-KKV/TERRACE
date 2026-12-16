@@ -166,3 +166,7 @@ From Personal career → Press, publish a report and keep it off the board first
 ### Crediting a shared design
 
 As Yuri Gromov take a joint brief and make a two-colour design. Have the client deploy the first revision. Attend, write a dispatch, share it and order the joint cover on the next day. Sell a copy before opening the portfolio action. Add the cover under the byline. Reload, switch to group mode and open the artist portfolio from the newspaper. Compare both credits with the original display. Remove the cover in personal mode and verify that the statement of sales and the report remain.
+
+### Actual circulation
+
+In the artist career, complete a joint sale and remove the public cover. Verify that only the personal yearbook shows stall sales. Follow the leading issue to the highlighted line in the original accounts. Compare an eight-copy issue with two days of sales on a larger run. The same issue counts once. Demand, free distribution, reader letters and paid copies have different totals.

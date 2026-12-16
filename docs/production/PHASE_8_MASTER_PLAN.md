@@ -541,3 +541,5 @@ V325 now has a [two-way local board](../qa/PHASE_8_LETTERS.md). Extend it throug
 V325 now has [separate profiles and source links](../qa/PHASE_8_LETTERS.md). Connect the portfolio to an actual shared report, the original approved revision, both contributors and a settled joint sale. Check that ordinary issues, private drafts and unperformed commissions cannot claim the cover, and that displaying credit creates neither ownership nor income.
 
 V281 and V325 now share [joint issue evidence](../qa/PHASE_8_LETTERS.md). Complete the corresponding yearbook comparison with actual units sold, a distinct count of issues and the source of the leading issue. Keep group circulation, private sales and unique reader counts separate.
+
+The V325 [yearbook](../qa/PHASE_8_LETTERS.md) now distinguishes paid copies, distributed issues and actual reader activity. Next check public reactions as an alternative to a letter or personal visit. Test a future witness choice under the same seed. Preserve the underlying result, archived correction, previous receipts and the group's authority.

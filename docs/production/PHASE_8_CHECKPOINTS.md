@@ -183,3 +183,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 56d9d38 | [Local newspaper profiles](../qa/PHASE_8_LETTERS.md) | 416 + 961 tests, 16 observer checks, 8 native runs, 50 captures and 50/100-year result paging. |
 | 1af256c | Recovery and Mac build | Restored 1,377 tests, 518 gallery frames and six prior recordings with verified checksums. Save and reload with and without local art. |
 | a94909f | [Joint cover portfolio](../qa/PHASE_8_LETTERS.md) | 416 + 967 tests, 16 observer checks, 8 native runs and 80 captures. |
+| 872450c | [Personal annual circulation](../qa/PHASE_8_LETTERS.md) | 416 + 971 tests, 16 observer checks, 6 native runs and 56 captures. Twelve five-season runs checked against dated sales. |
