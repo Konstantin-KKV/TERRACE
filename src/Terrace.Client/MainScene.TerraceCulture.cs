@@ -444,6 +444,7 @@ public partial class MainScene
         _designPicker.ItemSelected += _ => LoadDesign(DraftField(_designPicker));
         _designPicker.GetParent<Control>().GetChild<Label>(0).Hide();
         _designPicker.TooltipText = WorkshopUi("saved-design");
+        BuildDraftRecovery(stack);
         _designLayerList = NewList(162);
         _designLayerList.FixedIconSize = new Vector2I(74, 32);
         _designLayerList.Name = "design-layers";
@@ -929,7 +930,11 @@ public partial class MainScene
         _layerRedo.Clear();
     }
 
-    private void ShowDesign() => RefreshDesignFor(null);
+    private void ShowDesign()
+    {
+        RefreshDesignFor(null);
+        if (_designQuote != null) CheckpointDraft();
+    }
 
     private void RefreshDesignFor(IReadOnlyList<Fixture> upcoming)
     {
@@ -966,6 +971,7 @@ public partial class MainScene
         if (sector is not null) PresentDesignCanvas(sector);
         ShowCanvasStatus(sector);
         SetAvailability(_saveDesign, saveReason);
+        PresentDraftRecovery();
         RefreshReviewSavedStand(organization, fixture);
         _designRecord.Text = _editedDesign is { } id
             ? WorkshopUi("design-revision", _simulator.GetStandDesign(id).Latest.Number) + "\n" + string.Join("\n",
@@ -977,7 +983,9 @@ public partial class MainScene
     private void SaveDesign() => RunCultureAction(() =>
     {
         var organization = GetSelectedOrganization();
+        var origin = DraftOwner();
         _simulator.Execute(new SaveStandDesignCommand(organization.Id, _editedDesign, _designName.Text, DraftField(_designSector), _draftLayers.ToArray(), null));
+        RetireCheckpoint(origin);
         ClearLayerHistory();
         _editedDesign ??= _simulator.StandDesignsOf(organization.Id).Last().Id;
         _designName.Editable = false;

@@ -47,6 +47,8 @@ public partial class MainScene
         var expense = _spendingAmount.Value;
         var purpose = _spendingPurpose.Text;
         var workshopTab = _workshopTabs.CurrentTab;
+        var designName = _designName.Text;
+        var sector = DraftField(_designSector);
         var zineTitle = _fanzineTitle.Text;
         var zineText = _fanzineText.Text;
         var printRun = _fanzineCopies.GetSelectedId();
@@ -60,6 +62,12 @@ public partial class MainScene
         _navigationButtons.Clear();
         _relationshipScale.Clear();
         BuildInterface();
+        // Layers and marks are retained across the rebuild. Bind them back to
+        // their original name and geometry before issuing the next quote.
+        _designName.Text = designName;
+        _designName.Editable = _editedDesign == null;
+        SetDraftField(_designSector,sector);
+        if (HasSelectedLayer) ReadLayer(_selectedLayer);
         RefreshAll();
         ShowWorkspace(workspace);
         _archiveSearch.Text = search;

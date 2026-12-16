@@ -814,6 +814,7 @@ public partial class MainScene
         var now = _draftLayers[_selectedLayer];
         PushLayerStep(before with { Action = was.Width != now.Width || was.Height != now.Height ? "resize" : "move" });
         UpdateLayerControls();
+        CheckpointDraft();
     }
 
     /// <summary>A box was dragged out over the stand: a new layer of the form's kind, colour and material fills it.</summary>
