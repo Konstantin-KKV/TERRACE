@@ -210,7 +210,9 @@ public sealed partial class CampaignSimulator
             var item = _world.CommunityEvents[index];
             if (item.EventDate != date || item.Outcome is not null) continue;
             var organization = GetOrganization(item.OrganizationId);
-            var (roster, room) = CommunityVenueRoster(organization, item.Kind, date);
+            var (roster, room) = _world.NorthRoom?.Nights.Contains(item.Id) == true
+                ? (ReadingRoster(organization), (HeadquartersCapacity?)null)
+                : CommunityVenueRoster(organization, item.Kind, date);
             if (room is not null) item = item with { Venue = room.Place };
             var template = CommunityEventCatalog.Find(item.Kind);
             var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;

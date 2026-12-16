@@ -146,6 +146,12 @@ public partial class MainScene
                 return "Из музейного хранилища в витрину штаба передан предмет коллекции.";
             case HeadquartersCase.Removed:
                 return "Предмет из витрины штаба вернулся в музейное хранилище.";
+            case ReadingRoom.FiledType:
+            case ReadingRoom.AwardType:
+                if (_world.NorthRoom is not { } roomPlan || roomPlan.Group != group) return null;
+                if (entry.Id == roomPlan.Application)
+                    return $"Обследование · 8. Резерв на ремонт · 42. Решение · {LongDate(roomPlan.ReviewOn())}.";
+                return roomPlan.Outcome is { } choice ? ReadingDecision(choice.Decision) : null;
             case SupporterTrust.Ballot:
             case SupporterTrust.Judgement:
                 if (_world.ClubTrust is not { } trust || trust.Founder != group) return null;

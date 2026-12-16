@@ -7,9 +7,9 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    private static (WorldState World, CampaignSimulator Sim, OrganizationId Group) TransferDesk()
+    private static (WorldState World, CampaignSimulator Sim, OrganizationId Group) TransferDesk(int seed = 99)
     {
-        var world = CampaignFactory.CreateNewCampaign(99);
+        var world = CampaignFactory.CreateNewCampaign(seed);
         var group = world.SelectedOrganizationId!.Value;
         var sim = CampaignSimulator.ForLivePilot(world);
         var change = sim.FollowClubTransition(group);

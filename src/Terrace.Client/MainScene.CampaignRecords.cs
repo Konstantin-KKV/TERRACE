@@ -707,6 +707,10 @@ public partial class MainScene
 
     private string LedgerCategoryText(string category) => category switch
     {
+        ReadingRoom.SurveyCharge => BiographyText("Room survey","Обследование зала"),
+        ReadingRoom.Pledge => BiographyText("Restoration deposit","Резерв на ремонт зала"),
+        ReadingRoom.Refund => BiographyText("Restoration refund","Возврат средств на ремонт"),
+        ReadingRoom.Contract => BiographyText("Room renovation","Ремонт зала"),
         SupporterTrust.Fund => BiographyText("Club preservation deposit","Фонд клуба · взнос группы"),
         SupporterTrust.Returned => BiographyText("Club preservation refund","Фонд клуба · возврат взноса"),
         SupporterTrust.Licence => BiographyText("Club licence","Лицензия клуба"),
@@ -965,6 +969,8 @@ public partial class MainScene
         MuseumWish.Withdrawn => BiographyText("Ticket request withdrawn", "Поиск билета прекращён"),
         HeadquartersCase.Placed => BiographyText("Headquarters display", "Передача в штаб"),
         HeadquartersCase.Removed => BiographyText("Return to storage", "Возврат в хранилище"),
+        ReadingRoom.FiledType => BiographyText("Reading room application","Заявка на ремонт зала"),
+        ReadingRoom.AwardType => BiographyText("Reading room decision","Решение по читальному залу"),
         SupporterTrust.Ballot => BiographyText("Community share ballot","Голосование по паю"),
         SupporterTrust.Judgement => BiographyText("Community share ruling","Решение по паю"),
         GroundTransfer.FiledKind => BiographyText("Ground handover","Заявка на сохранение трибуны"),

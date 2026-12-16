@@ -70,6 +70,8 @@ CASES = {
     "gate": ("ground_heritage", "GROUND HERITAGE", ["--gate"]),
     "honour": ("two_coasts", "TWO COASTS", ["--honour", "--keyboard"]),
     "reopen": ("two_coasts", "TWO COASTS", []),
+    "roomstudy": ("club_trust", "READING ROOM", ["--keyboard","--room"]),
+    "roombare": ("club_trust", "READING ROOM", ["--room","--no-witness"]),
     "share": ("club_trust", "TRUST", ["--keyboard"]),
     "repay": ("club_trust", "TRUST", ["--refund"]),
     "nobid": ("club_trust", "TRUST", ["--reject", "--without-local-kit"]),
@@ -113,6 +115,7 @@ JULY = "BALANCE PASS {lang} 2026-07-15 {size}"
 JANUARY = "BALANCE PASS {lang} 2027-01-06 {size}"
 BALLOT_IMAGES = ["01-register","02-workshop","03-submit","04-opposition","05-accepted","05-linked","06-reload"]
 TRUST_IMAGES = ["01-desk","02-guarantee","03-held","03b-private","04-funded","04b-payment","05-ruling","06-decision","07-outcome"]
+ROOM_IMAGES = TRUST_IMAGES[:-1]+["07-terms","08-reserve","09-evidence","10-decision","12-ruling"]
 COAST_IMAGES = ["01-start","02-opening","04-notice","05-archive","07-after"]
 END_IMAGES = ["01-invitation","02-review","03-filed","04-decision","06-reload"]
 SHIRT_IMAGES = ["00-admission","01-claim","02-review","03-contradiction","04-fee","05-inconclusive",
@@ -133,6 +136,8 @@ PROOFS = {
                COAST_IMAGES+["03-right"]),
     "reopen": (["TWO COASTS PASS {lang} {size} honoured=false 78+200 two present, notice, archive and reload"],
                COAST_IMAGES+["06-reopening"]),
+    "roomstudy": (["READING ROOM PASS {lang} {size} use=true survey=8 works=42 decision=2027-07-01"], ROOM_IMAGES+["11-used"]),
+    "roombare": (["READING ROOM PASS {lang} {size} use=false survey=8 works=42 decision=2027-07-01"], ROOM_IMAGES),
     "share": (["TRUST PASS {lang} {size} refund=false 35+15, archive and reload"], TRUST_IMAGES),
     "repay": (["TRUST PASS {lang} {size} refund=true 35+15, archive and reload"], TRUST_IMAGES+["08-refund"]),
     "nobid": (["TRUST PASS {lang} {size} declined, no charge, reload"], ["01-desk","02-guarantee","03-reject"]),

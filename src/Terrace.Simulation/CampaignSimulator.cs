@@ -261,6 +261,7 @@ public sealed partial class CampaignSimulator
             _world.AdvanceDate(date);
             SettleEnd(date);
             SettleTrust(date);
+            DecideRoom(date);
             if (date.Day == 1) reported?.Clear();
             // A save whose pilot season completed before recurring seasons existed resumes on the first day advanced.
             if (date.DayNumber == start.DayNumber + 1)

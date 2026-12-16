@@ -31,6 +31,12 @@ public partial class MainScene
         var filed = _world.ClubTrust;
         var t = filed ?? _simulator.ConsultTrust(group.Id,_trustGuarantee);
         if (t == null || t.Founder != group.Id) return;
+        bool available = _world.NorthRoom != null || _simulator.RoomProject(group.Id) != null;
+        if (_readingRoomOpen && available)
+        {
+            BuildReadingRoom(parent,group,t);
+            return;
+        }
         var row = Columns(parent,9);
         var roll = DocumentSurface(row,"ticket",Sheet,.94f,16,12);
         var terms = DocumentSurface(row,"receipt",Newsprint,1.14f,16,12);
@@ -57,6 +63,9 @@ public partial class MainScene
                 PrintLine(terms,BiographyText("Refunded / group","Возвращено в кассу"),Money(t.Pledge()));
             RoomLink(terms,BiographyText("Read the ruling","Решение комиссии"),() => OpenArchiveRecord(decision.Record))
                 .Name = "trust-paper";
+            if (available)
+                RoomLink(terms,BiographyText("North Bank · reading room","North Bank · читальный зал"),
+                    () => ShowReadingRoom(true)).Name = "room-open";
             return;
         }
 

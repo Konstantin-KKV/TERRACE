@@ -260,6 +260,7 @@ public partial class MainScene
 
     private string MeetingPlaceText(string seat)
     {
+        if (seat == ReadingRoom.Site) return BiographyText(ReadingRoom.Site,"North Bank · читальный зал");
         const string informal = "an informal meeting place in ";
         const string rented = "a rented supporters' room in ";
         if (!_russian || string.IsNullOrEmpty(seat)) return seat;
