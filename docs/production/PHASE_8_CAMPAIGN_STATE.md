@@ -193,3 +193,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f8bf63e
 
 197 implemented (135 scoped passes and 62 to recheck), 551 partial, 41 missing, one blocked. 1,358 automated tests passed. P8-738 has a dated decision after restructuring. Full primary changes and dissolution remain open. Next test an unsuccessful trust bid against actual gate receipts.
+
+## Through db2ad6a
+
+197 implemented (135 scoped passes and 62 to recheck), 551 partial, 41 missing, one blocked. 1,364 tests passed. Club licensing now links paid admissions, club income, trust failure and group cash. Next extend the local press and offline profile system through V325. Wider legal and financial transitions remain live work.

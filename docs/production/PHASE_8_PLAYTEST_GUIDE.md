@@ -150,3 +150,7 @@ After 10 July select 1 August volleyball and 14 August hockey. Compare the publi
 ### The first game after a change of owner
 
 In a personal pilot career attend the 10 July home game. On 15 July switch to group control, follow the domestic handover in World and advance three days. Arrange access for the group. In the personal passport choose between recording the previous visit and buying the next home ticket. Follow the links in My path and compare the passport after 7 August. Save before reloading.
+
+### The return of the deposit
+
+In the northern pilot try a split trust bid, register the delegation and book the home display. Let the individual share remain unfunded. Compare otherwise identical runs with and without a used personal home ticket bought under the new owner. After the refund read the licence fee breakdown. File, save, reload, advance two days and check that the club recovered international eligibility without a trust seat.
