@@ -66,3 +66,7 @@ The group break covers the current pilot cup and a second volunteer duty in the 
 ## 9f1121d · Accessibility coverage
 
 The day journal still has unused space under short travel lists at 1080p. Check long and short lists before adjusting columns. No global scene, subjective mix or readability clearance follows from the paired display and household routes.
+
+## 925aae6 · Charter scope
+
+One fictional pilot has a fully signed cultural and civic print comparison. Other groups can consider the rule but the concrete print still needs authorised motifs. New ballots, failed settlements and changes must keep the original historical payment chain. No claim of full regional politics, simulated city policy success or long-term faction balance.

@@ -124,3 +124,7 @@ In the default campaign, host Railway Terrace Group in Relationships. Ask who wi
 ### Keeping a quieter presentation
 
 In Screen and sound choose brief health and household notices. Look at Work and match before and after a tight week. Compare the amounts and dates. On the paid stadium preview lower smoke, lighting and motion separately. Cancel once, then restore them. Follow the [paired checks](../qa/PHASE_8_ACCESSIBILITY.md) through the match and archive.
+
+### May the group put its name to an appeal?
+
+Choose the Customs House Stand in Puerto Calandra, seed 99. Begin a personal career as Damián, file the question under Duties, wait a week and vote for neutrality. Compare Ileana's vote to consider each appeal. In organization mode combine the old landing and the open book of the stand in the workshop. Check both choices, the programme deadline and the link from the paid receipt to the original vote. See [the complete comparison](../qa/PHASE_8_TERRACE_MANDATE.md).

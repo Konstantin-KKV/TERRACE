@@ -160,3 +160,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | f6f2669 | [Missing carrier](../qa/PHASE_8_STAND_RELIEF.md) | 416 + 883, 15 script tests. Eight native runs with 48 captures. Rechecked 86 distinct historical route and language pairs with 532 captures. |
 | bc7fac7 | Carrier recovery | Restored and retested 1,299 cases, 384 images, 19-image selection and six prior recordings. Universal build launched and saved with and without local art on Intel. |
 | 9f1121d | [Live settings](../qa/PHASE_8_ACCESSIBILITY.md) | 416 + 883 and 15 observer tests. Ten native case runs plus four paid display and two mixer journeys. Rechecked 92 historical pairs and 580 images. |
+| 37e79e4 | Preferences recovery | Independent clone, tree, fsck, build and 1,299 tests. 398 captures, 19-image selection and six prior recordings verified. |
+| 925aae6 | [Stand neutrality](../qa/PHASE_8_TERRACE_MANDATE.md) | 416 + 891 and 15 observer tests. Fourteen native runs with 104 captures. Rechecked 106 distinct route and language pairs with 684 images across revisions. |

@@ -515,3 +515,7 @@ The V161 comparison now tracks real time, volunteer fatigue, a paid production o
 ## After 9f1121d
 
 V161, V191, V221 and V405 have a paired native [preference comparison](../qa/PHASE_8_ACCESSIBILITY.md). V301 still needs broader scene coverage. Next V501 and V596 can use the existing private council ballots, independent opinions and print hearings. Compare a neutral charter and an open one, revisit the policy, verify cultural work stays possible and test chronology before and after payment.
+
+## After 925aae6
+
+V501 and V596 now have [paired expression rules](../qa/PHASE_8_TERRACE_MANDATE.md) with one-year reconsideration and personal and leadership routes. Reuse these decisions for current composition, explicit abstention, objections and compromise. Keep public, private and historical information distinct. Test changing membership and protected data before wider recruitment and succession changes.
