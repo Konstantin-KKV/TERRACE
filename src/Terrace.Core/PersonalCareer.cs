@@ -28,7 +28,7 @@ public sealed record CareerDuty(CareerDutyKind Kind, OrganizationId Group, Guid 
 }
 
 public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress, AwayFirst, AwayReturn }
-public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict }
+public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict, Cancelled, MissedDeparture }
 public readonly record struct PersonalTripId(Guid Value);
 
 public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn, EventId StartedId)

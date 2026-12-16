@@ -22,7 +22,7 @@ public sealed partial class JsonCampaignStore
         var trips = career.Trips;
         var paid = new HashSet<Guid>();
         var held = new HashSet<DateOnly>();
-        var singles = trips.Where(t => !PersonalItinerary.IsLinked(t.Travel))
+        var singles = trips.Where(t => !PersonalItinerary.IsLinked(t.Travel) && !PersonalRefund.Closed(t))
             .Select(t => index.Fixtures[t.FixtureId].Single().Date).ToHashSet();
         foreach (var answer in career.AwayDays ?? [])
             if (answer != null) singles.UnionWith(answer.ScheduleDates());
@@ -48,7 +48,7 @@ public sealed partial class JsonCampaignStore
             var journey = PersonalItinerary.Between(world, club, index.Fixtures[a.FixtureId].Single(), index.Fixtures[b.FixtureId].Single());
             if (journey == null || a.BookedOn != b.BookedOn || a.BookedOn > journey.Deadline)
                 throw new InvalidDataException("Invalid journey dates or venue.");
-            for (int j = 0; j <= journey.Nights; ++j)
+            for (int j = 0; !PersonalRefund.Closed(a) && b.Result != PersonalTripResult.MissedDeparture && j <= journey.Nights; ++j)
             {
                 var day = journey.First.Date.AddDays(j);
                 if (singles.Contains(day) || !held.Add(day))

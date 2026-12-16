@@ -222,6 +222,7 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career) return 0;
         // Today and earlier visits already appear as completed activities.
         var reserved = day > _world.CurrentDate && career.SundayBooking(day) != null ? PersonalCareer.VisitHours : 0;
+        reserved += JourneyHomeHours(day);
         return PersonalDayHours(career, day) - PersonalNonTripHours(career, day) - reserved - StopoverHours(day)
             - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
                 && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
@@ -446,6 +447,8 @@ public sealed partial class CampaignSimulator
             $"{Name(id)} {summary}: {FixtureLabel(fixture)}. The personal ticket was already paid.",
             trip.Id.Value, fixture.Id.Value, id.Value);
         career.Trips[index] = trip with { Result = result, OutcomeId = history.Id };
+        if (trip.Travel == PersonalTravel.AwayFirst && result is PersonalTripResult.TimeConflict or PersonalTripResult.HealthConflict)
+            SettleReturn(new PersonalRefund(career.Trips[index + 1], _world.CurrentDate, false, true), fixture.Date);
         if (result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
         {
             career.Health = Math.Max(0, career.Health - (trip.Venue == MatchdayVenue.Away ? 12 : 5));

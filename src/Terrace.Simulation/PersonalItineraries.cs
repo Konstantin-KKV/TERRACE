@@ -26,8 +26,10 @@ public sealed partial class CampaignSimulator
     {
         for (int i = career.Trips.Count - 1; i > 0; --i)
         {
-            if (career.Trips[i].Travel != PersonalTravel.AwayReturn || career.Trips[i].BookedOn >= date ||
-                (date >= _world.CurrentDate && career.Trips[i].Result != null)) continue;
+            var ticket = career.Trips[i];
+            if (ticket.Travel != PersonalTravel.AwayReturn || ticket.BookedOn >= date ||
+                ticket.Result == PersonalTripResult.MissedDeparture || PersonalRefund.Closed(career.Trips[i - 1]) ||
+                date >= _world.CurrentDate && ticket.Result is not (null or PersonalTripResult.Cancelled)) continue;
             var last = GetFixture(career.Trips[i].FixtureId);
             if (last.Date < date || last.Date.DayNumber - date.DayNumber > PersonalItinerary.MaximumNights) continue;
             var first = GetFixture(career.Trips[i - 1].FixtureId);
@@ -59,6 +61,7 @@ public sealed partial class CampaignSimulator
         if (_world.CurrentDate > route.Deadline) return Quote(ItineraryBlock.Deadline, route.Deadline);
         foreach (var fixture in new[] { first, last })
         {
+            if (career.Trips.Any(t => t.FixtureId == fixture.Id)) return Quote(ItineraryBlock.Committed, fixture.Date);
             if (!PersonalAccess(career, fixture)) return Quote(ItineraryBlock.Access, fixture.Date);
             if (GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
                 return Quote(ItineraryBlock.SoldOut, fixture.Date);

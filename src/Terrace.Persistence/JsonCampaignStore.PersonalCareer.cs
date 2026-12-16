@@ -133,8 +133,8 @@ public sealed partial class JsonCampaignStore
                 || (trip.Venue == MatchdayVenue.Home) != (trip.Travel == PersonalTravel.HomeTicket)
                 || trip.Hours <= 0 || trip.Cost <= 0 || !PersonalDebit(world, id, trip.BookedOn, trip.TransactionId, trip.Cost)
                 || !InstitutionRecord(world, trip.BookedId, "PersonalTripBooked", trip.BookedOn, trip.Id.Value, id.Value, fixture.Id.Value, trip.TransactionId)
-                || (trip.Result is not null) != (fixture.Result is not null) || (trip.OutcomeId is not null) != (trip.Result is not null)
-                || (trip.Result is { } result && (!Enum.IsDefined(result) || !InstitutionRecord(world, trip.OutcomeId!.Value,
+                || !PersonalRefund.Closed(trip) && (trip.Result is not null) != (fixture.Result is not null) || (trip.OutcomeId is not null) != (trip.Result is not null)
+                || (!PersonalRefund.Closed(trip) && trip.Result is { } result && (!Enum.IsDefined(result) || !InstitutionRecord(world, trip.OutcomeId!.Value,
                     "PersonalTripResolved", fixture.Date, trip.Id.Value, id.Value, fixture.Id.Value))))
                 throw new InvalidDataException("A personal trip has an invalid fixture, payment or attendance record.");
         }

@@ -116,6 +116,8 @@ public partial class MainScene
             ["ticket-none"] = ("No personal ticket is sold for this match.", "На этот матч нет личных билетов."),
             ["rail-earlier"] = ("{0} earlier", "ранее: {0}"),
             ["rail-later"] = ("{0} later", "позже: {0}"),
+            ["record-returned"] = ("Ticket returned", "Билет возвращён"),
+            ["record-missed"] = ("Missed departure · connection released", "Пропуск отправления · второй билет сдан"),
             ["rail-paid"] = ("paid", "оплачено"),
             ["trade-funds"] = ("Funds {0} → {1} units", "Средства: {0} → {1} ед."),
             ["trade-funds-short"] = ("Funds {0}: {1} units short", "Средства: {0}, не хватает {1} ед."),
@@ -908,6 +910,8 @@ public partial class MainScene
         var balance = _simulator.PersonalHoursBalance(match.Date);
         if (career.AwayDays?.FirstOrDefault(d => d.Day == match.Date) is { } planForDay)
             AwayDayReceipt(decision, planForDay, balance, career);
+        else if (trip != null && PersonalRefund.Closed(trip))
+            ReturnedTicket(decision, trip);
         else if (trip is not null)
         {
             CareerKicker(decision, CareerUi("decision-booked"), MutedInk);
@@ -920,6 +924,7 @@ public partial class MainScene
             decision.AddChild(row);
             OverviewLabel(row, CareerUi("trip-confirmed", label, trip.Hours), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddStamp(row, CareerUi("trip-paid", Money(trip.Cost)) + "\n" + OverviewDate(trip.BookedOn));
+            TicketReturnControl(decision, match.Id);
         }
         else
         {
@@ -930,6 +935,8 @@ public partial class MainScene
             var offers = _simulator.PersonalTripOffers(match.Id);
             if (venue == MatchdayVenue.Away)
             {
+                OverviewLabel(decision, BiographyText("Refund before departure · 80% with four days’ notice, then 40% until the day before",
+                    "Возврат · за 4 дня и раньше 80%, за 1–3 дня до выезда 40%"), 17, Burgundy);
                 var practice = _simulator.CareerPractice();
                 var distance = offers.FirstOrDefault()?.Kilometres is { } km
                     ? BiographyText($"About {km} km each way · ", $"Около {km} км в одну сторону · ") : "";
@@ -1105,14 +1112,15 @@ public partial class MainScene
         foreach (var fixture in matches.Skip(first).Take(window))
         {
             var away = _world.SupporterVenueOf(club, fixture) == MatchdayVenue.Away;
-            var booked = career.Trips.Any(item => item.FixtureId == fixture.Id);
+            var reserved = career.Trips.FirstOrDefault(item => item.FixtureId == fixture.Id);
+            var booked = reserved != null && !PersonalRefund.Closed(reserved);
             var planned = career.AwayDays?.Any(d => d.Fixture == fixture.Id) == true;
             var id = fixture.Id;
             var post = new Button
             {
                 Name = $"post-{fixture.Id.Value}",
                 Text = $"{fixture.Date.ToString(_russian ? "dd.MM" : "d MMM", UiCulture)} · {CareerUi(away ? "away" : "home")}"
-                    + (booked ? " · " + CareerUi("rail-paid") : planned ? " · ✓" : string.Empty),
+                    + (booked ? " · " + CareerUi("rail-paid") : reserved != null ? BiographyText(" · returned", " · возврат") : planned ? " · ✓" : string.Empty),
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -1737,6 +1745,13 @@ public partial class MainScene
             if (trip.Result is not { } result) continue;
 
             var outcome = TripResultText(result);
+            if (PersonalRefund.Closed(trip))
+            {
+                var credit = ReturnedFare(trip);
+                linked.Add(credit.Credit);
+                lines.Add((credit.Day, $"{FixtureLabel(match)} · {outcome}", 0, credit.Amount, true));
+                continue;
+            }
             var setback = result is not (PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup);
             var score = match.Result is { } final ? $" {final.HomeGoals}–{final.AwayGoals}" : string.Empty;
             var text = $"{FixtureLabel(match)}{score}: {outcome}";
@@ -1781,6 +1796,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if (_simulator.JourneyHomeHours(day) is var journey && journey > 0)
+            yield return (journey, BiographyText("Journey home after returning the match ticket", "Обратная дорога после сдачи билета на матч"));
         if (_simulator.StopoverHours(day) is var held && held > 0)
             yield return (held, BiographyText("Away between matches", "В дороге между матчами"));
         foreach (var plan in career.AwayDays ?? [])
@@ -2001,6 +2018,7 @@ public partial class MainScene
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
+        if (PracticeEntry(commitment,owner) is { } practice) return practice;
         if (commitment.Kind == CareerCommitmentKind.MeetSupporter && commitment.Subject is { } game
             && commitment.Counterpart is { } guest && _world.PassportStamps.FirstOrDefault(s =>
                 s.FixtureId.Value == game && s.CharacterId == owner) is { } visit)
@@ -2100,6 +2118,7 @@ public partial class MainScene
         {
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
+            PersonalRefund.Label => BiographyText(label, "Возврат за билет"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
             CityVisit.Fee => BiographyText("City session","Встреча в городе"),
             PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),

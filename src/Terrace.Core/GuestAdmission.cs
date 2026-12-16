@@ -43,8 +43,8 @@ public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, 
     // Paid groups queue in confirmation order. A cancellation or the release can only improve their place.
     public GuestAvailability Availability(DateOnly day, OrganizationId? group = null)
     {
-        var personal = Orders.Any(order => order.Group == null);
-        int reserved = !personal && day < Release ? 1 : 0;
+        var personal = Orders.Any(order => order.Group == null && order.ReturnedOn == null);
+        int reserved = !Orders.Any(order => order.Group == null) && day < Release ? 1 : 0;
         int available = Capacity - (personal ? 1 : 0) - reserved;
         int held = 0, waiting = 0, returned = 0, waitingForRelease = 0;
         foreach (var order in Orders)

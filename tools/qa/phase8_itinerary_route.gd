@@ -97,6 +97,12 @@ func run() -> void:
         var receipt := node("itinerary-receipt") as Label
         if not check(receipt != null and receipt.text.contains("→") and find_button("trip-",true,true) == null, "Journey lost after reload"): return
         if not await capture_folio("0%d-receipt.png" % (index+2),node("career-fixture-page")): return
+    if args.has("--refund"):
+        if not await return_tickets(pending, false): return
+        if not check(checksum == FileAccess.get_sha256(source), "Source changed"): return
+        print("GODOT ITINERARY PASS ", choose("EN","RU"), " both tickets returned ", root.size)
+        root.close_requested.emit()
+        return
     var owner: String = pending.PersonalCareer.CharacterId.Value
     if not await click("campaign-advance-fixture", true): return
     var halfway := await read_pointer_save()
@@ -112,6 +118,13 @@ func run() -> void:
     var local_action := find_button(choose("Rest", "Отдохнуть"),false,true)
     if not check(local_action != null and local_action.disabled, "Overnight stop did not hold the day"): return
     if not await capture("04-stop.png"): return
+    if args.has("--partial"):
+        var future := current_scene.find_children("post-*", "Button", true, false)
+        if not await click_button(future[0]) or not await return_tickets(stop, true): return
+        if not check(checksum == FileAccess.get_sha256(source), "Source changed"): return
+        print("GODOT ITINERARY PASS ", choose("EN","RU"), " partial return ", root.size)
+        root.close_requested.emit()
+        return
     # The control world also has a different club playing on 24 July.
     if not await click("campaign-advance-fixture", true): return
     var settled := await read_pointer_save()
@@ -167,3 +180,32 @@ func meet_traveller() -> bool:
     if not await reload_career(): return false
     var resumed := await read_pointer_save()
     return check(resumed.PersonalCareer.Commitments == after.PersonalCareer.Commitments, "Private meeting changed on reload")
+
+func return_tickets(before: Dictionary, partial: bool) -> bool:
+    var owner: String = before.PersonalCareer.CharacterId.Value
+    if not check(node("ticket-return-terms") != null, "Missing refund quote"): return false
+    if not await capture_folio("10-return.png", node("career-fixture-page")): return false
+    if not await click("ticket-return", true) or not await click("ticket-return-keep", true): return false
+    var kept := await read_pointer_save()
+    if not check(kept.PersonalCareer.Trips == before.PersonalCareer.Trips and kept.Transactions == before.Transactions,
+        "Backing out of a return changed the booking"): return false
+    if not await click("ticket-return", true) or not await click("ticket-return-confirm", true): return false
+    var paid := await read_pointer_save()
+    var credits: Array = paid.Transactions.filter(func(t): return t.Category == "Personal: Ticket refund")
+    if not check(paid.FormatVersion >= 52 and credits.size() == (1 if partial else 2) and
+        paid.PersonalCareer.Trips[0].Result == (0 if partial else 5) and paid.PersonalCareer.Trips[1].Result == 5,
+        "Ticket closure or payment count is incorrect"): return false
+    if not check(node("ticket-returned") != null, "Missing credit on the closed ticket"): return false
+    if not await capture_folio("11-returned.png", node("career-fixture-page")): return false
+    if not await reload_career(): return false
+    var after := await read_pointer_save()
+    if not check(after.Transactions == paid.Transactions and after.PersonalCareer.Trips == paid.PersonalCareer.Trips,
+        "Returns changed after loading"): return false
+    for step in 3:
+        if after.CurrentDate == "2026-07-25": break
+        if not await click("campaign-advance-fixture", true): return false
+        after = await read_pointer_save()
+    var stamps: Array = after.PassportStamps.filter(func(s): return s.CharacterId == owner)
+    var first: Array = after.PassportStamps.filter(func(s): return s.Date == "2026-07-18")
+    return check(after.CurrentDate == "2026-07-25" and stamps.size() == (1 if partial else 0)
+        and first.size() == 6, "Wrong attendance after releasing visitor places")

@@ -73,6 +73,7 @@ public partial class MainScene
                 "    /    " + year + "    ·    " + (closed ? BiographyText("Year closed","Год завершён")
                     : BiographyText("Final after 31 December","Итог после 31 декабря")),Burgundy);
             Rule(stage,Ink,2);
+            if (book.Personal && scope == HonoursScope.Local) AnnualPractice(stage,year);
             if (rows.Count == 0)
             {
                 MemberPrint(stage,"year-blank",TerraceKitArt.Photo("world_ground_gate"),year.ToString(),
@@ -140,6 +141,8 @@ public partial class MainScene
                             ReadPaper(_journalDesk,"travel-book");
                             _showStoryStamp?.Invoke(fixture.Id);
                         });
+                    if (scope == HonoursScope.Members && candidate.Contributor is { } member)
+                        MemberServiceTrail(exhibit,candidate.Group,member,sheetYear.Through);
                 }
                 index.ItemSelected += i => Inspect((int)i,0);
                 index.Select(0);

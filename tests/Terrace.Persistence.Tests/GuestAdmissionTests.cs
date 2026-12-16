@@ -53,7 +53,7 @@ public sealed partial class GuestAdmissionTests
         return paid;
     }
 
-    private static WorldState Reload(WorldState world, Action<JsonNode>? edit = null)
+    private static WorldState Reload(WorldState world, Action<JsonNode>? edit = null, int expectedVersion = 51)
     {
         var slot = Path.Combine(Path.GetTempPath(), $"terrace-pool-{Guid.NewGuid():N}.json");
         try
@@ -63,7 +63,7 @@ public sealed partial class GuestAdmissionTests
             if (edit != null)
             {
                 var json = JsonNode.Parse(File.ReadAllText(slot))!;
-                Assert.Equal(51, json["FormatVersion"]!.GetValue<int>());
+                Assert.Equal(expectedVersion, json["FormatVersion"]!.GetValue<int>());
                 edit(json);
                 File.WriteAllText(slot, json.ToJsonString());
             }

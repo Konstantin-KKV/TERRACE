@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -62,8 +63,10 @@ public partial class MainScene
                 null => null,
                 _ => BiographyText("Unavailable dates", "Даты недоступны")
             };
-            OverviewLabel(ticket, BiographyText($"Book by {OverviewDate(route.Deadline)} · non-refundable",
-                $"Бронь до {OverviewDate(route.Deadline)} · без возврата"), 17, MutedInk);
+            OverviewLabel(ticket, BiographyText($"Book by {OverviewDate(route.Deadline)} · return both before leaving",
+                $"Бронь до {OverviewDate(route.Deadline)} · до выезда возврат только вместе"), 17, MutedInk);
+            OverviewLabel(ticket, BiographyText("Miss the first departure and only 25% of the second fare returns. Once away, returning the second ticket pays 10%.",
+                "Пропуск отправления вернёт лишь 25% цены второго билета. После выезда за второй билет вернётся 10%."), 17, MutedInk);
             var balance = blocked ?? CareerUi("trade-funds", Money(funds), Money(funds - offer.Total));
             OverviewLabel(ticket, balance, 18, blocked == null ? Ink : Burgundy);
             if (blocked == null && budget != null && budget.Remaining < offer.Total)
@@ -85,5 +88,79 @@ public partial class MainScene
             PrimaryStyle(button);
             SetAvailability(button, blocked);
         }
+    }
+
+    private (DateOnly Day, Guid Credit, decimal Amount) ReturnedFare(PersonalTrip ticket)
+    {
+        var record = _world.History.First(e => e.Id == ticket.OutcomeId);
+        var credit = _world.Transactions.First(t => t.Id == record.RelatedEntityIds.Last());
+        return (record.Date, credit.Id, credit.Amount);
+    }
+
+    private void ReturnedTicket(VBoxContainer decision, PersonalTrip ticket)
+    {
+        var refund = ReturnedFare(ticket);
+        CareerKicker(decision, TripResultText(ticket.Result.Value), Burgundy);
+        var route = _simulator.BookedItinerary(ticket.FixtureId);
+        if (route != null && refund.Day < route.First.Date)
+        {
+            var legs = _world.Career.Trips.Where(t => t.FixtureId == route.First.Id || t.FixtureId == route.Last.Id).ToList();
+            var total = legs.Sum(t => ReturnedFare(t).Amount);
+            var held = Money(legs.Sum(t => t.Cost) - total);
+            OverviewLabel(decision, BiographyText(
+                $"Both tickets · returned {Money(total)} · retained {held}",
+                $"Оба билета · вернулось {Money(total)} · удержано {held}"), 19, Ink).Name = "ticket-returned";
+            OverviewLabel(decision, BiographyText(
+                $"{OverviewDate(refund.Day)} · this ticket accounted for {Money(refund.Amount)} of the refund",
+                $"{OverviewDate(refund.Day)} · из них за этот билет {Money(refund.Amount)}"), 17, MutedInk);
+        }
+        else
+        {
+            var loss = Money(ticket.Cost - refund.Amount);
+            OverviewLabel(decision, BiographyText(
+                $"{OverviewDate(refund.Day)} · returned {Money(refund.Amount)} · retained {loss}",
+                $"{OverviewDate(refund.Day)} · возвращено {Money(refund.Amount)} · удержано {loss}"), 19, Ink).Name = "ticket-returned";
+            if (route != null && ticket.Result == PersonalTripResult.Cancelled)
+                OverviewLabel(decision, BiographyText($"Lodging and return still booked · {PersonalRefund.ReturnHours(ticket)}h on the last day",
+                    $"Ночлег и обратная дорога сохранены · в последний день занято {PersonalRefund.ReturnHours(ticket)} ч"), 17, MutedInk);
+        }
+        OverviewLabel(decision, BiographyText("This match cannot be rebooked.", "Повторная бронь на этот матч закрыта."), 17, Burgundy);
+    }
+
+    private void TicketReturnControl(VBoxContainer paper, FixtureId id)
+    {
+        if (_simulator.PreviewTicketReturn(id) is not { } quote) return;
+        var scope = quote.OnRoad ? BiographyText("Return second admission · lodging and return travel stay booked",
+                "Сдать второй билет на матч · ночлег и обратная дорога останутся")
+            : quote.Tickets.Count > 1 ? BiographyText("Return both tickets", "Сдать оба билета")
+            : BiographyText("Return ticket", "Сдать билет");
+        var amount = Money(quote.Refund);
+        OverviewLabel(paper, BiographyText($"Refund {amount} · retained {Money(quote.Loss)} · no rebooking",
+            $"Вернётся {amount} · удержание {Money(quote.Loss)} · без повторной брони"), 17, Burgundy).Name = "ticket-return-terms";
+        var confirm = new HFlowContainer { Visible = false };
+        Button start = null;
+        start = RoomLink(paper, scope, () =>
+        {
+            start.Visible = false;
+            confirm.Visible = true;
+            ((Button)confirm.GetChild(0)).GrabFocus();
+        });
+        start.Name = "ticket-return";
+        paper.AddChild(confirm);
+        var yes = RoomLink(confirm, BiographyText($"Confirm refund · {amount}", $"Подтвердить возврат · {amount}"), () =>
+            RunCareerAction(() =>
+            {
+                _simulator.ReturnPersonalTicket(id, quote);
+                _personalFixture = id;
+                return BiographyText($"Returned {amount}", $"Возвращено {amount}");
+            }, $"post-{id.Value}"));
+        yes.Name = "ticket-return-confirm";
+        var no = RoomLink(confirm, BiographyText("Keep booking", "Оставить бронь"), () =>
+        {
+            confirm.Visible = false;
+            start.Visible = true;
+            start.GrabFocus();
+        });
+        no.Name = "ticket-return-keep";
     }
 }

@@ -6,6 +6,7 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateContributions(WorldState world)
     {
+        ValidateServicePractice(world);
         ValidateTeachingReferrals(world);
         var receipts = world.History.Where(h => h.Type is PersonalCareer.ContributionRequest
             or PersonalCareer.ContributionProposal).ToArray();

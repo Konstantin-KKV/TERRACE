@@ -41,6 +41,21 @@ public partial class MainScene
                 var rotaEntry = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
                 if (rotaEntry != null) return OfficeText(rotaEntry);
                 break;
+            case "ChantPerformance":
+            case "ChantTraditionEstablished":
+            case "ChantTraditionRevived":
+            case "ChantRehearsalConfirmed":
+                var chantPlan = _world.ChantPlans.FirstOrDefault(c => c.OrganizationId == group &&
+                    (c.Outcome?.HistoryId == entry.Id || c.ConfirmationHistoryId == entry.Id
+                        || c.Outcome?.TraditionHistoryId == entry.Id));
+                if (chantPlan == null) break;
+                var song = ChantName(chantPlan.MotifId,chantPlan.MotifName);
+                if (entry.Type == "ChantRehearsalConfirmed")
+                    return $"«{song}» · Репетиции оплачены на сумму {Money(chantPlan.Cost)}. Нужно голосов · {chantPlan.RequiredVoices}.";
+                if (entry.Type == "ChantTraditionEstablished") return $"«{song}» стал традицией трибуны.";
+                if (entry.Type == "ChantTraditionRevived") return $"На трибуне снова звучит «{song}».";
+                if (chantPlan.Outcome is { } performance) return DescribeChant(chantPlan,performance);
+                break;
             case GroupService.Source:
             case GroupService.Paid:
             case GroupService.Taught:

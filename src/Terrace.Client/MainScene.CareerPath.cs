@@ -72,7 +72,8 @@ public partial class MainScene
             }
             else if (commitments[id].FirstOrDefault() is { } role)
                 entries.Add(new(record, StoryKind.Groups, role.Counterpart is { } participant
-                    ? PersonActionLabel(role.Kind) + " · " + CharacterName(participant)
+                    ? (role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && record.RestrictedTo is { Count: 0 }
+                        ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
                 entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence ? StoryKind.Life : StoryKind.Groups,
@@ -91,6 +92,8 @@ public partial class MainScene
 
     private string TripResultText(PersonalTripResult result) => CareerUi(result switch
     {
+        PersonalTripResult.Cancelled => "record-returned",
+        PersonalTripResult.MissedDeparture => "record-missed",
         PersonalTripResult.Attended => "record-attended",
         PersonalTripResult.AttendedWithGroup => "record-attended-with-group",
         PersonalTripResult.AccessDenied => "record-denied",
@@ -339,7 +342,12 @@ public partial class MainScene
                     if (plan.Result == null) Link("day", "Plan for this day", "План на этот день");
                 }
             }
-            if (entry.Trip is { } ticket && ticket.BookedId == entry.Id)
+            if (entry.Trip is { } returned && PersonalRefund.Closed(returned))
+            {
+                var credit = ReturnedFare(returned);
+                PrintLine(note, OverviewDate(credit.Day) + " · " + TripResultText(returned.Result.Value), Money(credit.Amount));
+            }
+            else if (entry.Trip is { } ticket && ticket.BookedId == entry.Id)
             {
                 PrintLine(note, BiographyText("Time reserved", "Время на матч"), CareerUi("hours-short", ticket.Hours));
                 if (ticket.Result is null && _simulator.UpcomingPersonalFixtures().Any(item => item.Id == match.Id))
@@ -396,7 +404,8 @@ public partial class MainScene
                 AddCareerPortrait(witness, other, 98);
                 var contact = ColumnBody(witness);
                 EditorialLabel(contact, other.Name, 24, Ink);
-                if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute)
+                if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
+                    || role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && entry.Event.RestrictedTo is { Count: 0 })
                     OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
                     PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));

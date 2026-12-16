@@ -1,0 +1,39 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static void ValidateServicePractice(WorldState world)
+    {
+        var index = IndexFor(world);
+        var lessons = world.History.Where(h => h.Type == ServiceRecord.Lesson).ToArray();
+        var meetings = (world.Career?.Commitments ?? []).Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
+            && c.Subject == null && index.History[c.RecordId] is [{ RestrictedTo.Count: 0 }]).ToArray();
+        if (meetings.Length != lessons.Length)
+            throw new InvalidDataException("A private service meeting needs one practice record.");
+        var teachers = new HashSet<CharacterId>();
+        var subjects = new HashSet<CharacterSkill>();
+        foreach (var lesson in lessons)
+        {
+            if (world.Career is not { } career || lesson.RestrictedTo is not { Count: 0 }
+                || lesson.Id.Value == Guid.Empty || index.History[lesson.Id].Count != 1 || lesson.Date == DateOnly.MinValue
+                || lesson.RelatedEntityIds.ToArray() is not [var who,var team,var teacher,var source,var first,var last]
+                || career.CharacterId.Value != who || !teachers.Add(new(teacher))
+                || meetings.SingleOrDefault(m => m.RecordId.Value == source) is not { Hours: 2 } meeting
+                || meeting.On != lesson.Date || meeting.OrganizationId?.Value != team || meeting.Counterpart?.Value != teacher
+                || !index.History[meeting.RecordId].Single().RelatedEntityIds.SequenceEqual([who,team,teacher])
+                || !ServiceRecord.HadMeeting(career,new(team),new(teacher),lesson.Date)
+                || ServiceRecord.ForTeam(world,new(team),lesson.Date.AddDays(-1)).FirstOrDefault(t => t.Member.Value == teacher
+                    && t.Days[0].Source.Value == first && t.Days[^1].Source.Value == last) is not { } record
+                || !record.WorkedTogether(career.CharacterId) || !subjects.Add(record.Skill)
+                || !world.Characters[career.CharacterId].Skills.Contains(record.Skill)
+                || !world.Characters[record.Member].Skills.Contains(record.Skill))
+                throw new InvalidDataException("Unproven service practice or duplicate skill.");
+            var memories = world.Memories.Where(m => m.HistoricalEventId == lesson.Id).ToArray();
+            if (memories.Length != 2 || !memories.Select(m => m.CharacterId.Value).ToHashSet().SetEquals([who,teacher])
+                || memories.Any(m => m.Date != lesson.Date || !m.IsKnown || m.Significance != 4))
+                throw new InvalidDataException("A service practice needs both participants' memories.");
+        }
+    }
+}

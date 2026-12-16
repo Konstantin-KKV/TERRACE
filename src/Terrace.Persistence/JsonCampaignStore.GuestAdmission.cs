@@ -23,7 +23,7 @@ public sealed partial class JsonCampaignStore
         {
             var item = world.History[i];
             if (item.Type == GuestOrder.Evidence && !issues.TryAdd(item.Id, i) ||
-                item.Type == MatchdayPlanCancellation.HistoryType && !cancelled.TryAdd(item.Id, i))
+                item.Type is MatchdayPlanCancellation.HistoryType or PersonalRefund.Evidence && !cancelled.TryAdd(item.Id, i))
                 throw new InvalidDataException("Repeated admission or cancellation.");
         }
         var plans = world.MatchdayPlans.Where(p => p.Venue == MatchdayVenue.Away).ToLookup(p => p.FixtureId);
@@ -72,11 +72,20 @@ public sealed partial class JsonCampaignStore
                 }
                 else
                 {
-                    if (world.Career is not { } career || order.ReturnedOn != null || order.Requested != 1
+                    if (world.Career is not { } career || order.Requested != 1
                         || tickets[pool.Match].ToArray() is not [{ } trip] || trip.TransactionId != order.Payment
                         || trip.BookedOn != order.PaidOn || trip.Result == PersonalTripResult.AttendedWithGroup ||
                         trip.Result == PersonalTripResult.Attended && !attended.Add(career.CharacterId))
                         throw new InvalidDataException("Invalid personal guest admission.");
+                    if (PersonalRefund.Closed(trip))
+                    {
+                        if (trip.OutcomeId is not { } receipt || !cancelled.TryGetValue(receipt, out var when) ||
+                            order.ReturnedOn != world.History[when].Date)
+                            throw new InvalidDataException("A private guest return has no corresponding cancellation.");
+                        returns.Add(order.Payment, when);
+                    }
+                    else if (order.ReturnedOn != null)
+                        throw new InvalidDataException("A paid personal ticket cannot silently release its place.");
                     owner = career.CharacterId.Value;
                 }
                 var key = order.Receipt(pool.Match, pool.Ground);
