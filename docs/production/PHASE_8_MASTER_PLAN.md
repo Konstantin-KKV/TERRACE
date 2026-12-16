@@ -449,3 +449,7 @@ Existing evidence or nearest integration point — `src/Terrace.Client/StartScen
 ## Dependencies after 08baa4f
 
 The V745 project branch now reuses the saved design, group vote, dated delegate and ledger. Private participation is traceable through the annual book. V786 can draw on the existing passport and the museum intake. Additional arcs need independent causes and an option to leave an unfinished goal alone. For V521, distinguish the registry, personal presentation preferences, a particular review and the venue decision. Reuse the immutable revision and charter electorate. Compare one plate to a proposed endorsement and verify that changing a draft does not retrospectively change an order.
+
+## Dependencies after 585a3ef
+
+The [optional symbol mode](../qa/PHASE_8_SYMBOL_OPTIONS.md) and [fixture review](../qa/PHASE_8_MOTIF_CONSENT.md) are orthogonal. V521 must retain original captions and recorded permission if display settings change. V351 now has [a concrete five-claim rack](PHASE_8_SHIRT_PROVENANCE.md). The next transfer must settle both sides once, remove the prior title and preserve previous receipts. V681 now runs inside the existing [optional two-country start](../qa/PHASE_8_CIVIC_LIFE.md). V691 should read both countries' earlier editions without rewriting a hearing in progress. V766 needs actual transfer of a venue with a dated farewell and an immutable historical source. Validate new optional data alongside v76–80 and repeat the independent recovery run.

@@ -93,3 +93,9 @@ Use the [playtest notes](PHASE_8_PLAYTEST_GUIDE.md), [native checks](PHASE_8_CHE
 The candidate, section project (76), optional projects (77) and private yearbook links passed the integrated checks. Current inventory covers 790 IDs with 147 implemented, 542 partial, 100 missing and one requiring human evaluation. The [checkpoint log](PHASE_8_CHECKPOINTS.md) separates proof by commit. The recovered 0b348b3 build predates these four increments.
 
 Next connect fictional local marks to member review and actual deployment. Keep orphan or mismatched approvals out of the store, leave earlier paid displays intact and check both sectors. Independent paths are local presentation preferences, collectible provenance and fictional institutions. Rebuild from a clean bundle after integrating.
+
+## Through c1a809c
+
+Latest merged functionality on mac/phase-8 includes the public artwork vote (78), shirt receipts (79) and optional civic histories (80). 149 implemented paths, 555 partial, 85 missing and one blocked. Implementation inventory is distinct from full acceptance. The 1,187 checks include the new compatibility test. The additional native suite includes long-term handovers. Track the first failed native observation and corrected retest separately.
+
+The next work includes optional heritage decisions, dated international cooperation and stored lettering. Do not lose the old paid revisions, change classic admissions or let private identity evidence enter a group record. Recheck financial interactions between the market, actual collection ownership and ticket histories. Refresh the internal bundle after integration.
