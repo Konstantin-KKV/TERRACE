@@ -129,7 +129,9 @@ public sealed partial class JsonCampaignStore
             var fixture = IndexFor(world).Fixtures[trip.FixtureId].SingleOrDefault();
             if (fixture is null || trip.Id.Value == Guid.Empty || !trips.Add(trip.Id) || !fixtures.Add(trip.FixtureId)
                 || trip.BookedOn < career.StartedOn || trip.BookedOn > world.CurrentDate || trip.BookedOn >= fixture.Date
-                || !Enum.IsDefined(trip.Travel) || world.SupporterVenueOf(character.ClubAffinity, fixture) != trip.Venue
+                || !Enum.IsDefined(trip.Travel) || (trip.OtherSide == null
+                    ? world.SupporterVenueOf(character.ClubAffinity, fixture) != trip.Venue
+                    : trip.Travel != PersonalTravel.AwayExpress || trip.Venue != MatchdayVenue.Away)
                 || (trip.Venue == MatchdayVenue.Home) != (trip.Travel == PersonalTravel.HomeTicket)
                 || trip.Hours <= 0 || trip.Cost <= 0 || !PersonalDebit(world, id, trip.BookedOn, trip.TransactionId, trip.Cost)
                 || !InstitutionRecord(world, trip.BookedId, "PersonalTripBooked", trip.BookedOn, trip.Id.Value, id.Value, fixture.Id.Value, trip.TransactionId)

@@ -217,6 +217,7 @@ public partial class MainScene
         if (career.Trips.Any(t => t.Result == PersonalTripResult.Attended && t.Cost > 0))
             RoomLink(holder, BiographyText("Stubs and charity auction","Корешки билетов и благотворительные торги"),
                 () => ReadPaper(_journalDesk,"ticket-box")).Name = "passport-auction";
+        BuildOtherClubs(stamps,career);
         BuildPassportKeepsakes(binding, career, ordered);
     }
 
@@ -432,6 +433,8 @@ public partial class MainScene
             return ExchangeHeading(contact);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
+        if (record.Type == ClubFollowing.Evidence && career.OtherClubs?.Find(e => e.Record == record.Id) is { } side)
+            return OtherClubTitle(side);
         if (record.Type is SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund)
             return TrustTitle(record.Type == SupporterTrust.PrivateRefund);
         if (record.Type==ShirtTransfer.Evidence &&

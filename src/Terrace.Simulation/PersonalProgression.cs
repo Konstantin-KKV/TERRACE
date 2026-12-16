@@ -245,7 +245,9 @@ public sealed partial class CampaignSimulator
         var duties = career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup && item.OrganizationId == organization.Id)
             .Select(item => item.On).Concat((career.Duties ?? []).Where(item => item.Group == organization.Id &&
                 item.Kind is CareerDutyKind.ArrangeTravel or CareerDutyKind.EditIssue or CareerDutyKind.TableQuestion).Select(item => item.Day)).Distinct().Count();
-        var attendance = _world.PassportStamps.Count(stamp => stamp.CharacterId == career.CharacterId && stamp.Date >= career.StartedOn);
+        var otherFixtures = career.Trips.Where(t => t.OtherSide != null).Select(t => t.FixtureId).ToHashSet();
+        var attendance = _world.PassportStamps.Count(stamp => stamp.CharacterId == career.CharacterId &&
+            stamp.Date >= career.StartedOn && !otherFixtures.Contains(stamp.FixtureId));
         return status == MembershipStatus.RegularMember
             ? duties >= 1 && attendance >= 1 ? null : "Take one group shift and attend a match during this career first."
             : duties >= 2 && attendance >= 2 && career.Reputation >= 15 && career.EducationSessions >= PersonalCareer.EducationTarget

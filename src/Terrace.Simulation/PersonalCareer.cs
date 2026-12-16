@@ -111,6 +111,7 @@ public sealed partial class CampaignSimulator
     private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var item in career.OtherClubs ?? []) yield return item.Record;
         if (_world.ClubTrust is { Subscription: { } subscription } t && subscription.Donor == career.CharacterId)
         {
             yield return subscription.Receipt;
@@ -400,11 +401,11 @@ public sealed partial class CampaignSimulator
 
     public void BookPersonalTrip(FixtureId id, PersonalTravel travel) => BookPersonalTrip(id,travel,false);
 
-    private void BookPersonalTrip(FixtureId id,PersonalTravel travel,bool moveShift)
+    private void BookPersonalTrip(FixtureId id,PersonalTravel travel,bool moveShift,ClubFollowing? other=null)
     {
         var career = ActiveCareer();
         var fixture = GetFixture(id);
-        var offer = QuotePersonalTrip(career, fixture, travel);
+        var offer = QuotePersonalTrip(career, fixture, travel,other);
         if (moveShift && offer.Shift == null) throw new InvalidOperationException("The shift exchange is unavailable.");
         if (!moveShift && offer.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var character = GetCharacter(career.CharacterId);
@@ -418,13 +419,15 @@ public sealed partial class CampaignSimulator
             refs.Add(swap.Contract.Value);
             text += $" Moved {swap.Hours} h of work to {swap.WorkOn:yyyy-MM-dd} within the same pay week.";
         }
+        if (other != null) refs.Add(other.Record.Value);
         var history = AddPersonalHistory("PersonalTripBooked",text,refs.ToArray());
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
-            _world.SupporterVenueOf(character.ClubAffinity, fixture)!.Value, payment, history.Id) { Shift = offer.Shift });
+            _world.SupporterVenueOf(other?.Other ?? character.ClubAffinity, fixture)!.Value, payment, history.Id)
+            { Shift = offer.Shift, OtherSide = other?.Record });
         IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
 
-    private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel)
+    private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel,ClubFollowing? other=null)
     {
         var (label, amount, hours, side) = travel switch
         {
@@ -453,8 +456,11 @@ public sealed partial class CampaignSimulator
         }
         string? reason = null;
         AwayShift? shift = null;
-        if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(character.ClubAffinity, fixture) != side)
+        if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(other?.Other ?? character.ClubAffinity, fixture) != side)
             reason = "This ticket does not serve the upcoming fixture.";
+        else if (SideTicketDay(career,fixture.Date) || other != null && career.Trips.Any(t =>
+            !PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date == fixture.Date))
+            reason = "The day is already committed.";
         else if (career.SocietyDay(fixture.Date)!=null || career.AwayDays?.Any(d => d.Day == fixture.Date) == true || ItineraryAt(career, fixture.Date) != null)
             reason = "The day is already committed.";
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))

@@ -83,7 +83,7 @@ public sealed partial record PersonalCareer
             if (age < 3) points[strand,age] += value;
         }
 
-        var attended = Trips.Where(t => t.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
+        var attended = Trips.Where(t => t.OtherSide == null && t.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
             .Select(t => t.FixtureId).ToHashSet();
         foreach (var stamp in world.PassportStamps)
             if (stamp.CharacterId == CharacterId && attended.Remove(stamp.FixtureId))

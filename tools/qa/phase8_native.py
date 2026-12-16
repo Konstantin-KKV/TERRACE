@@ -70,6 +70,8 @@ CASES = {
     "gate": ("ground_heritage", "GROUND HERITAGE", ["--gate"]),
     "honour": ("two_coasts", "TWO COASTS", ["--honour", "--keyboard"]),
     "reopen": ("two_coasts", "TWO COASTS", []),
+    "otherclub": ("second_colours", "SECOND CLUB", ["--keyboard"]),
+    "otherreturn": ("second_colours", "SECOND CLUB", ["--return-ticket"]),
     "roomstudy": ("club_trust", "READING ROOM", ["--keyboard","--room"]),
     "roombare": ("club_trust", "READING ROOM", ["--room","--no-witness"]),
     "share": ("club_trust", "TRUST", ["--keyboard"]),
@@ -121,7 +123,11 @@ END_IMAGES = ["01-invitation","02-review","03-filed","04-decision","06-reload"]
 SHIRT_IMAGES = ["00-admission","01-claim","02-review","03-contradiction","04-fee","05-inconclusive",
                 "06-owned","06b-debit","07-demand","08-reloaded"]
 SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"
+CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 PROOFS = {
+    "otherclub": (["SECOND CLUB PASS {lang} {size} stamps=3 debit=75 refund=0 diary=2"], CLUB_IMAGES),
+    "otherreturn": (["SECOND CLUB PASS {lang} {size} stamps=2 debit=75 refund=60 diary=2"],
+                    CLUB_IMAGES[:3]+["04-return"]+CLUB_IMAGES[3:]),
     "signedvote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=true paid=1 reload=1"], BALLOT_IMAGES),
     "signednote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=false paid=1 reload=1"], BALLOT_IMAGES),
     "shirts": ([SHIRT_RECEIPTS], SHIRT_IMAGES),
@@ -321,7 +327,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]

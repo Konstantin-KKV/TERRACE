@@ -169,6 +169,7 @@ public sealed partial class CampaignSimulator
     private bool CanAttendFixture(Organization organization, Fixture fixture, CharacterId member) =>
         (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(organization.ClubId, fixture.Date))
         && !(_world.Career is { } actor && actor.CharacterId==member && actor.SocietyDay(fixture.Date)!=null)
+        && !(_world.Career is { } fan && fan.CharacterId == member && SideTicketDay(fan,fixture.Date))
         && !_world.RequiresIdentification(fixture, member) && !BoycottsFixture(organization, fixture, member);
 
     private Guid PayInstitution(Organization organization, decimal cost, string category)

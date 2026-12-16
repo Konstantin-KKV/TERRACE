@@ -127,7 +127,7 @@ public partial class MainScene
         OverviewLabel(decision, BiographyText("This match cannot be rebooked.", "Повторная бронь на этот матч закрыта."), 17, Burgundy);
     }
 
-    private void TicketReturnControl(VBoxContainer paper, FixtureId id)
+    private void TicketReturnControl(VBoxContainer paper, FixtureId id, string prefix = "ticket-return")
     {
         if (_simulator.PreviewTicketReturn(id) is not { } quote) return;
         var scope = quote.OnRoad ? BiographyText("Return second admission · lodging and return travel stay booked",
@@ -136,7 +136,7 @@ public partial class MainScene
             : BiographyText("Return ticket", "Сдать билет");
         var amount = Money(quote.Refund);
         OverviewLabel(paper, BiographyText($"Refund {amount} · retained {Money(quote.Loss)} · no rebooking",
-            $"Вернётся {amount} · удержание {Money(quote.Loss)} · без повторной брони"), 17, Burgundy).Name = "ticket-return-terms";
+            $"Вернётся {amount} · удержание {Money(quote.Loss)} · без повторной брони"), 17, Burgundy).Name = prefix + "-terms";
         var confirm = new HFlowContainer { Visible = false };
         Button start = null;
         start = RoomLink(paper, scope, () =>
@@ -145,22 +145,22 @@ public partial class MainScene
             confirm.Visible = true;
             ((Button)confirm.GetChild(0)).GrabFocus();
         });
-        start.Name = "ticket-return";
+        start.Name = prefix;
         paper.AddChild(confirm);
         var yes = RoomLink(confirm, BiographyText($"Confirm refund · {amount}", $"Подтвердить возврат · {amount}"), () =>
             RunCareerAction(() =>
             {
                 _simulator.ReturnPersonalTicket(id, quote);
-                _personalFixture = id;
+                if (prefix == "ticket-return") _personalFixture = id;
                 return BiographyText($"Returned {amount}", $"Возвращено {amount}");
             }, $"post-{id.Value}"));
-        yes.Name = "ticket-return-confirm";
+        yes.Name = prefix + "-confirm";
         var no = RoomLink(confirm, BiographyText("Keep booking", "Оставить бронь"), () =>
         {
             confirm.Visible = false;
             start.Visible = true;
             start.GrabFocus();
         });
-        no.Name = "ticket-return-keep";
+        no.Name = prefix + "-keep";
     }
 }
