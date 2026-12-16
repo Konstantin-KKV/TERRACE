@@ -15,3 +15,7 @@ Start from 93f1fc3 on mac/phase-7. Keep Phase 7.2's domain, save migration chain
 | H | Execute fourteen journeys across English/Russian and 720p, 1080p and 1440p. Review images, one continuous recording, independent playable scenarios and exported build. | Verified internal artifacts, hashes and restored Git tree. Separate external gates |
 
 Every change must preserve the difference between group and individual control. Goal timing, weather and public attendance cannot be inferred as facts from a final score or a photograph. Record limitations. Checkpoint verified blocks on the authorized branch. Phase 8 needs a new decision.
+
+## Execution record
+
+The controlled reference preceded renderer work. Venue, audio and staffing work proceeded in isolated worktrees. Settlement and projection then met in the workshop and archive. Two integration checks exposed a format migration guard and a generic material path on preset replay. Both were corrected. The export check also caught a mismatch in the name of the scenario launcher. The [matrix](PHASE_73_ACCEPTANCE_MATRIX.md) and [closure](PHASE_73_CLOSURE.md) record the resulting scope. Keep regional content expansion behind separate authorization.
