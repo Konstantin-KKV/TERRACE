@@ -54,3 +54,9 @@ The complete solution passed 387 simulation and 420 persistence tests, including
 | RU 1280×720 press regression | The entire byline, correction, receipt and source route remained playable after both books were added. |
 
 The yearbook route verified source `2f44b7f4-0753-743d-a66a-21062954d32e` and both actual voices. All 30 yearbook PNG dimensions matched the requested sizes. Review images and logs are under `Local-TERRACE/yearbook` outside Git. This sample covers these input and display configurations only.
+
+## P8-336 · Correspondence
+
+The annual personal page now counts posts and responses in their respective calendar years. A dated link returns to the original opinion and its later annotations. A 31 December share that receives a 1 January reply leaves the December figures unchanged. A signed fanzine joins the annual recap only when distribution is evidenced. The most-read issue uses the largest actual readership of a single run, while copies handed out add across all deliveries. The group yearbook never exposes a personal correspondence summary.
+
+Two more tests cover a cross-year response after a save and the distinction between 100 copies printed and a single actual recipient. The full managed run passed 387 simulation and 422 persistence tests. The updated press route also passed RU 1280×720 pointer and EN 1920×1080 keyboard checks. The extra `05-recap.png` image shows the dated link. The route compares its source ID with the actual letter and reopens the original opinion.

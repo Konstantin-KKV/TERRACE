@@ -10,6 +10,9 @@ public sealed record Citation(EventId Source, DateOnly Day, string Title, Fixtur
 public sealed record Nomination(Distinction Category, OrganizationId Group, CharacterId? Contributor, int Merit,
     IReadOnlyList<Citation> Evidence, bool Awarded, int PreviousWins);
 
+public sealed record PressRecap(int Shared,int Letters,int HandedOut,FixtureId? Highlight,EventId? Source,
+    DateOnly? Day,string? MostRead,FanzineIssueId? Issue,int Readers);
+
 public sealed record YearFigures(DateOnly From,DateOnly Through,int Visits,int Away,int Projects,int Publications,
     int Admissions,int Departures,int Duties,int Contacts,decimal Income,decimal Expenses,
     int ClubProjects,int LocalProjects,int CountryProjects)
@@ -28,6 +31,9 @@ public sealed class SupporterYearbook
     {
         public int Visits, Away, Projects, Publications, Admissions, Departures, Duties, Contacts;
         public decimal Income, Expenses;
+        public int Shared, Letters, HandedOut, Readers;
+        public Dispatch? Highlight;
+        public FanzineIssue? Circulated;
         public HashSet<EventId> Club = [], Local = [], Country = [];
     }
     private readonly Dictionary<int,Totals> _totals = [];
@@ -62,6 +68,18 @@ public sealed class SupporterYearbook
             year == _today.Year ? _today : new DateOnly(year,12,31),
             t.Visits,t.Away,t.Projects,t.Publications,t.Admissions,t.Departures,t.Duties,t.Contacts,
             t.Income,t.Expenses,t.Club.Count,t.Local.Count,t.Country.Count);
+    }
+
+    // The day a response arrived belongs to its own edition, even across New Year.
+    // The link opens the original with its explicitly dated subsequent annotations.
+    public PressRecap? Correspondence(int year)
+    {
+        if (!Personal || !_totals.TryGetValue(year,out var t) || t.Shared + t.Letters + t.HandedOut == 0) return null;
+        var post = t.Highlight?.Post;
+        bool answered = post?.Reply?.Day.Year == year;
+        return new(t.Shared,t.Letters,t.HandedOut,t.Highlight?.Fixture,
+            answered ? post!.Reply!.Id : post?.Id,answered ? post!.Reply!.Day : post?.Day,
+            t.Circulated?.Title,t.Circulated?.Id,t.Readers);
     }
 
     public IReadOnlyList<Nomination> Edition(int year,HonoursScope scope) =>
@@ -183,9 +201,34 @@ public sealed class SupporterYearbook
                     if (stamp.Venue == MatchdayVenue.Away) At(stamp.Date).Away++;
                 }
             foreach (var report in career.Press?.Reports ?? [])
-                if (report.Published is { } printed && events.ContainsKey(printed.Id)) At(printed.Day).Publications++;
-            foreach (var issue in world.FanzineIssues)
-                if (issue.EditorId == career.CharacterId && issue.PublishedOn >= _from && events.ContainsKey(issue.HistoryId)) At(issue.PublishedOn).Publications++;
+            {
+                if (report.Published is not { } printed || !events.ContainsKey(printed.Id)) continue;
+                At(printed.Day).Publications++;
+                if (report.Post is not { } post || !events.ContainsKey(post.Id)) continue;
+                var shared = At(post.Day);
+                shared.Shared++;
+                shared.Highlight ??= report;
+                if (post.Reply is not { } reply || !events.ContainsKey(reply.Id)) continue;
+                var letters = At(reply.Day);
+                letters.Letters++;
+                if (letters.Letters == 1) letters.Highlight = report;
+            }
+            var authored = world.FanzineIssues.Where(i => i.EditorId == career.CharacterId &&
+                i.PublishedOn >= _from && events.ContainsKey(i.HistoryId)).ToDictionary(i => i.Id.Value);
+            foreach (var issue in authored.Values) At(issue.PublishedOn).Publications++;
+            if (authored.Count > 0)
+                foreach (var receipt in events.Values.Where(h => h.Type == FanzineCatalog.DistributionHistory))
+                {
+                    if (!authored.TryGetValue(receipt.RelatedEntityIds.FirstOrDefault(),out var issue) ||
+                        receipt.RestrictedTo?.Contains(issue.OrganizationId) != true ||
+                        world.CirculationOf(issue) is not { Readers.Count: > 0 } delivery ||
+                        !receipt.RelatedEntityIds.SequenceEqual(delivery.Evidence(issue))) continue;
+                    var copies = At(receipt.Date);
+                    copies.HandedOut += delivery.Readers.Count;
+                    if (copies.Readers >= delivery.Readers.Count) continue;
+                    copies.Circulated = issue;
+                    copies.Readers = delivery.Readers.Count;
+                }
             foreach (var duty in career.Duties ?? [])
                 if (events.ContainsKey(duty.Record)) At(duty.Day).Duties++;
             foreach (var c in career.Commitments)

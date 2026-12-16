@@ -74,6 +74,10 @@ func run() -> void:
     var fees: Array = saved.Transactions.filter(func(t): return t.Category=="Personal: Match report")
     if not check(fees.size() == 1 and fees[0].Amount == 7,"Wrong reporting fee."): return
     if not await click("press-fee",true) or not await capture("05-receipt.png"): return
+    if not await click("read-annual",true) or not await capture("05-recap.png"): return
+    var recap := find_button("honours-clipping",true)
+    if not check(recap != null and str(recap.get_meta("source")) == after.Post.Reply.Id.Value,"Wrong annual highlight."): return
+    if not await click_button(recap) or not check(text_visible(original),"Missing original in the annual summary."): return
     if not await click(choose("Organization mode","Режим группы")) or not await click("nav-records",true): return
     if not await click("read-newspaper",true): return
     if not check(text_visible(original) and text_visible(clarification),"Public edition has lost the correction or original."): return

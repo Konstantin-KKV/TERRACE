@@ -192,6 +192,24 @@ public partial class MainScene
             Rule(details,Ink,2);
             if (book.Personal)
             {
+                if (book.Correspondence(year) is { } review)
+                {
+                    if (review.Highlight is { } fixture && review.Day is { } date)
+                    {
+                        var headline = BiographyText($"Board posts · {review.Shared}    Letters · {review.Letters}",
+                            $"Записи на доске · {review.Shared}    Письма · {review.Letters}");
+                        var clipping = SeasonLink(details,headline + "    /    " + MatchDate(date),"honours-clipping",() =>
+                        {
+                            SelectReporter(_world.Career);
+                            _pressFixture = fixture;
+                            ReadPaper(_journalDesk,"reporting");
+                        });
+                        clipping.SetMeta("source",review.Source.Value.Value.ToString());
+                    }
+                    if (review.Issue != null)
+                        OverviewLabel(details,BiographyText($"Copies handed out · {review.HandedOut}. Most read · {review.MostRead} ({review.Readers}).",
+                            $"Роздано · {review.HandedOut}. Больше всего читателей · {review.MostRead} ({review.Readers})."),18,Ink);
+                }
                 var highlight = milestones.GetValueOrDefault(year);
                 var caption = highlight == null ? BiographyText("My story","Мой путь") :
                     MatchDate(highlight.Date) + "   /   " + highlight.Heading;

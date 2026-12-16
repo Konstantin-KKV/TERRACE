@@ -175,4 +175,53 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(2,awards.Count);
         Assert.All(awards,c => Assert.True(c.Awarded && c.Contributor == null));
     }
+
+    [Fact]
+    public void Yearbook_credits_a_reply_in_the_new_year_without_rewriting_the_old_post()
+    {
+        var (world,sim,game) = ReportStart(true);
+        sim.AdvanceTo(game.Date);
+        sim.DraftDispatch(game.Id,PressDesk.InTheEnd,"We stayed behind.");
+        sim.PublishDispatch(game.Id);
+        Assert.Null(SupporterYearbook.ForCareer(world,Mikhail).Correspondence(2026));
+        sim.AdvanceTo(new DateOnly(2026,12,31));
+        var shared = sim.ShareDispatch(game.Id);
+        var previous = SupporterYearbook.ForCareer(world,Mikhail).Correspondence(2026)!;
+        Assert.Equal((1,0,shared.Post!.Id),(previous.Shared,previous.Letters,previous.Source!.Value));
+        sim.AdvanceTo(new DateOnly(2027,1,1));
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var active = store.Load(path);
+            var book = SupporterYearbook.ForCareer(active,Mikhail);
+            Assert.Equal(previous,book.Correspondence(2026));
+            var january = book.Correspondence(2027)!;
+            Assert.Equal((0,1,game.Id),(january.Shared,january.Letters,january.Highlight!.Value));
+            Assert.Equal(Assert.Single(active.History.Where(h => h.Type == PressBook.Replied)).Id,january.Source);
+            sim.SetPersonalMode(false);
+            Assert.Null(SupporterYearbook.ForGroup(world,world.SelectedOrganizationId!.Value).Correspondence(2027));
+        });
+    }
+
+    [Fact]
+    public void Yearbook_compares_real_copies_delivered_without_converting_the_print_order_into_readers()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var owner = world.SelectedOrganizationId!.Value;
+        sim.BeginPersonalCareer(Mikhail);
+        sim.SetPersonalMode(false);
+        var game = sim.FanzineHandouts(owner).First();
+        var issue = sim.PublishFanzine(owner,"Match notes","Reporting from the terrace.",100,Mikhail);
+        sim.ConfirmMatchdayPlan(owner,game.Id,MatchdayPlanCatalog.HomeBanner);
+        sim.SetPersonalMode(true);
+        Assert.Null(SupporterYearbook.ForCareer(world,Mikhail).Correspondence(2026));
+        sim.AdvanceTo(game.Date);
+        var summary = SupporterYearbook.ForCareer(world,Mikhail).Correspondence(2026)!;
+        Assert.Equal(issue.Id,summary.Issue);
+        Assert.Equal(1,summary.Readers);
+        Assert.Equal(1,summary.HandedOut);
+        Assert.Null(summary.Highlight);
+    }
 }
