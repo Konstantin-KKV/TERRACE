@@ -64,6 +64,9 @@ func run() -> void:
     if not await option_key("design-motif",1):return
     if not check(marks.get_item_metadata(1)=="symbol/quay-01" and marks.get_item_icon(1)!=null,"Historic print missing"):return
     if not await click("design-motif-add",true) or not await capture("02-workshop.png"):return
+    if OS.get_cmdline_user_args().has("--hearing"):
+        await review_print()
+        return
     if not await click("design-save",true):return
     var state := await read_pointer_save()
     if not check(state.get("FormatVersion")==69 and state.StandDesigns[0].Revisions[0].Layers[0].StencilId=="symbol/quay-01","Wrong revision"):return
@@ -91,4 +94,50 @@ func run() -> void:
     if not await click("read-annual",true) or not await capture("04-yearbook.png"):return
     if not check(named_control("symbol-yearbook-cover").get_meta("plate")=="symbol/inland-01","Wrong book"):return
     print("GODOT SYMBOLS PASS ",choose("EN","RU")," ",root.size," dated country, union, regional artwork, private covers and reload")
+    root.close_requested.emit()
+
+func review_print() -> void:
+    var marks:=named_control("design-motif") as OptionButton
+    if not await option_key("design-motif",3-marks.selected):return
+    if not check(marks.get_item_metadata(3)=="symbol/ledger-01","Missing group mark"):return
+    if not await click("design-motif-add",true):return
+    named_control("design-canvas").grab_focus()
+    for i in 6:await key_in(root,KEY_RIGHT)
+    if not await click("design-save",true):return
+    var first := await read_pointer_save()
+    var layers: Array=first.StandDesigns[0].Revisions[0].Layers
+    if not check(layers.size()==2 and layers[1].Column==6,"Signature hidden or misplaced"):return
+    if not await click("workshop-review-saved-design",true):return
+    for i in 8:await process_frame
+    var pay:=named_control("matchday-choreography-commit") as Button
+    if not check(pay.disabled and named_control("motif-Submit")!=null,"Unsigned booking"):return
+    if not await capture_folio("03-submit.png",named_control("motif-Submit")):return
+    if not await click("motif-Submit",true) or not await click("motif-AsDrawn",true):return
+    if not check(pay.disabled and named_control("motif-AsDrawn")==null,"Vote could be repeated"):return
+    var rule:=OS.get_cmdline_user_args().has("--charter")
+    var amend:="motif-Charter" if rule else "motif-Programme"
+    if not await capture_folio("04-opposition.png",named_control(amend)):return
+    var disputed:=await read_pointer_save()
+    if not check(disputed.FormatVersion==78 and disputed.MotifReviews.size()==2 and
+        disputed.Transactions==first.Transactions and disputed.MotifReviews[1].Voices.size()==4,
+        "Panel or no-charge guarantee broken"):return
+    if not await click(amend,true) or not check(not pay.disabled,"Vote did not allow payment"):return
+    if not await capture_folio("05-accepted.png",pay):return
+    if not await click("matchday-choreography-commit",true):return
+    var signed:=await read_pointer_save()
+    if not check(signed.MotifReviews.size()==3 and signed.Choreographies.size()==1 and
+        signed.Transactions.size()==first.Transactions.size()+1,"Wrong order or payment"):return
+    for i in 12:await process_frame
+    if not check(signed.History.filter(func(r):return r.Type=="LocalPrintApproved").size()==1,"Unlinked approval"):return
+    if not await click("signed-vote" if rule else "signed-receipt",true):return
+    var detail:=named_control("archive-selected-detail") as Label
+    if not check(detail!=null and detail.is_visible_in_tree() and
+        (choose("Approved","Одобрено") if rule else choose("Landing","Пристань")) in detail.text,"Missing source "+str(detail.text)):return
+    if not await capture("05-linked.png"):return
+    if not await click("campaign-load-command",true):return
+    var restored:=await read_pointer_save()
+    if not check(restored.MotifReviews==signed.MotifReviews and restored.Transactions==signed.Transactions and
+        restored.Choreographies==signed.Choreographies,"Changed receipt or approval after reload"):return
+    if not await capture("06-reload.png"):return
+    print("GODOT MOTIF VOTE PASS ",choose("EN","RU")," ",root.size," disputed=1 charter=",rule," paid=1 reload=1")
     root.close_requested.emit()

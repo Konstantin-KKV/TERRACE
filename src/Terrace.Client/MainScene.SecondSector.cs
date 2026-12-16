@@ -282,6 +282,8 @@ public partial class MainScene
     {
         SectorLimit.Outside => BiographyText("The full cut would cross the edge. Move it, turn it or order fewer copies.",
             "Раскрой выходит за край. Сдвиньте его, поверните или уменьшите тираж."),
+        SectorLimit.Motif => BiographyText("Check the signed design vote, host and programme deadline before the main order.",
+            "До основного заказа проверьте голосование по эскизу, стадион и срок печати программки."),
         SectorLimit.Capacity => BiographyText("The sector cannot hold the full crew.", "В секторе не хватит мест для держателей."),
         SectorLimit.Funds => BiographyText("Insufficient funds for this quantity.", "На такой тираж не хватает денег."),
         SectorLimit.TooLate => BiographyText("Printing would finish after the match.", "Печать закончится после матча."),

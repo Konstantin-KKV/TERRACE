@@ -532,6 +532,13 @@ public partial class MainScene : Control
             if (confirmed.Cancellation != null)
                 _choreoDetails.Text += "\n" + DisplayCalledOff(confirmed.Cancellation);
             RenderChoreographyPattern(confirmed.Pattern, confirmed.Cancellation == null ? 1f : 0f, confirmed.Design);
+            if (confirmed.Design is { } printed)
+            {
+                var source=_simulator.GetStandDesign(printed.DesignId).Revisions.Single(r=>r.Number==printed.Revision);
+                if (_world.LastReview(confirmed.OrganizationId,fixture.Id,source.HistoryId) is
+                    {Caption:true,Verdict:MotifVerdict.Accepted} && confirmed.Cancellation==null)
+                    exchanged.Add(BiographyText("Programme","Программка")+"   /   "+LocalCaption(source));
+            }
             _choreoPreview.Text = string.Join("\n", exchanged);
             return;
         }
@@ -578,7 +585,7 @@ public partial class MainScene : Control
             ? Ui("matchday-display-propose", OrganizationName(proposeTo), MatchDate(fixture.Date), Money(selected.OrganizerCost))
             : Ui("matchday-book-dated", Money(selected.OrganizerCost), LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
         _choreoCommit.Disabled = selected.UnavailableReason is not null;
-        _choreoCommit.TooltipText = selected.UnavailableReason ?? string.Empty;
+        _choreoCommit.TooltipText = MotifReason(selected.UnavailableReason) ?? string.Empty;
     }
 
     /// <summary>Draws a stored pattern as coloured cells. A dimmed grid means the projected display would be incomplete.</summary>

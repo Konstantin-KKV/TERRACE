@@ -60,6 +60,8 @@ public partial class MainScene
         _homeOrderRent = HomeOrderLine(rent, "home-order-rent", 18, Ink);
         Rule(body, RuleInk, 1);
         _homeOrderRoster = HomeOrderLine(body, "home-order-roster", 18, Ink);
+        _motifBallot = new VBoxContainer { Name="motif-review",Visible=false };
+        body.AddChild(_motifBallot);
         _homeOrderActions = new HFlowContainer();
         _homeOrderActions.AddThemeConstantOverride("h_separation", 12);
         body.AddChild(_homeOrderActions);
@@ -139,6 +141,7 @@ public partial class MainScene
             _homeOrderRoster.Text += BiographyText($" Workshop estimate for the saved drawing: {design.EstimatedQuality}/100.",
                 $" Оценка эскиза в мастерской: {design.EstimatedQuality}/100.");
 
+        RefreshHearing(org,fixture,selected);
         _homeOrderDefer.Text = BiographyText($"Leave {Money(org.Cash)} in the treasury", $"Оставить в кассе {Money(org.Cash)}");
         _homeOrderDefer.TooltipText = BiographyText("Return to the fixture without booking.", "Вернуться к матчу без заказа.");
 

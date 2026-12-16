@@ -983,6 +983,8 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
+        MotifReview.Issued => BiographyText("Signed print","Печать согласована"),
+        MotifReview.Evidence => BiographyText("Design minutes","Обсуждение эскиза"),
         SectionPrint.OrderedType => BiographyText("Section order","Заказ для секции"),
         SectionPrint.SettledType => BiographyText("Section report","Показ на игре секции"),
         GoodsRun.Paid => BiographyText("Goods order","Заказ атрибутики"),
@@ -1035,6 +1037,14 @@ public partial class MainScene
                 $"Гостевая квота · при покупке выдано {admission.Guaranteed} из {admission.Requested}.");
         if (entry.Type is AccessInquiry.Opened or AccessInquiry.Submission or AccessInquiry.Adopted or AccessInquiry.Applied)
             return AccessRecord(entry.Id);
+        if (entry.Type==MotifReview.Issued && _world.History.Find(h=>h.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(3) is { } acceptance &&
+            _world.MotifReviews.Find(r=>r.Entry().Id.Value==acceptance) is { } motifIssue)
+        {
+            var art=_simulator.GetStandDesign(motifIssue.Design).Revisions.Single(r=>r.Number==motifIssue.Revision);
+            return HearingLine(motifIssue)+(motifIssue.Caption ? "   /   "+LocalCaption(art) : "");
+        }
+        if (entry.Type==MotifReview.Evidence && _world.MotifReviews.Find(r=>r.Entry().Id==entry.Id) is { } printVote)
+            return HearingLine(printVote)+"   /   "+FixtureLabel(_world.Fixtures.Single(f=>f.Id==printVote.Fixture));
         if (entry.Type is SectionPrint.OrderedType or SectionPrint.SettledType &&
             SectionHistory(GetSelectedOrganization().Id,entry.Id) is { } section)
             return SectionDescription(section,entry.Type==SectionPrint.SettledType);

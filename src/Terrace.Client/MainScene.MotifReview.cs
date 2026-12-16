@@ -1,0 +1,122 @@
+using Godot;
+using System.Linq;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private VBoxContainer _motifBallot;
+
+    private string MotifReason(string reason)=>reason switch
+    {
+        CampaignSimulator.LocalVenue=>BiographyText(reason,"Совместный знак допустим только на своём стадионе во внутреннем турнире."),
+        CampaignSimulator.LocalReview=>BiographyText(reason,"Вынесите общий знак на голосование или уберите подпись."),
+        CampaignSimulator.LocalDeadline=>BiographyText(reason,"Для пояснения в программке нужен ещё один день подготовки."),
+        CampaignSimulator.LocalRefusal=>BiographyText(reason,"Трибуна против. Сохраните новую версию или уберите подпись."),
+        _=>reason
+    };
+
+    private string HearingLine(MotifReview review)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var what=review.Motion switch
+        {
+            MotifMotion.Charter=>T("Standing rule","Правило группы"),
+            MotifMotion.Programme=>T("Match programme","Программка матча"),
+            MotifMotion.AsDrawn=>T("As drawn","Без пояснений"),
+            _=>T("Submitted","На рассмотрении")
+        };
+        var detail=review.Verdict switch
+        {
+            MotifVerdict.Amend=>T("Add the story behind the motif","Нужна история знака"),
+            MotifVerdict.Accepted=>T("Approved","Одобрено"),
+            MotifVerdict.Rejected=>T("Declined","Отклонено"),
+            _=>T($"Needs {review.Required} votes",$"Нужно голосов · {review.Required}")
+        };
+        return T("Revision ","Версия ")+review.Revision+"   /   "+what+" · "+detail+
+            (review.Motion==MotifMotion.Submit ? "" : T($" · {review.Support} for, {review.Required} needed",
+                $" · за {review.Support}, нужно {review.Required}"));
+    }
+
+    private string LocalCaption(StandDesignRevision cut)=>string.Join("  /  ",MotifReview.Visible(cut)
+        .Where(p=>p.Kind is not (SymbolKind.Club or SymbolKind.Organization))
+        .Select(p=>p.Name(_russian)+" · "+p.Context(_russian)));
+
+    private void RefreshHearing(Organization group,Fixture fixture,ChoreographyPreview preview)
+    {
+        var host=_motifBallot;
+        ClearChildren(host);
+        host.Hide();
+        if (preview.Layout.Design is not { } target) return;
+        var cut=_simulator.GetStandDesign(target.DesignId).Revisions.Single(r=>r.Number==target.Revision);
+        var marks=MotifReview.Visible(cut);
+        if (!MotifReview.NeedsVote(marks)) return;
+        host.Show();
+        string T(string en,string ru)=>BiographyText(en,ru);
+        Rule(host,Burgundy,2);
+        var last=_world.LastReview(group.Id,fixture.Id,cut.HistoryId);
+        BoldLabel(host,last==null ? T("PUBLIC USE   /   Signed local motif","ПОКАЗ   /   Местный знак с подписью")
+            : HearingLine(last),18,Burgundy).Name="motif-hearing";
+        if (!MotifReview.Host(_world,group.Id,fixture,marks))
+        {
+            OverviewLabel(host,MotifReason(CampaignSimulator.LocalVenue),17,Ink);
+            return;
+        }
+        var rule=_world.RequiresProgramme(group.Id);
+        if (last!=null && last.Voices.Length>0)
+        {
+            foreach (var groupVote in last.Voices.GroupBy(v=>v.Position))
+            {
+                var reason=groupVote.Key switch
+                {
+                    MotifPosition.Back=>T("For the print","За эскиз"),
+                    MotifPosition.Remove=>T("Remove the mark","Снять знак"),
+                    _=>T("Explain its origin","Пояснить происхождение")
+                };
+                OverviewLabel(host,reason+"   /   "+string.Join(", ",groupVote.Select(v=>CharacterName(v.Voter)+
+                    (v.Weight==1 ? "" : $" ×{v.Weight}"))),17,Ink);
+            }
+        }
+        if (last?.Verdict!=MotifVerdict.Rejected)
+        {
+            OverviewLabel(host,LocalCaption(cut),17,Ink);
+            if (rule || last?.Verdict!=MotifVerdict.Accepted || last.Caption)
+                OverviewLabel(host,rule
+                    ? T("The group requires a note in every future signed programme. Allow one extra day.",
+                        "Группа требует пояснение для каждого нового показа с подписью. Заложите ещё день.")
+                    : T("A programme note takes one extra day. A standing rule also covers future proposals.",
+                        "На пояснение в программке уйдёт ещё день. Правило группы охватит и следующие заявки."),17,Ink);
+        }
+        if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal)
+            OverviewLabel(host,MotifReason(preview.UnavailableReason),17,Burgundy);
+        if (last?.Verdict==MotifVerdict.Accepted) return;
+        OverviewLabel(host,T("For a neutral version remove the endorsement or choose a plain pattern. No payment at the vote.",
+            "Для нейтрального варианта снимите подпись или выберите простой узор. Голосование бесплатно."),17,Ink);
+        var choices=new HFlowContainer();
+        host.AddChild(choices);
+        void Motion(MotifMotion motion,string en,string ru)
+        {
+            if (_simulator.ProposeMotif(target.DesignId,target.Revision,fixture.Id,motion) is not { } proposal) return;
+            RoomLink(choices,T(en,ru),()=>
+            {
+                RunCultureAction(()=>
+                {
+                    _simulator.HoldMotifVote(proposal);
+                    return HearingLine(proposal);
+                });
+                if (_homeOrderFixtureId==fixture.Id)
+                {
+                    ShowChoreography(fixture);
+                    var next=_motifBallot.FindChildren("*","Button",true,false).OfType<Button>().FirstOrDefault();
+                    if (next!=null) next.GrabFocus();
+                    else if (!_choreoCommit.Disabled) _choreoCommit.GrabFocus();
+                    else _homeOrderSheet.GrabFocus();
+                }
+            }).Name="motif-"+motion;
+        }
+        Motion(MotifMotion.Submit,"Submit to the stand","На обсуждение");
+        Motion(MotifMotion.AsDrawn,"Vote as drawn","Голосовать как есть");
+        Motion(MotifMotion.Programme,"Note for one match","Пояснить на один матч");
+        Motion(MotifMotion.Charter,"Propose a standing rule","Предложить правило группы");
+    }
+}

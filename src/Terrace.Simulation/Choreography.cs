@@ -356,6 +356,10 @@ public sealed partial class CampaignSimulator
                 return $"{partner.Name} already declined this exact proposal today. Change the layout or ask again another day.";
         }
 
+        if (layout.Design is { } source &&
+            MotifLimit(organization.Id,fixture,GetRevision(GetStandDesign(source.DesignId),source.Revision),
+                source.PreparationDays) is { } review) return review;
+
         // Only a saved design carries preparation time; the presets are unchanged.
         var daysLeft = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
         if (layout.Design is { } design && daysLeft < design.PreparationDays)
@@ -391,11 +395,21 @@ public sealed partial class CampaignSimulator
         // Members are read from current state: paying replaced the organization records but not their member maps.
         var history = RecordOrganizationEvent(organization, "ChoreographyConfirmed", description, relatedIds,
             partner is null ? null : CurrentMembers(partner));
+        var terms=layout.Design;
+        if (terms!=null && _world.MotifReviews.Count!=0)
+        {
+            var cut=GetRevision(GetStandDesign(terms.DesignId),terms.Revision);
+            if (_world.LastReview(organization.Id,fixture.Id,cut.HistoryId) is { Verdict:MotifVerdict.Accepted } vote)
+            {
+                _world.History.Add(vote.Issuance(history.Id,transactionId,_world.CurrentDate));
+                if (vote.Caption) terms=terms with {PreparationDays=terms.PreparationDays+1};
+            }
+        }
         var choreography = new Choreography(choreographyId, organization.Id, fixture.Id, layout.Id, layout.Label, layout.Pattern.ToArray(),
             layout.MinimumParticipants, cost, _world.CurrentDate, transactionId, history.Id)
         {
             Partner = partnerTerms,
-            Design = layout.Design
+            Design = terms
         };
         _world.Choreographies.Add(choreography);
         return choreography;

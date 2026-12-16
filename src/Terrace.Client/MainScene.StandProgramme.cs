@@ -105,6 +105,24 @@ public partial class MainScene
         camera.AddChild(open);
         open.Pressed += () => OpenStandReview(aperture, stage, game, sample, order, people, open, light.Selected, Restore);
         if (order == null) return;
+        if (order.Cancellation==null && _world.MotifReviews.Count!=0 && order.OrganizationId==group.Id)
+        {
+            void ProgrammeLine(StandDesignId id,int revision,EventId receipt)
+            {
+                var cut=_simulator.GetStandDesign(id).Revisions.Single(r=>r.Number==revision);
+                if (_world.LastReview(group.Id,game.Id,cut.HistoryId) is not
+                    {Caption:true,Verdict:MotifVerdict.Accepted} approval) return;
+                var strip=Columns(ground,8);
+                var legend=OverviewLabel(strip,LocalCaption(cut),17,TerraceDesign.Text);
+                legend.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+                RoomLink(strip,BiographyText("Vote","Решение"),()=>OpenArchiveRecord(approval.Entry().Id))
+                    .Name="signed-vote";
+                RoomLink(strip,BiographyText("Receipt","Квитанция"),()=>OpenArchiveRecord(receipt))
+                    .Name="signed-receipt";
+            }
+            if (order.Design is { } primary) ProgrammeLine(primary.DesignId,primary.Revision,order.ConfirmationHistoryId);
+            if (order.SecondSector is { } side) ProgrammeLine(side.Assignment.DesignId,side.Assignment.Revision,side.Receipt);
+        }
         if (order.Edition is { } purchased)
         {
             var line = Columns(ground,8);

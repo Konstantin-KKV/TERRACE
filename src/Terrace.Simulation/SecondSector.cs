@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum SectorLimit { None, NoOrder, AlreadyPaid, WrongSurface, Source, Outside, Capacity, TooLate, Funds }
+public enum SectorLimit { None, NoOrder, AlreadyPaid, WrongSurface, Source, Outside, Capacity, TooLate, Funds, Motif }
 
 public sealed record SectorQuote(SectorAssignment Assignment, SectorLimit Limit, DateOnly ReadyOn = default,
     decimal Cost = 0, int HandsPerCopy = 0, int MaterialCells = 0, int ExpectedCopies = 0,
@@ -30,7 +30,10 @@ public sealed partial class CampaignSimulator
         if (assignment.Place(source) == null) return new(assignment, SectorLimit.Outside);
         var price = EstimateStandDesign(assignment.DesignId, assignment.Revision);
         if (!price.IsValid || price.Budget <= 0) return new(assignment, SectorLimit.Source);
-        var ready = _world.CurrentDate.AddDays(price.PreparationDays + assignment.Copies - 1);
+        var days=price.PreparationDays + assignment.Copies - 1;
+        if (MotifLimit(owner,GetFixture(match),source,days)!=null) return new(assignment,SectorLimit.Motif);
+        if (_world.LastReview(owner,match,source.HistoryId)?.Caption==true) ++days;
+        var ready = _world.CurrentDate.AddDays(days);
         var cost = assignment.Copies * price.Budget;
         var cashAfter = GetOrganization(owner).Cash - cost;
         var limit = assignment.Copies * price.MinimumParticipants > target.Capacity ? SectorLimit.Capacity :
@@ -62,6 +65,8 @@ public sealed partial class CampaignSimulator
             $"{group.Name} paid {paid.Cost:0.##} for a second sector (quantity {items.Length}) with {design.Name} (r{source.Number}) at {FixtureLabel(GetFixture(match))}.",
             paid.ReceiptLinks(order, source));
         paid = paid with { Receipt = entry.Id };
+        if (_world.LastReview(owner,match,source.HistoryId) is { Verdict:MotifVerdict.Accepted } vote)
+            _world.History.Add(vote.Issuance(entry.Id,paid.Payment,paid.OrderedOn));
         _world.Choreographies[_world.Choreographies.IndexOf(order)] = order with { SecondSector = paid };
         return paid;
     }

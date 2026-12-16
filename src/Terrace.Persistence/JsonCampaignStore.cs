@@ -104,7 +104,8 @@ public sealed partial class JsonCampaignStore
     internal const int SectionContactVersion = 75;
     internal const int SectionPrintVersion = 76;
     internal const int LifeChapterVersion = 77;
-    public const int CurrentFormatVersion = LifeChapterVersion;
+    internal const int MotifVersion = 78;
+    public const int CurrentFormatVersion = MotifVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -124,8 +125,10 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
+            MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
-            FormatVersion = world.History.Any(h => LifeChapter.IsRecord(h.Type)) ? LifeChapterVersion
+            FormatVersion = world.MotifReviews.Count > 0 ? MotifVersion
+                : world.History.Any(h => LifeChapter.IsRecord(h.Type)) ? LifeChapterVersion
                 : world.SectionPrints.Count > 0 ? SectionPrintVersion
                 : world.Career?.SectionFriends != null ? SectionContactVersion
                 : world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
@@ -683,6 +686,7 @@ public sealed partial class JsonCampaignStore
         ValidateRegionalReviews(world, snapshot.FormatVersion);
         RestoreOfficialLetters(world,snapshot);
         RestoreSectionPrints(world,snapshot);
+        RestoreMotifReviews(world,snapshot);
         return world;
     }
 
@@ -1347,6 +1351,7 @@ public sealed partial class JsonCampaignStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<OfficialMail>? OfficialLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<MotifReview>? MotifReviews { get; init; }
         public List<SectionPrint>? SectionPrints { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public SupporterSandbox? Sandbox { get; init; }
