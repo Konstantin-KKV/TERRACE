@@ -376,7 +376,8 @@ public partial class MainScene
             events.AddThemeConstantOverride("separation", 6);
             body.AddChild(events);
             var count = 1 + (career.Duties?.Count ?? 0) + (career.Keepsakes?.Count ?? 0) + career.Activities.Count + career.Commitments.Count
-                + career.Trips.Count + career.Trips.Count(trip => trip.OutcomeId.HasValue);
+                + career.Trips.Count + career.Trips.Count(trip => trip.OutcomeId.HasValue)
+                + (career.Press?.Reports.Sum(r => r.RecordIds().Count()) ?? 0);
             var visible = _simulator.PersonalHistory(id);
 
             var completed = 0;
@@ -410,6 +411,8 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (PressBook.IsRecord(record.Type) && career.Press?.Reports.Find(r => r.RecordIds().Contains(record.Id)) is { } report)
+            return PressAction(record.Type) + " · " + PaperName(report.Desk) + " · " + report.Match;
         if (career.AwayDays?.FirstOrDefault(d => d.Decision == record.Id || d.Outcome == record.Id) is { } away)
             return AwayDayLabel(away.Choice, away.Outcome == record.Id ? away.Result : null);
         if (record.Type == "PersonalShiftChanged" && career.WorkChanges?.FirstOrDefault(change => change.RecordId == record.Id) is { } shift)

@@ -123,6 +123,8 @@ public partial class MainScene
                 ReadPaper(_journalDesk, "day");
             });
         });
+        PaperLink(desk, "reporting", "Press", "Пресса", page =>
+            BuildReporting(page,career,supporter,visits));
         PaperLink(desk, "membership", "Group and people", "Группа и люди", page =>
         {
             var club = _world.Clubs[supporter.ClubAffinity];

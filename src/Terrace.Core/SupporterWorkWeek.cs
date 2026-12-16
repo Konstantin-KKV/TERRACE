@@ -27,6 +27,8 @@ public sealed partial record PersonalCareer
         }
         return Activities.Any(a => a.Kind == PersonalActionKind.Volunteer && Worked(a.On))
             || Duties?.Any(d => Worked(d.Day)) == true
+            || Press?.Reports.Any(r => Worked(r.Filed) || r.Published is { } p && Worked(p.Day)
+                || r.Correction is { } c && Worked(c.Day)) == true
             || AwayDays?.Any(a => a.Result == AwayDayResult.Worked && Worked(a.Day)) == true
             || Commitments.Any(c => (c.Hours >= 2 || c.Kind == CareerCommitmentKind.SpeakAtAssembly) && Worked(c.On));
     }

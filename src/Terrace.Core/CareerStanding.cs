@@ -101,6 +101,8 @@ public sealed partial record PersonalCareer
                 case CareerDutyKind.ArrangeTravel: Earn(duty.Day,4,3); break;
                 case CareerDutyKind.TableQuestion: Earn(duty.Day,5,3); break;
             }
+        foreach (var report in Press?.Reports ?? [])
+            if (report.Published is { } issue) Earn(issue.Day,3,3);
         foreach (var lesson in Commitments.Where(c => c.Kind is CareerCommitmentKind.Mentor
                      or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.Contribute)
                      .DistinctBy(c => (c.On.Year,c.Counterpart))) Earn(lesson.On,6,4);

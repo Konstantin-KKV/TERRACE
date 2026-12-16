@@ -1711,6 +1711,8 @@ public partial class MainScene
             yield return (plan.ReservedHours(), AwayDayLabel(plan.Choice, plan.Result));
         foreach (var duty in (career.Duties ?? []).Where(item => item.Day == day))
             yield return (duty.Hours, DutyLabel(duty.Kind));
+        foreach (var item in career.Press?.Reports ?? [])
+            if (item.Hours(day) is var hours && hours > 0) yield return (hours, PaperName(item.Desk) + " · " + item.Match);
         foreach (var keepsake in (career.Keepsakes ?? []).Where(item => item.FiledOn == day))
             yield return (1, KeepsakeLabel(keepsake.Kind) + " · " + keepsake.Caption);
         foreach (var activity in career.Activities.Where(item => item.On == day))
@@ -1996,6 +1998,7 @@ public partial class MainScene
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),
             MemberContribution.Category => BiographyText(label, "Членские взносы"),
             PersonalCareer.CoverCategory => BiographyText(label, "Помощь по дому"),
             PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),

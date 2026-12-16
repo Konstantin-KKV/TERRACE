@@ -91,6 +91,7 @@ public partial class MainScene
             "CommunityEventResolved" or "CommunityTraditionEstablished" => PhaseSixArt.Environment("gallery"),
             _ => null
         }) ?? photo.Texture;
+        if (clipping == null) PrintSharedReports(_newsColumns);
         if (news.Length == 0)
             OverviewLabel(_newsColumns, _russian ? "Публичных сообщений пока нет." : "No public dispatches yet.", 19, MutedInk);
         bool lead = true;

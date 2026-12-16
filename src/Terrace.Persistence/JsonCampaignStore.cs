@@ -67,6 +67,7 @@ public sealed partial class JsonCampaignStore
     internal const int AwayDayFormatVersion = 38;
     internal const int OpeningFormatVersion = 39;
     internal const int EditionFormatVersion = 40;
+    internal const int PressFormatVersion = 42;
     internal const int CircuitFormatVersion = 43;
     public const int CurrentFormatVersion = CircuitFormatVersion;
 
@@ -85,6 +86,7 @@ public sealed partial class JsonCampaignStore
         {
             CircuitOrigin = world.CircuitOrigin,
             FormatVersion = world.CircuitOrigin != null ? CircuitFormatVersion
+                : world.Career?.Press != null ? PressFormatVersion
                 : world.Choreographies.Any(c => c.Edition != null) ? EditionFormatVersion
                 : world.Career?.Opening is not null ? OpeningFormatVersion
                 : world.Career?.AwayDays is { Count: > 0 } ? AwayDayFormatVersion
@@ -288,7 +290,7 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        if (snapshot.FormatVersion is < 1 or 41 or 42 or > CurrentFormatVersion)
+        if (snapshot.FormatVersion is < 1 or 41 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
@@ -425,6 +427,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("personal");
         LoadTerraceCulture(snapshot, world);
         ValidatePersonalAttendance(world);
+        ValidatePress(world, snapshot.FormatVersion);
         RecordPhase("culture");
         LoadChantPlans(snapshot, world);
         if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })

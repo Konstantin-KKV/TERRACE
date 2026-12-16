@@ -11,7 +11,7 @@ public partial class MainScene
     private sealed record StoryEntry(HistoricalEvent Event, StoryKind Kind, string Heading,
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
         CareerCommitment Commitment = null, PassportKeepsake Keepsake = null, PassportStamp Visit = null,
-        FanzineIssue Issue = null, PersonalAwayDay AwayDay = null)
+        FanzineIssue Issue = null, PersonalAwayDay AwayDay = null, Dispatch Report = null)
     {
         public EventId Id => Event?.Id ?? Visit.HistoryId;
         public DateOnly Date => Event?.Date ?? Visit.Date;
@@ -34,6 +34,8 @@ public partial class MainScene
         var duties = (career.Duties ?? []).ToLookup(item => item.Record);
         var keepsakes = (career.Keepsakes ?? []).ToLookup(item => item.HistoryId);
         var entries = new List<StoryEntry>();
+        var reports = (career.Press?.Reports ?? []).SelectMany(r => r.RecordIds().Select(key => (key,r)))
+            .ToDictionary(pair => pair.key,pair => pair.r);
         // History is the visibility boundary. A stored task or transaction alone grants no access.
         var history = _simulator.PersonalHistory(career.CharacterId);
         var visible = history.Select(item => item.Id).ToHashSet();
@@ -49,7 +51,9 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (awayDays.TryGetValue(id, out var awayDay))
+            if (reports.TryGetValue(id,out var article))
+                entries.Add(new(record, StoryKind.Matches, PressAction(record.Type) + " · " + PaperName(article.Desk), Report: article));
+            else if (awayDays.TryGetValue(id, out var awayDay))
                 entries.Add(new(record, awayDay.Group.HasValue ? StoryKind.Matches : StoryKind.Life,
                     AwayDayLabel(awayDay.Choice, awayDay.Outcome == id ? awayDay.Result : null), AwayDay: awayDay));
             else if (activities[id].FirstOrDefault() is { } action)
@@ -225,7 +229,7 @@ public partial class MainScene
     private void ShowStoryEvidence(VBoxContainer detail, PersonalCareer career, StoryEntry entry, PassportView visits,
         FinancialTransaction[] payments)
     {
-        var fixtureId = entry.AwayDay?.Fixture ?? entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId;
+        var fixtureId = entry.Report?.Fixture ?? entry.AwayDay?.Fixture ?? entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId;
         var match = fixtureId is null ? null : _world.Fixtures.FirstOrDefault(item => item.Id == fixtureId);
         var stamp = visits.Entries.FirstOrDefault(item => item.FixtureId == fixtureId);
         var heading = entry.Heading;
@@ -269,6 +273,11 @@ public partial class MainScene
                     _careerAllPeople = false;
                     RefreshPersonalCareer();
                 }
+                if (key == "reporting" && entry.Report != null)
+                {
+                    SelectReporter(career);
+                    _pressFixture = entry.Report.Fixture;
+                }
                 VisitStorySource(key);
                 after?.Invoke();
             });
@@ -307,6 +316,11 @@ public partial class MainScene
                 PrintLine(note, BiographyText("Time reserved", "Время на матч"), CareerUi("hours-short", ticket.Hours));
                 if (ticket.Result is null && _simulator.UpcomingPersonalFixtures().Any(item => item.Id == match.Id))
                     Link("day", "Booked match", "Матч в расписании");
+            }
+            if (entry.Report != null)
+            {
+                OverviewLabel(note, entry.Report.Copy,19,Ink);
+                Link("reporting","Open the original","Открыть оригинал");
             }
             if (stamp != null)
             {

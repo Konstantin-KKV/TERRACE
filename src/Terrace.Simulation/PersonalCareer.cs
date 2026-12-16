@@ -110,6 +110,8 @@ public sealed partial class CampaignSimulator
         }
         foreach (var shift in career.WorkChanges ?? []) yield return shift.RecordId;
         foreach (var duty in career.Duties ?? []) yield return duty.Record;
+        foreach (var report in career.Press?.Reports ?? [])
+            foreach (var id in report.RecordIds()) yield return id;
         foreach (var keepsake in career.Keepsakes ?? []) yield return keepsake.HistoryId;
         foreach (var activity in career.Activities) yield return activity.RecordId;
         foreach (var commitment in career.Commitments) yield return commitment.RecordId;
@@ -217,6 +219,7 @@ public sealed partial class CampaignSimulator
         (career.AwayDays?.Where(item => item.Day == day).Sum(item => item.ReservedHours()) ?? 0)
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
+        + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)
         + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
         + career.Commitments.Where(item => item.On == day).Sum(item => item.Hours);
 
@@ -425,6 +428,7 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not { } career) return;
         if (career.StandingVersion == null || date.DayOfYear == 1) UpdateRecognition(career);
+        ReadPressShares(career,date);
         if (career.SundayBooking(date) is { } booking)
         {
             var record = PersonalCareer.SundayRecord(booking.RecordId, date);
