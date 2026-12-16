@@ -39,3 +39,7 @@ The v51 guest sector, fixture stakes, local archival decisions, rehearsal and co
 ## After 29c7958
 
 Version 52 is needed only for a personal cancellation. The prior default is preserved without that history. See [return controls](../research/PHASE_8_RETURNED_DATES.md), [rehearsal](PHASE_8_AWAY_REHEARSAL.md), [practical learning](PHASE_8_SERVICE_PRACTICE.md), [linked seasons](PHASE_8_LINKED_COHORTS.md), [measurements](PHASE_8_BALANCE_AND_PERFORMANCE.md) and [peer allocation](PHASE_8_PEER_TRAVEL.md). The latest peer study has distinct controls from the older 50-year baseline. There is no 50-year peer verdict. The 19-entry handbook, city witness and stamp link were tested at the recorded revisions. Focus next on safe practical instruction for matchday and the rest of the player journey, plus longevity, private decision history and the remaining regional waves. Preserve the independent scenario and player slots. No distribution or rights verdict.
+
+## After 38eb56d
+
+Six [practice scenarios](PHASE_8_PRACTICE.md) shipped to the development branch. Preserve private files and generation-specific drafts. Continue with factual personal names and signatures, optional supervised football, institutional media and multi-sector printing. Reserve format numbers 53–56 in that order, release each only with its triggering records and retain all lower guards. A new 100-season peer run started against the simulation at 84d5186. Do not treat an in-progress run as a verdict. The historical comparison run at 2128a62 predates peer allocation.
