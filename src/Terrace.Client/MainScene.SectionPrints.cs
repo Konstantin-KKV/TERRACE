@@ -144,6 +144,9 @@ public partial class MainScene
                     SectionLimit.Vote=>T("Rejected · preserve football and material funds.","Отказ · сохраняем деньги на футбол и материалы."),
                     _=>T("Approved · paid from group funds only.","Одобрено · оплата только из кассы группы.")
                 };
+                if (review.ReturningCrew is { } prior)
+                    why+="  "+T($"Two halls · {MatchDate(prior.Second.Day)}. No extra remake reserve.",
+                        $"Два зала · {MatchDate(prior.Second.Day)}. Запас на переделку не нужен.");
                 OverviewLabel(terms,why,19,Burgundy).Name="project-section-reason";
                 var pay=AddButton(terms,T("Print and pay","В печать и оплатить")+"   /   "+Money(offer.Cost),()=>
                 {

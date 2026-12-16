@@ -3,7 +3,10 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 public enum SectionLimit { Authority, Edition, Hall, Football, Calendar, Workshop, Volunteer, Money, Vote }
-public sealed record SectionAllocation(SectionPrint Terms, SectionLimit? Limit);
+public sealed record SectionAllocation(SectionPrint Terms, SectionLimit? Limit)
+{
+    public SectionCircuit? ReturningCrew { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -78,12 +81,15 @@ public sealed partial class CampaignSimulator
         var left=group.Cash-paper-fixture.Section.Price;
         var leader=group.LeaderId.GetValueOrDefault();
         var reserve=SectionFootballReserve(group);
+        var returning=SectionCircuit.ReturnVisit(_world,owner,art.HistoryId,member,fixture.Section.Game,day);
         bool Supports(CharacterId voter)
         {
             var person=GetCharacter(voter);
             // The print team protects one football booking. Planners also retain a second materials allowance.
             bool cautious=person.Skills.Any(s=>s is CharacterSkill.Finance or CharacterSkill.Strategy);
-            return left>=reserve+(cautious ? QuoteMatchdayOption(group,GetOption(MatchdayPlanCatalog.HomeBanner)).Cost : 0m);
+            // For a proven repeat, the extra provision for a remake is unnecessary.
+            // Neither the football reserve nor the ticket and paper charge is discounted.
+            return left>=reserve+(cautious && returning==null ? QuoteMatchdayOption(group,GetOption(MatchdayPlanCatalog.HomeBanner)).Cost : 0m);
         }
         var seats=0;
         var required=1;
@@ -116,7 +122,7 @@ public sealed partial class CampaignSimulator
             : !SectionVolunteers(owner,day).Contains(member) ? SectionLimit.Volunteer
             : left<0 ? SectionLimit.Money
             : !terms.Approved() ? SectionLimit.Vote : null;
-        return new(terms,limit);
+        return new(terms,limit) { ReturningCrew=returning };
     }
 
     public SectionPrint CommissionSectionPrint(SectionAllocation reviewed)

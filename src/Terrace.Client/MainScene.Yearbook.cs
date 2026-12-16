@@ -122,6 +122,48 @@ public partial class MainScene
         Show(0);
     }
 
+    private void AnnualHallPrints(Container page,SupporterYearbook book,int year)
+    {
+        var entries=book.HallBook(year);
+        if (entries.Count==0) return;
+        var paid=Money(entries.Where(h=>h.Order).Sum(h=>h.Print.Cost));
+        var shown=entries.Count(h=>!h.Order && h.Print.Result==SectionDisplay.Shown);
+        var heading=BiographyText($"Section prints · shown {shown} · paid {paid}",
+            $"Печать для секций · показов {shown} · оплачено {paid}");
+        BoldLabel(page,heading,18,Ink).Name="hall-year-totals";
+        var line=Columns(page,10);
+        var picker=new OptionButton{Name="hall-year-list",FitToLongestItem=false,ClipText=true,
+            SizeFlagsHorizontal=SizeFlags.ExpandFill,SizeFlagsStretchRatio=2,AccessibilityName=heading};
+        line.AddChild(picker);
+        foreach (var h in entries)
+        {
+            var title=MatchDate(h.On)+"   /   "+SectionTitle(h.Print.Game)+"   /   "+
+                (h.Order?BiographyText("Paid ","Оплачено ")+Money(h.Print.Cost):SectionOutcome(h.Print));
+            picker.AddItem(title);
+            picker.SetItemTooltip(picker.ItemCount-1,title);
+        }
+        SeasonLink(line,BiographyText("Open record","К записи"),"hall-year-record",
+            ()=>OpenArchiveRecord(entries[picker.Selected].Source));
+        var detail=OverviewLabel(page,"",18,Burgundy);
+        detail.Name="hall-year-detail";
+        void Read(int i)
+        {
+            var item=entries[i];
+            var p=item.Print;
+            detail.SetMeta("source",item.Source.Value.ToString("N"));
+            detail.SetMeta("section",item.Section);
+            detail.SetMeta("society",item.Society);
+            detail.Text=_simulator.GetStandDesign(p.Design).Name+"   /   r"+p.Revision+"   /   "+CharacterName(p.Volunteer);
+            if (item.Citation is { } credit)
+                detail.Text+="\n"+BiographyText("Two halls · one edition","Два зала · один эскиз")+
+                    "   /   "+SectionTitle(credit.First.Game)+" + "+SectionTitle(credit.Second.Game)+
+                    BiographyText(". For one year the same delegate can return with this edition without an extra remake reserve.",
+                        ". В течение года ответственный может вернуться с этой версией без дополнительного запаса на переделку.");
+        }
+        picker.ItemSelected+=index=>Read((int)index);
+        Read(0);
+    }
+
     private void BuildYearbook(VBoxContainer page,SupporterYearbook book)
     {
         ClearChildren(page);
@@ -173,7 +215,32 @@ public partial class MainScene
                 AnnualPractice(stage,year);
                 AnnualSectionTickets(stage,year);
             }
-            if (rows.Count == 0)
+            else if (!book.Personal && scope==HonoursScope.Local) AnnualHallPrints(stage,book,year);
+            if (rows.Count==0 && !book.Personal && scope==HonoursScope.Local &&
+                book.HallBook(year).FirstOrDefault(h=>h.Citation!=null)?.Citation is { } pair)
+            {
+                var layout=Columns(stage,20);
+                var drawing=_simulator.GetStandDesign(pair.Second.Design);
+                var revision=drawing.Revisions.Single(r=>r.Number==pair.Second.Revision);
+                var art=ReadRevisionProof(drawing,revision);
+                var picture=new GridContainer { Name="hall-credit-art",SizeFlagsVertical=SizeFlags.ShrinkCenter,
+                    AccessibilityName=drawing.Name+"   /   r"+revision.Number };
+                picture.AddThemeConstantOverride("v_separation",1);
+                picture.AddThemeConstantOverride("h_separation",1);
+                layout.AddChild(picture);
+                DrawCultureGrid(picture,art.Terms.Pattern,(y,x)=>art.Letters[y,x],Math.Min(32,Math.Min(390/revision.Columns,196/revision.Rows)));
+                var sheets=ColumnBody(layout);
+                CareerKicker(sheets,BiographyText("SOCIETY COMMENDATION","ОТМЕТКА СПОРТОБЩЕСТВА"),Burgundy);
+                EditorialLabel(sheets,BiographyText("Two halls","Два зала"),26,Ink);
+                foreach (var show in new[]{pair.First,pair.Second})
+                {
+                    var game=SportingSociety.For(_world,_world.Organizations[show.Owner].ClubId).Fixture(_world.RandomSeed,show.Game,show.Day);
+                    var record=show.Evidence(game,true).Id;
+                    RoomLink(sheets,MatchDate(show.Day)+"   /   "+game.Section.Hall,()=>OpenArchiveRecord(record))
+                        .Name="hall-citation-"+show.Game;
+                }
+            }
+            else if (rows.Count == 0)
             {
                 MemberPrint(stage,"year-blank",TerraceKitArt.Photo("world_ground_gate"),year.ToString(),
                     BiographyText("No nominations","Без номинаций"),175);
@@ -282,7 +349,8 @@ public partial class MainScene
             }
             if (book.Personal) AnnualBylines(details,book,year);
             Stat(BiographyText("Calendar year","Календарный год"),v => v.From.Year.ToString());
-            Stat(BiographyText("Visits · away","Матчи · выезды"),v => $"{v.Visits} · {v.Away}");
+            Stat(book.HallBook(year).Count>0 || book.Personal && _world.Career.SectionPasses?.Count>0
+                ? BiographyText("Football · away","Футбол · выезды") : BiographyText("Visits · away","Матчи · выезды"),v => $"{v.Visits} · {v.Away}");
             Stat(BiographyText("Completed projects","Завершено дел"),v => v.Projects.ToString());
             Stat(BiographyText("Published","Публикации"),v => v.Publications.ToString());
             if (book.Personal)

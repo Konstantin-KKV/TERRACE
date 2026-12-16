@@ -50,6 +50,11 @@ public sealed class SupporterYearbook
         public HashSet<EventId> Club = [], Local = [], Country = [];
     }
     private readonly Dictionary<int,Totals> _totals = [];
+    private readonly Dictionary<int,List<HallCredit>> _halls = [];
+    public sealed record HallCredit(SectionPrint Print,string Society,string Section,DateOnly On,EventId Source,
+        bool Order,SectionCircuit? Citation);
+    public IReadOnlyList<HallCredit> HallBook(int year) =>
+        _halls.TryGetValue(year,out var rows) ? rows : [];
     private readonly Dictionary<int,List<AnnualCredit>> _bylines = [];
     public IReadOnlyList<AnnualCredit> Contributions(int year) =>
         _bylines.TryGetValue(year,out var credits) ? credits : [];
@@ -112,6 +117,38 @@ public sealed class SupporterYearbook
         var country = world.CountryOf(club);
         Country = country?.Name;
         var events = world.History.Where(h => h.Date.Year >= _from.Year && h.Date <= _today).ToDictionary(h => h.Id);
+        if (owner is { } stand && SportingSociety.For(world,club) is { } society)
+        {
+            var shows=new List<SectionPrint>();
+            var sources=new List<HallCredit>();
+            foreach (var p in world.SectionPrints.Where(p=>p.Owner==stand))
+            {
+                var fixture=society.Fixture(world.RandomSeed,p.Game,p.Day);
+                bool ValidSheet(HistoricalEvent proof) => events.TryGetValue(proof.Id,out var sheet) &&
+                    sheet.Type==proof.Type && sheet.Date==proof.Date && sheet.Description==proof.Description &&
+                    sheet.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds) &&
+                    sheet.RestrictedTo is {Count:1} readers && readers.First()==stand;
+                if (!ValidSheet(p.Evidence(fixture,false))) continue;
+                sources.Add(new(p,fixture.Society,fixture.Section.Code,p.Ordered,p.OrderId(),true,null));
+                if (p.Result==null) continue;
+                var outcome=p.Evidence(fixture,true);
+                if (!ValidSheet(outcome)) continue;
+                sources.Add(new(p,fixture.Society,fixture.Section.Code,p.Day,outcome.Id,false,null));
+                if (p.Result==SectionDisplay.Shown)
+                {
+                    shows.Add(p);
+                    // One completed group project. A citation is not another
+                    // performance, a football visit or a public nomination.
+                    At(p.Day).Projects++;
+                }
+            }
+            var awards=SectionCircuit.Earned(shows).ToDictionary(c=>c.Second.Match);
+            foreach (var entry in sources.OrderByDescending(c=>c.On))
+            {
+                if (!_halls.TryGetValue(entry.On.Year,out var rows)) _halls.Add(entry.On.Year,rows=[]);
+                rows.Add(entry.Order ? entry : entry with { Citation=awards.GetValueOrDefault(entry.Print.Match) });
+            }
+        }
         var work = new List<Work>();
         Totals At(DateOnly date)
         {
