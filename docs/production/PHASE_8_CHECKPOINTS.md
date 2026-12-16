@@ -108,3 +108,9 @@ This history records exact implementation revisions in subsequent evidence commi
 | 5ec905d | [Intake portraits](PHASE_8_CIRCUIT_PORTRAITS.md) | 412 + 698. Separate seeds, local profile overrides, reversion, missing art, sandbox and original circuit. |
 | 085a82a | [Joint issues](PHASE_8_INDEPENDENT_PUBLICATION.md) | 412 + 702. RU 720p, EN 1080p and a separate ordinary co-op. Paid 6 out of 24, transferred 18. Fixed the narrow caption and checked its actual width. |
 | 066cb4e | [Dated symbols](../qa/PHASE_8_SYMBOLS.md) | 412 + 705. RU 720p keyboard and EN 1080p, plus the 720p English joint issue. An early route launched before client build completion lacked the controls. Both routes passed with the built client. |
+| 04583eb | [Sporting society](PHASE_8_SOCIETY.md) | 412 + 710. Four local sports, two actual July admissions, two opposing football choices and both native locales. |
+| af50f82 | [Voluntary work changes](../qa/PHASE_8_AWAY_SHIFTS.md) | 412 + 725. Four integrated Godot paths including a change of employment and an unfunded group pledge. |
+| abc09b1 | [Sporting favourites](../qa/PHASE_8_SPORTING_FAVOURITES.md) | 412 + 729. A first English pointer run missed the advance-week button. RU keyboard and fresh EN pointer runs passed, including a withdrawal, both original cup branches and private memories. |
+| 2d32457 | Native runner | Ten Python checks. All 24 fresh RU/EN native runs passed their specific final markers with 160 original PNGs. Included both weekly advance routes. An intermittent initial click remains a timing observation. |
+| 7c6ff80 | [Section contacts](PHASE_8_SOCIETY.md) | 412 + 731. Two languages, meeting and work, reload, no reissued action. A separate solo visit also passed. |
+| 8fc8b10 | [Apprenticeship](PHASE_8_HANDOVER.md) | 412 + 744. Fixed two mixed-format test expectations, added two independent controls. Three native lessons and outcomes, with the original dossier portrait flagged for review. |

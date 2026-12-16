@@ -60,3 +60,18 @@ The older direct peer invocation without --capacity selected the parent scenario
 For automated regression use `python3 -B tools/qa/phase8_native.py --witness-slot PATH --only coop bulk express wishlist artist passbrief overdue witness private guide`. Use the generated synthetic slot above. The integrated run passed all 20 cases in both language sets combined and seven runner checks. The validator requires an actual supplier receipt and stock outcome, a correct career decision and a second signal after checking the original input.
 
 Use the [local editor](PHASE_8_LOCAL_WORLDS.md) from the start menu for a separate, modified campaign. Open [annual credits](../qa/PHASE_8_ANNUAL_CREDITS.md) after the year changes. Compare a semifinal volunteer with the placing team and the original delivered artwork with the later editable revision. For anniversary choices use the [two types of synthetic 50-year slot](../qa/PHASE_8_MATCH_CHRONICLE.md), not a live save.
+
+## Later campaign paths
+
+- Start the original personal career as Mikhail. Open Sport, then Support the other sections. Compare 10 July hockey and the league fixture. Take the rink ticket and check that buying a football ticket is disabled. Choose 18 July basketball as well. On 10 July look in the ticket book. Contact availability depends on the other people's day. On 11 July choose Elena from the Railway group. On 18 July check the basketball ticket and take the joint shift. Repeat with another person, then play the opening fixture on a football ticket instead. Verify time, money, trust, workshop activity and passport differences after a save.
+- In the same Sport page, return to classes. Train, take part in the local cup, record a teammate and a coach, then reopen the dated record from the yearbook. Check that removing a favourite does not rewrite the match.
+- Use the dated Wednesday controls in [the shift study](../qa/PHASE_8_AWAY_SHIFTS.md). Compare buying a private ticket to applying for group travel. Check the original pay week, the evening worked and the actual stamp. A group can still lack money after the player changes work.
+- Reproduce the [coupled 50-season controls](PHASE_8_HANDOVER.md). Follow the person from public intake through a witnessed lesson, then leave the person independent or begin a bid. Test refusal, a different NPC recruiter, a real attended home trial and a willing mentor separately.
+
+The 24-route addition at 2d32457 uses the following isolated inputs. Generate the two slots first using the shift study. Set the native environment and the local artwork directory as in the other native cases.
+
+```sh
+python3 -B tools/qa/test_phase8_native.py
+python3 -B tools/qa/phase8_native.py --only sandbox localportrait symbols artcredit cupcredit favourites jointcover society shift newjob pledge rail \
+  --shift-slot "$OUT/opening/shift.json.gz" --league-slot "$OUT/comparison/8d000000-0001-0002-07ea-000000000089.json.gz"
+```
