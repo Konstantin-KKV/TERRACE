@@ -46,6 +46,10 @@ func check_camera(proof: Control, expected: int) -> bool:
 func profile_stand(stage: Control, people: int, extent: float, label: String) -> bool:
     if people != 1008 or label != "repeat":return true
     var tag := mark_study(stage)
+    var old_caption: String = stage.get("PrintCaption")
+    stage.set("PrintCaption","")
+    var sky := named("matchday-light") as OptionButton
+    var lens := named("matchday-stand-stage-lens") as OptionButton
     var ink: Variant = stage.get("ClubInk")
     print("STAND CLUB INK ",ink)
     var distinct := {}
@@ -70,6 +74,8 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
         var key: String = study[0]
         if key == "palette" and ink is Color:stage.set("ClubInk",Color("2456c4"))
         stage.call("Stage",study[1],study[3],false,study[2])
+        sky.select(study[6])
+        lens.select(2 if key == "sector" else 0)
         stage.call("StudyLight",study[6])
         stage.call("PresentAtmosphere",study[4],study[5],study[7],study[8],1.0)
         stage.call("SetPublicOccupancy",-1.0,key == "empty")
@@ -87,18 +93,24 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
             "Closed, empty sector grew a crowd or cloth"): return false
         if key == "night" and not need(stage.get_meta("atmosphere_flags")>0 and stage.get_meta("atmosphere_scarves")>0,
             "Flags or scarves missing from combination"):return false
-    if ink is Color:stage.set("ClubInk",ink)
+    if not need(ink is Color, "Missing palette property"):return false
+    stage.set("ClubInk",ink)
+    sky.select(0)
+    lens.select(0)
     tag.queue_free()
     stage.call("SetWide",false)
     stage.call("StudyLight",0)
     stage.call("Stage",360,0,false,0)
+    var names := ["Attendance","Anticipation","Cheering","Applause","Scarves","Flags","Disappointment","Quiet","Celebration","Whistle"]
     for mood in 10:
+        stage.set("PrintCaption",local("Render test","Проверка отрисовки") + " · " + names[mood])
         stage.call("PresentAtmosphere",0,mood,.47,2,.94)
         if not await shot("mood-%02d" % mood,stage,.1): return false
-        var rect := Rect2i(stage.get_global_rect())
+        var rect := Rect2i(stage.get_global_rect()).grow_side(SIDE_TOP,-70)
         var pixels := root.get_texture().get_image().get_region(rect).get_data()
         distinct[hash(pixels)] = true
     print("CROWD MOODS distinct=",distinct.size())
     if not need(distinct.size()==10,"Two crowd cues produced identical projections"):return false
+    stage.set("PrintCaption",old_caption)
     stage.call("PresentAtmosphere",0,0,-1.0,2,1.0)
     return true

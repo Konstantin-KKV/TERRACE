@@ -339,7 +339,7 @@ public partial class StandSectionProof : Control
     // A reconstruction, explicitly started by the reader. Never mutate the order or the saved turnout.
     internal void ReplayDeployment()
     {
-        if (_people <= 0 || (_recordedExtent <= 0 && _voices <= 0 && _outcome == null) || PresentationSettingsDialog.ReducedMotion) return;
+        if (_people <= 0 || (_recordedExtent <= 0 && _voices <= 0 && _outcome == null && _cues == 0 && _mood == Mood.Ordinary) || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed = _wind = 0;
         _replayTime = 0;
         _coverage = 0;
@@ -921,7 +921,7 @@ public partial class StandSectionProof : Control
                 ref readonly var grip = ref _grips[i];
                 _rowFigures[i] = (grip.Feet,grip.Height,grip.Pose,.07f,grip.Mirror);
                 if (_stationCount > 0 && count == alongHem)
-                    NoteStation((i+.5f)/alongHem,.5f,grip.Feet,grip.Height,.5f);
+                    NoteStation((i+.5f)/alongHem,.5f,grip.Feet,grip.Height,.5f,holder:true);
             }
             PaintRank(alongHem);
         }

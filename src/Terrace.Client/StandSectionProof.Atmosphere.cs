@@ -29,15 +29,16 @@ public partial class StandSectionProof
     // Otherwise the caller may step through a cue or hold a historical still.
     internal void PresentAtmosphere(int cues, int mood, float progress, int quality, float intensity = 1f)
     {
-        _cues = (Cue)(cues & 255);
-        _mood = (Mood)Math.Clamp(mood, 0, 9);
         _cueProgress = progress < 0 ? -1 : Math.Clamp(progress, 0, 1);
-        _quality = Math.Clamp(quality, 0, 2);
-        _intensity = Math.Clamp(intensity, 0, 1);
-        SetMeta("atmosphere_cues", (int)_cues);
-        SetMeta("crowd_mood", (int)_mood);
-        SetMeta("crowd_intensity", _intensity);
-        SetMeta("atmosphere_quality", _quality);
+        var next = ((Cue)(cues & 255), (Mood)Math.Clamp(mood,0,9), Math.Clamp(quality,0,2), Math.Clamp(intensity,0,1));
+        if ((_cues,_mood,_quality,_intensity) != next || !HasMeta("atmosphere_cues"))
+        {
+            (_cues,_mood,_quality,_intensity) = next;
+            SetMeta("atmosphere_cues", (int)_cues);
+            SetMeta("crowd_mood", (int)_mood);
+            SetMeta("crowd_intensity", _intensity);
+            SetMeta("atmosphere_quality", _quality);
+        }
         QueueRedraw();
     }
 
@@ -131,8 +132,8 @@ public partial class StandSectionProof
     private int _stationCount, _flags, _scarves, _airQuality;
     private float _stageTime, _strength;
     private bool _timedCue;
-    private bool ScarvesUp => Has(Cue.Scarves) || _mood == Mood.Scarves;
-    private bool FlagsUp => Has(Cue.Flags) || _mood == Mood.Flags;
+    private bool ScarvesUp => _intensity > 0 && (Has(Cue.Scarves) || _mood == Mood.Scarves);
+    private bool FlagsUp => _intensity > 0 && (Has(Cue.Flags) || _mood == Mood.Flags);
     private static readonly int[] Clapping = { 3, 8, 14, 16, 22, 26 };
     private static readonly int[] Waiting = { 0, 4, 6, 9, 12, 13, 17, 20, 23, 24, 27 };
 
@@ -154,7 +155,7 @@ public partial class StandSectionProof
 
     // Choose representative occupied places in narrow sectors of the actual
     // bank. Score before viewport culling so a lens change never rerolls them.
-    private void NoteStation(float x, float depth, Vector2 feet, float height, float grain)
+    private void NoteStation(float x, float depth, Vector2 feet, float height, float grain, bool holder = false)
     {
         int bin = Math.Clamp((int)(x * _stationCount), 0, _stationCount - 1);
         float target = (bin + .38f + .2f * MathF.Sin(7.7f*bin)) / _stationCount;
@@ -162,7 +163,11 @@ public partial class StandSectionProof
             .86f * Math.Abs(depth - (bin % 3 == 1 ? .85f : .19f)) + grain * .22f;
         ref var point = ref _stations[bin];
         if (point.Scale > 0 && point.Distance <= distance) return;
-        point = new(feet - new Vector2((grain-.5f)*.38f, 1.05f)*height, height, distance);
+        // Spare both hands and the face of a grip. The source is in the
+        // adjoining band of air, always occluded by the opaque print.
+        float side = holder ? (x <= .5f ? -.78f : .78f) : (grain-.5f)*.46f;
+        point = new(feet + new Vector2(side,holder ? -1.32f : -1.13f)*height,
+            Math.Min(height, Size.Y*.156f), distance);
     }
 
     private int ExpressivePose(int original, int rank, uint style, ulong nearby, bool expanded)
@@ -230,6 +235,7 @@ public partial class StandSectionProof
         var p = site.Point;
         float scale = site.Scale;
         float air = _weather switch { 1 => .82f, 2 => 1.8f, 3 => .56f, 4 => .68f, _ => 1 };
+        float volume = .85f + .22f * MathF.Sin(index * 17.1f + 2.4f);
         float pulse = .9f + .08f * MathF.Sin(t * 11 + 3*index) + .02f * MathF.Sin(t * 19 + 7*index);
         var colourLight = colour.Lerp(Colors.White,.28f);
         if (Has(Cue.Haze) || smoke)
@@ -250,13 +256,13 @@ public partial class StandSectionProof
                 age -= MathF.Floor(age);
                 float curl = MathF.Sin(age*10 + index*3.73f - t*3.8f);
                 float side = .24f*curl + age*(.17f+age*1.62f)*air;
-                float high = age*(2.15f+1.54f*t) * (_weather == 2 ? .78f : 1);
+                float high = age*volume*(2.15f+1.54f*t) * (_weather == 2 ? .78f : 1);
                 var center = p + new Vector2(side, -high) * scale;
-                float span = (.82f + age*3.7f) * scale * (1+.16f*curl);
+                float span = (.82f + age*3.7f) * scale * volume * (1+.16f*curl);
                 float fade = Mathf.SmoothStep(0,.15f,age) * (1 - Mathf.SmoothStep(.63f,1,age));
                 float travelled = age * Math.Clamp(.42f + .43f*t, .4f, .86f);
                 var tint = colour.Lerp(new Color(.88f,.84f,.81f), travelled);
-                Stamp(center,span*1.53f,span*1.45f,tint,fade*_strength*.74f,1+(i+index)%3);
+                Stamp(center,span*1.53f,span*1.45f,tint,fade*_strength*.65f,1+(i+index)%3);
             }
         }
         if (glow)
@@ -265,15 +271,16 @@ public partial class StandSectionProof
             Stamp(p,scale*7,scale*5.7f,colour,.56f*hot);
             Stamp(p,scale*2.8f,scale*3.1f,colour,.95f*hot);
             Stamp(p,scale*1.46f,scale*1.25f,colourLight,hot);
-            Stamp(p,scale*.64f,scale*.98f,Colors.FloralWhite,1.48f*hot);
+            Stamp(p,scale*.69f,scale*1.14f,Colors.FloralWhite,1.24f*hot);
+            Stamp(p-Vector2.Down*(scale*.045f),scale*.27f,scale*.59f,Colors.White,hot*1.44f);
             Stamp(p,scale*1.92f,scale*.105f,Colors.White,.43f*hot);
         }
         if (Has(Cue.Lamps))
         {
             var lamp = colourLight.Lerp(ClubTrim,.45f);
-            float brightness = _strength * (_airQuality == 0 ? .20f : light*.68f);
+            float brightness = _strength * (_airQuality == 0 ? .20f : light*(glow ? .4f : .74f));
             Stamp(p,scale*4.8f,scale*3.5f,lamp,brightness*.62f);
-            for (int n = 0; n < 4; n++)
+            for (int n = 0; n < (glow ? 2 : 4); n++)
             {
                 float angle = n*5.46f + index*.91f;
                 var point = p + scale*new Vector2(MathF.Sin(angle)*.65f, .2f*MathF.Cos(angle));
