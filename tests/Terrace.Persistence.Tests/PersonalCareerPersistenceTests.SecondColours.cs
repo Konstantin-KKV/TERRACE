@@ -7,11 +7,11 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    private static (WorldState World,CampaignSimulator Sim,ClubChoice Option) TwoGrounds()
+    private static (WorldState World,CampaignSimulator Sim,ClubChoice Option) TwoGrounds(CharacterId? player=null)
     {
         var world=CampaignFactory.CreateNewCampaign(99);
         var sim=CampaignSimulator.ForLivePilot(world);
-        sim.BeginPersonalCareer(Nikita);
+        sim.BeginPersonalCareer(player ?? Nikita);
         var home=sim.UpcomingPersonalFixtures().First();
         sim.BookPersonalTrip(home.Id,PersonalTravel.HomeTicket);
         sim.AdvanceTo(home.Date);

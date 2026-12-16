@@ -108,6 +108,7 @@ public partial class MainScene
                     return BiographyText($"Ticket paid · {cost}",$"Билет оплачен · {cost}");
                 },"other-return")).Name="other-buy";
         }
+        if (item.Visits > 0) ConversationCard(paper,career,item.Team);
         if (item.Choice is { } action)
         {
             var label = action.Response switch

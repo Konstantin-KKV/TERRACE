@@ -111,6 +111,7 @@ public sealed partial class CampaignSimulator
     private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var item in career.Conversations ?? []) yield return item.Record;
         foreach (var item in career.OtherClubs ?? []) yield return item.Record;
         if (_world.ClubTrust is { Subscription: { } subscription } t && subscription.Donor == career.CharacterId)
         {
@@ -275,6 +276,7 @@ public sealed partial class CampaignSimulator
         career.CourtHours(day)
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
+        + (career.Conversations?.Where(c => c.Day == day).Sum(c => c.Hours()) ?? 0)
         + (career.ShirtTransfers?.Count(s => s.On == day) ?? 0)
         + (career.ShirtSlips?.Count(s => s.On == day) ?? 0)
         + (career.TicketGifts?.Count(g => g.On == day) ?? 0)

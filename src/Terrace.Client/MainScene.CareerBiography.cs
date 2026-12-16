@@ -433,6 +433,8 @@ public partial class MainScene
             return ExchangeHeading(contact);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
+        if (record.Type == ClubConversation.Evidence && career.Conversations?.Find(e => e.Record == record.Id) is { } talk)
+            return ConversationTitle(talk);
         if (record.Type == ClubFollowing.Evidence && career.OtherClubs?.Find(e => e.Record == record.Id) is { } side)
             return OtherClubTitle(side);
         if (record.Type is SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund)

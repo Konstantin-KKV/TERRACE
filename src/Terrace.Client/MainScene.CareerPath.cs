@@ -70,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence)
+            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -302,6 +302,7 @@ public partial class MainScene
                 _ => visit.Tenancy == null ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")
             };
         }
+        var conversation = career.Conversations?.Find(e=>e.Record==entry.Id);
         var following = career.OtherClubs?.Find(e => e.Record == entry.Id);
         if (following != null)
         {
@@ -599,6 +600,8 @@ public partial class MainScene
             Link("day","Work and match","Работа и матч");
             Link("personal-money","Personal cashbook","Личная касса");
         }
+        else if (conversation != null)
+            ConversationStory(note,links,career,conversation);
         else if (following != null)
             ClubStory(note,links,career,following);
         else if (entry.Id == career.StartedId)
@@ -615,7 +618,7 @@ public partial class MainScene
             Link("personal-profile", "Profile", "Профиль");
         }
         else Link("personal-log", "Diary", "Дневник");
-        var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours ?? print?.Hours;
+        var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours ?? print?.Hours ?? conversation?.Hours();
         var sale = entry.Event?.Type==ShirtTransfer.Evidence ? career.ShirtTransfers?.Find(s=>s.Receipt==entry.Id) : null;
         var shirtSlip = entry.Event?.Type is ShirtSlip.Checked or ShirtSlip.Bought
             ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;

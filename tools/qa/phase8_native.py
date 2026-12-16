@@ -70,6 +70,8 @@ CASES = {
     "gate": ("ground_heritage", "GROUND HERITAGE", ["--gate"]),
     "honour": ("two_coasts", "TWO COASTS", ["--honour", "--keyboard"]),
     "reopen": ("two_coasts", "TWO COASTS", []),
+    "compare": ("second_colours", "CLUB TALK", ["--keyboard","--compare"]),
+    "decline": ("second_colours", "CLUB TALK", ["--different-priorities"]),
     "otherclub": ("second_colours", "SECOND CLUB", ["--keyboard"]),
     "otherreturn": ("second_colours", "SECOND CLUB", ["--return-ticket"]),
     "roomstudy": ("club_trust", "READING ROOM", ["--keyboard","--room"]),
@@ -125,6 +127,10 @@ SHIRT_IMAGES = ["00-admission","01-claim","02-review","03-contradiction","04-fee
 SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 PROOFS = {
+    "compare": (["CLUB TALK PASS {lang} {size} declined=false entries=2 private=true"],
+                CLUB_IMAGES[:4]+["06-reply","07-meeting","08-record"]),
+    "decline": (["CLUB TALK PASS {lang} {size} declined=true entries=1 private=true"],
+                CLUB_IMAGES[:4]+["06-reply","08-record"]),
     "otherclub": (["SECOND CLUB PASS {lang} {size} stamps=3 debit=75 refund=0 diary=2"], CLUB_IMAGES),
     "otherreturn": (["SECOND CLUB PASS {lang} {size} stamps=2 debit=75 refund=60 diary=2"],
                     CLUB_IMAGES[:3]+["04-return"]+CLUB_IMAGES[3:]),
