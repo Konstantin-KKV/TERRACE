@@ -141,3 +141,7 @@ Version 92 after the first actual paid change of main residence. All 1,250 autom
 ## Through 65fe898
 
 The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 partial, 62 missing, one blocked. 1,253 automated cases passed. Latest checked app and branch recovery at this point are 7102e8a. Atlas summaries do not add save fields.
+
+## Through acf9d32
+
+169 implemented (104 scoped passes and 65 to recheck), 559 partial, 61 missing, one blocked. 1,258 automated cases passed. Optional format 93 keeps the crossing, actual work and the artist's decision. Next check participation by a younger cohort and retention after retirement.

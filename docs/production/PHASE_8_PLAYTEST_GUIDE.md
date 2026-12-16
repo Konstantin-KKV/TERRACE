@@ -106,3 +106,5 @@ For the [depot timetable](../qa/PHASE_8_DEPOT.md), compare shared transport, a s
 Try [Vera's move](../qa/PHASE_8_DEPOT.md) on the first Wednesday of the work lease. Compare doing two other activities first, leaving the offer open through expiry and moving to the city. Visit the print table. Later try returning with and without a recent family visit.
 
 Select Groups on the Moscow map, then the Kalinovka entry in the local register. Check both journey directions in September. Repeat with a shared coach and after a closure starting 1 December. Compare the current count to the two annual totals.
+
+In [the Northport exchange](../qa/PHASE_8_PRINT_RESIDENCY.md) compare one story evening against two. Check the lodging receipt, the guest's choice in September and the separate Northport affiliation after reloading.

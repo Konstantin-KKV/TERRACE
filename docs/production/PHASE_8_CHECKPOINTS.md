@@ -149,3 +149,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4b1dc6e | [Private relocation](../qa/PHASE_8_DEPOT.md) | 416 + 834. Six new cases, 15 script checks. Eight native runs and 42 images across the two related blocks. Rechecked 56 distinct archived runs and 344 captures. |
 | 7102e8a | Household move recovery | Restored the branch, verified tree, 1,250 tests, 337 images and 19-image selection. Six prior recordings checked. Universal app exercised on Intel with and without local art. |
 | 65fe898 | [Atlas and long-run registers](../qa/PHASE_8_DEPOT.md) | 416 + 837. Four bilingual native runs with 26 images, 15 script tests. Two century campaigns with 12 compressed round trips and on-demand timing. |
+| acf9d32 | [Print residency](../qa/PHASE_8_PRINT_RESIDENCY.md) | 416 + 842, 15 observer tests. Stay and return in both languages with 24 images, two paired crossing controls. Fixed classic optional field serialization. |
