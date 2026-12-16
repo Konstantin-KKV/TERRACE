@@ -58,8 +58,10 @@ public sealed partial class CampaignSimulator
         {
             var on=_world.CurrentDate.AddDays(d);
             if (CommunityCalendarReason(GetOrganization(host),CommunityEventKind.Culture,on,2)!=null) continue;
-            var (people,_)=CommunityVenueRoster(GetOrganization(host),CommunityEventKind.Culture,on);
-            if (people.Contains(PrintResidency.Guest))
+            var (people,_)=CommunityVenueRoster(GetOrganization(host),CommunityEventKind.Culture,on,
+                CommunityEventScale.Local,_world.CurrentDate,out _);
+            if (people.Contains(PrintResidency.Guest) || _world.PrintLessons.LastOrDefault() is { } lesson &&
+                people.Contains(lesson.Pupil) && !GetOrganization(host).Members.ContainsKey(lesson.Pupil))
                 return PreviewCommunityEvent(host,CommunityEventKind.Culture,CommunityEventScale.Local,on);
         }
         return null;

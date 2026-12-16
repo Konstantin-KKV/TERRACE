@@ -120,7 +120,8 @@ public sealed partial class JsonCampaignStore
     internal const int DepotPlacementVersion = 91;
     internal const int HouseholdMoveVersion = 92;
     internal const int PrintStayVersion = 93;
-    public const int CurrentFormatVersion = PrintStayVersion;
+    internal const int PrintLessonsVersion = 94;
+    public const int CurrentFormatVersion = PrintLessonsVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -148,7 +149,8 @@ public sealed partial class JsonCampaignStore
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
             NorthRoom = world.NorthRoom,
-            FormatVersion = world.PrintStay != null ? PrintStayVersion
+            FormatVersion = world.PrintLessons.Count > 0 ? PrintLessonsVersion
+                : world.PrintStay != null ? PrintStayVersion
                 : world.Career?.Moves != null ? HouseholdMoveVersion
                 : world.History.Any(h=>DepotPlacement.IsRecord(h.Type)) ? DepotPlacementVersion
                 : world.History.Any(h=>IndependentRole.IsRecord(h.Type)) ? IndependentRoleVersion
@@ -249,6 +251,7 @@ public sealed partial class JsonCampaignStore
             Cities = world.Cities.Values.Select(item => new CitySnapshot(item.Id.Value, item.CountryId.Value, item.Name, item.Provenance)).ToList(),
             Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
+            PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
             PrintStay = world.PrintStay,
             CoastAgreements = world.CoastAgreements.Count == 0 ? null : world.CoastAgreements,
             CivicLife = world.CivicLife.Count == 0 ? null : world.CivicLife,
@@ -654,6 +657,7 @@ public sealed partial class JsonCampaignStore
         LoadCivicLife(snapshot,world);
         LoadCoasts(snapshot,world);
         LoadPrintStay(snapshot,world);
+        LoadPrintLessons(snapshot,world);
         LoadClubInstitutions(snapshot, world);
         RestoreTrust(world,snapshot);
         RestoreReadingRoom(world,snapshot);
@@ -1440,6 +1444,8 @@ public sealed partial class JsonCampaignStore
         public List<HeadquartersImprovement>? HeadquartersImprovements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public PrintResidency? PrintStay { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<PrintLesson>? PrintLessons { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

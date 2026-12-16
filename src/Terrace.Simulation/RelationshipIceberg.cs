@@ -231,7 +231,7 @@ public sealed partial class CampaignSimulator
         "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved",
         CoastAgreement.Source, NationalInstitutionalProfile.Source, AccessInquiry.Opened, AccessInquiry.Adopted, AccessInquiry.Applied,
         "ClubTransferAnnounced", "ClubOwnershipChanged", "FederationClearanceGranted", "BoycottResolved",
-        PrintResidency.Began, PrintResidency.Stayed, PrintResidency.Left,
+        PrintResidency.Began, PrintResidency.Stayed, PrintResidency.Left, PrintLesson.Type,
         DepotPlacement.Outward, DepotPlacement.Homeward,
         "DepotCrisisAnnounced", "DepotServiceDisrupted", "DepotHearingHeld", "DepotRecoveryStarted", "DepotServiceStabilized"
     };

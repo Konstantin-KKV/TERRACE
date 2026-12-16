@@ -927,6 +927,7 @@ public partial class MainScene
     {
         OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
         OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
+        PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         CoastAgreement.Source => BiographyText("Two Coasts agreement","Соглашение «Два берега»"),
         NationalInstitutionalProfile.Source => BiographyText("World chronicle","Хроника мира"),
@@ -1050,6 +1051,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type==PrintLesson.Type && _world.PrintLessons.FirstOrDefault(l=>l.Credit==entry.Id) is { } printEdition)
+            return PrintCredit(printEdition);
         if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);
         if (DepotPlacement.IsRecord(entry.Type)) return PlacementText(entry.Type);
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);

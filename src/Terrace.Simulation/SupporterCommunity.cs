@@ -76,7 +76,7 @@ public sealed partial class CampaignSimulator
         CommunityEventScale scale, DateOnly date, IReadOnlyList<CommunityFundingOption> funding)
     {
         var (_, required, cost) = CommunityTerms(template, scale);
-        var (roster, room) = CommunityVenueRoster(organization, template.Kind, date);
+        var (roster, room) = CommunityVenueRoster(organization, template.Kind, date, scale, _world.CurrentDate, out _);
         var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         var impact = ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact;
         if (roster.Count >= required)
@@ -92,15 +92,16 @@ public sealed partial class CampaignSimulator
             : 0;
 
     private (IReadOnlyList<CharacterId> Roster, HeadquartersCapacity? Room) CommunityVenueRoster(
-        Organization organization, CommunityEventKind kind, DateOnly date)
+        Organization organization, CommunityEventKind kind, DateOnly date, CommunityEventScale scale, DateOnly booked,
+        out PrintLesson? pair)
     {
+        pair = null;
         var roster = MatchdayRoster(organization);
         var room = HeadquartersCatalog.IsIndoor(kind) && _world.HeadquartersDecisions.Any(item =>
             item.OrganizationId == organization.Id && item.EffectiveOn <= date) ? IndoorEventCapacity(organization.Id,date) : null;
         if (room!=null) roster=roster.Take(room.Capacity).ToArray();
-        if (kind==CommunityEventKind.Culture && _world.PrintStay is { } stay && stay.Host==organization.Id &&
-            (room==null || roster.Count<room.Capacity) && stay.CanHelp(_world,date,roster))
-            roster=roster.Append(PrintResidency.Guest).ToArray();
+        if (kind==CommunityEventKind.Culture && _world.PrintStay is { } stay && stay.Host==organization.Id)
+            roster=PrintRoster(stay,roster,room?.Capacity ?? int.MaxValue,date,scale,booked,out pair);
         return (roster,room);
     }
 
@@ -212,9 +213,10 @@ public sealed partial class CampaignSimulator
             var item = _world.CommunityEvents[index];
             if (item.EventDate != date || item.Outcome is not null) continue;
             var organization = GetOrganization(item.OrganizationId);
+            PrintLesson? pair = null;
             var (roster, room) = _world.NorthRoom?.Nights.Contains(item.Id) == true
                 ? (ReadingRoster(organization), (HeadquartersCapacity?)null)
-                : CommunityVenueRoster(organization, item.Kind, date);
+                : CommunityVenueRoster(organization, item.Kind, date, item.Scale, item.ScheduledOn, out pair);
             if (room is not null) item = item with { Venue = room.Place };
             var template = CommunityEventCatalog.Find(item.Kind);
             var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;
@@ -253,6 +255,7 @@ public sealed partial class CampaignSimulator
             {
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
             };
+            if (pair != null && result == CommunityEventResult.Completed) CreditPrintLesson(pair,_world.CommunityEvents[index]);
             TeachCommunityHost(organization, _world.CommunityEvents[index], template.Skill);
             OfferArchiveCustody(_world.CommunityEvents[index]);
             if (result == CommunityEventResult.Completed)

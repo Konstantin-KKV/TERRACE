@@ -110,8 +110,8 @@ public partial class MainScene
                 $"{artist} · {club}. Группа оплатила жильё в Москве до {MatchDate(stay.ReviewOn())}. Расход — {Money(PrintResidency.Cost)}.");
         var dates=stay.Work(_world).Where(e=>e.EventDate<stay.ReviewOn()).Select(e=>MatchDate(e.EventDate)).ToArray();
         var result=kind==PrintResidency.Stayed
-            ? BiographyText($"{artist} stayed in Moscow and still supports {club}. One further evening each calendar year.",
-                $"{artist} остался в Москве и продолжает болеть за {club}. Теперь он может вести ещё один вечер в календарный год.")
+            ? BiographyText($"{artist} stayed in Moscow and still supports {club}. One further evening per year until 65.",
+                $"{artist} остался в Москве и продолжает болеть за {club}. До 65 лет он может вести ещё один вечер в год.")
             : BiographyText($"{artist} returned to Northport. The lodging payment is final.",
                 $"{artist} вернулся в Нортпорт. Оплата жилья не возвращается.");
         return result+"\n"+BiographyText("Joint evenings","Совместные вечера")+$"   {dates.Length} / 2   "+string.Join(" · ",dates);
@@ -164,9 +164,10 @@ public partial class MainScene
         if (joined.LastOrDefault()?.Outcome is { } recent)
             RoomLink(links,BiographyText("Last evening","Последний вечер"),()=>OpenArchiveRecord(recent.HistoryId)).Name="guest-evening";
         if (agreed.Decision!=null && !agreed.Settled) return;
+        if (agreed.Settled) PrintSchool(owner);
         if (_simulator.NextSharedEvening(owner.Id) is { } proposal)
         {
-            var quote=MatchDate(proposal.Date)+"   /   "+Money(proposal.Cost);
+            var quote=PrintQuote(proposal);
             var pay=RoomLink(_exchangeLead,BiographyText("Book story evening","Оплатить вечер историй")+"   /   "+quote,
                 ()=>RunCultureAction(()=>
                 {
@@ -175,12 +176,60 @@ public partial class MainScene
                 }));
             pay.Name="guest-session";
             pay.Disabled=proposal.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
-            OverviewLabel(_exchangeLead,BiographyText(
-                $"Expected participants · {proposal.ExpectedParticipants}   /   Stories · {proposal.EstimatedImpact}",
-                $"Ожидается участников · {proposal.ExpectedParticipants}   /   Историй · {proposal.EstimatedImpact}"),17,Ink);
         }
         else if (_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==owner.Id && e.Kind==CommunityEventKind.Culture && e.Outcome==null) is { } pending)
             OverviewLabel(_exchangeLead,BiographyText("Next story evening","Ближайший вечер историй")+"   /   "+MatchDate(pending.EventDate),17,Burgundy).Name="guest-pending";
+    }
+
+    private string PrintQuote(CommunityEventPreview night) =>
+        MatchDate(night.Date)+"   /   "+Money(night.Cost)+BiographyText(
+            $"   ·   People {night.ExpectedParticipants}   /   Stories {night.EstimatedImpact}",
+            $"   ·   Участников {night.ExpectedParticipants}   /   Историй {night.EstimatedImpact}");
+
+    private string PrintInterest(bool parallel) => parallel
+        ? BiographyText("I want to learn the language of Norhaven for parallel captions. I follow Northport Athletic as well as Red Stars.",
+            "Хочу учить язык Норхейвена и делать подписи на двух языках. Кроме Red Stars, теперь слежу за Northport Athletic.")
+        : BiographyText("I want to print our own oral history using Northport blocks. I only support Red Stars.",
+            "Хочу печатать наши рассказы с нортпортских клише. Болею только за Red Stars.");
+
+    private string PrintCredit(PrintLesson edition) =>
+        MatchDate(edition.On)+"   /   "+CharacterName(edition.Teacher)+"  →  "+CharacterName(edition.Pupil)+
+        "\n«"+PrintInterest(edition.Captions)+"»\n"+BiographyText("Skills · Cultural work","Навык · Культурная работа");
+
+    private void PrintSchool(Organization owner)
+    {
+        if (_world.PrintLessons.LastOrDefault() is { } latest)
+        {
+            OverviewLabel(_exchangeLead,PrintCredit(latest),17,Ink).Name="guest-editor";
+            var papers=new HFlowContainer();
+            _exchangeLead.AddChild(papers);
+            foreach (var item in _world.PrintLessons)
+                RoomLink(papers,BiographyText("Programme","Программка")+"   /   "+item.On.Year,()=>OpenArchiveRecord(item.Credit))
+                    .Name="guest-credit-"+item.On.Year;
+            OverviewLabel(_exchangeLead,BiographyText(
+                "After a week the editor can cover one evening a year if the mentor is unavailable. A later intake can learn from the editor.",
+                "Через неделю редактор может заменить наставника на одном вечере в год. Со временем сможет обучить следующее поколение."),16,MutedInk);
+        }
+        if (_simulator.NextOpenPrintEvening(owner.Id) is not { } open) return;
+        var preview=open.Preview;
+        var learner=CharacterName(open.Pupil);
+        var teacher=CharacterName(open.Teacher);
+        BoldLabel(_exchangeLead,BiographyText("Open edition","Открытый выпуск")+"   /   "+teacher+" → "+learner,18,Burgundy).Name="guest-proposal";
+        OverviewLabel(_exchangeLead,BiographyText(
+            $"{learner} wants to join the workshop. Four people must attend, including both editors. A local evening with the same mentor will postpone this edition.",
+            $"{learner} хочет участвовать в выпуске. Нужны четверо, включая обоих редакторов. Если провести обычный вечер с тем же наставником, новый выпуск придётся отложить."),17,Ink);
+        OverviewLabel(_exchangeLead,open.Captions
+            ? BiographyText("Proposal · Captions in two languages","Замысел · Подписи на двух языках")
+            : BiographyText("Proposal · Local stories in Northport prints","Замысел · Местные истории в нортпортских оттисках"),17,Burgundy);
+        var quote=PrintQuote(preview);
+        var book=RoomLink(_exchangeLead,BiographyText("Fund open evening","Оплатить открытый вечер")+"   /   "+quote,
+            ()=>RunCultureAction(()=>
+            {
+                _simulator.ScheduleCommunityEvent(owner.Id,CommunityEventKind.Culture,CommunityEventScale.Open,preview.Date,null);
+                return quote;
+            }));
+        book.Name="guest-teach";
+        book.Disabled=preview.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
     }
 
     private void ShowPassageQuote(Organization owner)

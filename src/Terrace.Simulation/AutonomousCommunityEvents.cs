@@ -186,7 +186,7 @@ public sealed partial class CampaignSimulator
                              && e.Kind == o.Template.Kind)?.EventDate ?? DateOnly.MinValue)
                          .ThenByDescending(o => o.Skilled).ThenBy(o => o.Template.Kind))
             {
-                var (room, _) = CommunityVenueRoster(group, other.Template.Kind, other.Date);
+                var (room, _) = CommunityVenueRoster(group, other.Template.Kind, other.Date, other.Scale, _world.CurrentDate, out _);
                 pair = JointProposal(group, best.Template.Kind, other.Template.Skill, room);
                 if (pair == null) continue;
                 best = other;
