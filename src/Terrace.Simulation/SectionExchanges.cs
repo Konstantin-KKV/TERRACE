@@ -11,7 +11,7 @@ public sealed partial class CampaignSimulator
     {
         var career=ActiveCareer();
         var day=_world.CurrentDate;
-        if (career.SectionPasses?.SingleOrDefault(p=>p.Match==match) is not
+        if (_world.SectionsPausedOn!=null || career.SectionPasses?.SingleOrDefault(p=>p.Match==match) is not
             {Result.Entry:SectionEntry.Present} visit || day.DayNumber-visit.Day.DayNumber is <0 or >SectionExchange.Days ||
             career.SectionFriends?.Any(x=>x.Match==match)==true) return [];
         var me=GetCharacter(career.CharacterId);

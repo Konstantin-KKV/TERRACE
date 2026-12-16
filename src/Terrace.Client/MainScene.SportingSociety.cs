@@ -53,6 +53,28 @@ public partial class MainScene
         }).Name="society-switch";
     }
 
+    private void SectionAvailability(Container host,Action refresh,bool workshop)
+    {
+        bool paused=_world.SectionsPausedOn!=null;
+        var title=paused ? BiographyText("Resume section bookings","Возобновить заявки секций")
+            : BiographyText("Pause section bookings in this campaign","Приостановить заявки секций в кампании");
+        var toggle=AddButton(host,title,()=>
+        {
+            _simulator.SetSocietyEnabled(paused);
+            refresh();
+        });
+        toggle.Name=workshop?"project-section-mode":"society-mode";
+        toggle.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        toggle.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        toggle.TooltipText=BiographyText("Affects personal tickets, introductions and group printing. Paid dates still count. Football is unchanged.",
+            "Для личных билетов, знакомств и печати группы. Оплаченные даты сохраняются. Футбол остаётся доступен.");
+        toggle.AccessibilityDescription=toggle.TooltipText;
+        if (paused)
+            OverviewLabel(host,BiographyText("Only existing orders and tickets remain. Paid dates are still reserved.",
+                "Остались оформленные заказы и билеты. Оплаченные даты по-прежнему заняты."),17,
+                workshop?TerraceDesign.Text:Burgundy).Name=workshop?"project-section-paused":"society-paused";
+    }
+
     private void BuildSociety(VBoxContainer page,PersonalCareer career,SportingSociety society)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
@@ -62,6 +84,13 @@ public partial class MainScene
         CareerKicker(dates,T("SPORTING SOCIETY    /    35 DAYS","СПОРТОБЩЕСТВО    /    35 ДНЕЙ"),Burgundy);
         EditorialLabel(dates,_world.Clubs[society.Club].Name,28,Ink);
         SocietySwitch(dates,false);
+        SectionAvailability(dates,()=>
+        {
+            _sectionFilter=null;
+            _selectedGame=null;
+            ReadPaper(_journalDesk,"sport");
+            FocusCareer("society-mode");
+        },false);
         var filter=new OptionButton{Name="society-filter",SizeFlagsHorizontal=SizeFlags.ExpandFill,
             AccessibilityName=T("Section","Секция")};
         filter.AddItem(T("All sections","Все секции"));
@@ -115,7 +144,15 @@ public partial class MainScene
         }
         var quote=offers.FirstOrDefault(o=>o.Game.Id==selection);
         var stub=past.FirstOrDefault(p=>p.Match==selection);
-        if (quote==null && stub==null) return;
+        if (quote==null && stub==null)
+        {
+            EditorialLabel(view,T("Ticket book","Книжка билетов"),25,Ink);
+            OverviewLabel(view,_world.SectionsPausedOn!=null
+                ? T("New bookings are paused. Resume to see the next 35 days. Football and training continue.",
+                    "Новые заявки на паузе. Возобновите их, чтобы увидеть афишу на 35 дней. Футбол и занятия продолжаются.")
+                : T("No tickets for this section.","Для этой секции билетов нет."),19,Burgundy);
+            return;
+        }
         var game=quote?.Game ?? society.Fixture(_world.RandomSeed,stub.Game,stub.Day);
         var hall=game.Section;
         CareerKicker(view,$"{SectionTitle(hall.Game).ToUpper(UiCulture)}    /    {MatchDate(game.Day)}",Burgundy);

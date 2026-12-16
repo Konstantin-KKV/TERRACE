@@ -37,6 +37,79 @@ public sealed class SportingSocietyTests
     [Theory]
     [InlineData(99)]
     [InlineData(2026)]
+    public void Paused_calendar_protects_the_hall_ticket_and_football_clash_without_selling_new_places(int seed)
+    {
+        var (world,sim,actor)=Start(seed);
+        var original=sim.SocietyCalendar();
+        var ticket=sim.BuySocietyTicket(original.First(o=>o.Game.Section.Game==SectionGame.IceHockey));
+        var other=original.First(o=>o.Game.Section.Game==SectionGame.Basketball);
+        var free=sim.PersonalFreeHours(ticket.Day);
+        var records=world.History.Count;
+        var cash=world.PersonalBalance(actor.Id);
+        sim.SetSocietyEnabled(false);
+        var saved=Roundtrip(world);
+        Assert.Equal(world.CurrentDate,saved.SectionsPausedOn);
+        var game=CampaignSimulator.ForLivePilot(saved);
+        var paid=Assert.Single(game.SocietyCalendar());
+        Assert.Equal(SectionBlock.Held,paid.Block);
+        Assert.Equal(free,game.PersonalFreeHours(ticket.Day));
+        Assert.Throws<InvalidOperationException>(()=>game.BuySocietyTicket(other));
+        Assert.Throws<InvalidOperationException>(()=>game.BookPersonalTrip(paid.Football!.Value,PersonalTravel.HomeTicket));
+        Assert.Equal(records,saved.History.Count);
+        Assert.Equal(cash,saved.PersonalBalance(actor.Id));
+        game.AdvanceTo(ticket.Day.AddDays(1));
+        game.SetSocietyEnabled(false);
+        Assert.Equal(world.CurrentDate,saved.SectionsPausedOn);
+        Assert.Empty(game.SocietyCalendar());
+        Assert.Empty(game.SectionContacts(ticket.Match));
+        var after=Roundtrip(saved);
+        Assert.Equal(SectionEntry.Present,Assert.Single(after.Career!.SectionPasses!).Result!.Entry);
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(after,x=>x.Remove("SectionsPausedOn")));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(after,x=>x["FormatVersion"]=74));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(after,x=>x["SectionsPausedOn"]="2026-09-10"));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(after,x=>x["SectionsPausedOn"]="2026-06-30"));
+        var live=CampaignSimulator.ForLivePilot(after);
+        live.SetSocietyEnabled(true);
+        var invite=live.SectionContacts(ticket.Match).First(c=>c.Blocked==null);
+        live.SetSocietyEnabled(false);
+        Assert.Throws<InvalidOperationException>(()=>live.AcceptSectionContact(invite));
+        live.SetSocietyEnabled(true);
+        var next=live.SocietyCalendar().First(o=>o.Game.Id==other.Game.Id);
+        live.BuySocietyTicket(next);
+        var on=Roundtrip(after);
+        Assert.Null(on.SectionsPausedOn);
+        Assert.Equal(2,on.Career!.SectionPasses!.Count);
+        Assert.Equal(2,on.Transactions.Count(t=>t.Category=="Personal: "+SectionPass.Charge));
+    }
+
+    [Theory]
+    [InlineData(99)]
+    [InlineData(2026)]
+    public void An_unused_module_does_not_change_five_seasons_of_football_or_create_daily_records(int seed)
+    {
+        var (world,game,_)=Start(seed);
+        var other=Roundtrip(world);
+        var disabled=CampaignSimulator.ForLivePilot(other);
+        disabled.SetSocietyEnabled(false);
+        Assert.Empty(disabled.SocietyCalendar());
+        var day=world.CurrentDate.AddYears(5);
+        game.AdvanceTo(day);
+        disabled.AdvanceTo(day);
+        var after=Roundtrip(other);
+        Assert.False(after.CanHaveSectionBooking(day));
+        Assert.Equal(world.Transactions,after.Transactions);
+        Assert.Equal(world.History.Select(h=>(h.Id,h.Type,h.Description)),after.History.Select(h=>(h.Id,h.Type,h.Description)));
+        Assert.Equal(world.Fixtures.Select(f=>(f.Id,f.Result)),after.Fixtures.Select(f=>(f.Id,f.Result)));
+        Assert.Null(after.Career!.SectionPasses);
+        Assert.Empty(after.SectionPrints);
+        var reopened=CampaignSimulator.ForLivePilot(after);
+        reopened.SetSocietyEnabled(true);
+        Assert.Equal(game.SocietyCalendar(),reopened.SocietyCalendar());
+    }
+
+    [Theory]
+    [InlineData(99)]
+    [InlineData(2026)]
     public void Hockey_takes_a_real_member_out_of_the_matchday_roster_and_leaves_no_football_stamp(int seed)
     {
         var (world,sim,actor)=Start(seed);

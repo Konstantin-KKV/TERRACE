@@ -7,11 +7,27 @@ public sealed record SectionOffer(SectionFixture Game,FixtureId? Football,Sectio
 
 public sealed partial class CampaignSimulator
 {
+    public void SetSocietyEnabled(bool enabled)
+    {
+        if (enabled==(_world.SectionsPausedOn==null)) return;
+        _world.SetSectionPause(enabled ? null : _world.CurrentDate);
+    }
+
     public IReadOnlyList<SectionOffer> SocietyCalendar()
     {
         var career=ActiveCareer();
         var actor=GetCharacter(career.CharacterId);
         if (SportingSociety.For(_world,actor.ClubAffinity) is not { } society) return [];
+        // During a suspension only commitments already paid for may appear.
+        // Leave the original time, conflict and settlement rules in force.
+        if (_world.SectionsPausedOn!=null)
+        {
+            if (!_world.CanHaveSectionBooking(_world.CurrentDate) || career.SectionPasses==null) return [];
+            return career.SectionPasses.Where(t=>t.Result==null && t.Day>_world.CurrentDate).OrderBy(t=>t.Day)
+                .Select(t=>new SectionOffer(society.Fixture(_world.RandomSeed,t.Game,t.Day),
+                    _world.Fixtures.FirstOrDefault(f=>f.Date==t.Day && _world.SupporterVenueOf(actor.ClubAffinity,f)!=null)?.Id,
+                    SectionBlock.Held)).ToArray();
+        }
         var result=new List<SectionOffer>();
         var club=_world.Clubs[actor.ClubAffinity];
         var start=_world.CurrentDate;
@@ -61,7 +77,7 @@ public sealed partial class CampaignSimulator
 
     private void ResolveSocietyGame(DateOnly day)
     {
-        if (_world.Career is not {SectionPasses:{ } passes} career ||
+        if (!_world.CanHaveSectionBooking(day) || _world.Career is not {SectionPasses:{ } passes} career ||
             career.SocietyDay(day) is not {Result:null} ticket) return;
         var actor=GetCharacter(career.CharacterId);
         var society=SportingSociety.For(_world,actor.ClubAffinity)!;

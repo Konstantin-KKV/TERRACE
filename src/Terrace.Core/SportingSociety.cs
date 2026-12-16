@@ -76,6 +76,26 @@ public sealed record SectionPass(string Society, string Section, Guid Match, Dat
 
 public sealed record SectionReport(SectionEntry Entry,int Home,int Away,int Gate,EventId Record);
 
+public sealed partial class WorldState
+{
+    // Campaign option. Existing orders and attendance are facts, independent of publicity.
+    public DateOnly? SectionsPausedOn { get; private set; }
+
+    public void SetSectionPause(DateOnly? day)
+    {
+        if (day is { } paused && (paused==DateOnly.MinValue || paused>CurrentDate ||
+            SportingSociety.For(this,SportingSociety.North.Club)==null ||
+            SectionPrints.Any(p=>p.Ordered>paused) || Career?.SectionPasses?.Any(p=>p.Bought>paused)==true ||
+            Career?.SectionFriends?.Any(e=>e.Day>paused)==true))
+            throw new InvalidOperationException("The section calendar cannot be suspended before an existing booking or exchange.");
+        SectionsPausedOn=day;
+    }
+
+    // Every outstanding obligation was booked inside the 35-day window.
+    public bool CanHaveSectionBooking(DateOnly day) => SectionsPausedOn is not { } since ||
+        day.DayNumber-since.DayNumber<=SportingSociety.Window;
+}
+
 public sealed partial record PersonalCareer
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]

@@ -9,7 +9,7 @@ public sealed partial class CampaignSimulator
 {
     public IEnumerable<SectionFixture> GroupSectionCalendar(OrganizationId owner)
     {
-        if (!IsPlayerControlled(owner) || SportingSociety.For(_world,GetOrganization(owner).ClubId) is not { } society)
+        if (_world.SectionsPausedOn!=null || !IsPlayerControlled(owner) || SportingSociety.For(_world,GetOrganization(owner).ClubId) is not { } society)
             yield break;
         var start=_world.CurrentDate;
         for (int i=2;i<=Math.Min(SportingSociety.Window,DateOnly.MaxValue.DayNumber-start.DayNumber);++i)
@@ -139,6 +139,7 @@ public sealed partial class CampaignSimulator
 
     private void SettleSectionPrints(DateOnly day)
     {
+        if (!_world.CanHaveSectionBooking(day)) return;
         for (int i=0;i<_world.SectionPrints.Count;++i)
         {
             var order=_world.SectionPrints[i];

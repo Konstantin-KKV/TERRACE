@@ -22,6 +22,43 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Fact]
+    public void SectionPrints_pause_rejects_stale_quotes_and_settles_one_paid_order_with_the_original_art()
+    {
+        var (world,game,owner,drawing,fixture)=SectionStart();
+        var person=game.SectionVolunteers(owner,fixture.Day).First();
+        var quote=game.ReviewSectionPrint(owner,fixture.Id,drawing.Id,1,person);
+        var before=world.Organizations[owner].Cash;
+        game.SetSocietyEnabled(false);
+        Assert.Empty(game.GroupSectionCalendar(owner));
+        Assert.Throws<InvalidOperationException>(()=>game.CommissionSectionPrint(quote));
+        Assert.Equal(before,world.Organizations[owner].Cash);
+        game.SetSocietyEnabled(true);
+        var print=game.CommissionSectionPrint(quote);
+        game.SetSocietyEnabled(false);
+        WithSave(path=>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,path);
+            var copy=store.Load(path);
+            var active=CampaignSimulator.ForLivePilot(copy);
+            Assert.Empty(active.GroupSectionCalendar(owner));
+            Assert.True(copy.SectionDuty(person,fixture.Day));
+            active.AdvanceTo(fixture.Day.AddDays(45));
+            store.Save(copy,path);
+            var restored=store.Load(path);
+            var done=Assert.Single(restored.SectionPrints);
+            Assert.Equal(SectionDisplay.Shown,done.Result);
+            Assert.Equal(print.Artwork,done.Artwork);
+            Assert.Single(restored.Transactions,t=>t.Category==SectionPrint.DebitType);
+            Assert.Single(restored.History,h=>h.Type==SectionPrint.SettledType);
+            var back=CampaignSimulator.ForLivePilot(restored);
+            Assert.Empty(back.GroupSectionCalendar(owner));
+            back.SetSocietyEnabled(true);
+            Assert.NotEmpty(back.GroupSectionCalendar(owner));
+        });
+    }
+
+    [Fact]
     public void SectionPrints_unpaid_design_keeps_all_unrelated_ledgers_absent_across_reload()
     {
         var (world,_,_,_,_)=SectionStart();

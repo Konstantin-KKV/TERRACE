@@ -167,7 +167,7 @@ public partial class MainScene
             var picked = Pick();
             if (section!=null)
             {
-                section.Disabled=picked?.Drawing==null && !_world.SectionPrints.Any(p=>p.Owner==owner);
+                section.Disabled=_world.SectionsPausedOn==null && picked?.Drawing==null && !_world.SectionPrints.Any(p=>p.Owner==owner);
                 section.TooltipText=section.Disabled ? T("Save a stand design first.","Сначала сохраните эскиз трибуны.") :
                     T("Choose a saved edition for a section event.","Выберите сохранённую версию для показа на игре секции.");
             }

@@ -58,6 +58,12 @@ public partial class MainScene
         var paper=Panel(row,PaperStyle(Sheet,RuleInk,22,18),1);
         paper.AddThemeConstantOverride("separation",12);
         BoldLabel(list,T("SPORTING SOCIETY   /   GROUP","СПОРТОБЩЕСТВО   /   ГРУППА"),23,TerraceDesign.Text);
+        SectionAvailability(list,()=>
+        {
+            ClearChildren(board);
+            BuildSectionDesk(board,owner,selection,justPaid);
+            (board.FindChild("project-section-mode",true,false) as Button)?.GrabFocus();
+        },true);
         var menu=StudyOptions(list,"project-section-event",T("Upcoming dates and receipts","Афиша и оплаченные заказы"));
         menu.ClipText=true;
         foreach (var date in dates) menu.AddItem(MatchDate(date.Day)+"   /   "+SectionTitle(date.Section.Game)+"   /   "+date.Section.Hall);
@@ -66,7 +72,11 @@ public partial class MainScene
         if (justPaid is { } id) menu.Select(dates.Length+Array.FindIndex(ledger,p=>p.Match==id));
         if (menu.ItemCount==0)
         {
-            OverviewLabel(paper,T("No section games in the next 35 days.","В ближайшие 35 дней игр секций нет."),20,Ink);
+            menu.Hide();
+            OverviewLabel(paper,_world.SectionsPausedOn!=null
+                ? T("Group printing is paused. Resume to see forthcoming dates.",
+                    "Печать для секций приостановлена. Возобновите заявки, чтобы увидеть ближайшие даты.")
+                : T("No section games in the next 35 days.","В ближайшие 35 дней игр секций нет."),20,Ink);
             return;
         }
         var centre=new CenterContainer { SizeFlagsVertical=SizeFlags.ExpandFill };

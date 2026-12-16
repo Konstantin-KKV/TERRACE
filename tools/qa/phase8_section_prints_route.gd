@@ -19,18 +19,28 @@ func exercise() -> void:
     if not await spread("01-football") or not await pick("project-section-event",0):return
     if not await spread("02-terms") or not await tap_good("project-section-pay",true):return
     if not need((named("project-section-record") as Label).text==local("Paid · awaiting setup","Оплачено · ждём игры"),"No receipt"):return
+    var paused:=OS.get_cmdline_user_args().has("--pause-sections")
+    if paused:
+        if not await tap_good("project-section-mode",true):return
+        games=named("project-section-event") as OptionButton
+        if not need(games.item_count==1 and named("project-section-paused")!=null and
+            named("project-section-pay")==null,"Only the existing paid order should remain"):return
     if not await spread("03-paid") or not await tap_good("project-back"):return
     var paid:=await snapshot()
     if not need(paid.FormatVersion>=76 and paid.SectionPrints.size()==1 and paid.SectionPrints[0].Revision==1 and
         not paid.SectionPrints[0].has("Result") and paid.Transactions.size()==before.Transactions.size()+1 and
         paid.Transactions[-1].Category=="Section display" and paid.Transactions[-1].Amount==-(paid.SectionPrints[0].Cells+paid.SectionPrints[0].Ticket),
         "The order did not settle once against this edition"):return
+    if paused and not need(paid.FormatVersion==101 and paid.SectionsPausedOn==paid.CurrentDate,"Pause was lost"):return
     if not await restore() or not await use("campaign-advance-week"):return
     var shown:=await snapshot()
     if not need(shown.SectionPrints[0].has("Result") and shown.Transactions.filter(func(t):return t.Category=="Section display").size()==1,"Duplicate debit or missing display"):return
     if not await restore() or not await use("nav-culture") or not await open_file() or not await tap_good("project-sections"):return
     games=named("project-section-event") as OptionButton
-    if not await pick("project-section-event",games.item_count-1,true):return
+    if paused:
+        if not need(games.item_count==1 and named("project-section-paused")!=null,"Missing paused order"):return
+        print("GODOT GROUP PAUSE PASS ",root.size," ",local("EN","RU")," paid=1 pending=0 offers=0")
+    elif not await pick("project-section-event",games.item_count-1,true):return
     if not need((named("project-section-record") as Label).text==local("Displayed in the hall","Показ в зале состоялся"),"Paid display missing on reload"):return
     if not await spread("04-outcome") or not await tap_good("project-back"):return
     if not need(shown==await snapshot(),"Reload changed campaign"):return
