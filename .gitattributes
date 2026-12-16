@@ -3,3 +3,7 @@ src/Terrace.Client/*.tscn text eol=lf
 src/Terrace.Client/fonts/*.txt text eol=lf
 src/Terrace.Client/fonts/*.ttf -text
 src/Terrace.Client/art/*.svg text eol=lf
+# The regional registry pins the embedded UTF-8 bytes across platforms.
+src/Terrace.Application/Content/regional-*.json text eol=lf
+src/Terrace.Simulation/Content/regional-leagues.json text eol=lf
+src/Terrace.Core/Content/circuits-*.json text eol=lf

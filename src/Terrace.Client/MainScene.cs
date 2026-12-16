@@ -99,6 +99,7 @@ public partial class MainScene : Control
     private bool? _launchRussian;
     private bool _launchResume;
     private CampaignFormat _launchFormat;
+    private OrganizationId? _launchGroup;
     private int _saveSlot = 1;
     private bool _confirmBeforeReplacingSave;
     private ConfirmationDialog _replaceSaveDialog;
@@ -112,12 +113,13 @@ public partial class MainScene : Control
         _ => throw new ArgumentOutOfRangeException(nameof(slot))
     };
 
-    internal void ConfigureLaunch(int? seed, bool resume, bool russian, CampaignFormat format, int saveSlot = 1)
+    internal void ConfigureLaunch(int? seed, bool resume, bool russian, CampaignFormat format, int saveSlot = 1, OrganizationId? group = null)
     {
         _launchSeed = seed;
         _launchRussian = russian;
         _launchResume = resume;
         _launchFormat = format;
+        _launchGroup = group;
         _saveSlot = Math.Clamp(saveSlot, 1, SaveSlotCount);
     }
 
@@ -144,6 +146,8 @@ public partial class MainScene : Control
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _launchFormat switch
         {
+            CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid when _launchGroup is { } group =>
+                CircuitStarts.Create(seed, _launchFormat == CampaignFormat.SerrandiaPyramid, group),
             CampaignFormat.Veyland => VeylandCampaign.Create(seed),
             CampaignFormat.NorthernCircuit => NorthernCircuitCampaign.Create(seed),
             CampaignFormat.RegionalCircuit => RegionalCircuitCampaign.Create(seed),

@@ -26,6 +26,7 @@ public partial class MainScene
     private VBoxContainer _atlasTrips = null!;
     private Label _atlasFactTitle;
     private const int AtlasTripLimit = 5;
+    private Label _atlasRegistration;
     private Label _atlasFixtureDate = null!;
     private Label _atlasFixtureTitle = null!;
     private Label _atlasFixtureDetail = null!;
@@ -68,7 +69,7 @@ public partial class MainScene
         atlasMast.AddChild(directory);
         _atlasFind = new LineEdit
         {
-            Name = "atlas-find", PlaceholderText = BiographyText("Find a city or club", "Найти город или клуб"),
+            Name = "atlas-find", PlaceholderText = BiographyText("City, ground, club or group", "Город, стадион, клуб или группа"),
             ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, MaxLength = 100
         };
         _atlasFind.AccessibilityName = _atlasFind.PlaceholderText;
@@ -140,6 +141,9 @@ public partial class MainScene
         directory.AddChild(_atlasDirectory);
         _atlasCityTitle = EditorialLabel(sheet, string.Empty, 34, Ink);
         _atlasCityTitle.Name = "world-atlas-city-title";
+        _atlasRegistration = OverviewLabel(sheet, string.Empty, 17, Ink);
+        _atlasRegistration.Name = "atlas-registration";
+        _atlasRegistration.Hide();
         _atlasHomeMark = BoldLabel(sheet, string.Empty, 18, Burgundy);
         _atlasHomeMark.Name = "world-atlas-home";
         _atlasHomeMark.Hide();
@@ -250,11 +254,42 @@ public partial class MainScene
         if (!_atlasMatches.Visible) return;
         bool Match(string value) => UiCulture.CompareInfo.IndexOf(value, query, System.Globalization.CompareOptions.IgnoreCase) >= 0;
         // The public fixture directory is the only search corpus. No claims, membership or undisclosed edges.
+        // Index only public names. Association membership and current administrative location are different links.
+        var otherNames = new Dictionary<CityId, HashSet<string>>();
+        void Index(CityId id, string label)
+        {
+            if (!otherNames.TryGetValue(id, out var names)) otherNames[id] = names = new(StringComparer.Ordinal);
+            if (!string.IsNullOrWhiteSpace(label)) names.Add(label);
+        }
+        foreach (var place in _world.Cities.Values)
+        {
+            if (_world.Countries.TryGetValue(place.CountryId, out var country)) Index(place.Id, country.Name);
+            if (_world.CircuitOrigin != null && CircuitRegister.Current.RegionOf(place.Id) is { } area)
+            {
+                Index(place.Id, area.Name);
+                Index(place.Id, area.Ru);
+                Index(place.Id, area.CountryRu);
+                Index(place.Id, area.Cities[place.Id.Value]);
+            }
+        }
+        foreach (var venue in _world.Venues.Values) Index(venue.CityId, venue.Name);
+        foreach (var group in _world.Organizations.Values)
+        {
+            var team = _world.Clubs[group.ClubId];
+            if (team.HomeVenueId is not { } home || !_world.Venues.TryGetValue(home, out var venue)) continue;
+            Index(venue.CityId, group.Name);
+            if (_world.CircuitOrigin != null && CircuitRegister.Current.AssociationOn(team.Id, _world.CurrentDate) is { } association)
+            {
+                Index(venue.CityId, association.Name);
+                Index(venue.CityId, association.Ru);
+            }
+        }
         var matches = _atlasCities.Concat(_atlasDirectoryCities)
             .Select(city => (City: city, Clubs: _world.Clubs.Values.Where(club => ClubIsIn(club, city)
                 && club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect)
                 .Select(club => club.Name).OrderBy(n => n, StringComparer.Ordinal).ToList()))
-            .Where(item => Match(item.City.Name) || Match(AtlasCityLabel(item.City.Name)) || item.Clubs.Any(Match))
+            .Where(item => Match(item.City.Name) || Match(AtlasCityLabel(item.City.Name)) || item.Clubs.Any(Match)
+                || item.City.Ids.Any(id => otherNames.TryGetValue(id, out var names) && names.Any(Match)))
             .OrderBy(item => item.City.Name, StringComparer.Ordinal).ToList();
         if (matches.Count == 0)
             OverviewLabel(_atlasMatches, BiographyText("No matching places", "Мест не найдено"), 18, TerraceDesign.Text);
@@ -302,6 +337,7 @@ public partial class MainScene
         ClearChildren(_atlasFacts);
         ClearChildren(_atlasTrips);
         _atlasHomeMark.Hide();
+        _atlasRegistration.Hide();
         _atlasFixtureId = null;
         if (city is null) return;
         var foreign = _atlasDirectoryCities.Contains(city);
@@ -319,6 +355,13 @@ public partial class MainScene
             .Where(club => club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect && ClubIsIn(club, city))
             .OrderBy(club => club.Name, StringComparer.Ordinal)
             .ToList();
+        if (_world.CircuitOrigin != null && clubs.Count > 0 && city.Ids.Count == 1
+            && CircuitRegister.Current.RegionOf(city.Ids.Single()) is { } area
+            && CircuitRegister.Current.AssociationOn(clubs[0].Id, _world.CurrentDate) is { } union)
+        {
+            _atlasRegistration.Text = _russian ? $"{area.Ru}   /   {union.Ru}" : $"{area.Name}   /   {union.Name}";
+            _atlasRegistration.Show();
+        }
         var register = new HBoxContainer { Name = "atlas-club-prints" };
         _atlasFacts.AddChild(register);
         foreach (var team in clubs.Take(5)) ClubPrint(register, team, 46);
@@ -1094,8 +1137,15 @@ public partial class MainScene
         club.HomeVenueId is { } id && _world.Venues.TryGetValue(id, out var venue) ? venue.Name
             : string.IsNullOrWhiteSpace(club.Ground) ? null : club.Ground;
 
-    private string AtlasCityLabel(string name) =>
-        _russian && AtlasText.TryGetValue("city." + name, out var alias) && !string.IsNullOrEmpty(alias.Russian) ? alias.Russian : name;
+    private string AtlasCityLabel(string name)
+    {
+        if (!_russian) return name;
+        if (AtlasText.TryGetValue("city." + name, out var alias) && !string.IsNullOrEmpty(alias.Russian))
+            return alias.Russian;
+        if (_world.CircuitOrigin != null && _world.Cities.Values.FirstOrDefault(c => c.Name == name) is { } place
+            && CircuitRegister.Current.RegionOf(place.Id) is { } region) return region.Cities[place.Id.Value];
+        return name;
+    }
 
     private string AtlasUi(string key, params object[] args) => LocalText(AtlasText, key, args);
 

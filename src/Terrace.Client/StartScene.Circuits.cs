@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Application;
+using Terrace.Core;
+
+public partial class StartScene
+{
+    private Button _homeEnd;
+    private readonly Dictionary<CampaignFormat, CircuitStart> _chosen = new();
+    private CircuitStart ChosenStand => _chosen.GetValueOrDefault((CampaignFormat)_format.GetSelectedId());
+
+    private void BuildHomeEnd(VBoxContainer fields)
+    {
+        _homeEnd = new Button { Name = "start-home-end", Visible = false, ClipText = true };
+        TerraceDesign.Command(_homeEnd, "secondary", 14, 8);
+        _homeEnd.Pressed += OpenHomeEnd;
+        fields.AddChild(_homeEnd);
+    }
+
+    private void DescribeHomeEnd()
+    {
+        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid;
+        if (!_homeEnd.Visible) return;
+        var pick = ChosenStand;
+        _homeEnd.Text = pick == null ? (_russian ? "Выбрать город и группу →" : "Choose city and group →")
+            : $"{(_russian ? pick.Region.Cities[pick.City.Id.Value] : pick.City.Name)}   /   {pick.GroupName}   →";
+        if (pick != null)
+            _formatDetail.Text = $"{pick.Club.Name}   /   {pick.Ground.Name}\n{pick.FirstMatch:dd.MM}   ·   {pick.Opponent}";
+    }
+
+    private void OpenHomeEnd()
+    {
+        if (HasNode("start-directory")) return;
+        var format = (CampaignFormat)_format.GetSelectedId();
+        var inland = format == CampaignFormat.SerrandiaPyramid;
+        IReadOnlyList<CircuitStart> all;
+        try { all = CircuitStarts.Options(inland); }
+        catch (Exception ex) when (ex is System.IO.InvalidDataException or System.Text.Json.JsonException)
+        {
+            ShowError("circuit-invalid");
+            return;
+        }
+        var view = GetViewport();
+        var panel = new Window { Name = "start-directory", Transient = true, Exclusive = true,
+            Borderless = true, Visible = false, Theme = Theme };
+        AddChild(panel);
+        var frame = new PanelContainer();
+        panel.AddChild(frame);
+        frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        TerracePresentation.UseStyle(frame,"panel",TerraceDesign.WayfindingStyle(Asphalt, new Color("ac3840"), 9, 0, 27, 21));
+        var page = new VBoxContainer();
+        frame.AddChild(page);
+        page.AddThemeConstantOverride("separation", 13);
+        Label Heading(Container parent, string value, int size, Color tone)
+        {
+            var label = new Label { Text = value, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            parent.AddChild(label);
+            label.AddThemeColorOverride("font_color", tone);
+            label.AddThemeFontSizeOverride("font_size", size);
+            if (size >= 25) label.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald",_sans));
+            return label;
+        }
+
+        string Local(string en, string ru) => _russian ? ru : en;
+        var ink = TerraceDesign.Text;
+        var wheat = new Color("f1cf98");
+        var top = new HBoxContainer();
+        page.AddChild(top);
+        Heading(top, Local("HOME STAND   /   2026","СВОЯ ТРИБУНА   /   2026"),32,ink);
+        var close = new Button { Name = "directory-close", Text = Local("Back   Esc","Назад   Esc") };
+        TerraceDesign.Command(close,"secondary",14,6);
+        top.AddChild(close);
+        var search = new LineEdit { Name = "directory-filter", MaxLength = 90, ClearButtonEnabled = true,
+            PlaceholderText = Local("Country, region, city, club, group, ground or association",
+                "Страна, регион, город, клуб, группа, стадион или ассоциация") };
+        search.AddThemeFontSizeOverride("font_size",20);
+        page.AddChild(search);
+        var main = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        main.AddThemeConstantOverride("separation", 24);
+        page.AddChild(main);
+        var list = new ItemList { Name = "directory-list", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            AllowReselect = true, AutoHeight = false, MaxColumns = 1 };
+        list.AddThemeFontSizeOverride("font_size",19);
+        list.AddThemeColorOverride("font_color",ink);
+        list.AddThemeColorOverride("font_selected_color",Colors.White);
+        list.AddThemeConstantOverride("v_separation",10);
+        TerracePresentation.UseStyle(list,"panel",TerraceDesign.FlatStyle(new Color("222628"),GroundRule,10,8));
+        foreach (var style in new[] {"selected","selected_focus"})
+            TerracePresentation.UseStyle(list,style,TerraceDesign.FlatStyle(new Color("862733"),wheat,6,3));
+        main.AddChild(list);
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation",9);
+        main.AddChild(body);
+        var location = Heading(body,"",18,wheat);
+        var title = Heading(body,"",30,ink);
+        var ground = Heading(body,"",18,ink);
+        body.AddChild(RuleLine(GroundRule,1));
+        var group = Heading(body,"",26,ink);
+        var register = Heading(body,"",18,ink);
+        var next = Heading(body,"",20,wheat);
+        body.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
+        var confirm = new Button { Name = "directory-choose", Text = Local("Choose this group →","Выбрать группу →") };
+        TerraceDesign.Command(confirm,"primary",14,10);
+        body.AddChild(confirm);
+        var count = Heading(page,"",17, TerracePresentation.QuietText);
+        var candidates = new List<CircuitStart>();
+        int selected = -1;
+
+        void Select(int index)
+        {
+            selected = index;
+            confirm.Disabled = index < 0;
+            if (index < 0)
+            {
+                title.Text = Local("No matching groups","Группы не найдены");
+                location.Text = ground.Text = group.Text = register.Text = next.Text = "";
+                return;
+            }
+            var item = candidates[index];
+            location.Text = item.Location(_russian);
+            title.Text = item.Club.Name;
+            ground.Text = item.Ground.Name + "\n" + item.Division + "\n" + (_russian ? item.Association.Ru : item.Association.Name);
+            group.Text = item.GroupName;
+            register.Text = Local($"Members {item.Members}   /   Treasury {item.Cash:0.##}",
+                $"Участников {item.Members}   /   Касса {item.Cash:0.##}");
+            next.Text = Local($"{item.Matches} games   ·   First opponent", $"Матчей {item.Matches}   ·   Первый соперник") +
+                $"\n{item.FirstMatch:dd.MM.yyyy}   /   {item.Opponent}";
+        }
+        void Refresh(string query)
+        {
+            var retain = selected >= 0 ? candidates[selected] : ChosenStand;
+            candidates = all.Where(item => item.MatchesQuery(query)).ToList();
+            list.Clear();
+            foreach (var item in candidates)
+                list.AddItem(_russian ? item.Region.Cities[item.City.Id.Value] : item.City.Name);
+            count.Text = $"{candidates.Count} / {all.Count}    ·    " + Local("Playable fictional groups   /   regional calendar",
+                "Доступные вымышленные группы   /   календарь лиг");
+            var index = candidates.Count == 0 ? -1 : Math.Max(0, candidates.FindIndex(item => item.Group == retain?.Group));
+            if (index >= 0) { list.Select(index); list.EnsureCurrentIsVisible(); }
+            Select(index);
+        }
+        void Resize()
+        {
+            var size = view.GetVisibleRect().Size;
+            panel.Size = new Vector2I((int)Math.Min(1170,size.X - 32),(int)Math.Min(720,size.Y - 32));
+            panel.Position = ((Vector2I)size - panel.Size) / 2;
+        }
+        void Return()
+        {
+            panel.Hide();
+            panel.QueueFree();
+            _homeEnd.GrabFocus();
+        }
+        close.Pressed += Return;
+        panel.CloseRequested += Return;
+        panel.WindowInput += input => { if (input.IsActionPressed("ui_cancel")) Return(); };
+        confirm.Pressed += () =>
+        {
+            if (selected < 0) return;
+            _chosen[format] = candidates[selected];
+            ShowFormatDescription();
+            Return();
+        };
+        search.TextChanged += Refresh;
+        search.TextSubmitted += _ => list.GrabFocus();
+        list.ItemSelected += index => Select((int)index);
+        list.ItemActivated += index => { Select((int)index); confirm.GrabFocus(); };
+        view.SizeChanged += Resize;
+        panel.TreeExiting += () => view.SizeChanged -= Resize;
+        Refresh("");
+        Resize();
+        panel.Show();
+        search.GrabFocus();
+    }
+}

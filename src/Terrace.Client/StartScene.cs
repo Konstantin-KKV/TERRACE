@@ -70,6 +70,7 @@ public partial class StartScene : Control
                 "Начните в Брейкуотере. Вейланд проводит свои сезоны рядом с двумя внутренними дивизионами и сам организует обмены болельщиков."),
             ["format-northern-detail"] = ("Start at Harbour Field in Northport. Norhaven and Veyland keep independent calendars beside both domestic divisions.",
                 "Начните на Harbour Field в Нортпорте. У Норхейвена и Вейланда свои календари, рядом идут два внутренних дивизиона."),
+            ["circuit-invalid"] = ("Regional data failed validation. Choose another campaign.", "Региональные данные повреждены. Выберите другую кампанию."),
             ["seed"] = ("Campaign seed (optional)", "Сид кампании (необязательно)"),
             ["seed-placeholder"] = ("Default", "По умолчанию"),
             ["seed-invalid"] = ("The seed must be a whole number from -2147483648 to 2147483647.",
@@ -390,8 +391,9 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.RegionalCircuit);
         _format.AddItem(string.Empty, (int)CampaignFormat.SerrandiaPyramid);
         _format.Select(0);
-        _format.ItemSelected += _ => ShowFormatDescription();
+        _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
+        BuildHomeEnd(setupFields);
         dossier.AddChild(_formatDetail);
         dossier.MoveChild(_formatDetail, 1);
         _formatDetail.AddThemeColorOverride("font_color", new Color("e4dcc9"));
@@ -533,6 +535,7 @@ public partial class StartScene : Control
         };
         _formatTitle.Text = _format.GetItemText(_format.Selected);
         _formatDetail.Text = T(key);
+        DescribeHomeEnd();
         _formatPlate.Texture = TerraceKitArt.Photo((CampaignFormat)_format.GetSelectedId() switch
         {
             CampaignFormat.SerrandiaPyramid => "stadium_mountain_ground",
@@ -552,6 +555,7 @@ public partial class StartScene : Control
         if (!_setup.Folded)
         {
             chain.Add(_format);
+            if (_homeEnd.Visible) chain.Add(_homeEnd);
             chain.Add(_seed);
         }
         chain.Add(_new);
@@ -610,7 +614,7 @@ public partial class StartScene : Control
         }
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
-        main.ConfigureLaunch(seed, resume, _russian, format, _slot);
+        main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume ? null : ChosenStand?.Group);
 
         var tree = GetTree();
         var replacingSelf = tree.CurrentScene == this;

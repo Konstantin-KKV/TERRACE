@@ -67,7 +67,8 @@ public sealed partial class JsonCampaignStore
     internal const int AwayDayFormatVersion = 38;
     internal const int OpeningFormatVersion = 39;
     internal const int EditionFormatVersion = 40;
-    public const int CurrentFormatVersion = EditionFormatVersion;
+    internal const int CircuitFormatVersion = 43;
+    public const int CurrentFormatVersion = CircuitFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -82,7 +83,9 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
-            FormatVersion = world.Choreographies.Any(c => c.Edition != null) ? EditionFormatVersion
+            CircuitOrigin = world.CircuitOrigin,
+            FormatVersion = world.CircuitOrigin != null ? CircuitFormatVersion
+                : world.Choreographies.Any(c => c.Edition != null) ? EditionFormatVersion
                 : world.Career?.Opening is not null ? OpeningFormatVersion
                 : world.Career?.AwayDays is { Count: > 0 } ? AwayDayFormatVersion
                 : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.ShareHistory) == true ? VeteranStoryFormatVersion
@@ -285,7 +288,7 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
+        if (snapshot.FormatVersion is < 1 or 41 or 42 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
@@ -545,6 +548,10 @@ public sealed partial class JsonCampaignStore
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
         ValidateCommunityHosts(world);
+        if ((snapshot.FormatVersion == CircuitFormatVersion && snapshot.CircuitOrigin == null)
+            || (snapshot.FormatVersion < CircuitFormatVersion && snapshot.CircuitOrigin != null))
+            throw new InvalidDataException("Invalid circuit origin for this format.");
+        if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin);
         return world;
     }
 
@@ -1205,6 +1212,8 @@ public sealed partial class JsonCampaignStore
     private sealed record CampaignSnapshot
     {
         public int FormatVersion { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public CircuitOrigin? CircuitOrigin { get; init; }
         public DateOnly CurrentDate { get; init; }
         public int RandomSeed { get; init; }
         public long? IdentifierSequence { get; init; }

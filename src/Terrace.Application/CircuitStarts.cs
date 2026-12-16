@@ -1,0 +1,87 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using Terrace.Core;
+using Terrace.Simulation;
+
+namespace Terrace.Application;
+
+public sealed record CircuitStart(CircuitRegion Region, FootballUnion Association, WorldCountry Country,
+    WorldCity City, WorldVenue Ground, FootballClub Club, OrganizationId Group, string GroupName,
+    int Members, decimal Cash, string Division, DateOnly FirstMatch, string Opponent, int Matches)
+{
+    public string Location(bool ru) => ru ? $"{Region.CountryRu} · {Region.Ru} · {Region.Cities[City.Id.Value]}"
+        : $"{Country.Name} · {Region.Name} · {City.Name}";
+
+    public bool MatchesQuery(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        var index = string.Join(' ', Location(true), Location(false), GroupName, Association.Name,
+            Association.Ru, Ground.Name, Club.Name, Division);
+        return text.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
+            CultureInfo.InvariantCulture.CompareInfo.IndexOf(index, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+    }
+}
+
+public static class CircuitStarts
+{
+    private static readonly Lazy<bool> Verified = new(() =>
+    {
+        foreach (var pack in CircuitRegister.Current.Packs)
+        {
+            using var stream = pack.Key == "regional-leagues"
+                ? typeof(RegionalLeagueCatalog).Assembly.GetManifestResourceStream(RegionalLeagueCatalog.ResourceName)
+                : typeof(CircuitStarts).Assembly.GetManifestResourceStream($"Terrace.Content.{pack.Key}.json");
+            if (stream == null || Convert.ToHexString(SHA256.HashData(stream)) != pack.Digest)
+                throw new InvalidDataException($"Missing or changed pack {pack.Key}.");
+        }
+        return true;
+    });
+
+    public static IReadOnlyList<CircuitStart> Options(bool inland)
+    {
+        _ = Verified.Value;
+        var world = RegionalCircuitCampaign.Create(includeSerrandiaPyramid: inland);
+        return Describe(world).ToList().AsReadOnly();
+    }
+
+    private static IEnumerable<CircuitStart> Describe(WorldState world)
+    {
+        var registry = CircuitRegister.Current;
+        var starts = world.Fixtures.ToDictionary(f => f.Id);
+        foreach (var group in world.Organizations.Values.OrderBy(g => g.Id.Value))
+        {
+            var club = world.Clubs[group.ClubId];
+            if (club.HomeVenueId is not { } home) continue;
+            var ground = world.Venues[home];
+            var city = world.Cities[ground.CityId];
+            if (registry.RegionOf(city.Id) is not { } region) continue;
+            var association = registry.AssociationOn(club.Id, world.CurrentDate);
+            var season = world.Seasons.SingleOrDefault(s => s.CompetitionId.Value == region.Competition && s.Participants.Contains(club.Id));
+            if (season == null || association?.Id != region.Association)
+                throw new InvalidDataException("A club has no eligible opening competition.");
+            var games = season.FixtureIds.Select(id => starts[id])
+                .Where(f => f.Date >= world.CurrentDate && (f.HomeClubId == club.Id || f.AwayClubId == club.Id))
+                .OrderBy(f => f.Date).ToArray();
+            if (games.Length == 0 || !group.Members.Values.Any(WorldState.IsCurrentMember))
+                throw new InvalidDataException("A regional group has no opening season or members.");
+            var first = games[0];
+            var opponent = first.HomeClubId == club.Id ? first.AwayClubId : first.HomeClubId;
+            yield return new(region, association, world.Countries[city.CountryId], city, ground, club, group.Id, group.Name,
+                group.Members.Values.Count(WorldState.IsCurrentMember), group.Cash, season.CompetitionName,
+                first.Date, world.Clubs[opponent].Name, games.Length);
+        }
+    }
+
+    public static WorldState Create(int seed, bool inland, OrganizationId group)
+    {
+        _ = Verified.Value;
+        var world = RegionalCircuitCampaign.Create(seed, inland);
+        var selected = Describe(world).SingleOrDefault(option => option.Group == group)
+            ?? throw new InvalidOperationException("The selected stand is not available in this circuit.");
+        var register = CircuitRegister.Current;
+        world.BindCircuit(new(register.Key, register.Revision, register.Digest, register.Epoch, register.Simulation,
+            seed, inland, group.Value, selected.Club.Id.Value, selected.City.Id.Value));
+        world.SelectOrganization(group);
+        return world;
+    }
+}

@@ -1,0 +1,167 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Terrace.Core;
+
+/// <summary>The opening choice survives later changes of club, office, division or display name.</summary>
+public sealed record CircuitOrigin(string Key, int Revision, string Digest, DateOnly Epoch, int Simulation,
+    int Seed, bool Inland, Guid Group, Guid Club, Guid City);
+
+public sealed partial class WorldState
+{
+    public CircuitOrigin? CircuitOrigin { get; private set; }
+
+    public void BindCircuit(CircuitOrigin origin)
+    {
+        if (CircuitOrigin != null) throw new InvalidOperationException("The circuit origin is immutable.");
+        CircuitRegister.Current.ValidateOrigin(this, origin);
+        CircuitOrigin = origin;
+    }
+}
+
+public sealed record CircuitPack(string Key, string Digest, string[] Requires);
+public sealed record FootballUnion(Guid Id, string Name, string Ru);
+public sealed record UnionMembership(Guid Club, Guid Association, DateOnly Since, DateOnly? Until = null)
+{
+    public bool Covers(DateOnly day) => Since <= day && (Until is null || day < Until);
+}
+public sealed record CircuitRegion(Guid Id, Guid Country, string CountryRu, string Name, string Ru, string Pack,
+    Guid Competition, Guid Association, Dictionary<Guid, string> Cities, UnionMembership[] Memberships);
+
+/// <summary>Versioned, fictional region and association data independent of labels and division membership.</summary>
+public sealed class CircuitRegister
+{
+    private sealed record Document(int Schema, string Key, int Revision, DateOnly Epoch, int Simulation,
+        string Source, CircuitPack[] Packs, FootballUnion[] Associations, CircuitRegion[] Regions);
+
+    private readonly Document _data;
+    public string Digest { get; }
+    public string Key => _data.Key;
+    public int Revision => _data.Revision;
+    public int Simulation => _data.Simulation;
+    public DateOnly Epoch => _data.Epoch;
+    public IReadOnlyList<CircuitPack> Packs => Array.AsReadOnly(_data.Packs);
+    public IReadOnlyList<CircuitRegion> Regions => Array.AsReadOnly(_data.Regions);
+    private static readonly Lazy<CircuitRegister> Bundled = new(() =>
+    {
+        using var stream = typeof(CircuitRegister).Assembly.GetManifestResourceStream("Terrace.Core.Content.circuits-v1.json")
+            ?? throw new InvalidDataException("Missing circuit register.");
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return Parse(buffer.ToArray());
+    });
+
+    public static CircuitRegister Current => Bundled.Value;
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+
+    public static CircuitRegister Parse(byte[] bytes)
+    {
+        if (bytes.Length is 0 or > 1048576) throw new InvalidDataException("Invalid circuit size.");
+        try
+        {
+            using var json = JsonDocument.Parse(bytes);
+            CheckKeys(json.RootElement);
+            var data = json.RootElement.Deserialize<Document>(Options) ?? throw new InvalidDataException("No register.");
+            return new CircuitRegister(data, Convert.ToHexString(SHA256.HashData(bytes)));
+        }
+        catch (JsonException ex) { throw new InvalidDataException("Malformed circuit data.", ex); }
+    }
+
+    private static void CheckKeys(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var field in element.EnumerateObject())
+            {
+                if (!names.Add(field.Name)) throw new InvalidDataException("Duplicate circuit field.");
+                CheckKeys(field.Value);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+            foreach (var item in element.EnumerateArray()) CheckKeys(item);
+    }
+
+    private CircuitRegister(Document data, string digest)
+    {
+        _data = data;
+        Digest = digest;
+        static bool Text(string? s) => !string.IsNullOrWhiteSpace(s) && s.Length <= 200 && !s.Any(char.IsControl);
+        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits", Simulation: 1,
+                Packs.Length: > 0, Associations.Length: > 0, Regions.Length: > 0 }
+            || !Text(data.Source) || Epoch != new DateOnly(2026, 7, 1))
+            throw new InvalidDataException("Unsupported circuit metadata.");
+        var packs = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var p in data.Packs)
+        {
+            if (p == null || !Text(p.Key) || p.Key.Any(c => c != '-' && !char.IsAsciiLetterOrDigit(c))
+                || p.Digest is not { Length: 64 } || !p.Digest.All(char.IsAsciiHexDigit) || p.Requires == null
+                || p.Requires.Distinct().Count() != p.Requires.Length || !p.Requires.All(packs.Contains) || !packs.Add(p.Key))
+                throw new InvalidDataException("Invalid circuit dependency or digest.");
+        }
+        var keys = new HashSet<Guid> { Guid.Empty };
+        foreach (var a in data.Associations)
+            if (a == null || !keys.Add(a.Id) || !Text(a.Name) || !Text(a.Ru))
+                throw new InvalidDataException("Invalid football association.");
+        var roster = new HashSet<Guid>();
+        var regionPacks = new HashSet<string>();
+        foreach (var r in data.Regions)
+        {
+            if (r == null || !keys.Add(r.Id) || !keys.Add(r.Competition) || !packs.Contains(r.Pack) || !regionPacks.Add(r.Pack)
+                || r.Country == Guid.Empty || !Text(r.CountryRu) || !Text(r.Name) || !Text(r.Ru)
+                || !data.Associations.Any(a => a.Id == r.Association)
+                || r.Cities is not { Count: > 0 } || r.Cities.Any(c => !keys.Add(c.Key) || !Text(c.Value))
+                || r.Memberships is not { Length: > 0 } || r.Memberships.Any(m => m == null || m.Club == Guid.Empty
+                    || m.Since == default || m.Until <= m.Since || !data.Associations.Any(a => a.Id == m.Association)))
+                throw new InvalidDataException("Invalid region or football affiliation.");
+            foreach (var club in r.Memberships.GroupBy(m => m.Club))
+            {
+                if (!roster.Add(club.Key) || !keys.Add(club.Key)
+                    || !club.Any(m => m.Covers(Epoch) && m.Association == r.Association))
+                    throw new InvalidDataException("Ineligible founding club.");
+                UnionMembership? previous = null;
+                foreach (var term in club.OrderBy(m => m.Since))
+                {
+                    if (previous != null && previous.Covers(term.Since))
+                        throw new InvalidDataException("Overlapping association terms.");
+                    previous = term;
+                }
+            }
+        }
+    }
+
+    public FootballUnion? AssociationOn(ClubId club, DateOnly on)
+    {
+        var term = _data.Regions.SelectMany(r => r.Memberships).SingleOrDefault(m => m.Club == club.Value && m.Covers(on));
+        return term == null ? null : _data.Associations.Single(a => a.Id == term.Association);
+    }
+
+    public CircuitRegion? RegionOf(CityId city) => _data.Regions.SingleOrDefault(r => r.Cities.ContainsKey(city.Value));
+
+    public void ValidateOrigin(WorldState world, CircuitOrigin origin)
+    {
+        var club = new ClubId(origin.Club);
+        if (origin.Key != Key || origin.Digest != Digest || origin.Revision != Revision || origin.Epoch != Epoch
+            || origin.Simulation != Simulation || origin.Seed != world.RandomSeed || world.CurrentDate < Epoch
+            || !world.Organizations.TryGetValue(new(origin.Group), out var group) || group.ClubId != club
+            || !world.Clubs.TryGetValue(club, out var team) || team.HomeVenueId is not { } home
+            || !world.Venues.TryGetValue(home, out var ground) || ground.CityId.Value != origin.City
+            || AssociationOn(club, Epoch) == null || origin.Inland != SerrandiaPyramid.IsEnrolled(world))
+            throw new InvalidDataException("The founding circuit, roster or release did not match.");
+        foreach (var region in Regions)
+        {
+            if (region.Competition == SerrandiaPyramid.Lower.Value && !origin.Inland) continue;
+            var members = region.Memberships.Where(m => m.Covers(Epoch)).Select(m => new ClubId(m.Club)).ToHashSet();
+            var opening = world.Seasons.FirstOrDefault(s => s.CompetitionId.Value == region.Competition);
+            if (opening == null || !members.SetEquals(opening.Participants)
+                || members.Any(c => !world.Clubs.TryGetValue(c, out var t) || t.HomeVenueId is not { } venue
+                    || !world.Venues.TryGetValue(venue, out var v) || !region.Cities.ContainsKey(v.CityId.Value)
+                    || !world.Cities.TryGetValue(v.CityId, out var city) || city.CountryId.Value != region.Country))
+                throw new InvalidDataException("The founding division has inconsistent geography or clubs.");
+        }
+    }
+}

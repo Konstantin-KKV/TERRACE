@@ -445,4 +445,3 @@ Existing evidence or nearest integration point — `src/Terrace.Simulation/Seaso
 P8-786–790 · Internal playtest starts are test fixtures. Add normal validated scenarios, branching goals and decade-long continued play through the standard scheduler.
 
 Existing evidence or nearest integration point — `src/Terrace.Client/StartScene.cs`, `tools/qa/InternalExportCheck.cs`
-
