@@ -24,7 +24,7 @@ public sealed partial class JsonCampaignStore
                 && index.History[h.Id].Count == 1;
             MatchdayPlan Visit(Guid id)
             {
-                var visit = world.MatchdayPlans.Find(p => p.Outcome?.HistoryId.Value == id);
+                var visit = index.Visit(id);
                 if (visit == null || !PaidVisit(index,visit,owner,id) || !pair.All(visit.Outcome!.Attendees.Contains)
                     || index.Fixtures[visit.FixtureId] is not [{ Kind: FootballFixtureKind.Club }])
                     throw new InvalidDataException("Both witnesses must attend the same paid club fixture.");
@@ -58,8 +58,7 @@ public sealed partial class JsonCampaignStore
                     current.Venue == MatchdayVenue.Away ? StandReturn.Trip : StandReturn.Home) != e.DefinitionId)
                 throw new InvalidDataException("A return needs an earlier decision and two opposite-venue visits.");
 
-            var votes = world.History.Where(h => h.Type is "EventTriggered" or "EventResolved" or "EventSuperseded"
-                && h.RelatedEntityIds.FirstOrDefault() == e.Id.Value).ToArray();
+            var votes = IndexFor(world).Minutes(e.Id.Value);
             var option = definition.Choices.FirstOrDefault(c => c.Id == e.SelectedChoiceId);
             var age = (e.ResolvedOn ?? world.CurrentDate).DayNumber - e.TriggeredOn.DayNumber;
             if (votes.Length != (e.ResolvedOn == null ? 1 : 2) || votes[0].Type != "EventTriggered" || votes[0].Date != source.Date

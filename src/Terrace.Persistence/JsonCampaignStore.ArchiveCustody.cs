@@ -45,8 +45,7 @@ public sealed partial class JsonCampaignStore
                 || !found.RelatedEntityIds.SequenceEqual([owner.Value,book.Id.Value,meeting.Id.Value,pair[0].Value,pair[1].Value]))
                 throw new InvalidDataException("Custody needs the original programme, its witness and a new learner.");
 
-            var records = world.History.Where(h => h.Type is "EventTriggered" or "EventResolved" or "EventSuperseded"
-                && h.RelatedEntityIds.FirstOrDefault() == id).ToArray();
+            var records = IndexFor(world).Minutes(id);
             var option = definition!.Choices.FirstOrDefault(c => c.Id == e.SelectedChoiceId);
             var days = (e.ResolvedOn ?? world.CurrentDate).DayNumber - found.Date.DayNumber;
             if (records.Length != (e.ResolvedOn == null ? 1 : 2) || days < 0 || e.ResolvedOn > world.CurrentDate

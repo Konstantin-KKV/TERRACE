@@ -35,8 +35,7 @@ public sealed partial class JsonCampaignStore
                     && h.RelatedEntityIds.SequenceEqual([owner.Value,gathering.Id.Value,attendance.HistoryId.Value])) != 1)
                 throw new InvalidDataException("Invalid tradition, volunteers or offer date.");
 
-            var records = world.History.Where(h => h.Type is "EventTriggered" or "EventResolved" or "EventSuperseded"
-                && h.RelatedEntityIds.FirstOrDefault() == id).ToArray();
+            var records = IndexFor(world).Minutes(id);
             if (records.Length != (item.ResolvedOn == null ? 1 : 2)
                 || records.Any(h => h.RestrictedTo is not { Count: 1 } || !h.RestrictedTo.Contains(owner)
                     || !h.RelatedEntityIds.SequenceEqual([id,owner.Value,cause.Value]))
@@ -50,7 +49,7 @@ public sealed partial class JsonCampaignStore
                         || records[1].Description != $"{rule.En}: {choice.En}."))
                 throw new InvalidDataException("Invalid project choice or deadline.");
 
-            var bookings = world.History.Where(h => h.Type == "CommunityEventScheduled" && h.RelatedEntityIds.Contains(id)).ToArray();
+            var bookings = IndexFor(world).MeetingReceipts(id);
             if (choice?.Kind is not { } kind)
             {
                 if (bookings.Length != 0) throw new InvalidDataException("A project without approval charged the group.");

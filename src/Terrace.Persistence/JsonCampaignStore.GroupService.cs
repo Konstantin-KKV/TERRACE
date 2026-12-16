@@ -38,13 +38,12 @@ public sealed partial class JsonCampaignStore
             if (m.Kind is ServiceKind.Home or ServiceKind.Away)
                 foreach (var receipt in m.Records)
                 {
-                    var plan = world.MatchdayPlans.Find(p => p.Outcome?.HistoryId == receipt);
+                    var plan = index.Visit(receipt.Value);
                     if (plan == null || !PaidVisit(index,plan,owner,receipt.Value))
                         throw new InvalidDataException("Missing confirmed service visit.");
                 }
 
-            var votes = world.History.Where(h => h.Type is "EventTriggered" or "EventResolved" or "EventSuperseded"
-                && h.RelatedEntityIds.FirstOrDefault() == id).ToArray();
+            var votes = IndexFor(world).Minutes(id);
             Guid[] links = [id,owner.Value,source.Id.Value];
             var option = definition.Choices.FirstOrDefault(c => c.Id == e.SelectedChoiceId);
             var age = (e.ResolvedOn ?? world.CurrentDate).DayNumber - e.TriggeredOn.DayNumber;

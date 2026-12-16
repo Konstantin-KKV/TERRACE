@@ -107,10 +107,36 @@ public sealed partial class WorldState
     /// to no other season. A season is complete exactly when all of its fixtures are resolved, and a completed season's
     /// completion record must already be in the history. Fixtures and history must therefore be added first.
     /// </summary>
-    public void AddSeason(LeagueSeason season)
+    public void AddSeason(LeagueSeason season) => AddSeasons([season]);
+
+    /// <summary>
+    /// Restore a calendar in saved order. All validation uses one snapshot of fixture and completion
+    /// references. No new season becomes visible if a later record fails.
+    /// </summary>
+    public void AddSeasons(IReadOnlyList<LeagueSeason> seasons)
     {
-        if (_seasons.Any(existing => existing.Id == season.Id))
-            throw new InvalidOperationException($"Season {season.Id.Value} already exists.");
+        if (seasons.Count == 0) return;
+        var indexed = new Dictionary<FixtureId, Fixture>(Fixtures.Count);
+        foreach (var game in Fixtures)
+            if (!indexed.TryAdd(game.Id, game))
+                throw new InvalidOperationException($"Repeated fixture {game.Id.Value}.");
+        var ids = _seasons.Select(s => s.Id).ToHashSet();
+        var reserved = _seasons.SelectMany(s => s.FixtureIds).ToHashSet();
+        var completions = seasons.Count > 1 && seasons.Any(s => s.IsComplete)
+            ? History.Where(e => e.Type == SeasonCompletedHistoryType).ToLookup(e => e.Id)
+            : null;
+        foreach (var season in seasons)
+        {
+            if (!ids.Add(season.Id))
+                throw new InvalidOperationException($"Season {season.Id.Value} already exists.");
+            ValidateSeason(season, indexed, reserved, completions);
+        }
+        _seasons.AddRange(seasons);
+    }
+
+    private void ValidateSeason(LeagueSeason season, Dictionary<FixtureId, Fixture> indexed,
+        HashSet<FixtureId> reserved, ILookup<EventId, HistoricalEvent>? completions)
+    {
         if (string.IsNullOrWhiteSpace(season.CompetitionName) || string.IsNullOrWhiteSpace(season.Name))
             throw new InvalidOperationException($"Season {season.Id.Value} must have a competition name and a season name.");
         if (season.Participants.Count < 2 || season.Participants.Distinct().Count() != season.Participants.Count)
@@ -122,11 +148,6 @@ public sealed partial class WorldState
 
         var participants = season.Participants.ToHashSet();
         var fixtures = new List<Fixture>();
-        var indexed = new Dictionary<FixtureId,Fixture>();
-        var reserved = _seasons.SelectMany(s => s.FixtureIds).ToHashSet();
-        foreach (var game in Fixtures)
-            if (!indexed.TryAdd(game.Id,game))
-                throw new InvalidOperationException($"Repeated fixture {game.Id.Value}.");
         foreach (var fixtureId in season.FixtureIds)
         {
             var fixture = indexed.GetValueOrDefault(fixtureId)
@@ -134,7 +155,7 @@ public sealed partial class WorldState
             if (fixture.HomeClubId == fixture.AwayClubId
                 || !participants.Contains(fixture.HomeClubId) || !participants.Contains(fixture.AwayClubId))
                 throw new InvalidOperationException($"Fixture {fixtureId.Value} is not played between two participants of season {season.Id.Value}.");
-            if (reserved.Contains(fixtureId))
+            if (!reserved.Add(fixtureId))
                 throw new InvalidOperationException($"Fixture {fixtureId.Value} already belongs to another season.");
             fixtures.Add(fixture);
         }
@@ -147,9 +168,7 @@ public sealed partial class WorldState
                 ? $"Season {season.Id.Value} is marked complete but has unresolved fixtures."
                 : $"Season {season.Id.Value} has every fixture resolved but no completion record.");
         if (season.CompletedOn is { } completedOn && season.CompletionHistoryId is { } historyId)
-            ValidateSeasonCompletion(season, fixtures.Max(fixture => fixture.Date), completedOn, historyId);
-
-        _seasons.Add(season);
+            ValidateSeasonCompletion(season, fixtures.Max(fixture => fixture.Date), completedOn, historyId, completions);
     }
 
     /// <summary>Install two independently validated division schedules as one calendar decision.</summary>
@@ -165,8 +184,7 @@ public sealed partial class WorldState
         {
             Fixtures.AddRange(upperFixtures);
             Fixtures.AddRange(lowerFixtures);
-            AddSeason(upper);
-            AddSeason(lower);
+            AddSeasons([upper, lower]);
         }
         catch (InvalidOperationException)
         {
@@ -200,11 +218,12 @@ public sealed partial class WorldState
         return completed;
     }
 
-    private void ValidateSeasonCompletion(LeagueSeason season, DateOnly finalRound, DateOnly completedOn, EventId historyId)
+    private void ValidateSeasonCompletion(LeagueSeason season, DateOnly finalRound, DateOnly completedOn, EventId historyId,
+        ILookup<EventId, HistoricalEvent>? completions = null)
     {
         if (completedOn != finalRound || completedOn > CurrentDate)
             throw new InvalidOperationException($"Season {season.Id.Value} must complete on its final fixture date.");
-        if (!History.Any(item => item.Id == historyId && item.Type == SeasonCompletedHistoryType &&
+        if (!(completions?[historyId] ?? History).Any(item => item.Id == historyId && item.Type == SeasonCompletedHistoryType &&
                 item.Date == completedOn && item.RelatedEntityIds.Contains(season.Id.Value) &&
                 item.RelatedEntityIds.Contains(season.CompetitionId.Value)))
             throw new InvalidOperationException($"Season {season.Id.Value} has no matching completion record for {completedOn:yyyy-MM-dd}.");

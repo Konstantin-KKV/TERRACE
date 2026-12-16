@@ -70,6 +70,47 @@ public sealed class CommunityEventPersistenceTests
     }
 
     [Fact]
+    public void Two_completed_meetings_cannot_claim_the_same_print_or_share_a_charge()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        sim.RecruitMember(NorthStand, new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000005")));
+        sim.RecruitMember(NorthStand, new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000006")));
+        foreach (var day in new[] { StoryDay, StoryDay.AddDays(3) })
+        {
+            sim.ScheduleCommunityEvent(NorthStand, CommunityEventKind.Culture, CommunityEventScale.Local, day, null);
+            sim.AdvanceTo(day);
+        }
+        Assert.Equal(2, world.Collectibles.Count);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var original = File.ReadAllText(path);
+            Assert.Equal(world.Collectibles, store.Load(path).Collectibles);
+            foreach (var kind in new[] { "reused", "payment", "missing", "extra", "crossed" })
+            {
+                var copy = JsonNode.Parse(original)!;
+                var meetings = copy["CommunityEvents"]!.AsArray();
+                var prints = copy["Collectibles"]!.AsArray();
+                switch (kind)
+                {
+                    case "reused":
+                        meetings[1]!["Outcome"]!["CollectibleId"] = meetings[0]!["Outcome"]!["CollectibleId"]!.DeepClone();
+                        prints.RemoveAt(1);
+                        break;
+                    case "payment": meetings[1]!["TransactionId"] = meetings[0]!["TransactionId"]!.DeepClone(); break;
+                    case "missing": prints.RemoveAt(0); break;
+                    case "extra": prints.Add(prints[0]!.DeepClone()); break;
+                    case "crossed": prints[0]!["SourceEventId"] = prints[1]!["SourceEventId"]!.DeepClone(); break;
+                }
+                File.WriteAllText(path, copy.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+        });
+    }
+
+    [Fact]
     public void An_understaffed_tournament_has_no_collectible_and_legacy_saves_keep_their_world()
     {
         var world = CampaignFactory.CreateNewCampaign();

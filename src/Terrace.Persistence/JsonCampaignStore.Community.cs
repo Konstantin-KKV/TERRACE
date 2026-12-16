@@ -15,21 +15,33 @@ public sealed partial class JsonCampaignStore
         if (snapshot.FormatVersion < 11 && (snapshot.CommunityEvents is { Count: > 0 } || snapshot.Collectibles is { Count: > 0 }
                 || snapshot.PlayerTierEntries is { Count: > 0 }))
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain community events, collectibles, or player tier lists.");
+        // A meeting can pay for only one original and the original must point back to that meeting.
+        // Consume every claim exactly once. Keep the saved list order for subsequent ranking and display.
+        var events = new Dictionary<Guid, CommunityEvent>();
+        var charges = new HashSet<Guid>();
+        var dates = new HashSet<(Guid Group, DateOnly Day)>();
+        var earned = new HashSet<Guid>();
         foreach (var item in snapshot.CommunityEvents ?? [])
-            world.CommunityEvents.Add(FromCommunitySnapshot(item, world));
+        {
+            var meeting = FromCommunitySnapshot(item, world);
+            if (!events.TryAdd(item.Id, meeting) || !charges.Add(item.TransactionId)
+                || !dates.Add((item.OrganizationId, item.EventDate))
+                || (meeting.Outcome?.CollectibleId is { } original && !earned.Add(original.Value)))
+                throw new InvalidDataException($"Community event {item.Id} repeats a meeting, payment, group date or collectible.");
+            world.CommunityEvents.Add(meeting);
+        }
         foreach (var saved in snapshot.Collectibles ?? [])
         {
             var owner = new OrganizationId(saved.OwnerId);
-            var source = world.CommunityEvents.SingleOrDefault(item => item.Id.Value == saved.SourceEventId
-                && item.OrganizationId == owner && item.Outcome?.CollectibleId?.Value == saved.Id);
-            if (source is null || source.EventDate != saved.AcquiredOn || string.IsNullOrWhiteSpace(saved.Name)
-                || world.Collectibles.Any(item => item.Id.Value == saved.Id)
+            if (!events.TryGetValue(saved.SourceEventId, out var source) || source.OrganizationId != owner
+                || source.Outcome?.CollectibleId?.Value != saved.Id || !earned.Remove(saved.Id)
+                || source.EventDate != saved.AcquiredOn || string.IsNullOrWhiteSpace(saved.Name)
                 || !IndexFor(world).History[new EventId(saved.HistoryId)].Any(item => item.Type == "CommunityCollectibleAcquired"))
                 throw new InvalidDataException($"Collectible {saved.Id} lacks its earned event or acquisition record.");
             world.Collectibles.Add(new SupporterCollectible(new CollectibleId(saved.Id), owner, source.Id, saved.AcquiredOn,
                 saved.Name, saved.Description, new EventId(saved.HistoryId)) { Provenance = saved.Provenance });
         }
-        if (world.CommunityEvents.Any(item => item.Outcome?.CollectibleId is { } earned && world.Collectibles.All(asset => asset.Id != earned)))
+        if (earned.Count > 0)
             throw new InvalidDataException("A completed community event is missing its collectible.");
 
         foreach (var tier in snapshot.PlayerTierEntries ?? [])
@@ -49,8 +61,6 @@ public sealed partial class JsonCampaignStore
         if (!world.Organizations.ContainsKey(organization) || !Enum.IsDefined(saved.Kind) || !Enum.IsDefined(saved.Scale)
             || string.IsNullOrWhiteSpace(saved.Name) || string.IsNullOrWhiteSpace(saved.Locality) || string.IsNullOrWhiteSpace(saved.Venue)
             || saved.ScheduledOn >= saved.EventDate || saved.RequiredParticipants < 1 || saved.Cost <= 0
-            || world.CommunityEvents.Any(item => item.Id.Value == saved.Id || item.TransactionId == saved.TransactionId
-                || (item.OrganizationId == organization && item.EventDate == saved.EventDate))
             || !IndexFor(world).Transactions[saved.TransactionId].Any(item => item.Source == saved.OrganizationId.ToString()
                 && item.Amount == -saved.Cost && item.Date == saved.ScheduledOn)
             || !IndexFor(world).History[new EventId(saved.SchedulingHistoryId)].Any(item => item.Type == "CommunityEventScheduled"))

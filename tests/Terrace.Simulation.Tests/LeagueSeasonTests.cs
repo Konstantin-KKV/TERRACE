@@ -268,6 +268,27 @@ public class LeagueSeasonTests
     }
 
     [Fact]
+    public void A_calendar_rejects_cross_season_collisions_atomically_and_reuses_no_stale_index()
+    {
+        var world = TwoClubWorld(out var x, out var y);
+        var game = new Fixture(new FixtureId(Guid.NewGuid()), x, y, new DateOnly(2026, 8, 1));
+        var next = new Fixture(new FixtureId(Guid.NewGuid()), y, x, new DateOnly(2027, 8, 1));
+        world.Fixtures.AddRange([game, next]);
+        var competition = new CompetitionId(Guid.NewGuid());
+        var first = new LeagueSeason(new SeasonId(Guid.NewGuid()), competition, "League", "First", [x, y], [game.Id]);
+        var second = new LeagueSeason(new SeasonId(Guid.NewGuid()), competition, "League", "Second", [x, y], [next.Id]);
+        Assert.Throws<InvalidOperationException>(() => world.AddSeasons([first, second with { Id = first.Id }]));
+        Assert.Throws<InvalidOperationException>(() => world.AddSeasons([first, second with { FixtureIds = first.FixtureIds }]));
+        world.Fixtures.Add(game);
+        Assert.Throws<InvalidOperationException>(() => world.AddSeasons([first, second]));
+        Assert.Empty(world.Seasons);
+        world.Fixtures.RemoveAt(2);
+        world.AddSeasons([first, second]);
+        Assert.Equal(new[] { first, second }, world.Seasons);
+        Assert.Throws<InvalidOperationException>(() => world.AddSeason(first with { Id = new SeasonId(Guid.NewGuid()) }));
+    }
+
+    [Fact]
     public void Season_invariants_reject_inconsistent_seasons()
     {
         var world = TwoClubWorld(out var x, out var y);

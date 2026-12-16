@@ -196,8 +196,29 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private sealed class LoadIndex
     {
+        // Requested only by final checks, after all saved meetings, visits and minutes
+        // have been restored. Preserve order and duplicate records for the validators.
+        private readonly WorldState _source;
+        private ILookup<Guid, HistoricalEvent>? _minutes;
+        private ILookup<Guid, MatchdayPlan>? _visits;
+        private HistoricalEvent[]? _bookings;
+
+        public HistoricalEvent[] Minutes(Guid decision) =>
+            (_minutes ??= _source.History
+                .Where(h => h.Type is "EventTriggered" or "EventResolved" or "EventSuperseded")
+                .ToLookup(h => h.RelatedEntityIds.FirstOrDefault()))[decision].ToArray();
+
+        public MatchdayPlan? Visit(Guid receipt) =>
+            (_visits ??= _source.MatchdayPlans.Where(p => p.Outcome != null)
+                .ToLookup(p => p.Outcome!.HistoryId.Value))[receipt].FirstOrDefault();
+
+        public HistoricalEvent[] MeetingReceipts(Guid decision) =>
+            (_bookings ??= _source.History.Where(h => h.Type == "CommunityEventScheduled").ToArray())
+                .Where(h => h.RelatedEntityIds.Contains(decision)).ToArray();
+
         public LoadIndex(WorldState world)
         {
+            _source = world;
             Fixtures = new LoadLookup<FixtureId, Fixture>(world.Fixtures, static fixture => fixture.Id);
             Transactions = new LoadLookup<Guid, FinancialTransaction>(world.Transactions, static transaction => transaction.Id);
             History = new LoadLookup<EventId, HistoricalEvent>(world.History, static record => record.Id);

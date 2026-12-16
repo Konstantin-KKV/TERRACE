@@ -474,23 +474,21 @@ public sealed partial class JsonCampaignStore
         if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain league seasons.");
         RecordPhase("chants");
-        foreach (var season in snapshot.Seasons ?? new())
+        try
         {
-            try
-            {
-                world.AddSeason(new LeagueSeason(new SeasonId(season.Id), new CompetitionId(season.CompetitionId), season.CompetitionName,
+            world.AddSeasons((snapshot.Seasons ?? []).Select(season =>
+                new LeagueSeason(new SeasonId(season.Id), new CompetitionId(season.CompetitionId), season.CompetitionName,
                     season.Name, season.ParticipantClubIds.Select(id => new ClubId(id)).ToList(),
                     season.FixtureIds.Select(id => new FixtureId(id)).ToList())
                 {
                     Provenance = season.Provenance ?? DataProvenance.Unverified,
                     CompletedOn = season.CompletedOn,
                     CompletionHistoryId = season.CompletionHistoryId is { } historyId ? new EventId(historyId) : null
-                });
-            }
-            catch (InvalidOperationException exception)
-            {
-                throw new InvalidDataException($"Season {season.Id} is invalid: {exception.Message}", exception);
-            }
+                }).ToList());
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidDataException($"Invalid season calendar: {exception.Message}", exception);
         }
         if (snapshot.FormatVersion < 5 && (snapshot.Choreographies is { Count: > 0 } || snapshot.ChoreographyProposals is { Count: > 0 }
                 || snapshot.OrganizationRelationships is { Count: > 0 }))
