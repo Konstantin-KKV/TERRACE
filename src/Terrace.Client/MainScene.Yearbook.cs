@@ -391,6 +391,25 @@ public partial class MainScene
                         OverviewLabel(details,BiographyText($"Copies handed out · {review.HandedOut}. Most read · {review.MostRead} ({review.Readers}).",
                             $"Роздано · {review.HandedOut}. Больше всего читателей · {review.MostRead} ({review.Readers})."),18,Ink);
                 }
+                if (book.IndependentSales(year) is { } sales)
+                {
+                    var summary=BiographyText($"Stall sales · {sales.Copies} copies across {sales.Issues} issues",
+                        $"Продажи со стойки · {sales.Copies} экз. за год · выпусков {sales.Issues}");
+                    BoldLabel(details,summary,17,Ink).Name="honours-sales";
+                    if (sales.JointCopies>0)
+                        OverviewLabel(details,BiographyText($"With a joint cover · {sales.JointCopies}",
+                            $"Совместная обложка · {sales.JointCopies} экз."),16,MutedInk);
+                    var leader=sales.Tied>1 ? BiographyText($"Joint lead ({sales.Tied})",$"Выпусков с равным результатом · {sales.Tied}") :
+                        BiographyText("Most copies sold","Больше всего продаж");
+                    var link=SeasonLink(details,$"{leader}   /   {sales.Best}   ·   {sales.Title}","honours-stall",()=>
+                    {
+                        SelectReporter(_world.Career);
+                        _pressFixture=sales.Fixture;
+                        _annualSale=sales.Receipt;
+                        ReadPaper(_journalDesk,"reporting");
+                    });
+                    link.SetMeta("source",sales.Receipt.Value.ToString());
+                }
                 var highlight = milestones.GetValueOrDefault(year);
                 var caption = highlight == null ? BiographyText("My story","Мой путь") :
                     MatchDate(highlight.Date) + "   /   " + highlight.Heading;

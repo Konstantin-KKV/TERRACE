@@ -34,7 +34,7 @@ class TestPhase8Gate(unittest.TestCase):
     def test_recent_observers_require_their_own_ordered_outcomes_and_evidence(self):
         names = {"profiles", "readermeet", "readerwrite", "ticketincome", "ticketnone", "members", "stayteam", "form", "hall", "halt", "haltprint", "duesmove", "dueslink", "grantride", "grantcloth", "duesheld", "duespaid", "port", "portlocal", "repeat", "amend", "neutral", "appeal", "brief", "standcover", "standrest", "arrears", "playcup", "byline", "mediated", "bytalk", "bywait", "bydecline", "pantry", "pantryhold", "printteach", "printlocal", "printstay", "printreturn", "newtown", "staying", "posting", "shuttle", "familyroots", "hometown", "bychoice", "compare", "decline", "otherclub", "otherreturn", "roomstudy", "roombare", "plate", "gate", "honour", "reopen", "typeface", "resale", "share", "repay", "nobid",
                  "signedvote", "signednote", "shirts", "civic", "sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
-                 "portfolio", "jointcover", "society", "shift", "newjob", "pledge", "rail", "symboloptions",
+                 "yearsale", "portfolio", "jointcover", "society", "shift", "newjob", "pledge", "rail", "symboloptions",
                  "sectionfriend", "sectionprints", "chapter", "chaptergift", "chapterskip",
                  "studenthome", "studentaway", "apprentice", "apprenticepass", "apprenticefree", "apprenticeadmit"}
         self.assertEqual(set(PROOFS), names)
@@ -152,6 +152,10 @@ class TestPhase8Gate(unittest.TestCase):
         listed = "GODOT PORTFOLIO PASS RU (1280, 720) sale=1 revision=1 public=1 reload=1 hidden=1"
         chain = "\n".join([artist,cover,listed])
         self.assertEqual(self.check_proof("portfolio",chain),"pass")
+        annual=chain+"\nGODOT YEAR SALES PASS RU (1280, 720) sold=8 issues=1 joint=8 receipt=1 private=1"
+        self.assertEqual(self.check_proof("yearsale",annual),"pass")
+        for changed in [chain,annual.replace("receipt=1","receipt=0"),annual.replace("private=1","private=0")]:
+            self.assertNotEqual(self.check_proof("yearsale",changed),"pass")
         for changed in [chain.replace("hidden=1","hidden=0"), chain.replace(cover,""),chain.replace("partner=6","partner=0")]:
             self.assertNotEqual(self.check_proof("portfolio",changed),"pass")
         self.assertEqual(self.check_proof("jointcover",artist+"\n"+cover),"pass")

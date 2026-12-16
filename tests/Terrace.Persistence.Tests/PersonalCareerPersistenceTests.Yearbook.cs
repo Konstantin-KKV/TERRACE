@@ -224,4 +224,71 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(1,summary.HandedOut);
         Assert.Null(summary.Highlight);
     }
+
+    [Fact]
+    public void AnnualSales_show_paid_copies_even_after_credit_is_hidden_but_never_mix_private_accounts()
+    {
+        var (world,sim,terms)=JointCoverTests.FirstIssue();
+        var order=sim.OrderPublication(terms.Fixture,8,3,joint:true);
+        IssueSales? Review()=>SupporterYearbook.ForCareer(world,terms.Artist).IndependentSales(2026);
+        Assert.Null(Review());
+        sim.AdvanceTo(order.Due!.Value);
+        var book=world.Career!.Press!;
+        var sold=book.Publication!.Last();
+        var post=book.Reports.Single().Post!.Id;
+        var annual=Review()!;
+        Assert.Equal((8,8,8,1,1,sold.Id),(annual.Copies,annual.JointCopies,annual.Best,annual.Issues,annual.Tied,annual.Receipt));
+        sim.ListCover(post,sold.Id,true);
+        Assert.Equal(annual,Review());
+        sim.ListCover(post,sold.Id,false);
+        sim.ManagePublication(PrintAction.Draw);
+        Assert.Equal(annual,Review());
+        sim.SetPersonalMode(false);
+        Assert.Null(SupporterYearbook.ForGroup(world,terms.Client).IndependentSales(2026));
+        sim.SetPersonalMode(true);
+        sim.AdvanceTo(new DateOnly(2027,1,2));
+        var active=CivicSave(world);
+        var journal=SupporterYearbook.ForCareer(active,terms.Artist);
+        Assert.Equal(annual,journal.IndependentSales(2026));
+        Assert.Null(journal.IndependentSales(2027));
+    }
+
+    [Fact]
+    public void AnnualSales_ignore_cancelled_orders_and_sales_lacking_an_exact_receipt()
+    {
+        var (world,sim,game)=IndependentPressStart();
+        var order=sim.OrderPublication(game.Id,8,3);
+        var cancelled=CivicSave(world);
+        new CampaignSimulator(cancelled).ManagePublication(PrintAction.Close);
+        Assert.Null(SupporterYearbook.ForCareer(cancelled,Mikhail).IndependentSales(2026));
+        sim.AdvanceTo(order.Due!.Value);
+        var sale=world.Career!.Press!.Publication!.Last();
+        int at=world.History.FindIndex(h=>h.Id==sale.Id);
+        var record=world.History[at];
+        Assert.NotNull(SupporterYearbook.ForCareer(world,Mikhail).IndependentSales(2026));
+        foreach (var replacement in new[]{record with {Description="extra sales"},record with {RestrictedTo=null},
+                     record with {RelatedEntityIds=Array.Empty<Guid>()},record with {Date=order.Day}})
+        {
+            world.History[at]=replacement;
+            Assert.Null(SupporterYearbook.ForCareer(world,Mikhail).IndependentSales(2026));
+        }
+    }
+
+    [Theory]
+    [InlineData(4,1)]
+    [InlineData(3,2)]
+    public void AnnualSales_combine_only_units_actually_sold_in_both_batches_of_one_issue(int price,int batches)
+    {
+        var (world,sim,game)=IndependentPressStart();
+        var order=sim.OrderPublication(game.Id,40,price);
+        sim.AdvanceTo(order.Due!.Value);
+        var lowered=sim.ManagePublication(PrintAction.Markdown);
+        sim.AdvanceTo(lowered.Due!.Value);
+        var sales=world.Career!.Press!.Publication!.Where(e=>e.Sold>0).ToArray();
+        Assert.Equal(batches,sales.Length);
+        Assert.Equal(2,world.Career.Press.Publication!.Count(e=>e.Action is PrintAction.OpeningSale or PrintAction.LastSale));
+        var summary=SupporterYearbook.ForCareer(world,Mikhail).IndependentSales(2026)!;
+        Assert.Equal((1,sales.Sum(r=>r.Sold),sales.Last().Id),(summary.Issues,summary.Best,summary.Receipt));
+        Assert.InRange(summary.Copies,1,39);
+    }
 }

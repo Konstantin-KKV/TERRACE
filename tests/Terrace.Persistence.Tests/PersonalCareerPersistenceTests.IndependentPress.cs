@@ -422,6 +422,26 @@ public sealed partial class PersonalCareerPersistenceTests
             var loaded = store.Load(path);
             Assert.Equal(entries,loaded.Career!.Press!.Publication);
             Assert.Equal(world.PersonalBalance(Nikita),loaded.PersonalBalance(Nikita));
+            var yearbook=SupporterYearbook.ForCareer(loaded,Nikita);
+            Assert.Equal(entries.Sum(e=>e.Sold),yearbook.Years.Sum(year=>yearbook.IndependentSales(year)?.Copies??0));
+            foreach (var year in yearbook.Years)
+            {
+                var report=yearbook.IndependentSales(year);
+                var receipts=entries.Where(r=>r.Day.Year==year && r.Sold>0).ToArray();
+                if (receipts.Length==0)
+                {
+                    Assert.Null(report);
+                    continue;
+                }
+                var totals=receipts.GroupBy(r=>r.Fixture).ToDictionary(b=>b.Key,b=>b.Sum(r=>r.Sold));
+                Assert.Equal(totals.Count,report!.Issues);
+                Assert.Equal(totals.Values.Max(),report.Best);
+                Assert.Equal(report.Best,totals[report.Fixture]);
+                Assert.Equal(totals.Values.Count(n=>n==report.Best),report.Tied);
+                Assert.Equal(0,report.JointCopies);
+                Assert.Equal(receipts.Last(r=>r.Fixture==report.Fixture).Id,report.Receipt);
+                Assert.Equal(receipts.Sum(r=>r.Sold),report.Copies);
+            }
         });
     }
 }

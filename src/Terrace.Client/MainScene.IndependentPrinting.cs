@@ -5,6 +5,7 @@ using Terrace.Core;
 
 public partial class MainScene
 {
+    private EventId? _annualSale;
     private int _printRun = 8, _coverPrice = 3;
 
     private PrintSupplier _printSupplier = PrintSupplier.CopyShop;
@@ -166,7 +167,7 @@ public partial class MainScene
             detail.AddChild(select);
             var lines = new VBoxContainer();
             detail.AddChild(lines);
-            void Show(int i)
+            void Show(int i,EventId? focus=null)
             {
                 ClearChildren(lines);
                 var record = orders[i];
@@ -181,7 +182,16 @@ public partial class MainScene
                 OverviewLabel(lines,T("Stall figures show sold / demand.","Продажи указаны в формате продано / спрос."),16,MutedInk);
                 foreach (var entry in journal.Where(e => e.Fixture == record.Fixture))
                 {
-                    OverviewLabel(lines,MatchDate(entry.Day) + "   " + PrintReceipt(entry),16,Ink);
+                    var text=MatchDate(entry.Day)+"   "+PrintReceipt(entry);
+                    if (entry.Id==focus)
+                    {
+                        var marker=BoldLabel(lines,text,18,Burgundy);
+                        marker.Name="print-year-source";
+                        marker.SetMeta("source",entry.Id.Value.ToString());
+                        marker.FocusMode=FocusModeEnum.All;
+                        FocusCareer("print-year-source");
+                    }
+                    else OverviewLabel(lines,text,16,Ink);
                     if (entry.Cover?.Share(career,entry) is { } fee)
                         OverviewLabel(lines,CharacterName(entry.Cover.Partner)+"  /  −"+Money(fee.Amount),16,Burgundy);
                     if (entry.Payment(career) is not { } movement) continue;
@@ -198,7 +208,17 @@ public partial class MainScene
                 }).Name = "print-source";
             }
             select.ItemSelected += index => Show((int)index);
-            Show(0);
+            var focus=_annualSale;
+            _annualSale=null;
+            int picked=focus!=null && journal.Find(e=>e.Id==focus) is { } sale ?
+                Array.FindIndex(orders,o=>o.Fixture==sale.Fixture) : -1;
+            if (picked>=0)
+            {
+                detail.Show();
+                select.Select(picked);
+                Show(picked,focus);
+            }
+            else Show(0);
         }
         if (last?.Due == null && article?.Published != null && journal?.Any(r => r.Fixture == article.Fixture) != true)
         {

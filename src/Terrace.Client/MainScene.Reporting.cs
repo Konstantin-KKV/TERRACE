@@ -84,6 +84,7 @@ public partial class MainScene
             _printRun = 8;
             _coverPrice = 3;
             _pressFixture = null;
+            _annualSale = null;
             _reporter = career;
         }
     }

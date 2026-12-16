@@ -23,6 +23,11 @@ public sealed record Citation(EventId Source, DateOnly Day, string Title, Fixtur
 public sealed record Nomination(Distinction Category, OrganizationId Group, CharacterId? Contributor, int Merit,
     IReadOnlyList<Citation> Evidence, bool Awarded, int PreviousWins);
 
+/// <summary>Units sold in one calendar year. A second sale is a distinct batch,
+/// not a second issue. A copy is not evidence of a unique reader.</summary>
+public sealed record IssueSales(int Copies,int Issues,int JointCopies,int Best,FixtureId Fixture,EventId Receipt,
+    DateOnly SoldOn,string Title,int Tied);
+
 public sealed record PressRecap(int Shared,int Letters,int HandedOut,FixtureId? Highlight,EventId? Source,
     DateOnly? Day,string? MostRead,FanzineIssueId? Issue,int Readers);
 
@@ -50,6 +55,41 @@ public sealed class SupporterYearbook
         public HashSet<EventId> Club = [], Local = [], Country = [];
     }
     private readonly Dictionary<int,Totals> _totals = [];
+    private readonly Dictionary<int,IssueSales> _sales = [];
+    public IssueSales? IndependentSales(int year) => _sales.GetValueOrDefault(year);
+
+    private void IndexSales(PersonalCareer career,IReadOnlyDictionary<EventId,HistoricalEvent> events)
+    {
+        if (career.Press?.Publication is not { } journal) return;
+        var issued=career.Press.Reports.Where(r=>r.Reporter==career.CharacterId &&
+            r.Published!=null && events.ContainsKey(r.Published.Id) && r.Post!=null && events.ContainsKey(r.Post.Id))
+            .ToDictionary(r=>r.Fixture);
+        var counted=new HashSet<EventId>();
+        var deliveries=new List<PrintEntry>();
+        foreach (var row in journal)
+        {
+            if (row.Action is not (PrintAction.OpeningSale or PrintAction.LastSale) || row.Sold<=0 ||
+                !issued.TryGetValue(row.Fixture,out var article) || !events.TryGetValue(row.Id,out var receipt) ||
+                receipt.Type!=IndependentPublication.RecordType || receipt.Date!=row.Day ||
+                receipt.RestrictedTo is not {Count:0} || receipt.Provenance!=DataProvenance.Simulated) continue;
+            var expected=row.Evidence(career,article);
+            if (receipt.Description!=expected.Description || !receipt.RelatedEntityIds.SequenceEqual(expected.RelatedEntityIds)
+                || !counted.Add(row.Id)) continue;
+            deliveries.Add(row);
+        }
+        foreach (var year in deliveries.GroupBy(r=>r.Day.Year))
+        {
+            var issues=year.GroupBy(row=>row.Fixture).Select(batch=>
+                (Sold:batch.Sum(r=>r.Sold),Last:batch.MaxBy(r=>r.Day)!))
+                .OrderByDescending(b=>b.Sold).ThenBy(b=>b.Last.Day).ThenBy(b=>b.Last.Id.Value).ToArray();
+            var lead=issues[0];
+            var source=lead.Last;
+            _sales[year.Key]=new(issues.Sum(b=>b.Sold),issues.Length,year.Where(e=>e.Cover!=null).Sum(e=>e.Sold),
+                lead.Sold,source.Fixture,source.Id,source.Day,issued[source.Fixture].Match,
+                issues.Count(b=>b.Sold==lead.Sold));
+        }
+    }
+
     private readonly Dictionary<int,List<HallCredit>> _halls = [];
     public sealed record HallCredit(SectionPrint Print,string Society,string Section,DateOnly On,EventId Source,
         bool Order,SectionCircuit? Citation);
@@ -348,6 +388,7 @@ public sealed class SupporterYearbook
                     At(stamp.Date).Visits++;
                     if (stamp.Venue == MatchdayVenue.Away) At(stamp.Date).Away++;
                 }
+            IndexSales(career,events);
             foreach (var report in career.Press?.Reports ?? [])
             {
                 if (report.Published is not { } printed || !events.ContainsKey(printed.Id)) continue;
