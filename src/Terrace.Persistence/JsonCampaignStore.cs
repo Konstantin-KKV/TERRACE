@@ -652,7 +652,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
         if ((snapshot.Sandbox != null) != (snapshot.FormatVersion >= SandboxFormatVersion) ||
-            snapshot.Sandbox == null && world.Seasons.Any(s=>s.Id.Value.ToString("D").StartsWith("51000000-0000-90",StringComparison.Ordinal)))
+            snapshot.Sandbox == null && world.Seasons.Any(SandboxCountry.IsLocal))
             throw new InvalidDataException("Missing local world or incompatible version.");
         if (snapshot.Sandbox != null) world.BindSandbox(snapshot.Sandbox);
         ValidateRegionalReviews(world, snapshot.FormatVersion);

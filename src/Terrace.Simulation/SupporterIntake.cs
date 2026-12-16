@@ -202,8 +202,11 @@ public sealed partial class CampaignSimulator
         return false;
     }
 
+    private SandboxCountry? EditedLeague(CompetitionId id) =>
+        _world.Sandbox?.Countries.FirstOrDefault(c=>c.Key("competition")==id.Value);
+
     private bool IsLiveCompetition(CompetitionId id) => id == PilotLeagueCalendar.CompetitionId
-        || _world.Calendars.Any(c => c.Includes(id))
+        || _world.Calendars.Any(c => c.Includes(id)) || EditedLeague(id)!=null
         || id == PilotPyramid.SecondCompetitionId && PilotPyramid.IsEnrolled(_world)
         || id == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world)
         || id == NorhavenLeague.Competition && NorhavenLeague.IsEnrolled(_world)
@@ -234,7 +237,8 @@ public sealed partial class CampaignSimulator
                     result.Add((season,opening));
                 continue;
             }
-            var generatedId = regional is not null ? regional.League.SeasonIdFor(opening.Year)
+            var generatedId = EditedLeague(season.CompetitionId) is { } edited ? LocalLeague(edited).SeasonIdFor(opening.Year)
+                : regional is not null ? regional.League.SeasonIdFor(opening.Year)
                 : veyland ? VeylandLeague.SeasonIdFor(opening.Year)
                 : norhaven ? NorhavenLeague.SeasonIdFor(opening.Year)
                 : season.CompetitionId == PilotLeagueCalendar.CompetitionId
@@ -260,6 +264,9 @@ public sealed partial class CampaignSimulator
         var countrySlots = country?.Regions.Single().Memberships
             .Select((m,i)=>(Club:new ClubId(m.Club),Slot:100000 + country.Schedule!.Code*1000 + i + 1))
             .ToDictionary(item=>item.Club,item=>item.Slot);
+        if (EditedLeague(season.CompetitionId) is { } local)
+            countrySlots = local.Ends.ToDictionary(t=>new ClubId(local.Key("club",t.Number)),
+                t=>local.Number*PilotLeagueCalendar.ParticipantCount+t.Number);
         var slots = season.Participants
             .Select((club, index) => (Club: club, Slot: countrySlots?[club] ?? offset + index + 1))
             .Select(entry => (entry.Club, CharacterId: SupporterIntake.CharacterIdFor(year, entry.Slot),

@@ -13,6 +13,9 @@ public static class SandboxFactory
         var world = CampaignFactory.CreateNewCampaign(seed);
         foreach (var c in project.Countries)
         {
+            if (c.Ends.Any(t=>world.Cities.Values.Any(place=>string.Equals(place.Name,t.City,StringComparison.OrdinalIgnoreCase)) ||
+                string.Equals(t.City,"Northport",StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("City");
             var country = c.Key("country");
             const string provenance = "fictional";
             var rates = c.Rates();

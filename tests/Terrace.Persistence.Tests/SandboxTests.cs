@@ -46,6 +46,14 @@ public sealed class SandboxTests
                     Assert.Equal(year-2025,games.Count(s=>s.IsComplete));
                     Assert.False(games.Last().IsComplete);
                     Assert.Equal(12,games.Last().FixtureIds.Count);
+                    foreach (var club in games.First().Participants)
+                    {
+                        var arrivals=world.Characters.Values.Where(person=>person.ClubAffinity==club &&
+                            person.Provenance==DataProvenance.Simulated).ToList();
+                        Assert.Equal(year-2026,arrivals.Count);
+                        Assert.All(arrivals,person=>Assert.Contains(world.History,h=>h.Type==SupporterIntake.HistoryType &&
+                            h.RelatedEntityIds.Contains(person.Id.Value)));
+                    }
                     Assert.Equal(c.Rates(),world.Countries[new CountryId(c.Key("country"))].SimulatedEconomy);
                 }
             }
@@ -66,6 +74,8 @@ public sealed class SandboxTests
             (project with {Countries=[broken]},"Team ID"),
             (project with {Countries=[first with {Rounds=7}]},"Schedule"),
             (project with {Countries=[first with {CostPercent=999}]},"Cost"),
+            (project with {Countries=[first with {Ends=[first.Ends[0] with {Treasury=5001},..first.Ends.Skip(1)]}]},"Treasury"),
+            (project with {Countries=[first with {Ends=[first.Ends[0] with {City="Moscow"},..first.Ends.Skip(1)]}]},"City"),
             (project with {StartEnd=6},"Start"),
             (project with {Parent="newer"},"Schema")})
             Assert.Equal(reason,Assert.Throws<InvalidDataException>(()=>SandboxFactory.Create(bad,99)).Message);
@@ -88,14 +98,18 @@ public sealed class SandboxTests
             var original=File.ReadAllText(file);
             foreach (Action<JsonNode> edit in new Action<JsonNode>[]{
                 n=>n["Sandbox"]=null,
+                n=>n["Sandbox"]!["Countries"]!.AsArray().RemoveAt(1),
+                n=>n["Sandbox"]!["Countries"]![0]!["Ends"]![0]!.AsObject().Remove("Treasury"),
                 n=>n["FormatVersion"]=66,
+                n=>n["Sandbox"]!["Countries"]![0]!["Ends"]![0]!.AsObject().Remove("Governance"),
                 n=>n["Sandbox"]!["Countries"]![0]!["Number"]=9009,
                 n=>n["Sandbox"]!["Countries"]![0]!["Rounds"]=0})
             {
                 var obj=JsonNode.Parse(original)!;
                 edit(obj);
                 File.WriteAllText(file,obj.ToJsonString());
-                Assert.Throws<InvalidDataException>(()=>store.Load(file));
+                var failure=Record.Exception(()=>store.Load(file));
+                Assert.True(failure is InvalidDataException or System.Text.Json.JsonException);
             }
         }
         finally { File.Delete(file); }

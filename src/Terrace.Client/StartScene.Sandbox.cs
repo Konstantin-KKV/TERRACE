@@ -10,6 +10,12 @@ using IO = System.IO;
 public partial class StartScene
 {
     private Button _sandboxOpen;
+    // Returning to change the slot or seed must also preserve unfinished and invalid fields.
+    private SupporterSandbox _draft;
+    private int _countryRow, _homeRow;
+    private string[] _pendingText;
+    private int _pendingRule;
+    private bool _draftChanged;
     private Control _editor;
 
     private void SandboxEntrance(Container top)
@@ -90,10 +96,19 @@ public partial class StartScene
             return picker;
         }
 
+        var project=_draft??SandboxFactory.Example();
+        var index=_countryRow;
+        var rowIndex=_homeRow;
+        string pendingImport=null;
         var head=Row();
         Line(head,L("WORLD EDITOR   /   LOCAL LEAGUES","РЕДАКТОР МИРА   /   МЕСТНЫЕ ЛИГИ"),29,true);
         void Close()
         {
+            _draft=project;
+            _countryRow=index;
+            _homeRow=rowIndex;
+            _pendingText=focus.OfType<LineEdit>().Select(field=>field.Text).ToArray();
+            _pendingRule=focus.OfType<OptionButton>().Single(field=>field.Name=="sandbox-rule").Selected;
             _editor=null;
             shade.QueueFree();
             _sandboxOpen.GrabFocus();
@@ -101,9 +116,6 @@ public partial class StartScene
         Command(head,"back",L("Back","Назад"),Close);
         Line(body,L("Fictional sandbox. Choose the group to start as. The pilot continues alongside both local leagues.",
             "Песочница. Выберите группу для старта. Пилотная лига продолжит играть рядом с вашими лигами."));
-        var project=SandboxFactory.Example();
-        var index=0;
-        var rowIndex=0;
         var section=Row();
         var region=Picker(section,"country",L("Country","Страна"));
         var countryName=Entry(section,"name",L("Country name","Название страны"));
@@ -161,7 +173,10 @@ public partial class StartScene
         }
         void Changed()
         {
-            if (!busy) note.Text=L("Preview to check the latest changes. Save a copy before opening another file.",
+            if (busy) return;
+            pendingImport=null;
+            _draftChanged=true;
+            note.Text=L("Preview to check the latest changes. Save a copy before opening another file.",
                 "Проверьте изменения. Перед открытием другого пакета сохраните копию.");
         }
         foreach (var field in focus.OfType<LineEdit>()) field.TextChanged+=_=>Changed();
@@ -230,18 +245,30 @@ public partial class StartScene
             var path=IO.Path.Combine(dir,"local-"+Guid.NewGuid().ToString("N")[..12]+".json");
             using (var stream=new IO.FileStream(path,IO.FileMode.CreateNew,IO.FileAccess.Write)) stream.Write(project.Export());
             ListFiles(path);
+            _draftChanged=false;
+            pendingImport=null;
             note.Text=L("Saved a new file   /   ","Копия сохранена   /   ")+IO.Path.GetFileName(path);
         }));
         Command(commands,"import",L("Open file","Открыть пакет"),()=>Attempt(()=>
         {
             if (files.Selected<0) {note.Text=L("No local files yet.","Пока нет локальных пакетов.");return;}
-            using var stream=IO.File.OpenRead(IO.Path.Combine(dir,files.GetItemText(files.Selected)));
+            var file=files.GetItemText(files.Selected);
+            if (_draftChanged && pendingImport!=file)
+            {
+                pendingImport=file;
+                note.Text=L("Unsaved changes. Press Open file again to replace this draft, or save a copy.",
+                    "Есть изменения. Чтобы заменить черновик, снова нажмите «Открыть пакет». Можно сохранить копию.");
+                return;
+            }
+            pendingImport=null;
+            using var stream=IO.File.OpenRead(IO.Path.Combine(dir,file));
             if (stream.Length>SupporterSandbox.Limit) throw new IO.InvalidDataException("Size");
             var bytes=new byte[stream.Length];
             stream.ReadExactly(bytes);
             var candidate=SupporterSandbox.Read(bytes);
             SandboxFactory.Create(candidate,Seed());
             project=candidate;
+            _draftChanged=false;
             index=project.Countries.ToList().FindIndex(c=>c.Number==project.StartCountry);
             rowIndex=project.Countries[index].Ends.ToList().FindIndex(t=>t.Number==project.StartEnd);
             ShowRow();
@@ -254,7 +281,16 @@ public partial class StartScene
             focus[i].FocusPrevious=focus[i].GetPathTo(focus[(i+focus.Count-1)%focus.Count]);
         }
         ShowRow();
-        Attempt(()=>{ListFiles();Preview(false);});
+        Attempt(()=>ListFiles());
+        if (_pendingText!=null)
+        {
+            var fields=focus.OfType<LineEdit>().ToArray();
+            for(var i=0;i<fields.Length;i++) fields[i].Text=_pendingText[i];
+            governance.Select(_pendingRule);
+            note.Text=L("Draft restored. Check the starting slot before playing.",
+                "Черновик восстановлен. Перед стартом проверьте номер слота.");
+        }
+        else Attempt(()=>Preview(false));
         countryName.GrabFocus();
     }
 }

@@ -7,17 +7,25 @@ namespace Terrace.Core;
 
 /// <summary>Local authoring data. The founding register travels with the save, never a path to the editor.</summary>
 public sealed record SandboxEnd(int Number, string City, string Ground, string Club, string Group,
-    string Founder, string Partner, decimal Treasury, GovernanceKind Governance);
+    string Founder, string Partner, [property:JsonRequired] decimal Treasury, [property:JsonRequired] GovernanceKind Governance);
 public sealed record SandboxCountry(int Number,string Name,string League,int Rounds,int CostPercent,
     IReadOnlyList<SandboxEnd> Ends)
 {
-    public Guid Key(string kind,int row = 0)
+    public Guid Key(string kind,int row = 0) => KeyFor(Number,kind,row);
+    private static Guid KeyFor(int number,string kind,int row)
     {
         // Display edits must not change club identity. The number also reserves the calendar namespace.
-        var key = FormattableString.Invariant($"terrace.local/1/{Number}/{kind}/{row}");
+        var key = FormattableString.Invariant($"terrace.local/1/{number}/{kind}/{row}");
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(key));
         bytes[3]=0xec;
         return new Guid(bytes.AsSpan(0,16));
+    }
+    public static bool IsLocal(LeagueSeason season)
+    {
+        var code=season.Id.Value.ToString("D");
+        return code.StartsWith("51000000-0000-90",StringComparison.Ordinal) &&
+            int.TryParse(code.AsSpan(14,4),out var n) && n is >=9001 and <=9099 &&
+            season.CompetitionId.Value==KeyFor(n,"competition",0);
     }
     public EconomyRates Rates() => new(CostPercent/100m,CostPercent/100m,1,1);
 }
@@ -109,6 +117,15 @@ public sealed partial class WorldState
         project.Validate();
         var frozen = project with {Countries=Array.AsReadOnly(project.Countries.Select(c =>
             c with {Ends=Array.AsReadOnly(c.Ends.ToArray())}).ToArray())};
+        var competitions=frozen.Countries.ToDictionary(c=>c.Number,c=>c.Key("competition"));
+        foreach (var season in Seasons)
+        {
+            var code=season.Id.Value.ToString("D");
+            if (!SandboxCountry.IsLocal(season)) continue;
+            if (!int.TryParse(code.AsSpan(14,4),out var n) || !competitions.TryGetValue(n,out var expected) ||
+                season.CompetitionId.Value!=expected)
+                throw new InvalidDataException("Undeclared sandbox competition");
+        }
         foreach (var country in frozen.Countries)
         {
             var id = new CountryId(country.Key("country"));
@@ -126,9 +143,10 @@ public sealed partial class WorldState
                 Guid Key(string kind)=>country.Key(kind,t.Number);
                 if (!Cities.TryGetValue(new CityId(Key("city")),out var city) || city.CountryId!=id || city.Name!=t.City ||
                     !Venues.TryGetValue(new VenueId(Key("ground")),out var venue) || venue.CityId!=city.Id || venue.Name!=t.Ground ||
-                    !Clubs.TryGetValue(new ClubId(Key("club")),out var club) || club.HomeVenueId!=venue.Id ||
+                    !Clubs.TryGetValue(new ClubId(Key("club")),out var club) || club.HomeVenueId!=venue.Id || club.Name!=t.Club ||
                     !Organizations.TryGetValue(new OrganizationId(Key("group")),out var group) || group.ClubId!=club.Id ||
-                    !Characters.ContainsKey(new CharacterId(Key("founder"))) || !Characters.ContainsKey(new CharacterId(Key("partner"))))
+                    !Characters.TryGetValue(new CharacterId(Key("founder")),out var founder) || founder.ClubAffinity!=club.Id ||
+                    !Characters.TryGetValue(new CharacterId(Key("partner")),out var partner) || partner.ClubAffinity!=club.Id)
                     throw new InvalidDataException("Sandbox roster");
             }
         }

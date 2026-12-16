@@ -36,6 +36,9 @@ func run() -> void:
     if not await click("sandbox-play",true):return
     if not check("75" in notice.text and not FileAccess.file_exists(save_path),"Accepted invalid rates"):return
     if not await capture("02-invalid.png"):return
+    if not await click("sandbox-back",true) or not await click("sandbox-open",true):return
+    notice=named_control("sandbox-note") as Label
+    if not check(field("rates").text=="199" and field("cash").text=="680","Back lost an unfinished draft"):return
     field("rates").text="115"
     if not await click("sandbox-export",true):return
     var files := named_control("sandbox-file") as OptionButton
@@ -43,6 +46,9 @@ func run() -> void:
     var path := ProjectSettings.globalize_path("user://worlds/"+files.get_item_text(0))
     var original := FileAccess.get_sha256(path)
     field("cash").text="1"
+    field("cash").text_changed.emit("1")
+    if not await click("sandbox-import",true):return
+    if not check(field("cash").text=="1" and choose("Unsaved","Есть изменения") in notice.text,"Import replaced a draft"):return
     if not await click("sandbox-import",true):return
     if not check(field("cash").text=="680" and field("group").text in notice.text,"File round trip failed"):return
     if not await capture("03-checked.png") or not await click("sandbox-play",true):return
