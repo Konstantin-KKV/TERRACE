@@ -174,3 +174,7 @@ In the artist career, complete a joint sale and remove the public cover. Verify 
 ### Which witness writes next
 
 Ask an actual witness to give others a turn or thank them. Use a matching save for each path. Compare the next away report after the same paid rail trip. With an additional witness compare unique readers and the print estimate. A missing eligible witness can leave the column unanswered. Check a fresh letter on day 29.
+
+### Group-only circulation
+
+Book the home group banner and attend personally as Aida. After publishing, choose Group only and append a correction. Reload in the group and check that the paper and public directory omit the column. Open Group copies and hide it. Save and restore, unhide and switch groups. The other group must not see the copy. Return and separately check the match record and attendance links.

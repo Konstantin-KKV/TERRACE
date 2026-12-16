@@ -545,3 +545,5 @@ V281 and V325 now share [joint issue evidence](../qa/PHASE_8_LETTERS.md). Comple
 The V325 [yearbook](../qa/PHASE_8_LETTERS.md) now distinguishes paid copies, distributed issues and actual reader activity. Next check public reactions as an alternative to a letter or personal visit. Test a future witness choice under the same seed. Preserve the underlying result, archived correction, previous receipts and the group's authority.
 
 V325 now has [time-limited reactions](../qa/PHASE_8_LETTERS.md), optional letter or appointment, subscription controls and official notices. Check a restricted edition against actual group attendance. Preserve draft privacy, byline, correction chronology and existing public articles. Keep a restricted copy out of public profiles, sales forecasts and commercial print eligibility.
+
+V325 now has [limited group circulation](../qa/PHASE_8_LETTERS.md). Next check what an actual contributor can question about an incomplete matchday display. Use the existing performance receipt and original published opinion. Check corrected and unresolved paths for a real subsequent match and keep consequences specific to the reader.

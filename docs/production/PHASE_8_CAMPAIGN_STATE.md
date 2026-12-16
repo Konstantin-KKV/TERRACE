@@ -217,3 +217,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 14a167c
 
 205 implemented (143 scoped passes and 62 to recheck), 544 partial, 40 missing, one blocked. 1,396 automated tests passed. The board ties witness selection to an explicit reaction, actual attendance and a 28-day rotation. Next verify restricted group circulation, reloading with another group selected, and separation from public print and profile totals.
+
+## Through c21b378
+
+206 implemented (144 scoped passes and 62 to recheck), 543 partial, 40 missing, one blocked. 1,400 automated tests passed. Group circulation is now optional and private with role, receipt and attendance checks. Next connect a participant's uncertainty about an incomplete display with the dated outcome, a possible correction and the same reader's future participation.
