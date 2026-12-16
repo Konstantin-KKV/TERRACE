@@ -201,3 +201,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 55cb289 | [Personal national following](../qa/PHASE_8_CONTINUITY.md) | 416 + 1,026 tests. Six corrected native cases with 26 frames and two reloads each. |
 | cb5debf | Restored V114 | Restored 1,442 tests, 610 gallery captures and two Mac save and reload checks. |
 | e740e5c | [Harbour Cup](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,031 tests. 16 observer checks. Ten native runs and four targeted repeats. |
+| 2fb4ff5 | [Harbour Field return](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,036 tests. 16 observer checks. Eight native runs. Two 50-year careers with ten compressed reloads. |

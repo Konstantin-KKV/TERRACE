@@ -210,3 +210,7 @@ Enter Aida's personal career, open the world exchange desk and arrange the natio
 ### Two Coasts · interrupted season
 
 In the civic pilot select the final coast option. Open World → Exchanges. Compare paying 80 with keeping the money. Revisit the dates after three and eight weeks. Try to make a foreign visit. Select Northport Stand Assembly after the new programme appears and buy the home banner. Verify the actual places, then read the result from the exchange desk. Reopen an older civic campaign as a control.
+
+### Return to Harbour Field
+
+Use civic seed 15 and the paid reservation. After the two games switch to Northport Stand Assembly on 7 October. Compare signing for 45, staying in Millhaven and leaving the decision to the council on 15 October by keeping control of Red Stars. Repeat with seed 1 for a deferral. Follow the signed notice, both scores and the current civic review. Check that Erik is still based in Millhaven.

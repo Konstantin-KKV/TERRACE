@@ -253,3 +253,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through e740e5c
 
 225 implemented (164 scoped passes and 61 to recheck), 532 partial, 32 missing and one blocked. 1,447 automated tests passed. New opt-in interruption with reduced places, two possible schedules, recovery of play and no automatic return home. Next V711 home ground review and displaced supporters' local networks.
+
+## Through 2fb4ff5
+
+226 implemented (165 scoped passes and 61 to recheck), 532 partial, 31 missing and one blocked. 1,452 automated tests passed. Home programme signed or deferred in the civic pilot. Next enable a local network and branch using the existing culture calendar and branch consent rules.

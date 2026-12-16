@@ -563,3 +563,5 @@ V756 and V731 now share [personal continuation](../qa/PHASE_8_CONTINUITY.md). Ne
 V756 now separates [national support](../qa/PHASE_8_CONTINUITY.md) from affiliation. For V711 use a dedicated fictional Two Coasts opening. Verify a suspended programme, temporary ground, relocation, real budget and resumption first. Then cover independent local ties, support and intergenerational continuity. Keep prior starts unchanged.
 
 V711 now has [a suspended and relocated season](../qa/PHASE_8_HARBOUR_CUP.md). Next distinguish paying for a temporary field from a lasting return. Require an actual previous turnout, a current civic review, available premises, a budget decision and new matches. Preserve displaced residents and earlier programmes.
+
+V711 now checks [an actual return and a deferred recovery](../qa/PHASE_8_HARBOUR_CUP.md). Next connect local readers to distinct culture nights, the founder's retained residence and the ordinary branch vote. Verify membership, authority and split accounting separately.
