@@ -768,7 +768,7 @@ Initial code audit at e207e86. Implemented denotes a code path subject to retest
 | P8-762 | Preserve club-affiliation history. | 03 | 00 | World | Implemented | Pilot pass | [V756](PHASE_8_MASTER_PLAN.md#v756) · SecondColours · passport pair, paid clash, pause, 2027 return and original stamps | 067715f |
 | P8-763 | Distinguish national-team support from club affiliation. | 03 | 00 | World | Partial | Partial | [V756](PHASE_8_MASTER_PLAN.md#v756) | e207e86 |
 | P8-764 | Introduce inherited family supporter traditions without making allegiance deterministic. | 03 | 00 | World | Implemented | Pilot pass | [V756](PHASE_8_MASTER_PLAN.md#v756) · ClubOrigin · three personal accounts, separate residence and optional household route | a771fff |
-| P8-765 | Let younger generations develop preferences independently. | 03 | 00 | World | Missing | Open | [V756](PHASE_8_MASTER_PLAN.md#v756) | e207e86 |
+| P8-765 | Let younger generations develop preferences independently. | 03 | 00 | World | Implemented | Pilot role pass | [V756](PHASE_8_MASTER_PLAN.md#v756) · IndependentRole · two paid fixtures and both source links | 4ae9acc |
 | P8-766 | Give stadium sectors persistent identities, histories, capacities and cultural characteristics. | 11 | 04,05,07,09 | World | Partial | Partial | [V766](PHASE_8_MASTER_PLAN.md#v766) | e207e86 |
 | P8-767 | Allow organizations to develop attachment to specific stadium locations. | 11 | 04,05,07,09 | World | Partial | Partial | [V766](PHASE_8_MASTER_PLAN.md#v766) | e207e86 |
 | P8-768 | Introduce disputes around sector relocation and stadium redevelopment. | 11 | 04,05,07,09 | World | Partial | Pilot only | [V766](PHASE_8_MASTER_PLAN.md#v766) · PHASE_8_GROUND_HERITAGE · local relocation and site decision | c94b8ef |

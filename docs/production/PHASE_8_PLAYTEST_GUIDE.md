@@ -98,3 +98,5 @@ Follow the [passport route](../qa/PHASE_8_SECOND_COLOURS.md). Try ignoring the o
 After the third match, try leaving the visit private or mentioning it to Aida as Nikita. Compare accepting a meeting the next day with letting the invitation lapse. Try the same disclosure as Sofia to Mikhail. Check the relationship and source stamp after saving and loading each outcome.
 
 As Vera Antonova, buy the first home ticket and advance two weeks. Visit family, open the passport and choose why you support the club. Compare the three accounts from the same starting point. Stay home with family for the return. Check the household record against the passport. Only in the family branch, decide whether to share a second interest. Staying home must never count as a trip.
+
+In the [apprentice career](../qa/PHASE_8_INDEPENDENT_ROLE.md), compare two completed away days with a cancellation and a late replacement. Follow the source from the portrait before and after the second match. Check the original skill as well as the new one.

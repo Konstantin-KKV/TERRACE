@@ -125,3 +125,7 @@ Version 88 requires a conversation. Both registers have 165 implemented (96 scop
 ## Through a771fff
 
 Version 89 requires the dated personal account. Both registers have 167 implemented (102 with scoped evidence, 65 for recheck), 557 partial, 65 missing and one blocked. All 1,236 automated cases passed, 47 repeated under focused filters. No double counting. Native origin and follow-up checks passed on Intel. Next bring the late-generation handover through admission into actual practice, preserving both independent and untrained paths. Latest pre-origin recovery and internal Mac app are at cc0f70c.
+
+## Through 4ae9acc
+
+Version 90 requires an actual apprentice choice. The registers have 168 implemented (103 scoped passes, 65 for recheck), 557 partial, 64 missing and one blocked. All 1,239 automated cases passed before the final portrait link. The rebuilt client passed both language routes for all six scenarios. Next connect relocation to existing economic opportunities and participants, retaining prior residence and affiliations.

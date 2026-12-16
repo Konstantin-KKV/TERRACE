@@ -475,3 +475,7 @@ V756 now includes the personal consequence of an actual missed game. Use documen
 ## After a771fff
 
 V756 now has an optional, first-person account rooted in prior attendance and separate household evidence. Next use the existing late apprenticeship and actual admission for independent role development. Require a second source of practice, preserve the mentor relationship and distinguish a preference from a learned skill. Recheck old admission slots and a real late-year campaign.
+
+## After 4ae9acc
+
+Use V721 to connect actual residents, existing recruitment and local opportunities. Retain independent personal choices and old club evidence. Compare a world with a practical opportunity against one without, measure affected residents and avoid inventing a population history for older saves. Keep V756's national and primary club decisions open.
