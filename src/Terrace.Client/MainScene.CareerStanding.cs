@@ -139,6 +139,72 @@ public partial class MainScene
             : BiographyText("Leads · ","Возглавляете · ") + string.Join(", ",offices),18,Burgundy).Name = "career-office-fact";
     }
 
+    private string MoveTitle(HouseholdMove move) =>
+        BiographyText("Move · ","Переезд · ")+AtlasCityLabel(_world.Cities[move.From].Name)
+            +" → "+AtlasCityLabel(_world.Cities[move.To].Name);
+
+    private void ResidenceOptions(VBoxContainer page,PersonalCareer career,HouseholdForecast budget)
+    {
+        if (!career.IsPersonalMode || !HouseholdMove.Corridor(_world,career)) return;
+        var last=career.Moves?.LastOrDefault();
+        if (last!=null)
+            RoomLink(page,MoveTitle(last)+"   /   "+OverviewDate(last.On),
+                ()=>OpenLifeSource(last.Record)).Name="move-source";
+        var offer=_simulator.PreviewHouseholdMove();
+        if (offer==null)
+        {
+            if (last?.To==DepotPlacement.Destination)
+            {
+                var through=career.Leases.Last(l=>l.Kind==LivingArrangement.NearWork).End;
+                var copy=through>_world.CurrentDate
+                    ? BiographyText($"From {MatchDate(through)} you can move back after a family visit.",
+                        $"С {MatchDate(through)} можно вернуться после встречи с близкими.")
+                    : BiographyText("Visit family to arrange a move back within four weeks.",
+                        "Чтобы вернуться, навестите близких. На переезд будет четыре недели.");
+                OverviewLabel(page,copy,17,MutedInk);
+            }
+            else if (career.Leases?.LastOrDefault() is {Kind:LivingArrangement.NearWork} room && room.End>_world.CurrentDate)
+                OverviewLabel(page,BiographyText("To move, wait for the lease to start and attend a home game within 90 days before moving.",
+                    "Для переезда нужен действующий договор и посещение домашнего матча за последние 90 дней."),17,MutedInk);
+            return;
+        }
+        var body=new FoldableContainer { Name="move-terms",Folded=true,Title=MoveTitle(offer) };
+        page.AddChild(body);
+        var terms=new VBoxContainer();
+        body.AddChild(terms);
+        var town=offer.To==DepotPlacement.Origin;
+        OverviewLabel(terms,town
+            ? BiographyText("Return to the depot town. You can help found a branch again. Moscow meetings will be out of reach.",
+                "Снова можно участвовать в открытии отделения в Калиновке. Встречи в Москве станут недоступны.")
+            : BiographyText("Attend Moscow sessions. You will no longer count as a local founder in Kalinovka. Your club stays the same.",
+                "Откроются встречи в Москве. Вы больше не сможете стать учредителем отделения в Калиновке. Клуб останется прежним."),
+            18,Ink).Name="move-impact";
+        var left=_world.PersonalBalance(career.CharacterId)-offer.Price;
+        PrintLine(terms,BiographyText("Fare · 4 hours","Проезд · 4 часа"),Money(offer.Price));
+        PrintLine(terms,BiographyText("Personal funds left","Останется на личном счёте"),Money(left));
+        var forecast=budget.Remaining-offer.Price;
+        PrintLine(terms,BiographyText($"After moving and the {MatchDate(budget.Due)} bill",
+            $"После переезда и счёта за {MatchDate(budget.Due)}"),Money(forecast),forecast<0 ? Burgundy : Ink);
+        var blocked=_simulator.MoveUnavailable(offer);
+        var action=RoomLink(terms,BiographyText("Move today","Переехать сегодня"),()=>RunCareerAction(()=>
+        {
+            var moved=_simulator.MoveHousehold(offer);
+            _storySelection=moved.Record;
+            _storyFilter=StoryKind.Life;
+            return MoveTitle(moved);
+        },"move-source"));
+        action.Name="move-today";
+        action.Disabled=blocked!=null;
+        if (blocked!=null)
+            OverviewLabel(terms,blocked switch
+            {
+                MovingBlock.Time=>BiographyText("You need four free hours.","Нужны четыре свободных часа."),
+                MovingBlock.Funds=>BiographyText("The fare exceeds your savings.","На проезд не хватает личных средств."),
+                MovingBlock.Office=>BiographyText("Hand over local leadership before moving.","Перед переездом передайте руководство местной группой."),
+                _=>BiographyText("Review the current terms.","Проверьте условия переезда.")
+            },17,Burgundy);
+    }
+
     private void BuildLeaseOptions(VBoxContainer page,PersonalCareer c,HouseholdForecast budget)
     {
         if (c.FirstHouseholdBill is not { } first || first > _world.CurrentDate) return;

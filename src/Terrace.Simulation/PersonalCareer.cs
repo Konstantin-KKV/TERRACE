@@ -112,6 +112,7 @@ public sealed partial class CampaignSimulator
     {
         yield return career.StartedId;
         if (career.Origin != null) yield return career.Origin.Record;
+        foreach (var move in career.Moves ?? []) yield return move.Record;
         foreach (var item in career.Conversations ?? []) yield return item.Record;
         foreach (var item in career.OtherClubs ?? []) yield return item.Record;
         if (_world.ClubTrust is { Subscription: { } subscription } t && subscription.Donor == career.CharacterId)
@@ -278,6 +279,7 @@ public sealed partial class CampaignSimulator
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
         + (career.Origin?.On == day ? 1 : 0)
+        + (career.Moves?.Any(m=>m.On==day)==true ? HouseholdMove.Hours : 0)
         + (career.Conversations?.Where(c => c.Day == day).Sum(c => c.Hours()) ?? 0)
         + (career.ShirtTransfers?.Count(s => s.On == day) ?? 0)
         + (career.ShirtSlips?.Count(s => s.On == day) ?? 0)

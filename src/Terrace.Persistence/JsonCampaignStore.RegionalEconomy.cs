@@ -44,7 +44,10 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Temporary shifts require a prolonged depot interruption.");
         var back=world.CurrentDate>=crisis.EndsOn;
         var city=world.Cities[back ? DepotPlacement.Origin : DepotPlacement.Destination];
-        if (records.Length!=(back ? 2 : 1) || world.Characters[DepotPlacement.Worker].Locality!=city.Name)
+        var laterMove=world.Career is { Moves.Count:>0 } c && c.CharacterId==DepotPlacement.Worker;
+        if (records.Length!=(back ? 2 : 1) || (laterMove
+                ? !back || world.Career!.Moves![0]==null || world.Career.Moves[0].On<crisis.EndsOn
+                : world.Characters[DepotPlacement.Worker].Locality!=city.Name))
             throw new InvalidDataException("The worker's address must agree with the placement dates.");
         for (var i=0;i<records.Length;i++)
         {

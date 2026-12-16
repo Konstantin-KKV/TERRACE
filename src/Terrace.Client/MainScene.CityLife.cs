@@ -129,6 +129,12 @@ public partial class MainScene
             });
             OverviewLabel(calendar,BiographyText("No local group for your club has posted dates here.",
                 "В городе нет расписания групп вашего клуба."),20,Ink);
+            if (career.IsPersonalMode && _simulator.PreviewHouseholdMove() is { } offer)
+                RoomLink(calendar,MoveTitle(offer),()=>
+                {
+                    ReadPaper(_journalDesk,"day");
+                    FocusCareer("move-terms");
+                }).Name="city-move";
         }
         else
         {

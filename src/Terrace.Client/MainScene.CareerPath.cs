@@ -70,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence)
+            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -277,7 +277,7 @@ public partial class MainScene
             _ when entry.Contact?.Introduction != null => PhaseSixArt.Environment("print-workshop"),
             _ when entry.Sport != null => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(entry.Sport.Venue.Value)),
             _ when entry.Event?.Type == CareerAimEntry.Evidence => TerraceKitArt.Photo("hq_native"),
-            _ when entry.Event?.Type == RoomLease.Evidence => TerraceKitArt.Photo("world_station_hall"),
+            _ when entry.Event?.Type is RoomLease.Evidence or HouseholdMove.Evidence => TerraceKitArt.Photo("world_station_hall"),
             _ when entry.Kind == StoryKind.Groups => PhaseSixArt.Environment("meeting-room"),
             _ => PhaseSixArt.Environment("01-basement")
         };
@@ -600,6 +600,18 @@ public partial class MainScene
             Link("day","Work and match","Работа и матч");
             Link("personal-money","Personal cashbook","Личная касса");
         }
+        else if (entry.Event?.Type==HouseholdMove.Evidence && career.Moves?.Find(m=>m.Record==entry.Id) is { } relocation)
+        {
+            var leaseSource=career.Leases.Single(l=>l.Record==relocation.Lease);
+            var arrival=relocation.To==DepotPlacement.Destination;
+            var trigger=_world.History.First(e=>e.Id==relocation.Reason);
+            PrintLine(note,arrival ? BiographyText("Home match","Домашний матч") : BiographyText("Family visit","Встреча с близкими"),MatchDate(trigger.Date));
+            PrintLine(note,BiographyText("Room near work","Жильё рядом с работой"),MatchDate(leaseSource.First)+" — "+MatchDate(leaseSource.End.AddDays(-1)));
+            RoomLink(links,BiographyText("Rental agreement","Договор аренды"),()=>OpenLifeSource(relocation.Lease)).Name="move-lease";
+            if (relocation.Previous is { } previous)
+                RoomLink(links,BiographyText("Previous move","Предыдущий переезд"),()=>OpenLifeSource(previous)).Name="move-previous";
+            Link("city-life","In town","В городе");
+        }
         else if (career.Origin is { } origin && entry.Id == origin.Record)
             OriginStory(note,links,career,origin);
         else if (conversation != null)
@@ -614,7 +626,9 @@ public partial class MainScene
             ClubPrint(badge, club, 68);
             var team = ColumnBody(badge);
             EditorialLabel(team, club.Name, 26, Ink);
-            OverviewLabel(team, AtlasCityLabel(member.Locality ?? club.City), 18, MutedInk);
+            var firstTown=career.Moves?.FirstOrDefault() is { } firstMove
+                ? _world.Cities[firstMove.From].Name : member.Locality ?? club.City;
+            OverviewLabel(team, AtlasCityLabel(firstTown), 18, MutedInk);
             PrintLine(note, BiographyText("Opening savings", "Начальные сбережения"), Money(PersonalCareer.SavingsFor(career.Opening ?? CareerOpening.Regular)));
             PrintLine(note, BiographyText("Starting circumstances", "На старте"), OpeningTitle(career.Opening ?? CareerOpening.Regular));
             Link("personal-profile", "Profile", "Профиль");
@@ -627,6 +641,8 @@ public partial class MainScene
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (entry.Event?.Type == ClubOrigin.Evidence) hours=1;
+        var moveReceipt=career.Moves?.Find(m=>m.Record==entry.Id);
+        if (moveReceipt!=null) hours=HouseholdMove.Hours;
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var trustPayment = entry.Event?.Type switch
         {
@@ -634,7 +650,7 @@ public partial class MainScene
             SupporterTrust.PrivateRefund => _world.ClubTrust?.Ruling?.ReturnToDonor,
             _ => null
         };
-        var transaction = trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
+        var transaction = moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)

@@ -727,6 +727,7 @@ public partial class MainScene
         if (budget is not null)
         {
             BuildLeaseOptions(shifts,career,budget);
+            ResidenceOptions(shifts,career,budget);
             var cost = Money(budget.Cost);
             var net = Money(budget.Remaining);
             var text = BiographyText($"Household costs on {due} · −{cost}   /   funds after pay and costs {net}",
@@ -2316,6 +2317,7 @@ public partial class MainScene
             CourtSession.Payment => BiographyText("Court fee", "Взнос за занятие"),
             SectionPass.Charge => BiographyText("Sporting society ticket","Билет на секцию"),
             "Joint cover share" => BiographyText("Co-author share","Доля соавтора"),
+            HouseholdMove.Fee => BiographyText("Moving fare","Расходы на переезд"),
             CityVisit.Fee => BiographyText("City session","Встреча в городе"),
             IndependentPublication.TransferLabel => BiographyText("Independent zine", "Независимый фанзин"),
             PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),

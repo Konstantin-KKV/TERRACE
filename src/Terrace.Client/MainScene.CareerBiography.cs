@@ -434,6 +434,8 @@ public partial class MainScene
             return ExchangeHeading(contact);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
+        if (record.Type==HouseholdMove.Evidence && career.Moves?.Find(m=>m.Record==record.Id) is { } move)
+            return MoveTitle(move);
         if (record.Type == ClubOrigin.Evidence && career.Origin is { } start)
             return _world.Clubs[start.Primary].Name+" · "+ClubReasonText(start.Reason);
         if (record.Type == ClubConversation.Evidence && career.Conversations?.Find(e => e.Record == record.Id) is { } talk)
