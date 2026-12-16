@@ -552,6 +552,7 @@ public partial class MainScene
         PrimaryStyle(_addLayer);
         _replaceLayer = AddButton(coordinates, WorkshopUi("replace-layer"), () => EditLayer(add: false));
         detail.AddChild(extras);
+        var palettes = BuildInkPresets(detail);
         _lowerLayer = AddButton(actions, WorkshopUi("layer-down"), () => MoveLayer(-1));
         _raiseLayer = AddButton(actions, WorkshopUi("layer-up"), () => MoveLayer(1));
         _removeLayer = AddButton(actions, WorkshopUi("remove-layer"), RemoveLayer);
@@ -595,9 +596,9 @@ public partial class MainScene
         section.Resized += FitWorkbench;
         var strip = PinWorkOrder(section, binding, order, production, sketch, live, estimate, versions);
         RouteWorkbenchFocus(bench, strip, rack, detail, supplies);
-        foreach (var drawer in new[] { geometry, extras, proofExtras })
+        foreach (var drawer in new[] { geometry, extras, palettes, proofExtras })
             TerracePresentation.UseStyle(drawer, "panel", TerraceDesign.FlatStyle(TerraceDesign.Panel, TerraceDesign.Rule, 9, 6, 0));
-        RevealWorkshopTools(detail, geometry, extras);
+        RevealWorkshopTools(detail, geometry, extras, palettes);
         RevealWorkshopTools(supplies, _materialComparison, proofExtras);
         SelectMaterials(string.Empty);
     }
@@ -774,6 +775,7 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var designs = _simulator.StandDesignsOf(organization.Id);
+        _updateInkSources?.Invoke(designs);
         if (_editedDesign is { } design && designs.All(item => item.Id != design))
             ResetCultureDraft();
         Fill(_designPicker, new[] { (WorkshopUi("new-design"), string.Empty) }.Concat(designs.Select(item => (item.Name, item.Id.Value.ToString()))),
@@ -958,6 +960,7 @@ public partial class MainScene
         _designQuote.Text = string.Join("\n", lines);
         SyncLayerList(sector);
         UpdateLayerControls();
+        _refreshInkPresets?.Invoke();
         if (sector is not null) PresentDesignCanvas(sector);
         ShowCanvasStatus(sector);
         SetAvailability(_saveDesign, saveReason);

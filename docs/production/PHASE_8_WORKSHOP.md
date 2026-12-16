@@ -1,4 +1,4 @@
-# Phase 8 · First banner
+# Phase 8 · Workshop and onboarding
 
 ## Workbench
 
@@ -14,6 +14,7 @@ The isolated worktree started at e207e86. Use Godot .NET with the development li
 
 ```bash
 dotnet build Terrace.sln
+export TERRACE_QA_DRAIN_MANAGED_SCENES=1
 dotnet test tests/Terrace.Simulation.Tests --no-build --filter FullyQualifiedName~BannerSketchTests
 for lang in ru en; do
   for size in 1280x720 1920x1080 2560x1440; do
@@ -21,7 +22,7 @@ for lang in ru en; do
     mkdir "$TERRACE_CAPTURE_DIR" || exit 1
     "$GODOT_BIN" --path src/Terrace.Client --windowed --max-fps 75 --resolution "$size" \
       --rendering-method gl_compatibility --audio-driver Dummy --quit-after 6500 \
-      --script "$PWD/tools/qa/phase8_banner_route.gd" -- "--language=$lang" --qa-draw || exit 1
+      --script "$PWD/tools/qa/phase8_banner_route.gd" -- "--language=$lang" --qa-draw "--window-size=$size" || exit 1
   done
 done
 ```
@@ -95,3 +96,15 @@ P8-251, P8-252 and P8-257 now cover the eight existing editable cuts in the adva
 The rack draws thumbnails when visible and regenerates them only when their colours or geometry change. Each inserted cut gets its own ID and retains the original stencil family through changes to its ink. The tooltip names the TERRACE source, dimensions and material. Controls explain the eight-layer limit. The originals are procedural. This check covers neither external resource decoding nor commercial clearance of the separate development library. A wider library and full template attribution history remain open.
 
 Use `tools/qa/phase8_stencils_route.gd` with fresh capture directories. The route checks empty results, categories, availability, material, bilingual motif search, actual thumbnail data, two independent instances, colour editing, undo and redo, source IDs, persistence, full capacity and recovery from the limit. Format 29 was retained for this pilot design. The solution built cleanly. All 397 simulation and 411 persistence tests passed in the isolated Workshop branch. All six native RU and EN stencil runs and four 720p name and transform regressions passed. The English library and Russian filtered view were visually inspected and all 50 final capture sizes matched.
+
+## Reusing colours and coverage
+
+P8-256 uses the existing layer name and design history as the source of editable swatches. Name a layer and save the design. **Colours from saved designs** offers the current group's latest named layers with a preview, design title and revision. Applying a combination transfers the ink and coverage in one undo step. Only flags and cards take a second ink. A single-colour source keeps a two-colour target's existing accent. Locks still prevent changes. Club identity, material, text, dimensions, stencil and layer IDs remain independent.
+
+A later source revision changes the available swatch. Previously applied colours remain in the destination design. Removing the name in a new revision retires that swatch. The original source history is unchanged. The scope is the existing print colours and seat coverage. Arbitrary RGB values and continuous alpha blending are outside the current print model.
+
+Use `tools/qa/phase8_presets_route.gd` with fresh capture directories. The route creates a named white and red card pattern at 75% coverage, saves it, reloads and applies the swatch to a separate cloth flag design. It checks lock protection, changed thumbnails and price, undo and redo, source integrity, independent IDs, no new transactions and a second load. The pilot material estimate changed from 38 to 30. A visual check at 720p exposed a clipped coverage description. The inspector now brings it into view with the keyboard. The route asserts that the full line fits before and after the edit.
+
+The solution built with no warnings or errors. All 399 simulation and 411 persistence tests passed in this worktree. The six native preset runs passed in RU and EN at 1280×720, 1920×1080 and 2560×1440. Four additional 720p runs passed for the stencil and named layer routes. All 32 images matched the requested dimensions. Both the English source and Russian transferred palette were inspected.
+
+Across these nine Workshop and onboarding checkpoints the isolated worktree recorded 79 passing native runs including regressions. All 462 captures were checked for dimensions and indexed by SHA-256 in the local QA output. These counts include earlier checkpoints. Other branches, other platforms and a complete launch review require separate verification.
