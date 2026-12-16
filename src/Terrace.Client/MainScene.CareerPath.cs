@@ -435,7 +435,11 @@ public partial class MainScene
         else if (entry.Sport is { } session)
         {
             PrintLine(note, MatchDate(session.Day), _world.Venues[session.Venue].Name);
-            PrintLine(note, BiographyText("Instructor", "Тренер"), session.Slot().Instructor.Badge);
+            var slot = session.Slot();
+            PrintLine(note, slot.IsCup ? BiographyText("Referee", "Судья") : BiographyText("Instructor", "Тренер"),
+                slot.Instructor.Badge);
+            if (session.Round != null && session.Record == entry.Id) CupScorecard(note, career, session);
+            else if (session.Entered != null) CupRoster(note, career.CharacterId, session.Entered);
             Link("sport", "Court timetable", "Расписание занятий");
         }
         else if (entry.Activity is { } activity)

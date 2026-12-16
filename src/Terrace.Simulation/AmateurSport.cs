@@ -2,8 +2,8 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money }
-public sealed record CourtOffer(CourtSlot Slot, decimal Rate, CourtBlock? Block)
+public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather }
+public sealed record CourtOffer(CourtSlot Slot, decimal Rate, CourtBlock? Block, CupPartners? Partners = null)
 {
     public decimal Fee => Slot.Fee(Rate);
 }
@@ -21,12 +21,28 @@ public sealed partial class CampaignSimulator
         for (int i = 0; i < CourtSlot.Window && _world.CurrentDate.DayNumber + i <= DateOnly.MaxValue.DayNumber; ++i)
         {
             if (CourtSlot.At(site, _world.CurrentDate.AddDays(i)) is { } slot)
-                list.Add(new(slot, rate, CourtBlocked(career, slot, rate, false)));
+            {
+                var team = slot.IsCup ? CourtVolunteers(person, slot.Day, career.Qualifier(slot.Day)?.Round?.Partners) : null;
+                list.Add(new(slot, rate, CourtBlocked(career, slot, rate, false, team), team));
+            }
         }
         return list;
     }
 
-    private CourtBlock? CourtBlocked(PersonalCareer career, CourtSlot slot, decimal rate, bool settling)
+    private CupPartners? CourtVolunteers(Character player, DateOnly day, CupPartners? prior)
+    {
+        // Only local adults who opted in to this date and are free on the day. Keep returning
+        // players where possible and fill vacancies from the same volunteer register.
+        var crew = _world.Characters.Values.Where(p => p.Id != player.Id && p.ClubAffinity == player.ClubAffinity &&
+                LocalityOf(p) == LocalityOf(player) && CupPartners.Available(p, day) &&
+                !_world.CommunityEvents.Any(e => e.EventDate == day &&
+                    _world.Organizations[e.OrganizationId].Members.TryGetValue(p.Id, out var role) && WorldState.IsCurrentMember(role)))
+            .OrderBy(p => p.Id == prior?.First ? 0 : p.Id == prior?.Second ? 1 : 2)
+            .ThenBy(p => p.Id.Value).Take(2).ToList();
+        return crew.Count < 2 ? null : new(crew[0].Id, crew[1].Id);
+    }
+
+    private CourtBlock? CourtBlocked(PersonalCareer career, CourtSlot slot, decimal rate, bool settling, CupPartners? team)
     {
         var player = GetCharacter(career.CharacterId);
         var day = slot.Day;
@@ -49,7 +65,16 @@ public sealed partial class CampaignSimulator
         // A reservation already occupies the hours on the day of settlement.
         if (PersonalHoursBalance(day) < (settling ? 0 : slot.Hours)) return CourtBlock.Time;
         if (career.Health < CourtSlot.MinimumCondition) return CourtBlock.Health;
-        if (career.Conditioning(player, day).Fatigue > 0) return CourtBlock.Fatigue;
+        var form = career.Conditioning(player, day);
+        if (form.Fatigue > 0) return CourtBlock.Fatigue;
+        if (slot.IsCup)
+        {
+            if (slot.Class == CourtClass.CupPlaces && career.Qualifier(day) == null) return CourtBlock.NoSemi;
+            if (form.FootballClasses < LocalCupRound.RequiredClasses || form.FootballSkill < LocalCupRound.RequiredSkill)
+                return CourtBlock.Qualify;
+            if (team == null) return CourtBlock.Team;
+            if (day == _world.CurrentDate && LocalCupRound.ClosedByWeather(_world.RandomSeed, slot)) return CourtBlock.Weather;
+        }
         return _world.PersonalBalance(player.Id) < slot.Fee(rate) ? CourtBlock.Money : null;
     }
 
@@ -61,8 +86,8 @@ public sealed partial class CampaignSimulator
         var day = _world.CurrentDate;
         var slot = offer.Slot;
         var receipt = AddPersonalHistory(CourtSession.Booked, slot.Summary(offer.Rate),
-            career.CharacterId.Value, slot.Venue.Value);
-        var session = new CourtSession(slot.Venue, slot.Day, day, offer.Rate, receipt.Id);
+            CupPartners.Booking(career.CharacterId, slot.Venue, offer.Partners));
+        var session = new CourtSession(slot.Venue, slot.Day, day, offer.Rate, receipt.Id) { Entered = offer.Partners };
         (career.Sport ??= []).Add(session);
         return slot.Day == day ? SettleCourt(career, session) : session;
     }
@@ -79,14 +104,24 @@ public sealed partial class CampaignSimulator
     private CourtSession SettleCourt(PersonalCareer career, CourtSession session)
     {
         var slot = session.Slot();
-        var result = CourtBlocked(career, slot, session.Rate, true) switch
+        var player = GetCharacter(career.CharacterId);
+        var team = slot.IsCup ? CourtVolunteers(player, slot.Day, session.Entered) : null;
+        var result = CourtBlocked(career, slot, session.Rate, true, team) switch
         {
             null => CourtResult.Completed,
             CourtBlock.Time => CourtResult.NoTime,
             CourtBlock.Health or CourtBlock.Fatigue => CourtResult.RestNeeded,
             CourtBlock.Money => CourtResult.InsufficientFunds,
+            CourtBlock.Team => CourtResult.TeamUnavailable,
+            CourtBlock.Weather => CourtResult.Weather,
             _ => CourtResult.VenueClosed
         };
+        if (result == CourtResult.Completed && slot.IsCup)
+        {
+            var form = career.Conditioning(player, slot.Day.AddDays(-1));
+            var round = LocalCupRound.Play(_world.RandomSeed, slot, form, team!, career.Qualifier(slot.Day)?.Round);
+            session = session with { Round = round };
+        }
         return CloseCourt(career, session, result);
     }
 
@@ -100,8 +135,9 @@ public sealed partial class CampaignSimulator
             session = session with { Charge = PersonalPayment(career.CharacterId, -slot.Fee(session.Rate), CourtSession.Payment) };
             career.Health -= slot.HealthCost;
         }
-        var record = AddPersonalHistory(CourtSession.Settled, result.ToString(), session.References(career.CharacterId));
-        session = session with { Record = record.Id, Result = result, ClosedOn = _world.CurrentDate };
+        session = session with { Result = result, ClosedOn = _world.CurrentDate };
+        var record = AddPersonalHistory(CourtSession.Settled, session.OutcomeText(), session.References(career.CharacterId));
+        session = session with { Record = record.Id };
         career.Sport![^1] = session;
         return session;
     }

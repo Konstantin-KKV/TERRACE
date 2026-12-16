@@ -30,3 +30,15 @@ The native route uses a random user directory and starts Nikita from the menu. I
 The pilot classes use abstract ratings and a deterministic share of publicly occupied places. There is no claim of real coaching credentials, medical guidance, public release verification, rule coverage in other sports or a complete international competitive circuit.
 
 This increment passed 406 simulation and 563 persistence tests. The native route passed on Godot .NET 4.7.2 with Russian pointer input at 1280×720 and English keyboard activation at 1920×1080.
+
+## Two-round local cup
+
+The Sport calendar now includes an adult three-a-side football cup every four weeks. Two completed coached football sessions and a skill of three are required. The player chooses each round separately. Every appearance costs three hours and six base units at the local rate. A semifinal never grants the title. The following Sunday the two winners contest first place and the two other teams play for third. Skipping the second round leaves the player unranked.
+
+Two eligible adults from the local supporter population join the player. Availability depends on a stable date-specific volunteer rota, residence and existing community commitments. Their registration and the actual participants remain distinct when a replacement is needed. The opposition consists of three fictional municipal teams with team-level results. The referee, draw and pitch closure model are fictional. Weather closure is determined on the match day from the campaign seed and venue. The simulation also rechecks time, recovery, funds, available teammates and football fixtures.
+
+The seeded score calculation uses the previous day's earned football skill, motivation and fitness. The second pairing follows the saved semifinals. Tied games settle on penalties. A rank of one produces one sporting title in the journal. The result has no effect on votes or office. My story preserves the line-up, two scores per round, final table and exact fee. Loading reconstructs the bracket and rejects altered scores, title, partners or missing results. Existing non-sport saves and the first sport increment retain their respective formats.
+
+The full solution passed 406 simulation and 568 persistence tests. `PersonalCareerPersistenceTests.LocalCup.cs` covers three seeded draws, a winning run, save/load between rounds, a volunteer replacement, weather closure, withdrawal, premature entry, duplicate registration and invalid result evidence. The extended native route runs the two rounds after the original class checks. It verifies the rejection before qualifying, the 12 July semifinal, 19 July placement game, both six-unit charges and the restored table. The default pilot finished fourth. The native cases used Russian pointer input at 1280×720 and focused English keyboard input at 1920×1080.
+
+Outstanding sports work includes separate coach and organizer careers, other regulated disciplines, wider tournament tiers and individual rosters for opponents. Fatigue is abstract and no separate injury simulation has been verified here.

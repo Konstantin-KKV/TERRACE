@@ -39,8 +39,13 @@ public sealed partial class JsonCampaignStore
                 player.Age(s.Day) < CourtSlot.MinimumAge || !sessionsByDay.Add(s.Day) ||
                 CourtSlot.At(s.Venue, s.Day) is not { } slot || !slot.Instructor.Present || slot.Taken >= slot.Places ||
                 s.Rate is <= 0m or > 10m || slot.Fee(s.Rate) <= 0m ||
-                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, slot.Summary(s.Rate), [player.Id.Value, s.Venue.Value]))
+                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, slot.Summary(s.Rate),
+                    CupPartners.Booking(player.Id, s.Venue, s.Entered)))
                 throw new InvalidDataException("Invalid court registration, site or schedule.");
+
+            if (slot.IsCup != (s.Entered != null) || (slot.IsCup && s.Result == CourtResult.Completed) != (s.Round != null) ||
+                s.Round is { Partners: null } || !slot.IsCup && s.Result is CourtResult.TeamUnavailable or CourtResult.Weather)
+                throw new InvalidDataException("A cup result needs a genuine entry and a played round.");
 
             if (s.Result == null)
             {
@@ -52,7 +57,7 @@ public sealed partial class JsonCampaignStore
             var result = s.Result.Value;
             if (!Enum.IsDefined(result) || s.ClosedOn is not { } closed || closed < s.BookedOn || closed > world.CurrentDate ||
                 (result == CourtResult.Withdrawn ? closed >= s.Day : closed != s.Day) ||
-                s.Record is not { } record || !Receipt(record, closed, CourtSession.Settled, result.ToString(), s.References(player.Id)) ||
+                s.Record is not { } record || !Receipt(record, closed, CourtSession.Settled, s.OutcomeText(), s.References(player.Id)) ||
                 (result == CourtResult.Completed) != s.Charge.HasValue)
                 throw new InvalidDataException("Invalid court result, date or participant evidence.");
             available = closed;
@@ -63,5 +68,27 @@ public sealed partial class JsonCampaignStore
         }
         if (cursor != notes.Length || charges.Count != fees)
             throw new InvalidDataException("Unattached court history or charges.");
+
+        // All session shapes and links are now known to be safe. Reconstruct the bracket from
+        // earlier records, never from the current date or a player's current condition.
+        foreach (var s in sessions.Where(s => s.Entered != null))
+        {
+            var slot = s.Slot();
+            bool Resident(CharacterId id) => id != player.Id && world.Characters.TryGetValue(id, out var partner) &&
+                partner.ClubAffinity == player.ClubAffinity && CupPartners.Available(partner, s.Day);
+            bool Valid(CupPartners team) => team.First != team.Second && Resident(team.First) && Resident(team.Second);
+            bool weather = LocalCupRound.ClosedByWeather(world.RandomSeed, slot);
+            var qualifier = career.Qualifier(s.Day);
+            var entered = career.Conditioning(player, s.BookedOn == s.Day ? s.Day.AddDays(-1) : s.BookedOn);
+            if (!Valid(s.Entered!) || entered.FootballClasses < LocalCupRound.RequiredClasses ||
+                entered.FootballSkill < LocalCupRound.RequiredSkill ||
+                slot.Class == CourtClass.CupPlaces && (qualifier == null || qualifier.Day > s.BookedOn) ||
+                s.Result == CourtResult.Weather && !weather || weather && s.Round != null)
+                throw new InvalidDataException("Invalid cup eligibility, entry or weather closure.");
+            if (s.Round is { } round && (!Valid(round.Partners) ||
+                round != LocalCupRound.Play(world.RandomSeed, slot, career.Conditioning(player, s.Day.AddDays(-1)),
+                    round.Partners, qualifier?.Round)))
+                throw new InvalidDataException("The saved cup scores and seeding disagree.");
+        }
     }
 }

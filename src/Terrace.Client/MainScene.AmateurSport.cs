@@ -10,12 +10,17 @@ public partial class MainScene
 
     private string CourtTitle(CourtClass kind) => kind switch
     {
+        CourtClass.CupSemi => BiographyText("Local cup · semifinals", "Кубок города · полуфинал"),
+        CourtClass.CupPlaces => BiographyText("Local cup · finals", "Кубок города · финалы"),
         CourtClass.Football => BiographyText("Amateur football", "Любительский футбол"),
         _ => BiographyText("Fitness class", "Общая подготовка")
     };
 
-    private string CourtDecision(CourtResult? result) => result switch
+    private string CourtDecision(CourtResult? result, bool cup = false) => result switch
     {
+        CourtResult.Weather => BiographyText("Court closed · weather", "Площадка закрыта из-за погоды"),
+        CourtResult.TeamUnavailable => BiographyText("Team unavailable", "Не хватило игроков"),
+        CourtResult.Completed when cup => BiographyText("Played", "Матч сыгран"),
         CourtResult.Completed => BiographyText("Attended", "Занятие пройдено"),
         CourtResult.Withdrawn => BiographyText("Withdrawn", "Запись отменена"),
         CourtResult.RestNeeded => BiographyText("Missed · needed rest", "Пропуск · нужен отдых"),
@@ -27,6 +32,10 @@ public partial class MainScene
 
     private string CourtBlockText(CourtBlock? reason) => reason switch
     {
+        CourtBlock.Qualify => BiographyText("Complete two football classes and reach 3 skill.", "Пройдите два занятия по футболу и наберите 3 очка навыка."),
+        CourtBlock.NoSemi => BiographyText("Only teams from this cup’s semifinals can enter.", "Сначала сыграйте в полуфинале этого кубка."),
+        CourtBlock.Team => BiographyText("Two local volunteers are needed. Try another date.", "Нужны два свободных местных игрока. Выберите другую дату."),
+        CourtBlock.Weather => BiographyText("Weather closed the court. No charge.", "Погода не позволяет играть. Взнос не спишут."),
         CourtBlock.Adults => BiographyText("Adult programme. Come back at 18.", "Занятия для взрослых. Приходите с 18 лет."),
         CourtBlock.Location => BiographyText("Only open to local residents.", "Запись для жителей этого города."),
         CourtBlock.Staff => BiographyText("Instructor off duty. Pick another week.", "Тренер не работает. Выберите другую неделю."),
@@ -43,8 +52,12 @@ public partial class MainScene
         _ => null
     };
 
-    private string CourtHeading(CourtSession session, EventId record) =>
-        $"{CourtTitle(session.Slot().Class)} · {CourtDecision(record == session.Record ? session.Result : null)}";
+    private string CourtHeading(CourtSession session, EventId record)
+    {
+        if (record == session.Record && session.Round?.Ours is { } tie)
+            return $"{CourtTitle(session.Slot().Class)} · {tie.HomeGoals}–{tie.AwayGoals}";
+        return $"{CourtTitle(session.Slot().Class)} · {CourtDecision(record == session.Record ? session.Result : null)}";
+    }
 
     private void BuildAmateurSport(VBoxContainer page, PersonalCareer career, Character supporter)
     {
@@ -80,7 +93,7 @@ public partial class MainScene
         {
             var day = offer.Slot.Day;
             var booking = career.Sport?.FindLast(s => s.Day == day);
-            var mark = booking != null ? "   ·   " + CourtDecision(booking.Result) : "";
+            var mark = booking != null ? "   ·   " + CourtDecision(booking.Result, offer.Slot.IsCup) : "";
             var option = RoomLink(dates, $"{day:dd.MM}   /   {CourtTitle(offer.Slot.Class)}{mark}", () =>
             {
                 _courtSelection = day;
@@ -99,11 +112,14 @@ public partial class MainScene
             BiographyText($"{me.RecoveryPerDay} per day", $"{me.RecoveryPerDay} в день"));
         var balance = Money(_world.PersonalBalance(career.CharacterId));
         PrintLine(dates, BiographyText("Personal funds", "Личные средства"), balance);
+        if (career.LocalTitles() > 0)
+            PrintLine(dates, BiographyText("Local cup titles", "Кубки города"), career.LocalTitles().ToString(UiCulture),
+                Burgundy).Name = "sport-titles";
         var completed = career.Sport?.FindLast(s => s.Record != null);
         if (completed != null)
         {
             Rule(dates, RuleInk, 1);
-            var recent = RoomLink(dates, $"{OverviewDate(completed.ClosedOn!.Value)}   /   {CourtDecision(completed.Result)}", () =>
+            var recent = RoomLink(dates, $"{OverviewDate(completed.ClosedOn!.Value)}   /   {CourtDecision(completed.Result, completed.Slot().IsCup)}", () =>
             {
                 _storyOwner = career.CharacterId;
                 _storySelection = completed.Record;
@@ -120,18 +136,24 @@ public partial class MainScene
             $"{MatchDate(slot.Day)}   /   {site}", CourtTitle(slot.Class), 142, 31);
         var staff = slot.Instructor;
         var specialism = CourtTitle(staff.Specialty);
-        PrintLine(pitch, BiographyText("Coach", "Тренер"),
+        PrintLine(pitch, slot.IsCup ? BiographyText("Referee", "Судья") : BiographyText("Coach", "Тренер"),
             BiographyText($"{staff.Badge} · {specialism} · grade {staff.Grade}", $"{staff.Badge} · {specialism} · уровень {staff.Grade}"));
         var open = slot.Places - slot.Taken - (current is { Result: null or CourtResult.Completed } ? 1 : 0);
         PrintLine(pitch, BiographyText("Places left · ages 18+", "Свободно · 18+"), $"{open} / {slot.Places}");
         var fee = Money(current == null ? chosen.Fee : slot.Fee(current.Rate));
         PrintLine(pitch, BiographyText("Duration / fee", "Время / взнос"), BiographyText($"{slot.Hours} h · {fee}", $"{slot.Hours} ч · {fee}"));
+        if (slot.IsCup && current?.Round == null && (current?.Entered ?? chosen.Partners) is { } partners)
+            CupRoster(pitch, supporter.Id, partners);
         if (current?.Result is { } outcome)
         {
             var paid = outcome == CourtResult.Completed;
             var summary = paid ? BiographyText($"Paid {fee} · {slot.Hours} h", $"Оплачено {fee} · {slot.Hours} ч")
                 : BiographyText("No charge · time released", "Без оплаты · время свободно");
-            PrintLine(pitch, CourtDecision(outcome), summary, Burgundy).Name = "sport-receipt";
+            PrintLine(pitch, CourtDecision(outcome, slot.IsCup), summary, Burgundy).Name = "sport-receipt";
+            if (current.Round != null) CupScorecard(pitch, career, current);
+            else if (current.Entered != null && outcome != CourtResult.Completed)
+                OverviewLabel(pitch, BiographyText("No game recorded. No ranking or title.",
+                    "Игра не состоялась. Место и кубок не присуждены."), 18, Burgundy);
         }
         else
         {
@@ -143,12 +165,27 @@ public partial class MainScene
                 ? BiographyText($"Football skill · up to +{gain}", $"Навык игры · до +{gain}")
                 : BiographyText($"Fitness · up to +{gain + 1}", $"Форма · до +{gain + 1}");
             Rule(pitch, RuleInk, 1);
-            BoldLabel(pitch, focus, 20, Burgundy);
-            OverviewLabel(pitch, BiographyText($"Attendance uses {slot.HealthCost} health and adds {slot.Load} fatigue. Rest speeds recovery.",
-                $"Занятие отнимет {slot.HealthCost} здоровья и добавит {slot.Load} усталости. Отдых ускоряет восстановление."), 18, Ink);
+            if (slot.IsCup)
+            {
+                string mark = slot.Class == CourtClass.CupSemi
+                    ? BiographyText($"3-a-side · two rounds · return {OverviewDate(slot.Day.AddDays(7))}",
+                        $"3 на 3 · две игры · второй тур {OverviewDate(slot.Day.AddDays(7))}")
+                    : career.Qualifier(slot.Day)?.Round?.Ours.Won() switch
+                    {
+                        true => BiographyText("Final · playing for first", "Финал · игра за первое место"),
+                        false => BiographyText("Play-off · playing for third", "Игра за третье место"),
+                        _ => BiographyText("Local three-a-side cup", "Кубок города · 3 на 3")
+                    };
+                BoldLabel(pitch, mark, 20, Burgundy);
+                OverviewLabel(pitch, BiographyText("Ties go to penalties. Each game needs separate entry. Weather can cancel play.",
+                    "При ничьей — пенальти. На каждый тур нужна отдельная запись. Возможна отмена из-за погоды."), 17, Ink);
+            }
+            else BoldLabel(pitch, focus, 20, Burgundy);
+            OverviewLabel(pitch, BiographyText($"Participation uses {slot.HealthCost} health and adds {slot.Load} fatigue. Rest speeds recovery.",
+                $"Участие отнимет {slot.HealthCost} здоровья и добавит {slot.Load} усталости. Отдых ускоряет восстановление."), 18, Ink);
             if (slot.Day != today)
                 OverviewLabel(pitch, BiographyText("Automatic attendance if eligible. Pay on arrival. Withdraw free before the day. No repeat booking.",
-                    "При допуске придёте автоматически. Оплата на месте. До занятия можно отказаться бесплатно, без повторной записи."), 18, MutedInk);
+                    "При допуске придёте автоматически. Оплата на месте. Накануне можно отказаться бесплатно, без повторной записи."), 18, MutedInk);
             if (current != null)
             {
                 var cancel = RoomLink(pitch, BiographyText("Withdraw", "Отменить запись"), () =>
@@ -162,7 +199,7 @@ public partial class MainScene
                 var book = RoomLink(pitch, action, () => RunCareerAction(() =>
                 {
                     _courtSelection = slot.Day;
-                    return CourtDecision(_simulator.RegisterForCourt(chosen).Result);
+                    return CourtDecision(_simulator.RegisterForCourt(chosen).Result, slot.IsCup);
                 }, $"sport-date-{slot.Day:yyyyMMdd}"));
                 book.Name = "sport-register";
                 var reason = CourtBlockText(chosen.Block);
@@ -171,9 +208,64 @@ public partial class MainScene
             }
         }
         Rule(pitch, RuleInk, 1);
-        OverviewLabel(pitch, BiographyText("Fitness helps recovery. A coach in your chosen sport and recent practice improve progress.",
+        if (!slot.IsCup) OverviewLabel(pitch, BiographyText("Fitness helps recovery. A coach in your chosen sport and recent practice improve progress.",
             "Форма ускоряет восстановление. Профильный тренер и недавние занятия помогают прогрессу."), 17, MutedInk);
         RoomLink(pitch, BiographyText("Work and match", "Работа и матч"), () => ReadPaper(_journalDesk, "day"))
             .Name = "sport-workday";
+    }
+
+    private string CupSideName(CupSide side) => side switch
+    {
+        CupSide.Locals => BiographyText("Our three", "Наша тройка"),
+        CupSide.Depot => BiographyText("Depot", "Депо"),
+        CupSide.Post => BiographyText("Post Office", "Почта"),
+        _ => BiographyText("Foundry", "Литейщики")
+    };
+
+    private void CupRoster(VBoxContainer page, CharacterId person, CupPartners team)
+    {
+        var names = string.Join("   ·   ", CharacterName(person), CharacterName(team.First), CharacterName(team.Second));
+        OverviewLabel(page, names, 18, Ink).Name = "sport-squad";
+    }
+
+    private void CupScorecard(VBoxContainer page, PersonalCareer career, CourtSession session)
+    {
+        var round = session.Round;
+        CupRoster(page, career.CharacterId, round.Partners);
+        if (round.Partners != session.Entered)
+            OverviewLabel(page, BiographyText("A local reserve replaced an unavailable player.",
+                "Вместо выбывшего игрока вышел местный запасной."), 17, Burgundy);
+        string label = round.Place == 0
+            ? round.Ours.Won() ? BiographyText("Through to the final", "Выход в финал")
+                : BiographyText("Next · third place game", "Дальше · игра за третье место")
+            : round.Place == 1 ? BiographyText("Local cup champions", "Кубок города выигран")
+                : BiographyText($"Local cup · place {round.Place} of 4", $"Кубок города · место {round.Place} из 4");
+        var headline = BoldLabel(page, label, 21, Burgundy);
+        headline.Name = "sport-result";
+        headline.SetMeta("cup_place", round.Place);
+        void Pair(LocalCupGame game)
+        {
+            string marker = game.HomeGoals == game.AwayGoals
+                ? BiographyText(" · pens ", " · пен. ") + CupSideName(game.Winner()) : "";
+            PrintLine(page, CupSideName(game.Home) + " — " + CupSideName(game.Away),
+                $"{game.HomeGoals}–{game.AwayGoals}{marker}");
+        }
+        Pair(round.Ours);
+        Pair(round.Other);
+        if (round.Place == 0)
+        {
+            var next = session.Day.AddDays(7);
+            var entered = career.Sport?.FindLast(s => s.Day == next);
+            string status = entered != null ? CourtDecision(entered.Result, true)
+                : next < _world.CurrentDate ? BiographyText("Not entered", "Без участия")
+                : BiographyText("Separate entry", "Нужна отдельная запись");
+            OverviewLabel(page, BiographyText($"Second round · {MatchDate(next)} · ", $"Второй тур · {MatchDate(next)} · ") + status,
+                18, Burgundy);
+        }
+        else
+        {
+            var table = round.Table().Select((team, i) => $"{i + 1}. {CupSideName(team)}");
+            OverviewLabel(page, string.Join("    /    ", table), 18, Ink).Name = "sport-table";
+        }
     }
 }

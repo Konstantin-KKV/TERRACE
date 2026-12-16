@@ -18,6 +18,10 @@ func run() -> void:
     if not await career_open("Nikita Lebedev") or not await click("read-sport", true): return
     if not await capture("01-calendar.png"): return
     if not check(text_visible(choose("Football skill", "Навык игры")), "Missing localized profile"): return
+    if not await click("sport-date-20260712", true): return
+    if not check((node("sport-register") as Button).disabled and text_visible(choose("Complete two", "Пройдите два")),
+        "Unqualified entrant could enter the cup"): return
+    if not await click("sport-date-20260701", true): return
     if not await click("sport-register", true) or not await capture("02-attended.png"): return
     var first := await read_pointer_save()
     if not check(first.get("FormatVersion", 0) >= 54 and first.PersonalCareer.Sport.size() == 1, "Missing court state"): return
@@ -51,5 +55,36 @@ func run() -> void:
     if not check(restored.PersonalCareer.Sport == settled.PersonalCareer.Sport and restored.PersonalCareer.Sport.size() == 3
         and restored.PersonalCareer.Sport[2].Result == COMPLETED and charges.size() == 2 and charges[0].Amount == -8
         and charges[1].Amount == -8 and charges[0].Id != charges[1].Id, "Repeated fee or missing attendance after reload"): return
-    print("GODOT COURT PASS ", choose("EN", "RU"), " ", root.size, " two attendance fees, free withdrawal, history, save/load")
+    if not await play_cup(): return
+    print("GODOT COURT PASS ", choose("EN", "RU"), " ", root.size, " classes, withdrawal, semifinal, placement, history, save/load")
     root.close_requested.emit()
+
+func play_cup() -> bool:
+    if not await click("read-sport", true) or not await click("sport-date-20260712", true): return false
+    if not check(node("sport-squad") != null and text_visible("Nikita Lebedev"), "Missing local entrants"): return false
+    if not await capture("07-entry.png") or not await click("sport-register", true): return false
+    if not await click("campaign-advance-week", true) or not await click("read-sport", true): return false
+    if not await click("sport-history", true): return false
+    if not check(node("sport-result") != null and node("sport-result").get_meta("cup_place") == 0,
+        "Expected semifinals without a premature trophy"): return false
+    if not await capture("08-semifinal.png"): return false
+    var started := await read_pointer_save()
+    var first: Dictionary = started.PersonalCareer.Sport[3]
+    if not check(first.Result == COMPLETED and first.Round.Place == 0 and current_record() == first.Record.Value,
+        "Wrong semifinal receipt"): return false
+    if not await reload_career() or not await click("read-sport", true) or not await click("sport-date-20260719", true): return false
+    if not await capture("09-placement-entry.png") or not await click("sport-register", true): return false
+    if not await click("campaign-advance-week", true) or not await click("read-sport", true): return false
+    if not await click("sport-history", true): return false
+    if not await capture("10-table.png"): return false
+    var finished := await read_pointer_save()
+    var final: Dictionary = finished.PersonalCareer.Sport[4]
+    var seat := int(final.Round.Place)
+    if not check(node("sport-result") != null and node("sport-table") != null and seat >= 1 and seat <= 4 and
+        node("sport-result").get_meta("cup_place") == seat and final.Record.Value == current_record(), "Wrong final table"): return false
+    if not await source_payment(str(final.Record.Value), str(final.Charge), "11-final-payment"): return false
+    if not await reload_career(): return false
+    var restored := await read_pointer_save()
+    var fees: Array = restored.Transactions.filter(func(t): return t.Category == "Personal: Municipal court" and t.Amount == -6)
+    return check(restored.PersonalCareer.Sport == finished.PersonalCareer.Sport and fees.size() == 2,
+        "Bracket or placement charge changed on reload")

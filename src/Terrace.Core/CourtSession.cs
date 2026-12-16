@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
-public enum CourtClass { Football, Fitness }
-public enum CourtResult { Completed, Withdrawn, VenueClosed, NoTime, RestNeeded, InsufficientFunds }
+public enum CourtClass { Football, Fitness, CupSemi, CupPlaces }
+public enum CourtResult { Completed, Withdrawn, VenueClosed, NoTime, RestNeeded, InsufficientFunds, TeamUnavailable, Weather }
 
 /// <summary>Fictional municipal staff rotate independently of a supporter's club and its elected officers.
 /// Instructor codes are local to the venue. A specialist can supervise a smaller class.</summary>
@@ -16,22 +16,30 @@ public readonly record struct CourtSlot(VenueId Venue, DateOnly Day, CourtClass 
     public const int MinimumAge = 18;
     public const int MinimumCondition = 35;
 
-    public int Hours => Class == CourtClass.Football ? 3 : 2;
-    public int Load => Class == CourtClass.Football ? 18 : 12;
-    public int HealthCost => Class == CourtClass.Football ? 5 : 3;
+    public bool IsCup => Class is CourtClass.CupSemi or CourtClass.CupPlaces;
+    public int Hours => Class == CourtClass.Fitness ? 2 : 3;
+    public int Load => IsCup ? 22 : Class == CourtClass.Football ? 18 : 12;
+    public int HealthCost => IsCup ? 7 : Class == CourtClass.Football ? 5 : 3;
     public int Tuition(CourtClass? interest, int motivation) =>
         (Instructor.Specialty == Class ? Instructor.Grade + 1 : 1) +
         (interest == Class ? 1 : 0) + (motivation >= 3 ? 1 : 0);
-    public decimal Fee(decimal rate) => decimal.Round(rate * (Class == CourtClass.Football ? 8m : 4m), 2);
+    public decimal Fee(decimal rate) => decimal.Round(rate * (IsCup ? 6m : Class == CourtClass.Football ? 8m : 4m), 2);
 
     // Monday/Wednesdays are supervised sessions, distinct from Saturday's supporter gathering.
     // The timetable is published in advance. Looking at it never draws from the campaign RNG.
     public static CourtSlot? At(VenueId venue, DateOnly day)
     {
-        if (day.DayOfWeek is not (DayOfWeek.Monday or DayOfWeek.Wednesday)) return null;
-        var kind = day.DayOfWeek == DayOfWeek.Wednesday ? CourtClass.Football : CourtClass.Fitness;
         var site = (venue.Value.ToByteArray()[15] + 255) % 256;
         var week = day.DayNumber / 7;
+        if (day.DayOfWeek == DayOfWeek.Sunday && week % 4 is 2 or 3)
+        {
+            if (week % 4 == 2 && day.DayNumber > DateOnly.MaxValue.DayNumber - 7) return null;
+            // Each local edition has one referee and one open place alongside two volunteers.
+            var official = new CourtInstructor("R-01", CourtClass.Football, 2, (week + site) % 17 != 0);
+            return new(venue, day, week % 4 == 2 ? CourtClass.CupSemi : CourtClass.CupPlaces, official, 12, 11);
+        }
+        if (day.DayOfWeek is not (DayOfWeek.Monday or DayOfWeek.Wednesday)) return null;
+        var kind = day.DayOfWeek == DayOfWeek.Wednesday ? CourtClass.Football : CourtClass.Fitness;
         var shift = (site + week + (int)kind) % 4;
         var specialist = shift % 2 == 0 ? CourtClass.Football : CourtClass.Fitness;
         var instructor = new CourtInstructor($"C-{shift + 1:00}", specialist, shift < 2 ? 2 : 1, (week + site) % 17 != 0);
@@ -53,6 +61,13 @@ public sealed record CourtSession(VenueId Venue, DateOnly Day, DateOnly BookedOn
     public EventId? Record { get; init; }
     public CourtResult? Result { get; init; }
     public Guid? Charge { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CupPartners? Entered { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LocalCupRound? Round { get; init; }
+
+    public string OutcomeText() => Round is null ? Result.ToString()! : FormattableString.Invariant(
+        $"{Result} · {Round.Partners.First.Value:N} · {Round.Partners.Second.Value:N} · {Round.Place}");
 
     public CourtSlot Slot() => CourtSlot.At(Venue, Day) ?? throw new InvalidDataException("Unknown court session.");
     public int ReservedHours() => Result is null or CourtResult.Completed ? Slot().Hours : 0;
@@ -116,7 +131,8 @@ public sealed partial record PersonalCareer
                 football++;
                 practice += progress;
             }
-            else fitness++;
+            else if (slot.Class == CourtClass.Fitness) fitness++;
+            else practice++;
             general += slot.Class == CourtClass.Fitness ? progress + 1 : 1;
             general = Math.Min(40, general);
             last = slot;
