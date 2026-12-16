@@ -68,6 +68,7 @@ public partial class MainScene
         _candidateList.Name = "assembly-recruitment-list";
         _candidateList.FixedIconSize = new Vector2I(52, 52);
         _candidateList.ItemSelected += OnSupporterSelected;
+        _candidateList.FocusEntered += () => RevealAdmission(section);
         StyleRegisterIndex(_candidateList);
         register.AddChild(_candidateList);
         var slip = DocumentSurface(admissions, "membership_card", Sheet, 1.4f, 16);
@@ -91,6 +92,20 @@ public partial class MainScene
         _recruitButtons = new HFlowContainer();
         slip.AddChild(_recruitButtons);
         _recruitError = NewErrorLabel(section);
+    }
+
+    // On a direct jump from the agenda, the register is shorter than the
+    // application beside it. Wait for the settled row height before scrolling.
+    private async void RevealAdmission(Control section)
+    {
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInsideTree() || !_candidateList.HasFocus() || !section.IsVisibleInTree()
+            || !_admissionSlip.IsVisibleInTree() || !_campaignScroll.IsAncestorOf(section)) return;
+        var viewport = _campaignScroll.Size.Y;
+        var target = section.Size.Y <= viewport ? section : _admissionSlip.Size.Y <= viewport
+            ? _admissionSlip : _admissionPortrait;
+        _campaignScroll.EnsureControlVisible(target);
+        _campaignScroll.EnsureControlVisible(_candidateList);
     }
 
     private void RefreshRecruitment()

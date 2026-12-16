@@ -171,7 +171,7 @@ public partial class MainScene
             var print = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             file.AddChild(print);
             AddCareerPortrait(print, person, 160);
-            var pictured = DesignKitPreview.Portrait(person.Id, _world.RandomSeed) != null;
+            var pictured = DesignKitPreview.Portrait(person.Id, _world) != null;
             if (ChosenIllustration(person.Id) is { } art && (SupporterRegister.Find(person.Id)?.Illustration!=null ||
                 IllustrationPhoto(person.Id)!=null))
             {

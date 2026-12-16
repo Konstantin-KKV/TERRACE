@@ -27,7 +27,7 @@ public partial class MainScene
         ? CircuitPortraits.Texture(art.Number,art.Sha256) : null;
 
     private Texture2D SupporterMark(CharacterId id) => IllustrationPhoto(id) ?? DesignKitPreview.IdentityIcon(id,
-        _world.Characters.TryGetValue(id, out var person) ? person.Name : string.Empty, _world.RandomSeed);
+        _world.Characters.TryGetValue(id, out var person) ? person.Name : string.Empty, _world);
 
     private void AddSupporterMark(Container parent, CharacterId id, int edge)
     {
@@ -39,11 +39,11 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = CharacterName(id)
         };
         view.SetMeta("portrait_id", id.Value.ToString());
-        bool pictured = DesignKitPreview.Portrait(id, _world.RandomSeed) != null;
+        bool pictured = DesignKitPreview.Portrait(id, _world) != null;
         view.SetMeta("portrait_kind", pictured ? "photograph" : "initials");
         if (ChosenIllustration(id) is { } art && IllustrationPhoto(id)!=null)
             ApplyCircuitCredit(view,id,art);
-        else if (pictured && SupporterRegister.FilePhoto(id, _world.RandomSeed) is { } file)
+        else if (pictured && SupporterRegister.FilePhoto(id, _world) is { } file)
         {
             view.SetMeta("portrait_sheet", file.Sheet);
             view.SetMeta("portrait_cell", file.Cell);

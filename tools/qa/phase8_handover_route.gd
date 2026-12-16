@@ -29,7 +29,11 @@ func capacity(before: Dictionary) -> bool:
         var register := node("assembly-recruitment-list") as ItemList
         if not check(register != null and register.get_selected_items().size() == 1
             and register.get_item_metadata(register.get_selected_items()[0]) == guest, "Did not select the actual apprentice"): return false
-        if not await capture_folio("02-bid.png",register): return false
+        # Do not scroll the list to the top for this capture. Its first row
+        # sits below the adjacent portrait and would crop a correctly placed photo.
+        for frame in 3: await process_frame
+        if not await capture("02-bid.png"): return false
+        if OS.get_cmdline_user_args().has("--retake") and not check_application(register,guest): return false
         if OS.get_cmdline_user_args().has("--admit"):
             if not await click(choose("Ask " + name_of_teacher + " to vouch", "Запросить поручительство · " + name_of_teacher),false,true): return false
             if not await click(choose("Admit", "Принять в группу")): return false
@@ -61,4 +65,23 @@ func capacity(before: Dictionary) -> bool:
         "Missing named decision in the archive"): return false
     if not await capture_folio("03-receipt.png",node("archive-desk")): return false
     print("GODOT HANDOVER PASS ", vote.TriggeredOn, " ", choice, " ", name_of_guest)
+    return true
+
+func check_application(register: ItemList, guest: String) -> bool:
+    var portrait := node("admission-portrait") as TextureRect
+    var last := find_button(choose("Decline the bid", "Отклонить заявку"))
+    var ancestor := register.get_parent()
+    while ancestor != null and not ancestor is ScrollContainer:
+        ancestor = ancestor.get_parent()
+    if not check(ancestor != null and portrait != null and last != null
+        and guest == "31000000-0000-0000-2067-000000000001", "Missing pilot candidate or application controls"): return false
+    var page := (ancestor as ScrollContainer).get_global_rect()
+    if not check(page.encloses(register.get_global_rect()) and page.encloses(portrait.get_global_rect())
+        and page.encloses(last.get_global_rect()), "Clipped admission portrait, register or decision"): return false
+    var photo := portrait.texture as AtlasTexture
+    if not check(photo != null and register.get_item_icon(register.get_selected_items()[0]) == photo,
+        "List and file need the same photograph"): return false
+    var tile := Vector2i((photo.region.get_center() / photo.atlas.get_size() * 8).floor())
+    if not check(tile == Vector2i(4,3), "Expected contact sheet cell 28"): return false
+    print("GODOT ADMISSION FRAME PASS ", portrait.get_global_rect(), " ", last.get_global_rect(), " ", tile)
     return true

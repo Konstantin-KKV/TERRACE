@@ -7,6 +7,58 @@ namespace Terrace.Simulation.Tests;
 public sealed class SupporterRegisterTests
 {
     [Fact]
+    public void The_reviewed_four_club_retake_follows_the_original_file_across_renaming_and_observer_changes()
+    {
+        var world = CampaignFactory.CreateNewCampaign(99);
+        var id = SupporterIntake.CharacterIdFor(2067,1);
+        var original = new SupporterRegister(5,24);
+        var retake = new SupporterRegister(15,28);
+        Assert.Equal(original,SupporterRegister.FilePhoto(id,world));
+        var sim = new CampaignSimulator(world,recurringPilotSeasons:true,boundRecurringAgenda:true,generateSupporterIntake:true);
+        sim.AdvanceTo(new DateOnly(2067,10,1));
+        var person = world.Characters[id];
+        Assert.Equal(retake,SupporterRegister.FilePhoto(id,world));
+        world.SelectOrganization(world.Organizations.Keys.First(o => o != world.SelectedOrganizationId));
+        world.Characters[id] = person with { Name = "Renamed supporter" };
+        Assert.Equal(retake,SupporterRegister.FilePhoto(id,world));
+        world.Characters[id] = person with { ClubAffinity = world.Clubs.Keys.First(c => c != person.ClubAffinity) };
+        Assert.Equal(original,SupporterRegister.FilePhoto(id,world));
+        world.Characters[id] = person;
+        var positions = new HashSet<SupporterRegister>();
+        var usual = CampaignFactory.CreateNewCampaign(2026);
+        for (int year=2027;year<=2076;year++)
+        for (int slot=1;slot<=16;slot++)
+        {
+            var other = SupporterIntake.CharacterIdFor(year,slot);
+            var position = Assert.IsType<SupporterRegister>(SupporterRegister.FilePhoto(other,world));
+            Assert.True(positions.Add(position));
+            if (other != id) Assert.Equal(SupporterRegister.Find(other),position);
+            Assert.Equal(SupporterRegister.FilePhoto(other,2026),SupporterRegister.FilePhoto(other,usual));
+        }
+        foreach (var other in world.Characters.Keys.Where(c => SupporterRegister.IntakeYear(c) == null))
+            Assert.True(positions.Add(Assert.IsType<SupporterRegister>(SupporterRegister.FilePhoto(other,world))));
+    }
+
+    [Fact]
+    public void Another_circuit_with_the_same_seed_and_intake_slot_keeps_its_own_original()
+    {
+        // Reuse the exact pilot guest and season as a collision fixture. Changing
+        // the wider campaign alone must be enough to suppress the pilot retake.
+        var pilot = CampaignFactory.CreateNewCampaign(99);
+        var id = SupporterIntake.CharacterIdFor(2067,1);
+        var sim = new CampaignSimulator(pilot,recurringPilotSeasons:true,boundRecurringAgenda:true,generateSupporterIntake:true);
+        sim.AdvanceTo(new DateOnly(2067,7,18));
+        var season = pilot.Seasons.Single(s => s.Id == PilotLeagueCalendar.SeasonIdFor(2067));
+        var world = RegionalCircuitCampaign.Create(99,includeSerrandiaPyramid:true);
+        world.Fixtures.AddRange(pilot.Fixtures.Where(f => season.FixtureIds.Contains(f.Id)));
+        world.AddSeason(season);
+        world.Characters.Add(id,pilot.Characters[id]);
+        world.AdvanceDate(pilot.CurrentDate);
+        Assert.Equal(new SupporterRegister(15,28),SupporterRegister.FilePhoto(id,pilot));
+        Assert.Equal(SupporterRegister.Find(id),SupporterRegister.FilePhoto(id,world));
+    }
+
+    [Fact]
     public void Editorial_retakes_leave_other_campaigns_and_all_original_coordinates_intact()
     {
         var lead = SupporterIntake.CharacterIdFor(2068, 6);

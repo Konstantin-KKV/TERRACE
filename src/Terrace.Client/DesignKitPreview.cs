@@ -55,9 +55,9 @@ internal static class DesignKitPreview
     private static readonly Color[] MarkInks = [new("87313a"), new("22465a"), new("35554a"), new("4b414e"), new("584330")];
     private static FontFile _stampFace;
 
-    internal static Texture2D IdentityIcon(CharacterId id, string name, int seed)
+    internal static Texture2D IdentityIcon(CharacterId id, string name, WorldState world)
     {
-        if (Portrait(id, seed) is { } portrait) return portrait;
+        if (Portrait(id, world) is { } portrait) return portrait;
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string letters = words.Length switch
         {
@@ -145,9 +145,9 @@ internal static class DesignKitPreview
         return RegisterSheets[sheet] = TerraceKitArt.VerifiedPng($"portraits/register-v{sheet}", path, RegisterDigests[sheet - 2]);
     }
 
-    internal static Texture2D Portrait(CharacterId id, int seed)
+    internal static Texture2D Portrait(CharacterId id, WorldState world)
     {
-        if (SupporterRegister.FilePhoto(id, seed) is not { } entry) return null;
+        if (SupporterRegister.FilePhoto(id, world) is not { } entry) return null;
         // A new campaign may reuse an intake ID for another person. Cache
         // the actual negative, never a previous campaign's ID-to-photo choice.
         if (entry.Illustration != null)

@@ -133,6 +133,24 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         seed == CampaignFactory.PilotRandomSeed && PilotRetakes.TryGetValue(character, out int cell)
             ? new(15, cell) : Find(character);
 
+    // The four-club pilot with seed 99 has its own manually inspected retake.
+    // The club and schedule identify the original intake, never the observer's
+    // current group. Cell 28 is reserved in the 2026 seed only and is free here.
+    private static readonly CharacterId PilotGuest = SupporterIntake.CharacterIdFor(2067,1);
+    private static readonly ClubId PilotGuestClub = new(Guid.Parse("10000000-0000-0000-0000-000000000001"));
+    private static readonly SeasonId PilotGuestSeason = PilotLeagueCalendar.SeasonIdFor(2067);
+
+    public static SupporterRegister? FilePhoto(CharacterId character, WorldState world)
+    {
+        if (world.RandomSeed == 99 && character == PilotGuest && world.CircuitOrigin == null
+            && world.Circuits.Count == 0 && world.Seasons.All(s => s.CompetitionId == CampaignFactory.PilotLeagueId)
+            && world.Characters.TryGetValue(character,out var guest) && guest.Provenance == DataProvenance.Simulated
+            && guest.ClubAffinity == PilotGuestClub
+            && world.Seasons.Any(s => s.Id == PilotGuestSeason && s.Participants.FirstOrDefault() == PilotGuestClub))
+            return new(15,28);
+        return FilePhoto(character,world.RandomSeed);
+    }
+
     public static int? IntakeYear(CharacterId character) =>
         TryIntake(character, out int year, out _) ? year : null;
 
