@@ -159,6 +159,8 @@ public partial class MainScene
         Rule(card, RuleInk, 1);
         _museumCustody = MuseumField(card, MuseumUi("field-custody"), 19);
         _museumCustody.Name = "museum-custody";
+        _museumCase = new VBoxContainer { Name = "museum-case" };
+        card.AddChild(_museumCase);
         _museumRecentPaper = RoomLink(card, string.Empty, () =>
         {
             if (_museumRecentRecord is { } record && _museumSelection is { } item)
@@ -225,6 +227,7 @@ public partial class MainScene
             _museumShelf = Enum.TryParse<MuseumShelf>(DraftField(_museumFilter), out var shelf) ? shelf : MuseumShelf.All;
             RefreshMuseum();
         };
+        BuildCollectionSearch(register);
         _museumYear = new OptionButton { Name = "museum-accession-year" };
         register.AddChild(_museumYear);
         _museumYear.ItemSelected += _ => { _accessionYear = _museumYear.GetSelectedId(); RefreshMuseum(); };
@@ -279,6 +282,7 @@ public partial class MainScene
             _museumSelection = null;
             _museumShelf = MuseumShelf.All;
             ResetMuseumExhibitionDraft();
+            ClearMuseumSearch();
         }
 
         var all = owner is { } id ? MuseumEntries(id) : new List<MuseumEntry>();
@@ -313,6 +317,7 @@ public partial class MainScene
         if (!_museumYear.Visible || !years.Contains(_accessionYear)) _accessionYear = 0;
         _museumYear.Select(_museumYear.GetItemIndex(_accessionYear));
         if (_accessionYear != 0) shown.RemoveAll(entry => entry.AccessionedOn.Year != _accessionYear);
+        if (owner.HasValue) FilterMuseum(owner.Value,shown,all.Count);
         if (_museumSelection is { } kept && shown.All(entry => entry.Id != kept))
             _museumSelection = null;
         _museumSelection ??= shown.LastOrDefault()?.Id;
@@ -426,6 +431,7 @@ public partial class MainScene
         // Settle ownership first so RefreshMuseum does not treat this as a change of group and drop the selection.
         _museumOwner = owner;
         _accessionYear = 0;
+        ClearMuseumSearch();
         _museumSelection = item.Id.Value;
         if (_museumShelf == MuseumShelf.Banners) _museumShelf = MuseumShelf.All;
         ShowWorkspace(Workspace.Museum);
@@ -474,6 +480,7 @@ public partial class MainScene
     {
         ClearChildren(_museumBody);
         ClearChildren(_museumPlate);
+        ClearChildren(_museumCase);
         _museumTitle.RemoveMeta("saved_name");
         _museumProvenance.RemoveMeta("saved_origin");
         _museumProvenance.RemoveMeta("source_event");
@@ -532,6 +539,7 @@ public partial class MainScene
             SetMuseumPaper(entry.Souvenir.OwnerId, entry.Souvenir.HistoryId, entry.AccessionedOn,
                 _russian ? "Поступление" : "Accession record");
         }
+        ShowCaseLocation(entry);
     }
 
     private void MountAccession(Container parent, BannerArtifact banner, string name, int height)

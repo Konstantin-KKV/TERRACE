@@ -296,10 +296,13 @@ public partial class MainScene
         {
             ShowWorkspace(Workspace.Museum);
             _accessionYear = 0;
+            ClearMuseumSearch();
             _museumSelection = banner.Id.Value;
             _museumShelf = MuseumShelf.All;
             RefreshMuseum();
         }))));
+        rows.AddRange(_simulator.MuseumTicketsOf(group.Id).Select(item => (item.Acquired, BiographyText("Ticket", "Билет"), MuseumStubLabel(item),
+            (Action)(() => OpenCaseObject(group.Id,item.Id)))));
         rows.AddRange(_simulator.CollectiblesOf(group.Id).Select(item => (item.AcquiredOn, BiographyText("Souvenir", "Памятный предмет"), item.Name,
             (Action)(() => OpenMuseumCollectible(item.Id)))));
         rows.AddRange(_simulator.FanzineIssuesOf(group.Id).Select(issue => (issue.PublishedOn, BiographyText("Printed issue", "Печатный номер"), issue.Title,

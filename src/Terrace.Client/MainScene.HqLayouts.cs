@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -201,7 +202,9 @@ public partial class MainScene
         // Pin a real accession, issue or trip. With no past record the key holder's file leads to the council.
         private void CoverRecord()
         {
-            var item = game.MuseumEntries(group.Id).LastOrDefault();
+            var collection = game.MuseumEntries(group.Id);
+            var held = game._simulator.CurrentHeadquartersCase(group.Id);
+            var item = held == null ? collection.LastOrDefault() : collection.FirstOrDefault(e => e.Id == held.Item);
             var paper = game._simulator.FanzineIssuesOf(group.Id).LastOrDefault();
             var awayStamp = World.PassportStamps.LastOrDefault(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away);
             Texture2D portrait = null;
@@ -218,7 +221,18 @@ public partial class MainScene
                 action = T("Profile", "Личное дело");
                 open = () => game.OpenMemberProfile(leader);
             }
-            if (awayStamp != null && (paper == null || awayStamp.Date >= paper.PublishedOn)
+            if (held != null && item != null)
+            {
+                material = item.Gift != null ? "ticket" : "museum_label";
+                kind = T("HQ CASE", "ВИТРИНА ШТАБА") + "   /   " + game.MatchDate(held.Since);
+                portrait = item.Source != null ? ArchivePhotograph(HistoricalPrint.ForAccession(item.Source)) :
+                    item.Gift is { } ticket ? StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(
+                        World.GroundIdOf(World.Fixtures.Single(f => f.Id == ticket.Fixture))?.Value)) : null;
+                description = item.Name;
+                action = T("Inspect", "Осмотреть");
+                open = () => game.OpenCaseObject(group.Id,item.Id);
+            }
+            else if (awayStamp != null && (paper == null || awayStamp.Date >= paper.PublishedOn)
                 && (item == null || awayStamp.Date >= item.AccessionedOn))
             {
                 material = "ticket";
@@ -243,14 +257,7 @@ public partial class MainScene
                 kind = T("IN THE COLLECTION", "В КОЛЛЕКЦИИ") + "   /   " + game.MatchDate(item.AccessionedOn);
                 description = item.Name;
                 action = T("Museum", "В музей");
-                open = () =>
-                {
-                    game._museumOwner = group.Id;
-                    game._accessionYear = 0;
-                    game._museumShelf = MuseumShelf.All;
-                    game._museumSelection = item.Id;
-                    game.ShowWorkspace(Workspace.Museum);
-                };
+                open = () => game.OpenCaseObject(group.Id,item.Id);
             }
             Fill(264,386,928,91, new Color("e4d7b8"));
             Photo(Art(material),264,386,928,91);

@@ -38,6 +38,9 @@ func run() -> void:
     if not await reload_career() or not await click("read-ticket-box",true): return
     if not check(node("stub-offer") == null and node("stub-donate") == null, "Former owner could dispose of a gift"): return
     if not await click("campaign-career-mode",true) or not await click("nav-museum",true): return
+    if OS.get_cmdline_user_args().has("--hq-case"):
+        await headquarters_case(gift)
+        return
     if not await capture_folio("03-museum.png",node("museum-record")): return
     if not check(node("museum-record").get_meta("object_id","") == item_id and
         node("museum-gift-print").get_meta("fixture_id","") == visit and
@@ -61,4 +64,54 @@ func run() -> void:
     if not await click("museum-gift-match",true) or not await capture("06-match.png"): return
     if not check((node("nav-matchday") as Button).button_pressed, "No matchday source"): return
     print("GODOT TICKET GIFT PASS ", choose("EN","RU"), " ", root.size, " donor, archive, museum, exhibition, fixture")
+    root.close_requested.emit()
+
+# Continue the same real gift with a paid fit-out, no seeded inventory or room.
+func search_objects(key: String, kind: int, expected: int) -> bool:
+    var query := node("museum-query") as LineEdit
+    var selector := node("museum-criterion") as OptionButton
+    if not check(query != null and query.is_visible_in_tree() and selector.is_visible_in_tree(),"No search controls"): return false
+    query.text = key
+    query.text_changed.emit(query.text)
+    await process_frame
+    selector.select(kind)
+    selector.item_selected.emit(kind)
+    await process_frame
+    return check((node("museum-list") as ItemList).item_count == expected,"Unexpected search result for "+key+" / "+str(kind))
+
+func headquarters_case(gift: Dictionary) -> void:
+    var item_id := str(gift.Stub.Id).replace("-","")
+    if not check(node("museum-case-terms") != null and node("museum-pin") == null,"Unfitted room accepted a display"): return
+    if not await click("nav-overview",true) or not await click("hq-rent-room",true) or not await click("hq-fit-out-room",true): return
+    if not await click("campaign-advance-week",true) or not await click("nav-museum",true): return
+    if not await click("museum-tab-register",true): return
+    if not await search_objects("Aida Karimova",0,0) or not await search_objects(item_id,2,0): return
+    if not await search_objects("#"+item_id.left(9),1,1): return
+    if not await capture_folio("03-register.png",node("museum-query")): return
+    if not await click("museum-tab-display",true): return
+    var before := await read_pointer_save()
+    if not await click("museum-pin",true) or not await capture_folio("04-displayed.png",node("museum-record")): return
+    var posted := await read_pointer_save()
+    var record: Array = posted.History.filter(func(h):return h.Type == "HeadquartersCasePlaced")
+    if not check(posted.FormatVersion >= 63 and record.size()==1 and record[0].RelatedEntityIds[3] == gift.Stub.Id and
+        posted.Transactions == before.Transactions and posted.PersonalCareer == before.PersonalCareer,
+        "Posting changed the object, finances or private records"): return
+    if not await click("museum-case-proof",true) or not await click("archive-return-to-source",true): return
+    if not check(node("museum-record").get_meta("object_id","") == item_id,"Display evidence lost its object"): return
+    if not await click("museum-tab-exhibitions",true): return
+    if not check((node("museum-exhibition-pick") as Button).disabled, "One object could occupy two locations"): return
+    if not await click("museum-tab-register",true) or not await search_objects("",8,1) or not await search_objects("",10,0): return
+    if not await click("nav-overview",true) or not await capture("05-hq.png") or not await click("front-keepsake",true): return
+    if not check(node("museum-record").get_meta("object_id","") == item_id and node("museum-unpin") != null,
+        "HQ shortcut failed to resolve the displayed object through a stale filter"): return
+    if not await reload_career() or not await click("nav-museum",true) or not await click("museum-tab-display",true): return
+    if not await click("museum-unpin",true) or not await click("museum-tab-exhibitions",true): return
+    if not await click("museum-exhibition-pick",true) or not await click("museum-exhibition-open",true): return
+    if not await click("museum-tab-register",true) or not await search_objects("",9,1): return
+    if not await click("museum-tab-display",true) or not await capture_folio("06-show.png",node("museum-record")): return
+    var after := await read_pointer_save()
+    if not check(node("museum-pin") == null and node("museum-unpin") == null and
+        node("museum-record").get_meta("object_id","") == item_id and after.Transactions == before.Transactions and
+        after.PersonalCareer == before.PersonalCareer, "Object held in two places, charged or transferred twice"): return
+    print("GODOT HQ CASE PASS ",choose("EN","RU"), " ",root.size," gift, filters, fit-out, receipt, reload, exhibit")
     root.close_requested.emit()

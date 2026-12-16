@@ -704,6 +704,7 @@ public partial class MainScene
             _museumOwner = group.Id;
             _accessionYear = 0;
             _museumShelf = MuseumShelf.All;
+            ClearMuseumSearch();
             _museumSelection = banner.Id.Value;
             ShowWorkspace(Workspace.Museum);
         });
@@ -752,7 +753,9 @@ public partial class MainScene
     {
         var issue = _simulator.FanzineIssuesOf(group.Id).LastOrDefault();
         var lastTrip = _world.PassportStamps.LastOrDefault(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away);
-        var souvenir = _simulator.CollectiblesOf(group.Id).LastOrDefault(s => s.OwnerId == group.Id);
+        var held = _simulator.CurrentHeadquartersCase(group.Id);
+        var collection = MuseumEntries(group.Id);
+        var souvenir = held == null ? collection.LastOrDefault(i => !i.IsBanner) : collection.FirstOrDefault(i => i.Id == held.Item);
         if (issue == null && lastTrip == null && souvenir == null) return;
         var shelf = new HBoxContainer { Name = "hq-clippings" };
         shelf.AddThemeConstantOverride("separation", 9);
@@ -775,8 +778,9 @@ public partial class MainScene
         if (issue != null) Pin("fanzine", PremisesCopy("IN PRINT","ТИРАЖ"), issue.Title, issue.PublishedOn, () => OpenPrintedFanzine(issue.Id));
         if (lastTrip != null) Pin("ticket", PremisesCopy("AWAY","ВЫЕЗД"), AtlasCityLabel(lastTrip.City) + " · " + lastTrip.Ground,
             lastTrip.Date, () => OpenMatchday(lastTrip.FixtureId));
-        if (souvenir != null) Pin("museum_label", PremisesCopy("COLLECTION","ВИТРИНА"), souvenir.Name, souvenir.AcquiredOn,
-            () => OpenMuseumCollectible(souvenir.Id));
+        if (souvenir != null) Pin("museum_label",held == null ? PremisesCopy("COLLECTION","КОЛЛЕКЦИЯ")
+            : PremisesCopy("HQ CASE","ВИТРИНА ШТАБА"),souvenir.Name,held?.Since ?? souvenir.AccessionedOn,
+            () => OpenCaseObject(group.Id,souvenir.Id));
     }
 
     // Restrict the dye to blue fabric on each known plate. Keep daylight, skin, white stripes

@@ -260,6 +260,7 @@ public partial class MainScene
         if (source.MuseumObject is { } item && MuseumEntries(source.Owner).Any(entry => entry.Id == item))
         {
             _museumOwner = source.Owner;
+            ClearMuseumSearch();
             _museumShelf = MuseumShelf.All;
             _accessionYear = 0;
             _museumSelection = item;

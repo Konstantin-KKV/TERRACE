@@ -1,0 +1,158 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private enum CatalogueKind { Everything, Tickets, Event, KnownHome, Package, Sound, Worn, Unassessed, Headquarters, Exhibition, Shelved }
+    private LineEdit _museumQuery;
+    private OptionButton _museumCriterion;
+    private VBoxContainer _museumCase;
+    private string _museumTerm = "";
+    private CatalogueKind _museumKind;
+
+    private void BuildCollectionSearch(VBoxContainer register)
+    {
+        var tools = Columns(register,5);
+        _museumQuery = new LineEdit
+        {
+            Name = "museum-query",MaxLength = 100,ClearButtonEnabled = true,Text = _museumTerm,
+            PlaceholderText = BiographyText("Find by title or #","Название или №"),
+            TooltipText = BiographyText("Title, inventory number, date, place or opponent","Название, номер, дата, место или соперник"),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        tools.AddChild(_museumQuery);
+        _museumQuery.TextChanged += term => { _museumTerm = term; RefreshMuseum(); };
+        _museumCriterion = new OptionButton { Name = "museum-criterion",FitToLongestItem = false,ClipText = true,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        tools.AddChild(_museumCriterion);
+        foreach (var label in new[] {
+            BiographyText("Any record","Все записи"), BiographyText("Gift tickets","Билеты в дар"),
+            BiographyText("Event souvenirs","С мероприятий"), BiographyText("Home orders","Домашние билеты"),
+            BiographyText("Issuer uncertain","Эмитент неизвестен"), BiographyText("Condition 80+","Сохранность 80+"),
+            BiographyText("Condition <80","Сохранность <80"), BiographyText("Unassessed","Без оценки"),
+            BiographyText("HQ case","В штабе"), BiographyText("On exhibition","На выставке"),
+            BiographyText("Stored souvenirs","В хранилище") })
+            _museumCriterion.AddItem(label);
+        _museumCriterion.Select((int)_museumKind);
+        _museumCriterion.ItemSelected += index => { _museumKind = (CatalogueKind)index; RefreshMuseum(); };
+    }
+
+    private void ClearMuseumSearch()
+    {
+        _museumTerm = "";
+        _museumKind = CatalogueKind.Everything;
+        if (IsInstanceValid(_museumQuery)) _museumQuery.Text = "";
+        if (IsInstanceValid(_museumCriterion)) _museumCriterion.Select(0);
+    }
+
+    private void FilterMuseum(OrganizationId owner, List<MuseumEntry> shown, int total)
+    {
+        _museumQuery.GetParent<Control>().Visible = total > 0;
+        var query = _museumTerm.Trim().TrimStart('#','№').Trim();
+        if (query == "" && _museumKind == CatalogueKind.Everything) return;
+        var installed = _simulator.CurrentHeadquartersCase(owner)?.Item;
+        var exhibits = _simulator.MuseumExhibitionsOf(owner).Where(e => e.ClosedOn == null)
+            .SelectMany(e => e.ArtifactIds).ToHashSet();
+        bool Match(MuseumEntry entry)
+        {
+            int? condition = entry.Banner?.Condition ?? entry.Gift?.Condition(_world.CurrentDate);
+            bool category = _museumKind switch
+            {
+                CatalogueKind.Tickets => entry.Gift != null,
+                CatalogueKind.Event => entry.Souvenir != null,
+                CatalogueKind.KnownHome => entry.Gift is { Away: false },
+                CatalogueKind.Package => entry.Gift is { Away: true },
+                CatalogueKind.Sound => condition >= 80,
+                CatalogueKind.Worn => condition < 80,
+                CatalogueKind.Unassessed => !condition.HasValue,
+                CatalogueKind.Headquarters => entry.Id == installed,
+                CatalogueKind.Exhibition => exhibits.Contains(entry.Id),
+                CatalogueKind.Shelved => !entry.IsBanner && entry.Id != installed && !exhibits.Contains(entry.Id),
+                _ => true
+            };
+            if (!category || query.Length == 0) return category;
+            bool Has(string value) => value?.Contains(query,StringComparison.OrdinalIgnoreCase) == true;
+            if (Has(entry.Id.ToString("N")) || Has(entry.Id.ToString()) || Has(entry.Name) ||
+                Has(entry.AccessionedOn.ToString("yyyy-MM-dd")) || Has(MatchDate(entry.AccessionedOn)) ||
+                Has(entry.Banner?.Slogan) || Has(entry.Souvenir?.Name) || Has(entry.Source?.Name) ||
+                Has(entry.Source?.Venue) || Has(entry.Source?.Locality)) return true;
+            if (entry.Gift is not { } ticket) return false;
+            var game = _world.Fixtures.Single(f => f.Id == ticket.Fixture);
+            var (ground,city) = _world.VenueOf(game);
+            return Has(FixtureLabel(game)) || Has(ground) || Has(city) || Has(AtlasCityLabel(city)) ||
+                Has(game.Date.ToString("yyyy-MM-dd"));
+        }
+        shown.RemoveAll(e => !Match(e));
+        _museumCount.Text = BiographyText($"Found   {shown.Count} / {total}",$"Найдено   {shown.Count} / {total}");
+    }
+
+    private void OpenCaseObject(OrganizationId owner, Guid id)
+    {
+        if (!_simulator.IsPlayerControlled(owner) || MuseumEntries(owner).All(e => e.Id != id)) return;
+        ClearMuseumSearch();
+        _museumOwner = owner;
+        _accessionYear = 0;
+        _museumShelf = MuseumShelf.All;
+        _museumSelection = id;
+        ShowWorkspace(Workspace.Museum);
+        RefreshMuseum();
+        FocusIntakeTarget(_museumTitle);
+    }
+
+    private void ShowCaseLocation(MuseumEntry entry)
+    {
+        ClearChildren(_museumCase);
+        _museumCase.Visible = entry is { IsBanner: false };
+        if (!_museumCase.Visible) return;
+        var owner = GetSelectedOrganization().Id;
+        var display = _simulator.CurrentHeadquartersCase(owner);
+        var block = _simulator.HeadquartersCaseBlock(owner,entry.Id);
+        if (display?.Item == entry.Id)
+        {
+            _museumCustody.Text = OrganizationName(owner) + BiographyText("   /   HQ case","   /   Витрина штаба");
+            RoomLink(_museumCase,BiographyText("Return to storage","Вернуть в хранилище"),() => RunCultureAction(() =>
+            {
+                _simulator.ReturnToMuseumStorage(owner,display.Record);
+                ClearMuseumSearch();
+                return BiographyText("Returned to museum storage.","Предмет вернулся в хранилище музея.");
+            })).Name = "museum-unpin";
+            RoomLink(_museumCase,BiographyText("Display record · ","Запись о выдаче · ") + OverviewDate(display.Since),
+                () => OpenArchiveRecord(display.Record,museumObject:entry.Id)).Name = "museum-case-proof";
+            return;
+        }
+        if (block == CaseBlock.Displayed || entry.Gift == null)
+        {
+            bool open = _simulator.MuseumExhibitionsOf(owner).Any(e => e.ClosedOn == null && e.ArtifactIds.Contains(entry.Id));
+            _museumCustody.Text = OrganizationName(owner) + (open ? BiographyText("   /   On display","   /   На выставке")
+                : BiographyText("   /   In storage","   /   В хранилище"));
+            if (open) return;
+        }
+        if (display != null)
+        {
+            RoomLink(_museumCase,BiographyText("See occupied HQ case","Что в витрине штаба"),() =>
+                OpenCaseObject(owner,display.Item)).Name = "museum-show-case";
+            return;
+        }
+        var lease = _world.HeadquartersTenancyOn(owner,_world.CurrentDate);
+        if (block == null && lease != null)
+        {
+            RoomLink(_museumCase,BiographyText("Display at HQ","Выставить в штабе"),() => RunCultureAction(() =>
+            {
+                _simulator.PlaceInHeadquarters(owner,entry.Id,lease.Id);
+                ClearMuseumSearch();
+                return BiographyText("Moved to the headquarters case.","Предмет выставлен в штабе.");
+            })).Name = "museum-pin";
+        }
+        else if (block is CaseBlock.Informal or CaseBlock.Unfitted or CaseBlock.Work)
+        {
+            var reason = block == CaseBlock.Work && _world.HeadquartersImprovementOf(lease.Id) is { } work
+                ? BiographyText("HQ case ready ","Витрина штаба с ") + MatchDate(work.ReadyOn)
+                : BiographyText("HQ case needs a fitted room.","Для витрины в штабе нужна обустроенная комната.");
+            OverviewLabel(_museumCase,reason,17,MutedInk).Name = "museum-case-terms";
+        }
+    }
+}

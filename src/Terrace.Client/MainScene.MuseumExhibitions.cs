@@ -82,7 +82,8 @@ public partial class MainScene
         var active = exhibitions.FirstOrDefault(entry => entry.ClosedOn is null);
         var shown = exhibitions.FirstOrDefault(entry => entry.Id == _shownExhibitionId);
         var entries = collection.ToDictionary(item => item.Id);
-        _exhibitionDraft.RemoveAll(id => !entries.ContainsKey(id));
+        var caseItem = _simulator.CurrentHeadquartersCase(owner)?.Item;
+        _exhibitionDraft.RemoveAll(id => !entries.ContainsKey(id) || caseItem == id);
         if (active is not null) _exhibitionDraft.Clear();
 
         string RegisterDate(DateOnly first, DateOnly last)
@@ -103,7 +104,7 @@ public partial class MainScene
         var remove = _museumSelection is { } selected && _exhibitionDraft.Contains(selected);
         _exhibitionPick.Visible = drafting && collection.Count > 0;
         _exhibitionPick.Text = ExhibitionUi(remove ? "remove" : "add");
-        _exhibitionPick.Disabled = _museumSelection is null
+        _exhibitionPick.Disabled = _museumSelection is null || caseItem == _museumSelection
             || (!remove && _exhibitionDraft.Count == CampaignSimulator.MaximumExhibitionArtifacts);
         _exhibitionOpen.Visible = drafting && collection.Count > 0;
         _exhibitionOpen.Disabled = _exhibitionDraft.Count == 0;
@@ -136,6 +137,7 @@ public partial class MainScene
             }
             var link = RoomLink(line, item.Name, () =>
             {
+                ClearMuseumSearch();
                 _museumShelf = MuseumShelf.All;
                 _accessionYear = 0;
                 _museumSelection = id;

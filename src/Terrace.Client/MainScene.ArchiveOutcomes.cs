@@ -127,6 +127,10 @@ public partial class MainScene
             case "BannerRetired":
             case BannerRestoration.HistoryType:
                 return RussianBannerRecord(entry, group);
+            case HeadquartersCase.Placed:
+                return "Из музейного хранилища в витрину штаба передан предмет коллекции.";
+            case HeadquartersCase.Removed:
+                return "Предмет из витрины штаба вернулся в музейное хранилище.";
             case MuseumTicket.Received:
                 var ticket = _simulator.MuseumTicketsOf(group).FirstOrDefault(t => t.Accession == entry.Id);
                 return ticket == null ? null : $"Музей принял в дар билет с матча {LongDate(ticket.Used)}. Сохранность {ticket.Condition(ticket.Acquired)}/100. Без оплаты.";
