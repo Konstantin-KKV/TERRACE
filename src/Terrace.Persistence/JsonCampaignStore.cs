@@ -100,7 +100,8 @@ public sealed partial class JsonCampaignStore
     internal const int JointCoverFormatVersion = 71;
     internal const int SportingMemoryVersion = 72;
     internal const int SocietyVersion = 74;
-    public const int CurrentFormatVersion = SocietyVersion;
+    internal const int SectionContactVersion = 75;
+    public const int CurrentFormatVersion = SectionContactVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -120,7 +121,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
+            FormatVersion = world.Career?.SectionFriends != null ? SectionContactVersion
+                : world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
                 : world.Career?.SportingMemories != null ? SportingMemoryVersion
                 : world.Career?.Press?.Publication?.Any(e=>e.Cover!=null)==true ? JointCoverFormatVersion
                 : world.Career?.AwayShifts().Any() == true ? AwayShiftFormatVersion
@@ -625,6 +627,7 @@ public sealed partial class JsonCampaignStore
         ValidateSelfRecords(world, snapshot.FormatVersion);
         ValidateAmateurSport(world, snapshot.FormatVersion);
         ValidateSociety(world,snapshot.FormatVersion);
+        ValidateSectionContacts(world,snapshot.FormatVersion);
         ValidateSportingMemories(world,snapshot.FormatVersion);
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);

@@ -116,4 +116,47 @@ public sealed class SportingSocietyTests
         other.BeginPersonalCareer(other.CareerChoices().First(c=>c.ClubAffinity!=SportingSociety.North.Club).Id);
         Assert.Empty(other.SocietyCalendar());
     }
+
+    [Theory]
+    [InlineData(99)]
+    [InlineData(2026)]
+    public void Real_contacts_cost_time_and_two_different_sections_can_lead_to_a_shared_shift(int seed)
+    {
+        var (world,sim,actor)=Start(seed);
+        var event1=sim.SocietyCalendar().First(o=>o.Game.Section.Game==SectionGame.IceHockey);
+        var first=sim.BuySocietyTicket(event1);
+        var second=sim.BuySocietyTicket(sim.SocietyCalendar().First(o=>o.Game.Section.Game==SectionGame.Basketball));
+        Assert.Empty(sim.SectionContacts(first.Match));
+        sim.AdvanceTo(first.Day);
+        Assert.Empty(sim.SectionContacts(first.Match));
+        sim.AdvanceTo(first.Day.AddDays(1));
+        var guests=sim.SectionContacts(first.Match);
+        Assert.True(guests.Count>=2);
+        var meeting=guests.Single(o=>world.Characters[o.Contact].Name=="Elena Sokolova");
+        Assert.NotNull(meeting);
+        Assert.Null(meeting.Blocked);
+        var hours=sim.PersonalFreeHours(first.Day.AddDays(1));
+        var record=sim.AcceptSectionContact(meeting);
+        Assert.Equal(hours-2,sim.PersonalFreeHours(first.Day.AddDays(1)));
+        var friend=record.Contact;
+        Assert.Throws<InvalidOperationException>(()=>sim.AcceptSectionContact(meeting));
+        Assert.Empty(sim.SectionContacts(first.Match));
+        var next=Roundtrip(world);
+        var live=CampaignSimulator.ForLivePilot(next);
+        live.AdvanceTo(second.Day);
+        var shift=live.SectionContacts(second.Match).First();
+        Assert.NotNull(shift);
+        Assert.Equal(friend,shift.Contact);
+        Assert.Equal(record.Receipt,shift.Intro);
+        var prior=next.Relationships.Single(t=>t.From==friend && t.To==actor.Id);
+        var time=live.PersonalFreeHours(second.Day);
+        var worked=live.AcceptSectionContact(shift);
+        Assert.Equal(time-3,live.PersonalFreeHours(second.Day));
+        var loaded=Roundtrip(next);
+        Assert.Equal(2,loaded.Career!.SectionFriends!.Count);
+        Assert.Contains(loaded.Career.Activities,a=>a.RecordId==worked.Action && a.Kind==PersonalActionKind.Volunteer);
+        Assert.Equal(Math.Min(100,prior.Trust+3),loaded.Relationships.Single(t=>t.From==friend && t.To==actor.Id).Trust);
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(loaded,j=>j["FormatVersion"]=74));
+        Assert.Throws<InvalidDataException>(()=>Roundtrip(loaded,j=>j["PersonalCareer"]!["SectionFriends"]![1]!["Introduction"]=null));
+    }
 }

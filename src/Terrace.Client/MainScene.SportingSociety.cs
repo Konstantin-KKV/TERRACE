@@ -137,6 +137,7 @@ public partial class MainScene
             line.Name="society-score";
             line.SetMeta("match",game.Id.ToString());
             OverviewLabel(view,SectionMessage(report.Entry)+"    /    −"+Money(stub.Cost),19,Burgundy).Name="society-entry";
+            ProgrammeExchange(view,career,stub);
             return;
         }
         var free=_simulator.PersonalFreeHours(game.Day);
@@ -168,18 +169,20 @@ public partial class MainScene
 
     private void SectionGround(Container view,SectionFixture game,SectionReport report)
     {
-        var plan=new Control{Name="society-hall",CustomMinimumSize=new Vector2(0,142),
+        var plan=new Control{Name="society-hall",CustomMinimumSize=new Vector2(0,218),
             SizeFlagsHorizontal=SizeFlags.ExpandFill,MouseFilter=Control.MouseFilterEnum.Ignore,
             AccessibilityName=game.Section.Hall};
         view.AddChild(plan);
         plan.Draw+=()=>
         {
             var size=plan.Size;
-            var middle=size/2;
+            var zoom=Math.Min(1.48f,Math.Min(size.Y/142f,size.X/320f));
+            var middle=new Vector2(size.X/(zoom*2),71);
             var ice=game.Section.Game==SectionGame.IceHockey;
             var paint=ice ? Ink : Newsprint;
             plan.DrawRect(new Rect2(Vector2.Zero,size),Ink);
-            var box=new Rect2((size.X-238)/2,21,238,100);
+            plan.DrawSetTransform(new Vector2(0,(size.Y-142*zoom)/2),0,new Vector2(zoom,zoom));
+            var box=new Rect2(middle.X-119,21,238,100);
             var radius=ice ? 24 : 0;
             using var field=new StyleBoxFlat{BgColor=ice ? new Color("cfdbd6") : new Color("985737")};
             field.SetCornerRadiusAll(radius);
