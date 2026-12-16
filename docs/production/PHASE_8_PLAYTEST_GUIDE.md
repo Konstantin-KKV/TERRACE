@@ -108,3 +108,5 @@ Try [Vera's move](../qa/PHASE_8_DEPOT.md) on the first Wednesday of the work lea
 Select Groups on the Moscow map, then the Kalinovka entry in the local register. Check both journey directions in September. Repeat with a shared coach and after a closure starting 1 December. Compare the current count to the two annual totals.
 
 In [the Northport exchange](../qa/PHASE_8_PRINT_RESIDENCY.md) compare one story evening against two. Check the lodging receipt, the guest's choice in September and the separate Northport affiliation after reloading.
+
+Return to the [print table](../qa/PHASE_8_PRINT_RESIDENCY.md) on 1 September 2027. Compare the local and open options. Save after paying. Verify that only the actual open session has programme credits and that the junior editor can return independently a week later.

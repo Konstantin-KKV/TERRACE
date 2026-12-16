@@ -150,3 +150,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7102e8a | Household move recovery | Restored the branch, verified tree, 1,250 tests, 337 images and 19-image selection. Six prior recordings checked. Universal app exercised on Intel with and without local art. |
 | 65fe898 | [Atlas and long-run registers](../qa/PHASE_8_DEPOT.md) | 416 + 837. Four bilingual native runs with 26 images, 15 script tests. Two century campaigns with 12 compressed round trips and on-demand timing. |
 | acf9d32 | [Print residency](../qa/PHASE_8_PRINT_RESIDENCY.md) | 416 + 842, 15 observer tests. Stay and return in both languages with 24 images, two paired crossing controls. Fixed classic optional field serialization. |
+| 0f6af24 | Housing recovery | Independent restore and 1,258 passing tests, 347 captures and 19-image selection, six prior films. Internal universal app passed Intel save and reload with and without local plates. |
+| 88894c7 | [Five editorial cohorts](../qa/PHASE_8_PRINT_RESIDENCY.md) | 416 + 853, 15 script tests. Twelve native runs including four rechecks. Two 100-year campaigns and a 2050s–2070s gap in the unfunded comparison. |

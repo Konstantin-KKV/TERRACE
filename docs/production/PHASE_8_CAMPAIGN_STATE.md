@@ -145,3 +145,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through acf9d32
 
 169 implemented (104 scoped passes and 65 to recheck), 559 partial, 61 missing, one blocked. 1,258 automated cases passed. Optional format 93 keeps the crossing, actual work and the artist's decision. Next check participation by a younger cohort and retention after retirement.
+
+## Through 88894c7
+
+171 implemented (106 scoped passes and 65 to recheck), 560 partial, 58 missing, one blocked. 1,269 cases passed. Optional format 94 is reserved for earned editorial credits. Recovery and internal app at 0f6af24. Continue from the current source for the generational route.
