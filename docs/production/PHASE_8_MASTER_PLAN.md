@@ -559,3 +559,5 @@ V731 now has [a real lease decision](../qa/PHASE_8_CONTINUITY.md). Next require 
 V731 has two distinct [successor clubs](../qa/PHASE_8_CONTINUITY.md). Next link V756 through a personal remembrance and a voluntary choice of allegiance after closure. Keep the original story and supporter group, require a separate membership application and exercise real personal admissions with a save on either side.
 
 V756 and V731 now share [personal continuation](../qa/PHASE_8_CONTINUITY.md). Next distinguish national support from club affiliation in V756 and V731's exchange calendar. Check an existing allocation, independent ticket, opposite support, a neutral follower and the personal profile. Preserve older uncommitted choices.
+
+V756 now separates [national support](../qa/PHASE_8_CONTINUITY.md) from affiliation. For V711 use a dedicated fictional Two Coasts opening. Verify a suspended programme, temporary ground, relocation, real budget and resumption first. Then cover independent local ties, support and intergenerational continuity. Keep prior starts unchanged.

@@ -245,3 +245,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8fc937c
 
 221 implemented (159 scoped passes and 62 to recheck), 533 partial, 35 missing and one blocked. 1,434 automated tests passed. A private gathering and active allegiance survive reload and preserve the original identity. Next separate national support from club registration in the international friendly and personal profile.
+
+## Through 55cb289
+
+222 implemented (160 scoped passes and 62 to recheck), 532 partial, 35 missing and one blocked. 1,442 automated tests passed. Checked both shared and independent attendance and a neutral absence without a spurious refusal. Next V711 on a separate Two Coasts start.

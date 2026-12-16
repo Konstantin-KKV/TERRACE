@@ -202,3 +202,7 @@ After the hearing dissolves the club, read both bids on the exchange desk. File 
 ### Where Erik stands
 
 Begin a personal career as Erik Vale after the visit is booked and before the hearing, or after the decision. For an original ticket, buy it before 11 July. Following dissolution, use the personal fixture page to attend the meeting. Save and return the next day. Keep the old club, or leave its association and choose a successor. Compare access to the scheduled match and both diary links. Apply separately for membership. Ask for a recommendation after one meeting or two and allow a week for review. Check promotion after a workshop shift before and after the new fixture.
+
+### Two flags and an observer
+
+Enter Aida's personal career, open the world exchange desk and arrange the national match with a group booking. Before buying a personal ticket, choose a stand on the personal fixture page. Compare home support, opposition with a personal fare and a neutral observer without a ticket. Save and advance a week. Follow the choice in the profile and check the stamp and eligible group on the match record. Nobody declining the group's allocation should count as refused.
