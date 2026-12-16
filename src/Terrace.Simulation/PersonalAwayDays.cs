@@ -63,7 +63,7 @@ public sealed partial class CampaignSimulator
         }
         if (!released)
             foreach (var group in CareerOrganizations().Where(o => MatchdayRoster(o).Contains(actor.Id)).OrderBy(o => o.Id.Value))
-                if (CancelledMatchdayPlanFor(group.Id, id) == null)
+                if (CancelledMatchdayPlanFor(group.Id, id) == null && !_world.OutOfStandDuty(group.Id,actor.Id,fixture.Date))
                     Offer(AwayDayChoice.WithGroup, group.Id, CanAttendFixture(group, fixture, actor.Id));
         if (actor.Age(fixture.Date) >= 18) Offer(AwayDayChoice.StationShift);
         Offer(AwayDayChoice.AtHome);
@@ -107,6 +107,7 @@ public sealed partial class CampaignSimulator
     // offer to travel with one group, or keep the day clear. Other members still go.
     private bool AvailableForGroupAway(Organization group, Fixture fixture, CharacterId member)
     {
+        if (_world.OutOfStandDuty(group.Id,member,fixture.Date)) return false;
         if (group.Members.GetValueOrDefault(member) == MembershipStatus.Veteran &&
             GetCharacter(member).SteppedBackOn != null && VenueOf(group, fixture) == MatchdayVenue.Away &&
             (fixture.Kind == FootballFixtureKind.Club && ManagementSeason(group) && HasIntake(group)

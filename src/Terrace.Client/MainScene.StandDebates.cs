@@ -94,6 +94,9 @@ public partial class MainScene
                 RoomLink(buttons,BiographyText("Matchday","День матча"),()=>OpenMatchday(game)).Name="programme-fixture";
             RoomLink(buttons,BiographyText("Minutes","Протокол"),()=>OpenArchiveRecord(item.Record)).Name="programme-paper";
         }
+        if (debate!=null && _world.StandBreaks.LastOrDefault(b=>b.Group==owner &&
+            b.CupResult==debate.Latest().Record) is { } duty)
+            DutyCard(_programmeDesk,duty,"duty");
         Rule(_programmeDesk,RuleInk,1);
     }
 }

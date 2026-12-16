@@ -86,6 +86,7 @@ public sealed partial class CampaignSimulator
         var projects = _world.History.Where(h => LifeChapter.IsRecord(h.Type) && h.RestrictedTo is { Count:0 } &&
             h.RelatedEntityIds.FirstOrDefault() == reader.Value).Select(h => h.Id).ToArray();
         ids.UnionWith(projects);
+        ids.UnionWith(_world.StandBreaks.Where(b=>b.Cover?.Helper==reader).Select(b=>b.Cover!.Proof));
         ids.UnionWith(_world.Banners.Where(item => item.CreatorId == reader).Select(item => item.CreationHistoryId));
         ids.UnionWith(_world.FanzineIssues.Where(item => item.EditorId == reader).Select(item => item.HistoryId));
         var publicAppearances = _world.CommunityEvents.Where(item => item.Outcome?.Participants.Contains(reader) == true)

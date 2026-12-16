@@ -171,6 +171,8 @@ public sealed partial class CampaignSimulator
             return $"{ClubName(organization.ClubId)} does not play in {FixtureLabel(fixture)}.";
         if (fixture.Result is not null || fixture.Date <= _world.CurrentDate)
             return "A banner must be booked before matchday.";
+        if (_world.StandBreaks.Any(b=>b.Cloth==bannerId && b.First==fixtureId && b.Move!=null))
+            return "The carrying team has already moved this banner to another fixture.";
         if (banner.Bookings.Any(booking => booking.FixtureId == fixture.Id))
             return $"{banner.Name} is already booked for this fixture.";
         if (MatchdayPlanFor(organization.Id, fixture.Id) is null)

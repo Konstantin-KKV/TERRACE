@@ -123,7 +123,8 @@ public sealed partial class JsonCampaignStore
     internal const int PrintLessonsVersion = 94;
     internal const int PantryVersion = 95;
     internal const int StandDebateVersion = 96;
-    public const int CurrentFormatVersion = StandDebateVersion;
+    internal const int StandReliefVersion = 97;
+    public const int CurrentFormatVersion = StandReliefVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -151,7 +152,8 @@ public sealed partial class JsonCampaignStore
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
             NorthRoom = world.NorthRoom,
-            FormatVersion = world.StandDebates.Count>0 ? StandDebateVersion
+            FormatVersion = world.StandBreaks.Count>0 ? StandReliefVersion
+                : world.StandDebates.Count>0 ? StandDebateVersion
                 : world.Pantry != null ? PantryVersion
                 : world.PrintLessons.Count > 0 ? PrintLessonsVersion
                 : world.PrintStay != null ? PrintStayVersion
@@ -255,6 +257,7 @@ public sealed partial class JsonCampaignStore
             Cities = world.Cities.Values.Select(item => new CitySnapshot(item.Id.Value, item.CountryId.Value, item.Name, item.Provenance)).ToList(),
             Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
+            StandBreaks = world.StandBreaks.Count==0 ? null : world.StandBreaks,
             StandDebates = world.StandDebates.Count==0 ? null : world.StandDebates,
             Pantry = world.Pantry,
             PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
@@ -690,6 +693,7 @@ public sealed partial class JsonCampaignStore
         ValidateHouseholdMoves(world,snapshot.FormatVersion);
         LoadPantry(snapshot,world);
         LoadStandDebates(snapshot,world);
+        LoadStandRelief(snapshot,world);
         ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
         ValidateClubOrigin(world,snapshot.FormatVersion);
@@ -1458,6 +1462,8 @@ public sealed partial class JsonCampaignStore
         public DepotPantry? Pantry { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<StandDebate>? StandDebates { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<StandRelief>? StandBreaks { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

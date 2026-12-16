@@ -744,6 +744,7 @@ public partial class MainScene
         foreach (var picker in new[] { _bannerMaker, _bannerMaterial, _bannerColour, _bannerTextColour })
             picker.ItemSelected += _ => ShowBannerQuote();
         _bannerWidth = CultureNumber(options, WorkshopUi("width-metres"), BannerCatalog.MinimumWidth, BannerCatalog.MaximumWidth, 3, ShowBannerQuote);
+        _bannerWidth.Name="banner-width-metres";
         _bannerHeight = CultureNumber(options, WorkshopUi("height-metres"), BannerCatalog.MinimumHeight, BannerCatalog.MaximumHeight, 1, ShowBannerQuote);
         foreach (var group in options.GetChildren().OfType<HBoxContainer>())
             group.GetChild<Label>(0).AddThemeColorOverride("font_color", Ink);
@@ -769,7 +770,9 @@ public partial class MainScene
         _retireBanner = AddButton(archive, WorkshopUi("retire-banner"), RetireBanner);
         _restoreBanner = AddButton(archive, WorkshopUi("restore-banner-label"), RestoreBanner);
         _restoreBanner.Name = "banner-restore";
+        _bookBanner.Name="banner-book";
         _bannerBookingReason = OverviewLabel(register, string.Empty, 19, MutedInk);
+        register.AddChild(_standRota=new VBoxContainer {Visible=false});
         _bannerMatchdayLink = RoomLink(register, WorkshopUi("open-booking"), () =>
         {
             if (Guid.TryParse(DraftField(_bannerFixture), out var fixtureId)) OpenMatchday(new FixtureId(fixtureId), legacy: true);
@@ -1043,6 +1046,8 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         _bannerActions.Visible = _bannerBookingReason.Visible = _bannerPicker.ItemCount > 0;
+        _standRota.Hide();
+        ClearChildren(_standRota);
         _bannerBookingReason.Text = string.Empty;
         _bannerMatchdayLink.Hide();
         if (!Guid.TryParse(DraftField(_bannerPicker), out var id))
@@ -1062,7 +1067,7 @@ public partial class MainScene
             + string.Join("\n", banner.Trail.Select(entry =>
             {
                 var repaired = banner.Restorations.FirstOrDefault(item => item.HistoryId == entry.HistoryId);
-                var note = repaired is null ? entry.Note : WorkshopUi("banner-repair-record", repaired.PreviousCondition,
+                var note = repaired is null ? WorkshopTrail(banner,entry) : WorkshopUi("banner-repair-record", repaired.PreviousCondition,
                     repaired.RestoredCondition, Money(repaired.Cost));
                 return $"{MatchDate(entry.On)} · {note}";
             }));
@@ -1075,6 +1080,16 @@ public partial class MainScene
         var reason = fixtureId is { } upcoming
             ? _simulator.BannerBookingUnavailableReason(organization.Id, bannerId, upcoming)
             : WorkshopUi("no-fixture");
+        if (_world.StandBreaks.LastOrDefault(b=>b.Group==organization.Id && b.Cloth==bannerId) is { } duty &&
+            (duty.Closed==null || duty.Move!=null && banner.Bookings.Any(b=>b.HistoryId==duty.Move.Booking)))
+        {
+            _standRota.Show();
+            DutyCard(_standRota,duty,"bench-duty");
+            if (fixtureId==duty.First && duty.Move!=null)
+                reason=DutyText(duty,StandRelief.Deferred);
+            else if (fixtureId!=null && banner.Bookings.Any(b=>b.FixtureId==fixtureId))
+                reason=BiographyText("This match already has the banner.","Баннер назначен на этот матч.");
+        }
         SetAvailability(_bookBanner, reason);
         _bannerBookingReason.Text = reason ?? string.Empty;
         _bannerMatchdayLink.Visible = banner.Status == BannerStatus.Active && fixtureId is { } pending

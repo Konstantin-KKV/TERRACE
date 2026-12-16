@@ -469,6 +469,8 @@ public partial class MainScene
             return PressAction(record.Type) + " · " + PaperName(report.Desk) + " · " + report.Match;
         if (career.AwayDays?.FirstOrDefault(d => d.Decision == record.Id || d.Outcome == record.Id) is { } away)
             return AwayDayLabel(away.Choice, away.Outcome == record.Id ? away.Result : null);
+        if (record.Type==StandRelief.Helped && _world.StandBreaks.FirstOrDefault(b=>b.Cover?.Proof==record.Id) is { } duty)
+            return DutyText(duty,record.Type);
         if (record.Type == "PersonalShiftChanged" && career.WorkChanges?.FirstOrDefault(change => change.RecordId == record.Id) is { } shift)
             return $"{CareerUi("work")} · {CareerUi($"job-{shift.Before}")} → {CareerUi($"job-{shift.After}")}";
         if (career.Duties?.FirstOrDefault(duty => duty.Record == record.Id) is { } assignment)

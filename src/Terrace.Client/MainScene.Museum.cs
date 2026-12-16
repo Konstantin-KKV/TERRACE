@@ -885,6 +885,7 @@ public partial class MainScene
             ["trail-Booked"] = ("Booked for a match", "Назначен на матч"),
             ["trail-Displayed"] = ("Raised at a match", "Поднят на матче"),
             ["trail-NotDisplayed"] = ("Booked but not raised", "Был назначен, но не поднят"),
+            ["trail-Deferred"] = ("Moved to another fixture", "Перенесён на другой матч"),
             ["trail-Restored"] = ("Restored", "Отреставрирован"),
             ["trail-Retired"] = ("Retired and preserved", "Выведен из обращения и сохранён"),
             ["make"] = ("{0} × {1} m, {2} · fabric {3}, letters {4} · {5} carrier(s) needed to raise it",

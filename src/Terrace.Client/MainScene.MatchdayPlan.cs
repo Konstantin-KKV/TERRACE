@@ -524,7 +524,13 @@ public partial class MainScene
         stage.GroupLetters = string.Concat(organization.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(4).Select(word => word[0])).ToUpper(UiCulture);
         var railWorks = Terrace.Application.EndAtmosphere.ClothAt(_world.Banners, organization.Id, fixture.Id, fixture.Result != null);
-        if (railWorks.FirstOrDefault() is { } cloth && people > 0)
+        // Keep the reservation on the page even if the group cannot lift it.
+        // Completed records come only from the actual appearance list.
+        int crew=fixture.Result==null && railWorks.Count>0
+            ? _simulator.BannerCrew(organization.Id,fixture.Id).Count : int.MaxValue;
+        var shortCloths=railWorks.Where(b=>BannerCatalog.CarriersFor(b.WidthMetres)>crew).ToArray();
+        if (shortCloths.Length>0 && shortCloths.Length==railWorks.Count) stage.GroupBanner=false;
+        if (railWorks.FirstOrDefault(b=>BannerCatalog.CarriersFor(b.WidthMetres)<=crew) is { } cloth && people > 0)
         {
             stage.GroupBanner = true;
             stage.RailColour = CultureCellColour(StandDesignGeometry.Code(cloth.Colour));
@@ -562,6 +568,14 @@ public partial class MainScene
             OverviewLabel(ground, BiographyText(stage.IsResult ? "Raised · " : "Booked · ",
                 stage.IsResult ? "Подняли · " : "Заявлены · ") + string.Join("  /  ", railWorks.Select(item=>item.Name)),18,TerraceDesign.Text)
                 .Name = "stand-personal-banners";
+        foreach(var shortCloth in shortCloths)
+        {
+            var needed=BannerCatalog.CarriersFor(shortCloth.WidthMetres);
+            OverviewLabel(ground,BiographyText(
+                $"Kept rolled · {shortCloth.Name} · {crew} of {needed} carriers expected",
+                $"Останется свёрнутым · {shortCloth.Name} · ожидается {crew} из {needed}"),18,TerraceDesign.Text)
+                .Name="stand-crew-short-"+shortCloth.Id.Value.ToString("N");
+        }
         var chant = fixture.Result == null ? null : _simulator.ChantsOf(organization.Id).FirstOrDefault(c =>
             c.FixtureId == fixture.Id && c.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 });
         if (chant?.Outcome is { } song)
@@ -1095,6 +1109,7 @@ public partial class MainScene
         (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away && !closedAway
             ? (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)) : default;
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
+        if (!played && booking!=null) ShowCarrierShortage(ticket,organization,fixture);
         if (_simulator.RegionalJourneyFor(organization.Id, fixture.Id) is { } journey)
         {
             var deadline = MatchDate(fixture.Date.AddDays(-journey.BookingDays));

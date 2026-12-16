@@ -934,6 +934,7 @@ public partial class MainScene
         "ObligationMissed" => BiographyText("Repayment missed","Просрочка возврата"),
         "ObligationSettled" => BiographyText("Advance repaid","Аванс возвращён"),
         "CooperationRequested" => BiographyText("Request for an advance","Просьба об авансе"),
+        StandRelief.Opened or StandRelief.Reviewed or StandRelief.Deferred or StandRelief.Ended => DutyHeading(type),
         DebateEntry.Kind => BiographyText("Programme byline","Подпись под отчётом"),
         "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
@@ -1087,6 +1088,9 @@ public partial class MainScene
             _world.CommunityEvents.FirstOrDefault(e=>e.Id==trophy.SourceEventId) is {Kind:CommunityEventKind.Tournament} played)
             return $"{OrganizationName(trophy.OwnerId)} · {CommunityEventName(played.Kind)} · {MatchDate(played.EventDate)}\nВ музей передали памятный предмет с турнира."+
                 (played.Outcome?.TournamentPlace is { } rank ? " "+CommunityUi("place",rank) : "");
+        if (StandRelief.IsRecord(entry.Type) && _world.StandBreaks.FirstOrDefault(b=>
+            b.Notice==entry.Id || b.Move?.Record==entry.Id || b.Review==entry.Id || b.Closed==entry.Id) is { } duty)
+            return DutyText(duty,entry.Type);
         if (entry.Type==DebateEntry.Kind)
         {
             foreach (var debate in _world.StandDebates)

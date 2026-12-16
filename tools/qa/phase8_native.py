@@ -72,6 +72,8 @@ CASES = {
     "reopen": ("two_coasts", "TWO COASTS", []),
     "newtown": ("household_move", "RESIDENCE", ["--keyboard"]),
     "staying": ("household_move", "RESIDENCE", ["--stay"]),
+    "standcover": ("relief","RELIEF",[]),
+    "standrest": ("relief","RELIEF",["--rest"]),
     "arrears": ("debate","DEBATE",["--overdue"]),
     "playcup": ("debate","DEBATE",["--keyboard"]),
     "byline": ("debate","DEBATE",["--accept"]),
@@ -155,6 +157,10 @@ PROOFS = {
                 ["01-town","02-offer","03-receipt","04-debit","05-capital","06-family","07-back"]),
     "staying": (["RESIDENCE PASS {lang} {size} moves=0 fare=0"],
                 ["01-town","02-offer","03-stay"]),
+    "standcover": (["RELIEF PASS {lang} {size} cover=true away=2 appearances=1"],
+        ["01-paid","02-short","03-volunteer","03a-ticket","04-options","05-review","06-back"]),
+    "standrest": (["RELIEF PASS {lang} {size} cover=false away=1 appearances=0"],
+        ["01-paid","02-short","03-volunteer","03a-ticket","04-options","05-review","06-back"]),
     "arrears": (["DEBATE PASS {lang} {size} reply=Sport result=Refused"],
         ["00-request","01-invite","02-choice","03-reply","04-result","05-minutes"]),
     "playcup": (["DEBATE PASS {lang} {size} reply=Sport result=Played"],
@@ -401,7 +407,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate","relief"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]

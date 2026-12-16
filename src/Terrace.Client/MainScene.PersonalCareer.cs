@@ -804,6 +804,7 @@ public partial class MainScene
         funds.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         funds.HorizontalAlignment = HorizontalAlignment.Right;
         var activities = ActionGrid(page);
+        OfferWorkshopCover(activities);
         var sunday = PersonalCareer.NextSunday(today);
         var plan = career.SundayBooking(sunday);
         foreach (var kind in Enum.GetValues<PersonalActionKind>())

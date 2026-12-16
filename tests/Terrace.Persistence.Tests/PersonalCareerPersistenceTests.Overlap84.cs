@@ -90,7 +90,7 @@ public sealed partial class PersonalCareerPersistenceTests
             var world = CampaignFactory.CreateNewCampaign(99);
             store.Save(world,path);
             var json = File.ReadAllText(path);
-            foreach (var key in new[] {"StandDebates","Pantry","PrintLessons","PrintStay","CoastAgreements","OldEnd","CivicLife","Typeface","ShirtTransfers"})
+            foreach (var key in new[] {"StandBreaks","StandDebates","Pantry","PrintLessons","PrintStay","CoastAgreements","OldEnd","CivicLife","Typeface","ShirtTransfers"})
                 Assert.DoesNotContain(key,json);
             Assert.True(JsonNode.Parse(json)!["FormatVersion"]!.GetValue<int>() < 80);
             Assert.Null(store.Load(path).OldEnd);

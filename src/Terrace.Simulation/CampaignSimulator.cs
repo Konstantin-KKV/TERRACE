@@ -377,6 +377,7 @@ public sealed partial class CampaignSimulator
             SettleDueHeadquarters(date);
             ResolveCommunityEvents(date);
             SettleStandDebates(date);
+            ReviewStandDuty(date);
             SettleArchiveLessons(date);
             CloseMissingHandoverReviews(date);
             SettleStandReturns(date);

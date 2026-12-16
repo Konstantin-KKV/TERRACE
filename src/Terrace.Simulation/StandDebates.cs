@@ -178,7 +178,8 @@ public sealed partial class CampaignSimulator
                 result=cup.Result==CommunityEventResult.Completed ? StandReply.Played : StandReply.ShortSide;
             }
             else result=StandReply.Expired;
-            AddDebateEntry(file,new(result,day,default,present,null,prior.Match,prior.Cup));
+            var finished=AddDebateEntry(file,new(result,day,default,present,null,prior.Match,prior.Cup));
+            if (result==StandReply.Played) CheckStandDuty(finished);
         }
     }
 }

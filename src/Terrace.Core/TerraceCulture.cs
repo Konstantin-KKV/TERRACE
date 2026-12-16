@@ -356,7 +356,7 @@ public enum BannerMaterial { PaintedCloth, SewnFabric, Vinyl }
 
 public enum BannerStatus { Active, Retired }
 
-public enum BannerProvenanceKind { Created, Booked, Displayed, NotDisplayed, Retired, Restored }
+public enum BannerProvenanceKind { Created, Booked, Displayed, NotDisplayed, Retired, Restored, Deferred }
 
 /// <summary>One line of a banner's own record: what happened to the object, when, and the historical record that says so.</summary>
 public sealed record BannerProvenanceEntry(DateOnly On, BannerProvenanceKind Kind, string Note, EventId HistoryId);
