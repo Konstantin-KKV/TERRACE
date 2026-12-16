@@ -147,7 +147,7 @@ public partial class MainScene
             file.AddChild(print);
             AddCareerPortrait(print, person, 160);
             var pictured = DesignKitPreview.Portrait(person.Id, _world.RandomSeed) != null;
-            if (SupporterRegister.FilePhoto(person.Id, _world.RandomSeed)?.Illustration is { } art)
+            if (SupporterRegister.Find(person.Id)?.Illustration != null && CircuitPortraits.For(person.Id) is { } art)
             {
                 var credit = OverviewLabel(file, pictured
                     ? BiographyText($"Illustration · P-{art.Number:D3}", $"Иллюстрация · P-{art.Number:D3}")

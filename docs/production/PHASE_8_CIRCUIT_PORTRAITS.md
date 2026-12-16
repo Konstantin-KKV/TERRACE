@@ -38,3 +38,27 @@ Godot 4.7.2 .NET, macOS Intel, seed 99, isolated new slots. The route checks lis
 Without `--all-circuit` the route checks Peta skela and Die Spanschachtel. It writes four local register screenshots to the capture directory. The wrong-file test logged the expected art warning for position 17/1. No source artwork or private captures are distributed.
 
 **Outstanding review.** The supplied plates share a terrace viewpoint and some faces have a similar pose. Fixed illustrations may not fit the player's interpretation of a person. The neutral credits, original private appearance text and local fallback preserve this distinction. P8-377 also asks for appearance options. The fixed baseline alone does not close that requirement. Commercial review and coverage of future casts remain separate.
+
+## Personal profile choices
+
+The [optional second set](../../src/Terrace.Application/Content/regional-circuit-alternatives.json) contains 48 further fictional prints from 15 of the screened collections. Their maximum recorded luminance correlation against reserved and selected art, including each other, was 0.816 rounded. Source metadata and raw SHA-256 checks remain mandatory. No collection name is exposed in the profile. The extra set can be staged separately after the base set.
+
+```sh
+python3 -B tools/qa/stage_founder_portraits.py --choices "$TERRACE_PRODUCTION_KIT" "$TERRACE_DEV_LIBRARY"
+dotnet test tests/Terrace.Simulation.Tests -m:1 --filter "FullyQualifiedName~ArtContinuityTests|FullyQualifiedName~SupporterRegisterTests|FullyQualifiedName~RegionalPortrait|FullyQualifiedName~CircuitPortrait"
+```
+
+Open **Personal career → Profile → Choose a portrait** or **Личная карьера → Профиль → Выбрать портрет** as any of the 264 circuit founders. Browsing four prints at a time leaves the current image intact. Picking a thumbnail reserves it for this character. **Restore original** clears that override and releases the alternative. The neutral appearance text is still an independent, optional profile field. Portrait selection preserves unsaved fields.
+
+Only the permanent ID and alternate plate number go into the local Godot preference file `user://circuit-portraits-v1.cfg`. The selection follows that person across campaigns on this device. The device holds at most 48 concurrent alternate assignments. Every default remains reserved. The selector hides when no choices or override exist. Lost or damaged art falls back to initials. Invalid or conflicting preferences do not take effect and the UI refuses to overwrite the conflict. Changes to the staged catalog take effect on a fresh game launch. Save files travel without the device preference.
+
+The first run installed 48 new files. A second verified all 48 without replacement. Both older modes still verified their 264 and 11 entries. The client compiled cleanly and 14 focused tests passed. The native route above supports these alternatives to `--all-circuit`.
+
+| Options and locale | Observed |
+| --- | --- |
+| `--portrait-choice`, EN 1280×720 pointer | P-059 → P-267 → P-059. Preserved draft citizenship and appearance while editing. After reload, only the portrait had changed. Card, list and reset agreed. |
+| `--portrait-choice --keyboard`, RU 1600×900 | Same route, activated controls by keyboard. |
+| `--portrait-choice --stored-choice`, EN 1280×720 | Loaded P-267 from an isolated synthetic preference on cold start. |
+| `--portrait-choice --conflicting-choice`, RU 1280×720 | Rejected P-267 claimed by two founders. Verified the conflicting file's SHA-256 stayed unchanged. |
+
+The choice route captures the selected profile, membership register and restored profile locally. The wrong-file and disabled-kit routes passed again with the optional feature enabled. No other character populations or save versions changed. This provides a local choice for the linked circuit cast. Other populations and broader appearance editing remain outside this evidence.

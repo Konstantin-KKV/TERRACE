@@ -63,3 +63,41 @@ public sealed class RegionalPortraitTests
             Assert.Null(new SupporterRegister(SupporterRegister.CircuitIllustrations, i).Illustration);
     }
 }
+
+public sealed class CircuitPortraitChoiceTests
+{
+    [Fact]
+    public void Alternate_art_is_private_to_one_founder_and_the_original_can_always_be_restored()
+    {
+        var world = CircuitStarts.CreateLinked(99, null);
+        var roster = CircuitStarts.LinkedOptions().SelectMany(o => world.Organizations[o.Group].Members.Keys).ToArray();
+        var primary = roster.Select(id => SupporterRegister.Find(id)!.Value.Illustration!).ToArray();
+        var choices = new CircuitPortraitChoices();
+        var options = CircuitPortraitChoices.Alternatives.ToArray();
+        Assert.Equal(48, options.Length);
+        Assert.Equal(312, primary.Select(p => p.Sha256).Concat(options.Select(p => p.Sha256)).Distinct().Count());
+        Assert.Equal(312, primary.Select(p => p.Artwork).Concat(options.Select(p => p.Artwork)).Distinct().Count());
+        Assert.All(options, option =>
+        {
+            Assert.True(option.ReleaseAllowed is false);
+            Assert.DoesNotContain("global_", option.Artwork);
+            Assert.InRange(option.Number, 265, 312);
+        });
+        var used = options[0];
+        Assert.True(choices.TrySet(roster[0], used.Number));
+        Assert.False(choices.TrySet(roster[1], used.Number));
+        Assert.False(choices.TrySet(roster[0], primary[1].Number));
+        Assert.Equal(primary[1], choices.Resolve(roster[1]));
+        Assert.Equal(used.Sha256, choices.Resolve(roster[0])!.Sha256);
+        Assert.Equal(roster[0].Value, choices.Resolve(roster[0])!.Founder);
+        Assert.Equal(primary[0], SupporterRegister.Find(roster[0])!.Value.Illustration);
+        Assert.True(choices.TrySet(roster[0], primary[0].Number));
+        Assert.Equal(primary[0], choices.Resolve(roster[0]));
+        Assert.True(choices.TrySet(roster[1], used.Number));
+        Assert.False(choices.TrySet(default, options[1].Number));
+        Assert.Null(choices.Resolve(default));
+        Assert.False(choices.TrySet(new CharacterId(Guid.Parse("30000000-0000-0005-0000-000000000064")), options[1].Number));
+        Assert.False(choices.TrySet(roster[0], 313));
+        Assert.False(choices.TrySet(roster[0], -1));
+    }
+}

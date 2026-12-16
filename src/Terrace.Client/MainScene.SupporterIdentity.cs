@@ -25,12 +25,7 @@ public partial class MainScene
         {
             view.SetMeta("portrait_sheet", file.Sheet);
             view.SetMeta("portrait_cell", file.Cell);
-            if (file.Illustration is { } art)
-            {
-                view.SetMeta("portrait_kind", "illustration");
-                view.AccessibilityName += BiographyText($", fictional illustration P-{art.Number:D3}",
-                    $", иллюстрация вымышленного персонажа P-{art.Number:D3}");
-            }
+            if (file.Illustration != null) ApplyCircuitCredit(view, id, CircuitPortraits.For(id));
             else if (edge >= 70) MarkArchivedPhotograph(view, id, edge);
         }
         parent.AddChild(view);
@@ -199,6 +194,7 @@ public partial class MainScene
         TerracePresentation.UseStyle(print, "panel", (StyleBox)TerraceKitArt.Skin("photo_frame", 8) ?? PaperStyle(Sheet, RuleInk, 7, 7));
         subject.AddChild(print);
         AddCareerPortrait(print, character, 222);
+        PortraitChoices(subject, character.Id);
         EditorialLabel(subject, character.Name, 31, Ink);
         Rule(subject, Burgundy, 2);
         var clubRow = Columns(subject, 11);

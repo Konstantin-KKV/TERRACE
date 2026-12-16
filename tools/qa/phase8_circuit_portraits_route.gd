@@ -67,6 +67,16 @@ func run() -> void:
     save_path = ProjectSettings.globalize_path("user://campaign-save.json")
     if not check(save_path.get_base_dir().get_file()==dir and not FileAccess.file_exists(save_path),"Private slot required"):return
     russian = OS.get_cmdline_user_args().has("--language=ru")
+    if OS.get_cmdline_user_args().has("--stored-choice") or OS.get_cmdline_user_args().has("--conflicting-choice"):
+        # Synthetic preferences, exclusively in this isolated random profile.
+        var pref := "user://circuit-portraits-v1.cfg"
+        if not check(not FileAccess.file_exists(pref) and
+                DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())==OK,"Cannot create isolated preference"):return
+        var setup := ConfigFile.new()
+        setup.set_value("plates","30000000-0000-0005-0000-%012x"%20101,267)
+        if OS.get_cmdline_user_args().has("--conflicting-choice"):
+            setup.set_value("plates","30000000-0000-0005-0000-%012x"%20102,267)
+        if not check(setup.save(pref)==OK,"Cannot store synthetic preference"):return
     if not check(change_scene_to_file("res://StartScene.tscn")==OK,"Missing launcher"):return
     await scene_changed
     await settle_founders()
@@ -77,6 +87,9 @@ func run() -> void:
     (node("start-seed") as LineEdit).text = "99"
     if not await click("start-new",true):return
     for i in 12:await process_frame
+    if OS.get_cmdline_user_args().has("--portrait-choice"):
+        await choose_personal_art()
+        return
     var picker := node("campaign-group") as OptionButton
     if not check(picker!=null and picker.item_count>=67,"Missing groups"):return
     var full := OS.get_cmdline_user_args().has("--all-circuit")
@@ -97,4 +110,108 @@ func run() -> void:
     if full and not check(original.size()==264,"Incomplete registry"):return
     print("GODOT CIRCUIT ART PASS ",choose("EN","RU")," ",root.size," · ",clubs.size()," groups · ",
         original.size()," identities x 2 · ",pictures," illustrations · ",original.size()-pictures," initials")
+    root.close_requested.emit()
+
+func profile_print() -> TextureRect:
+    for img in node("career-identity").find_children("*","TextureRect",true,false):
+        if img.has_meta("portrait_id"):return img
+    return null
+
+func choose_personal_art() -> void:
+    if not await click("campaign-career-mode", true):return
+    var clubs := node("career-club") as OptionButton
+    clubs.select(0)
+    clubs.item_selected.emit(0)
+    await settle_founders()
+    var candidates := node("career-candidate") as OptionButton
+    for i in candidates.item_count:
+        if candidates.get_item_text(i).begins_with("Cora Liebig"):
+            candidates.select(i)
+            candidates.item_selected.emit(i)
+            break
+    await settle_founders()
+    if not await click(choose("Begin as ", "Начать за: ")+"Cora Liebig"):return
+    if not await click("read-personal-profile", true):return
+    await settle_founders()
+    var print_before := profile_print()
+    if OS.get_cmdline_user_args().has("--stored-choice"):
+        if not check(print_before!=null and print_before.get_meta("portrait_cell",0)==267,"Stored preference lost at launch"):return
+        print("GODOT PORTRAIT STORED PASS · isolated P-267 loaded on cold launch")
+        root.close_requested.emit()
+        return
+    if not check(print_before!=null and print_before.get_meta("portrait_cell",0)==59, "Unexpected original profile"):return
+    var before := hash(print_before.texture.get_image().get_data())
+    if not await click("portrait-options",true):return
+    if not await click("portrait-next",true) or not await click("portrait-previous",true):return
+    if not check(hash(profile_print().texture.get_image().get_data())==before,"Browsing assigned a portrait"):return
+    var sample := node("portrait-pick-267") as Button
+    if OS.get_cmdline_user_args().has("--conflicting-choice"):
+        var pref := "user://circuit-portraits-v1.cfg"
+        var initial := FileAccess.get_sha256(pref)
+        if not await click("portrait-pick-267",true):return
+        if not check(hash(profile_print().texture.get_image().get_data())==before and
+                initial.length()==64 and FileAccess.get_sha256(pref)==initial and
+                text_visible(choose("Could not save this portrait", "Портрет не удалось сохранить")),
+                "Conflicting file was applied or overwritten"):return
+        print("GODOT PORTRAIT CONFLICT PASS · rejected duplicate without overwrite")
+        root.close_requested.emit()
+        return
+    var alternate := hash(sample.icon.get_image().get_data())
+    if not check(alternate!=before,"Copied a default picture"):return
+    var draft := choose("Draft","Черновик")
+    var scarf := choose("Red scarf","Красный шарф")
+    (node("career-citizenships") as LineEdit).text=draft
+    (node("career-appearance") as LineEdit).text=scarf
+    if not await click("portrait-pick-267",true):return
+    await settle_founders()
+    if not check((node("career-citizenships") as LineEdit).text==draft and
+            (node("career-appearance") as LineEdit).text==scarf,"Lost unsaved profile text"):return
+    if not check(hash(profile_print().texture.get_image().get_data())==alternate and
+            profile_print().get_meta("portrait_cell",0)==267,"Wrong local portrait"):return
+    var cfg := ConfigFile.new()
+    var key := str(profile_print().get_meta("portrait_id"))
+    if not check(cfg.load("user://circuit-portraits-v1.cfg")==OK and cfg.get_value("plates",key,0)==267,
+            "Missing per-character preference"):return
+    if not await capture_folio("choice.png",profile_print()):return
+    if not await click("campaign-save-command",true) or not await reload_career():return
+    if not await click("campaign-career-mode", true):return
+    var picker := node("campaign-group") as OptionButton
+    var club_name := ""
+    for i in picker.item_count:
+        if picker.get_item_text(i).begins_with("Die Spanschachtel"):club_name=picker.get_item_text(i)
+    if not await open_club(club_name):return
+    var members := node("group-register-members") as ItemList
+    members.grab_focus()
+    await step(KEY_HOME)
+    var found := false
+    for i in members.item_count:
+        if i>0:await step(KEY_DOWN)
+        await settle_founders()
+        var texture := hash(members.get_item_icon(i).get_image().get_data())
+        if members.get_item_text(i)=="Cora Liebig":
+            found=true
+            if not check(texture==alternate and (node("member-portrait-credit") as Label).text.contains("P-267"),
+                    "Profile and membership did not match"):return
+            if not await capture_folio("register-choice.png",node("group-register-sheet")):return
+        elif not check(texture!=alternate,"Another founder borrowed a reserved print"):return
+    if not check(found,"Missing member after career choice"):return
+    if not await click("campaign-career-mode",true) or not await click("read-personal-profile", true):return
+    await settle_founders()
+    if not check(hash(profile_print().texture.get_image().get_data())==alternate and
+            (node("career-citizenships") as LineEdit).text=="" and
+            (node("career-appearance") as LineEdit).text=="","Choice mutated the campaign or was lost"):return
+    if not await click("portrait-options",true) or not await click("portrait-restore",true):return
+    await settle_founders()
+    cfg.clear()
+    if not check(hash(profile_print().texture.get_image().get_data())==before and
+            profile_print().get_meta("portrait_cell",0)==59 and cfg.load("user://circuit-portraits-v1.cfg")==OK and
+            not cfg.has_section_key("plates",key),"Lost default or override survived reset"):return
+    if not await capture_folio("restored.png",profile_print()):return
+    if not await click("campaign-career-mode", true):return
+    if not await open_club(club_name):return
+    members = node("group-register-members") as ItemList
+    for i in members.item_count:
+        if members.get_item_text(i)=="Cora Liebig" and not check(hash(members.get_item_icon(i).get_image().get_data())==before,
+                "Stale portrait remained after reset"):return
+    print("GODOT PORTRAIT CHOICE PASS ", choose("EN","RU"), " ",root.size," · P-059 to P-267 to P-059 · retained unsaved edits, local only")
     root.close_requested.emit()

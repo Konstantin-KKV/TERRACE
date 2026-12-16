@@ -68,6 +68,7 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
     // Separate logical sheet of internal illustrations. Numbers are stable
     // credits, unrelated to an in-game region, profile or live roster position.
     public const int CircuitIllustrations = 17;
+    public const int CircuitCount = 264;
     public sealed record CircuitPrint(Guid Founder, int Number, string Artwork, string Sha256, bool? ReleaseAllowed);
     private static readonly IReadOnlyDictionary<int, CircuitPrint> Circuit = ReadCircuit();
     public CircuitPrint? Illustration => Sheet == CircuitIllustrations ? Circuit.GetValueOrDefault(Cell) : null;
@@ -81,7 +82,7 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
             ?? throw new InvalidDataException("Invalid circuit illustration index.");
         var hashes = Singles.Values.Select(f => f.Sha256).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var artworks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (files.Length != 264 || files.Any(f => f.ReleaseAllowed is not false ||
+        if (files.Length != CircuitCount || files.Any(f => f.ReleaseAllowed is not false ||
                 f.Number < 1 || f.Number > files.Length ||
                 !f.Founder.ToString().StartsWith("30000000-0000-0005-0000-", StringComparison.Ordinal) ||
                 string.IsNullOrEmpty(f.Artwork) || f.Artwork.StartsWith("global_", StringComparison.OrdinalIgnoreCase) ||

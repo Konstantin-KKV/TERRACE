@@ -10,6 +10,8 @@ from zipfile import ZipFile
 REPO = Path(__file__).resolve().parents[2]
 INDEX = REPO / "src/Terrace.Application/Content/regional-founder-photos.json"
 CIRCUIT = INDEX.with_name("regional-circuit-portraits.json")
+CHOICES = INDEX.with_name("regional-circuit-alternatives.json")
+CHOICES_DIGEST = "D4FB75E21CE7B823083A0C2CF6475EB2F7D1FFC5C4EE786124A99C2D76F40570"
 CIRCUIT_DIGEST = "AE422CAAC25AD51ACB7D2BE7FD2182BA8153099B77FFE255EA6BE87ADBEA013E"
 LIBRARY = "libraries/TERRACE_Portraits_Regional_v0.3.zip"
 DIGEST = "1378ee6fda4be9db2697c9e7bead17191658379eef60ae5290ba8c08def39e93"
@@ -33,7 +35,17 @@ def circuit_plates():
     return plates
 
 
-def selections(kit, circuit=False):
+def portrait_options():
+    source = CHOICES.read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest().upper() != CHOICES_DIGEST:
+        raise ValueError("Unexpected alternative illustration assignments.")
+    plates = json.loads(source)
+    if len(plates) != 48 or {p["Number"] for p in plates} != set(range(265, 313)):
+        raise ValueError("Missing or repeated alternative.")
+    return plates
+
+
+def selections(kit, circuit=False, choices=False):
     with ZipFile(kit) as source:
         entry = source.getinfo(LIBRARY)
         if entry.file_size != 151922351:
@@ -43,11 +55,15 @@ def selections(kit, circuit=False):
         raise ValueError("Use the original Production Kit 1.0 portrait library.")
     selected = {}
     originals = json.loads(INDEX.read_text(encoding="utf-8"))
-    seen = {plate["Sha256"] for plate in originals} if circuit else set()
+    seen = {plate["Sha256"] for plate in originals} if circuit or choices else set()
+    if choices:
+        seen.update(plate["Sha256"] for plate in circuit_plates())
+    circuit = circuit or choices
+    plates = portrait_options() if choices else circuit_plates() if circuit else originals
     with ZipFile(io.BytesIO(blob)) as archive:
         registry = json.loads(archive.read("portrait_registry.json"))
         by_id = {p["id"]: p for p in registry["portraits"]}
-        for plate in circuit_plates() if circuit else originals:
+        for plate in plates:
             key = plate["Artwork"] if circuit else f"global_{plate['Number']:03d}"
             record = by_id[key]
             collection = record["collection"]
@@ -72,15 +88,15 @@ def selections(kit, circuit=False):
     return selected
 
 
-def install(kit, library, circuit=False):
+def install(kit, library, circuit=False, choices=False):
     library = library.resolve(strict=True)
     client = (REPO / "src/Terrace.Client").resolve()
     if library.is_relative_to(client) or not (library / "interface-v2/index.json").is_file():
         raise ValueError("Supply the external development library containing interface-v2.")
-    target = library / "portraits" / ("circuit" if circuit else "founders")
+    target = library / "portraits" / ("circuit" if circuit or choices else "founders")
     if target.resolve() != target:
         raise ValueError("Refusing to follow a linked portrait folder.")
-    images = selections(kit, circuit)
+    images = selections(kit, circuit, choices)
     for name, data in images.items():
         path = target / name
         if path.is_symlink() or (path.exists() and path.read_bytes() != data):
@@ -102,6 +118,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kit", type=Path)
     parser.add_argument("library", type=Path)
-    parser.add_argument("--circuit", action="store_true", help="Stage only the 264 linked circuit illustrations.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--choices", action="store_true", help="Stage only the 48 optional personal alternatives.")
+    mode.add_argument("--circuit", action="store_true", help="Stage only the 264 linked circuit illustrations.")
     args = parser.parse_args()
-    install(args.kit, args.library, args.circuit)
+    install(args.kit, args.library, args.circuit, args.choices)
