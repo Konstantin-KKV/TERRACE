@@ -19,7 +19,7 @@ public sealed partial class CampaignSimulator
         if (_world.GuestSectors.TryGetValue(fixture.Id, out var saved)) return saved;
         if (fixture.Result != null || GuestSector.For(_world, fixture) is not { } pool) return null;
         // Never reinterpret a pre-inventory promise or debit, even when a later campaign uses the new format.
-        if (_world.MatchdayPlans.Any(plan => plan.FixtureId == fixture.Id && plan.Venue == MatchdayVenue.Away)
+        if (PlansForMatch(fixture.Id).Any(plan => plan.Venue == MatchdayVenue.Away)
             || _world.Career?.Trips.Any(trip => trip.FixtureId == fixture.Id && trip.Venue == MatchdayVenue.Away) == true) return null;
         return pool;
     }

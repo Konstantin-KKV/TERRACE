@@ -13,6 +13,7 @@ public sealed partial class CampaignSimulator
         _world.MembershipCandidacies.Any(b => b.OrganizationId == g.Id && b.Status == CandidacyStatus.Admitted);
 
     public HistoricalEvent? LatestService(OrganizationId group, CharacterId person) =>
+        _advancing != null ? _advancing.LatestService(group, person) :
         _world.History.FindLast(h => SeasonOffice.IsReview(h.Type) && h.RelatedEntityIds.First() == group.Value
             && h.RelatedEntityIds.ElementAt(1) == person.Value);
 

@@ -99,6 +99,39 @@ public sealed class AutonomousElderTests
     }
 
     [Fact]
+    public void An_indexed_advance_observes_new_minutes_and_matches_the_small_calendar_after_reload()
+    {
+        var (reference, owner) = Start(regional: false);
+        var (large, _) = Start(regional: false);
+        // Keep all dates and identities under review identical. Only the second world crosses
+        // the advance-index threshold. These future matches consume no campaign IDs.
+        var fixture = large.Fixtures.First();
+        for (int day = 0; day < 384; ++day)
+            large.Fixtures.Add(new Fixture(new FixtureId(Guid.Parse($"ee720099-0000-0000-0000-{day:D12}")),
+                fixture.HomeClubId, fixture.AwayClubId, new DateOnly(2110, 1, 1).AddDays(day)));
+        var end = new DateOnly(2031, 1, 1);
+        CampaignSimulator.ForLivePilot(reference).AdvanceTo(end);
+        var indexed = CampaignSimulator.ForLivePilot(large);
+        indexed.AdvanceTo(end);
+        var after = Reload(large);
+        var game = CampaignSimulator.ForLivePilot(after);
+        var minutes = after.History.Where(h => SeasonOffice.IsReview(h.Type)
+            && h.RelatedEntityIds.ElementAt(1) == Senior.Value).ToList();
+        Assert.Equal(new[]{SeasonOffice.Veteran, SeasonOffice.Retired}, minutes.Select(h => h.Type));
+        Assert.Equal(minutes[^1].Id, game.LatestService(owner, Senior)!.Id);
+        Assert.Null(game.LatestService(after.SelectedOrganizationId!.Value, Senior));
+        Assert.Equal(reference.IdentifierSequence, after.IdentifierSequence);
+        Assert.Equal(reference.Transactions, after.Transactions);
+        Assert.Equal(reference.History.Select(h => (h.Id,h.Date,h.Description)),
+            after.History.Select(h => (h.Id,h.Date,h.Description)));
+        Assert.DoesNotContain(after.MatchdayPlans, p => p.OrganizationId == owner && p.Venue == MatchdayVenue.Away
+            && p.Outcome is { } o && o.ResolvedOn > minutes[0].Date && o.Attendees.Contains(Senior));
+        var last = minutes[^1];
+        after.History[after.History.IndexOf(last)] = last with { RelatedEntityIds = [owner.Value] };
+        Assert.Throws<InvalidDataException>(() => Reload(after));
+    }
+
+    [Fact]
     public void Merely_aging_never_retires_an_unbooked_player_supporter()
     {
         var (world,id) = Start(regional:false,autonomous:false);

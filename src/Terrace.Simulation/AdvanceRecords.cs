@@ -19,6 +19,7 @@ public sealed partial class CampaignSimulator
             [SupporterIntake.HistoryType] = [], [NpcIntroductionType] = [],
             [NpcSupporterRoleType] = [], [NpcSupporterDutyType] = []
         };
+        private readonly Dictionary<(OrganizationId Group, CharacterId Person), HistoricalEvent> _lastService = [];
         private int _historyCount;
 
         public Fixture? Fixture(FixtureId id)
@@ -42,14 +43,30 @@ public sealed partial class CampaignSimulator
             return _plans.TryGetValue(id, out var list) ? list : Array.Empty<int>();
         }
 
-        public IReadOnlyList<HistoricalEvent> Evidence(string type)
+        private void RefreshEvidence()
         {
             while (_historyCount < world.History.Count)
             {
                 var item = world.History[_historyCount++];
                 if (_evidence.TryGetValue(item.Type, out var entries)) entries.Add(item);
+                // Review order is the order of the minutes, including two changes on one date.
+                // Keep separate roles for a person who has served more than one group.
+                if (SeasonOffice.IsReview(item.Type))
+                    _lastService[(new OrganizationId(item.RelatedEntityIds.First()),
+                        new CharacterId(item.RelatedEntityIds.ElementAt(1)))] = item;
             }
+        }
+
+        public IReadOnlyList<HistoricalEvent> Evidence(string type)
+        {
+            RefreshEvidence();
             return _evidence[type];
+        }
+
+        public HistoricalEvent? LatestService(OrganizationId group, CharacterId person)
+        {
+            RefreshEvidence();
+            return _lastService.GetValueOrDefault((group, person));
         }
     }
 
