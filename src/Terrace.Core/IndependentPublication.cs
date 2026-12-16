@@ -2,12 +2,16 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
+public enum PrintSupplier { CopyShop, Express, Cooperative }
+public sealed record PrintContract(PrintSupplier Supplier, EventId? PriorDelivery, decimal Discount);
+
 public enum PrintAction { Order, OpeningSale, Markdown, LastSale, Draw, Close }
-public enum PrintBlock { Share, Morning, Stale, AlreadyPrinted, InProgress, Rest, Time, Funds, Calendar }
+public enum PrintBlock { Share, Morning, Stale, AlreadyPrinted, InProgress, Rest, Time, Funds, Calendar, Capacity }
 public sealed record PrintEstimate(int Readers, int RecentSales, decimal Setup, decimal Printer, decimal Stall, decimal Required,
     DateOnly? Delivery, int Low, int High, PrintBlock? Block)
 {
     public decimal Cost => Setup + Printer + Stall;
+    public PrintContract? Contract { get; init; }
 }
 
 // A financial journal, not a balance that can be trusted independently. The
@@ -17,6 +21,10 @@ public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, Pri
     int Quantity, int Price, int Readers, int RecentSales, DateOnly? Due, int Demand, int Sold, int Stock, int Discarded,
     int Reputation, decimal Transfer, decimal Expense, decimal Revenue, decimal Till)
 {
+    // Format 62's original shop never carries a supplier override. Only
+    // an alternate order persists the terms and its repeat-business proof.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PrintContract? Contract { get; init; }
     [JsonIgnore] public int Hours => Action switch { PrintAction.Order => 2, PrintAction.Markdown => 1, _ => 0 };
     [JsonIgnore] public bool CanDiscount => Action == PrintAction.OpeningSale && Stock > 0 && Price > 2;
     [JsonIgnore] public bool Closed => Action == PrintAction.Close;
@@ -33,8 +41,10 @@ public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, Pri
 
     public HistoricalEvent Evidence(PersonalCareer career, Dispatch author) =>
         new(Id, Day, IndependentPublication.RecordType,
-            FormattableString.Invariant($"{Action} · {author.Byline} · {author.Citation} · {Quantity} × {Price} · {Sold} sold · {Discarded} recycled · {Till:0.00}"),
+            FormattableString.Invariant($"{Action} · {author.Byline} · {author.Citation} · {Quantity} × {Price} · {Sold} sold · {Discarded} recycled · {Till:0.00}") +
+                (Contract is { } deal ? FormattableString.Invariant($" · {deal.Supplier} · {deal.Discount:0.00}") : ""),
             [career.CharacterId.Value, Fixture.Value, author.Published!.Id.Value, author.Post!.Id.Value,
+                .. Contract?.PriorDelivery is { } prior ? new[] { prior.Value } : Array.Empty<Guid>(),
                 .. Payment(career) is { } transfer ? new[] { transfer.Id } : Array.Empty<Guid>()])
             { RestrictedTo = [], Provenance = DataProvenance.Simulated };
 }
@@ -46,12 +56,36 @@ public static class IndependentPublication
     public const int ShelfDays = 28;
     public const int Interval = 14;
     public const int StallDays = 6;
+    public const int RepeatDays = 90;
+    public static bool CanSupply(PrintSupplier supplier, int quantity) => supplier != PrintSupplier.Express || quantity <= 20;
     public static string Account(PersonalCareer career) => $"Publication/{career.StartedId.Value:N}";
+
+    private static (decimal Fee, int Days, PrintContract? Contract) SupplierTerms(
+        IReadOnlyList<PrintEntry> ledger, DateOnly day, int quantity, EconomyRates rates, PrintSupplier supplier)
+    {
+        if (supplier == PrintSupplier.CopyShop)
+            return (rates.Quote(2m + .85m * quantity, false),
+                (quantity == 40 ? 4 : 2) + (rates.Materials > 1.15m ? 1 : 0), null);
+        if (!Enum.IsDefined(supplier)) throw new ArgumentOutOfRangeException(nameof(supplier));
+
+        // Returning-customer terms need an actual completed delivery at the
+        // same shop. A cancelled order or a quote never establishes credit.
+        var orders = ledger.Where(e => e.Contract?.Supplier == supplier).Select(e => e.Fixture).ToHashSet();
+        var prior = ledger.LastOrDefault(e => e.Action == PrintAction.OpeningSale &&
+            day.DayNumber - e.Day.DayNumber is > 0 and <= RepeatDays && orders.Contains(e.Fixture));
+        bool rush = supplier == PrintSupplier.Express;
+        var discount = prior == null ? 0 : rates.Quote(rush ? 1m : 2m, rush);
+        var fee = rates.Quote(rush ? 2m + quantity : 4.5m + .4m * quantity, false)
+            + rates.Quote(1.5m, true) - discount;
+        var days = rush ? (rates.Transport > 1.30m ? 2 : 1)
+            : 5 + (rates.Materials > 1.15m ? 1 : 0) + (rates.Transport > 1.15m ? 2 : 0);
+        return (fee, days, new(supplier, prior?.Id, discount));
+    }
 
     // Only earlier public work and delivered letters contribute. The material
     // and income indices are those of the owner's home market on the actual day.
     public static PrintEstimate Estimate(WorldState world, PersonalCareer career, IReadOnlyList<PrintEntry> ledger,
-        Dispatch report, DateOnly day, int quantity, int price)
+        Dispatch report, DateOnly day, int quantity, int price, PrintSupplier supplier = PrintSupplier.CopyShop)
     {
         if (quantity is not (8 or 20 or 40) || price is not (2 or 3 or 4))
             throw new ArgumentOutOfRangeException(nameof(quantity));
@@ -64,10 +98,9 @@ public static class IndependentPublication
             .Select(r => r.Post!.Reply!.Reader).Distinct().Take(6).Count();
         var recentSales = ledger.Where(e => day.DayNumber - e.Day.DayNumber is >= 0 and < 28).Sum(e => e.Sold);
         var setup = last == null || last.Closed ? rates.Quote(4m, false) : 0;
-        var printer = rates.Quote(2m + .85m * quantity, false);
+        var (printer,lead,contract) = SupplierTerms(ledger,day,quantity,rates,supplier);
         var stall = rates.Quote(2m + .10m * quantity, true);
         var required = Math.Max(0, setup + printer + stall - (last?.Till ?? 0));
-        int lead = (quantity == 40 ? 4 : 2) + (rates.Materials > 1.15m ? 1 : 0);
         DateOnly? delivery = DateOnly.MaxValue.DayNumber - day.DayNumber >= lead + StallDays ? day.AddDays(lead) : null;
         PrintBlock? block = report.Published == null || report.Post == null || report.Reporter != career.CharacterId ? PrintBlock.Share
             : report.Post.Day >= day ? PrintBlock.Morning
@@ -75,6 +108,7 @@ public static class IndependentPublication
             : ledger.Any(e => e.Fixture == report.Fixture) ? PrintBlock.AlreadyPrinted
             : last?.Due != null ? PrintBlock.InProgress
             : previous != null && day.DayNumber - previous.Day.DayNumber < Interval ? PrintBlock.Rest
+            : !CanSupply(supplier,quantity) ? PrintBlock.Capacity
             : delivery == null ? PrintBlock.Calendar : null;
         int low = 0, high = 0;
         if (delivery is { } open)
@@ -84,7 +118,8 @@ public static class IndependentPublication
                 low += Math.Max(0, interest - 2);
                 high += Math.Max(0, interest + 2);
             }
-        return new(readers,recentSales,setup,printer,stall,required,delivery,Math.Min(quantity,low),Math.Min(quantity,high),block);
+        return new(readers,recentSales,setup,printer,stall,required,delivery,Math.Min(quantity,low),Math.Min(quantity,high),block)
+            { Contract = contract };
     }
 
     // Final prices affect a smaller, distinct audience. The kiosk is busier
@@ -110,7 +145,8 @@ public static class IndependentPublication
     // cover price and player decisions are inputs. Balances, stock and sales
     // are always computed by the same path used at runtime.
     public static PrintEntry Next(WorldState world, PersonalCareer career, IReadOnlyList<PrintEntry> ledger,
-        Dispatch report, DateOnly day, PrintAction action, int quantity = 0, int price = 0)
+        Dispatch report, DateOnly day, PrintAction action, int quantity = 0, int price = 0,
+        PrintSupplier supplier = PrintSupplier.CopyShop)
     {
         var previous = ledger.LastOrDefault();
         var id = PressBook.Key(career.StartedId, report.Fixture, day, RecordType + "/" + action);
@@ -121,10 +157,10 @@ public static class IndependentPublication
             throw new InvalidOperationException("The business date or settlement is invalid.");
         if (action == PrintAction.Order)
         {
-            var offer = Estimate(world,career,ledger,report,day,quantity,price);
+            var offer = Estimate(world,career,ledger,report,day,quantity,price,supplier);
             if (offer.Block != null) throw new InvalidOperationException("This issue is not available for print.");
             return new(id,report.Fixture,day,action,quantity,price,offer.Readers,offer.RecentSales,offer.Delivery,0,0,0,0,reputation,
-                -offer.Required,offer.Cost,0,cash + offer.Required - offer.Cost);
+                -offer.Required,offer.Cost,0,cash + offer.Required - offer.Cost) { Contract = offer.Contract };
         }
         if (previous == null || previous.Closed || previous.Fixture != report.Fixture)
             throw new InvalidOperationException("No matching publication.");

@@ -220,14 +220,130 @@ public sealed partial class PersonalCareerPersistenceTests
         Console.WriteLine($"PRINT_CRISIS normal={offer.Cost} disrupted={revised.Cost} lead=3 estimates={offer.Low}-{offer.High}/{revised.Low}-{revised.High}");
     }
 
+    [Fact]
+    public void IndependentPressLocalSupplierChoiceChangesTimingDemandAndExposureToDisruption()
+    {
+        var (world,sim,game) = IndependentPressStart();
+        PrintEstimate Offer(PrintSupplier printer, int copies) => sim.QuotePublication(game.Id,copies,3,printer);
+        var usual = Offer(PrintSupplier.CopyShop,8);
+        var nextDay = Offer(PrintSupplier.Express,8);
+        var pooled = Offer(PrintSupplier.Cooperative,40);
+        Assert.Equal(15.6m,usual.Cost);
+        Assert.Equal(18.3m,nextDay.Cost);
+        Assert.Equal(32m,pooled.Cost);
+        Assert.Equal(world.CurrentDate.AddDays(1),nextDay.Delivery);
+        Assert.Equal(world.CurrentDate.AddDays(5),pooled.Delivery);
+        Assert.True(Offer(PrintSupplier.Cooperative,8).Cost > usual.Cost);
+        Assert.True(Offer(PrintSupplier.CopyShop,40).Cost > pooled.Cost);
+        Assert.True(Offer(PrintSupplier.Express,20).High > Offer(PrintSupplier.Cooperative,20).High);
+        Assert.Equal(PrintBlock.Capacity,Offer(PrintSupplier.Express,40).Block);
+        Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(game.Id,40,3,PrintSupplier.Express));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Offer((PrintSupplier)73,8));
+        Assert.Null(world.Career!.Press!.Publication);
+        sim.SetPersonalMode(false);
+        var crisis = sim.FollowRegionalCrisis(world.SelectedOrganizationId!.Value);
+        sim.AdvanceTo(crisis.StartsOn);
+        sim.SetPersonalMode(true);
+        var delayed = Offer(PrintSupplier.Cooperative,40);
+        Assert.Equal(41.87m,delayed.Cost);
+        Assert.Equal(world.CurrentDate.AddDays(8),delayed.Delivery);
+        Assert.Equal(world.CurrentDate.AddDays(2),Offer(PrintSupplier.Express,8).Delivery);
+        Assert.Equal(delayed.Cost,sim.OrderPublication(game.Id,40,3,PrintSupplier.Cooperative).Expense);
+        sim.AdvanceTo(delayed.Delivery!.Value);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            Assert.Equal(world.Career!.Press!.Publication,store.Load(path).Career!.Press!.Publication);
+            var original = File.ReadAllText(path);
+            Assert.Equal(66,JsonNode.Parse(original)!["FormatVersion"]!.GetValue<int>());
+            void Reject(Action<JsonNode,JsonArray> mutate)
+            {
+                var root = JsonNode.Parse(original)!;
+                var rows = root["PersonalCareer"]!["Press"]!["Publication"]!.AsArray();
+                mutate(root,rows);
+                File.WriteAllText(path,root.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            Reject((root,_) => root["FormatVersion"] = 62);
+            Reject((_,rows) => rows[0]!["Contract"] = null);
+            Reject((_,rows) => rows[0]!["Contract"]!["Supplier"] = 0);
+            Reject((_,rows) => rows[0]!["Contract"]!["Supplier"] = 99);
+            Reject((_,rows) => rows[0]!["Contract"]!["PriorDelivery"] = rows[1]!["Id"]!.DeepClone());
+            Reject((_,rows) => rows[0]!["Contract"]!["Discount"] = 2m);
+            Reject((_,rows) => rows[1]!["Contract"] = rows[0]!["Contract"]!.DeepClone());
+        });
+    }
+
     [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void IndependentPressRushPremiumOnlyBeatsTheShopWhenTimingMatters(int wait)
+    {
+        decimal Profit(PrintSupplier printer)
+        {
+            var (world,sim,game) = IndependentPressStart();
+            if (wait != 0) sim.AdvanceTo(world.CurrentDate.AddDays(wait));
+            var order = sim.OrderPublication(game.Id,20,3,printer);
+            sim.AdvanceTo(order.Due!.Value.AddDays(IndependentPublication.StallDays));
+            return sim.ManagePublication(PrintAction.Close).Transfer - order.Expense;
+        }
+        var shop = Profit(PrintSupplier.CopyShop);
+        var rush = Profit(PrintSupplier.Express);
+        Console.WriteLine($"PRINT_TIMING wait={wait} standard={shop} rush={rush}");
+        Assert.True(wait == 0 ? shop > rush : rush > shop);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IndependentPressOnlyDeliveredRunsEarnARepeatDiscountAtThatPrinter(bool cancelled)
+    {
+        var (world,sim,game) = IndependentPressStart();
+        var order = sim.OrderPublication(game.Id,8,3,PrintSupplier.Cooperative);
+        if (cancelled) sim.ManagePublication(PrintAction.Close);
+        var next = sim.UpcomingPersonalFixtures().First();
+        var offer = sim.PersonalTripOffers(next.Id).First(o => o.UnavailableReason == null);
+        sim.BookPersonalTrip(next.Id,offer.Travel);
+        sim.AdvanceTo(next.Date.AddDays(1));
+        sim.DraftDispatch(next.Id,PressDesk.InTheEnd,"An away report from the second match.");
+        sim.PublishDispatch(next.Id);
+        sim.ShareDispatch(next.Id);
+        sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        var express = sim.QuotePublication(next.Id,8,3,PrintSupplier.Express);
+        Assert.Null(express.Contract!.PriorDelivery);
+        var pooled = sim.QuotePublication(next.Id,8,3,PrintSupplier.Cooperative);
+        Assert.Equal(cancelled ? 0m : 2m,pooled.Contract!.Discount);
+        var delivery = world.Career!.Press!.Publication!.SingleOrDefault(e => e.Action == PrintAction.OpeningSale);
+        Assert.Equal(!cancelled,delivery != null);
+        Assert.Equal(delivery?.Id,pooled.Contract.PriorDelivery);
+        var second = sim.OrderPublication(next.Id,8,3,PrintSupplier.Cooperative);
+        Assert.Equal(pooled.Contract,second.Contract);
+        Assert.Equal(order.Expense - pooled.Contract.Discount - (cancelled ? 0 : 4),second.Expense);
+        if (delivery != null) Assert.Contains(delivery.Id.Value,world.History.Single(e => e.Id == second.Id).RelatedEntityIds);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            Assert.Equal(world.Career!.Press!.Publication,store.Load(path).Career!.Press!.Publication);
+        });
+    }
+
+    [Theory]
+    [InlineData(2026, 8, 3, PrintSupplier.Express)]
+    [InlineData(99, 8, 3, PrintSupplier.Express)]
+    [InlineData(2026, 20, 2, PrintSupplier.Cooperative)]
+    [InlineData(99, 20, 2, PrintSupplier.Cooperative)]
+    [InlineData(2026, 40, 4, PrintSupplier.Cooperative)]
+    [InlineData(99, 40, 4, PrintSupplier.Cooperative)]
     [InlineData(2026, 8, 3)]
     [InlineData(2026, 20, 2)]
     [InlineData(2026, 40, 4)]
     [InlineData(99, 8, 3)]
     [InlineData(99, 20, 2)]
     [InlineData(99, 40, 4)]
-    public void IndependentPressFiveSeasonEconomicsFollowOnlyAttendedAndPublishedMatches(int seed, int run, int price)
+    public void IndependentPressFiveSeasonEconomicsFollowOnlyAttendedAndPublishedMatches(int seed, int run, int price,
+        PrintSupplier supplier = PrintSupplier.CopyShop)
     {
         var world = CampaignFactory.CreateNewCampaign(seed);
         var sim = CampaignSimulator.ForLivePilot(world);
@@ -256,15 +372,15 @@ public sealed partial class PersonalCareerPersistenceTests
             sim.PublishDispatch(next.Id);
             sim.ShareDispatch(next.Id);
             sim.AdvanceTo(world.CurrentDate.AddDays(1));
-            var quote = sim.QuotePublication(next.Id,run,price);
+            var quote = sim.QuotePublication(next.Id,run,price,supplier);
             if (quote.Block == PrintBlock.Funds)
             {
                 cashShortfalls++;
-                Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(next.Id,run,price));
+                Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(next.Id,run,price,supplier));
             }
             if (quote.Block != null) continue;
             if (quote.Required < quote.Cost) carried++;
-            sim.OrderPublication(next.Id,run,price);
+            sim.OrderPublication(next.Id,run,price,supplier);
         }
         var entries = world.Career!.Press!.Publication!;
         var costs = entries.Sum(e => e.Expense);
@@ -283,8 +399,22 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.True(sales-costs < wages/4);
         Assert.Contains(orders,s => s.RecentSales > 0);
         Assert.Contains(entries,s => s.Discarded > 0);
-        if (run == 8) Assert.True(sales > costs && carried > 0);
-        Console.WriteLine($"PRINT_5Y seed={seed} qty={run} price={price} paid={filed} orders={orders.Length} shortfalls={cashShortfalls} reinvested={carried} cost={costs} revenue={sales} net={sales-costs} sales={entries.Sum(e => e.Sold)} recycled={entries.Sum(e => e.Discarded)} wages={wages}");
+        if (run == 8 && supplier == PrintSupplier.CopyShop) Assert.True(sales > costs && carried > 0);
+        var repeat = orders.Count(o => o.Contract?.PriorDelivery != null);
+        if (supplier != PrintSupplier.CopyShop)
+        {
+            Assert.True(repeat > 0);
+            var prior = entries.Where(e => e.Action == PrintAction.OpeningSale).ToList();
+            foreach (var order in orders)
+            {
+                var last = prior.LastOrDefault(e => e.Day < order.Day);
+                var eligible = last != null && order.Day.DayNumber - last.Day.DayNumber <= 90;
+                Assert.Equal(eligible ? last!.Id : (EventId?)null,order.Contract!.PriorDelivery);
+                Assert.Equal(eligible ? supplier == PrintSupplier.Express ? 1m : 2m : 0m,order.Contract.Discount);
+            }
+            Assert.True(repeat < orders.Length - 1);
+        }
+        Console.WriteLine($"PRINT_5Y supplier={supplier} repeat={repeat} seed={seed} qty={run} price={price} paid={filed} orders={orders.Length} shortfalls={cashShortfalls} reinvested={carried} cost={costs} revenue={sales} net={sales-costs} sales={entries.Sum(e => e.Sold)} recycled={entries.Sum(e => e.Discarded)} wages={wages}");
         WithSave(path =>
         {
             var store = new JsonCampaignStore();

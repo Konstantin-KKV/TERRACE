@@ -13,12 +13,15 @@ public sealed partial class JsonCampaignStore
         var records = world.History.Where(h => h.Type == IndependentPublication.RecordType).ToArray();
         if (world.Career is not { Press.Publication: { } journal } career)
         {
-            if (version == PublicationFormatVersion || movements.Length != 0 || records.Length != 0)
+            if (version is PublicationFormatVersion or PrintSupplierFormatVersion || movements.Length != 0 || records.Length != 0)
                 throw new InvalidDataException("A publication must have an owner and ledger.");
             return;
         }
         if (version < PublicationFormatVersion || journal.Count == 0 || records.Length != journal.Count)
             throw new InvalidDataException("Missing publication receipts or incompatible version.");
+        bool alternate = journal.Any(e => e?.Contract != null);
+        if (alternate && version < PrintSupplierFormatVersion || !alternate && version == PrintSupplierFormatVersion)
+            throw new InvalidDataException("A supplier contract is missing or has an incompatible format.");
         var index = IndexFor(world);
         var authors = career.Press.Reports.ToDictionary(d => d.Fixture);
         var verified = new List<PrintEntry>();
@@ -31,7 +34,8 @@ public sealed partial class JsonCampaignStore
             PrintEntry expected;
             try
             {
-                expected = IndependentPublication.Next(world,career,verified,report,row.Day,row.Action,row.Quantity,row.Price);
+                expected = IndependentPublication.Next(world,career,verified,report,row.Day,row.Action,row.Quantity,row.Price,
+                    row.Contract?.Supplier ?? PrintSupplier.CopyShop);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException)
             {

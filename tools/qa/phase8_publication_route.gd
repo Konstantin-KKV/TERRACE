@@ -23,6 +23,9 @@ func run() -> void:
     save_path = ProjectSettings.globalize_path("user://campaign-save.json")
     if not check(save_path.get_base_dir().get_file()==profile and not FileAccess.file_exists(save_path),"Private profile missing"):return
     russian = OS.get_cmdline_user_args().has("--language=ru")
+    var express := OS.get_cmdline_user_args().has("--express")
+    var pooled := OS.get_cmdline_user_args().has("--co-op")
+    var supplier := 1 if express else 2 if pooled else 0
     var large := OS.get_cmdline_user_args().has("--overstock")
     if not check(change_scene_to_file("res://StartScene.tscn")==OK,"Start scene unavailable"):return
     await scene_changed
@@ -46,18 +49,34 @@ func run() -> void:
     var now := find_button("print-order",true)
     if not check(now!=null and now.disabled,"Sold an issue before overnight reader mail"):return
     if not await click(choose("+1 day","+1 день")) or not await ensure_press():return
+    if not await choose_quote("print-supplier",supplier):return
+    if express:
+        if not await choose_quote("print-quantity",40):return
+        if not check(find_button("print-order",true).disabled,"Overran express capacity"):return
     if not await choose_quote("print-quantity",40 if large else 8) or not await choose_quote("print-price",4 if large else 3):return
     if not await capture("01-print-quote.png") or not await click("print-order",true):return
     var initial := await read_pointer_save()
     var issue: Array = initial.PersonalCareer.Press.Publication
+    if not check(int(initial.FormatVersion)==(62 if supplier==0 else 66) and
+        (issue[0].get("Contract")==null if supplier==0 else int(issue[0].Contract.Supplier)==supplier),
+        "Wrong printer or version"):return
     if not check(issue.size()==1 and int(issue[0].Quantity)==(40 if large else 8) and int(issue[0].Readers)==1 and
             issue[0].Transfer==-issue[0].Expense and issue[0].Till==0 and issue[0].Stock==0,"Wrong upfront ledger"):return
     if not await click("campaign-load-command",true) or not await ensure_press():return
-    for i in (4 if large else 2):
+    var receipt := current_scene.find_child("print-supplier-receipt",true,false) as Label
+    var title := [choose("Local copy shop","Копицентр у дома"),choose("Express","Срочная печать"),choose("Print co-op","Кооператив")]
+    if not check(receipt!=null and receipt.text.begins_with(title[supplier]),"Lost the supplier on reload"):return
+    for i in (1 if express else 5 if pooled else 4 if large else 2):
         if not await click(choose("+1 day","+1 день")):return
     if not await ensure_press() or not await capture("02-delivery.png"):return
-    if large:
-        if not await click("print-discount",true):return
+    if pooled and not large:
+        var first := await read_pointer_save()
+        var opening: Dictionary = first.PersonalCareer.Press.Publication[-1]
+        if not check(opening.Sold==4 and opening.Stock==4 and opening.Revenue==12 and opening.Due=="2026-07-22" and
+                find_button("print-draw",true)==null, "Co-op first sale lost stock or made unsettled proceeds available"):return
+        if not await click("campaign-load-command",true) or not await ensure_press():return
+    if large or pooled:
+        if large and not await click("print-discount",true):return
         if not await click("campaign-advance-week",true) or not await ensure_press():return
     if not await click("print-book",true) or not await capture("03-ledger.png"):return
     var settled := await read_pointer_save()
@@ -67,9 +86,10 @@ func run() -> void:
     for row in ledger:
         sales+=int(row.Sold)
         earnings+=float(row.Revenue)
-    if not check(ledger.size()==(4 if large else 2) and ledger[-1].Stock==0 and
+    if not check(ledger.size()==(4 if large else 3 if pooled else 2) and ledger[-1].Stock==0 and ledger[-1].get("Due")==null and
             sales+int(ledger[-1].Discarded)==int(issue[0].Quantity) and
-            (earnings<float(issue[0].Expense) if large else earnings>float(issue[0].Expense)), "Implausible sales or stock"):return
+            (earnings<float(issue[0].Expense) if large else
+                (ledger[-1].Action==3 and earnings==sales*3 and ledger[-1].Till==earnings) if pooled else earnings>float(issue[0].Expense)), "Implausible sales or stock"):return
     if not large and not await click("print-draw",true):return
     if not await click("print-close",true) or not await click("print-confirm-close",true):return
     var final := await read_pointer_save()
@@ -100,6 +120,6 @@ func run() -> void:
     if not await click("career-source-return",true) or not await capture("05-history.png"):return
     if not await click("career-source-reporting",true) or not await ensure_press():return
     if not check(text_visible(choose("Our row stayed","Наш ряд остался")),"The original report could not be found"):return
-    print("GODOT INDEPENDENT PRINT PASS ", choose("EN","RU"), " ",root.size," · sold ",sales,
+    print("GODOT INDEPENDENT PRINT PASS ", choose("EN","RU"), " ",root.size, " · supplier ",title[supplier]," · sold ",sales,
         " · recycled ",ledger[-1].Discarded," · expense ",issue[0].Expense," · revenue ",earnings," · transfers ",transfers.size())
     root.close_requested.emit()

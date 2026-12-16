@@ -92,7 +92,8 @@ public sealed partial class JsonCampaignStore
     internal const int HeadquartersCaseFormatVersion = 63;
     internal const int RegionalReviewVersion = 64;
     internal const int DesignCommissionFormatVersion = 65;
-    public const int CurrentFormatVersion = DesignCommissionFormatVersion;
+    internal const int PrintSupplierFormatVersion = 66;
+    public const int CurrentFormatVersion = PrintSupplierFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -111,7 +112,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
+            FormatVersion = world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true ? PrintSupplierFormatVersion
+                : world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
                 : world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
                 : world.History.Any(h => HeadquartersCase.IsRecord(h.Type)) ? HeadquartersCaseFormatVersion
                 : world.Career?.Press?.Publication != null ? PublicationFormatVersion

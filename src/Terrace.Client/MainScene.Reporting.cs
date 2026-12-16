@@ -68,6 +68,7 @@ public partial class MainScene
         if (!ReferenceEquals(_reporter,career))
         {
             _pressPencil.Clear();
+            _printSupplier = PrintSupplier.CopyShop;
             _printRun = 8;
             _coverPrice = 3;
             _pressFixture = null;
