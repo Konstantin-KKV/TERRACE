@@ -8,7 +8,7 @@ public partial class MainScene
     private VBoxContainer _worldMapPage = null!;
     private TabContainer _worldPapers = null!;
     private Button _worldReturn = null!;
-    private readonly Button[] _worldLinks = new Button[6];
+    private readonly Button[] _worldLinks = new Button[7];
     private int _mapScroll;
     private Control _mapOrigin;
     private VBoxContainer _leaguePrint = null!;
@@ -40,6 +40,7 @@ public partial class MainScene
         Link(3, "economy", "Regional economy", "Экономика региона");
         Link(4, "week", "Week book", "Недельник");
         Link(5, "grounds", "Grounds", "Стадионы");
+        Link(6, "chronicle", "World chronicle", "Хроника мира");
         _worldMapPage = ColumnBody(world);
         _worldMapPage.Name = "world-map-page";
         _worldPapers = new TabContainer { Name = "world-supplement", Visible = false, TabsVisible = false };

@@ -106,6 +106,7 @@ public partial class MainScene : Control
     private bool? _launchRussian;
     private bool _launchResume;
     private CampaignFormat _launchFormat;
+    private AccessClimate _launchCivicPace;
     private OrganizationId? _launchGroup;
     private int _saveSlot = 1;
     private bool _confirmBeforeReplacingSave;
@@ -120,12 +121,14 @@ public partial class MainScene : Control
         _ => throw new ArgumentOutOfRangeException(nameof(slot))
     };
 
-    internal void ConfigureLaunch(int? seed, bool resume, bool russian, CampaignFormat format, int saveSlot = 1, OrganizationId? group = null)
+    internal void ConfigureLaunch(int? seed, bool resume, bool russian, CampaignFormat format, int saveSlot = 1,
+        OrganizationId? group = null,AccessClimate civicPace = AccessClimate.Standard)
     {
         _launchSeed = seed;
         _launchRussian = russian;
         _launchResume = resume;
         _launchFormat = format;
+        _launchCivicPace = civicPace;
         _launchGroup = group;
         _saveSlot = Math.Clamp(saveSlot, 1, SaveSlotCount);
     }
@@ -153,6 +156,7 @@ public partial class MainScene : Control
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _sandboxStart ?? _launchFormat switch
         {
+            CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace),
             CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),
             CampaignFormat.Rhine => CircuitStarts.CreateCountry("terrace-rhine", seed, _launchGroup),
@@ -419,6 +423,7 @@ public partial class MainScene : Control
         BuildRegionalEconomy(AddDetailTab(worldDetails, Ui("calendar-regional-economy")));
         AddDetailTab(worldDetails, _weekBook.Title);
         AddDetailTab(worldDetails, _groundBook.Title);
+        _civicDesk = AddDetailTab(worldDetails,BiographyText("World chronicle","Хроника мира"));
         BuildRelationshipEdition(contacts);
 
         var financeSection = BuildLedgerSheet(records);
@@ -477,6 +482,7 @@ public partial class MainScene : Control
         RefreshMuseum();
         RefreshInternationalSection();
         RefreshInstitutions();
+        RefreshCivicDesk();
         RefreshRegionalEconomy();
         RefreshPersonalCareer();
         ShowIcebergError(string.Empty);

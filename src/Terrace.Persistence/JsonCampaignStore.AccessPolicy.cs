@@ -36,7 +36,7 @@ public sealed partial class JsonCampaignStore
                 if (hearing.Climate != reviews[0].Climate || i > 0 && reviews[i-1].Decision?.RevisitOn != hearing.OpenedOn
                     || i == reviews.Count - 1 && hearing.Decision?.RevisitOn <= world.CurrentDate)
                     throw new InvalidDataException("A stadium review is missing or out of sequence.");
-                Link(hearing.Record, AccessInquiry.Opened, hearing.OpenedOn, policy.Id.Value, policy.CountryId.Value);
+                Link(hearing.Record, AccessInquiry.Opened, hearing.OpenedOn, world.ConsultationSources(policy,hearing.OpenedOn));
                 var speakers = new HashSet<OrganizationId>();
                 foreach (var submission in hearing.Submissions)
                 {

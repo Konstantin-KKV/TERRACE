@@ -68,6 +68,9 @@ public partial class MainScene
             17, Burgundy);
         marker.Name = "access-inquiry";
         marker.SetMeta("source", hearing.Record.Value.ToString());
+        if (_world.CivicOn(policy.CountryId,hearing.OpenedOn) is { } report)
+            SeasonLink(notice,BiographyText("Mandate at opening · ","Курс на момент открытия · ") + MatchDate(report.On),
+                "civic-hearing-source",() => SeeCivicPaper(report)).SetMeta("source",report.Record.Value.ToString());
         if (hearing.Decision is not { } decision)
         {
             OverviewLabel(notice, BiographyText("Comments through ", "Приём обращений по ") + MatchDate(hearing.DecisionOn.AddDays(-1))

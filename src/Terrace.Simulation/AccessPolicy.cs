@@ -8,7 +8,7 @@ public sealed partial class CampaignSimulator
     {
         var record = AddHistory(opened, AccessInquiry.Opened,
             $"Fictional association · public comments invited on stadium access until {opened.AddDays(AccessInquiry.CommentDays):yyyy-MM-dd}.",
-            policy.Id.Value, policy.CountryId.Value);
+            _world.ConsultationSources(policy,opened));
         return new AccessInquiry(opened, record.Id, climate);
     }
 

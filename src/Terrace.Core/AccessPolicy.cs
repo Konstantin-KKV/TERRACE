@@ -56,7 +56,7 @@ public static class AccessReview
     // Version 1 intentionally counts unmet demand, including capacity limits, separately from
     // paid bookings with evidence of a specific ID shortfall. Spending is not a gate-revenue proxy.
     public static AccessDecision Decide(int seed, CountryId country, DateOnly since, AccessScope prior, EventId priorId,
-        AccessInquiry hearing, AccessIndicators inputs, EventId decisionId)
+        AccessInquiry hearing, AccessIndicators inputs, EventId decisionId, NationalInstitutionalProfile? context = null)
     {
         var date = hearing.DecisionOn;
         var days = date.DayNumber - since.DayNumber;
@@ -70,6 +70,25 @@ public static class AccessReview
         var stable = continuity + inertia;
         var reform = 5 + relief;
         var growth = 6 + (inputs.Attendance > inputs.Unserved ? 5 : 0) + inertia / 12;
+        // A civic mandate is an agenda signal at the start of consultation.
+        // It cannot override the association, reopen a hearing or change the
+        // terms of an already adopted ruling. Unconfigured worlds are v1.
+        switch (context?.Priority())
+        {
+            case PublicPriority.Interim:
+                stable += 50;
+                break;
+            case PublicPriority.Oversight:
+                growth += 10 + (43-context.Consultation)/2;
+                break;
+            case PublicPriority.Consultation:
+                relief += 6 + (context.Consultation-57)/3;
+                reform = 5 + relief + Math.Min(8,voices);
+                break;
+            case PublicPriority.Administration:
+                stable += context.Stability/5;
+                break;
+        }
         var choices = new List<(AccessRuling Ruling, AccessScope To, int Weight)> { (AccessRuling.Retain, prior, stable) };
         switch (prior)
         {
@@ -134,7 +153,8 @@ public sealed partial class WorldState
         var before = AccessOn(policy, inquiry.DecisionOn);
         var previous = AdoptedAccessOn(policy, inquiry.DecisionOn);
         return AccessReview.Decide(RandomSeed, policy.CountryId, policy.TransferOn, before,
-            previous?.PolicyId ?? policy.AnnouncementId, inquiry, AccessFacts(policy, inquiry), ruling);
+            previous?.PolicyId ?? policy.AnnouncementId, inquiry, AccessFacts(policy, inquiry), ruling,
+            CivicOn(policy.CountryId,inquiry.OpenedOn));
     }
 
     public bool RegistrationRelevant(ClubTransition policy)

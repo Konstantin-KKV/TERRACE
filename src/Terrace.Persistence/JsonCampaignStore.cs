@@ -106,7 +106,8 @@ public sealed partial class JsonCampaignStore
     internal const int LifeChapterVersion = 77;
     internal const int MotifVersion = 78;
     internal const int ShirtFormatVersion = 79;
-    public const int CurrentFormatVersion = ShirtFormatVersion;
+    internal const int CivicLifeVersion = 80;
+    public const int CurrentFormatVersion = CivicLifeVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -128,7 +129,8 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
-            FormatVersion = world.Career?.ShirtSlips != null ? ShirtFormatVersion
+            FormatVersion = world.CivicLife.Count != 0 ? CivicLifeVersion
+                : world.Career?.ShirtSlips != null ? ShirtFormatVersion
                 : world.MotifReviews.Count > 0 ? MotifVersion
                 : world.History.Any(h => LifeChapter.IsRecord(h.Type)) ? LifeChapterVersion
                 : world.SectionPrints.Count > 0 ? SectionPrintVersion
@@ -215,6 +217,7 @@ public sealed partial class JsonCampaignStore
             Cities = world.Cities.Values.Select(item => new CitySnapshot(item.Id.Value, item.CountryId.Value, item.Name, item.Provenance)).ToList(),
             Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
+            CivicLife = world.CivicLife.Count == 0 ? null : world.CivicLife,
             ClubTransitions = world.ClubTransitions.Count == 0 ? null : world.ClubTransitions,
             EconomicCrises = world.EconomicCrises.Count == 0 ? null : world.EconomicCrises,
             PersonalCareer = world.Career,
@@ -612,6 +615,7 @@ public sealed partial class JsonCampaignStore
         ValidateHandover(snapshot.FormatVersion,world);
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
+        LoadCivicLife(snapshot,world);
         LoadClubInstitutions(snapshot, world);
         ValidateAccessPolicy(world, snapshot.FormatVersion);
         ValidateStandEditions(world, snapshot.FormatVersion);
@@ -628,6 +632,7 @@ public sealed partial class JsonCampaignStore
         ValidateCityVisits(world,snapshot.FormatVersion);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
+        ValidateCivicSignals(world);
         ValidateIndependentPrinting(world, snapshot.FormatVersion);
         ValidatePersonalPayroll(snapshot, world);
         ValidatePersonalHousehold(snapshot, world);
@@ -1383,6 +1388,8 @@ public sealed partial class JsonCampaignStore
         public List<HeadquartersCharge>? HeadquartersCharges { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<HeadquartersImprovement>? HeadquartersImprovements { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<NationalInstitutionalProfile>? CivicLife { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ClubTransition>? ClubTransitions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

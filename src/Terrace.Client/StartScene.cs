@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -57,6 +57,9 @@ public partial class StartScene : Control
             ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
             ["format-northern"] = ("Northern Circuit", "Северный круг"),
             ["format-regional"] = ("Regional circuit", "Региональные лиги"),
+            ["format-civic"] = ("Pilot · civic life", "Пилот · жизнь страны"),
+            ["format-civic-detail"] = ("Two fictional governments. Follow the world chronicle and see how a mandate reaches a stadium hearing. Choose the pace of political change.",
+                "Два вымышленных правительства. Следите по хронике мира, как новый курс влияет на разбор правил входа. Выберите темп перемен."),
             ["format-linked"] = ("Serbia + Germany · 4 divisions", "Сербия + Германия · 4 дивизиона"),
             ["format-linked-detail"] = ("67 fictional groups. Full scores in both countries. Monthly news from the other league. Larger saves and slower turns.",
                 "67 вымышленных групп. Все счета в обеих странах. Сводки из другой страны раз в месяц. Сохранения крупнее, ход дольше."),
@@ -119,6 +122,7 @@ public partial class StartScene : Control
     private Label _formatTitle = null!;
     private Label _formatDetail = null!;
     private OptionButton _format = null!;
+    private OptionButton _civicPace = null!;
     private Label _seedLabel = null!;
     private LineEdit _seed = null!;
     private OptionButton _language = null!;
@@ -404,9 +408,15 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Danube);
         _format.AddItem(string.Empty, (int)CampaignFormat.Rhine);
         _format.AddItem(string.Empty, (int)CampaignFormat.Linked);
+        _format.AddItem(string.Empty, (int)CampaignFormat.CivicPilot);
         _format.Select(0);
         _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
+        _civicPace = new OptionButton { Name = "start-civic-pace", Visible = false, FitToLongestItem = false };
+        StyleField(_civicPace);
+        for (int i = 0; i < 3; i++) _civicPace.AddItem(string.Empty,i);
+        _civicPace.Select((int)Terrace.Core.AccessClimate.Standard);
+        setupFields.AddChild(_civicPace);
         BuildHomeEnd(setupFields);
         dossier.AddChild(_formatDetail);
         dossier.MoveChild(_formatDetail, 1);
@@ -534,6 +544,11 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Danube, T("format-danube"));
         _format.SetItemText((int)CampaignFormat.Rhine, T("format-rhine"));
         _format.SetItemText((int)CampaignFormat.Linked, T("format-linked"));
+        _format.SetItemText((int)CampaignFormat.CivicPilot, T("format-civic"));
+        _civicPace.SetItemText(0,_russian ? "Больше преемственности" : "Stronger continuity");
+        _civicPace.SetItemText(1,_russian ? "Обычный темп перемен" : "Standard pace of change");
+        _civicPace.SetItemText(2,_russian ? "Выше неопределённость" : "Greater uncertainty");
+        _civicPace.AccessibilityName = _russian ? "Устойчивость институтов" : "Institutional stability";
         _format.SetItemText((int)CampaignFormat.SerrandiaPyramid, T("format-pyramid"));
         ShowFormatDescription();
         _seedLabel.Text = T("seed");
@@ -554,8 +569,10 @@ public partial class StartScene : Control
             CampaignFormat.Danube => "format-danube-detail",
             CampaignFormat.Rhine => "format-rhine-detail",
             CampaignFormat.Linked => "format-linked-detail",
+            CampaignFormat.CivicPilot => "format-civic-detail",
             _ => "format-classic-detail"
         };
+        _civicPace.Visible = (CampaignFormat)_format.GetSelectedId() == CampaignFormat.CivicPilot;
         _formatTitle.Text = _format.GetItemText(_format.Selected);
         _formatDetail.Text = T(key);
         DescribeHomeEnd();
@@ -578,6 +595,7 @@ public partial class StartScene : Control
         if (!_setup.Folded)
         {
             chain.Add(_format);
+            if (_civicPace.Visible) chain.Add(_civicPace);
             if (_homeEnd.Visible) chain.Add(_homeEnd);
             chain.Add(_seed);
         }
@@ -639,7 +657,8 @@ public partial class StartScene : Control
         }
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
-        main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group);
+        main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group,
+            (Terrace.Core.AccessClimate)_civicPace.Selected);
         if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);
 

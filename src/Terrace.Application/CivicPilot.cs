@@ -1,0 +1,16 @@
+using Terrace.Core;
+
+namespace Terrace.Application;
+
+public static class CivicPilot
+{
+    // Opt-in comparison world. Existing pilots and historical test seeds
+    // continue to use their original institutional model and save format.
+    public static WorldState Create(int seed,AccessClimate pace = AccessClimate.Standard)
+    {
+        var world = CampaignFactory.CreateNewCampaign(seed);
+        foreach (var country in world.Countries.Keys.OrderBy(id => id.Value))
+            world.PublishCivicReview(NationalInstitutionalProfile.Opening(country,world.CurrentDate,seed,pace));
+        return world;
+    }
+}

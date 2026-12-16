@@ -186,6 +186,7 @@ public sealed partial class CampaignSimulator
 
     private void AdvanceClubInstitutions(DateOnly date)
     {
+        AdvanceCivicLife(date);
         RegionalOwnershipReview(date);
         foreach (var item in _world.ClubTransitions.ToList())
         {

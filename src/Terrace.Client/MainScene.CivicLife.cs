@@ -1,0 +1,146 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private CountryId? _civicNation;
+    private EventId? _civicEdition;
+
+    private string CivicTitle(PublicChange change) => change switch
+    {
+        PublicChange.Opening => BiographyText("Government at the start","Правительство на старте"),
+        PublicChange.NewTerm => BiographyText("Change of cabinet","Новый состав правительства"),
+        PublicChange.Caretaker => BiographyText("Interim administration","Временная администрация"),
+        PublicChange.Renewed => BiographyText("Cabinet confirmed","Полномочия продлены"),
+        PublicChange.OpeningUp => BiographyText("Wider consultation","Обсуждения станут шире"),
+        PublicChange.Tightening => BiographyText("Closer oversight","Больше контроля"),
+        _ => BiographyText("Priorities unchanged","Прежний курс")
+    };
+
+    private VBoxContainer _civicDesk;
+
+    private string CivicPlace(CountryId id) => id == Terrace.Simulation.PilotWorldGeography.DomesticCountry
+        ? BiographyText("Domestic pilot","Страна пилотной лиги") : BiographyText("Norhaven","Норхейвен");
+
+    private string CivicAgenda(NationalInstitutionalProfile paper) => paper.Priority() switch
+    {
+        PublicPriority.Interim => BiographyText("An interim cabinet favours keeping existing terms until its mandate is settled.",
+            "Временная администрация предпочитает сохранить прежний порядок до решения о полномочиях."),
+        PublicPriority.Consultation => BiographyText("The cabinet favours broader consultation. Attendance shortfalls and supporter submissions carry more weight.",
+            "Правительство расширяет обсуждения. Ассоциация внимательнее отнесётся к недопускам и обращениям групп."),
+        PublicPriority.Oversight => BiographyText("The cabinet favours oversight. Wider registration is more likely to reach the association's agenda.",
+            "Правительство усиливает надзор. Ассоциация с большей вероятностью расширит перечень матчей с регистрацией."),
+        _ => BiographyText("The cabinet gives priority to continuity. Existing procedures carry more weight at review.",
+            "Для правительства важна преемственность. При пересмотре у действующих правил больше шансов сохраниться.")
+    };
+
+    private string CivicArchive(NationalInstitutionalProfile report) =>
+        BiographyText("Fictional chronicle","Вымышленная хроника") + "   /   " + CivicPlace(report.Country) +
+        "   ·   " + CivicTitle(report.Change) + "\n" + CivicAgenda(report) + "\n" +
+        BiographyText("Only a separate association ruling can change stadium access.",
+            "Условия входа на стадион меняет только отдельное решение ассоциации.");
+
+    private void SeeCivicPaper(NationalInstitutionalProfile paper)
+    {
+        _civicNation = paper.Country;
+        _civicEdition = paper.Record;
+        RefreshCivicDesk();
+        OpenWorldPage(6);
+    }
+
+    private void RefreshCivicDesk()
+    {
+        ClearChildren(_civicDesk);
+        bool enabled = _world.CivicLife.Count != 0;
+        _worldLinks[6].Visible = enabled;
+        _worldPapers.SetTabHidden(6,!enabled);
+        if (!enabled)
+        {
+            _civicNation = null;
+            _civicEdition = null;
+            return;
+        }
+        var countries = _world.CivicLife.Select(c => c.Country).Distinct().ToArray();
+        var country = _civicNation is { } chosen && countries.Contains(chosen) ? chosen : countries[0];
+        var copies = _world.CivicLife.Where(c => c.Country == country).Reverse().ToArray();
+        var paper = copies.FirstOrDefault(e => e.Record == _civicEdition) ?? copies[0];
+        var prior = copies.FirstOrDefault(e => e.Record == paper.Previous);
+        var index = new HFlowContainer { Name = "civic-chronicle" };
+        _civicDesk.AddChild(index);
+        foreach (var id in countries)
+        {
+            var button = RoomLink(index,CivicPlace(id),() =>
+            {
+                _civicNation = id;
+                _civicEdition = null;
+                RefreshCivicDesk();
+                FocusIntakeTarget(_civicDesk.FindChild("civic-year",true,false) as Control);
+            },false);
+            button.Name = "civic-country-" + Array.IndexOf(countries,id);
+            StyleIndexEntry(button,id == country);
+        }
+        var date = new OptionButton { Name = "civic-year", AccessibilityName = BiographyText("Edition","Выпуск") };
+        index.AddChild(date);
+        foreach (var edition in copies) date.AddItem(MatchDate(edition.On));
+        date.Select(Array.IndexOf(copies,paper));
+        date.ItemSelected += choice =>
+        {
+            _civicEdition = choice == 0 ? null : copies[(int)choice].Record;
+            RefreshCivicDesk();
+            FocusIntakeTarget(_civicDesk.FindChild("civic-year",true,false) as Control);
+        };
+        var spread = Columns(_civicDesk,10);
+        var print = WorldPhotograph(spread,"civic-front","world_station_hall",.86f,432,
+            BiographyText("FICTIONAL WORLD CHRONICLE","ХРОНИКА ВЫМЫШЛЕННОГО МИРА") + "   /   " + MatchDate(paper.On),
+            CivicTitle(paper.Change));
+        print.Name = "civic-publication";
+        print.SetMeta("source",paper.Record.Value.ToString());
+        OverviewLabel(print,CivicPlace(country) + BiographyText($"   ·   Cabinet {paper.Cabinet} since {MatchDate(paper.Since)}",
+            $"   ·   Состав № {paper.Cabinet} с {MatchDate(paper.Since)}"),18,Sheet);
+        var desk = DocumentSurface(spread,"document",Sheet,1.14f,22,18);
+        EditorialLabel(desk,BiographyText("Mandate and stadium access","Курс и правила входа"),27,Burgundy);
+        OverviewLabel(desk,CivicAgenda(paper),19,Ink).Name = "civic-direction";
+        var policy = _world.ClubTransitions.FirstOrDefault(c => c.CountryId == country);
+        var hearing = policy?.AccessReviews?.LastOrDefault(r => _world.CivicOn(country,r.OpenedOn)?.Record == paper.Record);
+        if (hearing != null)
+        {
+            string note = hearing.Decision is { } ruling ? RulingText(policy,ruling) :
+                BiographyText("The association will decide on ","Ассоциация примет решение ") + MatchDate(hearing.DecisionOn);
+            OverviewLabel(desk,note,18,Burgundy).Name = "civic-response";
+            SeasonLink(desk,BiographyText("Club access · ","Правила клуба · ") + MatchDate(hearing.OpenedOn),
+                "civic-access",() => OpenWorldPage(2));
+        }
+        else
+        {
+            OverviewLabel(desk,BiographyText("This edition has not been used in a hearing. It does not change stadium rules.",
+                "Этот выпуск ещё не рассматривали на слушаниях. Сам по себе он не меняет правила входа."),17,MutedInk);
+            if (policy?.AccessReviews?.LastOrDefault(r => r.OpenedOn < paper.On) is { } earlier &&
+                _world.CivicOn(country,earlier.OpenedOn) is { } basis)
+                SeasonLink(desk,BiographyText("Earlier hearing · ","Предыдущие слушания · ") + MatchDate(earlier.OpenedOn),
+                    "civic-prior-hearing",() => SeeCivicPaper(basis));
+        }
+        Rule(desk,Ink,2);
+        BoldLabel(desk,BiographyText("PUBLIC MOOD   /   GAME INDICES OUT OF 100",
+            "НАСТРОЕНИЯ   /   ИГРОВЫЕ ИНДЕКСЫ ИЗ 100"),17,Ink);
+        string Trend(int value,int? previous) => previous is { } last ? $"{value}   ({value-last:+0;-0;0})" : value.ToString();
+        PrintLine(desk,BiographyText("Trust in institutions","Доверие к институтам"),Trend(paper.Mood.Trust,prior?.Mood.Trust));
+        PrintLine(desk,BiographyText("Interest in culture","Интерес к культуре"),Trend(paper.Mood.Culture,prior?.Mood.Culture));
+        PrintLine(desk,BiographyText("Civic participation","Гражданское участие"),Trend(paper.Mood.Voice,prior?.Mood.Voice));
+        PrintLine(desk,BiographyText("Institutional stability","Устойчивость институтов"),Trend(paper.Stability,prior?.Stability));
+        var evidence = paper.Signals;
+        var context = new System.Collections.Generic.List<string>();
+        if (evidence.DisruptedDays > 0) context.Add(BiographyText($"transport disruption · {evidence.DisruptedDays} days",
+            $"перебои с транспортом · {evidence.DisruptedDays} дн."));
+        if (evidence.Culture > 0) context.Add(BiographyText("local cultural activity","местная культурная жизнь"));
+        if (evidence.Meetings > 0) context.Add(BiographyText("community events","общественные встречи"));
+        if (evidence.Understaffed > 0) context.Add(BiographyText("volunteer shortfalls","нехватка добровольцев"));
+        if (evidence.Unserved > 0) context.Add(BiographyText("unmet demand at matches","не все желающие попали на матчи"));
+        var summary = prior == null ? BiographyText("Starting conditions for this campaign.","Начальные условия кампании.") :
+            context.Count > 0 ? BiographyText("Since the previous edition · ","После прошлого выпуска · ") + string.Join(", ",context) :
+            BiographyText("No new local pressure recorded this year.","Новых местных потрясений в этом году не зафиксировано.");
+        OverviewLabel(desk,summary,17,MutedInk).Name = "civic-factors";
+        SeasonLink(desk,BiographyText("Read in the archive","Открыть в архиве"),"civic-record",() => OpenArchiveRecord(paper.Record));
+    }
+}
