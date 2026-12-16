@@ -1,3 +1,4 @@
+using Terrace.Application;
 using Godot;
 using System;
 using System.Collections.Generic;
@@ -140,6 +141,8 @@ public partial class MainScene
             story.Name = "diary-open-path";
             PlacePaper(row, diary, 1.6f);
         });
+        PaperLink(desk, "annual", "Yearbook", "Ежегодник", page =>
+            BuildYearbook(page,SupporterYearbook.ForCareer(_world,career.CharacterId)));
         PaperLink(desk, "personal-profile", "Profile", "Профиль", page => UnfoldPaper(page, identity));
         if (reopen != null) ReadPaper(desk, reopen);
     }

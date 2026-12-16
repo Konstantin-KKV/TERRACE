@@ -1,3 +1,4 @@
+using Terrace.Application;
 using Godot;
 using System.Linq;
 
@@ -156,6 +157,15 @@ public partial class MainScene
         PaperLink(desk, "comparison", "Season book", "Книга сезонов", page =>
         {
             _refreshFront = () => ComparisonBook(page);
+            _refreshFront();
+        });
+        PaperLink(desk, "honours", "Yearbook", "Ежегодник", page =>
+        {
+            _refreshFront = () =>
+            {
+                if (_world.Career?.IsPersonalMode != true)
+                    BuildYearbook(page,SupporterYearbook.ForGroup(_world,GetSelectedOrganization().Id));
+            };
             _refreshFront();
         });
         PaperLink(desk, "archive", "Archive", "Архив", page =>
