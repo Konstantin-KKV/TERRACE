@@ -64,6 +64,15 @@ CASES = {
     "signedvote": ("symbols", "MOTIF VOTE", ["--hearing","--charter","--keyboard"]),
     "signednote": ("symbols", "MOTIF VOTE", ["--hearing"]),
     "shirts": ("shirt", "SHIRT PROVENANCE", []),
+    "resale": ("shirt", "SHIRT PROVENANCE", ["--sell"]),
+    "typeface": ("font", "FONT", ["--keyboard"]),
+    "plate": ("ground_heritage", "GROUND HERITAGE", ["--keyboard"]),
+    "gate": ("ground_heritage", "GROUND HERITAGE", ["--gate"]),
+    "honour": ("two_coasts", "TWO COASTS", ["--honour", "--keyboard"]),
+    "reopen": ("two_coasts", "TWO COASTS", []),
+    "share": ("club_trust", "TRUST", ["--keyboard"]),
+    "repay": ("club_trust", "TRUST", ["--refund"]),
+    "nobid": ("club_trust", "TRUST", ["--reject", "--without-local-kit"]),
     "civic": ("civic", "CIVIC", []),
     "artcredit": ("yearbook_art", "ART AWARDS", []),
     "cupcredit": ("yearbook_cup", "CUP CREDIT", []),
@@ -103,12 +112,30 @@ COURT = "COURT PASS {lang} {size} classes, withdrawal, semifinal, placement, his
 JULY = "BALANCE PASS {lang} 2026-07-15 {size}"
 JANUARY = "BALANCE PASS {lang} 2027-01-06 {size}"
 BALLOT_IMAGES = ["01-register","02-workshop","03-submit","04-opposition","05-accepted","05-linked","06-reload"]
+TRUST_IMAGES = ["01-desk","02-guarantee","03-held","03b-private","04-funded","04b-payment","05-ruling","06-decision","07-outcome"]
+COAST_IMAGES = ["01-start","02-opening","04-notice","05-archive","07-after"]
+END_IMAGES = ["01-invitation","02-review","03-filed","04-decision","06-reload"]
+SHIRT_IMAGES = ["00-admission","01-claim","02-review","03-contradiction","04-fee","05-inconclusive",
+                "06-owned","06b-debit","07-demand","08-reloaded"]
+SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"
 PROOFS = {
     "signedvote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=true paid=1 reload=1"], BALLOT_IMAGES),
     "signednote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=false paid=1 reload=1"], BALLOT_IMAGES),
-    "shirts": (["SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"],
-               ["00-admission","01-claim","02-review","03-contradiction","04-fee","05-inconclusive",
-                "06-owned","06b-debit","07-demand","08-reloaded"]),
+    "shirts": ([SHIRT_RECEIPTS], SHIRT_IMAGES),
+    "resale": (["RESALE PASS {lang} {size} visits=1 sales=1 credit=4.0 prior=linked", SHIRT_RECEIPTS],
+               SHIRT_IMAGES+["09-offer","10-title","11-credit"]),
+    "typeface": (["FONT PASS {size} {lang} samples=4 v82 draft=PTSerif paid=r1 archive=PTSerif"],
+                 ["01-missing","02-faces","03-proof","04-deployed","05-edition"]),
+    "plate": (["GROUND HERITAGE PASS {lang} {size} acquired dues=20.0 handover=2026-08-08"],
+              END_IMAGES+["05-plate","05b-deed","05c-exhibit"]),
+    "gate": (["GROUND HERITAGE PASS {lang} {size} refused dues=20.0 handover=2026-08-08"], END_IMAGES),
+    "honour": (["TWO COASTS PASS {lang} {size} honoured=true 78+200 two present, notice, archive and reload"],
+               COAST_IMAGES+["03-right"]),
+    "reopen": (["TWO COASTS PASS {lang} {size} honoured=false 78+200 two present, notice, archive and reload"],
+               COAST_IMAGES+["06-reopening"]),
+    "share": (["TRUST PASS {lang} {size} refund=false 35+15, archive and reload"], TRUST_IMAGES),
+    "repay": (["TRUST PASS {lang} {size} refund=true 35+15, archive and reload"], TRUST_IMAGES+["08-refund"]),
+    "nobid": (["TRUST PASS {lang} {size} declined, no charge, reload"], ["01-desk","02-guarantee","03-reject"]),
     "civic": (["CIVIC PASS {lang} {size} independently dated reviews, two admitted and reload"],
               ["01-start","02-opening","03-neighbour","04-hearing","05-visit","06-october","07-archive"]),
     "sandbox": (["LOCAL WORLD PASS {lang} {size} countries=2 user_clubs=8 fixtures=36 protected=1"],
@@ -289,7 +316,8 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","9500" if case in HANDOVER_SLOTS else "4600",
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage"} else
+                       "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]
                 with log.open("wb") as handle:

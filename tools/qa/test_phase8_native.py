@@ -32,7 +32,8 @@ class TestPhase8Gate(unittest.TestCase):
             return verdict(0, log, case, lang, size, captures)
 
     def test_recent_observers_require_their_own_ordered_outcomes_and_evidence(self):
-        names = {"signedvote", "signednote", "shirts", "civic", "sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
+        names = {"plate", "gate", "honour", "reopen", "typeface", "resale", "share", "repay", "nobid",
+                 "signedvote", "signednote", "shirts", "civic", "sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
                  "jointcover", "society", "shift", "newjob", "pledge", "rail", "symboloptions",
                  "sectionfriend", "sectionprints", "chapter", "chaptergift", "chapterskip",
                  "apprentice", "apprenticepass", "apprenticefree", "apprenticeadmit"}
