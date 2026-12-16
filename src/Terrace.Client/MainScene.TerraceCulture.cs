@@ -844,7 +844,7 @@ public partial class MainScene
         if (add)
         {
             _selectedLayer = _draftLayers.Count;
-            _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null, LayerName = null });
+            _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null, LayerName = null, LocalMosaic = null });
         }
         else
             _draftLayers[_selectedLayer] = element;

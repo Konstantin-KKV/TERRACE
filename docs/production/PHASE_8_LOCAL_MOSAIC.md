@@ -1,0 +1,25 @@
+# Private card mosaics
+
+## Player workflow
+
+P8-258 and P8-259 add **+ PNG** beside stencil search in the advanced Workshop. **Open folder** points to this installation's `user://workshop-import` inbox. Place an original PNG there, refresh, choose it and acknowledge authorship and permission for that use. **Preview** reads only the selected file. A new selection, refresh, failed read or revoked consent resets the check and invalidates insertion. **Cancel** closes the sheet without changing the design.
+
+The preview shows the traced layers on the actual sector grid, source dimensions, SHA-256, layer capacity and the estimated cost of the combined design. Confirmation inserts one editable card layer per occupied ink. Undo removes the entire new set in one step. The ordinary save, quote, order and payment paths remain in force. Each layer retains its source through recolouring, scaling, rotation, reflection, coverage changes, recovery, duplication and later independent revisions. Its type stays fixed to cards. A new hand-drawn cut does not inherit the source.
+
+## Boundaries
+
+The inbox lists direct PNG filenames. Path separators, drive and URI prefixes, hidden entries and filesystem links are rejected. The decoder accepts non-interlaced 8-bit RGB and RGBA PNGs. Limits are 2 MiB per file, 512 pixels per axis and 256 chunks. It checks chunk boundaries and CRCs, validates the PNG header, bounds IDAT inflation to the exact scanline count, checks the zlib trailer and reverses the five standard scanline filters. The maximum inflated buffer is 1,049,088 bytes. Only fixed-size sRGB, gAMA, cHRM and pHYs hints are ignored. Export a flat RGB or RGBA copy without metadata if the input uses a palette, animation, embedded profiles or other unsupported chunks.
+
+Each seat block averages alpha-weighted colour over the fitted sample. Mean opacity below 128 leaves a gap. The eight existing workshop inks determine the nearest colour. A smaller source repeats samples and a larger one is reduced to the destination grid. A compact mask records the result. The current two sectors support 12 × 4 and 16 × 6 positions. Eight imported layers require at most 768 mask characters per revision. The test serializes eight fully occupied 16 × 6 masks with 32-character Cyrillic layer names in under 8 KiB. This bound concerns that revision's layer array. Campaign history can still grow with saved revisions.
+
+Campaign format 50 is selected only when a revision contains a private trace. Unrelated campaigns omit the new property. The stored record contains the original SHA-256 digest, dimensions and byte count, grid geometry, mask, acknowledgement and a mandatory `local-unverified-v1` marker. Neither a source path nor PNG bytes are recorded. The digest identifies the selected file. It cannot certify rights or authenticate a manually edited save. Only the derived artwork travels with a local save. The game never adds it to the shipped art catalog. No network request, public sharing, asset clearance or packaging step is part of the import.
+
+## Verification
+
+Run the standard native command in `PHASE_8_WORKSHOP.md` with `tools/qa/phase8_png_route.gd` replacing the banner route. Use a fresh capture folder on each invocation. The route builds only original test marks in its new private profile. It checks an empty inbox, a damaged file, acknowledgement and revocation, actual keyboard and pointer input, a preview, a file changed under the preview, one-step undo and redo, recolouring and a cancelled second use. It reconstructs the scene, explicitly recovers the draft, saves format 50, confirms one matchday order and checks the exact 12 × 4 pattern and a single debit of 48. A reload verifies the original artwork and transaction before a final over-capacity attempt. The original fixture has a SHA-256 prefix of `C82C8A0CF1A65143`.
+
+The isolated Workshop build passed with no warnings or errors. All 415 persistence and 399 simulation tests passed. `LocalMosaicTests` checks consent before file access, missing and malformed inputs, incompatible modes, all five filter types, an undersized stream, a compressed payload claiming a single pixel while yielding two million bytes, maximum supported dimensions, all eight inks, storage, transform, checkpoint, revision, order and round-trip behaviour. Tampered acknowledgements, unsupported fields, statuses, dimensions, hashes, masks, source mismatches and a downgraded format are refused. Existing `LayerNameTests` still compare ordinary unnamed layer bytes and the prior versions 29 and 47.
+
+These are functional checks on Intel macOS with Godot 4.7.2 .NET. The operating system's folder-opening action, concurrent changes to the inbox directory, exhaustive decoder fuzzing, other platforms and commercial rights were outside this check.
+
+Six native PNG runs passed in Russian and English at 1280×720, 1920×1080 and 2560×1440. Four additional 720p runs passed for the existing stencil and named layer routes with formats 29 and 47. All 44 capture dimensions matched. The English preview and Russian reopened design were visually inspected.

@@ -51,6 +51,8 @@ public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, 
     /// <summary>Origin of an editable built-in cut. This is never a file path or a texture dependency.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? StencilId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LocalMosaic? LocalMosaic { get; init; }
 
     /// <summary>Clockwise 90-degree turns. Width and height describe the placed bounding box.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -134,6 +136,7 @@ public static class StandDesignGeometry
         var (dr, dc) = (row - element.Row, column - element.Column);
         if (dr < 0 || dc < 0 || dr >= element.Height || dc >= element.Width) return null;
         var (sourceRow, sourceColumn, width, height) = SourceCell(element, dr, dc);
+        if (element.LocalMosaic is { } mask && !mask.Covers(sourceRow,sourceColumn,width,height)) return null;
         // Ordered coverage keeps the saved one-colour-per-supporter pattern reproducible.
         if (element.TransparencyPercent > 0 && OpacityThreshold[(sourceRow & 3) * 4 + (sourceColumn & 3)] * 100
                 >= (100 - element.TransparencyPercent) * 16) return null;
@@ -255,7 +258,11 @@ public static class StandDesignGeometry
 
     public static string? LayerIdentityProblem(IReadOnlyList<DesignElement> layers)
     {
-        if (layers.All(layer => layer.LayerId is null && !layer.Hidden && layer.StencilId is null && layer.LayerName is null)) return null;
+        if (layers.Any(layer => layer is null)) return "A design cannot contain a missing layer.";
+        if (layers.Count > LocalMosaic.MaximumLayers && layers.Any(layer => layer.LocalMosaic is not null))
+            return "A traced design exceeds the available layers.";
+        if (layers.All(layer => layer.LayerId is null && !layer.Hidden && layer.StencilId is null &&
+                layer.LayerName is null && layer.LocalMosaic is null)) return null;
         var ids = new HashSet<Guid>();
         foreach (var layer in layers)
             if (layer.LayerId is not { } id || id == Guid.Empty || !ids.Add(id))
@@ -267,7 +274,12 @@ public static class StandDesignGeometry
     {
         if (!ValidLayerName(element.LayerName))
             return "invalid layer name.";
-        if (element.StencilId is not (null or "stripes-v1" or "flags-v1" or "diamond-v1" or "disc-v1" or "pennant-v1" or "bar-v1"))
+        if (element.LocalMosaic is { } mosaic)
+        {
+            if (element.StencilId != LocalMosaic.Stencil || element.Kind != DesignElementKind.Cards ||
+                element.LayerId == null || !mosaic.Valid()) return "invalid private PNG trace.";
+        }
+        else if (element.StencilId is not (null or "stripes-v1" or "flags-v1" or "diamond-v1" or "disc-v1" or "pennant-v1" or "bar-v1"))
             return "unknown artwork source.";
         if (!Enum.IsDefined(element.Kind) || !Enum.IsDefined(element.Colour) || !Enum.IsDefined(element.Material)
             || (element.SecondaryColour is { } secondary && !Enum.IsDefined(secondary)) || (element.Shape is { } shape && !Enum.IsDefined(shape)))

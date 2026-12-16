@@ -76,7 +76,8 @@ public sealed partial class JsonCampaignStore
     internal const int LayerNameFormatVersion = 47;
     internal const int ItineraryFormatVersion = 48;
     internal const int LinkedFormatVersion = 49;
-    public const int CurrentFormatVersion = LinkedFormatVersion;
+    internal const int LocalMosaicFormatVersion = 50;
+    public const int CurrentFormatVersion = LocalMosaicFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -93,7 +94,9 @@ public sealed partial class JsonCampaignStore
         {
             CircuitOrigin = world.CircuitOrigin,
             LinkedCircuit = world.LinkedCircuit,
-            FormatVersion = world.LinkedCircuit != null ? LinkedFormatVersion
+            FormatVersion = world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null)))
+                ? LocalMosaicFormatVersion
+                : world.LinkedCircuit != null ? LinkedFormatVersion
                 : PersonalItinerary.HasReservations(world.Career) ? ItineraryFormatVersion
                 : world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LayerName != null)))
                 ? LayerNameFormatVersion

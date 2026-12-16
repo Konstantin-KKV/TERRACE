@@ -637,7 +637,9 @@ public partial class MainScene
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         search.AccessibilityName = search.PlaceholderText;
-        board.AddChild(search);
+        var find = Columns(board,4);
+        find.AddChild(search);
+        BuildPngEntry(find);
         TerracePresentation.UseStyle(search,"normal",TerraceDesign.FlatStyle(TerraceDesign.Base,TerraceDesign.Rule,9,6));
         search.AddThemeColorOverride("font_color",TerraceDesign.Text);
         search.AddThemeColorOverride("font_placeholder_color",TerraceDesign.Muted);
@@ -897,6 +899,7 @@ public partial class MainScene
             LayerId = HasSelectedLayer ? _draftLayers[_selectedLayer].LayerId : null,
             LayerName = HasSelectedLayer ? _draftLayers[_selectedLayer].LayerName : null,
             StencilId = kept?.StencilId,
+            LocalMosaic = kept?.LocalMosaic,
             Hidden = HasSelectedLayer && _draftLayers[_selectedLayer].Hidden,
             Mirrored = kept?.Mirrored ?? false,
             QuarterTurns = kept?.QuarterTurns ?? 0,
@@ -974,7 +977,7 @@ public partial class MainScene
         var element = LayerFromForm() with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
         RecordLayerEdit("draw");
         _selectedLayer = _draftLayers.Count;
-        _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null, LayerName = null });
+        _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null, LayerName = null, LocalMosaic = null });
         ReadLayer(_selectedLayer);
         ShowDesign();
         // A text box is empty until it has letters; the field is the next thing to type into.
@@ -1267,6 +1270,12 @@ public partial class MainScene
                 shortName = name;
                 tip = name + "   /   " + tip;
             }
+            if (element.LocalMosaic is { } trace)
+            {
+                tip += "\n" + BiographyText("Private PNG · rights unverified","Личный PNG · права не проверены")
+                    + $" · {trace.SourceWidth}×{trace.SourceHeight}\nSHA-256 {trace.SourceSha256}";
+                shortName = "PNG · " + (element.LayerName ?? WorkshopColour(element.Colour));
+            }
             line = (CutLocked(index) ? BiographyText("Fix ", "Фикс ") : "") + (element.LayerId is Guid marker && _linkedCuts.Contains(marker) ? "[+] " : "")
                 + (element.Mirrored ? "[R] " : "") + (element.Hidden ? (_russian ? "Скрыт " : "Hidden ") : "") +
                 $"{index + 1}. {shortName}  {element.Width}×{element.Height}";
@@ -1361,6 +1370,9 @@ public partial class MainScene
                     ? BiographyText("Align to the one-cell margin.","Выровнять по полю в одну ячейку.")
                     : WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);
         }
+        _elementKind.Disabled = element?.LocalMosaic != null;
+        _elementKind.TooltipText = _elementKind.Disabled
+            ? BiographyText("PNG masks remain editable card layers.","Маска PNG сохраняется в слое карточек.") : "";
         SyncLayerName(element);
         _designInspectorTitle.Text = element is null ? WorkshopUi("inspector-new") : WorkshopUi("inspector-selected", _selectedLayer + 1);
     }
