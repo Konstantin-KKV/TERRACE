@@ -142,7 +142,8 @@ public sealed partial class JsonCampaignStore
     internal const int LoyaltyVersion = 113;
     internal const int NationalFollowingVersion = 114;
     internal const int InterruptedVersion = 115;
-    public const int CurrentFormatVersion = InterruptedVersion;
+    internal const int ReturnVersion = 116;
+    public const int CurrentFormatVersion = ReturnVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -175,7 +176,9 @@ public sealed partial class JsonCampaignStore
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
             Interruption = world.Interruption,
-            FormatVersion = world.Interruption!=null ? InterruptedVersion
+            Homecoming = world.Homecoming,
+            FormatVersion = world.Homecoming!=null ? ReturnVersion
+                : world.Interruption!=null ? InterruptedVersion
                 : world.Career?.National!=null ? NationalFollowingVersion
                 : world.Career?.Port!=null ? LoyaltyVersion
                 : world.PortRegistrations.Count>0 ? CharterVersion
@@ -710,6 +713,7 @@ public sealed partial class JsonCampaignStore
         LoadHarbourLease(snapshot,world);
         LoadPortRegistrations(snapshot,world);
         LoadCivicLife(snapshot,world);
+        LoadHarbourReturn(snapshot,world);
         LoadCoasts(snapshot,world);
         LoadInterruptedSeason(snapshot,world);
         LoadPrintStay(snapshot,world);
@@ -1533,6 +1537,8 @@ public sealed partial class JsonCampaignStore
         public List<StandDebate>? StandDebates { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<StandRelief>? StandBreaks { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public HarbourReturn? Homecoming { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public InterruptedSeason? Interruption { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

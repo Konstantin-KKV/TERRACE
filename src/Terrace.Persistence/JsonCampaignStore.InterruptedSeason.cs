@@ -8,9 +8,9 @@ public sealed partial class JsonCampaignStore
     {
         var papers=world.History.Where(h=>InterruptedSeason.IsRecord(h.Type)).ToArray();
         var payments=world.Transactions.Where(t=>t.Category is InterruptedSeason.RemovalAccount or InterruptedSeason.ShareAccount).ToArray();
-        var seasons=world.Seasons.Where(s=>s.CompetitionId==InterruptedSeason.Cup || s.Id==InterruptedSeason.Edition).ToArray();
-        var games=world.Fixtures.Where(f=>f.Id==InterruptedSeason.First || f.Id==InterruptedSeason.Second ||
-            f.HomeClubId==InterruptedSeason.TownClub.Id || f.AwayClubId==InterruptedSeason.TownClub.Id).ToArray();
+        var seasons=world.Seasons.Where(s=>s.CompetitionId==InterruptedSeason.Cup && s.Id!=HarbourReturn.Edition || s.Id==InterruptedSeason.Edition).ToArray();
+        var games=world.Fixtures.Where(f=>f.Id!=HarbourReturn.Home && f.Id!=HarbourReturn.Away && (f.Id==InterruptedSeason.First || f.Id==InterruptedSeason.Second ||
+            f.HomeClubId==InterruptedSeason.TownClub.Id || f.AwayClubId==InterruptedSeason.TownClub.Id)).ToArray();
         var agreement=world.CoastAgreements.FirstOrDefault();
         if (snapshot.Interruption is not { } pause)
         {
@@ -20,6 +20,7 @@ public sealed partial class JsonCampaignStore
             return;
         }
         var rooms=world.HeadquartersDecisions.Where(d=>d.OrganizationId==HarbourLease.Assembly).ToArray();
+        var homecoming=world.Homecoming;
         var yard=InterruptedSeason.Yard;
         var town=InterruptedSeason.Town;
         var club=InterruptedSeason.TownClub;
@@ -33,9 +34,9 @@ public sealed partial class JsonCampaignStore
             !world.Characters.TryGetValue(PrintResidency.Guest,out var fan) ||
             fan.Locality!=town.Name || fan.ClubAffinity!=HarbourLease.Northport ||
             !world.Organizations.TryGetValue(HarbourLease.Assembly,out var assembly) ||
-            assembly.ClubId!=HarbourLease.Northport || assembly.Locality!=town.Name ||
-            (rooms.Length==0 ? assembly.Seat!=InterruptedSeason.Room :
-                rooms[0].PreviousPlace!=InterruptedSeason.Room || rooms[^1].Place!=assembly.Seat) ||
+            assembly.ClubId!=HarbourLease.Northport || assembly.Locality!=(homecoming==null ? town.Name : null) ||
+            (homecoming==null && (rooms.Length==0 ? assembly.Seat!=InterruptedSeason.Room :
+                rooms[0].PreviousPlace!=InterruptedSeason.Room || rooms[^1].Place!=assembly.Seat)) ||
             snapshot.PrintStay!=null || snapshot.NorthportLease!=null ||
             (pause.Reissued!=null)!=(world.CurrentDate>=pause.Release()) ||
             pause.Share is { } share && (share.On<pause.On || share.On>=pause.Review() || share.On>world.CurrentDate ||
@@ -60,14 +61,23 @@ public sealed partial class JsonCampaignStore
                 (pair.First with {Result=null})!=pair.Second ||
                 (pair.First.Result!=null)!=(pair.First.Date<=world.CurrentDate)))
             throw new InvalidDataException("The Harbour Cup does not match the published dates.");
-        if (world.Fixtures.Any(f=>world.GroundIdOf(f)==InterruptedSeason.Harbour ||
-            (f.HomeClubId==HarbourLease.Northport || f.AwayClubId==HarbourLease.Northport) &&
-            f.Id!=InterruptedSeason.First && f.Id!=InterruptedSeason.Second) ||
+        if (world.Fixtures.Any(f=>(world.GroundIdOf(f)==InterruptedSeason.Harbour ||
+            f.HomeClubId==HarbourLease.Northport || f.AwayClubId==HarbourLease.Northport) &&
+            f.Id!=InterruptedSeason.First && f.Id!=InterruptedSeason.Second &&
+            (homecoming==null || f.Date<homecoming.FirstMatch() ||
+             f.Id!=HarbourReturn.Home && f.Id!=HarbourReturn.Away &&
+             !world.InternationalPrograms.Any(p=>p.FixtureId==f.Id && p.PartnerId==HarbourLease.Assembly))) ||
             world.MatchdayPlans.Any(p=>(p.FixtureId==InterruptedSeason.First || p.FixtureId==InterruptedSeason.Second) &&
                 (pause.Reissued==null || p.ConfirmedOn<pause.Release() ||
                     p.FixtureId==InterruptedSeason.First && p.Venue==MatchdayVenue.Home &&
                     (p.Capacity!=pause.Places() || p.Outcome?.Attendees.Count>pause.Places()))))
             throw new InvalidDataException("A club match or group booking bypassed the suspension.");
+        world.Interruption=pause;
+        CheckCupScores(world,games);
+    }
+
+    private static void CheckCupScores(WorldState world,Fixture[] games)
+    {
         foreach (var game in games)
         {
             var reports=world.History.Where(h=>h.Type=="FixtureResult" && h.RelatedEntityIds.Contains(game.Id.Value)).ToArray();
@@ -77,6 +87,5 @@ public sealed partial class JsonCampaignStore
                 : reports.Length>0)
                 throw new InvalidDataException("A Harbour Cup score has no matching public report.");
         }
-        world.Interruption=pause;
     }
 }

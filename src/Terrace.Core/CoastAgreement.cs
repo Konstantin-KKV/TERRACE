@@ -107,7 +107,8 @@ public sealed partial class WorldState
     public string? CoastProgramBlock(DateOnly agreed,DateOnly scheduled)
     {
         if (CoastOn(agreed,agreed) is not { } today) return null;
-        if (today.Opening==CoastStart.Interrupted) return InterruptedSeason.Unavailable;
+        if (today.Opening==CoastStart.Interrupted && (Homecoming==null || agreed<Homecoming.FirstMatch()))
+            return InterruptedSeason.Unavailable;
         if (!today.ClubAccord) return CoastAgreement.Frozen;
         if (today.Entry == VisitorRule.Closed) return CoastAgreement.Closed;
         var future = CoastOn(scheduled,agreed);

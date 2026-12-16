@@ -24,7 +24,7 @@ func run()->void:
     if not check(coast.visible and coast.selected==0 and coast.item_count==5,"Interrupted season is not opt-in"):return
     coast.select(4)
     coast.item_selected.emit(4)
-    (node("start-seed") as LineEdit).text="15"
+    (node("start-seed") as LineEdit).text="1" if OS.get_cmdline_user_args().has("--deferred") else "15"
     for frame in 4:await process_frame
     if not await capture("01-start.png") or not await click("start-new",true) or not await exchanges():return
     if not check(node("cup-share")!=null and closed(),"No hold on ordinary travel"):return
@@ -81,4 +81,55 @@ func run()->void:
         func(h):return h.Type=="FixtureResult" and h.RelatedEntityIds.has(played[1].Id))[0].Id).replace("-",""),"Wrong final record"):return
     if not await capture_folio("07-result.png",report):return
     print("GODOT INTERRUPTED CUP PASS ",root.size," ",choose("EN","RU")," paid=",funded," delay=",(21 if funded else 56)," places=",(2 if funded else 1)," results=2 reload=2 source=1")
+    if OS.get_cmdline_user_args().has("--homecoming"):
+        await homecoming(played)
+        return
+    root.close_requested.emit()
+
+func homecoming(played:Array)->void:
+    var npc:=OS.get_cmdline_user_args().has("--council")
+    var held:=OS.get_cmdline_user_args().has("--deferred")
+    for i in 8:
+        if not await click("campaign-advance-week",true):return
+    if not npc:
+        if not select_group("Northport Stand Assembly"):return
+        for frame in 6:await process_frame
+    if not await exchanges():return
+    if not check(node("cup-review")!=null and (node("cup-sign")!=null)==(not held and not npc),
+        "Wrong return authority or civic decision"):return
+    if not await capture_folio("08-hearing.png",node("cup-review")):return
+    if npc:
+        for i in 2:
+            if not await click("campaign-advance-week",true):return
+    elif not held:
+        if not await click("cup-sign",true):return
+    var vote:=await read_pointer_save()
+    var charges:Array=vote.Transactions.filter(func(t):return t.Category=="Harbour Field reopening")
+    if not check(charges.size()==int(not held) and vote.has("Homecoming")==(not held) and (held or
+        (vote.Homecoming.ByCouncil==npc and charges[0].Amount==-45 and charges[0].Id==vote.Homecoming.Transfer)),
+        "Unexpected or free ground"):return
+    if not await reload_career() or not await exchanges():return
+    if not await capture_folio("09-decision.png",node("cup-status")):return
+    for i in 4:
+        if not await click("campaign-advance-week",true):return
+    var settled:=await read_pointer_save()
+    if not await reload_career() or not await exchanges():return
+    var final:=await read_pointer_save()
+    var cups:Array=final.Seasons.filter(func(s):return s.CompetitionName.contains("Harbour Cup") and s.CompletedOn!=null)
+    if not check(settled.Fixtures==final.Fixtures and cups.size()==(1 if held else 2) and
+        final.Fixtures.has(played[0]) and final.Fixtures.has(played[1]) and final.Characters.any(
+            func(c):return c.Name=="Erik Vale" and c.Locality=="Millhaven"),"Lost home results, original matches or resident"):return
+    if not await capture_folio("10-return.png",node("cup-status")):return
+    if held:
+        if not check(node("cup-review")!=null and node("cup-source")==null and not final.has("Homecoming"),"Premature opening"):return
+    else:
+        var signed:Dictionary=final.Homecoming
+        if not check(signed==vote.Homecoming and node("cup-home")!=null and node("cup-away")!=null and
+            final.Fixtures.any(func(f):return f.Id==cups[1].FixtureIds[0] and f.Result!=null and final.Venues.any(
+                func(v):return v.Id==f.VenueId and v.Name=="Harbour Field")),"Ground or score missing"):return
+        if not await click("cup-source",true):return
+        var doc:=node("archive-open-document")
+        if not check(doc!=null and str(doc.get_meta("history_id",""))==str(signed.Record.Value).replace("-",""),"Wrong home source"):return
+        if not await capture_folio("11-release.png",doc):return
+    print("GODOT RETURN CUP PASS ",root.size," ",choose("EN","RU")," npc=",npc," held=",held," cost=",(0 if held else 45)," seasons=",cups.size()," resident=1 reload=2")
     root.close_requested.emit()

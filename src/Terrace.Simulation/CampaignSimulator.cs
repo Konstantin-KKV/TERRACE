@@ -261,6 +261,7 @@ public sealed partial class CampaignSimulator
             _world.AdvanceDate(date);
             AdvanceHarbour(date);
             ReissueHarbourCup(date);
+            ReviewHarbourReturn(date);
             SettleEnd(date);
             SettleTrust(date);
             DecideRoom(date);

@@ -738,6 +738,7 @@ public partial class MainScene
         SecondSectorPrint.Category => BiographyText("Second sector", "Второй сектор"),
         StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
+        HarbourReturn.Account => BiographyText("Return to Harbour Field","Возвращение на Harbour Field"),
         InterruptedSeason.RemovalAccount => BiographyText("Temporary supporters’ room","Переезд объединения"),
         InterruptedSeason.ShareAccount => BiographyText("Mill Yard reservation","Аренда Mill Yard"),
         MatchGrant.Account => BiographyText("Matchday reimbursement","Возмещение за матч"),
@@ -771,6 +772,7 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category==HarbourReturn.Account) return "Harbour Field";
         if (transaction.Category==InterruptedSeason.RemovalAccount)
             return BiographyText("Millhaven reading room","Читальня в Миллхейвене");
         if (transaction.Category==InterruptedSeason.ShareAccount) return InterruptedSeason.Yard.Name;
@@ -962,6 +964,7 @@ public partial class MainScene
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
+        HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
         InterruptedSeason.Halt => BiographyText("Harbour Cup suspended","Кубок гавани приостановлен"),
         InterruptedSeason.Backing => BiographyText("Mill Yard reserved","Аренда Mill Yard"),
         InterruptedSeason.Return => BiographyText("Harbour Cup rescheduled","Новые даты Кубка гавани"),
@@ -1092,6 +1095,8 @@ public partial class MainScene
     {
         if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
             return CharterReport(charter);
+        if (entry.Type==HarbourReturn.Evidence && _world.Homecoming is { } returned)
+            return ReturnLine(returned);
         if (InterruptedSeason.IsRecord(entry.Type) && _world.Interruption is { } pause)
             return InterruptionLine(entry.Type,pause);
         if (HarbourLease.IsRecord(entry.Type) && _world.NorthportLease is { } fieldLease)

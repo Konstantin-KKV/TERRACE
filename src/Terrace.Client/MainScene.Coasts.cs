@@ -258,10 +258,12 @@ public partial class MainScene
         string T(string en,string ru)=>BiographyText(en,ru);
         var released=notice.Reissued!=null;
         var title=BoldLabel(_exchangeLead,T("HARBOUR CUP    /    ","КУБОК ГАВАНИ    /    ")+
-            (released ? T("MILLHAVEN","МИЛЛХЕЙВЕН") : T("SUSPENDED","ИГРЫ ОТЛОЖЕНЫ")),19,Burgundy);
+            (_world.Homecoming!=null ? "HARBOUR FIELD" :
+                released ? T("MILLHAVEN","МИЛЛХЕЙВЕН") : T("SUSPENDED","ИГРЫ ОТЛОЖЕНЫ")),19,Burgundy);
         title.Name="cup-status";
         title.SetMeta("source",(notice.Reissued??notice.Notice).Value.ToString("N"));
-        OverviewLabel(_exchangeLead,InterruptionLine(released?InterruptedSeason.Return:InterruptedSeason.Halt,notice),
+        if (_world.Homecoming==null)
+            OverviewLabel(_exchangeLead,InterruptionLine(released?InterruptedSeason.Return:InterruptedSeason.Halt,notice),
             17,Ink).Name="cup-notice";
         if (!released)
         {
@@ -290,13 +292,18 @@ public partial class MainScene
         }
         if (released)
         {
-            foreach (var game in _world.Fixtures.Where(f=>f.Id==InterruptedSeason.First || f.Id==InterruptedSeason.Second).OrderBy(f=>f.Date))
+            ShowHomecoming(notice);
+            var prior=_world.Homecoming==null;
+            foreach (var game in _world.Fixtures.Where(f=>prior
+                ? f.Id==InterruptedSeason.First || f.Id==InterruptedSeason.Second
+                : f.Id==HarbourReturn.Home || f.Id==HarbourReturn.Away).OrderBy(f=>f.Date))
             {
                 if (game.Result is not { } score) continue;
                 var sourceGame=_world.History.First(e=>e.Type=="FixtureResult" && e.RelatedEntityIds.Contains(game.Id.Value));
                 var label=$"{_world.Clubs[game.HomeClubId].Name}   {score.HomeGoals}–{score.AwayGoals}   {_world.Clubs[game.AwayClubId].Name}";
                 var line=RoomLink(_exchangeLead,label,()=>OpenArchiveRecord(sourceGame.Id));
-                line.Name=game.Id==InterruptedSeason.First ? "cup-first" : "cup-second";
+                line.Name=prior ? game.Id==InterruptedSeason.First ? "cup-first" : "cup-second"
+                    : game.Id==HarbourReturn.Home ? "cup-home" : "cup-away";
                 line.SetMeta("source",sourceGame.Id.Value.ToString("N"));
             }
         }
@@ -308,6 +315,56 @@ public partial class MainScene
         if (notice.Reissued is { } source)
             RoomLink(links,T("New dates","Новые даты"),()=>OpenArchiveRecord(source)).Name="cup-programme";
         Rule(_exchangeLead,RuleInk,2);
+    }
+
+    private string ReturnLine(HarbourReturn signed)
+    {
+        var who=signed.ByCouncil ? BiographyText("Council decision","Решение совета") : BiographyText("Assembly decision","Решение объединения");
+        return who+"   /   "+MatchDate(signed.Filed)+BiographyText(
+            $"   ·   {HarbourReturn.Cost} paid for the ground. The assembly returns to Northport.",
+            $"   ·   За поле внесли {HarbourReturn.Cost}. Объединение возвращается в Нортпорт.")+
+            "\n"+MatchDate(signed.FirstMatch())+"   /   Harbour Field     ·     "+MatchDate(signed.Filed.AddDays(28))+"   /   Ferrybank Park";
+    }
+
+    private void ShowHomecoming(InterruptedSeason notice)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (_world.Homecoming is { } signed)
+        {
+            OverviewLabel(_exchangeLead,ReturnLine(signed),17,Ink).Name="cup-restored";
+            var files=new HFlowContainer();
+            _exchangeLead.AddChild(files);
+            var letter=RoomLink(files,T("Ground agreement","Договор на поле"),()=>OpenArchiveRecord(signed.Record));
+            letter.Name="cup-source";
+            letter.SetMeta("source",signed.Record.Value.ToString("N"));
+            RoomLink(files,T("Civic review","Решение властей"),()=>OpenArchiveRecord(signed.Mandate)).Name="cup-mandate";
+            return;
+        }
+        var state=_simulator.HarbourBarrier();
+        var mandate=_world.CivicOn(HarbourLease.Norhaven,_world.CurrentDate);
+        var cash=_world.Organizations[HarbourLease.Assembly].Cash;
+        var price=HarbourReturn.Cost;
+        var first=MatchDate(HarbourReturn.Earliest(notice));
+        var earliest=state==ReturnBarrier.Waiting;
+        var status=state switch
+        {
+            ReturnBarrier.Waiting=>T($"Home review from {first}. The assembly must attend a rescheduled match.",
+                $"Возврат на своё поле рассмотрят с {first}. Объединению нужно посетить перенесённый матч."),
+            ReturnBarrier.NoTurnout=>T("No group attended for Northport. The ground remains closed.",
+                "Группа из Нортпорта не посетила игры кубка. Стадион остаётся закрытым."),
+            ReturnBarrier.UnderReview=>T($"Ground approval deferred. Stability {mandate.Stability}/{HarbourReturn.StabilityFloor}. A permanent cabinet must approve the return.",
+                $"Решение отложено. Стабильность {mandate.Stability}/{HarbourReturn.StabilityFloor}. Нужен постоянный кабинет."),
+            ReturnBarrier.Renting=>T("Settle the Millhaven tenancy first.","Сначала нужно завершить аренду в Миллхейвене."),
+            ReturnBarrier.Funds=>T($"Ground cost {price}. The assembly has {cash}.",$"За поле нужно {price}. В кассе объединения {cash}."),
+            ReturnBarrier.Council=>T($"The local council reviews on 15 October. Two supporters must have attended together. Cost {price} plus a month's dues in reserve.",
+                $"Совет решает 15 октября. Нужен совместный визит двоих. Цена {price} и запас на месяц взносов."),
+            _=>T($"Northport can move back. Group funds {cash} → {cash-price}. First match in two weeks.",
+                $"Можно вернуться в Нортпорт. Касса {cash} → {cash-price}. Первый матч через две недели.")
+        };
+        OverviewLabel(_exchangeLead,status,17,earliest ? Ink : Burgundy).Name="cup-review";
+        if (_simulator.HarbourOffer() is { } offer)
+            RoomLink(_exchangeLead,T($"Reopen Harbour Field · {price}",$"Открыть Harbour Field · {price}"),()=>
+                RunCultureAction(()=>ReturnLine(_simulator.ReopenHarbour(offer)))).Name="cup-sign";
     }
 
     private void ShowPassageQuote(Organization owner)
