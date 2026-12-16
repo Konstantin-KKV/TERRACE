@@ -18,9 +18,15 @@ func run() -> void:
     await process_frame
     if not await click(choose("Continue campaign", "Продолжить кампанию")): return
     var limit := Time.get_ticks_msec() + 60000
-    while node("nav-overview") == null and Time.get_ticks_msec() < limit: await process_frame
+    var target := "nav-group" if OS.get_cmdline_user_args().has("--capacity") else "read-membership"
+    while find_button(target,true) == null and Time.get_ticks_msec() < limit: await process_frame
+    if not check(find_button(target,true) != null,"The selected campaign never loaded"): return
+    for frame in 4: await process_frame
     var before := read_slot()
-    if not await capacity(before): return
+    if OS.get_cmdline_user_args().has("--capacity"):
+        if not await capacity(before): return
+    else:
+        if not await contribution(before): return
     if not check(FileAccess.get_sha256(source) == checksum,"Source slot changed"): return
     print("GODOT BALANCE PASS ",choose("EN","RU"), " ",before.CurrentDate, " ",root.size)
     root.close_requested.emit()
@@ -70,3 +76,55 @@ func capacity(before: Dictionary) -> bool:
     if not check(detail != null and term in detail.text, "Missing shortage in archive"): return false
     print("CAPACITY ", council," -> ",confirmed," of ",held," cash ",group.Cash," ",detail.text)
     return await capture_folio("03-shortfall.png",node("archive-desk"))
+
+# --Journey is the specialist slot. --Archive accepts a veteran request from a
+# prior acquaintance. --Edition volunteers to help with a first publication.
+func contribution(before: Dictionary) -> bool:
+    var topic := ""
+    for name in ["Journey","Archive","Edition"]:
+        if OS.get_cmdline_user_args().has("--" + name): topic = name
+    if not check(not topic.is_empty(),"Name a contribution topic"): return false
+    if not await click("read-membership",true): return false
+    for frame in 5: await process_frame
+    var button := node("contribution-" + topic) as Button
+    if not check(button != null and not button.disabled and button.is_visible_in_tree(),"No contribution " + topic): return false
+    var guest := str(button.get_meta("guest"))
+    var source := str(button.get_meta("source"))
+    var asked := bool(button.get_meta("requested"))
+    # Godot parses all JSON numbers as float. Array.has compares exact variants.
+    var skill := float(button.get_meta("skill"))
+    var old: Dictionary = before.Characters.filter(func(c): return c.Id == guest)[0]
+    if not check(asked == (topic == "Archive") and not skill in old.Skills,"Wrong request or existing skill"): return false
+    var photo := node("contribution-photo")
+    if not check(photo != null and photo.size.y > 50 and photo.size.y < 500,"Unreadable project"): return false
+    if not await capture_folio("01-project.png",node("contribution-desk")): return false
+    if not await click("contribution-" + topic,true): return false
+    if not await click("campaign-save-command",true) or not await reload_career(): return false
+    if not await click("campaign-save-command",true) or not await click("read-membership",true): return false
+    var after := read_slot()
+    var c: Dictionary = after.PersonalCareer
+    var pupil: Dictionary = after.Characters.filter(func(p): return p.Id == guest)[0]
+    var expected := "PersonalRequestAnswered" if asked else "PersonalProjectOffered"
+    var proof: Array = after.History.filter(func(h): return h.Type == expected and guest in h.RelatedEntityIds)
+    if not check(proof.size() == 1 and proof[0].RestrictedTo == [] and source in proof[0].RelatedEntityIds,
+        "Expected one private project receipt"): return false
+    var pair: Array = after.Memories.filter(func(m): return m.HistoricalEventId == proof[0].Id)
+    var entry: Dictionary = c.Commitments[-1]
+    for frame in 3: await process_frame
+    print("SAVED LESSON pair=",pair.size()," skill=",skill," in ",pupil.Skills," hours=",entry.Hours," evidence=",entry.Subject == source,
+        " guest=",entry.Counterpart.Value == guest," delta=",c.Commitments.size() - before.PersonalCareer.Commitments.size(),
+        " offices=",after.Organizations == before.Organizations," money=",after.Transactions == before.Transactions,
+        " repeated=",node("contribution-" + topic) != null)
+    if not check(pair.size() == 2 and skill in pupil.Skills and entry.Hours == 2 and entry.Subject == source
+        and entry.Counterpart.Value == guest and c.Commitments.size() == before.PersonalCareer.Commitments.size() + 1
+        and after.Organizations == before.Organizations and after.Transactions == before.Transactions
+        and node("contribution-" + topic) == null, "Skill, papers, office or money changed unexpectedly"): return false
+    var receipt := node("contribution-receipt") as Label
+    if not check(receipt != null and pupil.Name in receipt.text, "Project vanished after reload"): return false
+    if not await capture_folio("02-reopened.png",receipt): return false
+    if not await click("read-career-path",true) or not await click("career-path-Groups",true): return false
+    if not check(current_record() == entry.RecordId.Value, "Diary did not reopen the latest lesson"): return false
+    print("CONTRIBUTION ",topic," ",pupil.Name," hours ", entry.Hours," request ",asked," proof ",source)
+    if not await capture_folio("03-diary.png",node("career-path-detail")): return false
+    if not await click("contribution-source",true): return false
+    return check(current_record() == source, "Lesson did not lead to its original dated evidence")

@@ -17,8 +17,10 @@ if (args.FirstOrDefault() == "--group-horizon")
         ? StrategySeasonComparison.Horizon(groupSeed, args[2], args[3], args.ElementAtOrDefault(4))
         : Fail("Use --group-horizon <seed> <new directory> <strategy> [teach|decline].");
 
+if (args.FirstOrDefault() == "--contribution-slot")
+    return args.Length == 4 ? ContributionSlot.Prepare(args[1],args[2],args[3]) : Fail("Use --contribution-slot <source> <new file> <Journey|Edition|Archive>.");
 if (args.FirstOrDefault() == "--office-slot")
-    return args.Length == 4 ? SeasonOfficeSlot.Prepare(args[1], args[2], args[3]) : Fail("Use --office-slot <source> <new file> <travel|handover>.");
+    return args.Length == 4 ? SeasonOfficeSlot.Prepare(args[1], args[2], args[3]) : Fail("Use --office-slot <source> <new file> <travel|handover|capacity>.");
 if (args.FirstOrDefault() == "--service-slot")
     return args.Length == 3 ? ServiceSlot.Run(args[1], args[2]) : Fail("Use --service-slot <expansion-5.json> <new file>.");
 if (args.FirstOrDefault() == "--return-slot")

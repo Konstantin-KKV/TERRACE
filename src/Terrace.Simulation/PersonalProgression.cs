@@ -162,7 +162,7 @@ public sealed partial class CampaignSimulator
     {
         CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.StandForOffice or CareerCommitmentKind.Mentor or CareerCommitmentKind.MatchDebrief => 2,
         CareerCommitmentKind.HelpGroup => 3,
-        CareerCommitmentKind.ShareHistory => PersonalCareer.StoryHours,
+        CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute => PersonalCareer.StoryHours,
         _ => 1
     };
 
@@ -358,7 +358,7 @@ public sealed partial class CampaignSimulator
         var references = new[] { career.CharacterId.Value, organization?.Value, other?.Value, subject }
             .Where(item => item.HasValue).Select(item => item!.Value).Distinct().ToArray();
         var text = $"{Name(career.CharacterId)}: {summary}";
-        var record = kind == CareerCommitmentKind.ShareHistory
+        var record = kind is CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
             ? AddPersonalHistory("CareerCommitment", text, references)
             : AddHistory(_world.CurrentDate, "CareerCommitment", text, references);
         career.Commitments.Add(new CareerCommitment(kind, _world.CurrentDate, CareerCommitmentHours(kind), record.Id, organization, other, subject));

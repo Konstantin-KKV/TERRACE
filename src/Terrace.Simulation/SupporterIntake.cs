@@ -29,7 +29,7 @@ public static class SupporterIntake
 {
     public const int FirstIntakeYear = 2027;
     public const int AgeAtOpening = 18;
-    public const string HistoryType = "SupporterCameOfAge";
+    public const string HistoryType = PersonalCareer.PublicArrival;
 
     private static readonly (string Name, bool Feminine)[] GivenNames =
     {

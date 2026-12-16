@@ -143,7 +143,11 @@ public sealed partial class JsonCampaignStore
 
     private static void ValidateCareerProgression(CampaignSnapshot snapshot, WorldState world)
     {
-        if (world.Career is not { } career) return;
+        if (world.Career is not { } career)
+        {
+            ValidateContributions(world);
+            return;
+        }
         if (career.Commitments is null || (snapshot.FormatVersion < 16 && career.Commitments.Count > 0))
             throw new InvalidDataException("A personal career has commitments in an incompatible or incomplete save.");
         bool sponsored = career.Commitments.Any(c => c?.Kind == CareerCommitmentKind.VouchForTrainee);
@@ -162,7 +166,7 @@ public sealed partial class JsonCampaignStore
                 || (item.OrganizationId is null) != (item.Kind == CareerCommitmentKind.Register)
                 || (item.Counterpart is { } other && (other == career.CharacterId || !world.Characters.ContainsKey(other)))
                 || (item.Counterpart is not null) != (item.Kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee
-                    or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory)
+                    or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute)
                 || !CareerSubjectMatches(world, career, item))
                 throw new InvalidDataException("A career commitment has an invalid date, participant or decision reference.");
 
@@ -186,6 +190,7 @@ public sealed partial class JsonCampaignStore
                 retirement = null;
             }
         }
+        ValidateContributions(world);
         if (retirement is not null && world.Organizations.Values.Any(organization => organization.LeaderId == career.CharacterId))
             throw new InvalidDataException("A retired supporter cannot still hold office.");
     }
@@ -237,7 +242,7 @@ public sealed partial class JsonCampaignStore
 
     private static bool CareerSubjectMatches(WorldState world, PersonalCareer career, CareerCommitment item) => item.Kind switch
     {
-        CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory => true, // Validated with their own receipts.
+        CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute => true, // Validated with their own receipts.
         CareerCommitmentKind.VouchForTrainee => ValidSponsorship(world, career, item),
         CareerCommitmentKind.Apply => world.MembershipCandidacies.Any(bid => bid.Id.Value == item.Subject
             && bid.CharacterId == career.CharacterId && bid.OrganizationId == item.OrganizationId && bid.NominatedOn == item.On),

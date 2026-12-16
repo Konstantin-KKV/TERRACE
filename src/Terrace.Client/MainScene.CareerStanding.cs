@@ -48,7 +48,7 @@ public partial class MainScene
                         $"Выпусков с подписью · {issues.Length}. Последний тираж · {issues[^1].Copies} экз.");
             case CareerAim.Mentor:
                 var pupils = c.Commitments.Where(t => t.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.ShareHistory
-                    or CareerCommitmentKind.MatchDebrief).Select(t => t.Counterpart).Distinct().Count();
+                    or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.Contribute).Select(t => t.Counterpart).Distinct().Count();
                 return BiographyText($"Learners · {pupils}. Review a shared visit with a younger member.",
                     $"Учеников · {pupils}. Обсудите общий выезд с младшим участником.");
             case CareerAim.Archive:

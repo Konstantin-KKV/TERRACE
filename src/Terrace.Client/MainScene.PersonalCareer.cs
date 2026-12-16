@@ -1202,6 +1202,7 @@ public partial class MainScene
         BoldLabel(desk, string.Join(" · ", standing), 20, Ink);
         Rule(desk, Ink, 1);
 
+        BuildContributions(desk,career,organization);
         var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 32);
         desk.AddChild(columns);
@@ -1282,12 +1283,19 @@ public partial class MainScene
         BuildCareerPeople(right, career, organization, choices.Where(item => item.Counterpart is not null &&
             (application?.Recommendation == null || item.Kind != CareerCommitmentKind.SeekSponsor)).ToList());
 
-        if (right.GetChildCount() != 0) Rule(right, RuleInk, 1);
-        BoldLabel(right, BiographyText("On record with the group", "В записях группы"), 20, Ink);
-        var record = career.Commitments.Where(item => item.OrganizationId == organization.Id).Reverse().Take(8).ToList();
-        if (record.Count == 0) OverviewLabel(right, BiographyText("Nothing yet.", "Записей пока нет."), 19, MutedInk);
-        foreach (var commitment in record)
-            RecordLine(right, OverviewDate(commitment.On), OwnRecordText(commitment, career.CharacterId), Ink);
+        // A short, dated selection goes below the role controls. The complete
+        // chronological record stays in My Story, including repeated meetings.
+        Rule(left, RuleInk, 1);
+        BoldLabel(left, BiographyText("On record with the group", "В записях группы"), 20, Ink);
+        var contacts = career.Commitments.Where(c => c.OrganizationId == organization.Id).Reverse()
+            .DistinctBy(c => (c.Kind,c.Counterpart)).Take(5)
+            .Select(c => (Date:c.On, Text:OwnRecordText(c,career.CharacterId)));
+        var duties = (career.Duties ?? []).Where(d => d.Group == organization.Id).Reverse().Take(5)
+            .Select(d => (Date:d.Day, Text:GroupDutyCaption(d)));
+        var record = contacts.Concat(duties).OrderByDescending(entry => entry.Date).Take(5).ToList();
+        if (record.Count == 0) OverviewLabel(left, BiographyText("Nothing yet.", "Записей пока нет."), 19, MutedInk);
+        foreach (var entry in record)
+            RecordLine(left, entry.Date.ToString("dd.MM.yyyy", UiCulture),entry.Text,Ink);
     }
 
     private void BuildVeteranLessons(VBoxContainer left, PersonalCareer career, Organization group, IReadOnlyList<CareerChoice> choices)
@@ -1321,7 +1329,7 @@ public partial class MainScene
         if (last != null)
         {
             Rule(left, RuleInk, 1);
-            FieldLine(left, BiographyText("Last lesson", "Последнее занятие"), MatchDate(last.On), "career-history-taught");
+            FieldLine(left, BiographyText("Last shared match story", "Последний рассказ о матче"), MatchDate(last.On), "career-history-taught");
             OverviewLabel(left, OwnRecordText(last, career.CharacterId), 18, Ink);
         }
     }
@@ -1333,7 +1341,7 @@ public partial class MainScene
     private void BuildCareerPeople(VBoxContainer column, PersonalCareer career, Organization organization, IReadOnlyList<CareerChoice> choices)
     {
         var id = career.CharacterId;
-        var introductions = career.Commitments.Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
+        var introductions = career.Commitments.Where(c => c.Kind is (CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Contribute)
             && c.OrganizationId == organization.Id && c.Counterpart.HasValue).Select(c => c.Counterpart!.Value).ToHashSet();
         var ties = _world.Relationships.Where(item => item.From == id && item.IsKnown
                 && (organization.Members.ContainsKey(item.To) || introductions.Contains(item.To)))
@@ -1424,7 +1432,9 @@ public partial class MainScene
                 if (choice.Outreach is { } outreach)
                 {
                     caption = choice.Kind == CareerCommitmentKind.Mentor
-                        ? BiographyText("Teach travel planning · 2h", "Научить планировать выезд · 2 ч")
+                        ? _world.Characters[person].Skills.Contains(CharacterSkill.Logistics)
+                            ? BiographyText("Supervise a practice trip · 2h", "Проверить план выезда · 2 ч")
+                            : BiographyText("Teach travel planning · 2h", "Научить планировать выезд · 2 ч")
                         : outreach.Meetings == 0 ? BiographyText("Introduce yourself · 2h", "Познакомиться · 2 ч")
                         : BiographyText("Meet again · 2h", "Встретиться снова · 2 ч");
                     string until = OverviewDate(outreach.Occasion.AddDays(CampaignSimulator.OutreachDays));
@@ -1898,6 +1908,7 @@ public partial class MainScene
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
+        if (commitment.Kind == CareerCommitmentKind.Contribute) return ContributionText(_world.Career,commitment);
         if (commitment.Kind == CareerCommitmentKind.ShareHistory && commitment.Subject is { } sourceId
             && commitment.Counterpart is { } student && _world.Fixtures.FirstOrDefault(f => f.Id.Value == sourceId) is { } original)
         {
@@ -1968,6 +1979,7 @@ public partial class MainScene
     private string PersonActionLabel(CareerCommitmentKind kind) => kind switch
     {
         CareerCommitmentKind.MeetSupporter => BiographyText("Spend time", "Пообщаться"),
+        CareerCommitmentKind.Contribute => BiographyText("Skill session · 2h", "Занятие · 2 ч"),
         CareerCommitmentKind.ShareHistory => BiographyText("Share a match story · 2h", "Вспомнить матч · 2 ч"),
         CareerCommitmentKind.MatchDebrief => BiographyText("Review match together · 2h", "Разобрать матч · 2 ч"),
         CareerCommitmentKind.VouchForTrainee => BiographyText("Vouch for admission · 1h", "Поручиться за новичка · 1 ч"),

@@ -48,7 +48,10 @@ public sealed partial class CampaignSimulator
         }
         else
         {
-            if (newcomer.Skills.Contains(CharacterSkill.Logistics)) return null;
+            // The public project cannot grant a recommendation. Keep the
+            // supervised review available after two separate introductions.
+            if (newcomer.Skills.Contains(CharacterSkill.Logistics) &&
+                (!HasTravelProject(career,group.Id,guest) || HasTaughtNewcomer(group.Id,guest))) return null;
             if (visits[^1].On >= today) blocked = "Start the lesson on a later day.";
             else if (group.Members[host] is not (MembershipStatus.Veteran or MembershipStatus.Organizer)
                      || !GetCharacter(host).Skills.Contains(CharacterSkill.Logistics))
@@ -57,12 +60,20 @@ public sealed partial class CampaignSimulator
         return new CareerOutreach(guest, occasion, visits.Count, blocked);
     }
 
+    private static bool HasTravelProject(PersonalCareer career, OrganizationId group, CharacterId guest) =>
+        career.Commitments.Any(c => c.Kind == CareerCommitmentKind.Contribute && c.OrganizationId == group
+            && c.Counterpart == guest && (career.Duties ?? []).Any(d => d.Record.Value == c.Subject
+                && d.Group == group && d.Kind == CareerDutyKind.ArrangeTravel));
+
     private string TeachNewcomer(Organization group, CharacterId host, CharacterId guest)
     {
+        var experienced = GetCharacter(guest).Skills.Contains(CharacterSkill.Logistics);
         GetCharacter(guest).Skills.Add(CharacterSkill.Logistics);
         GetCharacter(host).Skills.Add(CharacterSkill.Mentorship);
         ShiftPersonalTie(guest, host, 10, 5, knownIfNew: true);
-        var summary = $"{Name(guest)} learned how to plan away travel with {Name(host)}.";
+        var summary = experienced
+            ? $"{Name(guest)} completed a supervised travel review with {Name(host)}."
+            : $"{Name(guest)} learned how to plan away travel with {Name(host)}.";
         AddPersonalHistory(LogisticsLesson, summary, host.Value, guest.Value, group.Id.Value);
         return summary;
     }

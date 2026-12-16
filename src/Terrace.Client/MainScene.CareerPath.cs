@@ -163,6 +163,17 @@ public partial class MainScene
             ClearChildren(detail);
             detail.SetMeta("history_id", entry.Id.Value.ToString());
             ShowStoryEvidence(detail, career, entry, visits, payments);
+            if (entry.Commitment is { Kind: CareerCommitmentKind.Contribute, Subject: { } originId }
+                && entries.FirstOrDefault(e => e.Id.Value == originId) is { } original)
+            {
+                var open = RoomLink(detail,BiographyText("Open the original record", "Открыть исходную запись"),() =>
+                {
+                    _storySelection = original.Id;
+                    Filter(original.Kind);
+                    list.GrabFocus();
+                });
+                open.Name = "contribution-source";
+            }
         }
         void Filter(StoryKind filter)
         {
@@ -343,7 +354,7 @@ public partial class MainScene
                 AddCareerPortrait(witness, other, 98);
                 var contact = ColumnBody(witness);
                 EditorialLabel(contact, other.Name, 24, Ink);
-                if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory)
+                if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute)
                     OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
                     PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));

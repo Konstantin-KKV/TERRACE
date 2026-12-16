@@ -66,6 +66,9 @@ internal static class CareerHorizon
         var original = world.Characters.Keys.ToHashSet();
         HashSet<string> seenOptions = new(), seenEvents = new();
         int prior = 0, day = 0;
+        var trace = Environment.GetEnvironmentVariable("TERRACE_QA_CONTRIBUTIONS");
+        var firstSeen = new HashSet<(CharacterId,ContributionKind,bool)>();
+        var recent = start.AddYears(45);
         Console.WriteLine($"{route} | {world.Characters[Actor].Name} | {world.Organizations[Group].Name} | {world.Organizations.Count - 1} other groups");
         foreach (var target in new[] { 1, 5, 10, 25, 50 }.Where(y => y <= years))
         {
@@ -77,7 +80,8 @@ internal static class CareerHorizon
             var observations = world.Organizations.Values.Select(o => new Roster(o)).ToArray();
             while (world.CurrentDate < end)
             {
-                if (day % 14 == 0) Act(world, game, route, day / 14, samples);
+                if (day % 14 == 0) Act(world, game, route, day / 14, samples,
+                    world.CurrentDate >= recent ? trace : null,firstSeen);
                 int span = Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
                 game.AdvanceTo(world.CurrentDate.AddDays(span));
                 day += span;
@@ -185,7 +189,8 @@ internal static class CareerHorizon
         }
     }
 
-    private static void Act(WorldState world, CampaignSimulator game, string path, int tick, Samples s)
+    private static void Act(WorldState world, CampaignSimulator game, string path, int tick, Samples s,
+        string? trace, HashSet<(CharacterId,ContributionKind,bool)> firstSeen)
     {
         var career = world.Career!;
         bool travel = path is "travel" or "crew";
@@ -307,6 +312,23 @@ internal static class CareerHorizon
             "household" or "recovery" => priority.Where(k => k is not ("StandForOffice" or "Promote")).ToArray(),
             _ => priority
         };
+        // Hold employment, lease and family priorities fixed. In an accepting
+        // fork just the primary activity competes with the optional lesson.
+        if (trace is "observe" or "accept")
+        {
+            foreach (var work in game.PersonalContributions(Group).Where(o => o.Block == null))
+            {
+                if (firstSeen.Add((work.Guest,work.Source.Kind,work.Requested)))
+                    Console.WriteLine($"PROJECT {world.CurrentDate:yyyy-MM-dd} {work.Source.Kind} {work.Guest.Value} requested={work.Requested}");
+                if (trace != "accept") continue;
+                options.TryAdd("Contribute",() =>
+                {
+                    game.CompleteContribution(Group,work);
+                    Console.WriteLine($"TOOK {world.CurrentDate:yyyy-MM-dd} {work.Source.Kind} {work.Guest.Value} requested={work.Requested}");
+                });
+            }
+            if (options.ContainsKey("Contribute")) priority = ["Contribute", ..priority];
+        }
         // Preserve the choice for a native user at year 50. It still counts as offered.
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
             && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));
