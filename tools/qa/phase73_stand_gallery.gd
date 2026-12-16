@@ -58,6 +58,9 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
     for study in [
         ["empty",0,0,0,255,0,0,.4,2],
         ["sparse",5,0,0,64,1,1,.48,2],
+        ["pair",2,0,0,255,1,5,.44,2],
+        ["pair-day",2,0,0,255,1,0,.49,2],
+        ["pair-held",2,2,1,255,8,5,.44,2],
         ["partial",2,2,2.0/7,131,8,1,.52,2],
         ["night",600,7,1,255,8,5,.44,2],
         ["reduced",600,7,1,255,8,5,.44,0],
@@ -72,6 +75,7 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
         ["wide",600,7,1,255,8,5,.49,2]
     ]:
         var key: String = study[0]
+        stage.set("IsResult",key not in ["pair","pair-day"])
         if key == "palette" and ink is Color:stage.set("ClubInk",Color("2456c4"))
         stage.call("Stage",study[1],study[3],false,study[2])
         sky.select(study[6])
@@ -111,6 +115,38 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
         distinct[hash(pixels)] = true
     print("CROWD MOODS distinct=",distinct.size())
     if not need(distinct.size()==10,"Two crowd cues produced identical projections"):return false
+    if not await check_controls(stage):return false
     stage.set("PrintCaption",old_caption)
     stage.call("PresentAtmosphere",0,0,-1.0,2,1.0)
     return true
+
+func cue_pixels(stage: Control, mask: int, t: float, detail: int) -> int:
+    stage.call("PresentAtmosphere",mask,0,t,detail,1.0)
+    await process_frame
+    await present_frame()
+    var rect := Rect2i(stage.get_global_rect()).grow_side(SIDE_TOP,-70)
+    return hash(root.get_texture().get_image().get_region(rect).get_data())
+
+func check_controls(stage: Control) -> bool:
+    # Hash only the stand, excluding the label and the surrounding UI.
+    # A pass must exercise real pixels, not just echo the input metadata.
+    var neutral := await cue_pixels(stage,0,.51,2)
+    var samples := {neutral: true}
+    for cue in [1,2,4,8,16,32,64,128]:
+        samples[await cue_pixels(stage,cue,.51,2)] = true
+        if not need(stage.get_meta("rendered_people")==360 and stage.get_meta("positioned_holders")==0,
+                "Cue altered turnout or fabricated a gripping hand"):return false
+    if not need(samples.size()==9,"One or more cue masks produced the same stand"):return false
+    var frozen := await cue_pixels(stage,255,.17,0)
+    if not need(frozen == await cue_pixels(stage,255,.87,0),"Reduced cue drifted"):return false
+    for level in [1,2]:
+        var start := await cue_pixels(stage,255,.17,level)
+        if not need(start != await cue_pixels(stage,255,.87,level),"Animation frozen"):return false
+    var counts := []
+    for fraction in [0.0,.4,1.0,-1.0]:
+        stage.call("SetPublicOccupancy",fraction,false)
+        var sample := await cue_pixels(stage,0,.51,2)
+        counts.append(stage.get_meta("background_marks"))
+        if fraction < 0 and not need(sample==neutral,"Reset changed the neutral frame"):return false
+    print("CUE TEST distinct=",samples.size()," static=1 animated=2 public=",counts)
+    return need(counts[0]==0 and counts[1]>0 and counts[2]>counts[1],"Public density failed")

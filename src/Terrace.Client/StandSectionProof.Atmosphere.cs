@@ -165,16 +165,18 @@ public partial class StandSectionProof
         if (point.Scale > 0 && point.Distance <= distance) return;
         // Spare both hands and the face of a grip. The source is in the
         // adjoining band of air, always occluded by the opaque print.
-        float side = holder ? (x <= .5f ? -.78f : .78f) : (grain-.5f)*.46f;
-        point = new(feet + new Vector2(side,holder ? -1.32f : -1.13f)*height,
-            Math.Min(height, Size.Y*.156f), distance);
+        bool close = SmallGroup && !_wide && _lens == 0;
+        float outside = x <= .5f ? -1 : 1;
+        float side = holder ? outside*.78f : close ? outside*.57f : (grain-.5f)*.46f;
+        point = new(feet + new Vector2(side,holder ? -1.32f : close ? -.67f : -1.13f)*height,
+            Math.Min(height, Size.Y*(close ? .094f : .156f)), distance);
     }
 
     private int ExpressivePose(int original, int rank, uint style, ulong nearby, bool expanded)
     {
         if (_intensity <= 0) return original;
         float participation = ((style >> 11) & 255) / 255f;
-        if (ScarvesUp && (rank == _gripCount || participation < .72f*_intensity))
+        if (ScarvesUp && (rank == _gripCount || SmallGroup && rank == 1 && FlagsUp || participation < .72f*_intensity))
             return expanded && rank%4 != 0 ? 28 + (int)(style % 4) : 2;
         if (!expanded || _mood == Mood.Ordinary || participation > .82f*_intensity) return original;
         return _mood switch

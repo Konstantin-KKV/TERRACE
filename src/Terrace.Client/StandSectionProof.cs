@@ -1001,12 +1001,17 @@ public partial class StandSectionProof : Control
             tilt = (a.X - b.X) / (a.Y - b.Y);
             edge *= .85f;
         }
+        // In the rail close-up the first bearer stands left of the second
+        // spectator. Leave the other person's scarf and both hands visible.
+        bool close = prominent && SmallGroup && !_wide && _lens == 0;
+        float direction = close && pivot.X < Size.X*.5f ? -1 : 1;
+        if (close) edge = Math.Min(edge, Math.Max(.82f*height, (pivot.Y - Size.Y*.11f)/.92f));
         Vector2 At(float u, float v)
         {
             const float shaft = 19f / 160;
             float reach = Math.Max(0, u - .20f);
             float wave = MathF.Sin(phase - 6 * reach) + .28f * MathF.Sin(3 * phase - 11 * reach + v);
-            return pivot + new Vector2(u - shaft - reach * .09f * (wave + 1) + tilt * (v - .86f),
+            return pivot + new Vector2(direction * (u - shaft - reach * .09f * (wave + 1)) + tilt * (v - .86f),
                 v - .86f + reach * .115f * wave) * edge;
         }
         // A single continuous mesh preserves the ten folds and interpolates
