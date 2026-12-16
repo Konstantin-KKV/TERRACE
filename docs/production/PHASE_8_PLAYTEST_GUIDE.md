@@ -120,3 +120,7 @@ In the default campaign, host Railway Terrace Group in Relationships. Ask who wi
 ### When the banner needs two people
 
 [Missing carrier](../qa/PHASE_8_STAND_RELIEF.md) covers the dated home order, cup, workshop shift and away ticket. Watch the distinction between attendance as an individual and doing group work. A personal ticket does not fill the vacant carrying position. The transfer link is available only when the replacement date has enough confirmed capacity.
+
+### Keeping a quieter presentation
+
+In Screen and sound choose brief health and household notices. Look at Work and match before and after a tight week. Compare the amounts and dates. On the paid stadium preview lower smoke, lighting and motion separately. Cancel once, then restore them. Follow the [paired checks](../qa/PHASE_8_ACCESSIBILITY.md) through the match and archive.

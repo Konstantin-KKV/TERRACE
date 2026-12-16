@@ -62,3 +62,7 @@ The cup and byline dispute cover fictional peers in the Red Stars pilot. The mis
 ## f6f2669 · Scope of leave
 
 The group break covers the current pilot cup and a second volunteer duty in the following week. It does not model every cause of absence or formal discipline. The two review periods need player feedback. Leave blocks group attendance for that organization only. The visual shortage, manual save timing and wrapped identifier issues found during this iteration were corrected and rechecked.
+
+## 9f1121d · Accessibility coverage
+
+The day journal still has unused space under short travel lists at 1080p. Check long and short lists before adjusting columns. No global scene, subjective mix or readability clearance follows from the paired display and household routes.

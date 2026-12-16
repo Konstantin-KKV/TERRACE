@@ -511,3 +511,7 @@ V151 now has a neutral disagreement with six replies and a separate withdrawal. 
 ## After f6f2669
 
 The V161 comparison now tracks real time, volunteer fatigue, a paid production order, cancellation and dated returns. Next exercise existing presentation preferences with the same saved consequences. Preserve amounts, dates and choices when sensitive wording is condensed. Test both languages and legacy preferences.
+
+## After 9f1121d
+
+V161, V191, V221 and V405 have a paired native [preference comparison](../qa/PHASE_8_ACCESSIBILITY.md). V301 still needs broader scene coverage. Next V501 and V596 can use the existing private council ballots, independent opinions and print hearings. Compare a neutral charter and an open one, revisit the policy, verify cultural work stays possible and test chronology before and after payment.

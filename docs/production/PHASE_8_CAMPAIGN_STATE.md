@@ -161,3 +161,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f6f2669
 
 177 implemented (112 scoped passes and 65 to recheck), 558 partial, 54 missing, one blocked. 1,299 automated cases passed. Optional format 97 persists a scoped group break, private workshop shift, any rescheduling and review. Before changing the forecast, check the two carrier paths and the group travel controls.
+
+## Through 9f1121d
+
+178 implemented (116 scoped passes and 62 to recheck), 557 partial, 54 missing, one blocked. 1,299 automated cases passed. Live stadium effects and brief personal notices use the existing preference file. Next connect council motions to the signed programme without interfering with archived or paid work.
