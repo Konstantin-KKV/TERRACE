@@ -47,6 +47,10 @@ func run() -> void:
     var actor: String = first.PersonalCareer.CharacterId.Value
     var deposits: Array = first.Transactions.filter(func(t): return t.Category == "Personal: Starting savings")
     if not check(deposits.size() == 1 and deposits[0].Amount == (130 if stress else 48) and deposits[0].Destination == actor, "Wrong opening balance"): return
+    if OS.get_cmdline_user_args().has("--keep-opening"):
+        var destination := OS.get_environment("TERRACE_CAPTURE_DIR").path_join("trainee.json")
+        if not check(destination.is_absolute_path() and not FileAccess.file_exists(destination)
+            and DirAccess.copy_absolute(save_path,destination)==OK,"Expected a fresh playtest slot"):return
     if not await hold_view("02-week"): return
     if stress:
         if not await click("work-Unemployed",true): return

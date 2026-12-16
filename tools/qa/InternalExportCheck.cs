@@ -10,8 +10,54 @@ public partial class StartScene
     private bool _exportCheck;
     private bool _resumeCheck;
 
+    private static string _playtestProfile;
+    private static string _playtestCase;
+
+    // Internal macOS build only. A case can only be one of the packaged examples.
+    // Copy once per process. Returning to the menu must preserve the player's own branch.
+    private bool SelectPlaytest()
+    {
+        try
+        {
+            var name = OS.GetEnvironment("TERRACE_PLAYTEST_CASE");
+            if (name is not ("01-trainee" or "02-mature" or "03-creative" or "04-title" or "05-away"
+                or "06-veteran" or "07-specialist" or "08-anniversary" or "09-short" or "10-meadow" or "11-archive"))
+                throw new InvalidOperationException("Unknown playtest case.");
+            if (_playtestProfile != null) return true;
+            var executable = Path.GetDirectoryName(OS.GetExecutablePath());
+            var source = Path.GetFullPath(Path.Combine(executable, "..", "..", "..", "Scenarios", name + ".json"));
+            if (!System.IO.File.Exists(source) || new FileInfo(source).LinkTarget != null)
+                throw new InvalidOperationException("Missing internal scenario.");
+            var profile = "terrace-review-" + Guid.NewGuid().ToString("N");
+            ProjectSettings.SetSetting("application/config/use_custom_user_dir", true);
+            ProjectSettings.SetSetting("application/config/custom_user_dir_name", profile);
+            ProjectSettings.SetSetting("application/config/custom_user_dir_name.terrace_local_art", profile);
+            var file = ProjectSettings.GlobalizePath(MainScene.SavePath);
+            var directory = Path.GetDirectoryName(file);
+            if (Path.GetFileName(directory) != profile || Directory.Exists(directory))
+                throw new InvalidOperationException("Expected a fresh review profile.");
+            Directory.CreateDirectory(directory);
+            System.IO.File.Copy(source,file,overwrite:false);
+            if (FileAccess.GetSha256(file) != FileAccess.GetSha256(source))
+                throw new InvalidOperationException("Review slot copy mismatch.");
+            _playtestProfile = profile;
+            _playtestCase = name;
+            GD.Print($"INTERNAL PLAYTEST {name} copied to {directory}");
+            _resumeCheck = true;
+            _exportCheck = OS.GetEnvironment("TERRACE_VERIFY_PLAYTEST") == "1";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            GD.PushError($"Internal scenario unavailable: {ex.Message}");
+            GetTree().Quit(1);
+            return false;
+        }
+    }
+
     private bool SelectIsolatedProfile()
     {
+        if (OS.HasFeature("terrace_local_art") && OS.HasEnvironment("TERRACE_PLAYTEST_CASE")) return SelectPlaytest();
         if (!OS.HasFeature("terrace_local_art") || !OS.HasEnvironment("TERRACE_CHECK_PROFILE")) return true;
         var id = OS.GetEnvironment("TERRACE_CHECK_PROFILE");
         var expected = OS.GetEnvironment("TERRACE_CHECK_DIGEST");
@@ -49,7 +95,14 @@ public partial class StartScene
             await tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
             var scene = (MainScene)tree.CurrentScene;
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            scene.CheckExportCampaign(resume);
+            if (_playtestCase != null)
+            {
+                for (int frames = 0; frames < 1200 && !scene.PlaytestLoaded; frames++)
+                    await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                if (!scene.PlaytestLoaded) throw new InvalidOperationException("Scenario did not finish loading.");
+                GD.Print($"INTERNAL PLAYTEST PASS {_playtestCase} {scene.PlaytestDate}");
+            }
+            else scene.CheckExportCampaign(resume);
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             await tree.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             using var frame = tree.Root.GetTexture().GetImage();
@@ -70,6 +123,8 @@ public partial class StartScene
 
 public partial class MainScene
 {
+    internal bool PlaytestLoaded => _saveSlot == 1 && _pendingCampaign == null && _world != null;
+    internal string PlaytestDate => _world.CurrentDate.ToString("yyyy-MM-dd");
     internal void CheckExportCampaign(bool resume)
     {
         var opening = new DateOnly(2026, 7, 1);
