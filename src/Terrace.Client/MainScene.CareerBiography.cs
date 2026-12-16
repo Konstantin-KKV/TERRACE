@@ -459,6 +459,7 @@ public partial class MainScene
             return MoveTitle(move);
         if (record.Type==ReaderResponse.Evidence && career.Responses?.Find(r=>r.Record==record.Id) is { } line)
             return ResponseTitle(line);
+        if (record.Type==NationalFollowing.Evidence && career.National is { } national) return NationalTitle(national);
         if (PortLoyalty.Private(record.Type) && career.Port is { } loyalty)
             return PortDecisionTitle(loyalty,record.Id);
         if (record.Type==ClubContinuity.Evidence && career.Continuity is { } choice)

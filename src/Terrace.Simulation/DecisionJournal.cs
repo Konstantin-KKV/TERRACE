@@ -87,9 +87,9 @@ public sealed partial class CampaignSimulator
                     yield return new(DecisionTopic.Debrief, DecisionPriority.Deadline, expires, Group: group);
             }
 
-        var club = _world.Characters[career.CharacterId].ClubAffinity;
+        var club = _world.PrimaryClub(career.CharacterId);
         foreach (var game in _world.Fixtures.Where(f => f.Date >= today && f.Date.DayNumber <= end.DayNumber + 4
-                     && _world.SupporterVenueOf(club, f) != null))
+                     && _world.PersonalTravelSide(career,f,club) != null))
         {
             if (career.Trips.Any(t => t.FixtureId == game.Id && (!PersonalRefund.Closed(t) || JourneyHomeHours(game.Date) > 0))
                 || career.AwayDays?.Any(d => d.Fixture == game.Id) == true)

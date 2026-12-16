@@ -130,7 +130,7 @@ public sealed partial class JsonCampaignStore
             if (fixture is null || trip.Id.Value == Guid.Empty || !trips.Add(trip.Id) || !fixtures.Add(trip.FixtureId)
                 || trip.BookedOn < career.StartedOn || trip.BookedOn > world.CurrentDate || trip.BookedOn >= fixture.Date
                 || !Enum.IsDefined(trip.Travel) || (trip.OtherSide == null
-                    ? world.SupporterVenueOf(world.ClubAtEntry(career,trip.BookedOn,trip.BookedId), fixture) != trip.Venue
+                    ? world.PersonalTravelSide(career,fixture,world.ClubAtEntry(career,trip.BookedOn,trip.BookedId)) != trip.Venue
                     : trip.Travel != PersonalTravel.AwayExpress || trip.Venue != MatchdayVenue.Away)
                 || (trip.Venue == MatchdayVenue.Home) != (trip.Travel == PersonalTravel.HomeTicket)
                 || trip.Hours <= 0 || trip.Cost <= 0 || !PersonalDebit(world, id, trip.BookedOn, trip.TransactionId, trip.Cost)

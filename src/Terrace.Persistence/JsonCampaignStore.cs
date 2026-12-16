@@ -140,7 +140,8 @@ public sealed partial class JsonCampaignStore
     internal const int LeaseReviewVersion = 111;
     internal const int CharterVersion = 112;
     internal const int LoyaltyVersion = 113;
-    public const int CurrentFormatVersion = LoyaltyVersion;
+    internal const int NationalFollowingVersion = 114;
+    public const int CurrentFormatVersion = NationalFollowingVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -172,7 +173,8 @@ public sealed partial class JsonCampaignStore
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.Career?.Port!=null ? LoyaltyVersion
+            FormatVersion = world.Career?.National!=null ? NationalFollowingVersion
+                : world.Career?.Port!=null ? LoyaltyVersion
                 : world.PortRegistrations.Count>0 ? CharterVersion
                 : world.NorthportLease!=null ? LeaseReviewVersion
                 : world.Career?.Press?.Film!=null ? FilmVersion
@@ -744,6 +746,7 @@ public sealed partial class JsonCampaignStore
         ValidateClubOrigin(world,snapshot.FormatVersion);
         ValidateContinuity(world,snapshot.FormatVersion);
         ValidatePortLoyalty(world,snapshot.FormatVersion);
+        ValidateNationalFollowing(world,snapshot.FormatVersion);
         ValidateFollowing(world,snapshot.FormatVersion);
         ValidateClubConversations(world,snapshot.FormatVersion);
         ValidatePersonalItineraries(snapshot, world);

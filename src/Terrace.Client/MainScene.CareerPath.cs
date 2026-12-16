@@ -70,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
+            if (record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -633,6 +633,15 @@ public partial class MainScene
             if (answer.Meeting is { } meet)
                 RoomLink(links,BiographyText("Appointment","Запись о встрече"),()=>OpenLifeSource(meet,StoryKind.Groups)).Name="board-appointment";
         }
+        else if (career.National is { } side && side.Note==entry.Id)
+        {
+            var friendly=_world.Fixtures.Single(f=>f.Id==side.Fixture);
+            BoldLabel(note,NationalTitle(side),19,Burgundy).Name="national-proof";
+            OverviewLabel(note,MatchDate(friendly.Date)+"   /   "+FixtureLabel(friendly),18,Ink);
+            if (career.Trips.Find(t=>t.FixtureId==friendly.Id) is { } fare)
+                RoomLink(links,BiographyText("Personal ticket","Личный билет"),
+                    ()=>OpenLifeSource(fare.BookedId,StoryKind.Matches)).Name="national-fare";
+        }
         else if (career.Port is { } port && (entry.Id==port.Memory || entry.Id==port.Change?.Record))
             PortDecisionStory(note,links,port,entry.Id);
         else if (career.Continuity is { } opinion && entry.Id==opinion.Record)
@@ -665,6 +674,7 @@ public partial class MainScene
             ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
+        if (entry.Event?.Type==NationalFollowing.Evidence) hours=NationalFollowing.Hours;
         if (entry.Event?.Type==PortLoyalty.Remembered) hours=PortLoyalty.MeetingHours;
         if (entry.Event?.Type==PortLoyalty.Declared) hours=PortLoyalty.ChoiceHours;
         if (entry.Event?.Type == ClubOrigin.Evidence) hours=1;

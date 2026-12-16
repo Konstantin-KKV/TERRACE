@@ -113,7 +113,8 @@ public sealed partial class CampaignSimulator
             (fixture.Kind == FootballFixtureKind.Club && ManagementSeason(group) && HasIntake(group)
                 || CanSimulateMembershipFor(group) && LatestService(group.Id,member)?.Type == SeasonOffice.Veteran)) return false;
         if (_world.Career is not { } career || member != career.CharacterId) return true;
-        if (career.Continuity?.SitsOut(fixture.Id)==true) return false;
+        // A voluntary separate end is not a denied admission or an unfilled seat.
+        if (career.Continuity?.SitsOut(fixture.Id)==true || !SharesNationalStand(group,fixture,member)) return false;
         if (career.Trips.Any(t => t.FixtureId == fixture.Id && PersonalRefund.Closed(t)) ||
             ItineraryAt(career, fixture.Date) != null ||
             _world.GuestSectors.TryGetValue(fixture.Id, out var block) && block.Orders.Any(o => o.Group == null)) return false;

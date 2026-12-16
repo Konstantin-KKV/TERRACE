@@ -923,7 +923,7 @@ public partial class MainScene
         CareerKicker(page, $"{CareerUi(match.Id == matches[0].Id ? "next-match" : "later-match")} · {when}", MutedInk);
         BuildPersonalRail(page, career, matches, match.Id);
 
-        var venue = _world.SupporterVenueOf(_world.PrimaryClub(character.Id), match);
+        var venue = _world.PersonalTravelSide(career,match,_world.PrimaryClub(character.Id));
         var (ground, city) = _world.VenueOf(match);
         var stadium = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
         MemberPrint(page, "career-fixture-print", stadium ?? TerraceKitArt.Photo("world_ground_gate"),
@@ -947,6 +947,7 @@ public partial class MainScene
         decision.AddThemeConstantOverride("separation", 8);
         ticket.AddChild(decision);
 
+        NationalCard(decision,career,match,false);
         if (venue == MatchdayVenue.Away) GuestPlaces(decision, match);
         var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
         var balance = _simulator.PersonalHoursBalance(match.Date);
@@ -1007,7 +1008,11 @@ public partial class MainScene
         foreach (var group in _simulator.CareerOrganizations()
                      .Where(item => item.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status)))
             if (_simulator.MatchdayPlanFor(group.Id, match.Id) is { } plan)
-                FieldLine(decision, CareerUi("group-field"), CareerUi("group-booked", group.Name, OptionLabel(plan.OptionId), OverviewDate(plan.ConfirmedOn)));
+                FieldLine(decision, CareerUi("group-field"), career.National is { } choice &&
+                    !choice.SharesAllocation(match,_world.SupporterVenueOf(group,match))
+                    ? BiographyText($"{group.Name} booked separately. Your place is not included.",
+                        $"{group.Name} оформили бронь отдельно. Ваше место в неё не входит.")
+                    : CareerUi("group-booked", group.Name, OptionLabel(plan.OptionId), OverviewDate(plan.ConfirmedOn)));
         AddCredentialLine(page);
     }
 
@@ -1198,7 +1203,7 @@ public partial class MainScene
         var club = _world.PrimaryClub(career.CharacterId);
         foreach (var fixture in matches.Skip(first).Take(window))
         {
-            var away = _world.SupporterVenueOf(club, fixture) == MatchdayVenue.Away;
+            var away = _world.PersonalTravelSide(career,fixture,club) == MatchdayVenue.Away;
             var reserved = career.Trips.FirstOrDefault(item => item.FixtureId == fixture.Id);
             var booked = reserved != null && !PersonalRefund.Closed(reserved);
             var planned = career.AwayDays?.Any(d => d.Fixture == fixture.Id) == true;
@@ -1983,6 +1988,7 @@ public partial class MainScene
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
         if (_world.ClubTrust?.Subscription?.PaidOn == day) yield return (1,TrustTitle(false));
+        if (career.National?.Day==day) yield return (NationalFollowing.Hours,NationalTitle(career.National));
         if (career.Port is { } story && story.Hours(day)>0)
             yield return (story.Hours(day),PortDecisionTitle(story,story.Gathering==day ? story.Memory : story.Change.Record));
         if (career.Continuity is { Ticket:null } entry && entry.On==day)

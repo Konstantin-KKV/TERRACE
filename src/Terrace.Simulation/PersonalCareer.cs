@@ -116,6 +116,7 @@ public sealed partial class CampaignSimulator
     private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        if (career.National!=null) yield return career.National.Note;
         if (career.Origin != null) yield return career.Origin.Record;
         if (career.Continuity is { } position) yield return position.Record;
         if (career.Port is { } loyalty)
@@ -290,6 +291,7 @@ public sealed partial class CampaignSimulator
         career.CourtHours(day) + (career.Port?.Hours(day) ?? 0)
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
+        + (career.National?.Day==day ? NationalFollowing.Hours : 0)
         + (career.Origin?.On == day ? 1 : 0)
         + (career.Continuity is { Ticket:null } position && position.On==day ? ClubContinuity.ArchiveHours : 0)
         + (career.Moves?.Any(m=>m.On==day)==true ? HouseholdMove.Hours : 0)
@@ -401,9 +403,10 @@ public sealed partial class CampaignSimulator
 
     public IReadOnlyList<Fixture> UpcomingPersonalFixtures()
     {
-        var club = _world.PrimaryClub(ActiveCareer().CharacterId);
+        var career=ActiveCareer();
+        var club = _world.PrimaryClub(career.CharacterId);
         return _world.Fixtures.Where(item => item.Result is null && item.Date > _world.CurrentDate
-                && _world.SupporterVenueOf(club, item) is not null)
+                && _world.PersonalTravelSide(career,item,club) is not null)
             .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
     }
 
@@ -411,7 +414,7 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         var fixture = GetFixture(id);
-        return _world.SupporterVenueOf(_world.PrimaryClub(career.CharacterId), fixture) switch
+        return _world.PersonalTravelSide(career,fixture,_world.PrimaryClub(career.CharacterId)) switch
         {
             MatchdayVenue.Home => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.HomeTicket) },
             MatchdayVenue.Away => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.AwayRail),
@@ -443,7 +446,7 @@ public sealed partial class CampaignSimulator
         if (other != null) refs.Add(other.Record.Value);
         var history = AddPersonalHistory("PersonalTripBooked",text,refs.ToArray());
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
-            _world.SupporterVenueOf(other?.Other ?? _world.PrimaryClub(character.Id), fixture)!.Value, payment, history.Id)
+            _world.PersonalTravelSide(career,fixture,other?.Other ?? _world.PrimaryClub(character.Id))!.Value, payment, history.Id)
             { Shift = offer.Shift, OtherSide = other?.Record });
         IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
@@ -477,7 +480,7 @@ public sealed partial class CampaignSimulator
         }
         string? reason = null;
         AwayShift? shift = null;
-        if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(other?.Other ?? _world.PrimaryClub(character.Id), fixture) != side)
+        if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.PersonalTravelSide(career,fixture,other?.Other ?? _world.PrimaryClub(character.Id)) != side)
             reason = "This ticket does not serve the upcoming fixture.";
         else if (SideTicketDay(career,fixture.Date) || other != null && career.Trips.Any(t =>
             !PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date == fixture.Date))

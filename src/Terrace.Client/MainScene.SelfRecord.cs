@@ -52,6 +52,62 @@ public partial class MainScene
         return string.Join("   /   ",lines);
     }
 
+    private string NationalTitle(NationalFollowing choice)=>choice.Team is { } team
+        ? BiographyText("I follow ","Болею за ")+_world.Clubs[team].Name
+        : BiographyText("I watch as a neutral","Смотрю как нейтральный зритель");
+
+    private void NationalCard(VBoxContainer page,PersonalCareer career,Fixture fixture,bool profile)
+    {
+        if (!career.IsPersonalMode || fixture==null || fixture.Kind!=FootballFixtureKind.NationalFriendly) return;
+        var selection=career.National;
+        if (selection==null && _simulator.NationalOption(null)==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var key=profile ? "profile-side" : "fixture-side";
+        var sheet=DocumentSurface(page,"ticket",Sheet,1,14,9);
+        BoldLabel(sheet,T("NATIONAL FRIENDLY","МАТЧ СБОРНЫХ")+"   /   "+MatchDate(fixture.Date),18,Burgundy).Name=key;
+        if (selection!=null)
+        {
+            RoomLink(sheet,NationalTitle(selection),()=>OpenLifeSource(selection.Note)).Name=key+"-source";
+            var group=_world.Organizations.Values.FirstOrDefault(g=>g.Members.TryGetValue(career.CharacterId,out var role) &&
+                WorldState.IsCurrentMember(role) && _simulator.MatchdayPlanFor(g.Id,fixture.Id)!=null);
+            if (fixture.Result!=null)
+            {
+                var visited=_world.PassportStamps.FirstOrDefault(s=>s.CharacterId==career.CharacterId && s.FixtureId==fixture.Id);
+                OverviewLabel(sheet,visited==null ? T("No attendance stamp","Отметки о посещении нет")
+                    : visited.PersonalTripId.HasValue ? T("Attended independently","Посещение по личному билету")
+                    : T("Attended with the group","Посещение с группой"),17,Ink);
+            }
+            else if (career.Trips.Any(t=>t.FixtureId==fixture.Id && PersonalRefund.Closed(t)))
+                OverviewLabel(sheet,T("Your ticket was returned.","Вы вернули билет."),18,Ink);
+            else if (group==null || !selection.SharesAllocation(fixture,_world.SupporterVenueOf(group,fixture)))
+                OverviewLabel(sheet,career.Trips.Any(t=>t.FixtureId==fixture.Id && t.Result==null)
+                    ? T("You have a personal ticket.","Личный билет уже оплачен.")
+                    : T("To attend independently, buy a personal ticket.","Для самостоятельного посещения нужен личный билет."),18,Ink);
+            else OverviewLabel(sheet,T("You can attend with ","Можно пойти с группой ")+group.Name,18,Ink);
+            return;
+        }
+        OverviewLabel(sheet,T("Who will you follow? If you choose a different side from your group or stay neutral, you need your own ticket. Your club stays the same.",
+            "За кого болеете? Если выбор отличается от позиции группы или вы нейтральны, понадобится свой билет. Ваш клуб не изменится."),17,Ink);
+        var line=new HFlowContainer();
+        sheet.AddChild(line);
+        void Option(string keyPart,ClubId? team)
+        {
+            var offer=_simulator.NationalOption(team);
+            if (offer==null) return;
+            var caption=team.HasValue ? _world.Clubs[team.Value].Name : T("Neutral","Нейтрально");
+            var button=AddButton(line,caption,()=>RunCareerAction(()=>
+                NationalTitle(_simulator.FollowNational(offer)),key+"-source"));
+            button.Name=key+"-"+keyPart;
+            SetAvailability(button,_simulator.PersonalFreeHours(_world.CurrentDate)>=NationalFollowing.Hours ? null :
+                T("Free an hour first.","Нужен свободный час."));
+        }
+        Option("home",fixture.HomeClubId);
+        Option("away",fixture.AwayClubId);
+        Option("neutral",null);
+        OverviewLabel(sheet,T("Optional diary entry · 1 h · choose once before buying a ticket.",
+            "Запись по желанию · 1 ч · выбрать можно один раз до покупки билета."),16,MutedInk);
+    }
+
     private void BuildSelfNotebook(VBoxContainer page,FoldableContainer identity,PersonalCareer career)
     {
         if (_profileSubject!=career.CharacterId)
@@ -90,6 +146,8 @@ public partial class MainScene
             leaves[i] = new VBoxContainer();
             page.AddChild(leaves[i]);
         }
+        if (_world.InternationalPrograms.FirstOrDefault(p=>p.Kind==InternationalProgramKind.NationalMatch) is { } international)
+            NationalCard(leaves[0],career,_world.Fixtures.Find(f=>f.Id==international.FixtureId),true);
         UnfoldPaper(leaves[0],identity);
         var id = career.CharacterId;
         var card = career.CurrentDescription;
