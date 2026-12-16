@@ -96,6 +96,7 @@ public sealed partial class JsonCampaignStore
     internal const int MatchChronicleFormatVersion = 67;
     internal const int SandboxFormatVersion = 68;
     internal const int SymbolFormatVersion = 69;
+    internal const int AwayShiftFormatVersion = 70;
     internal const int JointCoverFormatVersion = 71;
     internal const int SocietyVersion = 74;
     public const int CurrentFormatVersion = SocietyVersion;
@@ -120,6 +121,7 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             FormatVersion = world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
                 : world.Career?.Press?.Publication?.Any(e=>e.Cover!=null)==true ? JointCoverFormatVersion
+                : world.Career?.AwayShifts().Any() == true ? AwayShiftFormatVersion
                 : UsesSymbols(world) ? SymbolFormatVersion
                 : world.Sandbox != null ? SandboxFormatVersion
                 : world.History.Any(h => h.Type == MatchChronicle.Link) ? MatchChronicleFormatVersion

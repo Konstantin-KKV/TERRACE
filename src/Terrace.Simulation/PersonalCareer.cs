@@ -5,6 +5,7 @@ namespace Terrace.Simulation;
 public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason)
 {
     public int? Kilometres { get; init; }
+    public AwayShift? Shift { get; init; }
 }
 public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
 public sealed record HouseholdForecast(DateOnly Due, decimal Cost, decimal Remaining, decimal Shortfall,
@@ -168,6 +169,8 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         if (!Enum.IsDefined(employment)) throw new ArgumentOutOfRangeException(nameof(employment));
         if (career.Employment == employment) return "That work schedule is already in effect.";
+        if (career.AwayShifts().Any(s => s.WorkOn <= _world.CurrentDate &&
+            s.Match >= _world.CurrentDate && career.ShiftCurrent(s))) return AwayShift.Locked;
         if (career.WorkChanges?.LastOrDefault()?.Day == _world.CurrentDate ||
             (career.WorkChanges is null && _world.History.Any(item => item.Type == "PersonalEmploymentChanged"
                 && item.Date == _world.CurrentDate && item.RelatedEntityIds.Contains(career.CharacterId.Value))))
@@ -184,7 +187,8 @@ public sealed partial class CampaignSimulator
         var other = (career.AwayDays ?? []).Where(d => d.Result == null
                 || d.Result == AwayDayResult.Travelled && d.Journey != null && d.Day.DayNumber + 1 >= today.DayNumber)
             .SelectMany(d => d.ScheduleDates()).Where(date => date >= today);
-        return booked.Concat(other).Distinct().Order();
+        var shifts = career.AwayShifts().Where(s => s.WorkOn >= today && career.ShiftCurrent(s)).Select(s => s.WorkOn);
+        return booked.Concat(other).Concat(shifts).Distinct().Order();
     }
 
     public WorkScheduleOffer PreviewPersonalEmployment(PersonalEmployment employment)
@@ -197,7 +201,7 @@ public sealed partial class CampaignSimulator
         var pay = career.PayWeek(monday, rate, (today, employment));
         var age = GetCharacter(career.CharacterId).Age(monday);
         pay = pay with { HealthChange = career.WorkHealth(pay, age, (today, employment)) };
-        var hours = PersonalDayHours(career, monday, employment);
+        var hours = PersonalDayHours(career, monday, employment) - career.MovedHours(monday,employment);
         foreach (var day in PendingTravelDates(career))
         {
             var balance = PersonalHoursBalance(day) + PersonalDayHours(career, day, employment) - PersonalDayHours(career, day);
@@ -229,11 +233,11 @@ public sealed partial class CampaignSimulator
         {
             DayOfWeek.Saturday => 10,
             DayOfWeek.Sunday => 8,
-            _ => (proposed ?? career.EmploymentOn(day)) switch { PersonalEmployment.FullTime => 4, PersonalEmployment.PartTime => 7, _ => 10 }
+            _ => (proposed ?? career.EmploymentOn(day)) switch { PersonalEmployment.FullTime => AwayShift.FullTimeFree, PersonalEmployment.PartTime => 7, _ => 10 }
         };
         // Weekend household responsibilities and low family support both take time out of the plan.
         if (day.DayOfWeek == DayOfWeek.Sunday) baseHours -= career.FamilySupport >= 50 ? 2 : 4;
-        return baseHours - career.ReservedAtHomeOrCollege(day) - career.CommuteHours(day,proposed);
+        return baseHours + career.MovedHours(day,proposed) - career.ReservedAtHomeOrCollege(day) - career.CommuteHours(day,proposed);
     }
 
     public int PersonalFreeHours(DateOnly day) => Math.Max(0, PersonalHoursBalance(day));
@@ -375,21 +379,29 @@ public sealed partial class CampaignSimulator
         };
     }
 
-    public void BookPersonalTrip(FixtureId id, PersonalTravel travel)
+    public void BookPersonalTrip(FixtureId id, PersonalTravel travel) => BookPersonalTrip(id,travel,false);
+
+    private void BookPersonalTrip(FixtureId id,PersonalTravel travel,bool moveShift)
     {
         var career = ActiveCareer();
         var fixture = GetFixture(id);
         var offer = QuotePersonalTrip(career, fixture, travel);
-        if (offer.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
+        if (moveShift && offer.Shift == null) throw new InvalidOperationException("The shift exchange is unavailable.");
+        if (!moveShift && offer.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var character = GetCharacter(career.CharacterId);
         var sector = travel == PersonalTravel.HomeTicket ? null : GuestWindow(fixture);
         var key = new PersonalTripId(_world.NextDeterministicGuid());
         var payment = PersonalPayment(character.Id, -offer.Cost, offer.Label);
-        var history = AddPersonalHistory("PersonalTripBooked",
-            $"{character.Name} booked {offer.Label} for {FixtureLabel(fixture)} ({offer.Cost:0.00} units).",
-            key.Value, character.Id.Value, fixture.Id.Value, payment);
+        var refs = new List<Guid> { key.Value,character.Id.Value,fixture.Id.Value,payment };
+        var text = $"{character.Name} booked {offer.Label} for {FixtureLabel(fixture)} ({offer.Cost:0.00} units).";
+        if (offer.Shift is { } swap)
+        {
+            refs.Add(swap.Contract.Value);
+            text += $" Moved {swap.Hours} h of work to {swap.WorkOn:yyyy-MM-dd} within the same pay week.";
+        }
+        var history = AddPersonalHistory("PersonalTripBooked",text,refs.ToArray());
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
-            _world.SupporterVenueOf(character.ClubAffinity, fixture)!.Value, payment, history.Id));
+            _world.SupporterVenueOf(character.ClubAffinity, fixture)!.Value, payment, history.Id) { Shift = offer.Shift });
         IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
 
@@ -410,7 +422,7 @@ public sealed partial class CampaignSimulator
             // Each ticket pays for both legs. Personal travel has separate time and price assumptions from a group charter.
             var rail = travel == PersonalTravel.AwayRail;
             amount = rail ? 24m + km * .09m : 36m + km * .14m;
-            hours = rail ? 4 + (km + 74) / 75 : 3 + (km + 119) / 120;
+            hours = AwayShift.TicketHours(travel,km,false);
         }
         // The reserved time includes advance planning. An experienced traveler spends less of it arranging a regular rail trip.
         if (travel == PersonalTravel.AwayRail && CareerPractice().KnowsAwayRoutine) hours--;
@@ -421,6 +433,7 @@ public sealed partial class CampaignSimulator
             hours = paid.Hours;
         }
         string? reason = null;
+        AwayShift? shift = null;
         if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(character.ClubAffinity, fixture) != side)
             reason = "This ticket does not serve the upcoming fixture.";
         else if (career.SocietyDay(fixture.Date)!=null || career.AwayDays?.Any(d => d.Day == fixture.Date) == true || ItineraryAt(career, fixture.Date) != null)
@@ -430,10 +443,15 @@ public sealed partial class CampaignSimulator
         else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
         else if (side == MatchdayVenue.Away && GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
             reason = SoldOut;
-        else if (PersonalFreeHours(fixture.Date) < hours) reason = $"Your current schedule cannot spare {hours} hours on matchday.";
+        else if (PersonalFreeHours(fixture.Date) < hours)
+        {
+            reason = $"Your current schedule cannot spare {hours} hours on matchday.";
+            if (journey != null && _world.PersonalBalance(character.Id) >= cost)
+                shift = PreviewAwayShift(career,fixture,hours,MinimumTripHealth(travel));
+        }
         else if (career.Health < MinimumTripHealth(travel)) reason = "You need to rest before taking this trip.";
         else if (_world.PersonalBalance(character.Id) < cost) reason = $"Your personal funds do not cover the {cost:0.00} unit ticket.";
-        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres };
+        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres, Shift = shift };
     }
 
     private bool PersonalAccess(PersonalCareer career, Fixture fixture)

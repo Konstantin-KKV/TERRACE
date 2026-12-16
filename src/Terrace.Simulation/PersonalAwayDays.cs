@@ -6,6 +6,9 @@ public enum AwayDayBlock { Hours, Health, Access, Deadline, SoldOut }
 public sealed record AwayDayOffer(AwayDayChoice Choice, OrganizationId? Group, AwayDayBlock? Block)
 {
     public GroupTravelHours? Journey { get; init; }
+    public AwayShift? Shift { get; init; }
+    public bool TransportPaid { get; init; }
+    public bool TransportShortfall { get; init; }
     public int Hours => Journey?.Matchday ?? PersonalAwayDay.Hours(Choice);
 }
 
@@ -48,7 +51,15 @@ public sealed partial class CampaignSimulator
                     && blockSeats.Remaining <= blockSeats.TotalWaiting ? AwayDayBlock.SoldOut
                 : !time ? AwayDayBlock.Hours
                 : career.Health < PersonalAwayDay.MinimumHealth(choice) ? AwayDayBlock.Health : null;
-            offers.Add(new(choice, group, block) { Journey = journey });
+            var shift = block == AwayDayBlock.Hours && journey != null
+                ? PreviewAwayShift(career,fixture,journey.Matchday,PersonalAwayDay.MinimumHealth(choice),journey) : null;
+            bool paid = group is { } payer && MatchdayPlanFor(payer,id) != null;
+            offers.Add(new(choice, group, block)
+            {
+                Journey = journey, Shift = shift, TransportPaid = paid,
+                TransportShortfall = !paid && journey != null && group is { } organization &&
+                    (shift != null || block == null) && GroupTravelShortfall(organization,fixture)
+            });
         }
         if (!released)
             foreach (var group in CareerOrganizations().Where(o => MatchdayRoster(o).Contains(actor.Id)).OrderBy(o => o.Id.Value))
@@ -59,10 +70,14 @@ public sealed partial class CampaignSimulator
         return offers;
     }
 
-    public void CommitPersonalAwayDay(FixtureId id, AwayDayChoice choice, OrganizationId? group = null)
+    public void CommitPersonalAwayDay(FixtureId id, AwayDayChoice choice, OrganizationId? group = null) =>
+        CommitAwayDay(id,choice,group,false);
+
+    private void CommitAwayDay(FixtureId id,AwayDayChoice choice,OrganizationId? group,bool moveShift)
     {
         var career = ActiveCareer();
-        var selection = PersonalAwayOffers(id).SingleOrDefault(o => o.Choice == choice && o.Group == group && o.Block == null)
+        var selection = PersonalAwayOffers(id).SingleOrDefault(o => o.Choice == choice && o.Group == group
+            && (moveShift ? o.Shift != null : o.Block == null))
             ?? throw new InvalidOperationException("This away day option is unavailable.");
         var fixture = GetFixture(id);
         var refs = new List<Guid> { career.CharacterId.Value, id.Value };
@@ -77,9 +92,15 @@ public sealed partial class CampaignSimulator
             refs.Add(route.Destination.Value);
             total += route.Outward + route.Return;
         }
-        var history = AddPersonalHistory(PersonalAwayDay.DecisionType(choice),
-            $"{Name(career.CharacterId)} set aside {total} hours for {FixtureLabel(fixture)} ({choice}).", refs.ToArray());
-        (career.AwayDays ??= []).Add(new(id, fixture.Date, choice, group, _world.CurrentDate, history.Id) { Journey = selection.Journey });
+        var text = $"{Name(career.CharacterId)} set aside {total} hours for {FixtureLabel(fixture)} ({choice}).";
+        if (selection.Shift is { } swap)
+        {
+            refs.Add(swap.Contract.Value);
+            text += $" Moved {swap.Hours} h of work to {swap.WorkOn:yyyy-MM-dd} within the same pay week.";
+        }
+        var history = AddPersonalHistory(moveShift ? AwayShift.Evidence : PersonalAwayDay.DecisionType(choice),text,refs.ToArray());
+        (career.AwayDays ??= []).Add(new(id, fixture.Date, choice, group, _world.CurrentDate, history.Id)
+            { Journey = selection.Journey, Shift = selection.Shift });
     }
 
     // A group ticket is not a personal RSVP. The actor can buy their own ticket,
@@ -109,6 +130,7 @@ public sealed partial class CampaignSimulator
     }
 
     private AwayDayResult? AwayDayConflict(PersonalCareer career, PersonalAwayDay day) =>
+        day.Shift is { } shift && career.ShiftCurrent(shift) && PersonalHoursBalance(shift.WorkOn) < 0 ||
         day.ScheduleDates().Any(date => PersonalHoursBalance(date) < 0) ? AwayDayResult.TimeConflict :
         career.Health < PersonalAwayDay.MinimumHealth(day.Choice) ? AwayDayResult.HealthConflict : null;
 

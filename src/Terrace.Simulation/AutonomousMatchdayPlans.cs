@@ -38,15 +38,19 @@ public sealed partial class CampaignSimulator
         }
     }
 
+    private decimal NpcMatchBudget(Organization group,Fixture fixture,MatchdayVenue venue)
+    {
+        var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
+        return available - (venue == MatchdayVenue.Home ? TravelReserve(group) : AwayBuffer(group,fixture,available));
+    }
+
     private void ConsiderNpcMatchday(Organization group, Fixture fixture)
     {
         if (VenueOf(group, fixture) is not { } venue || MatchdayPlanFor(group.Id, fixture.Id) is not null) return;
         int quota = GroupWindow(group, fixture)?.ForGroups ?? int.MaxValue;
         if (quota == 0) return;
         var eligible = FixtureRoster(group, fixture).Count;
-        var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
-        if (venue == MatchdayVenue.Home) available -= TravelReserve(group);
-        else available -= AwayBuffer(group,fixture,available);
+        var available = NpcMatchBudget(group,fixture,venue);
         if (eligible == 0)
         {
             var paid = SponsorNpcDelegation(group, fixture, venue, available);

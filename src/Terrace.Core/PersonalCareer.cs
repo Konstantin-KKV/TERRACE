@@ -154,6 +154,8 @@ public sealed record CareerCommitment(CareerCommitmentKind Kind, DateOnly On, in
 public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, PersonalTravel Travel, DateOnly BookedOn,
     decimal Cost, int Hours, MatchdayVenue Venue, Guid TransactionId, EventId BookedId)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AwayShift? Shift { get; init; }
     public PersonalTripResult? Result { get; init; }
     public EventId? OutcomeId { get; init; }
 }

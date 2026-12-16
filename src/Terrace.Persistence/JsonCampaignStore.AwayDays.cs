@@ -6,6 +6,7 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateAwayDays(CampaignSnapshot snapshot, WorldState world)
     {
+        var weeks = ValidateTicketShifts(world,snapshot.FormatVersion);
         var timed = world.Career?.AwayDays?.Any(day => day?.Journey != null) == true;
         if (timed && snapshot.FormatVersion < CityReservationFormatVersion ||
             !timed && snapshot.FormatVersion == CityReservationFormatVersion)
@@ -78,7 +79,13 @@ public sealed partial class JsonCampaignStore
                 refs.Add(route.Origin.Value);
                 refs.Add(route.Destination.Value);
             }
-            Require(day.Decision, day.ChosenOn, PersonalAwayDay.DecisionType(day.Choice), refs);
+            if (day.Shift is { } shift)
+            {
+                if (day.Group == null || day.Journey == null) throw new InvalidDataException("Missing group travel for a moved shift.");
+                ValidateAwayShift(world,career,day.ChosenOn,day.Decision,day.Day,day.Journey.Matchday,day.Journey.Outward > 0,shift,weeks);
+                refs.Add(shift.Contract.Value);
+            }
+            Require(day.Decision, day.ChosenOn, day.Shift != null ? AwayShift.Evidence : PersonalAwayDay.DecisionType(day.Choice), refs);
             if (day.Result is not { } result) continue;
             refs = [actor.Id.Value, day.Fixture.Value, day.Decision.Value];
             var went = result == AwayDayResult.Travelled;

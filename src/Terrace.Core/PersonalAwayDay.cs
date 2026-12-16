@@ -42,6 +42,8 @@ public sealed record PersonalAwayDay(FixtureId Fixture, DateOnly Day, AwayDayCho
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public GroupTravelHours? Journey { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AwayShift? Shift { get; init; }
     public AwayDayResult? Result { get; init; }
     public EventId? Outcome { get; init; }
     public Guid? Wage { get; init; }

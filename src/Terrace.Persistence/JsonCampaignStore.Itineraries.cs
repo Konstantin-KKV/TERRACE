@@ -51,7 +51,7 @@ public sealed partial class JsonCampaignStore
             for (int j = 0; !PersonalRefund.Closed(a) && b.Result != PersonalTripResult.MissedDeparture && j <= journey.Nights; ++j)
             {
                 var day = journey.First.Date.AddDays(j);
-                if (singles.Contains(day) || !held.Add(day))
+                if (singles.Contains(day) || career.MovedHours(day) < 0 || !held.Add(day))
                     throw new InvalidDataException("Overlapping journeys.");
             }
             var fare = journey.Fare(world.EconomyAt(club, a.BookedOn));

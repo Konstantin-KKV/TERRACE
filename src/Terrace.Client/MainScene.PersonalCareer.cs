@@ -915,6 +915,7 @@ public partial class MainScene
         var balance = _simulator.PersonalHoursBalance(match.Date);
         var returned = trip != null && PersonalRefund.Closed(trip);
         if (returned) ReturnedTicket(decision, trip);
+        if (trip?.Shift is { } ticketShift) ShowAwayShift(decision,career,ticketShift);
         if (career.AwayDays?.FirstOrDefault(d => d.Day == match.Date) is { } planForDay)
             AwayDayReceipt(decision, planForDay, balance, career);
         else if (returned)
@@ -1024,6 +1025,11 @@ public partial class MainScene
                 _ => BiographyText("+12 family support · +6 health · no weekly support loss",
                     "+12 поддержки семьи · +6 здоровья · без снижения поддержки за неделю")
             };
+            if (offer.Journey != null && (offer.Shift != null || offer.Block == null))
+                text += offer.TransportPaid ? BiographyText(" · transport paid", " · транспорт оплачен")
+                    : offer.TransportShortfall ? BiographyText(" · unbooked, over the group's current travel budget",
+                        " · брони нет, на поездку сейчас не хватает средств группы")
+                    : BiographyText(" · no transport booked yet"," · транспорт ещё не оплачен");
             if (offer.Journey is { } route && route.Outward + route.Return > 0)
                 text += "\n" + GroupTripHours(route);
             var reason = offer.Block switch
@@ -1055,9 +1061,41 @@ public partial class MainScene
             SetAvailability(book, reason);
             var detail = OverviewLabel(row, reason == null ? text : reason + " · " + text, 17, reason == null ? Ink : Burgundy);
             detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            if (offer.Shift is { } swap && offer.Group is { } owner)
+            {
+                var alternative = Columns(page);
+                var earlier = OverviewDate(swap.WorkOn);
+                var label = BiographyText($"Move {swap.Hours} h and sign up", $"Записаться · смена +{swap.Hours} ч");
+                var shiftButton = AddButton(alternative,label,() => RunCareerAction(() =>
+                {
+                    _simulator.CommitPersonalAwayShift(match.Id,owner);
+                    _personalFixture = match.Id;
+                    return BiographyText($"Extra work on {earlier} · {swap.Hours} h", $"Длинная смена {earlier} · +{swap.Hours} ч");
+                }, $"post-{match.Id.Value}"));
+                shiftButton.Name = "away-shift-" + owner.Value;
+                shiftButton.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                actionButtons.Add(shiftButton);
+                var terms = BiographyText($"Work {swap.Hours} h longer on {earlier} for the same pay. From then through matchday your shifts are fixed, even if the group stays home.",
+                    $"Отработать ещё {swap.Hours} ч {earlier} за ту же зарплату. С этого дня до конца матча график фиксирован, даже если выезд отменят.");
+                OverviewLabel(alternative,terms,17,Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            }
         }
         var width = actionButtons.Max(b => b.GetCombinedMinimumSize().X);
         foreach (var button in actionButtons) button.CustomMinimumSize = new Vector2(width, button.CustomMinimumSize.Y);
+    }
+
+    private void ShowAwayShift(VBoxContainer ticket,PersonalCareer career,AwayShift swap)
+    {
+        var earlier = OverviewDate(swap.WorkOn);
+        var terms = career.ShiftCurrent(swap)
+            ? BiographyText($"{earlier} · {swap.Hours} h more work. Matchday · {swap.Hours} h less. Same pay.",
+                $"{earlier} смена длиннее на {swap.Hours} ч, в день матча короче на столько же. Зарплата прежняя.")
+            : BiographyText("Work schedule changed. The original swap no longer applies.",
+                "График изменился. Договорённость о переносе смены больше не действует.");
+        if (_world.CurrentDate < swap.WorkOn && career.ShiftCurrent(swap))
+            terms += BiographyText($" Changing jobs before {earlier} cancels the swap.",
+                $" Смена работы до {earlier} отменит перенос.");
+        OverviewLabel(ticket,terms,17,Ink).Name = "away-shift-receipt";
     }
 
     private void AwayDayReceipt(VBoxContainer ticket, PersonalAwayDay plan, int balance, PersonalCareer career)
@@ -1069,6 +1107,7 @@ public partial class MainScene
             _ => BiographyText("Family time reserved", "День с семьёй запланирован")
         };
         BoldLabel(ticket, title + " · " + OverviewDate(plan.Day), 21, Burgundy).Name = "away-day-receipt";
+        if (plan.Shift is { } swap) ShowAwayShift(ticket,career,swap);
         if (plan.Group is { } group)
         {
             if (plan.Journey is { } route && route.Outward + route.Return > 0)
@@ -1180,7 +1219,7 @@ public partial class MainScene
         else if (offer.UnavailableReason?.StartsWith("Your current schedule cannot spare", StringComparison.Ordinal) == true)
             blocked = CareerUi("trade-hours-short", freeOnMatchday, -leftHours);
         else if (blocked is not null) BoldLabel(text, blocked, 18, Burgundy);
-        else if (budget is not null && budget.Remaining < offer.Cost)
+        if ((blocked == null || offer.Shift != null) && budget is not null && budget.Remaining < offer.Cost)
         {
             var gap = Money(budget.Shortfall + offer.Cost - budget.Remaining);
             var date = OverviewDate(budget.Due);
@@ -1199,6 +1238,24 @@ public partial class MainScene
         book.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(book);
         SetAvailability(book, blocked);
+        if (offer.Shift is { } swap)
+        {
+            book.Visible = false;
+            var earlier = OverviewDate(swap.WorkOn);
+            var terms = BiographyText($"Work {swap.Hours} h more on {earlier}. Pay stays the same. From then through matchday your shifts are fixed, even after a refund.",
+                $"{earlier} отработать ещё {swap.Hours} ч за ту же зарплату. С этого дня до конца матча график фиксирован даже при возврате билета.");
+            OverviewLabel(text,terms,17,Ink);
+            var shifted = "shift-ticket-" + offer.Travel;
+            var buy = AddButton(text,BiographyText($"Move hours and pay {Money(offer.Cost)}", $"Сдвинуть смену и оплатить {Money(offer.Cost)}"),() =>
+                RunCareerAction(() =>
+                {
+                    _personalFixture = match.Id;
+                    _simulator.BookPersonalTripWithShift(match.Id,offer.Travel);
+                    return CareerUi("offer-booked", transport);
+                },shifted));
+            buy.Name = shifted;
+            buy.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        }
 
         var price = EditorialLabel(row, Money(offer.Cost), 38, offer.UnavailableReason is null ? Ink : MutedInk);
         price.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -1879,6 +1936,9 @@ public partial class MainScene
             yield return (journey, BiographyText("Journey home after returning the match ticket", "Обратная дорога после сдачи билета на матч"));
         if (_simulator.StopoverHours(day) is var held && held > 0)
             yield return (held, BiographyText("Away between matches", "В дороге между матчами"));
+        foreach (var shift in career.AwayShifts())
+            if (shift.WorkOn == day && career.ShiftCurrent(shift))
+                yield return (shift.Hours,BiographyText($"Work moved from {OverviewDate(shift.Match)}", $"Работа за {OverviewDate(shift.Match)}"));
         foreach (var plan in career.AwayDays ?? [])
         {
             if (plan.Day == day) yield return (plan.ReservedHours(), AwayDayLabel(plan.Choice, plan.Result));
@@ -2044,6 +2104,7 @@ public partial class MainScene
                 "Для организатора нужны две смены, два матча, 15 очков репутации и пройденный курс логистики.",
             "That work schedule is already in effect." => "Этот график уже действует.",
             "You can change your work schedule once a day." => "График работы можно менять раз в день.",
+            AwayShift.Locked => "Смена уже началась. Изменить график можно на следующий день после матча.",
             "Today's commitments leave too little time for this shift." => "На эту смену уже не хватает времени из-за сегодняшних дел.",
             "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",
             "The first household bill has not settled yet." => "Сначала дождитесь первого расчёта за хозяйство.",
