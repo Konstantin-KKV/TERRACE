@@ -210,6 +210,9 @@ public partial class MainScene
                     PressBlock.Evidence => BiographyText("A public result is missing.","Нет подтверждённого итога."),
                     _ => null
                 };
+                if (article == null && career.CurrentName != null)
+                    BoldLabel(sheet,BiographyText("New byline · ","Подпись нового материала · ") +
+                        career.Signature(supporter),18,Burgundy).Name = "press-signature";
                 if (article == null)
                     WriteLine(sheet,fixture,BiographyText("File private draft · 1h","В черновики · 1 ч"),reason,null,copy => Perform(() =>
                     {

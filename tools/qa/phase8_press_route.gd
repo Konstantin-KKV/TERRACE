@@ -21,6 +21,12 @@ func write_note(copy: String) -> bool:
     await process_frame
     return check(input.text == copy,"The field failed to accept a signed line.")
 
+func ink_before() -> bool:
+    return true
+
+func ink_after(_article: Dictionary) -> bool:
+    return true
+
 func run() -> void:
     var isolated := "terrace-culture-press-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir",true)
@@ -45,12 +51,14 @@ func run() -> void:
     if not await capture("01-opening.png") or not await click("press-next",true): return
     if not await click("trip-HomeTicket",true): return
     if not await click(choose("To next fixture","К матчу")): return
+    if not await ink_before(): return
     if not await click("read-reporting",true): return
     if not await click("press-desk-FinalScore",true) or not await click("press-desk-InTheEnd",true): return
     var original := choose("I remembered the singing after the whistle.","Мне запомнилось пение после свистка.")
     if not await write_note(original) or not await capture("02-pitch.png"): return
     if not await click("press-draft",true): return
     var stored := await article()
+    if not await ink_after(stored): return
     if not check(stored.get("Copy") == original and stored.get("Published") == null,"Draft was published prematurely."): return
     if not await click(choose("Load","Загрузить")) or not await click("read-reporting",true): return
     if not await capture("03-draft.png") or not await click("press-publish",true): return

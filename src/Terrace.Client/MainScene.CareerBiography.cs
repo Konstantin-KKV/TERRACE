@@ -419,6 +419,9 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type == Nameplate.Evidence &&
+            career.Names?.Find(n => n.Entry(career).Id == record.Id) is { } card)
+            return SignatureText(card);
         if (record.Type == "CareerCommitment" && career.CityVisits?.Find(v => v.Meeting == record.Id) is { } visit)
             return VisitTitle(visit);
         if (PressBook.IsRecord(record.Type) && career.Press?.Reports.Find(r => r.RecordIds().Contains(record.Id)) is { } report)

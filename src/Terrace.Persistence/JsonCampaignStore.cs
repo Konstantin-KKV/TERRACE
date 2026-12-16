@@ -79,7 +79,8 @@ public sealed partial class JsonCampaignStore
     internal const int LocalMosaicFormatVersion = 50;
     internal const int GuestAdmissionFormatVersion = 51;
     internal const int PersonalRefundFormatVersion = 52;
-    public const int CurrentFormatVersion = PersonalRefundFormatVersion;
+    internal const int NameplateVersion = 53;
+    public const int CurrentFormatVersion = NameplateVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -97,7 +98,8 @@ public sealed partial class JsonCampaignStore
             CircuitOrigin = world.CircuitOrigin,
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
-            FormatVersion = world.Career?.Trips.Any(PersonalRefund.Closed) == true ? PersonalRefundFormatVersion
+            FormatVersion = world.Career?.Names != null ? NameplateVersion
+                : world.Career?.Trips.Any(PersonalRefund.Closed) == true ? PersonalRefundFormatVersion
                 : world.GuestSectors.Count > 0 ? GuestAdmissionFormatVersion
                 : world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null)))
                 ? LocalMosaicFormatVersion
@@ -570,6 +572,7 @@ public sealed partial class JsonCampaignStore
         ValidateAwayDays(snapshot, world);
         ValidatePersonalItineraries(snapshot, world);
         ValidatePersonalRefunds(snapshot, world);
+        ValidateSignatures(world, snapshot.FormatVersion);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))

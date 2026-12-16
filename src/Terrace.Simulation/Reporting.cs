@@ -67,7 +67,7 @@ public sealed partial class CampaignSimulator
         var author = GetCharacter(career.CharacterId);
         var stamp = _world.PassportStamps.Single(s => s.CharacterId == author.Id && s.FixtureId == fixtureId);
         var score = game.Result!.Value;
-        var report = new Dispatch(fixtureId, author.Id, author.Name, ResultSource(game)!.Id, stamp.HistoryId, game.Date,
+        var report = new Dispatch(fixtureId, author.Id, career.Signature(author), ResultSource(game)!.Id, stamp.HistoryId, game.Date,
             stamp.Ground, ClubName(game.HomeClubId), ClubName(game.AwayClubId), score.HomeGoals, score.AwayGoals, desk,
             _world.CurrentDate, copy, PressKey(career,fixtureId,PressBook.Drafted));
         (career.Press ??= new()).Reports.Add(report);

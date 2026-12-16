@@ -513,6 +513,8 @@ public partial class MainScene
         var journal = CareerUi("diary-kicker").ToUpper(UiCulture);
         CareerKicker(title, journal, TerraceDesign.Focus);
         EditorialLabel(title, character.Name, 47, Sheet);
+        if (career.CurrentName is { Nickname.Length: > 0 } current)
+            OverviewLabel(title,SignatureText(current),18,TerraceDesign.Focus).Name = "journal-signature";
         var club = _world.Clubs[character.ClubAffinity];
         var colour = TerraceDesign.ResolveClubTheme(club);
         Rule(title, colour.Palette.Accent, 5);

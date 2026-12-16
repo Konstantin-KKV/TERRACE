@@ -200,6 +200,7 @@ public partial class MainScene
         var lines = ColumnBody(clubRow);
         BoldLabel(lines, club.Name.ToUpper(UiCulture), 19, Burgundy);
         OverviewLabel(lines, AtlasCityLabel(character.Locality ?? club.City), 18, Ink);
+        var signature = BuildSignature(subject,career);
         page = ColumnBody(spread);
         OverviewLabel(page, BiographyText("Optional. Separate multiple entries with a semicolon.",
             "Заполняется по желанию. Несколько значений разделяются точкой с запятой."), 17, MutedInk);
@@ -238,11 +239,23 @@ public partial class MainScene
                 else warning.Text = _careerRejection.Value.Message;
                 return;
             }
+            if (!signature(false)) return;
             RunCareerAction(() =>
             {
+                signature(true);
                 _simulator.SetSupporterIdentity(blank ? null : profile);
                 return BiographyText("Personal particulars saved.", "Личные сведения сохранены.");
             });
         }).Name = "career-identity-save";
+        if (career.Names is { Count: > 0 } names)
+        {
+            Rule(page,RuleInk,1);
+            BoldLabel(page,BiographyText("FROM MY JOURNAL","ИЗ ДНЕВНИКА"),17,Burgundy);
+            foreach (var card in names.TakeLast(3).Reverse())
+                OverviewLabel(page,$"{MatchDate(card.From)}   /   {SignatureText(card)}   ·   {NameOriginText(card.Origin)}",17,Ink);
+            if (names.Count > 3)
+                RoomLink(page,BiographyText("All entries in My story","Все записи в разделе «Мой путь»"),
+                    () => ReadPaper(_journalDesk,"career-path")).Name = "signature-history";
+        }
     }
 }

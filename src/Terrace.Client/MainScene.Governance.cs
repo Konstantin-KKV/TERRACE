@@ -377,7 +377,10 @@ public partial class MainScene
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.3f };
         body.AddThemeConstantOverride("separation", 0);
         spread.AddChild(body);
-        var name = AddButton(body, seat.Name, () => OpenCouncilMember(seat.CharacterId));
+        var current = _world.Career;
+        var publicName = current?.CharacterId == seat.CharacterId && current.CurrentName is { Public: true } cardName
+            ? $"{seat.Name} · «{cardName.Nickname}»" : seat.Name;
+        var name = AddButton(body, publicName, () => OpenCouncilMember(seat.CharacterId));
         name.Name = $"council-profile-member-{seat.CharacterId.Value}";
         name.Flat = true;
         name.AddThemeColorOverride("font_color", Burgundy);
@@ -386,7 +389,7 @@ public partial class MainScene
         name.AddThemeColorOverride("font_pressed_color", Colors.White);
         name.AddThemeColorOverride("font_hover_pressed_color", Colors.White);
         name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        name.TooltipText = seat.Name;
+        name.TooltipText = publicName;
         name.Alignment = HorizontalAlignment.Left;
         name.AddThemeFontOverride("font", _editorialFont);
         name.AddThemeFontSizeOverride("font_size", 20);
