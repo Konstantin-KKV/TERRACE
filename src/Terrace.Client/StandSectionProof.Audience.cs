@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Terrace.Core;
 using Terrace.Application;
 
 public partial class StandSectionProof
@@ -244,6 +245,59 @@ public partial class StandSectionProof
         return _nearTreadHeight > 0 ? Math.Min(scale, _nearTreadHeight * 1.24f) : scale;
     }
 
+    private int _lastBystanders = -1;
+
+    // In a sparse rehearsal, the ordinary spectators gravitate towards the
+    // display. Only move someone already queued for this tread. Keep their pose,
+    // height, clothing, shade and place in the depth order. Never recruit them.
+    private int GatherByPanels(Func<float,float,Vector2> project,int queued,float depth,float height,Span<bool> filled)
+    {
+        Span<bool> settled = stackalloc bool[queued];
+        settled.Clear();
+        int moved=0;
+        for (int k=0;k<_hem.Count;k++)
+        {
+            if (filled[k]) continue;
+            // Reserve the two flanks first. A cluster at one edge can
+            // spread across the same row without cloning people.
+            var edge = _hem[k%2==0 ? _hem.Count-1-k/2 : k/2];
+            if (_element?.Invoke(edge.Row,edge.Col)!=DesignElementKind.Cards) continue;
+            float hem = (edge.Row+1f)/_pattern.Count-_rigClearance;
+            if (depth<=hem) continue;
+            float x = (edge.Left+edge.Right)*.5f;
+            if (!OpenTread(x,depth)) continue;
+            var target = project(x,depth);
+            float drop = (target.Y-project(x,hem).Y)/height;
+            if (drop is < .92f or > 1.65f || target.X<height*.25f || target.X>Size.X-height*.25f ||
+                target.Y>Size.Y || HolderStandingAt(target,height)) continue;
+
+            int nearest=-1;
+            float start = project(0,depth).X, span = project(1,depth).X-start;
+            float distance=height*7f;
+            for (int j=0;j<queued;j++)
+            {
+                ref readonly var person = ref _rowFigures[j];
+                float gap=MathF.Abs(person.Feet.X-target.X);
+                if (gap<height*.48f) { settled[j]=true; filled[k]=true; nearest=-1; break; }
+                if (settled[j] || gap>=distance || person.Pose is 34 or 35 or 43) continue;
+                // Do not move an ordinary spectator across a gangway.
+                float source = (person.Feet.X-start)/Math.Max(1f,span);
+                bool sameBlock=true;
+                for(int p=1;p<12;p++)
+                    if (!OpenTread(Mathf.Lerp(x,source,p/12f),depth)) { sameBlock=false; break; }
+                if (!sameBlock) continue;
+                nearest=j;
+                distance=gap;
+            }
+            if (nearest<0) continue;
+            filled[k]=true;
+            settled[nearest]=true;
+            _rowFigures[nearest].Feet=target;
+            moved++;
+        }
+        return moved;
+    }
+
     // These are drawn locations within a photographic bank, not numbered seats.
     // Upper rings and side blocks have separate masks so the image never fills the
     // entrances, roof or fences. The visitor overlay is on the locator only.
@@ -273,7 +327,11 @@ public partial class StandSectionProof
         var array = Season;
         bool seated = _cutoutCount > 12 && _view.Key is "modern-arena" or "italian-curved" or "eastern-europe";
         // Pixels per head can fall below one at the wide lens. Cull outside the crop.
-        int painted = 0;
+        int painted = 0, bystanders = 0;
+        bool gather = ObservePrint!=null && !IsResult && _people is > 0 and <= 8 && _gripCount>0 &&
+            _hem.Count>1 && _publicFraction is > 0f and < .45f;
+        Span<bool> filled = stackalloc bool[gather ? _hem.Count : 0];
+        filled.Clear();
         var bounds = Size;
         PaintGallery(project,publicView,density,ref painted);
         float course = (1.17f + rise) / rows;
@@ -344,8 +402,10 @@ public partial class StandSectionProof
                 if (queued == _rowFigures.Length) { PaintRank(queued); queued = 0; }
                 ++painted;
             }
+            if (gather && queued>0) bystanders+=GatherByPanels(project,queued,depth,height,filled);
             if (queued != 0) PaintRank(queued);
         }
+        if (_lastBystanders!=bystanders) SetMeta("panel_bystanders",_lastBystanders=bystanders);
         if (_backgroundCount != painted) SetMeta("background_marks",_backgroundCount=painted);
     }
 

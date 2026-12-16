@@ -354,6 +354,7 @@ public partial class StandSectionProof
         if (_coverage <= 0 || _pattern.Count == 0 || _pattern[0].Length == 0)
         {
             ObservePrint?.Invoke(0,0,0,0);
+            StampPanelFrame(0,0);
             StampMaterials(0);
             StampRigging(0,0,0,0);
             if (_paintedHands != 0) SetMeta("visible_gripping_hands", _paintedHands = 0);

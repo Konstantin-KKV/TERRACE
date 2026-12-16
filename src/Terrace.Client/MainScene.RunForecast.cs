@@ -158,7 +158,7 @@ public partial class MainScene
                 games[(game+1)%games.Length],0,false);
             if (fares.Count>1) Swap("transport",T($"Fare {fareIndex+1}/{fares.Count} →",$"Тариф {fareIndex+1}/{fares.Count} →"),
                 fixture,(fareIndex+1)%fares.Count,sparse);
-            if (trip.Hands>0) Swap("sparse",sparse ? T("Restore crew","Весь состав") : T("One absent","Без одного"),
+            if (trip.Hands>0) Swap("sparse",sparse ? T("Bring one back","Вернуть одного") : T("Try one fewer","Убрать одного"),
                 fixture,fareIndex,!sparse);
             title.Text = MatchDate(fixture.Date)+"  /  "+ground;
             title.Name = "run-venue";
@@ -234,7 +234,7 @@ public partial class MainScene
             tripLabel.SetMeta("crew",trip.Hands);
             tripLabel.SetMeta("sparse",sparse);
             tripLabel.SetMeta("booking",trip.Booking?.Value.ToString() ?? "");
-            meta.Text = (sparse ? T("One absent · ","Без одного · ") : "")+
+            meta.Text = (sparse ? T($"Crew {trip.Hands-1} of {trip.Hands} · ",$"Состав {trip.Hands-1} из {trip.Hands} · ") : "")+
                 T($"Print budget {Money(trip.PrintBudget)}",$"На печать {Money(trip.PrintBudget)}");
         }
         var body = Columns(sheet,12);
