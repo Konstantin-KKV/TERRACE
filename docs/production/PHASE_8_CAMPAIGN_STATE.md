@@ -51,3 +51,7 @@ Use [the signature contract](PHASE_8_SIGNATURES.md) for private and public credi
 ## After 77e4d0a
 
 The latest integrated format is 56. This covers optional home-sector copies, official statements, sports, signatures and lower versions in descending order. Use the [checkpoint table](PHASE_8_CHECKPOINTS.md) for native evidence and the exact simulation and persistence totals. The local cup is a pilot with two live teammates and a simulated opposition. The official audience is limited to actual witnesses, with delivery distinct from readership or votes. Only a paid solo home print can order further copies on the second surface. Next extend self-description and privacy, recheck long-run planning, personal roles and derived group editions. Preserve the verified 9996602 internal app separately.
+
+## After 00f10b1
+
+Current highest optional format v57. [Self-records](PHASE_8_SELF_RECORDS.md) take precedence when present. Sports roles continue to use v54. Current native QA uses the profile itself, the two coached and volunteering routes, the group newspaper and the home pair desk. Continue long-run profiling and the century control while validating further creative and collection work. The original signed observations, public minutes and archived personal file remain separate. Use only a verified local source for artwork.
