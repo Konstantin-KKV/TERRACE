@@ -1,0 +1,98 @@
+using System.Collections.Frozen;
+
+namespace Terrace.Core;
+
+/// <summary>Approximate city centres, never stadium or person locations. Point IDs refer to the source gazetteer.</summary>
+public readonly record struct CityPosition(CityId City, CountryId Country, int GeoNamesId, double Latitude, double Longitude);
+
+/// <summary>Simulated one-way travel, not a timetable or a road network.</summary>
+public readonly record struct CityJourney(int Kilometres, int Minutes, int BookingDays);
+
+/// <summary>City identities survive promotion, translation and alternate stadium assignments.</summary>
+public static class CityJourneyRegistry
+{
+    // Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0, rounded to 0.01 degree.
+    // Source versions and the authored distance model are recorded in docs/research/PHASE_8_CITY_TRAVEL.md.
+    private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
+    private static readonly CountryId Germany = new(new Guid("71000000-0000-0008-0002-000000000001"));
+
+    private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
+        new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
+            country switch { 1 => Serbia, 2 => Germany, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            feature, latitude, longitude);
+
+    public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
+    {
+        Point(1, 1, 792680, 44.80, 20.47), // Beograd
+        Point(1, 2, 3194360, 45.25, 19.84), // Novi Sad
+        Point(1, 3, 787657, 43.32, 21.90), // Niš
+        Point(1, 4, 787237, 44.87, 20.64), // Pančevo
+        Point(1, 5, 785285, 42.69, 22.17), // Surdulica
+        Point(1, 6, 3196153, 44.53, 19.24), // Loznica
+        Point(1, 7, 787595, 43.14, 20.51), // Novi Pazar
+        Point(1, 8, 789128, 44.02, 20.92), // Kragujevac
+        Point(1, 9, 3191376, 44.75, 19.69), // Šabac
+        Point(1, 10, 788452, 43.86, 20.14), // Lučani
+        Point(1, 11, 784795, 44.46, 20.07), // Ub
+        Point(2, 1, 2954172, 48.37, 10.90), // Augsburg
+        Point(2, 2, 2950159, 52.52, 13.41), // Berlin
+        Point(2, 3, 2944388, 53.08, 8.81), // Bremen
+        Point(2, 4, 2935517, 51.51, 7.47), // Dortmund
+        Point(2, 5, 2925533, 50.12, 8.68), // Frankfurt am Main
+        Point(2, 6, 2925177, 48.00, 7.85), // Freiburg im Breisgau
+        Point(2, 7, 2921466, 51.51, 7.10), // Gelsenkirchen
+        Point(2, 8, 2911298, 53.55, 9.99), // Hamburg
+        Point(2, 9, 2886242, 50.93, 6.95), // Köln
+        Point(2, 10, 2879139, 51.34, 12.37), // Leipzig
+        Point(2, 11, 2878234, 51.03, 6.98), // Leverkusen
+        Point(2, 12, 2874225, 49.98, 8.28), // Mainz
+        Point(2, 13, 2869894, 51.19, 6.44), // Mönchengladbach
+        Point(2, 14, 2867714, 48.14, 11.58), // München
+        Point(2, 15, 2855745, 51.72, 8.75), // Paderborn
+        Point(2, 16, 2831872, 49.25, 8.88), // Sinsheim
+        Point(2, 17, 2830452, 49.32, 7.13), // Spiesen-Elversberg
+        Point(2, 18, 2825297, 48.78, 9.18), // Stuttgart
+        Point(2, 20, 2949186, 52.03, 8.53), // Bielefeld
+        Point(2, 21, 2947416, 51.48, 7.22), // Bochum
+        Point(2, 22, 2945024, 52.27, 10.53), // Braunschweig
+        Point(2, 23, 2939811, 51.76, 14.33), // Cottbus
+        Point(2, 24, 2938913, 49.87, 8.65), // Darmstadt
+        Point(2, 25, 2935022, 51.05, 13.74), // Dresden
+        Point(2, 26, 2923544, 49.48, 10.99), // Fürth
+        Point(2, 28, 2910831, 52.37, 9.73), // Hannover
+        Point(2, 29, 2907851, 48.68, 10.15), // Heidenheim an der Brenz
+        Point(2, 30, 2894003, 49.44, 7.77), // Kaiserslautern
+        Point(2, 31, 2892794, 49.01, 8.40), // Karlsruhe
+        Point(2, 32, 2891122, 54.32, 10.13), // Kiel
+        Point(2, 33, 2874545, 52.13, 11.63), // Magdeburg
+        Point(2, 34, 2861650, 49.45, 11.08), // Nürnberg
+        Point(2, 35, 2856883, 52.27, 8.05), // Osnabrück
+        Point(2, 36, 2806654, 52.42, 10.78), // Wolfsburg
+    }.ToFrozenDictionary(p => p.City);
+
+    // Keep scene refresh and NPC decisions free of trigonometry and route-network queries.
+    private static readonly Lazy<FrozenDictionary<(CityId, CityId), CityJourney>> Routes = new(() =>
+        (from origin in Positions.Values
+         from destination in Positions.Values
+         where origin.Country == destination.Country
+         select (origin, destination)).ToFrozenDictionary(pair => (pair.origin.City, pair.destination.City),
+            pair => Estimate(pair.origin, pair.destination)));
+
+    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany);
+
+    public static CityJourney? Between(CityId origin, CityId destination) =>
+        Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;
+
+    private static CityJourney Estimate(CityPosition origin, CityPosition destination)
+    {
+        if (origin.City == destination.City) return new CityJourney(10, 30, 1);
+        const double radians = Math.PI / 180;
+        var lat = Math.Sin((destination.Latitude - origin.Latitude) * radians / 2);
+        var lon = Math.Sin((destination.Longitude - origin.Longitude) * radians / 2);
+        var chord = lat * lat + Math.Cos(origin.Latitude * radians) * Math.Cos(destination.Latitude * radians) * lon * lon;
+        var directKm = 12742 * Math.Asin(Math.Sqrt(Math.Clamp(chord, 0, 1)));
+        var km = Math.Max(10, 5 * (int)Math.Round(directKm * 1.22 / 5, MidpointRounding.AwayFromZero));
+        var minutes = 20 + 5 * ((km * 60 + 374) / 375);
+        return new CityJourney(km, minutes, km >= 250 ? 3 : km >= 110 ? 2 : 1);
+    }
+}

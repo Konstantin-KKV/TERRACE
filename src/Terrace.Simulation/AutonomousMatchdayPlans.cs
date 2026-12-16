@@ -15,7 +15,7 @@ public sealed partial class CampaignSimulator
     {
         if (!_autonomousMatchdayPlanning || date == DateOnly.MaxValue) return;
 
-        var lookAhead = SerrandiaPyramid.IsEnrolled(_world) ? 3 : 1;
+        var lookAhead = CityJourneyRegistry.Covers(_world) || SerrandiaPyramid.IsEnrolled(_world) ? 3 : 1;
         var fixtures = _world.Fixtures
             .Where(item => item.Date > date && item.Date.DayNumber - date.DayNumber <= lookAhead
                 && item.Result is null && item.Kind == FootballFixtureKind.Club)

@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-/// <summary>Published game timetable for a fictional rail corridor. Kilometres are one-way and prices cover the group's booking.</summary>
+/// <summary>Simulated journey for a known corridor or city pair. Kilometres are one-way and prices cover the group's booking.</summary>
 public sealed record RegionalAwayJourney(string Origin, string Destination, int Kilometres, int Minutes, int BookingDays)
 {
     internal decimal Fare(string option) => option switch
@@ -22,11 +22,19 @@ public sealed partial class CampaignSimulator
 
     public RegionalAwayJourney? RegionalJourneyFor(OrganizationId owner, FixtureId id)
     {
-        if (!SerrandiaPyramid.IsEnrolled(_world)) return null;
+        var coverage = CityJourneyRegistry.Covers(_world);
+        if (!coverage && !SerrandiaPyramid.IsEnrolled(_world)) return null;
         var fixture = GetFixture(id);
         var group = GetOrganization(owner);
-        if (group.ClubId != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club
-            || !SerrandiaStops.Value.TryGetValue(fixture.AwayClubId, out var from) || !SerrandiaStops.Value.TryGetValue(fixture.HomeClubId, out var to)) return null;
+        if (group.ClubId != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club) return null;
+        if (coverage && _world.Clubs[group.ClubId].HomeVenueId is { } departure &&
+            _world.GroundIdOf(fixture) is { } destination &&
+            _world.Venues.TryGetValue(departure, out var home) && _world.Venues.TryGetValue(destination, out var ground) &&
+            CityJourneyRegistry.Between(home.CityId, ground.CityId) is { } trip)
+            return new(_world.Cities[home.CityId].Name, _world.Cities[ground.CityId].Name,
+                trip.Kilometres, trip.Minutes, trip.BookingDays);
+
+        if ((coverage && !SerrandiaPyramid.IsEnrolled(_world)) || !SerrandiaStops.Value.TryGetValue(fixture.AwayClubId, out var from) || !SerrandiaStops.Value.TryGetValue(fixture.HomeClubId, out var to)) return null;
         var distance = Math.Abs(to - from);
         var minutes = 15 + (int)Math.Ceiling(distance * 1.15 / 5) * 5;
         return new(_world.Clubs[fixture.AwayClubId].City, _world.Clubs[fixture.HomeClubId].City,
