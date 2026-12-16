@@ -59,8 +59,14 @@ public static class CircuitStarts
 
     private static WorldState CountryWorld(CircuitRegister registry, int seed)
     {
-        Verify(registry);
         var world = CampaignFactory.CreateNewCampaign(seed);
+        InstallCountry(world,registry);
+        return world;
+    }
+
+    private static void InstallCountry(WorldState world, CircuitRegister registry)
+    {
+        Verify(registry);
         var pack = registry.Regions.Single().Pack;
         using var data = typeof(CircuitStarts).Assembly.GetManifestResourceStream($"Terrace.Content.{pack}.json")!;
         var clubs = FootballContentImporter.Import(world,data).ToHashSet();
@@ -68,13 +74,33 @@ public static class CircuitStarts
             throw new InvalidDataException("A club is missing from the opening draw.");
         RegionalCircuitCampaign.AddCohort(world,pack+"-groups",clubs);
         registry.Schedule!.Open(world,registry);
-        return world;
     }
 
     public static IReadOnlyList<CircuitStart> CountryOptions(string key)
     {
         var registry = CircuitRegister.For(key);
         return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry).ToList().AsReadOnly();
+    }
+
+    public const string Serbia = "terrace-danube";
+    public const string Germany = "terrace-rhine";
+    public static IReadOnlyList<CircuitStart> LinkedOptions() =>
+        CountryOptions(Serbia).Concat(CountryOptions(Germany)).ToList().AsReadOnly();
+
+    public static WorldState CreateLinked(int seed, OrganizationId? choice)
+    {
+        var first = CircuitRegister.For(Serbia);
+        var second = CircuitRegister.For(Germany);
+        var world = CountryWorld(first,seed);
+        InstallCountry(world,second);
+        var selected = Describe(world,first).Concat(Describe(world,second))
+            .FirstOrDefault(s => choice == null || s.Group == choice)
+            ?? throw new InvalidOperationException("Unknown organization in linked campaign.");
+        if (selected.Region.Country == second.Regions.Single().Country) (first,second) = (second,first);
+        world.BindCircuit(new(first.Key,first.Revision,first.Digest,first.Epoch,first.Simulation,seed,false,
+            selected.Group.Value,selected.Club.Id.Value,selected.City.Id.Value), CircuitLink.From(second));
+        world.SelectOrganization(selected.Group);
+        return world;
     }
 
     public static WorldState CreateCountry(string key, int seed, OrganizationId? choice)

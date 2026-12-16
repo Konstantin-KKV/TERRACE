@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -57,6 +57,9 @@ public partial class StartScene : Control
             ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
             ["format-northern"] = ("Northern Circuit", "Северный круг"),
             ["format-regional"] = ("Regional circuit", "Региональные лиги"),
+            ["format-linked"] = ("Serbia + Germany · 4 divisions", "Сербия + Германия · 4 дивизиона"),
+            ["format-linked-detail"] = ("67 fictional groups. Full scores in both countries. Monthly news from the other league. Larger saves and slower turns.",
+                "67 вымышленных групп. Все счета в обеих странах. Сводки из другой страны раз в месяц. Сохранения крупнее, ход дольше."),
             ["format-danube"] = ("Serbia · 2026/27", "Сербия · 2026/27"),
             ["format-rhine"] = ("Germany · 2026/27", "Германия · 2026/27"),
             ["format-danube-detail"] = ("Peta skela, Beograd. After 26 rounds, six clubs play for the title and eight for survival. Fictional clubs and feeder tier.",
@@ -398,6 +401,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.SerrandiaPyramid);
         _format.AddItem(string.Empty, (int)CampaignFormat.Danube);
         _format.AddItem(string.Empty, (int)CampaignFormat.Rhine);
+        _format.AddItem(string.Empty, (int)CampaignFormat.Linked);
         _format.Select(0);
         _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
@@ -524,6 +528,7 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.RegionalCircuit, T("format-regional"));
         _format.SetItemText((int)CampaignFormat.Danube, T("format-danube"));
         _format.SetItemText((int)CampaignFormat.Rhine, T("format-rhine"));
+        _format.SetItemText((int)CampaignFormat.Linked, T("format-linked"));
         _format.SetItemText((int)CampaignFormat.SerrandiaPyramid, T("format-pyramid"));
         ShowFormatDescription();
         _seedLabel.Text = T("seed");
@@ -543,6 +548,7 @@ public partial class StartScene : Control
             CampaignFormat.SerrandiaPyramid => "format-pyramid-detail",
             CampaignFormat.Danube => "format-danube-detail",
             CampaignFormat.Rhine => "format-rhine-detail",
+            CampaignFormat.Linked => "format-linked-detail",
             _ => "format-classic-detail"
         };
         _formatTitle.Text = _format.GetItemText(_format.Selected);

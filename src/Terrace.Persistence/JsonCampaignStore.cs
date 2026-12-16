@@ -75,7 +75,8 @@ public sealed partial class JsonCampaignStore
     internal const int CityReservationFormatVersion = 46;
     internal const int LayerNameFormatVersion = 47;
     internal const int ItineraryFormatVersion = 48;
-    public const int CurrentFormatVersion = ItineraryFormatVersion;
+    internal const int LinkedFormatVersion = 49;
+    public const int CurrentFormatVersion = LinkedFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -91,7 +92,9 @@ public sealed partial class JsonCampaignStore
         var snapshot = new CampaignSnapshot
         {
             CircuitOrigin = world.CircuitOrigin,
-            FormatVersion = PersonalItinerary.HasReservations(world.Career) ? ItineraryFormatVersion
+            LinkedCircuit = world.LinkedCircuit,
+            FormatVersion = world.LinkedCircuit != null ? LinkedFormatVersion
+                : PersonalItinerary.HasReservations(world.Career) ? ItineraryFormatVersion
                 : world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LayerName != null)))
                 ? LayerNameFormatVersion
                 : world.Career?.AwayDays?.Any(d => d.Journey != null) == true ? CityReservationFormatVersion
@@ -577,7 +580,10 @@ public sealed partial class JsonCampaignStore
         if (snapshot.FormatVersion == LayerNameFormatVersion && !world.StandDesigns.Any(d =>
             d.Revisions.Any(r => r.Layers.Any(layer => layer.LayerName != null))))
             throw new InvalidDataException("A named-layer save is missing its labels.");
-        if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin);
+        if ((snapshot.LinkedCircuit != null && (snapshot.FormatVersion < LinkedFormatVersion || !hasPyramid))
+            || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
+            throw new InvalidDataException("Invalid companion country or format.");
+        if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
         return world;
     }
 
@@ -1240,6 +1246,8 @@ public sealed partial class JsonCampaignStore
         public int FormatVersion { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public CircuitOrigin? CircuitOrigin { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public CircuitLink? LinkedCircuit { get; init; }
         public DateOnly CurrentDate { get; init; }
         public int RandomSeed { get; init; }
         public long? IdentifierSequence { get; init; }

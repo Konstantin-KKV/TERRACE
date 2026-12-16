@@ -9,6 +9,7 @@ public partial class MainScene
     private Label _routeCaption;
     private GroundDirectoryMap.Point[] _plotPoints;
     private WorldState _plotCampaign;
+    private CountryId _plotCountry;
     private bool _plotRussian;
 
     private void ZoomActiveAtlas(float factor)
@@ -23,16 +24,18 @@ public partial class MainScene
 
     private bool ShowCountryRoutes(CountryId country)
     {
-        if (_world.CircuitOrigin is not { } origin || CircuitRegister.For(origin.Key) is not { Schedule: { } rules } register
-            || register.Regions.FirstOrDefault(r => r.Country == country.Value) is not { } area) return false;
+        var register = _world.Circuits.FirstOrDefault(c => c.Regions.Any(r => r.Country == country.Value));
+        if (register?.Schedule is not { } rules) return false;
+        var area = register.Regions.Single(r => r.Country == country.Value);
         var cities = _atlasDirectoryCities.Where(c => c.Ids.Count == 1 && area.Cities.ContainsKey(c.Ids.Single().Value)
             && CityJourneyRegistry.Positions.ContainsKey(c.Ids.Single())).ToArray();
         var selected = Array.FindIndex(cities,c => c.Name == _atlasCity);
         if (selected < 0) return false;
         if (!IsInstanceValid(_routePlot) || _routePlot.GetParent() != _atlasLeagueSheet || _plotCampaign != _world
-            || _plotRussian != _russian)
+            || _plotCountry != country || _plotRussian != _russian)
         {
             ClearChildren(_atlasLeagueSheet);
+            _plotCountry = country;
             _plotCampaign = _world;
             _plotRussian = _russian;
             _plotPoints = cities.Select(c =>

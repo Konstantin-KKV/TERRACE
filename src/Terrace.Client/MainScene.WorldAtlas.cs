@@ -215,8 +215,8 @@ public partial class MainScene
         var norhaven = NorhavenLeague.IsEnrolled(_world);
         var directoryCountries = RegionalLeagueCatalog.Enrolled(_world).Select(league => league.Country).ToHashSet();
         if (VeylandLeague.IsEnrolled(_world)) directoryCountries.Add(InternationalExchangeCatalogue.VeylandCountry);
-        if (_world.CircuitOrigin is { } source && CircuitRegister.For(source.Key) is { Schedule: not null } active)
-            foreach (var area in active.Regions) directoryCountries.Add(new CountryId(area.Country));
+        foreach (var country in _world.Circuits.Where(c => c.Schedule != null))
+            foreach (var area in country.Regions) directoryCountries.Add(new CountryId(area.Country));
         if (norhaven) directoryCountries.Add(PilotWorldGeography.Norhaven);
         _atlasDirectoryCities = _world.Cities.Values.Where(city => directoryCountries.Contains(city.CountryId))
             .OrderBy(city => city.Name, StringComparer.Ordinal)
@@ -254,7 +254,10 @@ public partial class MainScene
         var query = text.Trim();
         _atlasMatches.Visible = query.Length > 0;
         if (!_atlasMatches.Visible) return;
-        bool Match(string value) => UiCulture.CompareInfo.IndexOf(value, query, System.Globalization.CompareOptions.IgnoreCase) >= 0;
+        const System.Globalization.CompareOptions fold = System.Globalization.CompareOptions.IgnoreCase
+            | System.Globalization.CompareOptions.IgnoreNonSpace;
+        bool Match(string value) => UiCulture.CompareInfo.IndexOf(value, query, fold) >= 0;
+        bool Whole(string value) => UiCulture.CompareInfo.Compare(value, query, fold) == 0;
         // The public fixture directory is the only search corpus. No claims, membership or undisclosed edges.
         // Index only public names. Association membership and current administrative location are different links.
         var otherNames = new Dictionary<CityId, HashSet<string>>();
@@ -266,7 +269,7 @@ public partial class MainScene
         foreach (var place in _world.Cities.Values)
         {
             if (_world.Countries.TryGetValue(place.CountryId, out var country)) Index(place.Id, country.Name);
-            if (_world.CircuitOrigin != null && CircuitRegister.For(_world.CircuitOrigin.Key).RegionOf(place.Id) is { } area)
+            if (_world.CircuitOrigin != null && _world.RegionFor(place.Id) is { } area)
             {
                 Index(place.Id, area.Name);
                 Index(place.Id, area.Ru);
@@ -280,7 +283,7 @@ public partial class MainScene
             var team = _world.Clubs[group.ClubId];
             if (team.HomeVenueId is not { } home || !_world.Venues.TryGetValue(home, out var venue)) continue;
             Index(venue.CityId, group.Name);
-            if (_world.CircuitOrigin != null && CircuitRegister.For(_world.CircuitOrigin.Key).AssociationOn(team.Id, _world.CurrentDate) is { } association)
+            if (_world.CircuitOrigin != null && _world.RegisterFor(team.Id)?.AssociationOn(team.Id, _world.CurrentDate) is { } association)
             {
                 Index(venue.CityId, association.Name);
                 Index(venue.CityId, association.Ru);
@@ -292,7 +295,9 @@ public partial class MainScene
                 .Select(club => club.Name).OrderBy(n => n, StringComparer.Ordinal).ToList()))
             .Where(item => Match(item.City.Name) || Match(AtlasCityLabel(item.City.Name)) || item.Clubs.Any(Match)
                 || item.City.Ids.Any(id => otherNames.TryGetValue(id, out var names) && names.Any(Match)))
-            .OrderBy(item => item.City.Name, StringComparer.Ordinal).ToList();
+            .OrderByDescending(item => Whole(item.City.Name) || Whole(AtlasCityLabel(item.City.Name))
+                || item.City.Ids.Any(id => _world.RegionFor(id) is { } area && Whole(area.Cities[id.Value])))
+            .ThenBy(item => item.City.Name, StringComparer.Ordinal).ToList();
         if (matches.Count == 0)
             OverviewLabel(_atlasMatches, BiographyText("No matching places", "Мест не найдено"), 18, TerraceDesign.Text);
         foreach (var item in matches.Take(6))
@@ -360,10 +365,29 @@ public partial class MainScene
             .OrderBy(club => club.Name, StringComparer.Ordinal)
             .ToList();
         if (_world.CircuitOrigin != null && clubs.Count > 0 && city.Ids.Count == 1
-            && CircuitRegister.For(_world.CircuitOrigin.Key).RegionOf(city.Ids.Single()) is { } area
-            && CircuitRegister.For(_world.CircuitOrigin.Key).AssociationOn(clubs[0].Id, _world.CurrentDate) is { } union)
+            && _world.RegionFor(city.Ids.Single()) is { } area
+            && _world.RegisterFor(clubs[0].Id)?.AssociationOn(clubs[0].Id, _world.CurrentDate) is { } union)
         {
             _atlasRegistration.Text = _russian ? $"{area.Ru}   /   {union.Ru}" : $"{area.Name}   /   {union.Name}";
+            if (_world.LinkedCircuit != null)
+            {
+                var remote = _world.IsBackgroundClub(clubs[0].Id);
+                _atlasRegistration.Text += "\n" + (remote
+                    ? BiographyText("Background · monthly news", "Фоновая лига · сводки за месяц")
+                    : BiographyText("Active · every match", "Активная лига · каждый матч"));
+                foreach (var club in clubs)
+                {
+                    var games = _world.Fixtures.Where(f => f.Result.HasValue &&
+                        f.Date.DayNumber > _world.CurrentDate.DayNumber - 30 &&
+                        (f.HomeClubId == club.Id || f.AwayClubId == club.Id)).ToList();
+                    if (games.Count == 0) continue;
+                    var wins = games.Count(f => f.Result.Value.HomeGoals != f.Result.Value.AwayGoals &&
+                        (f.HomeClubId == club.Id) == (f.Result.Value.HomeGoals > f.Result.Value.AwayGoals));
+                    var draws = games.Count(f => f.Result.Value.HomeGoals == f.Result.Value.AwayGoals);
+                    _atlasRegistration.Text += $"\n{club.Name}   /   " + BiographyText("30 days · W D L","30 дней · В Н П") +
+                        $"   {wins}  {draws}  {games.Count-wins-draws}";
+                }
+            }
             _atlasRegistration.Show();
         }
         if (city.Ids.Count == 1 && _world.Clubs[GetSelectedOrganization().ClubId].HomeVenueId is { } departureVenue
@@ -536,8 +560,8 @@ public partial class MainScene
         var print = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(venue?.Value));
         var cityLabel = AtlasCityLabel(city.Name);
         var country = clubs.FirstOrDefault() is { } club ? _world.CountryOf(club.Id)?.Name : null;
-        if (_russian && _world.CircuitOrigin is { } origin && city.Ids.Count == 1
-            && CircuitRegister.For(origin.Key).RegionOf(city.Ids.Single()) is { } region) country = region.CountryRu;
+        if (_russian && _world.CircuitOrigin != null && city.Ids.Count == 1
+            && _world.RegionFor(city.Ids.Single()) is { } region) country = region.CountryRu;
         var title = string.IsNullOrEmpty(country) ? cityLabel : cityLabel + "   /   " + (_russian && country == "Russia" ? "Россия" : country);
         var ground = next == null ? clubs.Select(ClubGround).FirstOrDefault(g => g != null) : _world.VenueOf(next).Ground;
         var place = PhotoLink(rail, "atlas-city-cutting", print, title,
@@ -1160,7 +1184,7 @@ public partial class MainScene
         if (AtlasText.TryGetValue("city." + name, out var alias) && !string.IsNullOrEmpty(alias.Russian))
             return alias.Russian;
         if (_world.CircuitOrigin != null && _world.Cities.Values.FirstOrDefault(c => c.Name == name) is { } place
-            && CircuitRegister.For(_world.CircuitOrigin.Key).RegionOf(place.Id) is { } region) return region.Cities[place.Id.Value];
+            && _world.RegionFor(place.Id) is { } region) return region.Cities[place.Id.Value];
         return name;
     }
 

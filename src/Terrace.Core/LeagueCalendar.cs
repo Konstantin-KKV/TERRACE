@@ -189,8 +189,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             }
             else if (j+2 != seasons.Length) throw new InvalidDataException("Unfinished season has a successor.");
         }
-        if (matches.Values.Any(f => !known.Contains(f.Id) && f.Id.Value.ToString("N").StartsWith("8d000000",StringComparison.Ordinal)))
-            throw new InvalidDataException("Detached seasonal fixture.");
+        // The global reserved-ID check runs after all installed draws have been validated.
 
         void RequireEvent(string type, DateOnly date, Guid[] links)
         {

@@ -21,7 +21,7 @@ public partial class StartScene
 
     private void DescribeHomeEnd()
     {
-        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine;
+        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked;
         if (!_homeEnd.Visible) return;
         var pick = ChosenStand;
         _homeEnd.Text = pick == null ? (_russian ? "Выбрать город и группу →" : "Choose city and group →")
@@ -40,6 +40,7 @@ public partial class StartScene
         {
             all = format switch
             {
+                CampaignFormat.Linked => CircuitStarts.LinkedOptions(),
                 CampaignFormat.Danube => CircuitStarts.CountryOptions("terrace-danube"),
                 CampaignFormat.Rhine => CircuitStarts.CountryOptions("terrace-rhine"),
                 _ => CircuitStarts.Options(inland)
@@ -135,7 +136,7 @@ public partial class StartScene
             group.Text = item.GroupName;
             register.Text = Local($"Members {item.Members}   /   Treasury {item.Cash:0.##}",
                 $"Участников {item.Members}   /   Касса {item.Cash:0.##}");
-            var games = format == CampaignFormat.Danube && item.Matches == 26 ? "26 + 5/7" : item.Matches.ToString();
+            var games = item.Matches == 26 && item.Region.Pack == "regional-danube" ? "26 + 5/7" : item.Matches.ToString();
             next.Text = Local($"{games} games   ·   First opponent", $"Матчей {games}   ·   Первый соперник") +
                 $"\n{item.FirstMatch:dd.MM.yyyy}   /   {item.Opponent}";
         }
@@ -147,10 +148,12 @@ public partial class StartScene
             foreach (var item in candidates)
             {
                 var place = _russian ? item.Region.Cities[item.City.Id.Value] : item.City.Name;
-                list.AddItem(format is CampaignFormat.Danube or CampaignFormat.Rhine
+                list.AddItem(format is CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked
                     ? $"{place}   /   {item.GroupName}" : place);
             }
-            count.Text = $"{candidates.Count} / {all.Count}    ·    " + Local("Playable fictional groups   /   regional calendar",
+            count.Text = format == CampaignFormat.Linked
+                ? $"{candidates.Count} / {all.Count}    ·    " + Local("Switch groups to follow another league in detail", "Смените группу, чтобы следить за другой лигой подробно")
+                : $"{candidates.Count} / {all.Count}    ·    " + Local("Playable fictional groups   /   regional calendar",
                 "Доступные вымышленные группы   /   календарь лиг");
             var index = candidates.Count == 0 ? -1 : Math.Max(0, candidates.FindIndex(item => item.Group == retain?.Group));
             if (index >= 0) { list.Select(index); list.EnsureCurrentIsVisible(); }

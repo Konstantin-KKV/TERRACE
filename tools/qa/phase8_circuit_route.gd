@@ -28,18 +28,19 @@ func run() -> void:
     if not check(save_path.get_base_dir().get_file() == profile and not FileAccess.file_exists(save_path),"Private profile missing"):return
     russian = OS.get_cmdline_user_args().has("--language=ru")
     var inland := OS.get_cmdline_user_args().has("--inland")
+    var linked := OS.get_cmdline_user_args().has("--linked")
     var de := OS.get_cmdline_user_args().has("--rhine")
     var rs := OS.get_cmdline_user_args().has("--danube")
     var target := "Dresden" if de else "Niš" if rs else "Alto Cobre" if inland else "Belvarre"
     var alias := "Дрезден" if de else "Ниш" if rs else "Альто-Кобре" if inland else "Бельвар"
-    var count := 48 if de else 19 if rs else 12 if inland else 8
+    var count := 67 if linked else 48 if de else 19 if rs else 12 if inland else 8
     var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
     change_scene_to_file(menu)
     await scene_changed
     var setup := named_control("start-setup") as FoldableContainer
     setup.folded = false
     var format := named_control("start-format") as OptionButton
-    format.select(format.get_item_index(7 if de else 6 if rs else 5 if inland else 4))
+    format.select(format.get_item_index(8 if linked else 7 if de else 6 if rs else 5 if inland else 4))
     format.item_selected.emit(format.selected)
     (named_control("start-seed") as LineEdit).text = "99"
     for tick in 4: await process_frame
@@ -74,7 +75,7 @@ func run() -> void:
     var save := await read_pointer_save()
     var origin: Dictionary = save.get("CircuitOrigin",{})
     var cities: Array = save.get("Cities",[]).filter(func(c):return c.Name == target)
-    if not check(save.get("FormatVersion")==(44 if de or rs else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
+    if not check(save.get("FormatVersion")==(49 if linked else 44 if de or rs else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
     change_scene_to_file(menu)
     await scene_changed
     for tick in 4: await process_frame
@@ -114,6 +115,11 @@ func run() -> void:
         await key_in(root,KEY_PAGEUP)
         for tick in 5: await process_frame
         if not check(route.text == previous, "Lost original itinerary"):return
+        if linked:
+            if not await switch_country(de,loaded):return
+            print("LINKED PASS ",target," ",choose("EN","RU")," ",root.size)
+            quit(0)
+            return
         if not await click(choose("Personal career","Личная карьера")):return
         var person := "Milan Auerbach" if de else "Teodor Jović"
         var picker := named_control("career-candidate") as OptionButton
@@ -145,3 +151,62 @@ func run() -> void:
             if not await capture("08-next-season.png"):return
     print("CIRCUIT PASS ", target," ", choose("EN","RU"), " ",root.size, " ",origin.Group)
     quit(0)
+
+func change_stand(group: String) -> bool:
+    var picker := named_control("campaign-group") as OptionButton
+    for i in picker.item_count:
+        if picker.get_item_text(i).begins_with(group+"   /"):
+            picker.grab_focus()
+            await key_in(root, KEY_SPACE)
+            var menu := picker.get_popup()
+            if not check(menu.visible,"Group menu not open"):return false
+            for step_index in picker.item_count:
+                if menu.get_focused_item() == i:break
+                await key_in(root, KEY_DOWN if menu.get_focused_item()<i else KEY_UP)
+            if not check(menu.get_focused_item() == i, "Did not reach group"):return false
+            await key_in(root,KEY_ENTER)
+            for frame in 6:await process_frame
+            return check(picker.selected == i, "Did not enter "+group)
+    return check(false,"No such group "+group)
+
+func visit_other_country(de: bool, remote: bool) -> bool:
+    var find := named_control("atlas-find") as LineEdit
+    if not find.is_visible_in_tree() and not await click("nav-world",true):return false
+    find.grab_focus()
+    find.select_all()
+    var target := choose("Nis","Ниш") if de else choose("Dresden","Дрезден")
+    await type_query(root,target)
+    await key_in(root,KEY_ENTER)
+    for frame in 6:await process_frame
+    var plate := named_control("atlas-registration") as Label
+    var caption := named_control("country-route-caption") as Label
+    var expected := choose("Background","Фоновая") if remote else choose("Active","Активная")
+    if not check(plate.visible and plate.text.contains(expected) and caption.is_visible_in_tree()
+        and caption.text.contains(choose("Niš","Ниш") if de else target),"Country detail failed "+plate.text+" / "+caption.text):return false
+    return true
+
+func switch_country(de: bool, previous: Dictionary) -> bool:
+    if not check(previous.get("LinkedCircuit",{}).get("Key","") == ("terrace-danube" if de else "terrace-rhine"), "Other country missing"):return false
+    if not await visit_other_country(de,true):return false
+    if not await capture("07-remote.png"):return false
+    var second := "Rani voz" if de else "Der Papierkahn"
+    if not await change_stand(second):return false
+    if not await visit_other_country(de,false):return false
+    var next := await read_pointer_save()
+    if not check(next.get("CircuitOrigin")==previous.CircuitOrigin and next.get("LinkedCircuit")==previous.LinkedCircuit
+        and previous.Organizations == next.get("Organizations") and previous.CurrentDate == next.get("CurrentDate")
+        and previous.SelectedOrganizationId != next.get("SelectedOrganizationId"), "Switch rebuilt the world"):return false
+    if not await capture("08-active.png"):return false
+    if not await click(choose("Load","Загрузить")):return false
+    for frame in 900:
+        if named_control("campaign-loading") == null:break
+        await process_frame
+    if not check(named_control("campaign-loading") == null, "Still loading pair"):return false
+    if not await click(choose("+7 days","+7 дней")):return false
+    var loaded := await read_pointer_save()
+    if not check(loaded.get("SelectedOrganizationId")==next.SelectedOrganizationId and loaded.get("CurrentDate")=="2026-07-10","Lost active country"):return false
+    if not await change_stand("Der Papierkahn" if de else "Rani voz"):return false
+    var back := await read_pointer_save()
+    if not check(back.get("SelectedOrganizationId")==previous.SelectedOrganizationId and back.get("Organizations")==loaded.Organizations
+        and back.get("History")==loaded.History, "Altered ledger, membership or history on return"):return false
+    return await capture("09-return.png")

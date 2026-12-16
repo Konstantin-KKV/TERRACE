@@ -101,7 +101,7 @@ public partial class MainScene
         var current = _world.Seasons.LastOrDefault(s => s.Participants.Contains(club.Id) && !s.IsComplete);
         if (current is not null)
         {
-            if (_world.CircuitOrigin is { } origin && CircuitRegister.For(origin.Key).Schedule is { } rules
+            if (_world.RegisterFor(club.Id)?.Schedule is { } rules
                 && rules.Includes(current.CompetitionId))
             {
                 var first = _world.Seasons.First(s => s.CompetitionId == rules.Upper);

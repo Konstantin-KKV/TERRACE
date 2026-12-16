@@ -146,6 +146,7 @@ public partial class MainScene : Control
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _launchFormat switch
         {
+            CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),
             CampaignFormat.Rhine => CircuitStarts.CreateCountry("terrace-rhine", seed, _launchGroup),
             CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid when _launchGroup is { } group =>
@@ -1348,7 +1349,13 @@ public partial class MainScene : Control
         for (var index = 0; index < organizations.Count; index++)
         {
             var organization = organizations[index];
-            _organizationSelector.AddItem(organization.Name);
+            var title = organization.Name;
+            if (_world.LinkedCircuit != null && _world.RegisterFor(organization.ClubId) is { } register)
+            {
+                var country = register.Regions.Single();
+                title += "   /   " + (_russian ? country.CountryRu : _world.Countries[new CountryId(country.Country)].Name);
+            }
+            _organizationSelector.AddItem(title);
             _organizationSelector.SetItemMetadata(index, organization.Id.Value.ToString());
             if (_world.SelectedOrganizationId == organization.Id)
                 _organizationSelector.Select(index);

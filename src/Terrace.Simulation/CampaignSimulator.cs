@@ -227,6 +227,19 @@ public sealed partial class CampaignSimulator
         var fixturesResolved = 0;
         var seasonsCompleted = 0;
         decimal membershipIncome = 0;
+        // A per-advance index, reconstructed on a mid-month resume. No mutable cache
+        // survives a switch, interrupted advance or reload.
+        HashSet<ClubId>? reported = null;
+        if (_world.LinkedCircuit != null && !_participantDiaries)
+        {
+            reported = [];
+            var first = start.AddDays(1-start.Day);
+            foreach (var f in _world.Fixtures.Where(f => f.Date >= first && f.Date <= start && f.Result != null))
+            {
+                reported.Add(f.HomeClubId);
+                reported.Add(f.AwayClubId);
+            }
+        }
         var eventsTriggeredBefore = _world.TriggeredEvents.Count;
         var eventsResolvedBefore = _world.TriggeredEvents.Count(e => e.ResolvedOn is not null);
 
@@ -234,6 +247,7 @@ public sealed partial class CampaignSimulator
         {
             date = date.AddDays(1);
             _world.AdvanceDate(date);
+            if (date.Day == 1) reported?.Clear();
             // A save whose pilot season completed before recurring seasons existed resumes on the first day advanced.
             if (date.DayNumber == start.DayNumber + 1)
             {
@@ -258,8 +272,8 @@ public sealed partial class CampaignSimulator
                     resolved.Id.Value, resolved.HomeClubId.Value, resolved.AwayClubId.Value);
                 if (!_participantDiaries)
                 {
-                    RememberForClubOrganizations(resolved.HomeClubId, history, "A fixture was played.");
-                    RememberForClubOrganizations(resolved.AwayClubId, history, "A fixture was played.");
+                    ShareRoutineResult(resolved.HomeClubId, history, reported);
+                    ShareRoutineResult(resolved.AwayClubId, history, reported);
                 }
                 ResolveMatchdayPlans(resolved, history);
                 RecordNpcMatchdayIntroductions(resolved);
@@ -284,19 +298,20 @@ public sealed partial class CampaignSimulator
             // Competitions are updated once all of the day's fixtures are in, before finances and organization activity.
             if (resolvedToday.Count > 0)
             {
-                var calendar = _world.CircuitOrigin is { } origin ? CircuitRegister.For(origin.Key).Schedule : null;
-                if (calendar?.Cut(_world,date) is { } split)
-                    AddHistory(date,LeagueCalendar.CutRecord,$"{split.DisplayName} · {calendar.Split} / {calendar.TopCount-calendar.Split}",
-                        [split.Id.Value,..split.FixtureIds.Skip(calendar.TopCount*(calendar.TopCount-1)).Select(id=>id.Value)]);
+                foreach (var calendar in _world.Calendars)
+                    if (calendar.Cut(_world,date) is { } split)
+                        AddHistory(date,LeagueCalendar.CutRecord,$"{split.DisplayName} · {calendar.Split} / {calendar.TopCount-calendar.Split}",
+                            [split.Id.Value,..split.FixtureIds.Skip(calendar.TopCount*(calendar.TopCount-1)).Select(id=>id.Value)]);
                 var completedToday = CompleteSeasons(date, resolvedToday);
                 seasonsCompleted += completedToday;
                 // The next season is planned right after the final result, so the next fixture is known at once.
                 if (completedToday > 0)
                 {
-                    if (calendar?.Next(_world,date) is { } change)
-                        AddHistory(date,LeagueCalendar.MoveRecord,
-                            $"{change.First.DisplayName} · ↑ {string.Join(", ",change.Up.Select(ClubName))} · ↓ {string.Join(", ",change.Down.Select(ClubName))}",
-                            [change.First.Id.Value,change.Second.Id.Value,..change.Up.Concat(change.Down).Select(c=>c.Value)]);
+                    foreach (var calendar in _world.Calendars)
+                        if (calendar.Next(_world,date) is { } change)
+                            AddHistory(date,LeagueCalendar.MoveRecord,
+                                $"{change.First.DisplayName} · ↑ {string.Join(", ",change.Up.Select(ClubName))} · ↓ {string.Join(", ",change.Down.Select(ClubName))}",
+                                [change.First.Id.Value,change.Second.Id.Value,..change.Up.Concat(change.Down).Select(c=>c.Value)]);
                     ReviewNpcSeason(date);
                     PlanNextPilotSeason();
                     PlanNextVeylandSeason();
@@ -1052,6 +1067,14 @@ public sealed partial class CampaignSimulator
     {
         if (!_world.EventDefinitions.ContainsKey(definition.Id))
             _world.EventDefinitions.Add(definition.Id, definition);
+    }
+
+    // Only the generic, non-participant echo of a result is batched. Settlement,
+    // passport stamps, individual duties, disputes and actual witnesses always run.
+    private void ShareRoutineResult(ClubId club, HistoricalEvent history, HashSet<ClubId>? reported)
+    {
+        if (reported != null && !reported.Add(club) && _world.IsBackgroundClub(club)) return;
+        RememberForClubOrganizations(club,history,"A fixture was played.");
     }
 
     private void RememberForClubOrganizations(ClubId clubId, HistoricalEvent history, string summary)

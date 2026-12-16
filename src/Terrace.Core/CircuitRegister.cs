@@ -8,14 +8,70 @@ namespace Terrace.Core;
 public sealed record CircuitOrigin(string Key, int Revision, string Digest, DateOnly Epoch, int Simulation,
     int Seed, bool Inland, Guid Group, Guid Club, Guid City);
 
+public sealed record CircuitLink(string Key, int Revision, string Digest, DateOnly Epoch, int Simulation)
+{
+    public static CircuitLink From(CircuitRegister pack) =>
+        new(pack.Key,pack.Revision,pack.Digest,pack.Epoch,pack.Simulation);
+}
+
 public sealed partial class WorldState
 {
     public CircuitOrigin? CircuitOrigin { get; private set; }
+    public CircuitLink? LinkedCircuit { get; private set; }
+    public IReadOnlyList<CircuitRegister> Circuits { get; private set; } = [];
+    public IReadOnlyList<LeagueCalendar> Calendars { get; private set; } = [];
+    private readonly Dictionary<ClubId,CircuitRegister> _clubAreas = new();
+    public CircuitRegister? RegisterFor(ClubId club) => _clubAreas.GetValueOrDefault(club);
+    public CircuitRegion? RegionFor(CityId city) =>
+        Circuits.Select(c => c.RegionOf(city)).FirstOrDefault(region => region != null);
 
-    public void BindCircuit(CircuitOrigin origin)
+    // Following an organization never rewrites the original start. Personal mode follows the person.
+    public CircuitRegister? ActiveCircuit
+    {
+        get
+        {
+            if (Circuits.Count == 0) return null;
+            if (LinkedCircuit == null) return Circuits[0];
+            if (Career is { IsPersonalMode: true } career && Characters.TryGetValue(career.CharacterId, out var person))
+                return RegisterFor(person.ClubAffinity) ?? Circuits[0];
+            return SelectedOrganizationId is { } id && Organizations.TryGetValue(id,out var group)
+                ? RegisterFor(group.ClubId) ?? Circuits[0] : Circuits[0];
+        }
+    }
+
+    public bool IsBackgroundClub(ClubId club) =>
+        LinkedCircuit != null && RegisterFor(club) is { } register && register != ActiveCircuit;
+
+    public void BindCircuit(CircuitOrigin origin, CircuitLink? link = null)
     {
         if (CircuitOrigin != null) throw new InvalidOperationException("The circuit origin is immutable.");
-        CircuitRegister.For(origin.Key).ValidateOrigin(this, origin);
+        var first = CircuitRegister.For(origin.Key);
+        List<CircuitRegister> packs = [first];
+        if (link != null)
+        {
+            var second = CircuitRegister.For(link.Key);
+            if (first.Schedule == null || second.Schedule == null || first == second
+                || link != CircuitLink.From(second) || first.Epoch != second.Epoch)
+                throw new InvalidDataException("A linked calendar or its edition is missing.");
+            packs.Add(second);
+        }
+
+        first.ValidateOrigin(this,origin);
+        if (packs.Count > 1) packs[1].ValidateEnrollment(this);
+        var leagues = packs.Select(p => p.Schedule).OfType<LeagueCalendar>().ToArray();
+        var domestic = Seasons.Where(s => leagues.Any(c => c.Includes(s.CompetitionId))).ToList();
+        var reserved = domestic.SelectMany(s => s.FixtureIds).ToHashSet();
+        if (Seasons.Any(s => s.CompetitionId.Value.ToString("D").StartsWith("77000000-0000-0008-",StringComparison.Ordinal)
+                && !leagues.Any(c => c.Includes(s.CompetitionId)))
+            || Fixtures.Any(f => !reserved.Contains(f.Id) && f.Id.Value.ToString("N").StartsWith("8d000000",StringComparison.Ordinal)))
+            throw new InvalidDataException("Unregistered competition or detached seasonal fixture.");
+        foreach (var pack in packs)
+            foreach (var region in pack.Regions)
+                foreach (var member in region.Memberships.Where(m => m.Covers(origin.Epoch)))
+                    _clubAreas[new ClubId(member.Club)] = pack;
+        Circuits = packs.AsReadOnly();
+        Calendars = Array.AsReadOnly(leagues);
+        LinkedCircuit = link;
         CircuitOrigin = origin;
     }
 }
@@ -167,10 +223,15 @@ public sealed class CircuitRegister
             || !world.Venues.TryGetValue(home, out var ground) || ground.CityId.Value != origin.City
             || AssociationOn(club, Epoch) == null || origin.Inland != SerrandiaPyramid.IsEnrolled(world))
             throw new InvalidDataException("The founding circuit, roster or release did not match.");
+        ValidateEnrollment(world);
+    }
+
+    internal void ValidateEnrollment(WorldState world)
+    {
         Schedule?.Validate(world, this);
         foreach (var region in Regions)
         {
-            if (region.Competition == SerrandiaPyramid.Lower.Value && !origin.Inland) continue;
+            if (region.Competition == SerrandiaPyramid.Lower.Value && !SerrandiaPyramid.IsEnrolled(world)) continue;
             var members = region.Memberships.Where(m => m.Covers(Epoch)).Select(m => new ClubId(m.Club)).ToHashSet();
             var opening = world.Seasons.FirstOrDefault(s => s.CompetitionId.Value == region.Competition);
             if (opening == null || (Schedule == null && !members.SetEquals(opening.Participants))
