@@ -26,3 +26,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1238d79 | [Personal travel](../research/PHASE_8_CITY_TRAVEL.md) | Shortfall, two paydays, payment and resume in representative city fixture. |
 | eb54103 | [Measured spacing](PHASE_8_WORKSHOP.md) | Six guide routes and two saved transform checks in the isolated implementation. |
 | 6b898fb | Year rollover probe | 51 weekly steps, division changes, modal completion, load and group view in RU 720p Niš and EN 720p Dresden. |
+| e985fae | [City hosts and personal costs](PHASE_8_CITY.md) | 397 simulation + 463 persistence passes. A circuit without a print host declined without charge and offered an actual Saturday training slot. Version 45 receipts also reloaded with two national schedules through June. Native RU 720p and EN keyboard 1080p. Combined spacing, draft, lettering, annual rollover and press paths passed. |
