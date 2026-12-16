@@ -19,9 +19,10 @@ public sealed partial class CampaignSimulator
     // failed to relieve the pressure for another season before they intervene.
     // This is a projection until settlement, never a promise or a new booking.
     private IReadOnlyList<CharacterId> AssignAwaySeats(Organization group, Fixture fixture, MatchdayPlan? plan,
-        IReadOnlyList<CharacterId> eligible, bool transportLimited, out SeatDelegation? choice)
+        IReadOnlyList<CharacterId> eligible, bool transportLimited, out SeatDelegation? choice, out PeerTravel? turn)
     {
         choice = null;
+        turn = null;
         if (ManagementSeason(group) && fixture.Kind == FootballFixtureKind.Club && fixture.AwayClubId == group.ClubId
             && HasIntake(group))
             return CouncilSeats(group, fixture, plan, eligible);
@@ -36,7 +37,8 @@ public sealed partial class CampaignSimulator
         // travel contact. Allocate scarce remaining seats first to people who
         // actually travelled less often in the current and preceding season.
         // Ties stay in normal roster order. A volunteer can still swap a seat.
-        if (UsesTravelRota(group, fixture.Date))
+        var rota = UsesTravelRota(group, fixture.Date);
+        if (rota)
         {
             var trips = _world.MatchdayPlans.Where(p => p.OrganizationId == group.Id && p.Venue == MatchdayVenue.Away
                     && p.Outcome is { } o && o.ResolvedOn < fixture.Date && o.ResolvedOn.Year >= fixture.Date.Year - 1)
@@ -47,6 +49,18 @@ public sealed partial class CampaignSimulator
             eligible = eligible.OrderByDescending(id => id == contact).ThenBy(id => trips.GetValueOrDefault(id)).ToArray();
         }
 
+        var assigned = ApplySeatDelegation(group, fixture, eligible, capacity, leader, out choice);
+        if (rota || choice != null || !_contextualEvents || group.ClubId != fixture.AwayClubId
+            || _world.RegisterFor(group.ClubId)?.Key is not ("terrace-rhine" or "terrace-danube")
+            || OutstandingMandate(group) != null)
+            return assigned;
+        return RotateWaitingPeers(group, fixture.Date, assigned, capacity, leader, out turn);
+    }
+
+    private IReadOnlyList<CharacterId> ApplySeatDelegation(Organization group, Fixture fixture,
+        IReadOnlyList<CharacterId> eligible, int capacity, CharacterId leader, out SeatDelegation? choice)
+    {
+        choice = null;
         var organizers = eligible.Take(capacity).Where(id => id != leader
             && group.Members[id] == MembershipStatus.Organizer && GetCharacter(id).Skills.Contains(CharacterSkill.Logistics)
             && _world.Relationships.Any(tie => tie.From == leader && tie.To == id && tie.IsKnown

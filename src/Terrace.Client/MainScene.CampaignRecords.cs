@@ -912,6 +912,7 @@ public partial class MainScene
         "StandDesignCreated" => BiographyText("Stand design created", "Эскиз создан"),
         "StandDesignRevised" => BiographyText("Stand design revised", "Новая версия эскиза"),
         "MatchdayOutcome" => BiographyText("Match attendance", "Посещаемость матча"),
+        PeerTravel.Evidence => BiographyText("Away seat by rotation", "Место на выезде по очереди"),
         CampaignSimulator.NpcSeatGiven => BiographyText("Away seat offered", "Место на выезде уступлено"),
         CampaignSimulator.NpcSeatKept => BiographyText("Away seat retained", "Место на выезде сохранено"),
         TravelMandate.Renewal => BiographyText("Confidence vote", "Вотум доверия"),
@@ -1001,6 +1002,13 @@ public partial class MainScene
             return entry.Type == CampaignSimulator.NpcContactFaded
                 ? $"Два сезона подряд на выездах у {traveler.Name} не было встреч с {other.Name}. Связь между группами ослабла."
                 : $"{traveler.Name} узнаёт болельщиков {other.Name} после двух встреч на матчах в этом сезоне.";
+        if (_russian && entry.Type == PeerTravel.Evidence
+            && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } peerReceipt
+            && _simulator.IsHistoryVisibleTo(peerReceipt, GetSelectedOrganization().Id)
+            && peerReceipt.RelatedEntityIds.ToArray() is [_, _, var rider, var waiting, _, _]
+            && _world.Characters.TryGetValue(new CharacterId(rider), out var travellingPeer)
+            && _world.Characters.TryGetValue(new CharacterId(waiting), out var waitingPeer))
+            return $"После двух отказов из-за нехватки мест едет {travellingPeer.Name}. {waitingPeer.Name} после двух поездок остаётся дома.";
         if (_russian && entry.Type is CampaignSimulator.NpcSeatGiven or CampaignSimulator.NpcSeatKept
             && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } choice
             && _simulator.IsHistoryVisibleTo(choice, GetSelectedOrganization().Id)
@@ -1123,8 +1131,19 @@ public partial class MainScene
         if (entry is not null && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } record)
         {
             var group = GetSelectedOrganization().Id;
-            _archiveFixtureId = _world.Fixtures.FirstOrDefault(fixture => record.RelatedEntityIds.Contains(fixture.Id.Value)
-                && _simulator.MatchdayVenueFor(group, fixture.Id) is not null)?.Id;
+            if (record.Type == PeerTravel.Evidence && _simulator.IsHistoryVisibleTo(record, group)
+                && record.RelatedEntityIds.ToArray() is [_, var trip, _, _, var recent, var earlier])
+            {
+                _archiveFixtureId = _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == group
+                    && p.Outcome?.HistoryId.Value == trip)?.FixtureId;
+                if (_world.History.FirstOrDefault(h => h.Id.Value == earlier) is { } first
+                    && _world.History.FirstOrDefault(h => h.Id.Value == recent) is { } second)
+                    _archiveDetail.Text += "\n" + BiographyText("Earlier trips without a seat", "Выезды без свободных мест")
+                        + $" · {MatchDate(first.Date)}  /  {MatchDate(second.Date)}";
+            }
+            else
+                _archiveFixtureId = _world.Fixtures.FirstOrDefault(fixture => record.RelatedEntityIds.Contains(fixture.Id.Value)
+                    && _simulator.MatchdayVenueFor(group, fixture.Id) is not null)?.Id;
         }
         _archiveMatchday.Visible = _archiveFixtureId is not null;
         _archiveFanzineId = ArchivedFanzine(entry)?.Id;

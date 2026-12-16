@@ -5,6 +5,16 @@ using Terrace.Simulation;
 
 // Read-only coverage study for selected packs. The optional tiny native fixture uses an unused directory.
 if (args.Length < 2) throw new ArgumentException("Expected --slot DESTINATION or --grid PACK [PACK ...].");
+if (args[0] == "--peer-study")
+{
+    foreach (var path in args.Skip(1)) PeerStudy.Measure(path);
+    return;
+}
+if (args is ["--peer-slot", var checkpoint, var emptyPath])
+{
+    PeerStudy.Show(checkpoint, emptyPath);
+    return;
+}
 if (args[0] == "--linked")
 {
     if (args.Length != 4) throw new ArgumentException("Expected --linked NEW_DIRECTORY SEED YEARS.");

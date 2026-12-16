@@ -152,7 +152,7 @@ public sealed partial class CampaignSimulator
         if (VenueOf(organization, fixture) is null) return [];
         var plan = MatchdayPlanFor(organizationId, fixtureId);
         var limited = WithGuestLimit(plan);
-        var projected = AssignAwaySeats(organization, fixture, limited, FixtureRoster(organization, fixture), limited == plan, out _);
+        var projected = AssignAwaySeats(organization, fixture, limited, FixtureRoster(organization, fixture), limited == plan, out _, out _);
         return plan != null && _world.GuestSectors.ContainsKey(fixture.Id) && plan.Venue == MatchdayVenue.Away
             ? projected.Take(limited!.Capacity!.Value).ToArray() : projected;
     }
@@ -426,7 +426,7 @@ public sealed partial class CampaignSimulator
                 roster = roster.Where(id => !admitted.Contains(id)).ToArray();
                 ready = ready.Where(id => !admitted.Contains(id)).ToArray();
             }
-            var eligible = AssignAwaySeats(organization, fixture, limited, ready, limited == plan, out var delegation);
+            var eligible = AssignAwaySeats(organization, fixture, limited, ready, limited == plan, out var delegation, out var turn);
             // A volunteer is neither denied admission nor turned down for lack of places.
             if (delegation is { Refusal: null })
                 roster = roster.Where(id => id != delegation.Organizer).ToArray();
@@ -482,6 +482,8 @@ public sealed partial class CampaignSimulator
             // Capacity lost at the gate is not a shortage of charter seats.
             if (plan == limited) RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);
             if (delegation is not null) RecordSeatDelegation(organization, history, delegation);
+            if (turn != null && attendees.Contains(turn.Rider) && capacityExcluded.Contains(turn.Waiting))
+                _world.History.Add(turn.Receipt(organization.Id, history, Name(turn.Rider), Name(turn.Waiting)));
         }
         DistributeFanzines(fixture);
     }

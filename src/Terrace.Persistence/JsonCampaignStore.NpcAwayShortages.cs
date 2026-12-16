@@ -14,10 +14,12 @@ public sealed partial class JsonCampaignStore
         const string departure = "NpcAwayMemberLeft";
         const string given = "NpcAwaySeatGiven";
         const string kept = "NpcAwaySeatKept";
-        if (!world.History.Any(h => h.Type is shortage or departure or given or kept)) return;
+        if (!world.History.Any(h => h.Type is shortage or departure or given or kept or PeerTravel.Evidence)) return;
         var index = IndexFor(world);
         var seasons = world.Seasons.ToDictionary(s => s.Id.Value);
         var plans = world.MatchdayPlans.Where(p => p.Outcome is not null).ToLookup(p => p.Outcome!.HistoryId.Value);
+        var paidJourneys = world.MatchdayPlans.Where(p => p.Outcome != null && p.Venue == MatchdayVenue.Away
+            && p.Cancellation == null && p.Cost > 0).ToLookup(p => p.OrganizationId, p => p.Outcome!);
         var reported = new HashSet<Guid>();
         var departures = new HashSet<(OrganizationId, Guid)>();
         var initiatives = new HashSet<(OrganizationId, Guid)>();
@@ -26,7 +28,7 @@ public sealed partial class JsonCampaignStore
         for (int i = 0; i < world.History.Count; i++)
         {
             var record = world.History[i];
-            if (record.Type is not (shortage or departure or given or kept)) continue;
+            if (record.Type is not (shortage or departure or given or kept or PeerTravel.Evidence)) continue;
             if (record.Id.Value == Guid.Empty || index.History[record.Id].Count != 1
                 || record.Date > world.CurrentDate || record.RestrictedTo is not { Count: 1 }
                 || record.RelatedEntityIds is not { Count: >= 4 })
@@ -35,6 +37,27 @@ public sealed partial class JsonCampaignStore
             var group = new OrganizationId(ids[0]);
             if (!record.RestrictedTo.Contains(group) || !world.Organizations.ContainsKey(group))
                 throw new InvalidDataException("A private away seat record has the wrong organization.");
+
+            if (record.Type == PeerTravel.Evidence)
+            {
+                // Both earlier vehicles carried the person now waiting, while the
+                // new passenger had no intervening paid journey. Roles can change
+                // later. Check only what the three actual allocations witnessed.
+                if (ids.Length != 6 || record.Id != PeerTravel.Identity(ids) || ids[2] == ids[3]
+                    || i == 0 || !incidents.TryGetValue(world.History[i - 1].Id.Value, out var today)
+                    || today.Group != group || today.Day != record.Date || today.Trip.HistoryId.Value != ids[1]
+                    || !today.Excluded.Contains(ids[3]) || !today.Trip.Attendees.Contains(new CharacterId(ids[2]))
+                    || !incidents.TryGetValue(ids[4], out var latest) || !incidents.TryGetValue(ids[5], out var past)
+                    || latest.Group != group || past.Group != group || latest.Day >= today.Day
+                    || past.Day >= latest.Day || today.Day.DayNumber - past.Day.DayNumber > 366
+                    || !past.Excluded.Contains(ids[2]) || !latest.Excluded.Contains(ids[2])
+                    || !past.Trip.Attendees.Contains(new CharacterId(ids[3]))
+                    || !latest.Trip.Attendees.Contains(new CharacterId(ids[3]))
+                    || paidJourneys[group].Any(t => t.ResolvedOn > past.Day && t.ResolvedOn < today.Day
+                        && t.Attendees.Contains(new CharacterId(ids[2]))))
+                    throw new InvalidDataException("A peer allocation disagrees with the three private vehicle lists.");
+                continue;
+            }
 
             if (record.Type != departure)
             {
