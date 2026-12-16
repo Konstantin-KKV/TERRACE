@@ -40,3 +40,8 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0f2d6e6 | Reuse an owned style | Six isolated Godot routes, keyboard visibility fix and four editor regression paths. |
 | e64c250 | Club pigment | Integrated 399 + 486. Repeated RU 720p stencils, preset and tutorial after client compilation. Earlier stencil probe launched against the preceding binary and could not find the search box. An uncommitted quote fell from 38 to 30. |
 | 41af013 | [Linked personal tickets](../research/PHASE_8_CITY_TRAVEL.md) | Integrated 399 + 493. EN 720p, private German sample, July stopover, reload and settlement, 161.33 once across two payments and two stamps. |
+| fb7eac5 | Full recovery checkpoint | Remote tip matched. Cloned bundle, verified object graph and tree, built and repeated 399 + 493 tests. |
+| 0c03afb | [Linked edition](PHASE_8_REGION_DATA.md) | 399 + 498. Six two-country routes with actual group menu and keyboard traversal, switch, resume and return. Original Niš, Dresden and pilot atlas routes also passed. |
+| 9e6e4ab | [Local PNG](PHASE_8_LOCAL_MOSAIC.md) | 399 + 502. Integrated native English 720p and Russian 1080p with private inbox, preview, recovery, capacity, receipt and v50. |
+| 6071ac9 | [Teaching invitations](PHASE_8_TEACHING.md) | 399 + 508. Integrated EN 1080p keyboard editor declined on 13 July 2072. RU 1080p without local kit accepted on 29 July 2071. |
+| 85077ff | Check dependencies of private art | Ten focused persistence cases passed including a linked save. Corruption of the second register cannot hide under the higher format. |

@@ -14,3 +14,10 @@ Use [acceptance cases](PHASE_8_ACCEPTANCE_MATRIX.md) to determine which paths ar
 - In Germany try Dresden and Papierkahn, choose Milan Auerbach. Compare the dates in the two divisions with the first August round. Travel reserves personal time. Follow the season from the real world panel, then return to the same group after loading.
 - At the ordinary HQ press F1 and start its three-stop tour. Try ordinary navigation first. Check that only the actual object earns the step. Pause before the museum, reload, continue. In the studio compare manual placement and snapping. Leave an unsaved revision, reopen its exact parent, check locks and recover intentionally.
 - [Personal reporting](PHASE_8_PRESS.md), [policy hearing](PHASE_8_ACCESS_POLICY.md) and [annual awards](PHASE_8_YEARBOOK.md) have distinct controls and outcome checks.
+
+## Paired world and private workshop
+
+1. Choose Serbia + Germany. Type Nis or Ниш, refine to Rani, enter the career, advance one day and save. Use Continue, advance once and open the atlas. Search Surdulica and return after zooming.
+2. Open Dresden in the atlas. Confirm the background label and German plot. Focus the group menu with Space and choose Der Papierkahn with the arrows and Enter. Verify the active label and country. Save and reload, advance one week, switch back. Validate the original identity, history, budget and membership. Repeat from Dresden in English. See phase8_circuit_route.gd with --linked and either --danube or --rhine.
+3. For a workshop check, use a small self-authored flat PNG only in an isolated profile. See [limits](PHASE_8_LOCAL_MOSAIC.md). Preview, decline, approve, recolor, undo, recover and order. The original and filenames stay outside the campaign.
+4. See [teaching](PHASE_8_TEACHING.md) for private correspondence and reproducible late career fixtures. Compare accepting and declining. Calendar time and proof of contribution must matter.
