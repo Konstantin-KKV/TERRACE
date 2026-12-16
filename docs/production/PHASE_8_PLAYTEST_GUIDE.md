@@ -194,3 +194,7 @@ Use an actual stamp from a home display with raised material. In the personal pa
 ### The ground hearing
 
 Pay for a visit to Northport, follow its ground review and book the trip. Compare no travel, two actual visitors and a third recruit. After the match inspect the field account on the exchange desk. Pay the shortfall or wait for the hearing. Save and reopen the decision in the archive. Check the original group and the earlier visit on either path. After closure look for any stale offers to play the dissolved club.
+
+### Two different claims
+
+After the hearing dissolves the club, read both bids on the exchange desk. File in either order. Inspect the new registrations and the hearing separately. Invite one group for 40. Compare a separate 80 home booking with no matchday booking. The earlier visit must stay in the register. In the new year visit the other ground and check the new result, original programme owner and both clubs’ history.

@@ -194,3 +194,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 44c4b08 | [Match photography](../qa/PHASE_8_LETTERS.md) | 416 + 998 tests, 16 observer checks, 14 native runs and 110 frames. Tested two lenses, private originals, independent attendance and revision integrity. |
 | c79fc82 | Recovery and Mac build | Restored 1,414 tests and verified 571 gallery captures. Mac save and reload with and without local plates. |
 | 43ea317 | [Northport lease](../qa/PHASE_8_CONTINUITY.md) | 416 + 1,006 tests, 16 observer checks, 8 native runs and 48 frames. Restricted aid or dissolution, cancellation, automatic renewal and two coast controls. |
+| ef76b71 | Recovery and Mac build | Restored 1,422 tests and checked 580 gallery captures. Mac save and reload with and without local plates. |
+| 3c3d4bc | [Port clubs](../qa/PHASE_8_CONTINUITY.md) | 416 + 1,011 tests, 16 observer checks, 12 native runs and 92 captures. Both filing orders, a 2027 visit and original programme custody. |

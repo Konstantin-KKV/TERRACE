@@ -237,3 +237,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 43ea317
 
 214 implemented (152 scoped passes and 62 to recheck), 536 partial, 39 missing and one blocked. 1,422 automated tests passed. The exchange pilot now covers rescue, independent renewal and actual dissolution without removing the supporters. Next exercise two separate successor claims, fresh matches and personal choice after closure.
+
+## Through 3c3d4bc
+
+217 implemented (155 scoped passes and 62 to recheck), 535 partial, 37 missing and one blocked. 1,427 automated tests passed. Quay Members and Ink End have independent registrations and working fixtures. Next offer a personal response to the dissolution without moving anyone automatically or copying property.
