@@ -185,6 +185,8 @@ public sealed partial class CampaignSimulator
             var design = GetStandDesign(existingId);
             if (design.OwnerId != organization.Id)
                 return $"{design.Name} belongs to another organization.";
+            if (_world.FiledProject(existingId.Value))
+                return "Restore this project before saving another revision.";
             var latest = design.Latest;
             if (latest.SectorId == sectorId && StandDesignGeometry.SameArtwork(latest.Layers, layers))
                 return $"Nothing has changed since revision {latest.Number} of {design.Name}.";
@@ -212,10 +214,16 @@ public sealed partial class CampaignSimulator
     {
         if (StandDesignUnavailableReason(organizationId, designId, name, sectorId, layers, designerId) is { } reason)
             throw new InvalidOperationException(reason);
+        return WriteStandDesign(organizationId,designId,name,sectorId,layers,designerId);
+    }
+
+    private StandDesign WriteStandDesign(OrganizationId organizationId, StandDesignId? designId, string name, string sectorId,
+        IReadOnlyList<DesignElement> layers, CharacterId? designerId, StandDesignRevision? original = null)
+    {
         var organization = GetOrganization(organizationId);
         var sector = StandDesignCatalog.FindSector(sectorId)!;
         var copy = layers.ToArray();
-        var print = copy.Any(layer => layer.LayerId.HasValue) ? StandPrintFormat.Workshop : null;
+        var print = original != null ? original.PrintFormat : copy.Any(layer => layer.LayerId.HasValue) ? StandPrintFormat.Workshop : null;
         var estimate = Estimate(organization, sector.Rows, sector.Columns, sector.Capacity, copy);
         var terms = $"{sector.Label}, {copy.Length} layer(s); estimated budget {estimate.Budget:0.00} units, at least {estimate.MinimumParticipants} participants, "
             + $"{estimate.PreparationDays} day(s) of preparation, quality {estimate.EstimatedQuality} of 100";

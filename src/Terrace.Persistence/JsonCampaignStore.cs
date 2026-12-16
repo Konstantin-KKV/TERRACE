@@ -86,6 +86,7 @@ public sealed partial class JsonCampaignStore
     internal const int SelfRecordVersion = 57;
     internal const int GoodsFormatVersion = 58;
     internal const int CharityFormatVersion = 59;
+    internal const int WorkshopProjectFormatVersion = 60;
     internal const int TicketGiftFormatVersion = 61;
     public const int CurrentFormatVersion = TicketGiftFormatVersion;
 
@@ -107,6 +108,7 @@ public sealed partial class JsonCampaignStore
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             FormatVersion = world.Career?.TicketGifts != null ? TicketGiftFormatVersion
+                : world.WorkshopProjects.Count != 0 ? WorkshopProjectFormatVersion
                 : world.Career?.Charity != null ? CharityFormatVersion
                 : world.GoodsRuns.Count != 0 ? GoodsFormatVersion
                 : world.Career?.Descriptions != null ? SelfRecordVersion
@@ -165,6 +167,7 @@ public sealed partial class JsonCampaignStore
             HeadquartersCharges = world.HeadquartersCharges.Count == 0 ? null : world.HeadquartersCharges.ToList(),
             HeadquartersImprovements = world.HeadquartersImprovements.Count == 0 ? null : world.HeadquartersImprovements.ToList(),
             FanzineIssues = world.FanzineIssues.Count == 0 ? null : world.FanzineIssues.ToList(),
+            WorkshopProjects = world.WorkshopProjects.Count == 0 ? null : world.WorkshopProjects.ToList(),
             GoodsRuns = world.GoodsRuns.Count == 0 ? null : world.GoodsRuns.ToList(),
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
@@ -574,6 +577,7 @@ public sealed partial class JsonCampaignStore
         ValidateStandEditions(world, snapshot.FormatVersion);
         ValidateSecondSectors(world, snapshot.FormatVersion);
         LoadGoodsRuns(snapshot, world);
+        LoadWorkshopProjects(snapshot, world);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
@@ -1302,6 +1306,8 @@ public sealed partial class JsonCampaignStore
         public List<FanzineIssue>? FanzineIssues { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<GoodsRun>? GoodsRuns { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<WorkshopEntry>? WorkshopProjects { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<HeadquartersDecision>? HeadquartersDecisions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

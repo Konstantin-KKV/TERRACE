@@ -54,6 +54,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     public const string Cost = "Workshop goods", Refund = "Workshop return", Income = "Members counter",
         Wallet = "Memento purchase", Paid = "GoodsOrdered", Delivered = "GoodsReceived",
         Cancelled = "GoodsStopped", Sold = "GoodsCollected";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? Template { get; init; }
     [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
     [JsonIgnore] public int Stock => Received - (Sale == null ? 0 : 1);
     [JsonIgnore] public bool Open => Stop == null && Received < Quantity;
@@ -76,7 +78,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     public Guid[] OrderLinks(StandDesignRevision source) =>
         [Id, Owner.Value, Debit, Proof.Design.Value, source.HistoryId.Value, Proof.Maker.Value,
          .. Proof.Fixture is { } match ? new[] { match.Value } : Array.Empty<Guid>(),
-         .. Proof.Issue is { } issue ? new[] { issue.Value } : Array.Empty<Guid>()];
+         .. Proof.Issue is { } issue ? new[] { issue.Value } : Array.Empty<Guid>(),
+         .. Template is { } template ? new[] { template.Value } : Array.Empty<Guid>()];
     public Guid[] DeliveryLinks(IReadOnlyList<Guid> items) => [Id, Owner.Value, Receipt.Value, ..items];
     public Guid[] RefundLinks(Guid credit) => [Id, Owner.Value, Debit, Receipt.Value, credit, ..Lots.Select(l => l.Record.Value)];
     public Guid[] SaleLinks(GoodsSale sale) => [Id, Owner.Value, Receipt.Value, sale.Item, sale.Buyer.Value,

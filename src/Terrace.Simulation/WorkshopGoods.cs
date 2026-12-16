@@ -28,16 +28,21 @@ public sealed partial class CampaignSimulator
         return new(owner, proof, quantity, limit, _world.CurrentDate, rate, left, previous?.Id);
     }
 
-    public GoodsRun CommissionGoods(GoodsOffer reviewed, bool privateUseConfirmed)
+    public GoodsRun CommissionGoods(GoodsOffer reviewed, bool privateUseConfirmed, EventId? template = null)
     {
         if (!privateUseConfirmed || reviewed.Limit != GoodsLimit.None ||
             reviewed != QuoteGoods(reviewed.Owner, reviewed.Proof, reviewed.Quantity))
             throw new InvalidOperationException("Review the current proof, budget and private-use permission first.");
+        if (template is { } ticket &&
+            (_world.WorkshopProjects.SingleOrDefault(e => e.Ticket == ticket) is not { } draft ||
+             draft.Owner != reviewed.Owner || draft.Quantity != reviewed.Quantity || draft.Proof != reviewed.Proof ||
+             _world.FiledProject(draft.Project) || _world.LatestTemplate(draft.Project) != draft))
+            throw new InvalidOperationException("The selected print edition has changed.");
         var proof = reviewed.Proof;
         var source = GetRevision(GetStandDesign(proof.Design), proof.Revision);
         var group = GetOrganization(reviewed.Owner);
         var job = new GoodsRun(_world.NextDeterministicGuid(), group.Id, proof, reviewed.Quantity, reviewed.Rate!,
-            _world.CurrentDate, true, _world.NextDeterministicGuid(), default, Array.Empty<GoodsDelivery>());
+            _world.CurrentDate, true, _world.NextDeterministicGuid(), default, Array.Empty<GoodsDelivery>()) { Template = template };
         _world.Organizations[group.Id] = group with { Cash = reviewed.CashAfter };
         _world.Transactions.Add(new(job.Debit, job.OrderedOn, -job.NetCost, group.Id.Value.ToString(),
             job.Voucher, GoodsRun.Cost));

@@ -37,6 +37,7 @@ public partial class MainScene
     {
         _goodsButton = AddButton(job, BiographyText("Club goods", "Атрибутика"), () => OpenGoods(_goodsButton, false));
         _goodsButton.Name = "goods-open";
+        _goodsButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _goodsButton.CustomMinimumSize = new Vector2(0,44);
         _goodsButton.Hide();
     }
@@ -45,7 +46,7 @@ public partial class MainScene
     {
         if (_goodsButton == null) return;
         var last = _world.GoodsRuns.LastOrDefault(r => r.Owner == group.Id);
-        _goodsButton.Visible = _editedDesign != null || last != null;
+        _goodsButton.Visible = last != null || _world.StandDesigns.Any(d => d.OwnerId == group.Id);
         if (!_goodsButton.Visible) return;
         SetAvailability(_goodsButton, last == null && !group.Members.Values.Any(WorldState.IsCurrentMember)
             ? BiographyText("A current member must sign the proof.","Подписать макет может только участник группы.") : null);
@@ -118,6 +119,11 @@ public partial class MainScene
         heading.AddThemeFontOverride("font", _displayFont);
         heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         heading.VerticalAlignment = VerticalAlignment.Center;
+        WorkshopEntry active = null;
+        GoodsProof baseline = null;
+        int originalQuantity = 0;
+        Action closeProjects = null;
+        var projects = Key(top,"projects",T("Drafts","Черновики"));
         var create = Key(top,"create",T("New run","Новый тираж"));
         var orders = Key(top,"orders",T("Orders and stock","Заказы и склад"));
         var close = Key(top,"close",T("Close","Закрыть"));
@@ -208,6 +214,7 @@ public partial class MainScene
             if (jobs.Count != 0) index.Select(Math.Max(0,jobs.FindIndex(r => r.Id == pick)));
         }
         Reindex(selected);
+        EventId? checkedTemplate = null;
         GoodsOffer checkedOrder = null;
         CounterOffer checkedSale = null;
         decimal stopping = 0;
@@ -217,6 +224,8 @@ public partial class MainScene
         {
             reviewing = locked;
             create.Visible = !personal && !drafting && versions.Count > 0 && makers.Count > 0 && !locked;
+            projects.Visible = drafting && !locked;
+            projects.Text = active == null ? T("Drafts","Черновики") : T($"Drafts · r{active.Number}",$"Черновики · r{active.Number}");
             orders.Visible = drafting && jobs.Count != 0 && !locked;
             review.Visible = !locked;
             review.Disabled = false;
@@ -241,8 +250,10 @@ public partial class MainScene
                     issue.Visible ? issues[issue.Selected].Id : null);
                 rate = GoodsRate.Pilot(image);
                 int count = quantities[quantity.Selected];
+                if (baseline == null) { baseline = image; originalQuantity = count; }
                 var offer = _simulator.QuoteGoods(group.Id,image,count);
                 checkedOrder = locked ? offer : null;
+                checkedTemplate = locked && active?.Proof == image && active.Quantity == count ? active.Ticket : null;
                 var ready = OverviewDate(_world.CurrentDate.AddDays(rate.Days(count)));
                 var start = Money(rate.Setup);
                 var material = Money(rate.Material * count);
@@ -308,12 +319,58 @@ public partial class MainScene
             var by = original.DesignerId is { } author ? CharacterName(author) : OrganizationName(original.OwnerId);
             source.Text = $"{original.Name}   /   r{image.Revision}   /   {by}\n" +
                 T("Adapted by ","Оформление · ") + CharacterName(image.Maker) + "   /   " + GoodsMaterial(image.Kind);
+            var saved = drafting ? active : Job().Template is { } ticket ?
+                _world.WorkshopProjects.FirstOrDefault(e => e.Ticket == ticket) : null;
+            if (saved != null)
+                source.Text += "\n" + (drafting && (image != saved.Proof || quantities[quantity.Selected] != saved.Quantity)
+                    ? T("One-off order · unsaved changes","Разовый заказ · есть несохранённые правки")
+                    : T("Proof · ","Макет · ")+saved.Name+$"   /   r{saved.Number}");
             mount.SetMeta("source",original.Id.Value.ToString("N"));
             mount.SetMeta("revision",image.Revision);
             mount.SetMeta("kind",image.Kind.ToString());
             mount.SetMeta("mm",new Vector2I(rate.WidthMm,rate.HeightMm));
             mount.QueueRedraw();
         }
+        void LoadTemplate(WorkshopEntry draft)
+        {
+            var p = draft.Proof;
+            artwork.Select(versions.FindIndex(v => v.Design.Id == p.Design && v.Revision.Number == p.Revision));
+            kind.Select((int)p.Kind);
+            large.Select(p.Large ? 1 : 0);
+            quantity.Select(Array.IndexOf(quantities,draft.Quantity));
+            field.Select((int)p.Field);
+            band.Select((int)p.Band);
+            title.Text = p.Caption;
+            fixture.Select(matches.FindIndex(f => f.Id == p.Fixture)+1);
+            if (issues.Count > 0) issue.Select(Math.Max(0,issues.FindIndex(i => i.Id == p.Issue)));
+            maker.Select(Math.Max(0,makers.IndexOf(p.Maker)));
+            active = draft;
+            baseline = p;
+            originalQuantity = draft.Quantity;
+        }
+        projects.Pressed += () =>
+        {
+            var count = quantities[quantity.Selected];
+            var prior = _world.WorkshopProjects.Count;
+            board.Hide();
+            closeProjects = () =>
+            {
+                closeProjects = null;
+                var register = window.GetNode<PanelContainer>("project-frame");
+                register.Hide();
+                register.Name = "closing-projects-" + register.GetInstanceId();
+                register.QueueFree();
+                changed |= prior != _world.WorkshopProjects.Count;
+                if (active != null && _world.FiledProject(active.Project)) active = null;
+                agree.SetPressedNoSignal(false);
+                board.Show();
+                Draw(false);
+                if (active != null && !makers.Contains(active.Proof.Maker))
+                    summary.Text = T("The maker left. Choose a new signer before approval.","Автор оформления выбыл. Выберите нового участника перед печатью.");
+                projects.GrabFocus();
+            };
+            ProjectRegister(window,closeProjects,new(image,count,active,baseline != image || originalQuantity != count,LoadTemplate));
+        };
         void Archive(EventId record) { Close(); OpenArchiveRecord(record); }
         origin.Pressed += () =>
         {
@@ -347,7 +404,7 @@ public partial class MainScene
             Guid id;
             try
             {
-                if (drafting) id = _simulator.CommissionGoods(checkedOrder,agree.ButtonPressed).Id;
+                if (drafting) id = _simulator.CommissionGoods(checkedOrder,agree.ButtonPressed,checkedTemplate).Id;
                 else if (personal) { _simulator.BuyCounterCopy(checkedSale); id = checkedSale.Run; }
                 else id = _simulator.StopGoods(Job().Id,stopping).Id;
             }
@@ -367,6 +424,7 @@ public partial class MainScene
         {
             if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Godot.Key.Escape }) return;
             window.SetInputAsHandled();
+            if (closeProjects != null) { closeProjects(); return; }
             if (reviewing) { Draw(false); review.GrabFocus(); }
             else Close();
         };

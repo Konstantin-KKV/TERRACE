@@ -411,7 +411,9 @@ public partial class MainScene
         _prepWindow.Name = "workshop-order-window";
         BuildRunStudy(job);
         BuildSectorStudy(job);
-        BuildGoodsEntry(job);
+        var projects = Columns(job,6);
+        BuildProjectEntry(projects);
+        BuildGoodsEntry(projects);
         _designName = DraftText(order, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
         _designName.Name = "design-name-input";
         _designName.CustomMinimumSize = new Vector2(208, 44);
@@ -779,6 +781,7 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var designs = _simulator.StandDesignsOf(organization.Id);
         _updateInkSources?.Invoke(designs);
+        designs = designs.Where(d => !_world.FiledProject(d.Id.Value)).ToList();
         if (_editedDesign is { } design && designs.All(item => item.Id != design))
             ResetCultureDraft();
         Fill(_designPicker, new[] { (WorkshopUi("new-design"), string.Empty) }.Concat(designs.Select(item => (item.Name, item.Id.Value.ToString()))),
