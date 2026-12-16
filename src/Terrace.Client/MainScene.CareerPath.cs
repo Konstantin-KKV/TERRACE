@@ -37,6 +37,8 @@ public partial class MainScene
         var sport = (career.Sport ?? []).ToDictionary(s => s.Reservation);
         foreach (var s in career.Sport ?? [])
             if (s.Record is { } attended) sport[attended] = s;
+        var printed = (career.Press?.Publication ?? []).ToDictionary(e => e.Id);
+        var byMatch = (career.Press?.Reports ?? []).ToDictionary(r => r.Fixture);
         var reports = (career.Press?.Reports ?? []).SelectMany(r => r.RecordIds().Select(key => (key,r)))
             .ToDictionary(pair => pair.key,pair => pair.r);
         // History is the visibility boundary. A stored task or transaction alone grants no access.
@@ -60,6 +62,9 @@ public partial class MainScene
                 entries.Add(new(record, StoryKind.Life, CourtHeading(session, id), Sport: session));
             else if (reports.TryGetValue(id,out var article))
                 entries.Add(new(record, StoryKind.Matches, PressAction(record.Type) + " · " + PaperName(article.Desk), Report: article));
+            else if (printed.TryGetValue(id,out var movement))
+                entries.Add(new(record, StoryKind.Life, BiographyText("My zine · ", "Мой фанзин · ") + PrintActionName(movement.Action),
+                    Report: byMatch[movement.Fixture]));
             else if (awayDays.TryGetValue(id, out var awayDay))
                 entries.Add(new(record, awayDay.Group.HasValue ? StoryKind.Matches : StoryKind.Life,
                     AwayDayLabel(awayDay.Choice, awayDay.Outcome == id ? awayDay.Result : null), AwayDay: awayDay));
@@ -240,6 +245,8 @@ public partial class MainScene
     private void ShowStoryEvidence(VBoxContainer detail, PersonalCareer career, StoryEntry entry, PassportView visits,
         FinancialTransaction[] payments)
     {
+        var print = entry.Event?.Type == IndependentPublication.RecordType
+            ? career.Press?.Publication?.Find(e => e.Id == entry.Id) : null;
         var fixtureId = entry.Report?.Fixture ?? entry.AwayDay?.Fixture ?? entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId;
         var match = fixtureId is null ? null : _world.Fixtures.FirstOrDefault(item => item.Id == fixtureId);
         var stamp = visits.Entries.FirstOrDefault(item => item.FixtureId == fixtureId);
@@ -370,6 +377,11 @@ public partial class MainScene
             }
             if (entry.Report != null)
             {
+                if (print != null)
+                {
+                    OverviewLabel(note,PrintReceipt(print),19,Ink);
+                    PrintLine(note,BiographyText("Publication till","Касса издания"),Money(print.Till));
+                }
                 OverviewLabel(note, entry.Report.Copy,19,Ink);
                 Link("reporting","Open the original","Открыть оригинал");
             }
@@ -548,11 +560,11 @@ public partial class MainScene
             Link("personal-profile", "Profile", "Профиль");
         }
         else Link("personal-log", "Diary", "Дневник");
-        var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours;
+        var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours ?? print?.Hours;
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
-        var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId;
+        var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)
         {

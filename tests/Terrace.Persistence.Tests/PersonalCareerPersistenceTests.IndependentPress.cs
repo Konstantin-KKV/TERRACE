@@ -1,0 +1,297 @@
+using System.Text.Json.Nodes;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Persistence;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public sealed partial class PersonalCareerPersistenceTests
+{
+    private static (WorldState World, CampaignSimulator Sim, Fixture Game) IndependentPressStart(bool shared = true)
+    {
+        var (world, sim, game) = ReportStart(shared);
+        sim.AdvanceTo(game.Date.AddDays(shared ? 0 : 1));
+        sim.DraftDispatch(game.Id,PressDesk.InTheEnd,"An early song in the end.");
+        Assert.Equal(PrintBlock.Share,sim.QuotePublication(game.Id,8,3).Block);
+        sim.PublishDispatch(game.Id);
+        Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(game.Id,8,3));
+        sim.ShareDispatch(game.Id);
+        Assert.Equal(PrintBlock.Morning,sim.QuotePublication(game.Id,8,3).Block);
+        sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        return (world,sim,game);
+    }
+
+    [Fact]
+    public void IndependentPressEarnedReadersSmallRunProfitAndSingleDrawRemainSeparateFromGroupCash()
+    {
+        var (world,sim,game) = IndependentPressStart();
+        var group = world.Organizations[world.SelectedOrganizationId!.Value];
+        var cash = group.Cash;
+        var start = world.PersonalBalance(Mikhail);
+        var hours = sim.PersonalFreeHours(world.CurrentDate);
+        var sequence = world.IdentifierSequence;
+        var offer = sim.QuotePublication(game.Id,8,3);
+        Assert.Null(offer.Block);
+        Assert.Equal(1,offer.Readers);
+        Assert.Throws<ArgumentOutOfRangeException>(() => sim.OrderPublication(game.Id,9,3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sim.OrderPublication(game.Id,8,1));
+        var order = sim.OrderPublication(game.Id,8,3);
+        Assert.Equal(hours-2,sim.PersonalFreeHours(world.CurrentDate));
+        Assert.Equal(start-offer.Required,world.PersonalBalance(Mikhail));
+        Assert.Equal(0,order.Till);
+        Assert.Equal(0,order.Stock);
+        Assert.Equal(sequence,world.IdentifierSequence);
+        Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(game.Id,8,3));
+        Assert.Throws<InvalidOperationException>(() => sim.ManagePublication(PrintAction.OpeningSale));
+        Assert.Throws<InvalidOperationException>(() => sim.ManagePublication(PrintAction.Draw));
+        Assert.Equal(cash,group.Cash);
+        Assert.DoesNotContain(sim.PersonalHistory(Nikita),e => e.Id == order.Id);
+        Assert.Null(sim.PublishedNewsItem(group.Id,order.Id));
+        sim.SetPersonalMode(false);
+        sim.AdvanceTo(order.Due!.Value);
+        Assert.Throws<InvalidOperationException>(() => sim.ManagePublication(PrintAction.Draw));
+        sim.SetPersonalMode(true);
+        var sale = world.Career!.Press!.Publication!.Last();
+        Assert.Equal(PrintAction.OpeningSale,sale.Action);
+        Assert.Equal(8,sale.Sold);
+        Assert.Equal(24m,sale.Till);
+        Assert.True(sale.Till > offer.Cost);
+        Assert.Null(sale.Due);
+        var balance = world.PersonalBalance(Mikhail);
+        var groupToday = world.Organizations[group.Id].Cash;
+        var draw = sim.ManagePublication(PrintAction.Draw);
+        Assert.Equal(sale.Till,draw.Transfer);
+        Assert.Equal(balance + sale.Till,world.PersonalBalance(Mikhail));
+        Assert.Equal(groupToday,world.Organizations[group.Id].Cash);
+        Assert.Throws<InvalidOperationException>(() => sim.ManagePublication(PrintAction.Draw));
+        Assert.Equal(0m,sim.ManagePublication(PrintAction.Close).Transfer);
+        Assert.Throws<InvalidOperationException>(() => sim.ManagePublication(PrintAction.Close));
+        Assert.Equal(PrintBlock.AlreadyPrinted,sim.QuotePublication(game.Id,8,3).Block);
+        Console.WriteLine($"PRINT_SMALL cost={offer.Cost} revenue={sale.Revenue} readers={sale.Readers} sold={sale.Sold} profit={sale.Till-offer.Cost}");
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path,false,true);
+            var active = store.Load(path);
+            Assert.Equal(world.PersonalBalance(Mikhail),active.PersonalBalance(Mikhail));
+            Assert.Equal(world.Career.Press.Publication,active.Career!.Press!.Publication);
+        });
+    }
+
+    [Fact]
+    public void IndependentPressLargeRunHasUnsoldStockDiscountAndDatedReplayUnderObserverControl()
+    {
+        var (world,sim,game) = IndependentPressStart();
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            Assert.InRange(JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>(),42,61);
+            var prior = store.Load(path);
+            var simulator = new CampaignSimulator(prior);
+            var order = simulator.OrderPublication(game.Id,40,4);
+            Assert.True(order.Due > world.CurrentDate.AddDays(2));
+            store.Save(prior,path);
+            var resumed = store.Load(path);
+            var other = new CampaignSimulator(resumed);
+            other.SetPersonalMode(false);
+            other.AdvanceTo(order.Due!.Value);
+            other.SetPersonalMode(true);
+            var ledger = resumed.Career!.Press!.Publication!;
+            Assert.Equal(40,ledger[^1].Sold + ledger[^1].Stock);
+            Assert.True(ledger[^1].CanDiscount);
+            var hours = other.PersonalFreeHours(resumed.CurrentDate);
+            var marked = other.ManagePublication(PrintAction.Markdown);
+            Assert.Equal(3,marked.Price);
+            Assert.Equal(hours-1,other.PersonalFreeHours(resumed.CurrentDate));
+            Assert.Throws<InvalidOperationException>(() => other.ManagePublication(PrintAction.Markdown));
+            store.Save(resumed,path,false,true);
+            var branch = store.Load(path);
+            var end = marked.Due!.Value.AddDays(7);
+            other.AdvanceTo(end);
+            var replay = new CampaignSimulator(branch);
+            for (var day = branch.CurrentDate.AddDays(1); day <= end; day = day.AddDays(1)) replay.AdvanceTo(day);
+            Assert.Equal(ledger,branch.Career!.Press!.Publication);
+            Assert.Equal(4,ledger.Count);
+            var final = ledger[^1];
+            Assert.Equal(PrintAction.LastSale,final.Action);
+            Assert.True(final.Discarded > 0);
+            Assert.Equal(40,ledger.Sum(e => e.Sold) + final.Discarded);
+            Assert.Equal(0,final.Stock);
+            Assert.Null(final.Due);
+            Assert.True(final.Till < order.Expense);
+            Assert.Equal(final.Till,other.ManagePublication(PrintAction.Close).Transfer);
+            Console.WriteLine($"PRINT_LARGE cost={order.Expense} sold={40-final.Discarded} unsold={final.Discarded} revenue={final.Till} profit={final.Till-order.Expense}");
+            store.Save(resumed,path);
+            Assert.Equal(ledger,store.Load(path).Career!.Press!.Publication);
+        });
+    }
+
+    [Fact]
+    public void IndependentPressUnwitnessedCopyCanFailAndClosingThePressCancelsAnObligationWithoutARefund()
+    {
+        var (world,sim,game) = IndependentPressStart(false);
+        Assert.Equal(0,sim.QuotePublication(game.Id,20,3).Readers);
+        var order = sim.OrderPublication(game.Id,20,3);
+        var balance = world.PersonalBalance(Nikita);
+        var closed = sim.ManagePublication(PrintAction.Close);
+        Assert.Equal(20,closed.Discarded);
+        Assert.Null(closed.Due);
+        Assert.Equal(0,closed.Transfer);
+        Assert.Equal(balance,world.PersonalBalance(Nikita));
+        sim.AdvanceTo(order.Day.AddDays(30));
+        Assert.Equal(2,world.Career!.Press!.Publication!.Count);
+        Assert.Equal(PrintBlock.Stale,sim.QuotePublication(game.Id,20,3).Block);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            Assert.Equal(closed,store.Load(path).Career!.Press!.Publication!.Last());
+        });
+    }
+
+    [Fact]
+    public void IndependentPressRejectsBadDatesSourceStockPaymentsPrivateReceiptsAndMissingSettlements()
+    {
+        var (world,sim,game) = IndependentPressStart();
+        var order = sim.OrderPublication(game.Id,8,3);
+        sim.AdvanceTo(order.Due!.Value);
+        sim.ManagePublication(PrintAction.Draw);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var original = File.ReadAllText(path);
+            Assert.Equal(62,JsonNode.Parse(original)!["FormatVersion"]!.GetValue<int>());
+            void Reject(Action<JsonNode,JsonArray> mutate)
+            {
+                var root = JsonNode.Parse(original)!;
+                var journal = root["PersonalCareer"]!["Press"]!["Publication"]!.AsArray();
+                mutate(root,journal);
+                File.WriteAllText(path,root.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            Reject((root,_) => root["FormatVersion"] = 55);
+            Reject((root,_) => root["PersonalCareer"]!["Press"]!["Publication"] = null);
+            Reject((_,rows) => rows[0]!["Quantity"] = 7);
+            Reject((_,rows) => rows[0]!["Readers"] = 11);
+            Reject((_,rows) => rows[0]!["Day"] = "2026-07-01");
+            Reject((_,rows) => rows[0]!["Fixture"]!["Value"] = Guid.Empty);
+            Reject((_,rows) => rows[1]!["Stock"] = 40);
+            Reject((_,rows) => rows[1]!["Revenue"] = 9999m);
+            Reject((_,rows) => rows[1]!["Action"] = 99);
+            Reject((_,rows) => rows.RemoveAt(1));
+            Reject((root,_) => root["Transactions"]!.AsArray().Last()!["Amount"] = 500m);
+            Reject((root,_) => root["Transactions"]!.AsArray().Add(root["Transactions"]!.AsArray().Last()!.DeepClone()));
+            Reject((root,_) => root["History"]!.AsArray().Last()!["RestrictedTo"] = null);
+        });
+    }
+
+    [Fact]
+    public void IndependentPressDisruptedMaterialsDelayDeliveryAndOrdersRespectTimeAndHouseholdFunds()
+    {
+        var (world,sim,game) = IndependentPressStart();
+        var offer = sim.QuotePublication(game.Id,8,3);
+        sim.SetPersonalMode(false);
+        var crisis = sim.FollowRegionalCrisis(world.SelectedOrganizationId!.Value);
+        sim.AdvanceTo(crisis.StartsOn);
+        sim.SetPersonalMode(true);
+        var revised = sim.QuotePublication(game.Id,8,3);
+        Assert.True(revised.Cost > offer.Cost);
+        Assert.Equal(3,revised.Delivery!.Value.DayNumber-world.CurrentDate.DayNumber);
+        Assert.True(revised.Low < offer.Low);
+        var order = sim.OrderPublication(game.Id,8,3);
+        Assert.Equal(revised.Cost,order.Expense);
+        sim.AdvanceTo(order.Due!.Value.AddDays(10));
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            Assert.Equal(world.Career!.Press!.Publication,store.Load(path).Career!.Press!.Publication);
+        });
+        var (busy,writer,stamp) = IndependentPressStart();
+        writer.DoPersonalActivity(PersonalActionKind.Study);
+        writer.DoPersonalActivity(PersonalActionKind.Volunteer);
+        writer.DoPersonalActivity(PersonalActionKind.Family);
+        Assert.Equal(PrintBlock.Time,writer.QuotePublication(stamp.Id,8,3).Block);
+        Assert.Throws<InvalidOperationException>(() => writer.OrderPublication(stamp.Id,8,3));
+        Assert.Null(busy.Career!.Press!.Publication);
+        Console.WriteLine($"PRINT_CRISIS normal={offer.Cost} disrupted={revised.Cost} lead=3 estimates={offer.Low}-{offer.High}/{revised.Low}-{revised.High}");
+    }
+
+    [Theory]
+    [InlineData(2026, 8, 3)]
+    [InlineData(2026, 20, 2)]
+    [InlineData(2026, 40, 4)]
+    [InlineData(99, 8, 3)]
+    [InlineData(99, 20, 2)]
+    [InlineData(99, 40, 4)]
+    public void IndependentPressFiveSeasonEconomicsFollowOnlyAttendedAndPublishedMatches(int seed, int run, int price)
+    {
+        var world = CampaignFactory.CreateNewCampaign(seed);
+        var sim = CampaignSimulator.ForLivePilot(world);
+        sim.BeginPersonalCareer(Nikita);
+        sim.ChangePersonalEmployment(PersonalEmployment.FullTime);
+        var end = world.CurrentDate.AddYears(5);
+        var filed = 0;
+        var cashShortfalls = 0;
+        var carried = 0;
+        while (world.CurrentDate < end)
+        {
+            if (world.Career!.Health < 78 && sim.PersonalActivityUnavailableReason(PersonalActionKind.Rest) == null)
+                sim.DoPersonalActivity(PersonalActionKind.Rest);
+            var next = sim.UpcomingPersonalFixtures().FirstOrDefault(f => f.Date < end.AddDays(-12));
+            if (next == null || next.Date.DayNumber - world.CurrentDate.DayNumber > 7)
+            {
+                sim.AdvanceTo(end.DayNumber - world.CurrentDate.DayNumber > 7 ? world.CurrentDate.AddDays(7) : end);
+                continue;
+            }
+            var offer = sim.PersonalTripOffers(next.Id).FirstOrDefault(o => o.UnavailableReason == null);
+            if (offer != null) sim.BookPersonalTrip(next.Id,offer.Travel);
+            sim.AdvanceTo(next.Date.AddDays(1));
+            if (sim.PreviewDispatch(next.Id,PressDesk.InTheEnd).Block != null
+                || sim.PersonalFreeHours(world.CurrentDate) < 3) continue;
+            sim.DraftDispatch(next.Id,PressDesk.InTheEnd,$"Public report {++filed}");
+            sim.PublishDispatch(next.Id);
+            sim.ShareDispatch(next.Id);
+            sim.AdvanceTo(world.CurrentDate.AddDays(1));
+            var quote = sim.QuotePublication(next.Id,run,price);
+            if (quote.Block == PrintBlock.Funds)
+            {
+                cashShortfalls++;
+                Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(next.Id,run,price));
+            }
+            if (quote.Block != null) continue;
+            if (quote.Required < quote.Cost) carried++;
+            sim.OrderPublication(next.Id,run,price);
+        }
+        var entries = world.Career!.Press!.Publication!;
+        var costs = entries.Sum(e => e.Expense);
+        var sales = entries.Sum(e => e.Revenue);
+        var stock = entries.Sum(e => e.Sold + e.Discarded);
+        var orders = entries.Where(e => e.Action == PrintAction.Order).ToArray();
+        Assert.True(orders.Length >= 4);
+        Assert.Equal(orders.Length,orders.Select(e => e.Fixture).Distinct().Count());
+        Assert.True(orders.Length <= filed);
+        Assert.Equal(orders.Length * run,stock);
+        Assert.All(orders.Zip(orders.Skip(1)),pair => Assert.True(pair.Second.Day.DayNumber - pair.First.Day.DayNumber >= 14));
+        sim.ManagePublication(PrintAction.Close);
+        Assert.Equal(sales-costs,entries.Sum(e => e.Transfer));
+        Assert.Equal(0m,entries[^1].Till);
+        var wages = world.Transactions.Where(t => t.Category=="Personal: Weekly pay").Sum(t => t.Amount);
+        Assert.True(sales-costs < wages/4);
+        Assert.Contains(orders,s => s.RecentSales > 0);
+        Assert.Contains(entries,s => s.Discarded > 0);
+        if (run == 8) Assert.True(sales > costs && carried > 0);
+        Console.WriteLine($"PRINT_5Y seed={seed} qty={run} price={price} paid={filed} orders={orders.Length} shortfalls={cashShortfalls} reinvested={carried} cost={costs} revenue={sales} net={sales-costs} sales={entries.Sum(e => e.Sold)} recycled={entries.Sum(e => e.Discarded)} wages={wages}");
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path,false,true);
+            var loaded = store.Load(path);
+            Assert.Equal(entries,loaded.Career!.Press!.Publication);
+            Assert.Equal(world.PersonalBalance(Nikita),loaded.PersonalBalance(Nikita));
+        });
+    }
+}

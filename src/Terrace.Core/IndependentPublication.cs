@@ -1,0 +1,175 @@
+using System.Text.Json.Serialization;
+
+namespace Terrace.Core;
+
+public enum PrintAction { Order, OpeningSale, Markdown, LastSale, Draw, Close }
+public enum PrintBlock { Share, Morning, Stale, AlreadyPrinted, InProgress, Rest, Time, Funds, Calendar }
+public sealed record PrintEstimate(int Readers, int RecentSales, decimal Setup, decimal Printer, decimal Stall, decimal Required,
+    DateOnly? Delivery, int Low, int High, PrintBlock? Block)
+{
+    public decimal Cost => Setup + Printer + Stall;
+}
+
+// A financial journal, not a balance that can be trusted independently. The
+// publication is a sole trader working at home with a prepaid local stall.
+// Transfer is from the owner's perspective. The shop gets the opposite side.
+public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, PrintAction Action,
+    int Quantity, int Price, int Readers, int RecentSales, DateOnly? Due, int Demand, int Sold, int Stock, int Discarded,
+    int Reputation, decimal Transfer, decimal Expense, decimal Revenue, decimal Till)
+{
+    [JsonIgnore] public int Hours => Action switch { PrintAction.Order => 2, PrintAction.Markdown => 1, _ => 0 };
+    [JsonIgnore] public bool CanDiscount => Action == PrintAction.OpeningSale && Stock > 0 && Price > 2;
+    [JsonIgnore] public bool Closed => Action == PrintAction.Close;
+
+    public FinancialTransaction? Payment(PersonalCareer career)
+    {
+        if (Transfer == 0) return null;
+        var account = IndependentPublication.Account(career);
+        var owner = career.CharacterId.Value.ToString();
+        return new(PressBook.Key(career.StartedId,Fixture,Day,"PrintPayment/" + Action).Value, Day,
+            Transfer, Transfer < 0 ? owner : account, Transfer < 0 ? account : owner,
+            "Personal: " + IndependentPublication.TransferLabel);
+    }
+
+    public HistoricalEvent Evidence(PersonalCareer career, Dispatch author) =>
+        new(Id, Day, IndependentPublication.RecordType,
+            FormattableString.Invariant($"{Action} · {author.Byline} · {author.Citation} · {Quantity} × {Price} · {Sold} sold · {Discarded} recycled · {Till:0.00}"),
+            [career.CharacterId.Value, Fixture.Value, author.Published!.Id.Value, author.Post!.Id.Value,
+                .. Payment(career) is { } transfer ? new[] { transfer.Id } : Array.Empty<Guid>()])
+            { RestrictedTo = [], Provenance = DataProvenance.Simulated };
+}
+
+public static class IndependentPublication
+{
+    public const string TransferLabel = "Independent publication";
+    public const string RecordType = "IndependentPrint";
+    public const int ShelfDays = 28;
+    public const int Interval = 14;
+    public const int StallDays = 6;
+    public static string Account(PersonalCareer career) => $"Publication/{career.StartedId.Value:N}";
+
+    // Only earlier public work and delivered letters contribute. The material
+    // and income indices are those of the owner's home market on the actual day.
+    public static PrintEstimate Estimate(WorldState world, PersonalCareer career, IReadOnlyList<PrintEntry> ledger,
+        Dispatch report, DateOnly day, int quantity, int price)
+    {
+        if (quantity is not (8 or 20 or 40) || price is not (2 or 3 or 4))
+            throw new ArgumentOutOfRangeException(nameof(quantity));
+        var last = ledger.LastOrDefault();
+        var previous = ledger.LastOrDefault(e => e.Action == PrintAction.Order);
+        var club = world.Characters[career.CharacterId].ClubAffinity;
+        var rates = world.EconomyAt(club, day);
+        var readers = career.Press!.Reports.Where(r => r.Post?.Reply is { } reply &&
+            day.DayNumber - reply.Day.DayNumber is >= 0 and <= 90)
+            .Select(r => r.Post!.Reply!.Reader).Distinct().Take(6).Count();
+        var recentSales = ledger.Where(e => day.DayNumber - e.Day.DayNumber is >= 0 and < 28).Sum(e => e.Sold);
+        var setup = last == null || last.Closed ? rates.Quote(4m, false) : 0;
+        var printer = rates.Quote(2m + .85m * quantity, false);
+        var stall = rates.Quote(2m + .10m * quantity, true);
+        var required = Math.Max(0, setup + printer + stall - (last?.Till ?? 0));
+        int lead = (quantity == 40 ? 4 : 2) + (rates.Materials > 1.15m ? 1 : 0);
+        DateOnly? delivery = DateOnly.MaxValue.DayNumber - day.DayNumber >= lead + StallDays ? day.AddDays(lead) : null;
+        PrintBlock? block = report.Published == null || report.Post == null || report.Reporter != career.CharacterId ? PrintBlock.Share
+            : report.Post.Day >= day ? PrintBlock.Morning
+            : day.DayNumber - report.Played.DayNumber > ShelfDays ? PrintBlock.Stale
+            : ledger.Any(e => e.Fixture == report.Fixture) ? PrintBlock.AlreadyPrinted
+            : last?.Due != null ? PrintBlock.InProgress
+            : previous != null && day.DayNumber - previous.Day.DayNumber < Interval ? PrintBlock.Rest
+            : delivery == null ? PrintBlock.Calendar : null;
+        int low = 0, high = 0;
+        if (delivery is { } open)
+            foreach (var date in new[] { open, open.AddDays(StallDays) })
+            {
+                var interest = Interest(world, club, report, date, readers, recentSales, last?.Reputation ?? 1, price, date == open);
+                low += Math.Max(0, interest - 2);
+                high += Math.Max(0, interest + 2);
+            }
+        return new(readers,recentSales,setup,printer,stall,required,delivery,Math.Min(quantity,low),Math.Min(quantity,high),block);
+    }
+
+    // Final prices affect a smaller, distinct audience. The kiosk is busier
+    // around home games. Empty weeks and low household income reduce demand.
+    private static int Interest(WorldState world, ClubId club, Dispatch report, DateOnly date, int readers,
+        int recentSales, int reputation, int price, bool opening)
+    {
+        var near = world.Fixtures.Where(f => date.DayNumber - f.Date.DayNumber is >= 0 and <= 4 &&
+            (f.HomeClubId == club || f.AwayClubId == club)).ToArray();
+        int traffic = near.Any(f => f.HomeClubId == club) ? 4 : near.Length > 0 ? 1 : -2;
+        int quality = report.Desk == PressDesk.InTheEnd ? 2 : 1;
+        int stale = Math.Max(0,(date.DayNumber - report.Played.DayNumber) / 7);
+        // Good sell-through cannot manufacture a loyal audience on its own.
+        // Silent stands saturate sooner, especially on a fortnightly schedule.
+        int standing = Math.Min(reputation, 1 + readers);
+        int fatigue = Math.Min(4,recentSales / (4 + readers));
+        int appeal = 4 + quality + Math.Min(6, readers * 2) + standing + traffic - stale - (price - 2) * 3 - fatigue;
+        var income = Math.Clamp(world.EconomyAt(club,date).HouseholdIncome,.5m,1.3m);
+        return (int)Math.Floor(appeal * income * (opening ? 1m : .55m));
+    }
+
+    // Replay the exact dated business rules on load. Only order quantity,
+    // cover price and player decisions are inputs. Balances, stock and sales
+    // are always computed by the same path used at runtime.
+    public static PrintEntry Next(WorldState world, PersonalCareer career, IReadOnlyList<PrintEntry> ledger,
+        Dispatch report, DateOnly day, PrintAction action, int quantity = 0, int price = 0)
+    {
+        var previous = ledger.LastOrDefault();
+        var id = PressBook.Key(career.StartedId, report.Fixture, day, RecordType + "/" + action);
+        var cash = previous?.Till ?? 0;
+        var reputation = previous?.Reputation ?? 1;
+        if (day < career.StartedOn || day > world.CurrentDate || day < previous?.Day ||
+            previous?.Due < day || previous?.Due == day && action is not (PrintAction.OpeningSale or PrintAction.LastSale))
+            throw new InvalidOperationException("The business date or settlement is invalid.");
+        if (action == PrintAction.Order)
+        {
+            var offer = Estimate(world,career,ledger,report,day,quantity,price);
+            if (offer.Block != null) throw new InvalidOperationException("This issue is not available for print.");
+            return new(id,report.Fixture,day,action,quantity,price,offer.Readers,offer.RecentSales,offer.Delivery,0,0,0,0,reputation,
+                -offer.Required,offer.Cost,0,cash + offer.Required - offer.Cost);
+        }
+        if (previous == null || previous.Closed || previous.Fixture != report.Fixture)
+            throw new InvalidOperationException("No matching publication.");
+        quantity = previous.Quantity;
+        price = previous.Price;
+        int sold = 0, demand = 0, discarded = 0, stock = previous.Stock;
+        var due = previous.Due;
+        decimal transfer = 0;
+        switch (action)
+        {
+            case PrintAction.OpeningSale when due == day && previous.Action == PrintAction.Order:
+            case PrintAction.LastSale when due == day && previous.Action is PrintAction.OpeningSale or PrintAction.Markdown:
+                var opening = action == PrintAction.OpeningSale;
+                var club = world.Characters[career.CharacterId].ClubAffinity;
+                if (opening) stock = quantity;
+                // The weather of trade is keyed to the report result, not order
+                // size, price or a shared campaign random draw. No reroll on load.
+                int swing = report.Result.Value.ToByteArray()[opening ? 1 : 2] % 5 - 2;
+                demand = Math.Max(0,Interest(world,club,report,day,previous.Readers,previous.RecentSales,reputation,price,opening) + swing);
+                sold = Math.Min(stock,demand);
+                stock -= sold;
+                due = opening && stock > 0 ? day.AddDays(StallDays) : null;
+                if (due == null)
+                {
+                    discarded = stock;
+                    stock = 0;
+                    reputation = Math.Clamp(reputation + (discarded == 0 ? 1 : discarded * 2 > quantity ? -1 : 0),0,4);
+                }
+                break;
+            case PrintAction.Markdown when previous.CanDiscount:
+                price--;
+                break;
+            case PrintAction.Draw when due == null && cash > 0:
+                transfer = cash;
+                break;
+            case PrintAction.Close:
+                discarded = previous.Action == PrintAction.Order ? quantity : stock;
+                stock = 0;
+                due = null;
+                transfer = cash;
+                if (discarded > 0) reputation = Math.Max(0,reputation - 1);
+                break;
+            default: throw new InvalidOperationException("This publication decision is unavailable.");
+        }
+        return new(id,report.Fixture,day,action,quantity,price,previous.Readers,previous.RecentSales,due,demand,sold,stock,discarded,
+            reputation,transfer,0,sold * price,cash + sold * price - transfer);
+    }
+}

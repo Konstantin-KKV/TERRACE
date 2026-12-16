@@ -1829,6 +1829,13 @@ public partial class MainScene
             var match = entry.Score is { } score ? $"{entry.Match} {score}" : entry.Match;
             lines.Add((entry.Date, CareerUi("record-stamp", match) + $" · {entry.Ground}, {entry.City} · {entry.With}", 0, null, false));
         }
+        foreach (var entry in career.Press?.Publication ?? [])
+        {
+            var transfer = entry.Payment(career);
+            if (transfer != null) linked.Add(transfer.Id);
+            lines.Add((entry.Day, BiographyText("My zine · ", "Мой фанзин · ") + PrintActionName(entry.Action),
+                entry.Hours, transfer?.Amount, entry.Discarded > 0));
+        }
         foreach (var payment in payments.Where(item => !linked.Contains(item.Id)))
             lines.Add((payment.Date, PersonalPaymentLabel(payment.Category), 0, payment.Amount, false));
 
@@ -1860,6 +1867,8 @@ public partial class MainScene
         }
         foreach (var duty in (career.Duties ?? []).Where(item => item.Day == day))
             yield return (duty.Hours, DutyLabel(duty.Kind));
+        foreach (var printTask in (career.Press?.Publication ?? []).Where(e => e.Day == day && e.Hours > 0))
+            yield return (printTask.Hours, BiographyText("My zine · ", "Мой фанзин · ") + PrintActionName(printTask.Action));
         foreach (var item in career.Press?.Reports ?? [])
             if (item.Hours(day) is var hours && hours > 0) yield return (hours, PaperName(item.Desk) + " · " + item.Match);
         foreach (var keepsake in (career.Keepsakes ?? []).Where(item => item.FiledOn == day))
@@ -2189,6 +2198,7 @@ public partial class MainScene
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
             CourtSession.Payment => BiographyText("Court fee", "Взнос за занятие"),
             CityVisit.Fee => BiographyText("City session","Встреча в городе"),
+            IndependentPublication.TransferLabel => BiographyText("Independent zine", "Независимый фанзин"),
             PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),
             MemberContribution.Category => BiographyText(label, "Членские взносы"),
             PersonalCareer.CoverCategory => BiographyText(label, "Помощь по дому"),

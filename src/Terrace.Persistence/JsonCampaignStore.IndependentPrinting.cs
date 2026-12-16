@@ -1,0 +1,65 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static void ValidateIndependentPrinting(WorldState world, int version)
+    {
+        var movements = world.Transactions.Where(t =>
+            t.Category == "Personal: " + IndependentPublication.TransferLabel ||
+            t.Source?.StartsWith("Publication/",StringComparison.Ordinal) == true ||
+            t.Destination?.StartsWith("Publication/",StringComparison.Ordinal) == true).ToArray();
+        var records = world.History.Where(h => h.Type == IndependentPublication.RecordType).ToArray();
+        if (world.Career is not { Press.Publication: { } journal } career)
+        {
+            if (version == PublicationFormatVersion || movements.Length != 0 || records.Length != 0)
+                throw new InvalidDataException("A publication must have an owner and ledger.");
+            return;
+        }
+        if (version < PublicationFormatVersion || journal.Count == 0 || records.Length != journal.Count)
+            throw new InvalidDataException("Missing publication receipts or incompatible version.");
+        var index = IndexFor(world);
+        var authors = career.Press.Reports.ToDictionary(d => d.Fixture);
+        var verified = new List<PrintEntry>();
+        int payment = 0;
+        foreach (var row in journal)
+        {
+            if (row == null || !authors.TryGetValue(row.Fixture,out var report) ||
+                report.Published == null || report.Post == null)
+                throw new InvalidDataException("This print run has no signed report.");
+            PrintEntry expected;
+            try
+            {
+                expected = IndependentPublication.Next(world,career,verified,report,row.Day,row.Action,row.Quantity,row.Price);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException)
+            {
+                throw new InvalidDataException("Invalid independent print order, date or action.",ex);
+            }
+            var history = expected.Evidence(career,report);
+            var stored = records[verified.Count];
+            if (row != expected || stored.Id != history.Id || stored.Date != history.Date || stored.Provenance != history.Provenance ||
+                stored.Description != history.Description || stored.RestrictedTo is not { Count: 0 } ||
+                stored.RelatedEntityIds == null || !stored.RelatedEntityIds.SequenceEqual(history.RelatedEntityIds) || index.History[stored.Id].Count != 1)
+                throw new InvalidDataException("Replayed print costs, stock, sales or receipt differed.");
+            if (expected.Payment(career) is { } transfer &&
+                (payment >= movements.Length || movements[payment++] != transfer || index.Transactions[transfer.Id].Count != 1))
+                throw new InvalidDataException("A publication transfer is missing, duplicated or misdirected.");
+            verified.Add(expected);
+        }
+        if (verified[^1].Due <= world.CurrentDate || payment != movements.Length)
+            throw new InvalidDataException("Unsettled circulation or orphan publication transfer.");
+
+        // A later payday cannot retroactively fund an earlier order.
+        var account = career.CharacterId.Value.ToString();
+        decimal savings = 0;
+        foreach (var t in world.Transactions)
+            if (t.Source == account || t.Destination == account)
+            {
+                savings += t.Amount;
+                if (t.Category == "Personal: " + IndependentPublication.TransferLabel && savings < 0)
+                    throw new InvalidDataException("The proprietor lacked capital on the order date.");
+            }
+    }
+}

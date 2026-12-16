@@ -388,7 +388,8 @@ public partial class MainScene
             body.AddChild(events);
             var count = 1 + (career.Duties?.Count ?? 0) + (career.Keepsakes?.Count ?? 0) + career.Activities.Count + career.Commitments.Count
                 + career.Trips.Count + career.Trips.Count(trip => trip.OutcomeId.HasValue)
-                + (career.Press?.Reports.Sum(r => r.RecordIds().Count()) ?? 0);
+                + (career.Press?.Reports.Sum(r => r.RecordIds().Count()) ?? 0)
+                + (career.Press?.Publication?.Count ?? 0);
             var visible = _simulator.PersonalHistory(id);
 
             var completed = 0;
@@ -433,6 +434,8 @@ public partial class MainScene
             return SignatureText(card);
         if (record.Type == "CareerCommitment" && career.CityVisits?.Find(v => v.Meeting == record.Id) is { } visit)
             return VisitTitle(visit);
+        if (record.Type == IndependentPublication.RecordType && career.Press?.Publication?.Find(e => e.Id == record.Id) is { } sale)
+            return PrintReceipt(sale);
         if (PressBook.IsRecord(record.Type) && career.Press?.Reports.Find(r => r.RecordIds().Contains(record.Id)) is { } report)
             return PressAction(record.Type) + " · " + PaperName(report.Desk) + " · " + report.Match;
         if (career.AwayDays?.FirstOrDefault(d => d.Decision == record.Id || d.Outcome == record.Id) is { } away)

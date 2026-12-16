@@ -58,6 +58,8 @@ public sealed class PressBook
     public const int UpdateDays = 7;
 
     public List<Dispatch> Reports { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<PrintEntry>? Publication { get; set; }
     public bool FollowFinalScore { get; set; } = true;
     public bool FollowInTheEnd { get; set; } = true;
 

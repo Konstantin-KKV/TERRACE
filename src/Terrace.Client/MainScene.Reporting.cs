@@ -68,6 +68,8 @@ public partial class MainScene
         if (!ReferenceEquals(_reporter,career))
         {
             _pressPencil.Clear();
+            _printRun = 8;
+            _coverPrice = 3;
             _pressFixture = null;
             _reporter = career;
         }
@@ -234,6 +236,7 @@ public partial class MainScene
                 }
             }
         }
+        BuildIndependentPrinting(margin,career,article);
         BuildPressDigest(margin,career,supporter);
     }
 

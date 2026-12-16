@@ -122,6 +122,7 @@ public sealed partial class CampaignSimulator
         }
         foreach (var shift in career.WorkChanges ?? []) yield return shift.RecordId;
         foreach (var duty in career.Duties ?? []) yield return duty.Record;
+        foreach (var entry in career.Press?.Publication ?? []) yield return entry.Id;
         foreach (var report in career.Press?.Reports ?? [])
             foreach (var id in report.RecordIds()) yield return id;
         foreach (var keepsake in career.Keepsakes ?? []) yield return keepsake.HistoryId;
@@ -245,6 +246,7 @@ public sealed partial class CampaignSimulator
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
         + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)
+        + (career.Press?.Publication?.Where(r => r.Day == day).Sum(r => r.Hours) ?? 0)
         + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
         + career.Commitments.Where(item => item.On == day).Sum(item => item.Hours);
 
@@ -475,6 +477,7 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career) return;
         if (career.StandingVersion == null || date.DayOfYear == 1) UpdateRecognition(career);
         ReadPressShares(career,date);
+        AdvancePublication(career,date);
         OfferTeachingReferral(career,date);
         if (career.SundayBooking(date) is { } booking)
         {

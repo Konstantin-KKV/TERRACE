@@ -88,6 +88,7 @@ public sealed partial class JsonCampaignStore
     internal const int CharityFormatVersion = 59;
     internal const int WorkshopProjectFormatVersion = 60;
     internal const int TicketGiftFormatVersion = 61;
+    internal const int PublicationFormatVersion = 62;
     internal const int RegionalReviewVersion = 64;
     public const int CurrentFormatVersion = RegionalReviewVersion;
 
@@ -109,6 +110,7 @@ public sealed partial class JsonCampaignStore
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             FormatVersion = world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
+                : world.Career?.Press?.Publication != null ? PublicationFormatVersion
                 : world.Career?.TicketGifts != null ? TicketGiftFormatVersion
                 : world.WorkshopProjects.Count != 0 ? WorkshopProjectFormatVersion
                 : world.Career?.Charity != null ? CharityFormatVersion
@@ -588,6 +590,7 @@ public sealed partial class JsonCampaignStore
         ValidateCityVisits(world,snapshot.FormatVersion);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
+        ValidateIndependentPrinting(world, snapshot.FormatVersion);
         ValidatePersonalPayroll(snapshot, world);
         ValidatePersonalHousehold(snapshot, world);
         ValidateMemberContributions(world);

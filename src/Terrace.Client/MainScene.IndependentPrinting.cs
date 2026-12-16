@@ -1,0 +1,183 @@
+using Godot;
+using System;
+using System.Linq;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private int _printRun = 8, _coverPrice = 3;
+
+    private string PrintActionName(PrintAction action) => action switch
+    {
+        PrintAction.Order => BiographyText("Printer paid", "Типография оплачена"),
+        PrintAction.OpeningSale => BiographyText("First stall", "Первая продажа"),
+        PrintAction.LastSale => BiographyText("Final stall", "Последняя продажа"),
+        PrintAction.Markdown => BiographyText("Price reduced", "Уценка"),
+        PrintAction.Draw => BiographyText("Paid to author", "Выплата автору"),
+        _ => BiographyText("Publication closed", "Издание закрыто")
+    };
+
+    private string PrintReceipt(PrintEntry entry)
+    {
+        var line = PrintActionName(entry.Action);
+        if (entry.Action == PrintAction.Order) return $"{line}  ·  {entry.Quantity} × {Money(entry.Price)}  /  −{Money(entry.Expense)}";
+        if (entry.Action == PrintAction.Markdown) return $"{line}  ·  {Money(entry.Price)}";
+        if (entry.Action is PrintAction.OpeningSale or PrintAction.LastSale)
+            line += $"  ·  {entry.Sold}/{entry.Demand}  /  +{Money(entry.Revenue)}";
+        if (entry.Discarded > 0) line += BiographyText($"  ·  recycled {entry.Discarded}", $"  ·  списано {entry.Discarded}");
+        if (entry.Transfer > 0) line += $"  /  +{Money(entry.Transfer)}";
+        return line;
+    }
+
+    private void BuildIndependentPrinting(VBoxContainer sheet, PersonalCareer career, Dispatch article)
+    {
+        var journal = career.Press?.Publication;
+        var last = journal?.LastOrDefault();
+        if (article?.Published == null && last == null) return;
+        string T(string en,string ru) => BiographyText(en,ru);
+        void Do(Func<PrintEntry> act) => RunCareerAction(() => PrintReceipt(act()),"read-reporting");
+        EditorialLabel(sheet,T("My own zine","Свой фанзин"),28,Ink).Name = "print-heading";
+        Rule(sheet,Burgundy,2);
+        if (last != null)
+        {
+            var owner = career.Press.Reports.Single(r => r.Fixture == last.Fixture);
+            var active = journal.Where(r => r.Fixture == last.Fixture).ToArray();
+            var identity = last.Closed ? T("Closed","Закрыто") : owner.Byline;
+            BoldLabel(sheet,$"{identity}   /   {MatchDate(owner.Played)}   /   {owner.Match}",17,Burgundy);
+            var sold = active.Sum(e => e.Sold);
+            var gross = active.Sum(e => e.Revenue);
+            var cost = active[0].Expense;
+            BoldLabel(sheet,T($"Till {Money(last.Till)}    /    Reputation {last.Reputation}/4",
+                $"Касса издания {Money(last.Till)}    /    Репутация {last.Reputation}/4"),18,Ink).Name = "print-till";
+            OverviewLabel(sheet,T($"Sold {sold}/{last.Quantity} · Stock {last.Stock} · Cover {Money(last.Price)}",
+                $"Продано {sold}/{last.Quantity} · Остаток {last.Stock} · Цена {Money(last.Price)}"),17,Ink);
+            OverviewLabel(sheet,T($"Sales {Money(gross)} · Costs {Money(cost)} · Net {Money(gross-cost)}",
+                $"Выручка {Money(gross)} · Расходы {Money(cost)} · Итог {Money(gross-cost)}"),17,Ink).Name = "print-accounts";
+            if (last.Due is { } due)
+            {
+                var stage = last.Action == PrintAction.Order ? T("Delivery and first sale","Доставка и начало продаж")
+                    : T("Final sale and recycling","Последняя продажа и списание");
+                BoldLabel(sheet,$"{stage}  ·  {LongDate(due)}",17,Burgundy).Name = "print-due";
+            }
+            if (last.CanDiscount)
+            {
+                var cut = AddButton(sheet,T("Reduce to ","Снизить до ") + Money(last.Price-1) + T(" · 1 h", " · 1 ч"),
+                    () => Do(() => _simulator.ManagePublication(PrintAction.Markdown)));
+                cut.Name = "print-discount";
+                SetAvailability(cut,_simulator.PersonalFreeHours(_world.CurrentDate) == 0 ? T("No free hour.","Нет свободного часа.") : null);
+            }
+            if (last.Due == null && last.Till > 0)
+                AddButton(sheet,T("Withdraw to personal cash","Перевести себе") + "   +" + Money(last.Till),
+                    () => Do(() => _simulator.ManagePublication(PrintAction.Draw))).Name = "print-draw";
+            if (!last.Closed)
+            {
+                var finish = new VBoxContainer { Visible = false };
+                RoomLink(sheet,T("Close publication","Закрыть издание"),() => finish.Visible = !finish.Visible).Name = "print-close";
+                sheet.AddChild(finish);
+                var loss = last.Action == PrintAction.Order ? last.Quantity : last.Stock;
+                OverviewLabel(finish,T($"Printer and stall are prepaid. No refund. Write off {loss} copies and return {Money(last.Till)} to yourself.",
+                    $"Типография и место оплачены без возврата. Списать {loss} экз. и забрать из кассы {Money(last.Till)}."),17,Burgundy);
+                AddButton(finish,T("Settle and close","Завершить расчёты и закрыть"),
+                    () => Do(() => _simulator.ManagePublication(PrintAction.Close))).Name = "print-confirm-close";
+            }
+            var detail = new VBoxContainer { Visible = false };
+            RoomLink(sheet,T("Issue accounts","Ведомость выпуска"),() => detail.Visible = !detail.Visible).Name = "print-book";
+            sheet.AddChild(detail);
+            var orders = journal.Where(e => e.Action == PrintAction.Order).Reverse().ToArray();
+            var select = new OptionButton { Name = "print-ledger-issue", FitToLongestItem = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            foreach (var order in orders) select.AddItem($"{MatchDate(order.Day)}   /   {order.Quantity} × {Money(order.Price)}");
+            detail.AddChild(select);
+            var lines = new VBoxContainer();
+            detail.AddChild(lines);
+            void Show(int i)
+            {
+                ClearChildren(lines);
+                var record = orders[i];
+                var report = career.Press.Reports.Single(a => a.Fixture == record.Fixture);
+                BoldLabel(lines,report.Byline + " · " + report.Match,17,Ink);
+                OverviewLabel(lines,T("Stall figures show sold / demand.","Продажи указаны в формате продано / спрос."),16,MutedInk);
+                foreach (var entry in journal.Where(e => e.Fixture == record.Fixture))
+                {
+                    OverviewLabel(lines,MatchDate(entry.Day) + "   " + PrintReceipt(entry),16,Ink);
+                    if (entry.Payment(career) is not { } movement) continue;
+                    RoomLink(lines,T("Personal account","Личная касса") + "  " + Money(movement.Amount),() =>
+                    {
+                        ReadPaper(_journalDesk,"personal-money");
+                        _showStoryPayment?.Invoke(movement.Id);
+                    }).Name = "print-transfer-" + entry.Action;
+                }
+                RoomLink(lines,T("Open source report","Открыть репортаж"),() =>
+                {
+                    _pressFixture = record.Fixture;
+                    ReadPaper(_journalDesk,"reporting");
+                }).Name = "print-source";
+            }
+            select.ItemSelected += index => Show((int)index);
+            Show(0);
+        }
+        if (last?.Due == null && article?.Published != null && journal?.Any(r => r.Fixture == article.Fixture) != true)
+        {
+            if (article.Post == null)
+                OverviewLabel(sheet,T("Share your signed report. Check reader letters tomorrow before ordering a run.",
+                    "Выложите репортаж на доску. Завтра проверьте отклики и выберите тираж."),17,Ink);
+            else
+            {
+                OverviewLabel(sheet,T($"Home desk · {article.Byline} · Savings {Money(_world.PersonalBalance(career.CharacterId))}",
+                    $"Домашняя редакция · {article.Byline} · Личные {Money(_world.PersonalBalance(career.CharacterId))}"),17,Ink);
+                var options = Columns(sheet,9);
+                OptionButton Picker(string name, int[] values, int initial, string prefix, Action<int> set)
+                {
+                    var item = new OptionButton { Name = name, SizeFlagsHorizontal = SizeFlags.ExpandFill, AccessibilityName = prefix };
+                    options.AddChild(item);
+                    foreach (var value in values) item.AddItem($"{prefix}   {value}",value);
+                    item.Select(item.GetItemIndex(initial));
+                    item.ItemSelected += i => set(item.GetItemId((int)i));
+                    return item;
+                }
+                var invoice = OverviewLabel(sheet,"",17,Ink);
+                var forecast = OverviewLabel(sheet,"",17,Ink);
+                var breakeven = BoldLabel(sheet,"",17,Ink);
+                var household = _simulator.PreviewHousehold();
+                var warning = OverviewLabel(sheet,"",16,Burgundy);
+                var order = AddButton(sheet,"",() => Do(() => _simulator.OrderPublication(article.Fixture,_printRun,_coverPrice)));
+                order.Name = "print-order";
+                void Quote()
+                {
+                    var offer = _simulator.QuotePublication(article.Fixture,_printRun,_coverPrice);
+                    invoice.Text = T($"Setup {Money(offer.Setup)} · Printer {Money(offer.Printer)} · Stall {Money(offer.Stall)} · Total {Money(offer.Cost)}",
+                        $"Запуск {Money(offer.Setup)} · Печать {Money(offer.Printer)} · Место {Money(offer.Stall)} · Всего {Money(offer.Cost)}");
+                    var when = offer.Delivery is { } first ? $"{MatchDate(first)} + {MatchDate(first.AddDays(IndependentPublication.StallDays))}" : "";
+                    var sales = offer.Low == offer.High ? offer.High.ToString() : $"{offer.Low}–{offer.High}";
+                    forecast.Text = T($"Recent correspondents {offer.Readers} · Copies sold in 28 days {offer.RecentSales}\nStalls {when}. Unsold copies are recycled. No refunds.",
+                        $"Ответили читатели {offer.Readers} · Продано за 28 дней {offer.RecentSales}\nПродажи {when}. Остаток списывается без возврата.");
+                    var needed = (int)Math.Ceiling(offer.Cost / _coverPrice);
+                    breakeven.Text = T($"Expected sales {sales} · Break-even {needed}",$"Прогноз продаж {sales} · Окупаемость {needed} экз.");
+                    if (household != null && offer.Required > 0 && household.Remaining < offer.Required)
+                        breakeven.Text += T("\nPossible household shortfall ","\nНа быт может не хватить ") +
+                            Money(offer.Required - household.Remaining + household.Shortfall);
+                    breakeven.AddThemeColorOverride("font_color",offer.High < needed ? Burgundy : Ink);
+                    forecast.Name = "print-estimate";
+                    order.Text = T("Order · personal cost ","Заказать · из личных ") + Money(offer.Required) + T(" · 2 h"," · 2 ч");
+                    var reason = offer.Block switch
+                    {
+                        PrintBlock.Morning => T("Letters arrive the next morning.","Отклики проверяют наутро."),
+                        PrintBlock.Stale => T("This match is over four weeks old.","Со дня матча прошло больше четырёх недель."),
+                        PrintBlock.Rest => T("Days to next order · ","До нового заказа, дней · ") +
+                            (IndependentPublication.Interval + journal.Last(r => r.Action == PrintAction.Order).Day.DayNumber - _world.CurrentDate.DayNumber),
+                        PrintBlock.Time => T("Two free hours required.","Нужны два свободных часа."),
+                        PrintBlock.Funds => T("Insufficient personal savings.","Не хватает личных денег."),
+                        null => null,
+                        _ => T("Print run unavailable.","Тираж недоступен.")
+                    };
+                    warning.Text = reason ?? "";
+                    warning.Visible = reason != null;
+                    SetAvailability(order,reason);
+                }
+                Picker("print-quantity",[8,20,40],_printRun,T("Copies","Тираж"),n => { _printRun = n; Quote(); });
+                Picker("print-price",[2,3,4],_coverPrice,T("Price","Цена"),n => { _coverPrice = n; Quote(); });
+                Quote();
+            }
+        }
+        Rule(sheet,RuleInk,1);
+    }
+}
