@@ -22,6 +22,8 @@ public sealed record ClubTransition(ClubTransitionId Id, ClubId ClubId, CountryI
 public sealed record FederationReview(DateOnly SubmittedOn, DateOnly DecisionOn, Guid TransactionId, EventId SubmissionId)
 {
     public EventId? ClearanceId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GateContribution? Gate { get; init; }
 }
 
 public sealed record SupporterCredential(CharacterId CharacterId, OrganizationId? SponsorId, DateOnly IssuedOn, EventId RecordId);

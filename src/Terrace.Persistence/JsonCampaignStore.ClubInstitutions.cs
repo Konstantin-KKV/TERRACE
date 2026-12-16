@@ -69,7 +69,8 @@ public sealed partial class JsonCampaignStore
         if (policy.Federation is not { } review) return;
         var payment = world.Transactions.SingleOrDefault(item => item.Id == review.TransactionId);
         if (review.SubmittedOn < policy.TransferOn || review.SubmittedOn > world.CurrentDate
-            || review.DecisionOn <= review.SubmittedOn || payment is null || payment.Amount != -ClubTransition.ClearanceFee
+            || review.DecisionOn <= review.SubmittedOn || payment is null || (review.Gate!=null && review.Gate.Admissions is not {Length:>0 and <=GateContribution.Limit})
+            || payment.Amount != -(review.Gate?.Due() ?? ClubTransition.ClearanceFee)
             || payment.Date != review.SubmittedOn || payment.Category != "Federation licensing review"
             || !Guid.TryParse(payment.Source, out var source)
             || !world.Organizations.TryGetValue(new OrganizationId(source), out var sponsor) || sponsor.ClubId != policy.ClubId

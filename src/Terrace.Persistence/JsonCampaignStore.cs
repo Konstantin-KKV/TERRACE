@@ -129,7 +129,8 @@ public sealed partial class JsonCampaignStore
     internal const int MatchGrantVersion = 100;
     internal const int SocietyPauseVersion = 101;
     internal const int ContinuityVersion = 102;
-    public const int CurrentFormatVersion = ContinuityVersion;
+    internal const int GateContributionVersion = 103;
+    public const int CurrentFormatVersion = GateContributionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -159,7 +160,8 @@ public sealed partial class JsonCampaignStore
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.Career?.Continuity!=null ? ContinuityVersion
+            FormatVersion = world.ClubTransitions.Any(t=>t.Federation?.Gate!=null) ? GateContributionVersion
+                : world.Career?.Continuity!=null ? ContinuityVersion
                 : world.SectionsPausedOn!=null ? SocietyPauseVersion
                 : world.RestrictedFunds.Any(f=>f.Movements.Any(m=>
                 m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true)) ? MatchGrantVersion
@@ -682,6 +684,7 @@ public sealed partial class JsonCampaignStore
         LoadPrintLessons(snapshot,world);
         LoadClubInstitutions(snapshot, world);
         RestoreTrust(world,snapshot);
+        ValidateGateContributions(world,snapshot.FormatVersion);
         RestoreReadingRoom(world,snapshot);
         ValidateAccessPolicy(world, snapshot.FormatVersion);
         ValidateStandEditions(world, snapshot.FormatVersion);

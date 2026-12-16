@@ -145,13 +145,39 @@ public partial class MainScene
             _simulator.RequestCredentialsUnavailableReason(id) == "Registration is closed while identification is inactive."
                 ? BiographyText("Registration closed while Fan ID is inactive.", "Пока Fan ID не требуется, оформление закрыто.")
                 : _simulator.RequestCredentialsUnavailableReason(id));
-        SetAvailability(Decision(BiographyText($"Request federation licensing review ({ClubTransition.ClearanceFee:0.00} units)", $"Подать документы в федерацию · {Money(ClubTransition.ClearanceFee)}"), () =>
+        var cover=_simulator.LicenceContribution(policy);
+        var due=ClubTransition.ClearanceFee-cover;
+        if (_world.ClubTrust is { Ruling.Decision:TrustDecision.NoDelegation or TrustDecision.Shortfall } failed &&
+            failed.Transfer==policy.Id && organization.ClubId==policy.ClubId)
+        {
+            var paid=policy.Federation!=null;
+            BoldLabel(notice,paid ? BiographyText("Licence application · paid","Заявка на лицензию · оплачено")
+                : BiographyText("Funding the licence after the refund","Как оплатить лицензию после возврата"),19,Burgundy).Name="licence-gap";
+            PrintLine(notice,BiographyText("Review fee","Сбор федерации"),Money(ClubTransition.ClearanceFee));
+            PrintLine(notice,BiographyText("Club ticket income","Из выручки клуба"),Money(cover)).Name="licence-club";
+            PrintLine(notice,BiographyText("Group funds","Из кассы группы"),Money(due)).Name="licence-group";
+            if (!paid)
+            {
+                var since=MatchDate(failed.Match);
+                OverviewLabel(notice,cover>=GateContribution.Limit*GateContribution.PerAdmission
+                    ? BiographyText("Club limit reached. Waiting will not lower the fee.","Клуб внёс максимум. Сумма к оплате больше не снизится.")
+                    : BiographyText($"Apply now or wait. For home games from {since}, the club pays 10 per personal ticket bought under the new owner and used. Limit 30. No second charge.",
+                        $"Можно подать сейчас или подождать. За личные билеты, купленные при новом владельце и использованные дома с {since}, клуб платит по 10 из выручки. Предел 30. Повторных списаний нет."),17,Ink);
+            }
+        }
+        var fileReview=Decision(BiographyText($"Request federation licensing review ({due:0.00} units)", $"Подать документы в федерацию · {Money(due)}"), () =>
             RunCultureAction(() =>
             {
                 _simulator.RequestFederationReview(id);
                 return BiographyText("The federation accepted the licensing documents for review.", "Федерация приняла документы на рассмотрение.");
-            })), _simulator.FederationReviewUnavailableReason(id) switch
+            }));
+        fileReview.Name="licence-file";
+        SetAvailability(fileReview,_simulator.FederationReviewUnavailableReason(id) switch
             {
+                "The organization cannot afford the licensing review." => BiographyText("Insufficient group funds.","В кассе группы не хватает денег."),
+                "Only supporters of the club under new ownership can sponsor this review." => BiographyText("Only the affected club’s supporters can apply.","Заявку может подать только группа этого клуба."),
+                "Licensing opens after the transfer." => BiographyText("Apply after the handover.","Заявки принимаются после смены владельца."),
+                string _ when policy.Federation is {ClearanceId:null} filing => BiographyText("Decision due ","Решение комиссии · ")+MatchDate(filing.DecisionOn),
                 "Community review pending." => BiographyText("Community review pending.","Комиссия рассматривает заявку объединения."),
                 "International club eligibility has been restored." => BiographyText("Licence restored.","Лицензия восстановлена."),
                 var reason => reason

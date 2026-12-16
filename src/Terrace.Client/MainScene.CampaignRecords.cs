@@ -723,6 +723,8 @@ public partial class MainScene
         ReadingRoom.Contract => BiographyText("Room renovation","Ремонт зала"),
         SupporterTrust.Fund => BiographyText("Club preservation deposit","Фонд клуба · взнос группы"),
         SupporterTrust.Returned => BiographyText("Club preservation refund","Фонд клуба · возврат взноса"),
+        GateContribution.Category => BiographyText("Licence · ticket income","Лицензия · билетная выручка"),
+        "Federation licensing review" => BiographyText("Federation review","Заявка в федерацию"),
         SupporterTrust.Licence => BiographyText("Club licence","Лицензия клуба"),
         SupporterTrust.Equity => BiographyText("Cooperative share","Пай кооператива"),
         GroundTransfer.Filing => BiographyText("Heritage application","Заявка на сохранение трибуны"),

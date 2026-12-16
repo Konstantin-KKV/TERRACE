@@ -80,6 +80,12 @@ public sealed partial class CampaignSimulator
         return members.Count;
     }
 
+    public decimal LicenceContribution(ClubTransition policy)
+    {
+        if (policy.Federation is { } filed) return filed.Gate?.Amount() ?? 0m;
+        return GateContribution.Eligible(_world,policy,_world.CurrentDate).Length*GateContribution.PerAdmission;
+    }
+
     public string? FederationReviewUnavailableReason(OrganizationId id)
     {
         if (!IsPlayerControlled(id)) return OnlySelected;
@@ -90,7 +96,7 @@ public sealed partial class CampaignSimulator
         if (policy.Federation is not null) return $"The licensing decision is due {policy.Federation.DecisionOn:yyyy-MM-dd}.";
         if (GetOrganization(id).ClubId != policy.ClubId) return "Only supporters of the club under new ownership can sponsor this review.";
         if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - 2) return "The timetable has no room for a licensing decision.";
-        if (GetOrganization(id).Cash < ClubTransition.ClearanceFee) return "The organization cannot afford the licensing review.";
+        if (GetOrganization(id).Cash < ClubTransition.ClearanceFee-LicenceContribution(policy)) return "The organization cannot afford the licensing review.";
         return null;
     }
 
@@ -100,11 +106,18 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(id);
         var policy = DomesticInstitutionOf(id)!;
         var date = _world.CurrentDate.AddDays(2);
-        var transaction = PayInstitution(organization, ClubTransition.ClearanceFee, "Federation licensing review");
+        var admissions=GateContribution.Eligible(_world,policy,_world.CurrentDate);
+        GateContribution? gate=null;
+        if (admissions.Length>0)
+        {
+            gate=new(_world.ClubTrust!.Ruling!.Record,admissions,_world.NextDeterministicGuid());
+            _world.Transactions.Add(new(gate.Payment,_world.CurrentDate,-gate.Amount(),"Home ticket","Federation",GateContribution.Category));
+        }
+        var transaction = PayInstitution(organization, gate?.Due() ?? ClubTransition.ClearanceFee, "Federation licensing review");
         var history = AddHistory(_world.CurrentDate, "FederationReviewSubmitted",
             $"{organization.Name} backed an independent licensing review. A decision is due {date:yyyy-MM-dd}.",
-            policy.Id.Value, id.Value, transaction);
-        ReplaceTransition(policy with { Federation = new FederationReview(_world.CurrentDate, date, transaction, history.Id) });
+            [policy.Id.Value, id.Value, transaction, ..gate==null ? Array.Empty<Guid>() : new[]{gate.Payment,gate.Ruling.Value}]);
+        ReplaceTransition(policy with { Federation = new FederationReview(_world.CurrentDate, date, transaction, history.Id){Gate=gate} });
     }
 
     public Fixture? NextBoycottFixture(OrganizationId id)
