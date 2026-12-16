@@ -137,3 +137,7 @@ The two registers have 168 implemented (103 scoped passes and 65 to recheck), 55
 ## Through 4b1dc6e
 
 Version 92 after the first actual paid change of main residence. All 1,250 automated tests passed. The two 790-row registers retain 168 implemented (103 scoped passes and 65 to recheck), 559 partial, 62 missing and one blocked. Next track movement in the world and connect participation across towns to existing cultural projects.
+
+## Through 65fe898
+
+The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 partial, 62 missing, one blocked. 1,253 automated cases passed. Latest checked app and branch recovery at this point are 7102e8a. Atlas summaries do not add save fields.

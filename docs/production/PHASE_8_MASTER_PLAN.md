@@ -487,3 +487,7 @@ Continue V721 from temporary relocation to the player's own decision. Require re
 ## After 4b1dc6e
 
 Derive V721 movement totals from dated facts and existing characters. Preserve private sources and distinguish a worker on assignment from a household move. Recheck population conservation and count both directions independently. Build on V711 institutional terms and real exchange attendance for longer cross-border cooperation.
+
+## After 65fe898
+
+V721 now has a measured local corridor. Next a real V711 crossing should open a specific opportunity to collaborate. Keep the visiting supporter's membership and local cultural contribution separate. Compare work completed to paid but unused hosting. Preserve distinct membership and identity.

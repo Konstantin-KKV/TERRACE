@@ -147,3 +147,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 808dd96 | Independent practice recovery | Tree, fsck and 1,239 restored tests. Universal app exercised on Intel with and without local art. Gallery 320 images, preview 19, six earlier movies byte checked. |
 | 917f9a8 | [Depot response and founding](../qa/PHASE_8_DEPOT.md) | 416 + 828. Eight targeted checks and 15 observer tests. Four native runs with 22 images and a recheck of 52 archived runs with 324 images. |
 | 4b1dc6e | [Private relocation](../qa/PHASE_8_DEPOT.md) | 416 + 834. Six new cases, 15 script checks. Eight native runs and 42 images across the two related blocks. Rechecked 56 distinct archived runs and 344 captures. |
+| 7102e8a | Household move recovery | Restored the branch, verified tree, 1,250 tests, 337 images and 19-image selection. Six prior recordings checked. Universal app exercised on Intel with and without local art. |
+| 65fe898 | [Atlas and long-run registers](../qa/PHASE_8_DEPOT.md) | 416 + 837. Four bilingual native runs with 26 images, 15 script tests. Two century campaigns with 12 compressed round trips and on-demand timing. |
