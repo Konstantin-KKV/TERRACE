@@ -173,3 +173,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | be30bae | Recovery and internal Mac | 1,338 tests in a restored clone, 464 gallery frames, six earlier recordings. Local art and fallback application save and reload passed. |
 | 1ebb87c | [Pause and honour paid visits](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 927 tests, two five-year pairs and ten native cases. |
 | 7958a5e | [Two halls](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 930 tests. Eight native cases repeated after correcting annual project totals. |
+| 2cc5462 | Two halls recovery | Independent clone passed 1,346 tests. Checked 482 gallery frames, six earlier films and exported save and reload with and without local art. |
+| 7029dc7 | [Public section results](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 936 tests, 15 observers, ten native cases with 52 captures. |

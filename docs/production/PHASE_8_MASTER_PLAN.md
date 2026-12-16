@@ -529,3 +529,5 @@ V530, V621 and V701 now share the [Puerto Calandra trial](../qa/PHASE_8_HARBOUR.
 V051 and V563 share the [six-start comparison](../qa/PHASE_8_HARBOUR.md). Regional match claims now follow member gifts and real invoices. Compare more cultural paths before accepting P8-580. Next connect V471 and V745 through suspension of new optional section activities with retained receipts, binding commitments and independent football progression.
 
 V471 and V745 now share [suspension and return evidence](../qa/PHASE_8_SOCIETY_PAUSE.md). Next bound background section results by the visible calendar, compare them against actual attended fixtures and ensure they confer no personal credit. Then check section-specific participation and regional fit.
+
+V745 uses the same [bounded schedule](../qa/PHASE_8_SOCIETY_PAUSE.md) for private and group admission. V731 and V756 next need evidence that a transfer can change individual support without rewriting old stamps, membership or the football association record.

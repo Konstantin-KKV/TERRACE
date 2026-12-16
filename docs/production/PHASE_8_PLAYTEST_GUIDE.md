@@ -144,3 +144,5 @@ In Puerto Calandra pay for a home banner or travel. After the match open Budget 
 ### Return visit
 
 Commission the same drawing for volleyball and handball, keep Aida on both dates and suspend new activities after payment. Advance past 28 July. In the private yearbook open both sources, check two shows and 34 paid. Resume and compare the August handball vote for the original edition and a redrawn one with limited cash. The football reserve must survive either decision.
+
+After 10 July select 1 August volleyball and 14 August hockey. Compare the public game played without you against a result with your ticket. Follow the ticket link. Check that the schedule still has the same number of paid visits after reloading.

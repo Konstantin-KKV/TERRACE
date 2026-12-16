@@ -185,3 +185,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7958a5e
 
 195 implemented (133 scoped passes and 62 to recheck), 551 partial, 43 missing, one blocked. 1,346 automated tests passed. The two-hall trial now connects the original work, performance, group spending, private recognition and a later budget decision. Next verify bounded public results against personal and group participation with no automatic claims of attendance.
+
+## Through 7029dc7
+
+196 implemented (134 scoped passes and 62 to recheck), 550 partial, 43 missing, one blocked. 1,352 automated tests passed. Next connect ownership status and personal loyalty decisions with dated evidence.
