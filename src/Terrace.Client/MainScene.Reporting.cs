@@ -26,7 +26,9 @@ public partial class MainScene
         _ => BiographyText("Reader letter","Письмо читателя")
     };
 
-    private string ReaderLine(ReaderLetter reader) => reader.Voice switch
+    private string ReaderLine(ReaderLetter reader) => ReaderLine(reader.Voice);
+
+    private string ReaderLine(ReaderVoice voice) => voice switch
     {
         ReaderVoice.Correction => BiographyText("I saw the correction. Thanks for keeping the first version.",
             "Вижу уточнение. Спасибо, что оставили и первую версию."),
@@ -170,6 +172,14 @@ public partial class MainScene
                     var posted = BoldLabel(actions,PressAction(PressBook.Shared) + "   /   " + LongDate(article.Post.Day),17,Burgundy);
                     posted.Name = "press-posted";
                     posted.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    bool pinned=career.FeaturedColumn?.Post==article.Post.Id;
+                    RoomLink(actions,pinned ? BiographyText("Unpin","Открепить") :
+                        BiographyText("Pin to profile","Закрепить у себя"),()=>Perform(()=>
+                        {
+                            _simulator.FeatureColumn(article.Post.Id,!pinned);
+                            return pinned ? BiographyText("Unpinned","Откреплено") :
+                                BiographyText("Pinned to your profile","Закреплено в профиле");
+                        }),false).Name="board-pin";
                 }
                 RoomLink(actions,BiographyText("My fee","Мой гонорар") + "   +" + Money(PressBook.Fee(desk)),
                     () =>

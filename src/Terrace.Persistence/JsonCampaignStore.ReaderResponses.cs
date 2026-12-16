@@ -4,6 +4,19 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateFeaturedColumn(WorldState world,int version)
+    {
+        if (world.Career?.FeaturedColumn is not { } pin)
+        {
+            if (version==FeaturedColumnVersion) throw new InvalidDataException("Missing featured column.");
+            return;
+        }
+        if (version<FeaturedColumnVersion ||
+            world.Career.Press?.Reports.Find(r=>r.Post?.Id==pin.Post) is not {Published:not null, Post:{ } post} article ||
+            article.Reporter!=world.Career.CharacterId || post.Day>pin.Since || pin.Since>world.CurrentDate)
+            throw new InvalidDataException("A profile can feature only its own previously shared article.");
+    }
+
     private static void ValidateResponses(WorldState world,int version)
     {
         var proof=world.History.Where(h=>h.Type==ReaderResponse.Evidence).ToArray();

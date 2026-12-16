@@ -131,7 +131,8 @@ public sealed partial class JsonCampaignStore
     internal const int ContinuityVersion = 102;
     internal const int GateContributionVersion = 103;
     internal const int ReaderResponseVersion = 104;
-    public const int CurrentFormatVersion = ReaderResponseVersion;
+    internal const int FeaturedColumnVersion = 105;
+    public const int CurrentFormatVersion = FeaturedColumnVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -161,7 +162,8 @@ public sealed partial class JsonCampaignStore
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.Career?.Responses!=null || world.Career?.MutedReaders!=null ? ReaderResponseVersion
+            FormatVersion = world.Career?.FeaturedColumn!=null ? FeaturedColumnVersion
+                : world.Career?.Responses!=null || world.Career?.MutedReaders!=null ? ReaderResponseVersion
                 : world.ClubTransitions.Any(t=>t.Federation?.Gate!=null) ? GateContributionVersion
                 : world.Career?.Continuity!=null ? ContinuityVersion
                 : world.SectionsPausedOn!=null ? SocietyPauseVersion
@@ -581,6 +583,7 @@ public sealed partial class JsonCampaignStore
         LoadGuestSectors(snapshot, world);
         ValidatePress(world, snapshot.FormatVersion);
         ValidateResponses(world, snapshot.FormatVersion);
+        ValidateFeaturedColumn(world, snapshot.FormatVersion);
         RecordPhase("culture");
         LoadChantPlans(snapshot, world);
         if (snapshot.FormatVersion < 4 && snapshot.Seasons is { Count: > 0 })

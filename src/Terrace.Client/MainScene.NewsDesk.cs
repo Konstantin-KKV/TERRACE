@@ -1,5 +1,7 @@
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
+using System;
 using System.Linq;
 
 public partial class MainScene
@@ -178,4 +180,104 @@ public partial class MainScene
         Rule(_newsColumns, Ink, 2);
     }
 
+
+    private void PrintDirectory(VBoxContainer page, Action back)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var directory=new PaperDirectory(_world,GetSelectedOrganization().Id);
+        var spread=Columns(page,12);
+        var register=DocumentSurface(spread,"document",Newsprint,1,18,14);
+        var paper=DocumentSurface(spread,"fanzine",Sheet,2,24,16);
+        string Title(PaperAccount account)=>account.Key.Desk is { } desk ? PaperName(desk) : account.Title;
+        string Kind(AccountKind kind)=>kind switch
+        {
+            AccountKind.Author=>T("Reporter","Автор"),
+            AccountKind.Reader=>T("Letters","Письма"),
+            AccountKind.Group=>T("Group statements","Слово группы"),
+            AccountKind.Club=>T("Club results","Матчи клуба"),
+            _=>T("Newspaper","Редакция")
+        };
+        SeasonLink(register,T("Latest edition","Свежий выпуск"),"directory-return",back);
+        Rule(register,Ink,3);
+        BoldLabel(register,T("PUBLIC RECORD","ПУБЛИЧНЫЕ ЗАПИСИ"),17,Burgundy);
+        if (directory.Accounts.Count==0)
+        {
+            EditorialLabel(paper,T("The first result, signed statement or shared report will open the index.",
+                "Здесь появятся первые результаты, заявления групп и заметки с доски."),23,Ink);
+            return;
+        }
+
+        void Read(PaperAccount account,int pageNo)
+        {
+            ClearChildren(paper);
+            int pages=(account.Count-1)/PaperDirectory.PageSize+1;
+            var head=Columns(paper,10);
+            BoldLabel(head,$"{Kind(account.Key.Kind).ToUpper(UiCulture)}   /   {pageNo+1} · {pages}",
+                18,Burgundy).SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            if (pageNo>0)
+                RoomLink(head,T("Newer","Новее"),()=>Read(account,pageNo-1),false).Name="profile-prev";
+            if (pageNo+1<pages)
+                RoomLink(head,T("Older","Раньше"),()=>Read(account,pageNo+1),false).Name="profile-next";
+            EditorialLabel(paper,Title(account),34,Ink).Name="profile-title";
+            Rule(paper,Ink,4);
+            var items=directory.Read(account.Key,pageNo);
+            if (items[0].Match is {Result:{ } result} lead)
+            {
+                var place=_world.VenueOf(lead);
+                var photo=StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(lead)?.Value));
+                MemberPrint(paper,"profile-ground",photo,$"{LongDate(lead.Date)}   /   {place.Ground}",
+                    $"{FixtureLabel(lead)}    {result.HomeGoals}–{result.AwayGoals}",170,30);
+            }
+            foreach (var item in items)
+            {
+                var byline=LongDate(item.On)+(item.Byline==Title(account) ? "" : "   /   "+item.Byline);
+                BoldLabel(paper,byline,17,MutedInk);
+                if (item.Featured)
+                    BoldLabel(paper,T("Pinned by the author","Автор закрепил эту заметку"),17,Burgundy).Name="profile-pin";
+                if (item.Statement is { } statement)
+                    EditorialLabel(paper,OfficialCopy(statement),21,Ink);
+                if (item.Voice is { } voice)
+                    EditorialLabel(paper,ReaderLine(voice),22,Ink).Name="profile-letter";
+                if (item.Copy!=null)
+                    EditorialLabel(paper,T("Opinion · ","Мнение · ")+item.Copy,22,Ink);
+                if (item.Correction!=null)
+                    OverviewLabel(paper,PressAction(PressBook.Updated)+"   /   "+LongDate(item.Correction.Day)+"   ·   "+item.Correction.Copy,18,Burgundy);
+                if (item.Answer!=null)
+                    OverviewLabel(paper,T("Author’s reply · ","Ответ автора · ")+item.Answer.Byline+"   /   "+LongDate(item.Answer.On)+"   ·   "+item.Answer.Copy,18,Ink);
+                var label=T("Read the signed statement","Открыть заявление с подписью");
+                if (item.Match is {Result:{ } score} game)
+                    label=ReferenceEquals(item,items[0]) ? T("Match record","Протокол матча") :
+                        $"{MatchDate(game.Date)}   /   {FixtureLabel(game)}   {score.HomeGoals}–{score.AwayGoals}";
+                var link=SeasonLink(paper,label,"profile-source-"+item.Source.Value.ToString("N"),
+                    ()=>OpenArchiveRecord(item.Source));
+                link.Alignment=HorizontalAlignment.Left;
+                Rule(paper,RuleInk,1);
+            }
+        }
+        foreach (var group in directory.Accounts.GroupBy(a=>a.Key.Kind))
+        {
+            var choices=group.OrderBy(Title,StringComparer.CurrentCulture).ToArray();
+            var first=choices[0];
+            var key="profile-"+group.Key;
+            BoldLabel(register,Kind(group.Key),16,MutedInk);
+            if (choices.Length==1)
+            {
+                var button=SeasonLink(register,$"{Title(first)}   /   {first.Count}",key,()=>Read(first,0));
+                button.Alignment=HorizontalAlignment.Left;
+            }
+            else
+            {
+                var select=new OptionButton{Name=key,FitToLongestItem=false,SizeFlagsHorizontal=SizeFlags.ExpandFill};
+                register.AddChild(select);
+                select.AddItem(T("Select a name","Выбрать"));
+                foreach (var account in choices) select.AddItem($"{Title(account)}   /   {account.Count}");
+                select.ItemSelected+=index=>
+                {
+                    if (index>0) Read(choices[index-1],0);
+                    select.Select(0);
+                };
+            }
+        }
+        Read(directory.Accounts[0],0);
+    }
 }

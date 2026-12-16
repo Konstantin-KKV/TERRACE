@@ -69,5 +69,9 @@ func run() -> void:
     if not await click("official-source-"+event,true) or not check(signed_id() == event,"Rewritten subject."): return
     if not await click("archive-open-news-desk",true): return
     if not check(find_button("news-record-"+event,true) != null and find_button("news-record-"+receipt,true) == null and node("official-account") == null, "Old clipping gained a later response or live audience."): return
+    if not check(find_button("news-directory",true)==null,"An old clipping opened today's profiles"):return
+    if not await click("news-return-to-current",true) or not await click("news-directory",true):return
+    if not await click("profile-Group",true) or not await show_sheet(node("profile-title"),"04-owner"):return
+    if not await click("profile-source-"+receipt,true) or not check(signed_id()==receipt,"Wrong official owner"):return
     print("GODOT PHASE8 OFFICIAL PRESS PASS ",choose("EN","RU"), " ",DisplayServer.window_get_size()," source=",event," proof=",proof," reply=",receipt)
     root.close_requested.emit()

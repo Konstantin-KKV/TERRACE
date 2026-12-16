@@ -96,8 +96,13 @@ public sealed class PressBook
     }
 }
 
+public sealed record FeaturedColumn(EventId Post, DateOnly Since);
+
 public sealed partial record PersonalCareer
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FeaturedColumn? FeaturedColumn { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PressBook? Press { get; set; }
 }

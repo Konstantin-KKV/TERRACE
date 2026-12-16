@@ -218,6 +218,18 @@ public partial class MainScene
             }
             _refreshFront += RefreshFixtures;
             RefreshFixtures();
+            SeasonLink(press, BiographyText("Contributors and clubs","Авторы и клубы"), "news-directory", () =>
+            {
+                spread.Hide();
+                var profiles = ColumnBody(page);
+                _refreshFront = () =>
+                {
+                    ClearChildren(profiles);
+                    PrintDirectory(profiles, () => ReadPaper(desk,"newspaper"));
+                };
+                _refreshFront();
+                _campaignScroll.ScrollVertical = 0;
+            });
             SeasonLink(press, Ui("archive-title"), "news-open-index", () => ReadPaper(desk, "archive"));
             UnfoldPaper(paper, _newsFold);
             RefreshNewsDesk();
