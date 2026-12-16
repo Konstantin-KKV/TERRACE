@@ -121,6 +121,10 @@ func click_button(button: Button) -> bool:
         if is_instance_valid(button) and button.pressed.is_connected(observe):
             button.pressed.disconnect(observe)
         return check(false, "Pointer could not acquire %s at %s. Hover %s" % [title,point,root.gui_get_hovered_control()])
+    # Send a click as one input batch. A real desktop mouse-move arriving
+    # between frames can turn a two-frame gesture into a drag out of the window.
+    # Retain the longer gesture for separate diagnostics. Do not retry clicks.
+    var held := OS.get_cmdline_user_args().has("--held-pointer")
     for pressed in [true, false]:
         var event := InputEventMouseButton.new()
         event.position = point
@@ -129,9 +133,10 @@ func click_button(button: Button) -> bool:
         event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
         event.pressed = pressed
         root.push_input(event, true)
-        await process_frame
+        if pressed and held:await process_frame
     await process_frame
     await process_frame
+    if not held:await process_frame
     if is_instance_valid(button) and button.pressed.is_connected(observe):
         button.pressed.disconnect(observe)
     if not fired[0]:

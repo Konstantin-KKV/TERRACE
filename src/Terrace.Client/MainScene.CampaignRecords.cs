@@ -1032,6 +1032,7 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
+        HarbourCharter.Evidence => BiographyText("Port programme register","Реестр программок порта"),
         MotifReview.Issued => BiographyText("Signed print","Печать согласована"),
         MotifReview.Evidence => BiographyText("Design minutes","Обсуждение эскиза"),
         SectionPrint.OrderedType => BiographyText("Section order","Заказ для секции"),
@@ -1070,6 +1071,14 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == HarbourCharter.Evidence && _world.Harbour is { } port && port.Owner==GetSelectedOrganization().Id)
+        {
+            var country = _world.Cities[port.City].CountryId;
+            var issuer = SymbolRegistry.Official(country,entry.Date);
+            var union = SymbolRegistry.Union(port.Union,entry.Date);
+            return HarbourReport(port,entry.Date) + (issuer == null ? "" : "\n" + SymbolBlock.Caption(issuer,_russian))
+                + (union == null ? "" : "\n" + union.Name(_russian));
+        }
         if (_russian && entry.Type is "ObligationMissed" or "ObligationSettled" &&
             _world.History.FirstOrDefault(h=>h.Id==entry.Id) is {RelatedEntityIds.Count:3} terms &&
             _simulator.IsHistoryVisibleTo(terms,GetSelectedOrganization().Id) &&
@@ -1300,6 +1309,8 @@ public partial class MainScene
         {
             var revision = _simulator.GetStandDesign(design.DesignId).Revisions.Single(r => r.Number == design.Revision);
             summary += "\n" + BiographyText("Programme", "Программка") + " · " + SignedCaption(revision, approved);
+            if (_world.Harbour?.Covers(_world,approved,display.ConfirmedOn)==true)
+                summary += "\n" + BiographyText("Local filing · no extra day", "Местная регистрация · без лишнего дня");
         }
         return summary;
     }

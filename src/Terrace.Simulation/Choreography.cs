@@ -402,7 +402,7 @@ public sealed partial class CampaignSimulator
             if (_world.LastReview(organization.Id,fixture.Id,cut.HistoryId) is { Verdict:MotifVerdict.Accepted } vote)
             {
                 _world.History.Add(vote.Issuance(history.Id,transactionId,_world.CurrentDate));
-                if (vote.Caption) terms=terms with {PreparationDays=terms.PreparationDays+1};
+                terms=terms with {PreparationDays=terms.PreparationDays+_world.ProgrammeDays(vote,_world.CurrentDate)};
             }
         }
         var choreography = new Choreography(choreographyId, organization.Id, fixture.Id, layout.Id, layout.Label, layout.Pattern.ToArray(),

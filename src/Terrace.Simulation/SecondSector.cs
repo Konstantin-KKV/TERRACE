@@ -32,7 +32,7 @@ public sealed partial class CampaignSimulator
         if (!price.IsValid || price.Budget <= 0) return new(assignment, SectorLimit.Source);
         var days=price.PreparationDays + assignment.Copies - 1;
         if (MotifLimit(owner,GetFixture(match),source,days)!=null) return new(assignment,SectorLimit.Motif);
-        if (_world.LastReview(owner,match,source.HistoryId)?.Caption==true) ++days;
+        if (_world.LastReview(owner,match,source.HistoryId) is { } vote) days+=_world.ProgrammeDays(vote,_world.CurrentDate);
         var ready = _world.CurrentDate.AddDays(days);
         var cost = assignment.Copies * price.Budget;
         var cashAfter = GetOrganization(owner).Cash - cost;

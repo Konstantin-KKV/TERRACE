@@ -10,12 +10,29 @@ func option_key(key: String, delta: int) -> bool:
     for i in 40:
         if field.get_popup().visible and field.get_popup().has_focus():break
         await process_frame
-    if not check(field.get_popup().visible,"Menu closed "+key):return false
-    for i in abs(delta):await key_in(root,KEY_UP if delta<0 else KEY_DOWN)
-    await key_in(root,KEY_ENTER)
+    var menu:=field.get_popup()
+    if not check(menu.visible and menu.has_focus() and expected>=0 and expected<menu.item_count,
+        "Menu closed or target unavailable "+key):return false
+    # Opening the native popup may focus the row under the desktop pointer.
+    # Inspect the actual highlighted item before committing a single selection.
+    for i in menu.item_count+2:
+        if menu.get_focused_item()==expected:break
+        row_key(KEY_UP if menu.get_focused_item()>expected else KEY_DOWN)
+    if not check(menu.visible and menu.get_focused_item()==expected,
+        "Unreachable item "+key+" focus="+str(menu.get_focused_item())+" wanted="+str(expected)):return false
+    row_key(KEY_ENTER)
     for i in 16:await process_frame
     var changed := named_control(key) as OptionButton
     return check(changed!=null and changed.selected==expected,"Value lost "+key)
+
+# Keep navigation and confirmation in the same window input batch so
+# a desktop hover cannot move the selection after checking the focused row.
+func row_key(code:Key)->void:
+    for down in [true,false]:
+        var event:=InputEventKey.new()
+        event.pressed=down
+        event.keycode=code
+        root.push_input(event,true)
 
 func run() -> void:
     var profile := "terrace-symbols-" + Crypto.new().generate_random_bytes(12).hex_encode()
@@ -304,17 +321,9 @@ func return_to_stand(first:Dictionary)->bool:
     if not check(outcome.get("OrganizerParticipantIds",[]).size()==4 and carried.StandDesigns==first.StandDesigns,
         "Expected four actual holders and the original signed design"):return false
     if not await capture("08-carried.png"):return false
-    if not await click("nav-culture",true):return false
-    if not find_button("workshop-review-saved-design",true):
-        if not await click("design-projects",true):return false
-        var projects:=named_control("project-register") as Window
-        var opener:=named_control("project-open") as Button
-        if not check(projects!=null and opener!=null and not opener.disabled,"Missing signed print in the register"):return false
-        opener.grab_focus()
-        for i in 6:await process_frame
-        await key_in(projects,KEY_ENTER)
-        for i in 12:await process_frame
-    if not await click("workshop-review-saved-design",true) or not await click("motif-Submit",true):return false
+    if not await reopen_print():return false
+    if OS.get_cmdline_user_args().has("--port"):return await file_at_port(carried)
+    if not await click("motif-Submit",true):return false
     var caution:=named_control("appeal-repeat") as Label
     if not check(caution!=null and caution.is_visible_in_tree() and "10" in caution.text,"No link to the previous league display"):return false
     var registry:=named_control("stand-display-record") as Label
@@ -345,4 +354,79 @@ func return_to_stand(first:Dictionary)->bool:
     if not check(after.MotifReviews==paired.MotifReviews and after.Choreographies==paired.Choreographies and
         after.Transactions==paired.Transactions,"Paid compromise changed at reload"):return false
     print("GODOT REPEAT PASS ",choose("EN","RU")," ",root.size," holders=4 declined=1 editions=1 orders=2 reload=1")
+    return true
+
+func reopen_print()->bool:
+    if not await click("nav-culture",true):return false
+    if not find_button("workshop-review-saved-design",true):
+        if not await click("design-projects",true):return false
+        var projects:=named_control("project-register") as Window
+        var opener:=named_control("project-open") as Button
+        if not check(projects!=null and opener!=null and not opener.disabled,"Missing signed print in the register"):return false
+        opener.grab_focus()
+        for i in 6:await process_frame
+        await key_in(projects,KEY_ENTER)
+        for i in 12:await process_frame
+    if not await click("workshop-review-saved-design",true):return false
+    return true
+
+func file_at_port(carried:Dictionary)->bool:
+    var seat:=not OS.get_cmdline_user_args().has("--neutral")
+    var label:=named_control("port-offer") as Label
+    if not check(label!=null and label.is_visible_in_tree() and named_control("port-file")!=null,"Missing city application"):return false
+    if not await capture_folio("09-offer.png",label) or not await click("port-file",true):return false
+    var filed:=await read_pointer_save()
+    if not check(filed.get("FormatVersion")==99 and filed.Harbour.SupporterSeat==seat and
+        filed.Transactions==carried.Transactions and filed.Harbour.Filed=="2026-07-10" and named_control("port-file")==null,
+        "Invalid, duplicate or charged city application"):return false
+    if not await capture_folio("10-filed.png",named_control("port-status")) or not await load_mandate():return false
+    if not await click("campaign-advance-week",true) or not await click("nav-world",true):return false
+    var search:=named_control("atlas-find") as LineEdit
+    search.grab_focus()
+    search.select_all()
+    await type_query(root,choose("Old Customs","Пуэрто-Каландра"))
+    await key_in(root,KEY_ENTER)
+    for i in 12:await process_frame
+    var link:=named_control("atlas-registration") as Label
+    if not check(link!=null and link.is_visible_in_tree() and choose("Football Union","Футбольный союз") in link.text and
+        choose("The city checks","проверяет город") in link.text and (choose("advisory seat","совещательный голос") in link.text)==seat,
+        "Expected city jurisdiction before union approval: "+str(link.text if link else "none")):return false
+    var agencies:={"official":"serrandia-01","region":"coast-01","association":"union-ports-01","memory":"quay-01"}
+    for kind in agencies:
+        var plate:=named_control("atlas-"+kind) as TextureRect
+        if not check(plate!=null and plate.is_visible_in_tree() and plate.texture!=null and
+            plate.get_meta("plate","")=="symbol/"+agencies[kind] and plate.get_meta("asof",-1)>=0,
+            "Missing or misdated plate for "+kind):return false
+    if not await capture_folio("11-city.png",named_control("world-atlas-city-title")):return false
+    if not await click("port-application",true):return false
+    var old:=named_control("archive-selected-detail") as Label
+    if not check(old!=null and old.is_visible_in_tree() and choose("Regional office","Ведает регион") in old.text and
+        choose("two capes","два мыса") in old.text and "31.12.2027" in old.text and
+        choose("Serrandia Football Union","Футбольный союз Серрандии") in old.text and
+        choose("The city checks","проверяет город") not in old.text,"Rewrote the prior administration when reading the old record"):return false
+    if not await capture_folio("11b-file.png",named_control("archive-desk")) or not await click("campaign-advance-week",true):return false
+    if not await reopen_print():return false
+    var timing:=named_control("port-deadline")
+    if not check(timing!=null and timing.is_visible_in_tree() and named_control("port-file")==null,"No local filing after union approval"):return false
+    if not await click("motif-Submit",true) or not await click("motif-Programme",true):return false
+    if not await capture_folio("12-local.png",named_control("port-status")):return false
+    var prior:=await read_pointer_save()
+    if not await click("matchday-choreography-commit",true):return false
+    var paid:=await read_pointer_save()
+    if not check(paid.CurrentDate=="2026-07-24" and paid.Harbour==filed.Harbour and
+        paid.History.filter(func(r):return r.Type=="PortProgrammeTrial").size()==3 and
+        paid.Transactions.size()==prior.Transactions.size()+1 and paid.Choreographies.size()==2 and
+        paid.Choreographies[0]==carried.Choreographies[0] and paid.StandDesigns==carried.StandDesigns and
+        paid.Choreographies[1].Cost==paid.Choreographies[0].Cost and
+        paid.Choreographies[1].Design.PreparationDays+1==paid.Choreographies[0].Design.PreparationDays,
+        "Expected an unchanged price, one day saved, current dated approval and the original outcome"):return false
+    if not await click("signed-receipt",true):return false
+    var receipt:=named_control("archive-selected-detail") as Label
+    if not check(receipt!=null and choose("Local filing","Местная регистрация") in receipt.text,
+        "Missing city receipt"):return false
+    if not await capture_folio("13-receipt.png",named_control("archive-desk")) or not await load_mandate():return false
+    var restored:=await read_pointer_save()
+    if not check(restored.Harbour==paid.Harbour and restored.Transactions==paid.Transactions and
+        restored.Choreographies==paid.Choreographies,"Changed receipt, charter or term after reload"):return false
+    print("GODOT PORT PASS ",choose("EN","RU")," ",root.size," seat=",seat," stages=3 days_saved=1 orders=2 reload=1")
     return true

@@ -139,7 +139,7 @@ public sealed partial class CampaignSimulator
         if (vote?.Verdict!=MotifVerdict.Accepted || _world.GroundIdOf(fixture)!=vote.Ground) return LocalReview;
         if (vote.Motion==MotifMotion.Civic && _world.Decision(owner)?.SettledPosition!=PolicyPosition.Against)
             return LocalMandate;
-        if (vote.Caption && fixture.Date.DayNumber-_world.CurrentDate.DayNumber<days+1) return LocalDeadline;
+        if (_world.ProgrammeDays(vote,_world.CurrentDate)>0 && fixture.Date.DayNumber-_world.CurrentDate.DayNumber<days+1) return LocalDeadline;
         return null;
     }
 }

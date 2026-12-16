@@ -61,6 +61,8 @@ CASES = {
     "localportrait": ("local_portrait", "LOCAL PORTRAIT", []),
     "symbols": ("symbols", "SYMBOLS", []),
     "symboloptions": ("symbol_options", "SYMBOL OPTIONS", []),
+    "port": ("symbols", "MANDATE", ["--hearing","--mandate","--repeat","--port"]),
+    "portlocal": ("symbols", "MANDATE", ["--hearing","--mandate","--repeat","--port","--neutral","--keyboard"]),
     "repeat": ("symbols", "MANDATE", ["--hearing","--mandate","--repeat"]),
     "amend": ("symbols", "MANDATE", ["--hearing","--mandate","--amend"]),
     "neutral": ("symbols", "MANDATE", ["--hearing","--mandate","--neutral","--keyboard"]),
@@ -147,6 +149,7 @@ ART = "ART CAREER PASS {size} {lang} work=3h artist=12 contributor=4 displays=1"
 COURT = "COURT PASS {lang} {size} classes, withdrawal, semifinal, placement, history, save/load"
 JULY = "BALANCE PASS {lang} 2026-07-15 {size}"
 JANUARY = "BALANCE PASS {lang} 2027-01-06 {size}"
+PORT_IMAGES = ["08-carried","09-offer","10-filed","11-city","11b-file","12-local","13-receipt"]
 MANDATE_IMAGES = ["01-register","01a-question","01b-vote","01c-decision","02-workshop","03-submit","04-options","05-accepted","06-record","07-minutes"]
 BALLOT_IMAGES = ["01-register","02-workshop","03-submit","04-opposition","05-accepted","05-linked","06-reload"]
 TRUST_IMAGES = ["01-desk","02-guarantee","03-held","03b-private","04-funded","04b-payment","05-ruling","06-decision","07-outcome"]
@@ -211,6 +214,8 @@ PROOFS = {
     "otherclub": (["SECOND CLUB PASS {lang} {size} stamps=3 debit=75 refund=0 diary=2"], CLUB_IMAGES),
     "otherreturn": (["SECOND CLUB PASS {lang} {size} stamps=2 debit=75 refund=60 diary=2"],
                     CLUB_IMAGES[:3]+["04-return"]+CLUB_IMAGES[3:]),
+    "port": (["PORT PASS {lang} {size} seat=true stages=3 days_saved=1 orders=2 reload=1", "MANDATE PASS {lang} {size} neutral=false majority=3/4 paid=1 reload=1"], MANDATE_IMAGES + PORT_IMAGES),
+    "portlocal": (["PORT PASS {lang} {size} seat=false stages=3 days_saved=1 orders=2 reload=1", "MANDATE PASS {lang} {size} neutral=true majority=3/4 paid=1 reload=1"], MANDATE_IMAGES + PORT_IMAGES),
     "repeat": (["REPEAT PASS {lang} {size} holders=4 declined=1 editions=1 orders=2 reload=1", "MANDATE PASS {lang} {size} neutral=false majority=3/4 paid=1 reload=1"], MANDATE_IMAGES + ["08-carried","09-previous","10-declined","11-receipt"]),
     "amend": (["AMENDMENT PASS {lang} {size} abstain=1 private=2 declined=1 paid=1 reload=1", "MANDATE PASS {lang} {size} neutral=false majority=3/4 paid=1 reload=1"], MANDATE_IMAGES + ["01b-wait","01d-conviction","01e-members","04b-rejected"]),
     "neutral": (["MANDATE PASS {lang} {size} neutral=true majority=3/4 paid=1 reload=1"], MANDATE_IMAGES),

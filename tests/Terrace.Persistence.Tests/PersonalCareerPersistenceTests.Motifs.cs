@@ -9,9 +9,9 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     private static readonly OrganizationId PrintGroup=RegionalCircuitCampaign.CustomsHouseStand;
-    private static (WorldState World,CampaignSimulator Sim,StandDesign Design,Fixture Home) Hearing()
+    private static (WorldState World,CampaignSimulator Sim,StandDesign Design,Fixture Home) Hearing(int seed=99)
     {
-        var world=CircuitStarts.Create(99,false,PrintGroup);
+        var world=CircuitStarts.Create(seed,false,PrintGroup);
         var sim=CampaignSimulator.ForLivePilot(world);
         var home=world.Fixtures.Where(f=>f.HomeClubId==world.Organizations[PrintGroup].ClubId &&
             f.Date>world.CurrentDate.AddDays(10) && f.Kind==FootballFixtureKind.Club).OrderBy(f=>f.Date).First();

@@ -404,6 +404,8 @@ public partial class MainScene
                     _atlasRegistration.Text += "\n" + BiographyText("New on the stand", "Новый болельщик") +
                         $"   /   {publicDebut.Since:dd.MM.yy}   {publicDebut.Person.Name}" +
                         (clubs.Count > 1 ? $" · {club.Name}" : "");
+            if (_world.Harbour is { } port && city.Ids.Contains(port.City))
+                _atlasRegistration.Text += "\n"+HarbourReport(port,_world.CurrentDate);
             _atlasRegistration.Show();
         }
         if (city.Ids.Count == 1 && _world.Clubs[GetSelectedOrganization().ClubId].HomeVenueId is { } departureVenue
@@ -632,16 +634,19 @@ public partial class MainScene
         if (ShowCountryRoutes(country)) return;
         _routePlot = null;
         ClearChildren(_atlasLeagueSheet);
-        if (SymbolRegistry.Official(country,_world.CurrentDate) is { } flag)
-        {
-            var strip = Columns(_atlasLeagueSheet,12);
-            SymbolBlock.Set(SymbolBlock.Box(strip,"atlas-official"),flag,_russian,_world.CurrentDate);
-            OverviewLabel(strip,SymbolBlock.Caption(flag,_russian),17,TerracePlanView.Pencil).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        }
+        var selectedCity = _atlasDirectoryCities.FirstOrDefault(c => c.Name == _atlasCity);
+        if (selectedCity is { Ids.Count:1 } && _world.Cities[selectedCity.Ids.Single()].CountryId == country)
+            AtlasJurisdictions(country,selectedCity.Ids.Single());
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
         var custom=_world.Sandbox?.Countries.FirstOrDefault(c=>c.Key("country")==country.Value);
         var heading = custom!=null ? $"{custom.Name} · {custom.League}" : regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
-            : $"{regional.CountryName} · {regional.Name}";
+            : regional.Name switch
+            {
+                "Serrandia Coast League" => BiographyText(regional.Name,"Прибрежная лига Серрандии"),
+                "Lorvenne Valley League" => BiographyText(regional.Name,"Лига долины Лорвенна"),
+                "Serrandia Inland Division" => BiographyText(regional.Name,"Внутренний дивизион Серрандии"),
+                _ => $"{regional.CountryName} · {regional.Name}"
+            };
         var reviewing = false;
         if (SerrandiaPyramid.IsEnrolled(_world) && regional?.Competition == SerrandiaPyramid.Upper)
             reviewing = BuildSerrandiaRailSheet(country);

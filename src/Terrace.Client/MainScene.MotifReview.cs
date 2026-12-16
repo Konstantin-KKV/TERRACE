@@ -80,6 +80,7 @@ public partial class MainScene
             OverviewLabel(host,MotifReason(CampaignSimulator.LocalVenue),17,Ink);
             return;
         }
+        bool local=HarbourDesk(host,group,fixture,cut,last);
         var rule=_world.RequiresProgramme(group.Id);
         if (TerraceMandate.Signed(marks) && _world.Decision(group.Id) is { } mandate)
         {
@@ -122,7 +123,7 @@ public partial class MainScene
         if (last?.Verdict!=MotifVerdict.Rejected)
         {
             OverviewLabel(host,LocalCaption(cut),17,Ink);
-            if (rule || last?.Verdict!=MotifVerdict.Accepted || last.Caption)
+            if (!local && (rule || last?.Verdict!=MotifVerdict.Accepted || last.Caption))
                 OverviewLabel(host,rule
                     ? T("The group requires a note in every future signed programme. Allow one extra day.",
                         "Группа требует пояснение для каждого нового показа с подписью. Заложите ещё день.")
@@ -131,7 +132,9 @@ public partial class MainScene
         }
         bool amend = last is { Motion:MotifMotion.Civic, Verdict:MotifVerdict.Rejected };
         if (amend)
-            OverviewLabel(host,T("Appeal declined. You can put the local design to a new vote without signing the appeal. Allow one extra day.",
+            OverviewLabel(host,local ? T("Appeal declined. Vote on the registered artwork alone.",
+                "Обращение отклонено. Можно проголосовать за зарегистрированный рисунок отдельно.")
+                : T("Appeal declined. You can put the local design to a new vote without signing the appeal. Allow one extra day.",
                 "Обращение отклонено. Можно проголосовать за местный рисунок без обращения. На пояснение в программке нужен ещё день."),17,Burgundy).Name="appeal-rejected";
         else if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal or CampaignSimulator.LocalMandate)
             OverviewLabel(host,MotifReason(preview.UnavailableReason),17,Burgundy);

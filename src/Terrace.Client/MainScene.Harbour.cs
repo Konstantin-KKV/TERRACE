@@ -1,0 +1,121 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private string HarbourReport(HarbourCharter file, DateOnly day)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var town = T("Puerto Calandra · Fictional campaign","Пуэрто-Каландра · Вымышленная кампания");
+        var office = file.On(_world,day) switch
+        {
+            HarbourStage.Filed => T($"Regional office. The city takes over on {MatchDate(file.MunicipalDay())}.",
+                $"Ведает регион. Город примет дела {MatchDate(file.MunicipalDay())}."),
+            HarbourStage.Delegated => T($"The city checks programmes. Union approval takes effect on {MatchDate(file.FootballDay())}.",
+                $"Программки проверяет город. Решение союза вступит в силу {MatchDate(file.FootballDay())}."),
+            HarbourStage.Recognized => T($"Local filing accepted. Repeat the registered artwork without the appeal before {MatchDate(file.ReviewDay())} to keep it.",
+                $"Союз признаёт местную регистрацию. Чтобы сохранить её, повторите показ без обращения до {MatchDate(file.ReviewDay())}."),
+            HarbourStage.Retained => T("The city kept its programme desk after a repeat display.",
+                "После повторного показа регистрацию оставили городу."),
+            _ => T("No qualifying repeat. Programme checks have returned to the region.",
+                "Повторного показа не было. Проверку программок вернули региону.")
+        };
+        var seat = file.SupporterSeat && file.On(_world,day) is HarbourStage.Delegated or HarbourStage.Recognized or HarbourStage.Retained
+            ? T("Supporters have an advisory seat.","У болельщиков совещательный голос.") : "";
+        return town+" · "+office+(seat.Length>0 ? " "+seat : "");
+    }
+
+    private bool HarbourDesk(VBoxContainer host, Organization group, Fixture game, StandDesignRevision cut, MotifReview last)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (_world.Harbour is { } file && file.Owner == group.Id && file.Artwork == cut.HistoryId)
+        {
+            OverviewLabel(host,HarbourReport(file,_world.CurrentDate),17,Ink).Name="port-status";
+            if (file.SupporterSeat && file.On(_world,_world.CurrentDate)==HarbourStage.Recognized)
+                OverviewLabel(host,T("A delegate can also report a signed revision with an original holder. Revised artwork takes the full preparation time.",
+                    "Представитель может зачесть и новую подписанную версию с участником первого показа. Срок для новой версии обычный."),17,Ink);
+            var local = file.On(_world,_world.CurrentDate) is HarbourStage.Recognized or HarbourStage.Retained &&
+                file.Ground == _world.GroundIdOf(game) &&
+                _world.RegisterFor(file.Club)?.AssociationOn(file.Club,_world.CurrentDate)?.Id == file.Union;
+            if (local && last is not {Motion:MotifMotion.Civic,Verdict:MotifVerdict.Accepted})
+            {
+                OverviewLabel(host,T("Local history only · no extra day. An appeal still needs one extra day.",
+                    "Рисунок с местной историей · без лишнего дня. Для обращения по-прежнему нужен ещё день."),17,Burgundy).Name="port-deadline";
+                return true;
+            }
+            return false;
+        }
+        if (_simulator.PortApplication(group.Id,cut.HistoryId) is not { } offer) return false;
+        OverviewLabel(host,T(
+            $"Puerto Calandra · fictional trial. One revision only. From {MatchDate(offer.FootballDay())} its local history note can be filed on the same day. Price unchanged.",
+            $"Пуэрто-Каландра · вымышленный проект. Одна версия на весь город. С {MatchDate(offer.FootballDay())} местную историю можно согласовать в день подачи. Цена прежняя."),
+            17,Ink).Name="port-offer";
+        RoomLink(host,offer.SupporterSeat
+            ? T("File the appeal and register this edition · free","Подать обращение и закрепить эту версию · бесплатно")
+            : T("Register this edition without an appeal · free","Закрепить эту версию без обращения · бесплатно"),()=>
+        {
+            RunCultureAction(()=>
+            {
+                if (_simulator.PortApplication(group.Id,cut.HistoryId)!=offer)
+                    return T("Recheck this edition.","Проверьте версию рисунка.");
+                _simulator.FilePortApplication(offer);
+                return T("Application filed. No money moved.","Заявка принята без списаний.");
+            });
+            if (_homeOrderFixtureId==game.Id)
+            {
+                ShowChoreography(game);
+                _homeOrderSheet.GrabFocus();
+            }
+        }).Name="port-file";
+        return false;
+    }
+
+    // Issuing bodies and a cultural source have different meanings. A local
+    // pennant is identified as such even while small illustrations are hidden.
+    private void AtlasJurisdictions(CountryId country,CityId city)
+    {
+        if (_world.CircuitOrigin?.Key!=SymbolRegistry.Pilot ||
+            SymbolRegistry.Official(country,_world.CurrentDate) is not { } flag) return;
+        var district=_world.RegionFor(city);
+        var club=_world.Clubs.Values.Where(c=>c.HomeVenueId is { } site && _world.Venues[site].CityId==city)
+            .OrderBy(c=>c.Id.Value).FirstOrDefault();
+        var union=club==null ? null : _world.RegisterFor(club.Id)?.AssociationOn(club.Id,_world.CurrentDate);
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var strip=new HFlowContainer {Name="atlas-issuers",SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        strip.AddThemeConstantOverride("h_separation",22);
+        _atlasLeagueSheet.AddChild(strip);
+        void Plate(string key,string label,SymbolRecord plate,DateOnly date)
+        {
+            if (plate==null) return;
+            var cell=Columns(strip,6);
+            SymbolBlock.Set(SymbolBlock.Box(cell,"atlas-"+key),plate,_russian,date);
+            var text=OverviewLabel(cell,label+"\n"+plate.Name(_russian),17,TerracePlanView.Pencil);
+            text.AutowrapMode=TextServer.AutowrapMode.Off;
+            text.TooltipText=SymbolBlock.Caption(plate,_russian);
+            text.Name="atlas-"+key+"-caption";
+        }
+        Plate("official",T("Country","Страна"),flag,_world.CurrentDate);
+        if (district!=null) Plate("region",T("Regional pennant","Вымпел региона"),
+            SymbolRegistry.Plates.SingleOrDefault(p=>p.Country==country && p.Kind==SymbolKind.Regional &&
+                p.Subject==district.Id && p.Current(_world.CurrentDate) && p.Available(SymbolUse.Archive,_world.CurrentDate)),_world.CurrentDate);
+        if (union!=null) Plate("association",T("Football","Футбол"),SymbolRegistry.Union(union.Id,_world.CurrentDate),_world.CurrentDate);
+        if (_world.Harbour is not { } file || city!=file.City || file.Owner!=_world.SelectedOrganizationId ||
+            _world.Career?.IsPersonalMode==true) return;
+        var cut=_world.StandDesigns.Where(d=>d.OwnerId==file.Owner).SelectMany(d=>d.Revisions)
+            .FirstOrDefault(r=>r.HistoryId==file.Artwork);
+        if (cut==null) return;
+        Rule(_atlasLeagueSheet,TerracePlanView.Dim,1);
+        var source=Columns(_atlasLeagueSheet,12);
+        var mark=MotifReview.Visible(cut).FirstOrDefault(p=>p.Kind is SymbolKind.Historical or SymbolKind.Cultural);
+        if (mark!=null)
+        {
+            SymbolBlock.Set(SymbolBlock.Box(source,"atlas-memory"),mark,_russian,file.Filed);
+            OverviewLabel(source,T("Cultural source · ","Культурный источник · ")+mark.Name(_russian),17,TerracePlanView.Stock)
+                .SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        }
+        RoomLink(source,T("Application · ","Заявка · ")+MatchDate(file.Filed),
+            ()=>OpenArchiveRecord(file.Paper(_world,file.Filed).Id)).Name="port-application";
+    }
+}
