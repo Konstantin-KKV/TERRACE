@@ -61,6 +61,15 @@ public sealed partial class WorldState
         var leagues = packs.Select(p => p.Schedule).OfType<LeagueCalendar>().ToArray();
         var domestic = Seasons.Where(s => leagues.Any(c => c.Includes(s.CompetitionId))).ToList();
         var reserved = domestic.SelectMany(s => s.FixtureIds).ToHashSet();
+        // LeagueCalendar.Validate checked each expected entry within its own league.
+        // Count all entries as well, so unrelated or premature extras cannot enter the archive.
+        var expectedChanges = leagues.Sum(c =>
+            domestic.Count(s => s.CompetitionId == c.Upper) - 1);
+        var expectedSplits = leagues.Count(c => c.Split > 0 &&
+            domestic.First(s => s.CompetitionId == c.Upper).FixtureIds.Count > c.TopCount * (c.TopCount - 1));
+        if (History.Count(h => h.Type == LeagueCalendar.MoveRecord) != expectedChanges ||
+            History.Count(h => h.Type == LeagueCalendar.CutRecord) != expectedSplits)
+            throw new InvalidDataException("A division change or split has no completed sporting source.");
         if (Seasons.Any(s => s.CompetitionId.Value.ToString("D").StartsWith("77000000-0000-0008-",StringComparison.Ordinal)
                 && !leagues.Any(c => c.Includes(s.CompetitionId)))
             || Fixtures.Any(f => !reserved.Contains(f.Id) && f.Id.Value.ToString("N").StartsWith("8d000000",StringComparison.Ordinal)))

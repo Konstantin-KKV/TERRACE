@@ -169,6 +169,10 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         var seasons = world.Seasons.Where(s => Includes(s.CompetitionId)).ToArray();
         var matches = world.Fixtures.ToDictionary(f => f.Id);
         var known = new HashSet<FixtureId>();
+        // The movement record is also the evidence for later takeover hearings. A second
+        // record with different relegated clubs must not pass merely because one matched.
+        var evidence = world.History.Where(h => h.Type is MoveRecord or CutRecord)
+            .ToLookup(h => (h.Type, Season: h.RelatedEntityIds.FirstOrDefault()));
         if (seasons.Length < 2 || seasons.Length % 2 != 0)
             throw new InvalidDataException("Incomplete league pair.");
         for (int j = 0; j < seasons.Length; j += 2)
@@ -203,7 +207,8 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
 
         void RequireEvent(string type, DateOnly date, Guid[] links)
         {
-            if (world.History.Count(h => h.Type == type && h.Date == date && h.RelatedEntityIds.SequenceEqual(links)) != 1)
+            var records = evidence[(type, links[0])].Take(2).ToList();
+            if (records is not [var record] || record.Date != date || !record.RelatedEntityIds.SequenceEqual(links))
                 throw new InvalidDataException("Missing or repeated seasonal history.");
         }
 

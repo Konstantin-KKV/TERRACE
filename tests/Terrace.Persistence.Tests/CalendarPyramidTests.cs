@@ -11,6 +11,25 @@ public sealed class CalendarPyramidTests
     private static string PathForTest() => Path.Combine(Directory.CreateTempSubdirectory("terrace-table-").FullName, "save.json");
     private readonly JsonCampaignStore store = new();
 
+    [Fact]
+    public void A_second_version_of_the_relegation_list_cannot_rewrite_the_ownership_evidence()
+    {
+        const string key = "terrace-danube";
+        var world = CircuitStarts.CreateCountry(key, 99, CircuitStarts.CountryOptions(key).First().Group);
+        CampaignSimulator.ForLivePilot(world).AdvanceTo(new DateOnly(2027, 7, 1));
+        var change = Assert.Single(world.History, h => h.Type == LeagueCalendar.MoveRecord);
+        var path = PathForTest();
+        foreach (var links in new[] { change.RelatedEntityIds.SkipLast(1).ToArray(), new[] { Guid.NewGuid() } })
+        {
+            world.History.Add(change with { Id = new EventId(Guid.NewGuid()), RelatedEntityIds = links });
+            store.Save(world, path);
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+            world.History.RemoveAt(world.History.Count - 1);
+        }
+        store.Save(world, path);
+        Assert.Equal(world.CircuitOrigin, store.Load(path).CircuitOrigin);
+    }
+
     [Theory]
     [InlineData("terrace-danube", 19, 11, 14, 4)]
     [InlineData("terrace-rhine", 48, 34, 18, 18)]
