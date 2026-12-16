@@ -674,7 +674,9 @@ public partial class MainScene
                 var reserve = Money(career.ProtectedSavings(fee.Day));
                 var share = Money(fee.Assessed);
                 var estimate = Money(fee.Paid);
-                OverviewLabel(shifts, BiographyText(
+                OverviewLabel(shifts, fee.AllPaused ? BiographyText(
+                    $"{OverviewDate(fee.Day)} · Collection paused · group reserves cover planned costs",
+                    $"{OverviewDate(fee.Day)} · Сбор приостановлен · группе хватает резерва") : BiographyText(
                     $"Dues on {OverviewDate(fee.Day)} · share {share} · estimated payment {estimate} · protected {reserve}",
                     $"Взносы {OverviewDate(fee.Day)} · доля {share} · прогноз оплаты {estimate} · неприкосновенный запас {reserve}") + waived,
                     17, Ink).Name = "career-member-dues";

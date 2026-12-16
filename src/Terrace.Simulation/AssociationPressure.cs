@@ -41,8 +41,13 @@ public sealed partial class CampaignSimulator
     // costs retain their own rules, as do the other classic assembly gates.
     public bool RegionalDuesReview(OrganizationId id)
     {
-        if (!_contextualEvents || !_recurringPilotSeasons || _world.Career != null || !IsPlayerControlled(id)) return false;
-        var club = GetOrganization(id).ClubId;
+        // The review belongs to the association, independent of which desk is open.
+        // A paying member can still owe dues when a different club is selected.
+        if (!_contextualEvents || !_recurringPilotSeasons || _world.IsDissolved(id)) return false;
+        var group = GetOrganization(id);
+        if (_world.SelectedOrganizationId != id && !(_world.Career is { } member
+            && WorldState.OwesDues(group.Members.GetValueOrDefault(member.CharacterId)))) return false;
+        var club = group.ClubId;
         return _world.Seasons.Where(s => s.IsComplete && s.Participants.Contains(club)
                 && RegionalLeagueCatalog.Find(s.CompetitionId)?.IsEnrolled(_world) == true)
             .Select(s => s.CompletedOn!.Value.Year).Distinct().Take(3).Count() == 3;

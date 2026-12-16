@@ -2,7 +2,10 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public sealed record ContributionForecast(DateOnly Day, decimal Assessed, decimal Paid);
+public sealed record ContributionForecast(DateOnly Day, decimal Assessed, decimal Paid)
+{
+    public bool AllPaused { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -45,14 +48,16 @@ public sealed partial class CampaignSimulator
                     - (career.NeedsCover(monday) ? PersonalCareer.CoverCost : 0m));
         }
         decimal assessed = 0, paid = 0;
+        var allPaused = true;
         foreach (var group in groups)
         {
             if (DuesCovered(group.Id, day)) continue;
+            allPaused = false;
             var count = group.Members.Count(m => WorldState.OwesDues(m.Value));
             var amount = _world.MonthlyDues(group, day) - _world.DuesForHeadcount(group, day, count - 1);
             assessed += amount;
             if (cash - paid >= career.ProtectedSavings(day) + amount) paid += amount;
         }
-        return new(day, assessed, paid);
+        return new(day, assessed, paid) { AllPaused = allPaused };
     }
 }

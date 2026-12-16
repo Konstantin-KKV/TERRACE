@@ -461,7 +461,8 @@ public partial class MainScene
         var nextCall = new DateOnly(_world.CurrentDate.Year, _world.CurrentDate.Month, 1).AddMonths(1);
         var covered = _simulator.DuesCovered(organization.Id, nextCall);
         var register = _simulator.MonthlyOperatingCost(organization.Id, nextCall);
-        _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world) || covered || register > 0;
+        _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world) || covered || register > 0
+            || _simulator.RegionalDuesReview(organization.Id);
         if (_budgetProjection.Visible)
         {
             var dues = _world.MonthlyDues(organization, _world.CurrentDate);

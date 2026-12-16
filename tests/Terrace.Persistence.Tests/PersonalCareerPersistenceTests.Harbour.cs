@@ -242,6 +242,13 @@ public sealed partial class PersonalCareerPersistenceTests
                 var dues=ledger.Where(t=>t.Category=="Membership dues" && t.Destination==owner).Sum(t=>t.Amount);
                 var other=ledger.Where(t=>t.Category!="Membership dues").Sum(t=>t.Amount);
                 Assert.Equal(before-cost+dues+other,world.Organizations[PrintGroup].Cash);
+                if (years >= 5)
+                {
+                    Assert.Equal(956.80m,dues);
+                    var stop=Assert.Single(world.History,h=>h.Type==AssociationMinute.DuesBreak && h.RelatedEntityIds.Contains(PrintGroup.Value));
+                    Assert.Equal(new DateOnly(2028,10,1),stop.Date);
+                    Assert.DoesNotContain(ledger,t=>t.Date>=stop.Date && t.Category=="Membership dues");
+                }
                 Console.WriteLine($"PORT_TRIAL seed={seed} y={years} result={stage} cost={cost} dues={dues} other={other} balance={world.Organizations[PrintGroup].Cash} records={world.History.Count} size={new FileInfo(path).Length} cumulative_ms={watch.ElapsedMilliseconds}");
             }
         });

@@ -65,7 +65,7 @@ public partial class MainScene
         Rate(BiographyText("Pay", "Заработок"), current.HouseholdIncome);
         OverviewLabel(tariffs, BiographyText("Vertical mark  ·  base rate (100%)", "Вертикальная черта  ·  базовая ставка (100%)"), 16, MutedInk);
         Rule(tariffs, Ink, 1);
-        PrintLine(tariffs, BiographyText("Monthly dues", "Взносы за месяц"), Money(_world.MonthlyDues(organization, _world.CurrentDate)));
+        PrintLine(tariffs, BiographyText("Standard monthly dues", "Обычные взносы за месяц"), Money(_world.MonthlyDues(organization, _world.CurrentDate)));
         if (departures.Length > 0) PrintTravelBudget(organization, departures);
         EditorialLabel(notices, BiographyText("Depot dispatch", "Сводка из депо"), 24, Ink);
         if (_world.CountryOf(organization.ClubId) is { SimulatedEconomy: { } local } country)
