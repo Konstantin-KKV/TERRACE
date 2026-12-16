@@ -153,7 +153,7 @@ public partial class MainScene
         var specialism = CourtTitle(staff.Specialty);
         PrintLine(pitch, slot.IsCup ? BiographyText("Referee", "Судья") : BiographyText("Coach", "Тренер"),
             BiographyText($"{staff.Badge} · {specialism} · grade {staff.Grade}", $"{staff.Badge} · {specialism} · уровень {staff.Grade}"));
-        var open = slot.Places - slot.Taken - (current is { Result: null or CourtResult.Completed } ? 1 : 0);
+        var open = slot.Places - slot.Taken - career.GrantSeats(slot.Day) - (current is { Result: null or CourtResult.Completed } ? 1 : 0);
         if (slot.IsShift) CourtVolunteerPanel(pitch, chosen, current);
         else PrintLine(pitch, BiographyText("Places left · ages 18+", "Свободно · 18+"), $"{open} / {slot.Places}");
         var fee = Money(current == null ? chosen.Fee : slot.Fee(current.Rate));

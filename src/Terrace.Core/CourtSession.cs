@@ -24,7 +24,8 @@ public readonly record struct CourtSlot(VenueId Venue, DateOnly Day, CourtClass 
     public int Tuition(CourtClass? interest, int motivation) =>
         (Instructor.Specialty == Class ? Instructor.Grade + 1 : 1) +
         (interest == Class ? 1 : 0) + (motivation >= 3 ? 1 : 0);
-    public decimal Fee(decimal rate) => decimal.Round(rate * (Class switch
+    public decimal Fee(decimal rate) => Cost(Class,rate);
+    public static decimal Cost(CourtClass kind, decimal rate) => decimal.Round(rate * (kind switch
     {
         CourtClass.Coach => 3m,
         CourtClass.Fitness => 4m,

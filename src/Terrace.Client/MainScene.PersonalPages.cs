@@ -124,6 +124,8 @@ public partial class MainScene
                 ReadPaper(_journalDesk, "day");
             });
         });
+        if (career.Trips.Any(t => t.Result == PersonalTripResult.Attended && t.Cost > 0))
+            PaperLink(desk,"ticket-box","Ticket auction","Аукцион билетов",page => BuildTicketCharity(page,career,supporter));
         PaperLink(desk, "reporting", "Press", "Пресса", page =>
             BuildReporting(page,career,supporter,visits));
         PaperLink(desk, "city-life", "In town", "В городе", page =>

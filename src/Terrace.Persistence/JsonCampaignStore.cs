@@ -85,7 +85,8 @@ public sealed partial class JsonCampaignStore
     internal const int SecondSectorFormatVersion = 56;
     internal const int SelfRecordVersion = 57;
     internal const int GoodsFormatVersion = 58;
-    public const int CurrentFormatVersion = GoodsFormatVersion;
+    internal const int CharityFormatVersion = 59;
+    public const int CurrentFormatVersion = CharityFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -104,7 +105,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.GoodsRuns.Count != 0 ? GoodsFormatVersion
+            FormatVersion = world.Career?.Charity != null ? CharityFormatVersion
+                : world.GoodsRuns.Count != 0 ? GoodsFormatVersion
                 : world.Career?.Descriptions != null ? SelfRecordVersion
                 : world.Choreographies.Any(c => c.SecondSector != null) ? SecondSectorFormatVersion
                 : world.OfficialLetters.Count > 0 ? OfficialLettersFormatVersion
@@ -589,6 +591,7 @@ public sealed partial class JsonCampaignStore
         ValidateSignatures(world, snapshot.FormatVersion);
         ValidateSelfRecords(world, snapshot.FormatVersion);
         ValidateAmateurSport(world, snapshot.FormatVersion);
+        ValidateTicketCharity(world, snapshot.FormatVersion);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))

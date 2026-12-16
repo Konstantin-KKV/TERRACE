@@ -54,7 +54,9 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (sport.TryGetValue(id, out var session))
+            if (StubAuction.Private(record.Type))
+                entries.Add(new(record, StoryKind.Life, StubHeadline(career,id)));
+            else if (sport.TryGetValue(id, out var session))
                 entries.Add(new(record, StoryKind.Life, CourtHeading(session, id), Sport: session));
             else if (reports.TryGetValue(id,out var article))
                 entries.Add(new(record, StoryKind.Matches, PressAction(record.Type) + " · " + PaperName(article.Desk), Report: article));
@@ -317,6 +319,9 @@ public partial class MainScene
                     _pressFixture = entry.Report.Fixture;
                 }
                 if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day);
+                if (key == "ticket-box" && career.Charity.Auctions.FirstOrDefault(a =>
+                        a.Registration == entry.Id || a.Result?.Record == entry.Id) is { } source)
+                    _ticketChoice = source.Stub.Id;
                 VisitStorySource(key);
                 after?.Invoke();
             });
@@ -432,6 +437,11 @@ public partial class MainScene
                     _showStoryPerson?.Invoke(target);
             });
         }
+        else if (entry.Event != null && StubAuction.Private(entry.Event.Type))
+        {
+            PrintLine(note,LongDate(entry.Date),entry.Heading);
+            Link("ticket-box","Tickets and court fund","Билеты и фонд площадки");
+        }
         else if (entry.Sport is { } session)
         {
             PrintLine(note, MatchDate(session.Day), _world.Venues[session.Venue].Name);
@@ -532,6 +542,7 @@ public partial class MainScene
         }
         else Link("personal-log", "Diary", "Дневник");
         var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours;
+        if (entry.Event?.Type == StubAuction.Opened) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId;

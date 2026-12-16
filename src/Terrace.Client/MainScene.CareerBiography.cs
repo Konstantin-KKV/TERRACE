@@ -214,6 +214,9 @@ public partial class MainScene
             target.GrabFocus();
         };
         Turn(0);
+        if (career.Trips.Any(t => t.Result == PersonalTripResult.Attended && t.Cost > 0))
+            RoomLink(holder, BiographyText("Stubs and charity auction","Корешки билетов и благотворительные торги"),
+                () => ReadPaper(_journalDesk,"ticket-box")).Name = "passport-auction";
         BuildPassportKeepsakes(binding, career, ordered);
     }
 
@@ -419,6 +422,7 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (StubAuction.Private(record.Type)) return StubHeadline(career,record.Id);
         if (record.Type == SelfRecord.Evidence &&
             career.Descriptions?.Find(n => n.Entry(career).Id == record.Id) is { } statement)
             return SelfSummary(statement);

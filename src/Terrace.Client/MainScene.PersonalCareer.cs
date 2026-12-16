@@ -1730,6 +1730,12 @@ public partial class MainScene
         var linked = new HashSet<Guid>();
         var lines = new List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)>();
 
+        foreach (var lot in career.Charity?.Auctions ?? [])
+        {
+            lines.Add((lot.Listed, StubHeadline(career,lot.Registration), 1, null, false));
+            if (lot.Result != null)
+                lines.Add((lot.Ends(), StubHeadline(career,lot.Result.Record), 0, null, lot.Result.Buyer == null));
+        }
         foreach (var session in career.Sport ?? [])
         {
             if (session.Record is not { } result) continue;
@@ -1832,6 +1838,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if (career.Charity?.Auctions.Exists(a => a.Listed == day) == true)
+            yield return (1,BiographyText("Ticket offered for charity","Билет на благотворительных торгах"));
         if (career.Sport?.FindLast(s => s.Day == day && s.Result == CourtResult.Completed) is { } session)
             yield return (session.ReservedHours(), CourtTitle(session.Slot().Class));
         if (_simulator.JourneyHomeHours(day) is var journey && journey > 0)

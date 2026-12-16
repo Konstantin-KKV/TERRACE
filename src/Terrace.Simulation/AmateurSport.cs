@@ -65,7 +65,7 @@ public sealed partial class CampaignSimulator
         if (slot.IsShift && !settling && career.CourtGrade(slot.Class, _world.CurrentDate) == 0)
             return slot.Class == CourtClass.Organize ? CourtBlock.HostExperience : CourtBlock.CoachExperience;
         if (!slot.Instructor.Present) return CourtBlock.Staff;
-        if (slot.Taken >= slot.Places) return CourtBlock.Full;
+        if (slot.Taken + career.GrantSeats(day) >= slot.Places) return CourtBlock.Full;
         if (_world.Fixtures.Any(f => f.Date == day && (_world.GroundIdOf(f) == slot.Venue ||
             _world.SupporterVenueOf(player.ClubAffinity, f) != null))) return CourtBlock.Fixture;
         if (_world.CommunityEvents.Any(e => e.EventDate == day &&
