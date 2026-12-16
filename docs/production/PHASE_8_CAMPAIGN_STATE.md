@@ -269,3 +269,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8cfe852
 
 228 implemented (167 scoped passes and 61 to recheck), 531 partial, 30 missing and one blocked. 1,465 tests passed. Interrupted cup dues are now bounded for the studied inactive groups. Next V021 and V621 geography and personal history.
+
+## Through c2a5954
+
+232 implemented (171 scoped passes and 61 to recheck), 531 partial, 26 missing and one blocked. 1,471 tests passed. Next V551 add a calendar-year country with distinct community histories and choices over collective attendance.

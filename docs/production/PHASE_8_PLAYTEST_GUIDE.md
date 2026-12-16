@@ -226,3 +226,7 @@ Keep control of the Millhaven branch to the first letter's twenty-fifth annivers
 ### The October call
 
 In the 2051 reading room check Budget and expenses before inviting Liv. Read the next due amount, share and retained cash. Admit her, hold the evening and make a copy. Compare the September and October books under both constitutions. On the supervised route open the last payment directly from the budget. The posting must name Northport Stand Assembly and show a debit of 20.
+
+### Archive exercises
+
+In Profile enter Донецк or Lugansk as a birthplace and optionally link it. Save the private description. In My town open Match reports and find 14828 or 14941. Try the club city first. Then compare the actual ground. Verify the fee, free time and course progress. Check the same sheet in the group atlas to confirm it shows no private lesson.
