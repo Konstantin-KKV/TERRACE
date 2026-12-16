@@ -136,3 +136,7 @@ Start in Puerto Calandra in the fictional circuits as Inés Calderón. Table neu
 ### Follow a programme from region to city
 
 Carry the signed quay print in Puerto Calandra. File the actual edition, then inspect the city after a week and reopen the first record. Check the football decision a week later. Compare the time needed to reprint a cultural edition with a new revision. Compare the next annual review with a second display and without one. Follow the [port and reserve controls](../qa/PHASE_8_HARBOUR.md) through the third completed season.
+
+### Cash versus gifts
+
+In Puerto Calandra pay for a home banner or travel. After the match open Budget and expenses, collect for the matching purpose and compare the amount recoverable today with the deadline. The group may prefer to wait for further gifts. Collecting for another purpose must leave the invoice uncovered. Check the receipt after reloading and revisit the original match.

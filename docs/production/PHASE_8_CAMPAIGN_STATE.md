@@ -177,3 +177,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c410ff4
 
 192 implemented (130 scoped passes and 62 to recheck), 552 partial, 45 missing, one blocked. 1,327 tests passed. The two-language port and reserve controls are documented in [the harbour comparison](../qa/PHASE_8_HARBOUR.md). Next follow the regional collection into an actual completed matchday cost. Preserve donations, existing branch payments and saved records.
+
+## Through 871ebb8
+
+192 implemented (130 scoped passes and 62 to recheck), 553 partial, 44 missing, one blocked. 1,338 tests passed. P8-580 now includes six measured starts. The next comparison is the same paid secondary-sport commitments with the optional section calendar enabled and suspended.
