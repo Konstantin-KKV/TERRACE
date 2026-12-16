@@ -189,3 +189,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | c21b378 | [Private group circulation](../qa/PHASE_8_LETTERS.md) | 416 + 984 tests, 16 observer checks, 8 native runs and 52 captures. Rechecked switching the active group twice. |
 | 399fe2c | Recovery and Mac build | Restored and retested 1,400 cases, checked 546 gallery images and six existing recordings. Internal Mac save and reload with and without local plates. |
 | 2f5301b | [Participant question](../qa/PHASE_8_LETTERS.md) | 416 + 989 tests, 16 observer checks and 10 native runs with 72 images. Checked the next paid visit with two or three witnesses including the author. |
+| edc1761 | Recovery and Mac build | Restored 1,405 tests, verified 553 gallery frames and six earlier recordings. Mac save and reload with and without local plates. |
+| 8c20e80 | [Public year index](../qa/PHASE_8_LETTERS.md) | 416 + 990 tests, 16 observer checks, 8 native runs and 68 captures. Seed 99 starts in 2126 and opens the first 2026 result. |

@@ -225,3 +225,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2f5301b
 
 209 implemented (147 scoped passes and 62 to recheck), 540 partial, 40 missing and one blocked. 1,405 automated tests passed. A participant can call attention to a shortfall and pause letters to the author until six weeks after the correction deadline. Next test century-scale retrieval and seasonal counts, then cover verified photography and attribution.
+
+## Through 8c20e80
+
+210 implemented (148 scoped passes and 62 to recheck), 539 partial, 40 missing and one blocked. 1,406 automated tests passed. The public file can open 2026 from a 2126 save and reach the original result. Next work on match photography, preserving consent and the signed outcome.

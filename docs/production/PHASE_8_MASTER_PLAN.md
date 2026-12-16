@@ -549,3 +549,5 @@ V325 now has [time-limited reactions](../qa/PHASE_8_LETTERS.md), optional letter
 V325 now has [limited group circulation](../qa/PHASE_8_LETTERS.md). Next check what an actual contributor can question about an incomplete matchday display. Use the existing performance receipt and original published opinion. Check corrected and unresolved paths for a real subsequent match and keep consequences specific to the reader.
 
 V325 has a [participant challenge and correction](../qa/PHASE_8_LETTERS.md). Profile long saves and let the reader narrow a long public file by calendar year. Keep the original result, corrected or pinned issue, authorship, statement and archive source identifiable. Test the first and last pages of a century of results, including the actual Godot link to the oldest record.
+
+V325 has a [bounded year index](../qa/PHASE_8_LETTERS.md) for all public entries. Next connect V311 and V405 to V325 with an attended performance, personal photograph, explicit publication choice and two viewpoints. Check the original design, a participant's concern, the public citation and the private original separately.

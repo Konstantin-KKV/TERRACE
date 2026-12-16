@@ -182,3 +182,7 @@ Book the home group banner and attend personally as Aida. After publishing, choo
 ### An incomplete display in print
 
 Book a home banner and confirm the striped card design without a partner. Attend in person as Aida, write a stand column and share the issue. Advance one day. Mikhail should ask about the turnout of two for a four-person design. Add a correction for one free hour or leave the request open. After a week reload and check his letters in the public directory. Follow the performance citation and the separate match record. Repeat with the other choice. Compare who writes after a second shared visit.
+
+### Reading a century
+
+In the public directory open Club results. Use the first year link in the left index to jump to the earliest available year. Check wins, draws, losses and the goals from this club's perspective including away games. Go to the older page and open the earliest source. Return to the year selector and choose All years. The club file always refers to the current observer's club.
