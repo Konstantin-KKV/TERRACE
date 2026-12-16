@@ -172,8 +172,10 @@ public partial class MainScene
             file.AddChild(print);
             AddCareerPortrait(print, person, 160);
             var pictured = DesignKitPreview.Portrait(person.Id, _world.RandomSeed) != null;
-            if (SupporterRegister.Find(person.Id)?.Illustration != null && CircuitPortraits.For(person.Id) is { } art)
+            if (ChosenIllustration(person.Id) is { } art && (SupporterRegister.Find(person.Id)?.Illustration!=null ||
+                IllustrationPhoto(person.Id)!=null))
             {
+                pictured=IllustrationPhoto(person.Id)!=null;
                 var credit = OverviewLabel(file, pictured
                     ? BiographyText($"Illustration · P-{art.Number:D3}", $"Иллюстрация · P-{art.Number:D3}")
                     : BiographyText("Initials", "Инициалы"), 16, MutedInk);

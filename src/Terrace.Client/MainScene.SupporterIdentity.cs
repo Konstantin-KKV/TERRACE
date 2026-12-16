@@ -6,7 +6,27 @@ using Terrace.Core;
 
 public partial class MainScene
 {
-    private Texture2D SupporterMark(CharacterId id) => DesignKitPreview.IdentityIcon(id,
+    private readonly System.Collections.Generic.Dictionary<CharacterId,CharacterId> _portraitKeys = new();
+    private WorldState _portraitWorld;
+    private SupporterRegister.CircuitPrint ChosenIllustration(CharacterId id)
+    {
+        if (_portraitWorld!=_world)
+        {
+            _portraitKeys.Clear();
+            _portraitWorld=_world;
+        }
+        if (!_portraitKeys.TryGetValue(id,out var subject))
+        {
+            if (!_world.Characters.ContainsKey(id)) return null;
+            _portraitKeys.Add(id,subject=CircuitPortraitChoices.Subject(_world,id));
+        }
+        return subject==default ? null : CircuitPortraits.For(subject);
+    }
+
+    private Texture2D IllustrationPhoto(CharacterId id) => ChosenIllustration(id) is { } art
+        ? CircuitPortraits.Texture(art.Number,art.Sha256) : null;
+
+    private Texture2D SupporterMark(CharacterId id) => IllustrationPhoto(id) ?? DesignKitPreview.IdentityIcon(id,
         _world.Characters.TryGetValue(id, out var person) ? person.Name : string.Empty, _world.RandomSeed);
 
     private void AddSupporterMark(Container parent, CharacterId id, int edge)
@@ -21,7 +41,9 @@ public partial class MainScene
         view.SetMeta("portrait_id", id.Value.ToString());
         bool pictured = DesignKitPreview.Portrait(id, _world.RandomSeed) != null;
         view.SetMeta("portrait_kind", pictured ? "photograph" : "initials");
-        if (pictured && SupporterRegister.FilePhoto(id, _world.RandomSeed) is { } file)
+        if (ChosenIllustration(id) is { } art && IllustrationPhoto(id)!=null)
+            ApplyCircuitCredit(view,id,art);
+        else if (pictured && SupporterRegister.FilePhoto(id, _world.RandomSeed) is { } file)
         {
             view.SetMeta("portrait_sheet", file.Sheet);
             view.SetMeta("portrait_cell", file.Cell);

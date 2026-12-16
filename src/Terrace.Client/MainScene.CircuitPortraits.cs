@@ -56,7 +56,7 @@ internal static class CircuitPortraits
         var next = Read(config);
         if (next == null || !next.TrySet(id, number)) return false;
         string key = id.Value.ToString();
-        if (number == SupporterRegister.Find(id)?.Illustration?.Number)
+        if (number == (SupporterRegister.Find(id)?.Illustration?.Number ?? 0))
         {
             if (config.HasSectionKey(Section, key)) config.EraseSectionKey(Section, key);
         }
@@ -97,15 +97,20 @@ public partial class MainScene
 
     private void PortraitChoices(VBoxContainer subject, CharacterId id)
     {
-        if (SupporterRegister.Find(id)?.Illustration is not { } primary) return;
-        var current = CircuitPortraits.For(id).Number;
-        var options = CircuitPortraits.Available(id);
-        if (options.Length == 0 && current == primary.Number) return;
+        var subjectKey=CircuitPortraitChoices.Subject(_world,id);
+        if (subjectKey==default) return;
+        var primary=SupporterRegister.Find(subjectKey)?.Illustration?.Number ?? 0;
+        var current = CircuitPortraits.For(subjectKey)?.Number ?? 0;
+        var options = CircuitPortraits.Available(subjectKey);
+        if (options.Length == 0 && current == primary) return;
         Button opener = null, previous = null, next = null, restore = null;
         Label position = null, notice = null;
         var box = new VBoxContainer { Visible = false };
         subject.AddChild(box);
-        OverviewLabel(box, BiographyText("This character on this device, across all campaigns.",
+        OverviewLabel(box, primary==0
+            ? BiographyText("Local choice for this seed, club and character. Does not change the campaign.",
+                "Выбор на этом устройстве для этого сида, клуба и персонажа. На игру не влияет.")
+            : BiographyText("This character on this device, across all campaigns.",
             "Для этого персонажа во всех кампаниях на этом устройстве."), 16, Ink);
         var strip = Columns(box, 5);
         var footer = Columns(box, 8);
@@ -122,14 +127,14 @@ public partial class MainScene
         previous.ThemeTypeVariation = next.ThemeTypeVariation = TerraceDesign.PaperLink;
         next.Name = "portrait-next";
         next.AccessibilityName = BiographyText("Next portraits", "Следующие портреты");
-        restore = RoomLink(box, BiographyText("Restore original", "Вернуть исходный портрет"), () => Choose(primary.Number));
+        restore = RoomLink(box, BiographyText("Restore original", "Вернуть исходный портрет"), () => Choose(primary));
         restore.Name = "portrait-restore";
         notice = OverviewLabel(box, "", 16, Burgundy);
 
         void Choose(int number)
         {
             if (number == current) return;
-            if (!CircuitPortraits.Set(id, number))
+            if (!CircuitPortraits.Set(subjectKey, number))
             {
                 notice.Text = BiographyText("Could not save this portrait. Previous choice kept.",
                     "Портрет не удалось сохранить. Оставлен прежний вариант.");
@@ -139,23 +144,19 @@ public partial class MainScene
             // Council and register rows may still be bound behind the journal.
             // Rebind on return, just as when observing a group in personal mode.
             _groupBoundAsObserver = true;
-            var selected = CircuitPortraits.For(id);
-            var active = DesignKitPreview.Portrait(id, _world.RandomSeed);
-            // Update in place. Rebuilding the journal would discard unsaved
-            // citizenship, language and appearance text in adjacent fields.
+            // Rebuild only the image, including an old file's year stamp.
+            // Rebuilding the journal would discard pending changes to the profile.
             foreach (var node in _careerMode.FindChildren("*", "TextureRect", true, false))
             {
                 if (node is not TextureRect view || !view.HasMeta("portrait_id") ||
-                    view.GetMeta("portrait_id").AsString() != id.Value.ToString()) continue;
-                view.Texture = active ?? SupporterMark(id);
-                if (active != null) ApplyCircuitCredit(view, id, selected);
-                else
-                {
-                    if (view.HasMeta("portrait_sheet")) view.RemoveMeta("portrait_sheet");
-                    if (view.HasMeta("portrait_cell")) view.RemoveMeta("portrait_cell");
-                    view.SetMeta("portrait_kind", "initials");
-                    view.AccessibilityName = CharacterName(id);
-                }
+                    view.GetMeta("portrait_id").AsString() != id.Value.ToString() ||
+                    view.GetParent() is not Container host) continue;
+                var positionInRow=view.GetIndex();
+                var edge=(int)view.CustomMinimumSize.X;
+                host.RemoveChild(view);
+                view.QueueFree();
+                AddSupporterMark(host,id,edge);
+                host.MoveChild(host.GetChild(-1),positionInRow);
             }
             Show();
             opener.GrabFocus();
@@ -167,8 +168,10 @@ public partial class MainScene
             previous.Disabled = page <= 0;
             next.Disabled = page + row >= options.Length;
             position.Text = options.Length == 0 ? "" : $"{page + 1}–{Math.Min(page + row, options.Length)} / {options.Length}";
-            restore.Disabled = current == primary.Number;
-            notice.Text = DesignKitPreview.Portrait(id, _world.RandomSeed) == null
+            restore.Disabled = current == primary;
+            notice.Text = current==0
+                ? BiographyText("Original file", "Исходное дело")
+                : ChosenIllustration(id)==null || IllustrationPhoto(id)==null
                 ? BiographyText("Local portrait unavailable. Showing initials.", "Портрет недоступен. Показаны инициалы.")
                 : BiographyText($"Illustration · P-{current:D3}", $"Иллюстрация · P-{current:D3}");
             var skipped = false;

@@ -37,10 +37,33 @@ public sealed class CircuitPortraitChoices
         return files.ToDictionary(f => f.Number);
     }
 
-    public bool CanUse(CharacterId founder, int number) =>
-        SupporterRegister.Find(founder)?.Illustration is { } primary &&
-        (number == primary.Number || Spare.ContainsKey(number) &&
+    // A seasonal intake slot can be a different person on another seed. Use a
+    // separate device key from the permanent cast. No demographic data is read.
+    public static CharacterId Subject(WorldState world,CharacterId id)
+    {
+        if (!world.Characters.TryGetValue(id,out var person) ||
+            person.Provenance is not (DataProvenance.Simulated or DataProvenance.Fictional)) return default;
+        if (SupporterRegister.Find(id)?.Illustration!=null) return id;
+        var local = person.Provenance==DataProvenance.Fictional && world.Sandbox!=null &&
+            world.Sandbox.Countries.Any(c=>c.Ends.Any(t=>c.Key("founder",t.Number)==id.Value || c.Key("partner",t.Number)==id.Value));
+        if (!local && (person.Provenance!=DataProvenance.Simulated ||
+            !id.Value.ToString("D").StartsWith("31000000-0000-0000-",StringComparison.Ordinal))) return default;
+        var bytes=System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(
+            FormattableString.Invariant($"terrace.local/portrait/1/{world.RandomSeed}/{id.Value:D}/{person.ClubAffinity.Value:D}")));
+        bytes[3]=0xea;bytes[2]=0x71;
+        return new CharacterId(new Guid(bytes.AsSpan(0,16)));
+    }
+
+    public static bool IsScoped(CharacterId subject) =>
+        subject.Value.ToString("N").StartsWith("ea71",StringComparison.Ordinal);
+
+    public bool CanUse(CharacterId founder, int number)
+    {
+        var primary = SupporterRegister.Find(founder)?.Illustration?.Number;
+        return (primary.HasValue || IsScoped(founder)) &&
+            (number == (primary ?? 0) || Spare.ContainsKey(number) &&
             (!_chosen.ContainsValue(number) || _chosen.GetValueOrDefault(founder) == number));
+    }
 
     public bool TrySet(CharacterId founder, int number)
     {

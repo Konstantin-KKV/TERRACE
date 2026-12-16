@@ -5,6 +5,36 @@ namespace Terrace.Simulation.Tests;
 
 public sealed class RegionalPortraitTests
 {
+    [Fact]
+    public void Local_and_intake_subjects_do_not_share_choices_between_seeds_or_claim_fixed_plates()
+    {
+        var project=SandboxFactory.Example();
+        var world=SandboxFactory.Create(project,99);
+        var other=SandboxFactory.Create(project,2026);
+        var id=new CharacterId(project.Countries.First().Key("founder",1));
+        var key=CircuitPortraitChoices.Subject(world,id);
+        Assert.True(CircuitPortraitChoices.IsScoped(key));
+        Assert.NotEqual(key,CircuitPortraitChoices.Subject(other,id));
+        var alternatives=new CircuitPortraitChoices();
+        Assert.True(alternatives.TrySet(key,267));
+        Assert.Equal(267,alternatives.Resolve(key)!.Number);
+        Assert.Null(alternatives.Resolve(id));
+        Assert.Null(alternatives.Resolve(CircuitPortraitChoices.Subject(other,id)));
+        var sim=Terrace.Simulation.CampaignSimulator.ForLivePilot(world);
+        sim.AdvanceTo(new DateOnly(2027,9,1));
+        var next=world.Characters.Values.Single(c=>c.ClubAffinity==world.Characters[id].ClubAffinity &&
+            c.Provenance==DataProvenance.Simulated);
+        var fresh=CircuitPortraitChoices.Subject(world,next.Id);
+        Assert.True(CircuitPortraitChoices.IsScoped(fresh));
+        Assert.False(alternatives.TrySet(fresh,267));
+        Assert.False(alternatives.TrySet(fresh,59));
+        Assert.True(alternatives.TrySet(key,0));
+        Assert.Null(alternatives.Resolve(key));
+        Assert.True(alternatives.TrySet(fresh,267));
+        Assert.Equal(267,alternatives.Resolve(fresh)!.Number);
+        Assert.Equal(default,CircuitPortraitChoices.Subject(world,new CharacterId(Guid.Empty)));
+    }
+
     [Theory]
     [InlineData(CircuitStarts.Germany, 207, 48)]
     [InlineData(CircuitStarts.Serbia, 57, 19)]

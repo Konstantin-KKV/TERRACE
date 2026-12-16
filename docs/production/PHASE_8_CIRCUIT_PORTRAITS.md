@@ -62,3 +62,9 @@ The first run installed 48 new files. A second verified all 48 without replaceme
 | `--portrait-choice --conflicting-choice`, RU 1280×720 | Rejected P-267 claimed by two founders. Verified the conflicting file's SHA-256 stayed unchanged. |
 
 The choice route captures the selected profile, membership register and restored profile locally. The wrong-file and disabled-kit routes passed again with the optional feature enabled. No other character populations or save versions changed. This provides a local choice for the linked circuit cast. Other populations and broader appearance editing remain outside this evidence.
+
+## Optional choices for edited and later careers
+
+A fictional local founder or a simulated seasonal entrant can use the same 48 optional spare illustrations in their personal profile. Their device key uses the stable person ID, club ID and seed. The key is independent of name, language, ancestry, citizenship and appearance fields. Existing circuit choices still follow the permanent founder. Different editions of a local project with the same seed and unchanged local IDs intentionally share the choice. No local plate is assigned to two owners. The optional local catalog is required to see alternatives. A missing file leaves the default photograph or initials.
+
+RU 1280×720 and EN 1920×1080 passed the local route. Selecting P-267 retained the unsaved scarf description. The parsed campaign before and after the change matched. Reload retained the chosen illustration and Restore returned to initials. RU circuit control restored P-059 and the EN absent-library control returned seven sets of initials twice. A new simulation test separates two seeds for the same founder and transfers a released plate to the following intake. Default older intake photographs still need subjective review. Choosing an illustration does not verify a likeness or grant distribution rights.
