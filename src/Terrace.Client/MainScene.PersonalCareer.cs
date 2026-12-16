@@ -548,6 +548,7 @@ public partial class MainScene
         BoldLabel(title, Money(_world.PersonalBalance(character.Id)) + " · " + CareerUi("funds-unit"), 20, Sheet);
         var links = new HFlowContainer { Name = "career-journal-links" };
         title.AddChild(links);
+        BuildCounterEntry(links);
         void Bookmark(string text, string node)
         {
             var link = RoomLink(links, text, () =>
@@ -2169,6 +2170,7 @@ public partial class MainScene
         var label = category.StartsWith("Personal: ", StringComparison.Ordinal) ? category[10..] : category;
         return label switch
         {
+            GoodsRun.Wallet => BiographyText("Club goods","Атрибутика группы"),
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             PersonalRefund.Label => BiographyText(label, "Возврат за билет"),

@@ -361,6 +361,7 @@ public partial class MainScene
             if (issue is not null) OpenArchiveRecord(issue.HistoryId);
         });
         _fanzineReceipt.Name = "fanzine-receipt";
+        BuildPublishedJacket(file);
         _fanzineReceipt.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _fanzineReceipt.Alignment = HorizontalAlignment.Left;
         _fanzineReceipt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -573,6 +574,7 @@ public partial class MainScene
         if (row < 0) return;
         var issue = _fanzineEntries[row];
         _fanzineSelected = issue.Id;
+        ShowPublishedJacket(issue);
         var group = GetSelectedOrganization();
         FillEditionPlate(_fanzinePlate, issue, _fanzineEntries.Count - row, group.Name);
 

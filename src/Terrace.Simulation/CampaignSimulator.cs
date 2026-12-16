@@ -250,6 +250,8 @@ public sealed partial class CampaignSimulator
                 reported.Add(f.AwayClubId);
             }
         }
+        var goodsQueue = _world.GoodsRuns.Count == 0 ? null
+            : Enumerable.Range(0, _world.GoodsRuns.Count).Where(i => _world.GoodsRuns[i].Open).ToList();
         var eventsTriggeredBefore = _world.TriggeredEvents.Count;
         var eventsResolvedBefore = _world.TriggeredEvents.Count(e => e.ResolvedOn is not null);
 
@@ -271,6 +273,7 @@ public sealed partial class CampaignSimulator
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
             AdvancePersonalCareer(date);
+            if (goodsQueue is { Count: > 0 }) DeliverGoods(goodsQueue, date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();
             foreach (var fixture in _world.Fixtures.Where(f => f.Date == date && f.Result is null).ToList())
             {

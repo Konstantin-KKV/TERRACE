@@ -647,6 +647,8 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if (entry.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income && GoodsPayment(group,entry.Id) is { } run)
+            return GoodsReceiptId(run,entry.Id);
         if (StandPayment(group, entry.Id)?.SecondSector is { } side && side.Payment == entry.Id)
             return _simulator.HistoryTextFor(side.Receipt, group) != null ? side.Receipt : null;
         if (StandPayment(group, entry.Id)?.Edition is { } edition && edition.Payment == entry.Id)
@@ -703,6 +705,9 @@ public partial class MainScene
 
     private string LedgerCategoryText(string category) => category switch
     {
+        GoodsRun.Cost => BiographyText("Club goods","Атрибутика"),
+        GoodsRun.Refund => BiographyText("Unfinished goods","Возврат за тираж"),
+        GoodsRun.Income => BiographyText("Member purchase","Покупка участника"),
         SecondSectorPrint.Category => BiographyText("Second sector", "Второй сектор"),
         StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
@@ -734,6 +739,8 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income)
+            return GoodsPayment(organization,transaction.Id) is { } product ? GoodsLabel(product) : LedgerCategoryText(transaction.Category);
         if (transaction.Category == SecondSectorPrint.Category)
             return StandPayment(organization, transaction.Id)?.SecondSector is { } side
                 ? SectorPrintLabel(side) : LedgerCategoryText(transaction.Category);
@@ -958,6 +965,10 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
+        GoodsRun.Paid => BiographyText("Goods order","Заказ атрибутики"),
+        GoodsRun.Delivered => BiographyText("Goods delivery","Выдача тиража"),
+        GoodsRun.Cancelled => BiographyText("Print run stopped","Остановка тиража"),
+        GoodsRun.Sold => BiographyText("Copy transferred","Передача экземпляра"),
         SecondSectorPrint.Ordered => BiographyText("Second sector receipt", "Чек второго сектора"),
         SecondSectorPrint.Played => BiographyText("Second sector report", "Отчёт второго сектора"),
         StandEdition.Ordered => BiographyText("Programme receipt", "Чек за оформление"),
@@ -996,6 +1007,9 @@ public partial class MainScene
                 $"Гостевая квота · при покупке выдано {admission.Guaranteed} из {admission.Requested}.");
         if (entry.Type is AccessInquiry.Opened or AccessInquiry.Submission or AccessInquiry.Adopted or AccessInquiry.Applied)
             return AccessRecord(entry.Id);
+        if (entry.Type is GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold &&
+            GoodsHistory(GetSelectedOrganization().Id, entry.Id) is { } goods)
+            return GoodsWording(goods,entry.Id);
         if (entry.Type is SecondSectorPrint.Ordered or SecondSectorPrint.Played &&
             StandRecord(GetSelectedOrganization().Id, entry.Id)?.SecondSector is { } side)
             return SectorRecord(side, entry.Type == SecondSectorPrint.Played);

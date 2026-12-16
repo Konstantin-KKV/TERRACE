@@ -1,0 +1,213 @@
+extends "phase8_second_sector_route.gd"
+
+func goods(key: String) -> Control:
+    return named("goods-"+key)
+
+func open_goods(personal := false) -> bool:
+    if not await use("goods-counter" if personal else "goods-open"):return false
+    desk = current_scene.find_child("goods-desk",true,false) as Window
+    return need(desk!=null and desk.visible,"No print counter")
+
+func tap_good(key: String, pointer := false) -> bool:
+    var target := goods(key) as Button
+    if not need(target!=null and target.is_visible_in_tree() and not target.disabled, "No action "+key):return false
+    var fired := [false]
+    target.pressed.connect(func(): fired[0]=true,CONNECT_ONE_SHOT)
+    if pointer:
+        var centre := target.get_global_rect().get_center()
+        if target.get_viewport()!=root:centre += Vector2(desk.position)
+        var motion := InputEventMouseMotion.new()
+        motion.position = centre
+        root.push_input(motion,true)
+        for down in [true,false]:
+            var click := InputEventMouseButton.new()
+            click.position = centre
+            click.button_index = MOUSE_BUTTON_LEFT
+            click.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+            click.pressed = down
+            root.push_input(click,true)
+    else:
+        target.grab_focus()
+        await process_frame
+        await desk_key(KEY_SPACE)
+    for i in 6:await process_frame
+    return need(fired[0],"Did not activate "+key)
+
+func pick(key: String, index: int, keyboard := false) -> bool:
+    var target := goods(key) as OptionButton
+    if not need(target!=null and target.is_visible_in_tree() and not target.disabled,"No picker "+key):return false
+    if keyboard:
+        target.grab_focus()
+        await process_frame
+        await desk_key(KEY_SPACE,root)
+        var menu := target.get_popup()
+        if not need(menu.visible,"No popup for "+key):return false
+        for i in 6:
+            if menu.get_focused_item()==index:break
+            await desk_key(KEY_DOWN,root)
+        await desk_key(KEY_ENTER,root)
+    else:
+        target.select(index)
+        target.item_selected.emit(index)
+    for i in 4:await process_frame
+    return need(target.selected==index,"Wrong selection "+key)
+
+func sheet_frame(name: String) -> bool:
+    if not await shot(name):return false
+    var frame := Rect2(Vector2.ZERO,desk.size)
+    for child in desk.find_children("goods-*","Control",true,false):
+        var c := child as Control
+        if c.is_visible_in_tree() and not need(frame.encloses(c.get_global_rect()),"Clipped "+str(c.name)):return false
+    return true
+
+func issue_order(base: Dictionary) -> void:
+    var inscription := goods("title") as LineEdit
+    inscription.text = local("From our stand","С нашей трибуны")
+    inscription.text_changed.emit(inscription.text)
+    if not await tap_good("private") or not await tap_good("review",true):return
+    if not await sheet_frame("02-signed") or not await tap_good("commit"):return
+    if not await tap_good("close") or not await use("campaign-advance-day"):return
+    var items := await snapshot()
+    var job: Dictionary = items.GoodsRuns[0]
+    if not need(job.Lots[0].Items.size()==3 and items.FanzineIssues==base.FanzineIssues and
+        gid(job.Proof.Issue)==gid(base.FanzineIssues[0].Id) and items.Transactions[-1].Amount==-12,
+        "An extra issue was printed or the cover lost its reference"):return
+    if not await restore() or not await open_goods() or not await tap_good("orders"):return
+    if not need(not goods("review").visible,"Completed print still refundable"):return
+    if not await sheet_frame("03-received") or not await tap_good("origin"):return
+    if not await shot("04-source",goods("jacket"),0.55) or not need(goods("jacket").size.x>=180 and
+        goods("jacket").size.y<70,"Fanzine jacket link collapsed"):return
+    if not await tap_good("jacket",true):return
+    for i in 5:await process_frame
+    desk = current_scene.find_child("goods-desk",true,false) as Window
+    if not need(desk!=null and goods("sample").get_meta("kind")=="Cover" and
+        (goods("index") as OptionButton).text.contains(local("From our stand","С нашей трибуны")),
+        "Jacket did not return to exact edition"):return
+    if not await sheet_frame("05-jacket") or not await tap_good("receipt"):return
+    if not need(named("archive-open-document").get_meta("history_id")==gid(job.Receipt) and
+        items==await snapshot(),"Source navigation changed the issue or the inventory"):return
+    print("GODOT LOCAL JACKET PASS ",root.size," ",local("EN","RU")," paid=12 delivered=3 issues=1")
+
+func postcard_order() -> void:
+    if not await use("campaign-advance-fixture") or not await use("nav-culture"):return
+    (named("workshop-tabs") as TabContainer).current_tab = 0
+    for i in 4:await process_frame
+    var before := await snapshot()
+    if not await open_goods() or not await pick("fixture",1,true) or not await pick("qty",0):return
+    if not await sheet_frame("00-postcard") or not await tap_good("private"):return
+    if not await tap_good("review") or not await tap_good("commit",true) or not await tap_good("close"):return
+    if not await use("campaign-advance-day"):return
+    var printed := await snapshot()
+    var job: Dictionary = printed.GoodsRuns[0]
+    var games: Array = before.Fixtures.filter(func(f):return gid(f.Id)==gid(job.Proof.Fixture))
+    if not need(games.size()==1 and games[0].Result!=null and job.Lots[0].Items.size()==1 and
+        printed.Transactions.filter(func(t):return t.Id==job.Debit and t.Amount==-5).size()==1,"Unplayed fixture, payment or card lost"):return
+    if not await restore() or not await open_goods() or not await tap_good("orders"):return
+    if not await sheet_frame("01-postcard") or not await tap_good("origin"):return
+    if not need(named("matchday-fixture-date").get_meta("fixture_date")==games[0].Date,"Wrong commemorated match"):return
+    if not await shot("02-played",named("matchday-fixture-date")):return
+    print("GODOT LOCAL POSTCARD PASS ",root.size," ",local("EN","RU")," paid=5 delivered=1 played=",games[0].Date)
+
+func switch_member() -> bool:
+    if not await use("campaign-career-mode"):return false
+    var picker := named("career-candidate") as OptionButton
+    var index := -1
+    for i in picker.item_count:
+        if picker.get_item_text(i).begins_with("Mikhail Orlov"):index=i
+    if not need(index>=0,"No member"):return false
+    picker.select(index)
+    picker.item_selected.emit(index)
+    for i in 4:await process_frame
+    return await activate(button("Begin as Mikhail Orlov","Начать за: Mikhail Orlov"))
+
+func exercise() -> void:
+    if not await activate(button("New campaign","Новая кампания")):return
+    if current_scene.find_child("nav-culture",true,false)==null:await scene_changed
+    if not await use("front-editor"):return
+    var mag := named("fanzine-title") as LineEdit
+    mag.text = local("North Bank No. 1","Северный сектор № 1")
+    mag.text_changed.emit(mag.text)
+    var copy := named("fanzine-text") as TextEdit
+    copy.text = local("New season, first edition.","Новый сезон. Первый номер.")
+    copy.text_changed.emit()
+    if not await use("fanzine-print") or not await use("nav-culture"):return
+    (named("workshop-tabs") as TabContainer).current_tab = 0
+    for i in 5:await process_frame
+    var label := named("design-name-input") as LineEdit
+    label.text = local("Bankside","На берегу")
+    label.text_changed.emit(label.text)
+    if not await use("design-cut-cards") or not await use("design-save"):return
+    var base := await snapshot()
+    if not need(not base.has("GoodsRuns") and base.FanzineIssues.size()==1,"Wrong baseline"):return
+    if OS.get_cmdline_user_args().has("--postcard"):
+        await postcard_order()
+        return
+    if not await open_goods():return
+    var proof := goods("sample")
+    if not need(proof.get_meta("source")==gid(base.StandDesigns[0].Id) and proof.get_meta("revision")==1 and
+        (goods("review") as Button).disabled,"Unapproved print allowed"):return
+    if not await sheet_frame("00-card") or not await pick("kind",3):return
+    if not need(goods("issue").visible and (goods("issue") as OptionButton).item_count==1 and
+        proof.get_meta("mm")==Vector2i(148,210),"Wrong jacket or issue"):return
+    if not await sheet_frame("01-cover"):return
+    if OS.get_cmdline_user_args().has("--jacket"):
+        await issue_order(base)
+        return
+    if not await pick("kind",2) or not await pick("size",1):return
+    if not need(proof.get_meta("mm")==Vector2i(1550,190),"Wrong scarf size") or not await sheet_frame("02-scarf"):return
+    if not await pick("kind",1) or not await pick("size",0) or not await pick("qty",2,true):return
+    if not await tap_good("private",true) or not await pick("field",3):return
+    if not need((goods("review") as Button).disabled,"Consent reused on changed proof"):return
+    if not await tap_good("private") or not await tap_good("review",true):return
+    if not need((goods("kind") as Button).disabled and "28" in (goods("commit") as Button).text,"Unbound quote"):return
+    if not await sheet_frame("03-patch") or not await tap_good("back") or not await tap_good("close"):return
+    if not need(base==await snapshot(),"Editing a proof charged or published it"):return
+    if not await open_goods() or not await pick("kind",1) or not await pick("qty",2) or not await pick("field",3):return
+    if not await tap_good("private") or not await tap_good("review") or not await tap_good("commit",true):return
+    if not await sheet_frame("04-ordered") or not await tap_good("close"):return
+    var paid := await snapshot()
+    var job: Dictionary = paid.GoodsRuns[0]
+    if not need(paid.FormatVersion>=58 and paid.GoodsRuns.size()==1 and job.Lots.size()==0 and
+        paid.Transactions.size()==base.Transactions.size()+1 and paid.Transactions[-1].Amount==-28,"Wrong order or payment"):return
+    if not await use("design-align-right") or not await use("design-save") or not await use("campaign-advance-day"):return
+    var progressed := await snapshot()
+    if not need(progressed.GoodsRuns[0].Lots[0].Items.size()==3 and progressed.StandDesigns[0].Revisions.size()==2,
+        "Expected three copies and a newer revision"):return
+    if not await restore() or not await open_goods():return
+    if not need(goods("sample").get_meta("revision")==1,"Current artwork overwrote stock"):return
+    if not await sheet_frame("05-delivered") or not await tap_good("review"):return
+    if not need("12" in (goods("commit") as Button).text,"Wrong unused stock return"):return
+    if not await tap_good("commit",true) or not await sheet_frame("06-return") or not await tap_good("refund"):return
+    var stopped := await snapshot()
+    var record := named("archive-open-document")
+    var refund: Dictionary = stopped.GoodsRuns[0].Stop
+    if not need(refund.Returned==12 and stopped.Transactions[-1].Amount==12 and
+        record.get_meta("history_id")==gid(refund.Record) and record.get_meta("paper_kind")=="workshop-goods","Missing refund receipt"):return
+    if not await shot("07-receipt",named("archive-desk")) or not await use("archive-payment-"+gid(refund.Credit)):return
+    if not await shot("08-cashbook",named("cashbook-receipt")) or not await use("ledger-open-record"):return
+    if not need(record.get_meta("history_id")==gid(refund.Record),"Incorrect return to archive"):return
+    if not await switch_member():return
+    for i in 6:await process_frame
+    if not await shot("09-member") or not await open_goods(true):return
+    if not need(not goods("create").visible and not goods("receipt").is_visible_in_tree(),"Group controls leaked"):return
+    if not await sheet_frame("10-counter") or not await tap_good("review") or not await tap_good("commit",true):return
+    if not need(not goods("review").visible and not goods("commit").visible,"Can buy the same copy again"):return
+    if not await sheet_frame("11-owned") or not await tap_good("close"):return
+    var owner := await snapshot()
+    var sale: Dictionary = owner.GoodsRuns[0].Sale
+    if not need(sale.Price==4 and gid(sale.Item)==gid(progressed.GoodsRuns[0].Lots[0].Items[0]) and
+        owner.Transactions.filter(func(t):return t.Id==sale.PersonalDebit and t.Amount==-4).size()==1 and
+        owner.Transactions.filter(func(t):return t.Id==sale.GroupCredit and t.Amount==4).size()==1 and
+        owner.GoodsRuns[0].Proof==job.Proof and owner.StandDesigns==progressed.StandDesigns,"Ownership, print or ledgers changed incorrectly"):return
+    if not await activate(button("Load","Загрузить")):return
+    for i in 600:
+        await process_frame
+        if named("campaign-loading")==null:break
+    if not await open_goods(true) or not need(not goods("review").visible and
+        gid(sale.Item).left(8) in (goods("items") as Label).text.to_lower(),"Lost collection on reload"):return
+    if not await tap_good("close") or not await use("campaign-career-mode"):return
+    if not await use("nav-culture") or not await open_goods() or not await tap_good("orders"):return
+    if not await sheet_frame("12-stock") or not await tap_good("transfer"):return
+    if not need(named("archive-open-document").get_meta("history_id")==gid(sale.Record),"Missing sale"):return
+    if not await shot("13-transfer",named("archive-desk")):return
+    print("GODOT LOCAL GOODS PASS ",root.size," ",local("EN","RU")," paid=28 delivered=3 returned=12 buyer=-4 group=+4 stock=2")

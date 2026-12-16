@@ -1,0 +1,98 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Serialization;
+
+namespace Terrace.Core;
+
+public enum GoodsKind { Card, Patch, Scarf, Cover }
+
+/// <summary>Artwork credit remains on the original StandDesign. The maker signs only this adaptation.</summary>
+public sealed record GoodsProof(StandDesignId Design, int Revision, GoodsKind Kind, bool Large,
+    DesignColour Field, DesignColour Band, string Caption, CharacterId Maker, FixtureId? Fixture = null,
+    FanzineIssueId? Issue = null)
+{
+    public const int TitleLimit = 28;
+    public bool IsValid() => Enum.IsDefined(Kind) && Enum.IsDefined(Field) && Enum.IsDefined(Band)
+        && Field != Band && Caption is { Length: > 0 and <= TitleLimit } && Caption == Caption.Trim()
+        && !Caption.Any(char.IsControl) && (Fixture == null || Kind == GoodsKind.Card)
+        && (Issue != null) == (Kind == GoodsKind.Cover);
+}
+
+/// <summary>Fictional local printer rate card. Keep rate 1 readable for the life of its receipts.</summary>
+public sealed record GoodsRate(int Tariff, int WidthMm, int HeightMm, int DailyCapacity,
+    decimal Setup, decimal Material, decimal Labour)
+{
+    [JsonIgnore] public decimal Unit => Material + Labour;
+    public decimal Total(int quantity) => Setup + Unit * quantity;
+    public int Days(int quantity) => (quantity + DailyCapacity - 1) / DailyCapacity;
+
+    public static GoodsRate Pilot(GoodsProof p) => (p.Kind, p.Large) switch
+    {
+        (GoodsKind.Card, false) => new(1,105,148,4,3,1,1),
+        (GoodsKind.Card, true)  => new(1,148,210,3,3,2,1),
+        (GoodsKind.Patch,false) => new(1, 75, 75,3,4,2,2),
+        (GoodsKind.Patch,true)  => new(1,100,100,2,4,3,3),
+        (GoodsKind.Scarf,false) => new(1,1300,160,1,6,6,4),
+        (GoodsKind.Scarf,true)  => new(1,1550,190,1,6,8,5),
+        (GoodsKind.Cover,false) => new(1,148,210,3,3,2,1),
+        (GoodsKind.Cover,true)  => new(1,210,297,2,3,3,2),
+        _ => throw new ArgumentOutOfRangeException(nameof(p))
+    };
+}
+
+public sealed record GoodsDelivery(DateOnly On, IReadOnlyList<Guid> Items, EventId Record);
+public sealed record GoodsCancellation(DateOnly On, decimal Returned, Guid Credit, EventId Record);
+public sealed record GoodsSale(DateOnly On, CharacterId Buyer, Guid Item, decimal Price,
+    Guid PersonalDebit, Guid GroupCredit, EventId Record);
+
+/// <summary>Paid proof and dated batches from a private printer. Serials exist only on delivery.
+/// One local career holder can buy one copy per run. A purchase never transfers the design.</summary>
+public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, int Quantity, GoodsRate Rate,
+    DateOnly OrderedOn, bool PrivateUse, Guid Debit, EventId Receipt, IReadOnlyList<GoodsDelivery> Lots,
+    GoodsCancellation? Stop = null, GoodsSale? Sale = null)
+{
+    public const string Cost = "Workshop goods", Refund = "Workshop return", Income = "Members counter",
+        Wallet = "Memento purchase", Paid = "GoodsOrdered", Delivered = "GoodsReceived",
+        Cancelled = "GoodsStopped", Sold = "GoodsCollected";
+    [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
+    [JsonIgnore] public int Stock => Received - (Sale == null ? 0 : 1);
+    [JsonIgnore] public bool Open => Stop == null && Received < Quantity;
+    [JsonIgnore] public DateOnly Ready => OrderedOn.AddDays(Rate.Days(Quantity));
+    [JsonIgnore] public decimal Returnable => Open ? (Quantity - Received) * Rate.Unit : 0;
+    [JsonIgnore] public decimal NetCost => Rate.Total(Quantity) - (Stop?.Returned ?? 0);
+
+    // Keep the approved caption and dimensions bound to the private voucher. Avoid copying
+    // player lettering into counterparty labels or using locale-dependent money strings.
+    [JsonIgnore] public string Voucher
+    {
+        get
+        {
+            var p = Proof;
+            var caption = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(p.Caption)));
+            return FormattableString.Invariant($"Print/{Id:N}/{p.Design.Value:N}/{p.Revision}/{(int)p.Kind}/{p.Large}/{(int)p.Field}/{(int)p.Band}/{caption}/{Rate.Tariff}/{Quantity}");
+        }
+    }
+
+    public Guid[] OrderLinks(StandDesignRevision source) =>
+        [Id, Owner.Value, Debit, Proof.Design.Value, source.HistoryId.Value, Proof.Maker.Value,
+         .. Proof.Fixture is { } match ? new[] { match.Value } : Array.Empty<Guid>(),
+         .. Proof.Issue is { } issue ? new[] { issue.Value } : Array.Empty<Guid>()];
+    public Guid[] DeliveryLinks(IReadOnlyList<Guid> items) => [Id, Owner.Value, Receipt.Value, ..items];
+    public Guid[] RefundLinks(Guid credit) => [Id, Owner.Value, Debit, Receipt.Value, credit, ..Lots.Select(l => l.Record.Value)];
+    public Guid[] SaleLinks(GoodsSale sale) => [Id, Owner.Value, Receipt.Value, sale.Item, sale.Buyer.Value,
+        sale.PersonalDebit, sale.GroupCredit];
+}
+
+public sealed partial class WorldState
+{
+    public List<GoodsRun> GoodsRuns { get; } = new();
+
+    public bool ValidGoodsSubject(OrganizationId owner, GoodsProof proof, DateOnly at)
+    {
+        if (!Organizations.TryGetValue(owner, out var group) || !proof.IsValid() ||
+            !Characters.ContainsKey(proof.Maker)) return false;
+        if (proof.Fixture is { } id && !Fixtures.Any(f => f.Id == id && f.Date <= at && f.Result != null &&
+            f.Kind != FootballFixtureKind.NationalFriendly && (f.HomeClubId == group.ClubId || f.AwayClubId == group.ClubId))) return false;
+        return proof.Issue is not { } issue || FanzineIssues.Any(i => i.Id == issue && i.OrganizationId == owner && i.PublishedOn <= at);
+    }
+}

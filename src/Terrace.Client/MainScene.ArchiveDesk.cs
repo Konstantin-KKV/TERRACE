@@ -115,6 +115,8 @@ public partial class MainScene
         }
         IEnumerable<Guid> payments = entry.Type switch
         {
+            GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold
+                when GoodsHistory(owner,entry.Id) is { } order => GoodsDebits(order),
             SecondSectorPrint.Ordered or SecondSectorPrint.Played or StandEdition.Ordered or "ChoreographyConfirmed"
                 or "ChoreographyOutcome" or "ChoreographyCancelled" when StandRecord(owner, entry.Id) is { SecondSector: { } side } pair
                     => pair.Edition is { } programme ? new[] { side.Payment, pair.TransactionId, programme.Payment }
@@ -275,6 +277,8 @@ public partial class MainScene
 
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
+        if (GoodsPayment(owner,transaction) is { } goods)
+            return GoodsReceipt(goods,GoodsReceiptId(goods,transaction));
         if (_world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == owner && plan.TransactionId == transaction) is { } plan
             && _world.Fixtures.FirstOrDefault(item => item.Id == plan.FixtureId) is { } fixture)
         {
@@ -416,6 +420,8 @@ public partial class MainScene
         if (entry is null) return;
         var paper = entry.Type switch
         {
+            GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold
+                when GoodsHistory(owner,entry.Id) is { } run => GoodsReceipt(run,entry.Id),
             SecondSectorPrint.Ordered when StandRecord(owner, entry.Id)?.SecondSector is { } charge
                 => PaymentPaper(owner, charge.Payment),
             SecondSectorPrint.Played when StandRecord(owner, entry.Id)?.SecondSector is { } side

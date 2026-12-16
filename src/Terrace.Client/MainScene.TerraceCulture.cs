@@ -411,6 +411,7 @@ public partial class MainScene
         _prepWindow.Name = "workshop-order-window";
         BuildRunStudy(job);
         BuildSectorStudy(job);
+        BuildGoodsEntry(job);
         _designName = DraftText(order, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
         _designName.Name = "design-name-input";
         _designName.CustomMinimumSize = new Vector2(208, 44);
@@ -969,6 +970,7 @@ public partial class MainScene
         PresentDraftRecovery();
         RefreshReviewSavedStand(organization, fixture);
         RefreshSectorStudy(organization);
+        RefreshGoodsEntry(organization);
         _designRecord.Text = _editedDesign is { } id
             ? WorkshopUi("design-revision", _simulator.GetStandDesign(id).Latest.Number) + "\n" + string.Join("\n",
                 _simulator.StandDesignUses(id).Select(use => WorkshopUi("design-use", FormatDate(use.FixtureDate), WorkshopMatch(use.FixtureId, use.Match), use.Revision)

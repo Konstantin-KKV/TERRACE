@@ -84,7 +84,8 @@ public sealed partial class JsonCampaignStore
     internal const int OfficialLettersFormatVersion = 55;
     internal const int SecondSectorFormatVersion = 56;
     internal const int SelfRecordVersion = 57;
-    public const int CurrentFormatVersion = SelfRecordVersion;
+    internal const int GoodsFormatVersion = 58;
+    public const int CurrentFormatVersion = GoodsFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -103,7 +104,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.Career?.Descriptions != null ? SelfRecordVersion
+            FormatVersion = world.GoodsRuns.Count != 0 ? GoodsFormatVersion
+                : world.Career?.Descriptions != null ? SelfRecordVersion
                 : world.Choreographies.Any(c => c.SecondSector != null) ? SecondSectorFormatVersion
                 : world.OfficialLetters.Count > 0 ? OfficialLettersFormatVersion
                 : world.Career?.Sport != null ? CourtFormatVersion
@@ -159,6 +161,7 @@ public sealed partial class JsonCampaignStore
             HeadquartersCharges = world.HeadquartersCharges.Count == 0 ? null : world.HeadquartersCharges.ToList(),
             HeadquartersImprovements = world.HeadquartersImprovements.Count == 0 ? null : world.HeadquartersImprovements.ToList(),
             FanzineIssues = world.FanzineIssues.Count == 0 ? null : world.FanzineIssues.ToList(),
+            GoodsRuns = world.GoodsRuns.Count == 0 ? null : world.GoodsRuns.ToList(),
             RandomSeed = world.RandomSeed,
             IdentifierSequence = world.IdentifierSequence,
             SelectedOrganizationId = world.SelectedOrganizationId?.Value,
@@ -568,6 +571,7 @@ public sealed partial class JsonCampaignStore
         ValidateAccessPolicy(world, snapshot.FormatVersion);
         ValidateStandEditions(world, snapshot.FormatVersion);
         ValidateSecondSectors(world, snapshot.FormatVersion);
+        LoadGoodsRuns(snapshot, world);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
@@ -1292,6 +1296,8 @@ public sealed partial class JsonCampaignStore
         public List<InternationalProgramSnapshot>? InternationalPrograms { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<FanzineIssue>? FanzineIssues { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<GoodsRun>? GoodsRuns { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<HeadquartersDecision>? HeadquartersDecisions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

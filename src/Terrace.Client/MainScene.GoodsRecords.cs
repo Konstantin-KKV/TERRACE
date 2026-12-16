@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private string GoodsLabel(GoodsRun job) => $"{GoodsTitle(job.Proof.Kind)}   /   {job.Proof.Caption}   /   r{job.Proof.Revision}";
+    private string GoodsItems(GoodsRun job, bool personal)
+    {
+        if (personal)
+        {
+            if (job.Sale is { } mine)
+                return BiographyText($"Owner · {CharacterName(mine.Buyer)}\nItem {PaperNumber(mine.Item)} · collected {MatchDate(mine.On)}\nPersonal receipt {PaperNumber(mine.PersonalDebit)} · {Money(mine.Price)}",
+                    $"Владелец · {CharacterName(mine.Buyer)}\nНомер {PaperNumber(mine.Item)} · получено {MatchDate(mine.On)}\nЛичный чек {PaperNumber(mine.PersonalDebit)} · {Money(mine.Price)}");
+            return BiographyText($"From {OrganizationName(job.Owner)}\nNew · serial {PaperNumber(job.Lots[0].Items[0])}",
+                $"От группы {OrganizationName(job.Owner)}\nНовое изделие · номер {PaperNumber(job.Lots[0].Items[0])}");
+        }
+        var custody = BiographyText($"Owner · {OrganizationName(job.Owner)}\nNew · in stock {job.Stock} · received {job.Received}/{job.Quantity}",
+            $"Владелец · {OrganizationName(job.Owner)}\nНовое · в наличии {job.Stock} · получено {job.Received}/{job.Quantity}");
+        if (job.Stock > 0) custody += "\n" + string.Join(" · ",job.Lots.SelectMany(l => l.Items)
+            .Where(item => item != job.Sale?.Item).Select(PaperNumber));
+        if (job.Sale is { } sale)
+            custody += "\n" + BiographyText($"Transferred {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}",
+                $"Передано {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}");
+        return custody;
+    }
+
+    private string GoodsTerms(GoodsRun job)
+    {
+        var date = MatchDate(job.OrderedOn);
+        var price = Money(job.Rate.Total(job.Quantity));
+        var state = job.Stop is { } stop
+            ? BiographyText($"Stopped {OverviewDate(stop.On)} · refunded {Money(stop.Returned)}",
+                $"Остановлено {OverviewDate(stop.On)} · вернулось {Money(stop.Returned)}")
+            : job.Open
+                ? BiographyText($"In production · {job.Rate.DailyCapacity}/day · finish {MatchDate(job.Ready)}",
+                    $"В работе · {job.Rate.DailyCapacity} шт. в день · срок {MatchDate(job.Ready)}")
+                : BiographyText($"Delivered {MatchDate(job.Ready)}", $"Тираж получен {MatchDate(job.Ready)}");
+        return BiographyText($"Paid {price} on {date}","Оплачено " + price + " · " + date) + "\n" + state;
+    }
+
+    private GoodsRun GoodsHistory(OrganizationId owner,EventId id) => _world.GoodsRuns.FirstOrDefault(r =>
+        r.Owner == owner && (r.Receipt == id || r.Stop?.Record == id || r.Sale?.Record == id || r.Lots.Any(l => l.Record == id)));
+
+    private GoodsRun GoodsPayment(OrganizationId owner,Guid id) => _world.GoodsRuns.FirstOrDefault(r =>
+        r.Owner == owner && (r.Debit == id || r.Stop?.Credit == id || r.Sale?.GroupCredit == id));
+
+    private static Guid[] GoodsDebits(GoodsRun run) =>
+        [run.Debit, .. run.Stop is { } stop ? new[] {stop.Credit} : Array.Empty<Guid>(),
+            .. run.Sale is { } sale ? new[] {sale.GroupCredit} : Array.Empty<Guid>()];
+
+    private string GoodsWording(GoodsRun job, EventId id)
+    {
+        if (job.Sale is { } sale && sale.Record == id)
+            return BiographyText($"Copy {PaperNumber(sale.Item)} transferred to {CharacterName(sale.Buyer)} for {Money(sale.Price)}. Artwork rights unchanged.",
+                $"Экземпляр {PaperNumber(sale.Item)} · получатель {CharacterName(sale.Buyer)}. Цена {Money(sale.Price)}. Права на рисунок сохранены.");
+        if (job.Stop is { } stop && stop.Record == id)
+            return BiographyText($"Refund {Money(stop.Returned)} · {job.Received} completed · final cost {Money(job.NetCost)}",
+                $"Вернулось {Money(stop.Returned)} · готово {job.Received} · затраты {Money(job.NetCost)}");
+        if (job.Lots.FirstOrDefault(l => l.Record == id) is { } lot)
+            return BiographyText($"Received {lot.Items.Count} · ",$"Получено {lot.Items.Count} · ") + string.Join(" · ",lot.Items.Select(PaperNumber));
+        var amount = Money(job.Rate.Total(job.Quantity));
+        return BiographyText($"Ordered {job.Quantity} · paid {amount} · due {OverviewDate(job.Ready)} · local use",
+            $"Тираж {job.Quantity} · оплачено {amount} · срок {OverviewDate(job.Ready)} · только внутри кампании");
+    }
+
+    private ReceiptPaper GoodsReceipt(GoodsRun job, EventId id)
+    {
+        var type = id == job.Receipt ? GoodsRun.Paid : id == job.Stop?.Record ? GoodsRun.Cancelled
+            : id == job.Sale?.Record ? GoodsRun.Sold : GoodsRun.Delivered;
+        var rate = job.Rate;
+        var title = GoodsLabel(job) + "   /   " + PaperNumber(job.Id);
+        var by = CharacterName(job.Proof.Maker);
+        var line = $"{GoodsSize(rate)}   /   {GoodsMaterial(job.Proof.Kind)}   /   {by}";
+        return new ReceiptPaper("workshop-goods", ArchiveKind(type),title + "\n" + line);
+    }
+
+    private static EventId GoodsReceiptId(GoodsRun job, Guid transaction)
+        => transaction == job.Debit ? job.Receipt :
+            transaction == job.Stop?.Credit ? job.Stop.Record : job.Sale.Record;
+}
