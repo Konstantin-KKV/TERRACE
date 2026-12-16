@@ -1188,8 +1188,16 @@ public partial class MainScene
         if (!_russian) return name;
         if (AtlasText.TryGetValue("city." + name, out var alias) && !string.IsNullOrEmpty(alias.Russian))
             return alias.Russian;
-        if (_world.CircuitOrigin != null && _world.Cities.Values.FirstOrDefault(c => c.Name == name) is { } place
-            && _world.RegionFor(place.Id) is { } region) return region.Cities[place.Id.Value];
+        if (_world.Cities.Values.FirstOrDefault(c => c.Name == name) is { } place)
+        {
+            if (_world.RegionFor(place.Id) is { } region) return region.Cities[place.Id.Value];
+            // Imported regional packs can precede career registration. Translate the known city
+            // identifier without assigning its inhabitants to a league or changing historical data.
+            if (_world.CircuitOrigin == null && CityJourneyRegistry.Covers(_world))
+                foreach (var key in new[] { "terrace-rhine", "terrace-danube" })
+                    if (CircuitRegister.For(key).Regions[0].Cities.TryGetValue(place.Id.Value, out var label))
+                        return label;
+        }
         return name;
     }
 

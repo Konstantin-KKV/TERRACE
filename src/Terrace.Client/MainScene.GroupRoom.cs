@@ -258,12 +258,22 @@ public partial class MainScene
         }
     }
 
-    private string MeetingPlaceText(string seat) => _russian ? seat switch
+    private string MeetingPlaceText(string seat)
     {
-        "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
-        "a back room of the station cafe" => "Подсобка привокзального кафе",
-        _ => seat
-    } : seat;
+        const string informal = "an informal meeting place in ";
+        const string rented = "a rented supporters' room in ";
+        if (!_russian || string.IsNullOrEmpty(seat)) return seat;
+        if (seat.StartsWith(informal, StringComparison.OrdinalIgnoreCase))
+            return $"Место встреч · {AtlasCityLabel(seat[informal.Length..])}";
+        if (seat.StartsWith(rented, StringComparison.OrdinalIgnoreCase))
+            return $"Арендованная комната · {AtlasCityLabel(seat[rented.Length..])}";
+        return seat switch
+        {
+            "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
+            "a back room of the station cafe" => "Подсобка привокзального кафе",
+            _ => seat
+        };
+    }
 
     private void BuildHeadquartersDesk(VBoxContainer place, Organization organization, bool leadingRule = true)
     {

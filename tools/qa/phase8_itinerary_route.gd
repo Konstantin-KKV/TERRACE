@@ -30,7 +30,11 @@ func run() -> void:
                 hosts.item_selected.emit(i)
                 break
         for frame in 6:await process_frame
-        if not await capture("01-midweek.png") or not await click("city-attend",true):return
+        var place := choose("an informal meeting place in München","Место встреч · Мюнхен")
+        var places := current_scene.find_children("*","Label",true,false)
+        if not await capture("01-midweek.png"):return
+        if not check(places.any(func(n): return n.is_visible_in_tree() and n.text == place),"City translation missing "+place):return
+        if not await click("city-attend",true):return
         var attended := await read_pointer_save()
         var fees: Array = attended.Transactions.filter(func(t):return t.Category == "Personal: City session")
         var guests: Array = attended.History.filter(func(r):return r.Type == "PrivateGuestConversation")

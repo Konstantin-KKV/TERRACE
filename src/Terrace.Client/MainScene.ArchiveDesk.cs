@@ -266,12 +266,7 @@ public partial class MainScene
         }
     }
 
-    private string FiledPlace(string text)
-    {
-        const string rented = "a rented supporters' room in ";
-        return _russian && text.StartsWith(rented, StringComparison.OrdinalIgnoreCase)
-            ? $"Арендованная комната · {AtlasCityLabel(text[rented.Length..])}" : MeetingPlaceText(text);
-    }
+    private string FiledPlace(string text) => MeetingPlaceText(text);
 
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
