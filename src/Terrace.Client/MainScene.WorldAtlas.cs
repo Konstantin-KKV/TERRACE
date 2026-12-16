@@ -348,6 +348,8 @@ public partial class MainScene
         ((Control)_atlasLeagueSheet.GetParent()).Visible = foreign;
         if (foreign) BuildAtlasLeagueSheet(_world.Cities[city.Ids.Single()].CountryId);
 
+        foreach (var key in new[] {"atlas-zoom-in","atlas-zoom-out","atlas-zoom-reset"})
+            if (_atlasRoot.FindChild(key,true,false) is Button zoom) zoom.Disabled = foreign && _routePlot == null;
         var organization = GetSelectedOrganization();
         _atlasFactTitle.Text = _atlasCityTitle.Text = AtlasCityLabel(city.Name);
         ClearChildren(_atlasByline);
@@ -583,13 +585,11 @@ public partial class MainScene
 
     private void BuildAtlasLeagueSheet(CountryId country)
     {
+        if (ShowCountryRoutes(country)) return;
+        _routePlot = null;
         ClearChildren(_atlasLeagueSheet);
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
-        var registry = CircuitRegister.For(_world.CircuitOrigin?.Key);
-        var area = registry.Regions.FirstOrDefault(r => r.Country == country.Value);
-        var heading = area != null && registry.Schedule is { } rules
-            ? $"{(_russian ? area.CountryRu : _world.Countries[country].Name)}   /   {rules.TopName} · {rules.FeederName}"
-            : regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
+        var heading = regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
             : $"{regional.CountryName} · {regional.Name}";
         var reviewing = false;
         if (SerrandiaPyramid.IsEnrolled(_world) && regional?.Competition == SerrandiaPyramid.Upper)

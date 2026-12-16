@@ -99,6 +99,21 @@ func run() -> void:
     if not check(link != null and link.is_visible_in_tree() and link.text.contains(choose("fictional clubs","вымышленные клубы") if de or rs else choose("Football Union","Футбольный союз")),"Missing association after changing cities"):return
     if not await capture("06-atlas.png"):return
     if de or rs:
+        var plot := named_control("country-route-plot") as Control
+        var route := named_control("country-route-caption") as Label
+        if not check(plot != null and plot.is_visible_in_tree() and route != null and route.text.contains(address)
+            and route.text.contains(choose("km","км")) and route.text.contains(choose("min","мин")), "Destination or fare missing"):return
+        var previous := route.text
+        if not await click("atlas-zoom-in",true):return
+        if not check(plot.call("Magnification") > 1, "The active map did not zoom"):return
+        if not await click("atlas-zoom-reset",true):return
+        plot.grab_focus()
+        await key_in(root,KEY_PAGEDOWN)
+        for tick in 5: await process_frame
+        if not check(route.text != previous and plot.has_focus(),"Keyboard city selection did not update the itinerary"):return
+        await key_in(root,KEY_PAGEUP)
+        for tick in 5: await process_frame
+        if not check(route.text == previous, "Lost original itinerary"):return
         if not await click(choose("Personal career","Личная карьера")):return
         var person := "Milan Auerbach" if de else "Teodor Jović"
         var picker := named_control("career-candidate") as OptionButton

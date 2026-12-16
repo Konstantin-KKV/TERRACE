@@ -9,7 +9,11 @@ public partial class GroundDirectoryMap : Control
 {
     internal event Action<int> CityChosen;
     private static readonly Color Ink = new("30312c"), Red = new("802f34");
-    private IReadOnlyList<VerifiedGround> _entries = Array.Empty<VerifiedGround>();
+    internal sealed record Point(string City, string Ground, double Longitude, double Latitude);
+    private IReadOnlyList<Point> _entries = Array.Empty<Point>();
+    private IReadOnlyList<VerifiedGround> _source;
+    private int _origin = -1;
+    private bool _journey;
     private Texture2D _land;
     private int _selected;
     private Rect2 _bounds = new(0, 0, 360, 180);
@@ -82,7 +86,21 @@ public partial class GroundDirectoryMap : Control
 
     internal void SetPlaces(IReadOnlyList<VerifiedGround> entries, int selected, MapScale scale)
     {
+        bool fresh = !ReferenceEquals(entries,_source);
+        _source = entries;
+        var places = fresh ? entries.Select(g => new Point(g.City,g.Ground,g.Longitude,g.Latitude)).ToArray() : _entries;
+        SetPoints(places,selected,scale,-1,false);
+    }
+
+    internal void SetItinerary(IReadOnlyList<Point> places, int selected, int origin) =>
+        SetPoints(places,selected,MapScale.Country,origin,true);
+
+    private void SetPoints(IReadOnlyList<Point> entries, int selected, MapScale scale, int origin, bool journey)
+    {
+        if (journey) _source = null;
         if (!ReferenceEquals(entries, _entries) || scale != _scale || scale == MapScale.City) ResetView();
+        _origin = origin;
+        _journey = journey;
         _clusters.Clear();
         _labels.Clear();
         _held = _dragged = false;
@@ -97,14 +115,14 @@ public partial class GroundDirectoryMap : Control
             var points = entries.Select(Project).ToArray();
             var bounds = new Rect2(points[0], Vector2.Zero);
             foreach (var point in points) bounds = bounds.Expand(point);
-            _bounds = bounds.Grow(scale == MapScale.Country ? 3f : 9f);
+            _bounds = bounds.Grow(journey ? Math.Max(.28f,bounds.Size.Y*.11f) : scale == MapScale.Country ? 3f : 9f);
         }
         if (selected >= 0 && selected < entries.Count && !Extent.HasPoint(Project(entries[selected])))
             _pan = Project(entries[selected]) - BaseExtent.GetCenter();
         QueueRedraw();
     }
 
-    private static Vector2 Project(VerifiedGround entry) => new(180f + (float)entry.Longitude, 90f - (float)entry.Latitude);
+    private static Vector2 Project(Point entry) => new(180f + (float)entry.Longitude, 90f - (float)entry.Latitude);
 
     private Rect2 Paper()
     {
@@ -113,7 +131,7 @@ public partial class GroundDirectoryMap : Control
         return new Rect2((Size - dimensions) * .5f, dimensions);
     }
 
-    private Vector2 Place(VerifiedGround entry, Rect2 paper) => paper.Position + (Project(entry) - Extent.Position) / Extent.Size * paper.Size;
+    private Vector2 Place(Point entry, Rect2 paper) => paper.Position + (Project(entry) - Extent.Position) / Extent.Size * paper.Size;
 
     public override void _Draw()
     {
@@ -151,11 +169,20 @@ public partial class GroundDirectoryMap : Control
             if (group == null && !_clusters.TryGetValue(cell, out group)) _clusters[cell] = group = new();
             group.Add(i);
         }
+        if (_journey && _origin >= 0 && _selected >= 0 && _origin != _selected)
+        {
+            var a = Place(_entries[_origin],paper);
+            var b = Place(_entries[_selected],paper);
+            DrawLine(a,b,new Color("203237"),5,true);
+            DrawDashedLine(a,b,new Color("f5bd59"),2,7);
+            DrawCircle(a,13,new Color("f5bd59"),false,3,true);
+        }
         var occupied = new List<Rect2>();
         foreach (var group in _clusters.Values)
         {
             // Anchor a selected cluster to the selected city, not its first alphabetic neighbour.
             var at = group.IndexOf(_selected);
+            if (at < 0 && _journey) at = group.IndexOf(_origin);
             if (at > 0) (group[0], group[at]) = (group[at], group[0]);
             var point = Place(_entries[group[0]], paper);
             occupied.Add(new Rect2(point - Vector2.One * 16, Vector2.One * 32));
@@ -178,9 +205,9 @@ public partial class GroundDirectoryMap : Control
         if (font is null || paper.Size.X < 120 || paper.Size.Y < 64) return;
         // A label always points to the pin it selects. Prefer the selected
         // location and never mask another city or print on top of a name.
-        foreach (var group in _clusters.Values.OrderByDescending(g => g[0] == _selected))
+        foreach (var group in _clusters.Values.OrderByDescending(g => g[0] == _selected).ThenByDescending(g => g[0] == _origin))
         {
-            if (group.Count > 1 && group[0] != _selected) continue;
+            if (group.Count > 1 && group[0] != _selected && group[0] != _origin) continue;
             DrawCityLabel(font, group[0], paper, occupied);
         }
         if (locator) DrawLocatorInset(paper, occupied);

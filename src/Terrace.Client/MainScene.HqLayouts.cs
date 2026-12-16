@@ -346,7 +346,17 @@ public partial class MainScene
 
             Text(T("CONTACTS","ОТНОШЕНИЯ"),1036,522,296,30,Chalk);
             int i = 0;
-            foreach (var org in World.Organizations.Values.Where(o => o.Id != group.Id).Take(3))
+            var contacts = World.Organizations.Values.Where(o => o.Id != group.Id);
+            if (World.CircuitOrigin is { } pin && CircuitRegister.For(pin.Key).Schedule != null)
+            {
+                var opponents = game._simulator.UpcomingMatchdays(group.Id)
+                    .Select(f => f.HomeClubId == group.ClubId ? f.AwayClubId : f.HomeClubId).Distinct().ToList();
+                contacts = contacts.OrderByDescending(o => o.ClubId == group.ClubId)
+                    .ThenByDescending(o => World.Clubs[o.ClubId].City == club.City)
+                    .ThenBy(o => opponents.IndexOf(o.ClubId) is var ix && ix >= 0 ? ix : int.MaxValue)
+                    .ThenBy(o => o.Id.Value);
+            }
+            foreach (var org in contacts.Take(3))
             {
                 var contact = game._simulator.ViewIceberg(group.Id,org.Id);
                 var y = 535 + 50*i++;
@@ -409,6 +419,22 @@ public partial class MainScene
                         page.DrawCircle(p,5,city.Key == club.City ? Brass : Red);
                     });
                 }
+            }
+            else if (club.HomeVenueId is { } ground && World.Venues.TryGetValue(ground,out var venue)
+                && CityJourneyRegistry.Positions.TryGetValue(venue.CityId,out var own))
+            {
+                var places = CityJourneyRegistry.Positions.Values.Where(p => p.Country == own.Country).ToArray();
+                double west = places.Min(p => p.Longitude), north = places.Max(p => p.Latitude);
+                double dx = places.Max(p => p.Longitude) - west, dy = north - places.Min(p => p.Latitude);
+                var ratio = Math.Min(205/dx,119/dy);
+                Vector2 Project(CityPosition p) => new(1476f + (float)((p.Longitude-west-dx/2)*ratio),
+                    590f + (float)((north-p.Latitude-dy/2)*ratio));
+                var origin = Project(own);
+                if (away != null && World.GroundIdOf(away) is { } target && World.Venues.TryGetValue(target,out var end)
+                    && CityJourneyRegistry.Positions.TryGetValue(end.CityId,out var stop) && stop.Country == own.Country)
+                    layers.Add(() => page.DrawDashedLine(origin,Project(stop),Brass,3,6));
+                foreach (var marker in places)
+                    layers.Add(() => page.DrawCircle(Project(marker),marker == own ? 6 : 3,marker == own ? Brass : Chalk));
             }
             else Photo(Art("world_station_hall") ?? GD.Load<Texture2D>("res://art/world-land.svg"),1356,486,242,202,.65f);
             Fade(1357,612,240,74,0,.92f);

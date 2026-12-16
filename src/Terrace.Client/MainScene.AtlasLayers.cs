@@ -36,9 +36,9 @@ public partial class MainScene
         _atlasLayerLegend.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var zoom = new HBoxContainer { Name = "atlas-zoom" };
         tools.AddChild(zoom);
-        AddButton(zoom, "−", () => _atlasView.Zoom(1 / 1.5f)).Name = "atlas-zoom-out";
-        AddButton(zoom, "+", () => _atlasView.Zoom(1.5f)).Name = "atlas-zoom-in";
-        AddButton(zoom, "1:1", () => _atlasView.Zoom(0)).Name = "atlas-zoom-reset";
+        AddButton(zoom, "−", () => ZoomActiveAtlas(1 / 1.5f)).Name = "atlas-zoom-out";
+        AddButton(zoom, "+", () => ZoomActiveAtlas(1.5f)).Name = "atlas-zoom-in";
+        AddButton(zoom, "1:1", () => ZoomActiveAtlas(0)).Name = "atlas-zoom-reset";
         selector.ItemSelected += index =>
         {
             _atlasLayer = (AtlasLayer)selector.GetItemId((int)index);

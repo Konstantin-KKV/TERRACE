@@ -1,0 +1,75 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private GroundDirectoryMap _routePlot;
+    private Label _routeCaption;
+    private GroundDirectoryMap.Point[] _plotPoints;
+    private WorldState _plotCampaign;
+    private bool _plotRussian;
+
+    private void ZoomActiveAtlas(float factor)
+    {
+        if (_atlasView.Visible) _atlasView.Zoom(factor);
+        else if (_routePlot != null)
+        {
+            if (factor == 0) _routePlot.ResetView();
+            else _routePlot.Zoom(factor);
+        }
+    }
+
+    private bool ShowCountryRoutes(CountryId country)
+    {
+        if (_world.CircuitOrigin is not { } origin || CircuitRegister.For(origin.Key) is not { Schedule: { } rules } register
+            || register.Regions.FirstOrDefault(r => r.Country == country.Value) is not { } area) return false;
+        var cities = _atlasDirectoryCities.Where(c => c.Ids.Count == 1 && area.Cities.ContainsKey(c.Ids.Single().Value)
+            && CityJourneyRegistry.Positions.ContainsKey(c.Ids.Single())).ToArray();
+        var selected = Array.FindIndex(cities,c => c.Name == _atlasCity);
+        if (selected < 0) return false;
+        if (!IsInstanceValid(_routePlot) || _routePlot.GetParent() != _atlasLeagueSheet || _plotCampaign != _world
+            || _plotRussian != _russian)
+        {
+            ClearChildren(_atlasLeagueSheet);
+            _plotCampaign = _world;
+            _plotRussian = _russian;
+            _plotPoints = cities.Select(c =>
+            {
+                var pos = CityJourneyRegistry.Positions[c.Ids.Single()];
+                var teams = _world.Clubs.Values.Where(club => ClubIsIn(club,c)).Select(club => club.Name);
+                return new GroundDirectoryMap.Point(AtlasCityLabel(c.Name),string.Join(", ",teams),pos.Longitude,pos.Latitude);
+            }).ToArray();
+            EditorialLabel(_atlasLeagueSheet, $"{(_russian ? area.CountryRu : _world.Countries[country].Name)}   /   {rules.TopName} · {rules.FeederName}",
+                26,TerracePlanView.Stock);
+            _routePlot = new GroundDirectoryMap
+            {
+                Name = "country-route-plot", CustomMinimumSize = new Vector2(0,320), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                TooltipText = BiographyText("City centres · select a dot, zoom with the wheel or use Page Up / Down",
+                    "Центры городов · выберите точку, масштабируйте колёсиком или листайте Page Up / Down")
+            };
+            _atlasLeagueSheet.AddChild(_routePlot);
+            _routePlot.CityChosen += index => ChooseAtlasCity(cities[index].Name);
+            _routeCaption = OverviewLabel(_atlasLeagueSheet,"",18,new Color("eabf8e"));
+            _routeCaption.Name = "country-route-caption";
+            OverviewLabel(_atlasLeagueSheet,BiographyText("City centres · GeoNames, CC BY 4.0 · simulated travel",
+                "Центры городов · GeoNames, CC BY 4.0 · проезд в игре"),15,TerracePlanView.Stock);
+        }
+        else if (_atlasLeagueSheet.GetNodeOrNull<Control>("atlas-regional-edition") is { } rail)
+        {
+            _atlasLeagueSheet.RemoveChild(rail);
+            rail.QueueFree();
+        }
+        var club = _world.Clubs[GetSelectedOrganization().ClubId];
+        int start = Array.FindIndex(cities,city => ClubIsIn(club,city));
+        _routePlot.SetItinerary(_plotPoints,selected,start);
+        _routeCaption.Text = start >= 0 && start != selected
+            && CityJourneyRegistry.Between(cities[start].Ids.Single(),cities[selected].Ids.Single()) is { } fare
+                ? $"{_plotPoints[start].City} → {_plotPoints[selected].City}   /   " + BiographyText(
+                    $"{fare.Kilometres} km · {fare.Minutes} min · book {fare.BookingDays}d ahead",
+                    $"{fare.Kilometres} км · {fare.Minutes} мин · бронь за {fare.BookingDays} дн.")
+                : _plotPoints[selected].City + "   /   " + _plotPoints[selected].Ground;
+        return true;
+    }
+}
