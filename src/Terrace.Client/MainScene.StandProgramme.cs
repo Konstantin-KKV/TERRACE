@@ -17,7 +17,7 @@ public partial class MainScene
     private string ProgrammeStatus(Choreography order)
     {
         if (order?.Cancellation != null) return BiographyText("Withdrawn", "Показ отменён");
-        if (order?.Edition is not { } edition) return order?.Outcome is { } held ? ResultLabel(held.Result)
+        if (order?.Edition is not { } edition) return order?.Outcome != null ? ResultLabel(AllSectors(order))
             : order != null ? BiographyText("Print reserved", "Эскиз оплачен") : "";
         return edition.Result switch
         {
@@ -158,8 +158,8 @@ public partial class MainScene
                 StandPermission.Venue => BiographyText("Ground restriction · choose scarves or lights", "Ограничение стадиона · доступны шарфы и огни"),
                 StandPermission.Club => BiographyText("Club permission withheld · choose another edition", "Нет допуска клуба · выберите другой вариант"),
                 StandPermission.Competition => BiographyText("Restricted by competition", "Ограничение турнира"),
-                StandPermission.Approved => BiographyText($"Approved · total {Money(order.Cost + cost)} · left {Money(group.Cash - cost)} · no refund. Short crew → scarves only.",
-                    $"Допуск есть · всего {Money(order.Cost + cost)} · останется {Money(group.Cash-cost)} · без возврата. При нехватке людей — только шарфы."),
+                StandPermission.Approved => BiographyText($"Approved · total {Money(order.Cost + (order.SecondSector?.Cost ?? 0) + cost)} · left {Money(group.Cash - cost)} · no refund. Short crew → scarves only.",
+                    $"Допуск есть · всего {Money(order.Cost + (order.SecondSector?.Cost ?? 0) + cost)} · останется {Money(group.Cash-cost)} · без возврата. При нехватке людей — только шарфы."),
                 _ => BiographyText("Order closed", "Заказ закрыт")
             };
         }

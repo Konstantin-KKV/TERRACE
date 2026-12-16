@@ -52,7 +52,7 @@ public partial class MainScene
     // The selected group's own books, read once per ledger refresh; see ReconcileLedger.
     private sealed record LedgerFundMove(RestrictedFund Fund, FundMovement Movement, decimal BalanceAfter);
     private readonly Dictionary<Guid, decimal> _ledgerCashAfter = new();
-    // Two actual debits for the same display. Neither the combined price nor the outcome is a third movement.
+    // Index separate debits for one display. The combined price and outcome never create movements.
     private readonly Dictionary<Guid, Choreography> _standPayments = new();
     private readonly Dictionary<EventId, Choreography> _standPapers = new();
 
@@ -460,7 +460,19 @@ public partial class MainScene
             var journey = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == group
                 && (plan.TransactionId == entry.Id || plan.Cancellation?.RefundTransactionId == entry.Id));
             var stand = StandPayment(group, entry.Id);
-            if (stand?.Edition is { } paid)
+            if (stand?.SecondSector is { } segment && (entry.Id == segment.Payment || stand.Edition == null))
+            {
+                bool viewingSide = entry.Id == segment.Payment;
+                var counterpart = viewingSide ? stand.TransactionId : segment.Payment;
+                if (_ledgerEntries.Any(item => item.Id == counterpart))
+                {
+                    _relatedCashId = counterpart;
+                    _relatedCashMovement.SetMeta("transaction_id", counterpart.ToString("N"));
+                    _relatedCashMovement.Text = viewingSide ? BiographyText("Priority print", "Первый заказ")
+                        : ArchiveKind(SecondSectorPrint.Ordered);
+                }
+            }
+            else if (stand?.Edition is { } paid)
             {
                 var viewingProgramme = paid.Payment == entry.Id;
                 var counterpart = viewingProgramme ? stand.TransactionId : paid.Payment;
@@ -539,9 +551,20 @@ public partial class MainScene
         _standPapers.Clear();
         foreach (var order in _world.Choreographies)
         {
-            if (order.OrganizationId != organization.Id || order.Edition is not { } edition) continue;
-            _standPayments[order.TransactionId] = _standPayments[edition.Payment] = order;
-            _standPapers[order.ConfirmationHistoryId] = _standPapers[new EventId(edition.Receipt)] = order;
+            if (order.OrganizationId != organization.Id || order.Edition == null && order.SecondSector == null) continue;
+            _standPayments[order.TransactionId] = order;
+            _standPapers[order.ConfirmationHistoryId] = order;
+            if (order.SecondSector is { } side)
+            {
+                _standPayments[side.Payment] = order;
+                _standPapers[side.Receipt] = order;
+                if (side.Deployment is { } used) _standPapers[used.HistoryId] = order;
+            }
+            if (order.Edition is { } edition)
+            {
+                _standPayments[edition.Payment] = order;
+                _standPapers[new EventId(edition.Receipt)] = order;
+            }
             if (order.Cancellation is { } cancelled) _standPapers[cancelled.HistoryId] = order;
             if (order.Outcome is { } outcome) _standPapers[outcome.HistoryId] = order;
         }
@@ -624,6 +647,8 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if (StandPayment(group, entry.Id)?.SecondSector is { } side && side.Payment == entry.Id)
+            return _simulator.HistoryTextFor(side.Receipt, group) != null ? side.Receipt : null;
         if (StandPayment(group, entry.Id)?.Edition is { } edition && edition.Payment == entry.Id)
         {
             var receipt = new EventId(edition.Receipt);
@@ -678,6 +703,7 @@ public partial class MainScene
 
     private string LedgerCategoryText(string category) => category switch
     {
+        SecondSectorPrint.Category => BiographyText("Second sector", "Второй сектор"),
         StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
         "Away travel" => Ui("ledger-travel"),
@@ -708,6 +734,9 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category == SecondSectorPrint.Category)
+            return StandPayment(organization, transaction.Id)?.SecondSector is { } side
+                ? SectorPrintLabel(side) : LedgerCategoryText(transaction.Category);
         if (transaction.Category == StandEdition.Category && StandPayment(organization, transaction.Id)?.Edition is { } edition)
             return EditionName(edition.Programme);
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
@@ -929,6 +958,8 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
+        SecondSectorPrint.Ordered => BiographyText("Second sector receipt", "Чек второго сектора"),
+        SecondSectorPrint.Played => BiographyText("Second sector report", "Отчёт второго сектора"),
         StandEdition.Ordered => BiographyText("Programme receipt", "Чек за оформление"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
@@ -965,6 +996,9 @@ public partial class MainScene
                 $"Гостевая квота · при покупке выдано {admission.Guaranteed} из {admission.Requested}.");
         if (entry.Type is AccessInquiry.Opened or AccessInquiry.Submission or AccessInquiry.Adopted or AccessInquiry.Applied)
             return AccessRecord(entry.Id);
+        if (entry.Type is SecondSectorPrint.Ordered or SecondSectorPrint.Played &&
+            StandRecord(GetSelectedOrganization().Id, entry.Id)?.SecondSector is { } side)
+            return SectorRecord(side, entry.Type == SecondSectorPrint.Played);
         if (entry.Type == StandEdition.Ordered && StandRecord(GetSelectedOrganization().Id, entry.Id) is { Edition: { } edition })
         {
             var name = EditionName(edition.Programme);
@@ -1052,6 +1086,16 @@ public partial class MainScene
         if (entry.Type == FanzineCatalog.DistributionHistory) return FanzineDistributionText(entry);
         if (_russian && ArchivedFanzine(entry) is { } issue)
             return $"Отпечатано {issue.Copies} экз. «{issue.Title}» за {Money(issue.Cost)}.";
+        if (entry.Type == ChoreographyCancellation.HistoryType &&
+            StandRecord(GetSelectedOrganization().Id, entry.Id) is { SecondSector: { } kept, Cancellation: { } sectorNotice } pair)
+        {
+            var paid = Money(FullDisplayCost(pair));
+            var reason = sectorNotice.Reason == "Organizer withdrew the display before matchday."
+                ? BiographyText("The organizer withdrew the display before matchday.", "Организатор снял показ до матча.") : sectorNotice.Reason;
+            return DisplayCalledOff(sectorNotice) + " · " + PriorityPrintLabel(pair)
+                + "\n" + BiographyText("Second sector", "Второй сектор") + "   /   " + SectorPrintLabel(kept)
+                + "\n" + BiographyText($"Total paid {paid}. No refund.", $"За весь показ уплачено {paid}. Без возврата.") + " " + reason;
+        }
         if (entry.Type == ChoreographyCancellation.HistoryType &&
             StandRecord(GetSelectedOrganization().Id, entry.Id) is { Edition: { } withdrawn, Cancellation: { } withdrawalNotice } closed)
         {

@@ -153,9 +153,13 @@ public sealed partial class CampaignSimulator
             && selectedRevision != design.Latest.Number && design.Revisions.Any(r => r.Number == selectedRevision)
             && EstimateStandDesign(design.Id, selectedRevision).IsValid)
             layouts = layouts.Append(DesignLayout(organization, selectedLayoutId!));
+        var committed = ChoreographyFor(organizationId, fixtureId);
         foreach (var layout in layouts)
         {
-            var (own, _) = SectorPlaces(layout.Design, roster, 0);
+            int sideHands = committed is { Cancellation: null, Outcome: null, SecondSector: { } side } &&
+                committed.LayoutId == layout.Id ? ExtraCopies(roster, committed.MinimumParticipants,
+                    side.HandsPerCopy, side.Assignment.Copies) * side.HandsPerCopy : 0;
+            var (own, _) = SectorPlaces(layout.Design, roster - sideHands, 0);
             previews.Add(new ChoreographyPreview(layout, null, layout.SoloCost, 0m, own, 0,
                 ChoreographyCatalog.ResultFor(own, layout.MinimumParticipants), organization.Cash - layout.SoloCost,
                 ChoreographyUnavailableReason(organization, fixture, layout, null))
@@ -253,7 +257,7 @@ public sealed partial class CampaignSimulator
         var index = _world.Choreographies.FindIndex(item => item.FixtureId == fixtureId && item.OrganizationId == organizationId);
         var order = _world.Choreographies[index];
         var record = RecordOrganizationEvent(organization, ChoreographyCancellation.HistoryType,
-            FormattableString.Invariant($"{organization.Name} cancelled {order.LayoutLabel} for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}. Materials remain paid ({order.Cost:0.00} units). Reason: {note}"),
+            FormattableString.Invariant($"{organization.Name} cancelled {order.LayoutLabel} for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}. Materials remain paid ({order.Cost + (order.SecondSector?.Cost ?? 0):0.00} units). Reason: {note}"),
             [order.Id.Value, organizationId.Value, fixtureId.Value, order.TransactionId, order.ConfirmationHistoryId.Value]);
         var cancelled = order with { Cancellation = new ChoreographyCancellation(_world.CurrentDate, note!, record.Id) };
         _world.Choreographies[index] = cancelled;
@@ -432,8 +436,13 @@ public sealed partial class CampaignSimulator
             var organizerRoster = Present(organizer).Where(id => !counted.Contains(id)).ToArray();
             var partnerRoster = partner is null ? Array.Empty<CharacterId>()
                 : Present(partner).Where(id => !counted.Contains(id) && !organizerRoster.Contains(id)).ToArray();
-            var (organizerSeats, partnerSeats) = SectorPlaces(choreography.Design, organizerRoster.Length, partnerRoster.Length);
+            int extra = choreography.SecondSector is { } side && side.ReadyOn <= fixture.Date
+                ? ExtraCopies(organizerRoster.Length, choreography.MinimumParticipants, side.HandsPerCopy,
+                    side.Assignment.Copies) * side.HandsPerCopy : 0;
+            var (organizerSeats, partnerSeats) = SectorPlaces(choreography.Design, organizerRoster.Length - extra, partnerRoster.Length);
             var own = organizerRoster.Take(organizerSeats).ToArray();
+            var additional = extra == 0 ? [] : organizerRoster.Skip(organizerSeats).Take(extra).ToArray();
+            counted.UnionWith(additional);
             counted.UnionWith(own);
             var theirs = partnerRoster.Take(partnerSeats).ToArray();
             counted.UnionWith(theirs);
@@ -500,6 +509,7 @@ public sealed partial class CampaignSimulator
             _world.Choreographies[index] = choreography with
             {
                 Edition = edition,
+                SecondSector = ResolveSecondSector(choreography, history.Id, additional),
                 Outcome = new ChoreographyOutcome(_world.CurrentDate, result, own, theirs, history.Id, relationshipHistory?.Id) { Quality = quality }
             };
         }

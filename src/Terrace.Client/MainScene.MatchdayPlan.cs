@@ -609,7 +609,7 @@ public partial class MainScene
                 (BiographyText("HOLDERS", "ДЕРЖАТЕЛИ"), held is null
                     ? BiographyText($"Need {order.MinimumParticipants}", $"Нужно {order.MinimumParticipants}")
                     : $"{held.Participants} / {order.MinimumParticipants}"),
-                (BiographyText("DISPLAY", "ПОКАЗ"), held is not null ? ResultLabel(held.Result)
+                (BiographyText("DISPLAY", "ПОКАЗ"), held is not null ? ResultLabel(AllSectors(order))
                     : BiographyText("Awaiting the match", "Ждём матча"))
             };
             for (int i = 0; i < steps.Length; ++i)
@@ -845,8 +845,8 @@ public partial class MainScene
             Name = "display-withdraw-confirm",
             Title = BiographyText("Withdraw the stand display?", "Отменить показ на трибуне?"),
             DialogText = title + "\n" + BiographyText(
-                $"The {Money(order.Cost + (order.Edition?.Cost ?? 0))} already paid stays on the books. No refund.\nA replacement display cannot be booked for this match.\nAttendance and other orders stay in place.",
-                $"Расход {Money(order.Cost + (order.Edition?.Cost ?? 0))} сохранится в кассе. Возврата нет.\nПовторный заказ на этот матч невозможен.\nУчастие в матче и остальные заказы сохранятся."),
+                $"The {Money(FullDisplayCost(order))} already paid stays on the books. No refund.\nA replacement display cannot be booked for this match.\nAttendance and other orders stay in place.",
+                $"Расход {Money(FullDisplayCost(order))} сохранится в кассе. Возврата нет.\nПовторный заказ на этот матч невозможен.\nУчастие в матче и остальные заказы сохранятся."),
             OkButtonText = BiographyText("Withdraw display", "Отменить показ"),
             CancelButtonText = BiographyText("Keep display", "Оставить показ")
         };
@@ -967,6 +967,8 @@ public partial class MainScene
             payments.Add((Ui("matchday-exchange-arrangement"), exchange.Cost, exchange.AgreedOn));
         if (display is not null)
             payments.Add((LayoutName(display.LayoutId, display.LayoutLabel), display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
+        if (display?.SecondSector is { } side && display.OrganizationId == organization.Id)
+            payments.Add((BiographyText("Second sector", "Второй сектор") + " · " + SectorPrintLabel(side), side.Cost, side.OrderedOn));
         if (display?.Edition is { } purchase && display.OrganizationId == organization.Id)
             payments.Add((EditionName(purchase.Programme), purchase.Cost, purchase.OrderedOn));
         var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
@@ -1055,6 +1057,7 @@ public partial class MainScene
                 if (cut.Length > 0) OverviewLabel(ticket, BiographyText("Paid cut list · ", "Оплаченный раскрой · ") +
                     cut, 18, Ink).Name = "matchday-paid-materials";
                 if (!played) ReservedStudy(ticket,organization,fixture,lot);
+                SectorTicket(ticket, display);
             }
             if (!played && display is { Partner: null, Cancellation: null } &&
                 _simulator.ChoreographyCancellationUnavailableReason(organization.Id, fixture.Id) == null)
@@ -1114,9 +1117,12 @@ public partial class MainScene
         {
             if (display?.Cancellation != null)
                 TicketChip(statusBand, BiographyText("Display cancelled", "Показ отменён"), TicketTone.Alert);
-            else if (display?.Outcome is { } shown)
-                TicketChip(statusBand, ResultLabel(shown.Result),
-                    shown.Result == ChoreographyResult.Complete ? TicketTone.Committed : TicketTone.Alert);
+            else if (display?.Outcome != null)
+            {
+                var combinedResult = AllSectors(display);
+                TicketChip(statusBand, ResultLabel(combinedResult),
+                    combinedResult == ChoreographyResult.Complete ? TicketTone.Committed : TicketTone.Alert);
+            }
             else if (display is not null)
                 TicketChip(statusBand, BiographyText("Choreography paid", "Хореография оплачена"), TicketTone.Committed);
             else if (!played && booking is null)

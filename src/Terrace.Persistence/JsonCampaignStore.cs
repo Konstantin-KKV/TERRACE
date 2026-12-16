@@ -82,7 +82,8 @@ public sealed partial class JsonCampaignStore
     internal const int NameplateVersion = 53;
     internal const int CourtFormatVersion = 54;
     internal const int OfficialLettersFormatVersion = 55;
-    public const int CurrentFormatVersion = OfficialLettersFormatVersion;
+    internal const int SecondSectorFormatVersion = 56;
+    public const int CurrentFormatVersion = SecondSectorFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -101,7 +102,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.OfficialLetters.Count > 0 ? OfficialLettersFormatVersion
+            FormatVersion = world.Choreographies.Any(c => c.SecondSector != null) ? SecondSectorFormatVersion
+                : world.OfficialLetters.Count > 0 ? OfficialLettersFormatVersion
                 : world.Career?.Sport != null ? CourtFormatVersion
                 : world.Career?.Names != null ? NameplateVersion
                 : world.Career?.Trips.Any(PersonalRefund.Closed) == true ? PersonalRefundFormatVersion
@@ -202,7 +204,7 @@ public sealed partial class JsonCampaignStore
                 c.Design is not { } terms ? null : new DesignTermsSnapshot(terms.DesignId.Value, terms.Revision, terms.SectorId,
                     terms.Capacity, terms.PreparationDays, terms.EstimatedQuality),
                 c.Cancellation is not { } withdrawal ? null :
-                    new ChoreographyCancellationSnapshot(withdrawal.CancelledOn, withdrawal.Reason, withdrawal.HistoryId.Value), c.Edition)).ToList(),
+                    new ChoreographyCancellationSnapshot(withdrawal.CancelledOn, withdrawal.Reason, withdrawal.HistoryId.Value), c.Edition, c.SecondSector)).ToList(),
             StandDesigns = world.StandDesigns.Select(ToDesignSnapshot).ToList(),
             Banners = world.Banners.Select(ToBannerSnapshot).ToList(),
             PassportStamps = world.PassportStamps.Select(ToPassportSnapshot).ToList(),
@@ -563,6 +565,7 @@ public sealed partial class JsonCampaignStore
         LoadClubInstitutions(snapshot, world);
         ValidateAccessPolicy(world, snapshot.FormatVersion);
         ValidateStandEditions(world, snapshot.FormatVersion);
+        ValidateSecondSectors(world, snapshot.FormatVersion);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
@@ -1090,6 +1093,7 @@ public sealed partial class JsonCampaignStore
             Cancellation = cancellation,
             Outcome = outcome,
             Edition = choreography.Edition,
+            SecondSector = choreography.SecondSector,
             Design = design
         };
     }
@@ -1400,7 +1404,8 @@ public sealed partial class JsonCampaignStore
         List<string> Pattern, int MinimumParticipants, decimal Cost, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId,
         ChoreographyPartnerSnapshot? Partner, ChoreographyOutcomeSnapshot? Outcome, DesignTermsSnapshot? Design = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChoreographyCancellationSnapshot? Cancellation = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StandEdition? Edition = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StandEdition? Edition = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SecondSectorPrint? SecondSector = null);
     private sealed record ChoreographyCancellationSnapshot(DateOnly CancelledOn, string Reason, Guid HistoryId);
     private sealed record ChoreographyPartnerSnapshot(Guid OrganizationId, Guid ProposalId, decimal Cost, Guid TransactionId);
     private sealed record ChoreographyOutcomeSnapshot(DateOnly ResolvedOn, ChoreographyResult Result, List<Guid> OrganizerParticipantIds,

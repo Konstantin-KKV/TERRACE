@@ -317,6 +317,7 @@ public sealed record Choreography(
     /// <summary>A withdrawn solo print retains its payment and can never receive an outcome.</summary>
     public ChoreographyCancellation? Cancellation { get; init; }
     public StandEdition? Edition { get; init; }
+    public SecondSectorPrint? SecondSector { get; init; }
     /// <summary>
     /// The stand design revision this display was confirmed with, and the capacity, preparation, and quality estimate copied on
     /// that day. Null for the preset layouts and for every choreography from before designs existed.

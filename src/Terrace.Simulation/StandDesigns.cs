@@ -17,17 +17,20 @@ public sealed record StandSector(string Id, string Label, int Rows, int Columns,
 /// </summary>
 public static class StandDesignCatalog
 {
-    public const string LowerBlock = "home-lower";
-    public const string CentreSection = "home-centre";
+    public const string LowerBlock = StandSurface.LowerId;
+    public const string CentreSection = StandSurface.CentreId;
     public const int MaximumLayers = 8;
     public const int MaximumNameLength = 40;
     public const string LayoutPrefix = ChoreographyDesignTerms.LayoutPrefix;
 
     public static IReadOnlyList<StandSector> PilotSectors { get; } = new[]
     {
-        new StandSector(LowerBlock, "Home stand, lower block", 4, 12, 8),
-        new StandSector(CentreSection, "Home stand, centre section", 6, 16, 20)
+        Surface(StandSurface.Lower, "Home stand, lower block"),
+        Surface(StandSurface.Centre, "Home stand, centre section")
     };
+
+    private static StandSector Surface(StandSurface area, string label) =>
+        new(area.Id, label, area.Rows, area.Columns, area.Capacity);
 
     public static StandSector? FindSector(string sectorId) =>
         PilotSectors.SingleOrDefault(sector => string.Equals(sector.Id, sectorId, StringComparison.Ordinal));
@@ -246,14 +249,24 @@ public sealed partial class CampaignSimulator
     {
         GetStandDesign(designId);
         return _world.Choreographies
-            .Where(item => item.Design?.DesignId == designId)
+            .Where(item => item.Design?.DesignId == designId || item.SecondSector?.Assignment.DesignId == designId)
             .Select(item => (Item: item, Fixture: GetFixture(item.FixtureId)))
             .OrderBy(entry => entry.Fixture.Date)
             .ThenBy(entry => entry.Item.Id.Value)
-            .Select(entry => new StandDesignUse(entry.Item.Id, entry.Fixture.Id, entry.Fixture.Date, FixtureLabel(entry.Fixture), entry.Item.Design!.Revision,
-                entry.Item.Cost + (entry.Item.Partner?.Cost ?? 0m), entry.Item.MinimumParticipants, entry.Item.Outcome?.Result,
-                entry.Item.Outcome?.Participants, entry.Item.Outcome?.Quality) { Cancellation = entry.Item.Cancellation })
+            .SelectMany(entry => Uses(entry.Item, entry.Fixture))
             .ToList();
+
+        IEnumerable<StandDesignUse> Uses(Choreography order, Fixture fixture)
+        {
+            if (order.Design?.DesignId == designId)
+                yield return new StandDesignUse(order.Id, fixture.Id, fixture.Date, FixtureLabel(fixture), order.Design.Revision,
+                    order.Cost + (order.Partner?.Cost ?? 0m), order.MinimumParticipants, order.Outcome?.Result,
+                    order.Outcome?.Participants, order.Outcome?.Quality) { Cancellation = order.Cancellation };
+            if (order.SecondSector is { } side && side.Assignment.DesignId == designId)
+                yield return new StandDesignUse(order.Id, fixture.Id, fixture.Date, FixtureLabel(fixture), side.Assignment.Revision,
+                    side.Cost, side.HandsPerCopy * side.Assignment.Copies, side.Result, side.Deployment?.Holders.Count, null)
+                    { Cancellation = order.Cancellation };
+        }
     }
 
     private static StandDesignRevision GetRevision(StandDesign design, int number) =>

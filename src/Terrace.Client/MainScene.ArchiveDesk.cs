@@ -115,6 +115,10 @@ public partial class MainScene
         }
         IEnumerable<Guid> payments = entry.Type switch
         {
+            SecondSectorPrint.Ordered or SecondSectorPrint.Played or StandEdition.Ordered or "ChoreographyConfirmed"
+                or "ChoreographyOutcome" or "ChoreographyCancelled" when StandRecord(owner, entry.Id) is { SecondSector: { } side } pair
+                    => pair.Edition is { } programme ? new[] { side.Payment, pair.TransactionId, programme.Payment }
+                        : new[] { side.Payment, pair.TransactionId },
             StandEdition.Ordered or "ChoreographyConfirmed" or "ChoreographyOutcome" or "ChoreographyCancelled"
                 when StandRecord(owner, entry.Id) is { Edition: { } edition } ordered
                     => new[] { edition.Payment, ordered.TransactionId },
@@ -283,6 +287,8 @@ public partial class MainScene
                 Form = rail
             };
         }
+        if (StandPayment(owner, transaction) is { SecondSector: not null } paired)
+            return SectorPayment(paired, transaction);
         if (StandPayment(owner, transaction) is { Edition: { } paid } order &&
             _world.Fixtures.FirstOrDefault(item => item.Id == order.FixtureId) is { } match)
         {
@@ -410,6 +416,10 @@ public partial class MainScene
         if (entry is null) return;
         var paper = entry.Type switch
         {
+            SecondSectorPrint.Ordered when StandRecord(owner, entry.Id)?.SecondSector is { } charge
+                => PaymentPaper(owner, charge.Payment),
+            SecondSectorPrint.Played when StandRecord(owner, entry.Id)?.SecondSector is { } side
+                => SectorReport(side),
             StandEdition.Ordered when StandRecord(owner, entry.Id)?.Edition is { } edition
                 => PaymentPaper(owner, edition.Payment),
             "PolicySettled" => FiledBallotMinutes(owner, entry),
