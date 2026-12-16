@@ -459,3 +459,7 @@ The [optional symbol mode](../qa/PHASE_8_SYMBOL_OPTIONS.md) and [fixture review]
 The second-hand table settles a documented transfer. Ground conservation and public lettering now depend on actual deployments. Two Coasts builds on the optional civic pilot. See the [milestones and verification](PHASE_8_CHECKPOINTS.md). Leave ordinary campaigns on the lowest applicable format.
 
 For V731–744, connect the existing club transition to a voluntary bid. Require a live mandate, dedicated funds, separation of personal gifts from group expenditure, a dated independent ruling and a reconciled refusal. Preserve ordinary licensing, access and boycott choices. Prove an accepted right changes a subsequent playable action. The steps for insolvency, lawful successor registration, a second competing claimant and individual allegiance depend on separate club IDs, archive, roster and calendar checks. They remain open until exercised.
+
+## Through 8314d7e
+
+The [trust](../qa/PHASE_8_CLUB_TRUST.md) grants a seat by attendance and a licence decision. Its [venue](../qa/PHASE_8_READING_ROOM.md) turns that mandate into a multi-season right. Neither requirement closes the insolvency, legal successor or affection tracks. V756 can use actual visits, sporting and social encounters ahead of any successor work. Require a voluntary response. Never repurpose the existing club affinity as a mutable history key. Recheck old admission records and club restrictions when a secondary sympathy is present.

@@ -109,3 +109,7 @@ Use the current branch and regular SDK build. The integrated version chain is re
 ## Through f033024
 
 Trust format 85. Both 790-row registers now show 161 implemented (92 with specific path evidence, 69 awaiting recheck), 558 partial, 70 missing and one blocked. The previous internal recovery and application are at 4ea3925. Repeat restoration on a clean revision after the next integration. Keep the standing earned by attendance separate from the protected private gift. Next use the cooperative mandate for a cross-season community recovery decision. Preserve ordinary cultural events and the federation path.
+
+## Through 8314d7e
+
+Format 86 adds the optional reading room. The group may decline to renovate. A club without the seat stays on its former format. Both registers have 162 implemented (93 paths with specific evidence, 69 needing recheck), 558 partial, 69 missing and one blocked. 1,225 .NET checks passed. Continue the personal allegiance and club continuity work from this branch. Refresh recovery before handoff.

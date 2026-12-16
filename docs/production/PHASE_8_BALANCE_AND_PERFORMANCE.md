@@ -77,3 +77,7 @@ Both series had zero ownership cases. In seed 2026 only 8 of 118 group decisions
 The [strategy grid](PHASE_8_STRATEGY_BALANCE.md) compares 32 starts before and after the coordinator load rule. The longest same-officer sequence of paid misses went from 42 to four fixtures. Standing delegates lost some confirmations. The matched controls still ended with zero departures. Prioritize individual unresolved requests and actual return opportunities.
 
 In [the historian case](../qa/PHASE_8_MATCH_CHRONICLE.md), the last five years gained one council decision when an actual 50th paid season spanned both home and away. There is still an 18-season gap. Keep this single-seed intervention distinct from the larger organizational comparison. The first sandbox test tier adds six year-end reloads across two starts, eight additional clubs and a recurring calendar. It does not establish century balance for user-authored economies.
+
+## Community share follow-up
+
+The [five-season reading-room comparison](../qa/PHASE_8_READING_ROOM.md) preserves dates, group and private starting conditions. Eight evenings produced 16 attendances in both arms. The restored room saved 86 after the 50 capital cost in each of five seeds. The mandatory early meeting is common to both arms. With no previously planned event the additional 35 moves the break-even point to five discounted evenings. Neither a fixed attendance count nor the saving establishes a generally dominant strategy.
