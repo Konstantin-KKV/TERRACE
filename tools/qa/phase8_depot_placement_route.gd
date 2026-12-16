@@ -28,6 +28,38 @@ func source(id: String,file: String) -> bool:
     if not check(page!=null and page.get_meta("history_id","")==id.replace("-",""),"Wrong depot event"):return false
     return await capture_folio(file,page)
 
+func register(aid:bool) -> bool:
+    if not await click("nav-world",true):return false
+    var selector:=node("world-atlas-layer") as OptionButton
+    if not check(selector!=null and selector.is_visible_in_tree(),"Atlas not reachable from depot"):return false
+    selector.select(2)
+    selector.item_selected.emit(2)
+    for frame in 5:await process_frame
+    if not await click("world-atlas-city-Moscow",true):return false
+    for frame in 5:await process_frame
+    var sites:=node("atlas-residence-town") as OptionButton
+    var period:=node("atlas-residence-year") as OptionButton
+    if not check(sites!=null and sites.item_count==2 and period!=null and period.item_count==(1 if aid else 2),
+        "Wrong places or years on resident sheet"):return false
+    sites.select(1)
+    sites.item_selected.emit(1)
+    if not aid:
+        period.select(1)
+        period.item_selected.emit(1)
+    for frame in 4:await process_frame
+    var roll:=node("atlas-moves")
+    var expected:=0 if aid else 1
+    if not check((node("atlas-resident-count") as Label).text.ends_with("3") and
+        roll.get_meta("arrived")==expected and roll.get_meta("left")==expected,
+        "Round trip became a net-only movement or the shared ride changed residence"):return false
+    if not check(not node("world-atlas-next").visible and node("season-open-next").is_visible_in_tree(),
+        "A duplicate ticket competed with the next match or both links disappeared"):return false
+    if not await capture_folio("07-register.png",node("world-atlas-city-title")):return false
+    selector.select(0)
+    selector.item_selected.emit(0)
+    for frame in 5:await process_frame
+    return check(node("world-atlas-next").visible,"Original city ticket missing outside the group layer")
+
 func run() -> void:
     var dir := "terrace-shift-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
@@ -75,5 +107,6 @@ func run() -> void:
         if not check(moves(back)[1].RelatedEntityIds.back()==moves(mid)[0].Id,"Lost outward record"):return
         if not await source(moves(back)[1].Id,"06-homeward.png"):return
     if not check(await read_pointer_save()==back,"Recovered campaign differs"):return
+    if not await register(aid):return
     print("GODOT DEPOT PASS ",choose("EN","RU")," ",root.size," moves=",moves(back).size()," residents=3")
     root.close_requested.emit()

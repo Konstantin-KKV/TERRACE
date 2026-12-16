@@ -181,6 +181,52 @@ public partial class MainScene
         };
     }
 
+    private void ShowLocalRegister(CityId place)
+    {
+        var summary=ResidenceRegister.Read(_world);
+        var destinations=summary.Flows.Where(f=>f.From==place || f.To==place)
+            .Select(f=>f.From==place ? f.To : f.From).Distinct().OrderBy(id=>id.Value).ToList();
+        if (place==DepotPlacement.Destination && _world.Cities.ContainsKey(DepotPlacement.Origin)
+            && !destinations.Contains(DepotPlacement.Origin) && summary.Residents.ContainsKey(DepotPlacement.Origin))
+            destinations.Add(DepotPlacement.Origin);
+        if (!summary.Residents.ContainsKey(place) && destinations.Count==0) return;
+        var choices=new[]{place}.Concat(destinations).ToArray();
+        Rule(_atlasLayerFacts,RuleInk,1);
+        var title=BoldLabel(_atlasLayerFacts,BiographyText("Supporters in this career","Болельщики в этой карьере"),17,Burgundy);
+        title.Name="atlas-residence";
+        var options=Columns(_atlasLayerFacts,6);
+        var town=new OptionButton { Name="atlas-residence-town",SizeFlagsHorizontal=SizeFlags.ExpandFill };
+        var year=new OptionButton { Name="atlas-residence-year" };
+        options.AddChild(town);
+        options.AddChild(year);
+        foreach (var city in choices) town.AddItem(AtlasCityLabel(_world.Cities[city].Name));
+        town.Disabled=choices.Length==1;
+        year.AddItem(BiographyText("All years","Все годы"),0);
+        foreach (var y in summary.Flows.Where(f=>choices.Contains(f.From)||choices.Contains(f.To))
+            .Select(f=>f.Year).Distinct().OrderDescending()) year.AddItem(y.ToString(),y);
+        year.Visible=year.ItemCount>1;
+        var total=BoldLabel(_atlasLayerFacts,"",18,Ink);
+        total.Name="atlas-resident-count";
+        var recent=OverviewLabel(_atlasLayerFacts,"",17,Ink);
+        recent.Name="atlas-moves";
+        void Show()
+        {
+            var city=choices[town.Selected];
+            var period=year.GetSelectedId();
+            var moves=summary.Changes(city,period==0 ? null : period);
+            var count=summary.Residents.GetValueOrDefault(city);
+            total.Text=BiographyText($"Living here now   {count}",$"Живут здесь сейчас   {count}");
+            var delta=moves.In-moves.Out;
+            recent.Text=BiographyText($"Moved in   {moves.In}    /    Moved out   {moves.Out}    /    Net   {delta:+0;-0;0}",
+                $"Приехали   {moves.In}    /    Уехали   {moves.Out}    /    Баланс   {delta:+0;-0;0}");
+            recent.SetMeta("arrived",moves.In);
+            recent.SetMeta("left",moves.Out);
+        }
+        town.ItemSelected+=_=>Show();
+        year.ItemSelected+=_=>Show();
+        Show();
+    }
+
     private void ShowAtlasLayer(AtlasCity city, Organization group)
     {
         ClearChildren(_atlasLayerFacts);
@@ -190,5 +236,6 @@ public partial class MainScene
         var items = AtlasLayerItems(city, group);
         if (items.Count == 0) OverviewLabel(_atlasLayerFacts, BiographyText("No matching records here.", "Для этого города записей нет."), 17, MutedInk);
         foreach (var item in items) OverviewLabel(_atlasLayerFacts, item, 18, Ink);
+        if (_atlasLayer==AtlasLayer.Groups && city.Ids.Count==1) ShowLocalRegister(city.Ids.Single());
     }
 }

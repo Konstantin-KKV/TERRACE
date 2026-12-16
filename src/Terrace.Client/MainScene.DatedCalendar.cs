@@ -111,6 +111,7 @@ public partial class MainScene
     private void RefreshDatedCalendar()
     {
         RefreshSeasonDesk();
+        KeepDistinctNextMatch();
         if (_weekBook is null || _weekBook.Folded) return;
         var start = _pinnedWeek ?? _world.CurrentDate;
         var end = DateOnly.FromDayNumber(Math.Min(start.DayNumber + 6, DateOnly.MaxValue.DayNumber));

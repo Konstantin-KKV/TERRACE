@@ -28,6 +28,15 @@ public partial class MainScene
     private const int AtlasTripLimit = 5;
     private Label _atlasRegistration;
     private Label _atlasFixtureDate = null!;
+    private Label _atlasFixturePlace = null!;
+    private PanelContainer _atlasNextTicket = null!;
+
+    private void KeepDistinctNextMatch()
+    {
+        if (_atlasNextTicket==null) return;
+        _atlasNextTicket.Visible=_atlasLayer!=AtlasLayer.Groups || _atlasFixtureId==null ||
+            _seasonDeskLead==null || _seasonDeskLead.GetMeta("fixture_id","").AsString()!=_atlasFixtureId.Value.Value.ToString();
+    }
     private Label _atlasFixtureTitle = null!;
     private Label _atlasFixtureDetail = null!;
     private Button _atlasFixtureButton = null!;
@@ -149,7 +158,7 @@ public partial class MainScene
         _atlasHomeMark.Hide();
 
         // The one decision a city offers, set apart as a ticket: the next unplayed fixture and where it leads.
-        var ticket = new PanelContainer { Name = "world-atlas-next", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var ticket = _atlasNextTicket = new PanelContainer { Name = "world-atlas-next", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var ticketStyle = PaperStyle(new Color("ece4d2"), Burgundy, 16, 12);
         ticketStyle.SetBorderWidthAll(0);
         ticketStyle.BorderWidthTop = 3;
@@ -158,7 +167,7 @@ public partial class MainScene
         var next = new VBoxContainer();
         next.AddThemeConstantOverride("separation", 4);
         ticket.AddChild(next);
-        OverviewLabel(next, AtlasUi("next"), 16, MutedInk);
+        _atlasFixturePlace=OverviewLabel(next, AtlasUi("next"), 16, MutedInk);
         _atlasFixtureDate = EditorialLabel(next, string.Empty, 24, Burgundy);
         _atlasFixtureTitle = EditorialLabel(next, string.Empty, 24, Ink);
         _atlasFixtureDetail = OverviewLabel(next, string.Empty, 19, Ink);
@@ -466,6 +475,10 @@ public partial class MainScene
             .ToList();
         var next = fixtures.FirstOrDefault(item => item.Id == _atlasPreferredFixture) ?? fixtures.FirstOrDefault();
         _atlasFixtureId = next?.Id;
+        _atlasFixturePlace.Text=_atlasLayer==AtlasLayer.Groups
+            ? BiographyText("NEXT FIXTURE","БЛИЖАЙШИЙ МАТЧ")+"   /   "+AtlasCityLabel(city.Name)
+            : AtlasUi("next");
+        KeepDistinctNextMatch();
         PrintCityEdition(city, clubs, stories, next, foreign);
         if (next != null && StandSectionProof.ForFixture(_world.GroundIdOf(next)?.Value) is { } view
             && StandSectionProof.GroundPhoto(view) is { } picture)
