@@ -71,3 +71,7 @@ Next verify the ticket wishlist, alternative print suppliers, independent commis
 ## After ada3fa8
 
 Optional save features through v66 are integrated. The private invitation uses existing dated history. A co-op sale can settle later than the reader expects. An artist who closes the offer dialog still has the choice, and a declined job stays unpaid. The historical control yielded one meaningful individual request in year 46. It left the shortage of actual late group decisions open. Preserve the controls, follow the evidence on delegation, and continue the independent world builder, late topics and yearbook recognition. [Checkpoint table](PHASE_8_CHECKPOINTS.md) and [full register](PHASE_8_TASK_TRACKER.md) remain authoritative for scope. Keep the two 100-year controls distinct from the younger integrated build.
+
+## After 4f724d4
+
+Highest optional save features are the 50th-year chronicle at v67 and a frozen, locally edited world at v68. A regular campaign keeps its lowest sufficient format. The [editor guide](PHASE_8_LOCAL_WORLDS.md) describes the two league templates, empty slot restriction, validation and retained drafts. Public historical results and the private original artwork are separate. Continue the [strategy controls](PHASE_8_STRATEGY_BALANCE.md), especially access to paid trips and departures. Keep the unpaid alternative and the no-intervention histories in the archive.

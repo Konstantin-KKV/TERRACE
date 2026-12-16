@@ -98,3 +98,9 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0cf9005 | Promotion history integrity | 23 focused checks and integrated suite above. Contradictory sporting results and unrelated excess events fail on load. |
 | 19ae3dc | Eight handbook additions | F1, search, back and practice across 720p, 1080p and 1440p in RU and EN. |
 | ada3fa8 | [Successor request](../qa/PHASE_8_ARCHIVE_RETURN.md) | 411 + 678. Same July 2071 source, RU signature, EN keyboard refusal. Eight 50-year controls, 40 checkpoint loads. |
+| d9279c0 | Recovery | 411 + 678 in a fresh restore. Reachable objects, tree, hashes, 161 native frames, 17-image preview and five earlier movies checked. Seven observer tests and 20 native branches. |
+| 2a19bb0 | [Officer workload](PHASE_8_STRATEGY_BALANCE.md) | 411 + 679. Matched calendar controls and 320 reloads. Same August 2051 trip. RU handoff for 24 confirmed, EN original officer for 16. |
+| c812086 | [Editor](PHASE_8_LOCAL_WORLDS.md) | 411 + 683 after restoring omission of an absent circuit field. RU 720p, EN 1080p and a separate RU linked world from Niš. |
+| e39fecf | [Mixed match years](../qa/PHASE_8_MATCH_CHRONICLE.md) | 411 + 697 together with the yearbook. Paid booklet, taught work and a delegated archive, with 14 of 15 identical control digests. |
+| 2a4daf9 | [Annual credits](../qa/PHASE_8_ANNUAL_CREDITS.md) | Same suite. Two art and two cup journeys in Godot. Reopened the original grid and separated semifinals from the placing team. |
+| 4f724d4 | [Local intake and drafts](PHASE_8_LOCAL_WORLDS.md) | 411 + 697. Both native languages and ordinary linked campaign passed. Additional missing finance or governance and pilot city collision tests passed. |

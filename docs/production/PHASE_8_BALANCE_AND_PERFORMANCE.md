@@ -71,3 +71,9 @@ A second [100-season series](PHASE_8_PEER_CENTURY_2026.csv) on seed 2026 used th
 Seed 2026 produced 78,675 match results and 200 annual league movement records. At year 100 there were 836 registered, 352 inactive and 484 on the roster. All 67 leaders differed from year one. The observer alone had no attendance. There were 416,048 history records and 3,730,370 memories. The last year took 34.371 s, the 208,733,811 byte save took 28.508 s and the load 66.181 s under concurrent development load before the calendar and minutes improvements. This is a stress observation, not an isolated comparison.
 
 Both series had zero ownership cases. In seed 2026 only 8 of 118 group decisions in the final year concerned subjects beyond fixture reviews and dues. Treat these runs as pre-intervention evidence for P8-730. They cannot establish that the newer intervention stays balanced for a century.
+
+## Workload, mixed records and authored leagues
+
+The [strategy grid](PHASE_8_STRATEGY_BALANCE.md) compares 32 starts before and after the coordinator load rule. The longest same-officer sequence of paid misses went from 42 to four fixtures. Standing delegates lost some confirmations. The matched controls still ended with zero departures. Prioritize individual unresolved requests and actual return opportunities.
+
+In [the historian case](../qa/PHASE_8_MATCH_CHRONICLE.md), the last five years gained one council decision when an actual 50th paid season spanned both home and away. There is still an 18-season gap. Keep this single-seed intervention distinct from the larger organizational comparison. The first sandbox test tier adds six year-end reloads across two starts, eight additional clubs and a recurring calendar. It does not establish century balance for user-authored economies.
