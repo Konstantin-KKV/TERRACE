@@ -47,3 +47,7 @@ Six [practice scenarios](PHASE_8_PRACTICE.md) shipped to the development branch.
 ## After 9996602
 
 Use [the signature contract](PHASE_8_SIGNATURES.md) for private and public credit in the v53 journal. The macOS Intel internal executable and the restored source tree at 9996602 were tested independently. The 73-image review set spans several checkpoints, not every screen on the same revision. Preserve those builds alongside any new candidate. The next steps integrate the optional sport, official response and supplemental print receipts with all earlier history checks. Verify combined optional records and negative saves before considering them integrated.
+
+## After 77e4d0a
+
+The latest integrated format is 56. This covers optional home-sector copies, official statements, sports, signatures and lower versions in descending order. Use the [checkpoint table](PHASE_8_CHECKPOINTS.md) for native evidence and the exact simulation and persistence totals. The local cup is a pilot with two live teammates and a simulated opposition. The official audience is limited to actual witnesses, with delivery distinct from readership or votes. Only a paid solo home print can order further copies on the second surface. Next extend self-description and privacy, recheck long-run planning, personal roles and derived group editions. Preserve the verified 9996602 internal app separately.
