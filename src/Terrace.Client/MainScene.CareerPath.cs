@@ -253,6 +253,16 @@ public partial class MainScene
                 _ => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value))
             };
         }
+        if (entry.Commitment != null && career.CityVisits?.Find(v => v.Meeting == entry.Id) is { } visit)
+        {
+            heading = VisitTitle(visit);
+            picture = visit.Activity switch
+            {
+                CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(visit.Venue)),
+                CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
+                _ => TerraceKitArt.Photo("hq_native")
+            };
+        }
         var issued = LongDate(entry.Date);
         MemberPrint(detail, "career-path-print", picture, issued, heading, 234);
         var note = DocumentSurface(detail, match == null ? "document" : "ticket", Sheet, 1, 18, 14);

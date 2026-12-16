@@ -2000,6 +2000,7 @@ public partial class MainScene
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            CityVisit.Fee => BiographyText("City session","Встреча в городе"),
             PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),
             MemberContribution.Category => BiographyText(label, "Членские взносы"),
             PersonalCareer.CoverCategory => BiographyText(label, "Помощь по дому"),

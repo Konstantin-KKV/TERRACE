@@ -126,6 +126,8 @@ public partial class MainScene
         });
         PaperLink(desk, "reporting", "Press", "Пресса", page =>
             BuildReporting(page,career,supporter,visits));
+        PaperLink(desk, "city-life", "In town", "В городе", page =>
+            BuildCityLife(page,career,supporter));
         PaperLink(desk, "membership", "Group and people", "Группа и люди", page =>
         {
             var club = _world.Clubs[supporter.ClubAffinity];

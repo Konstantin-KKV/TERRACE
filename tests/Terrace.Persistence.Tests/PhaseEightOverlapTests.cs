@@ -8,6 +8,46 @@ namespace Terrace.Persistence.Tests;
 public sealed class PhaseEightOverlapTests
 {
     [Theory]
+    [InlineData("terrace-danube")]
+    [InlineData("terrace-rhine")]
+    [InlineData("terrace-circuits")]
+    public void VisitReceiptKeepsTheFoundingStandAndCountrySchedule(string key)
+    {
+        var world = key == "terrace-circuits" ? CircuitStarts.Create(101,false,CircuitStarts.Options(false).First().Group)
+            : CircuitStarts.CreateCountry(key,101,null);
+        var owner = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var visitor = world.Organizations[owner].Members.Keys.Skip(1).First();
+        sim.BeginPersonalCareer(visitor);
+        if (key == "terrace-circuits")
+        {
+            // The customs house has no eligible print host. Training is led by its strategist on Saturday.
+            var closed = sim.CityCalendar(owner).First();
+            Assert.Equal(CityBlock.NoHost,closed.Block);
+            var original = world.PersonalBalance(visitor);
+            Assert.Throws<InvalidOperationException>(()=>sim.AttendCitySession(closed));
+            Assert.Equal(original,world.PersonalBalance(visitor));
+            sim.AdvanceTo(new DateOnly(2026,7,4));
+        }
+        var session = sim.CityCalendar(owner).First();
+        Assert.Null(session.Block);
+        var visit = sim.AttendCitySession(session);
+        var file = Path.Combine(Directory.CreateTempSubdirectory("terrace-city-origin-").FullName, "save.json");
+        var store = new JsonCampaignStore();
+        store.Save(world,file);
+        Assert.Equal(45,(int)JsonNode.Parse(File.ReadAllText(file))!["FormatVersion"]!);
+        var copy = store.Load(file);
+        Assert.Equal(world.CircuitOrigin,copy.CircuitOrigin);
+        Assert.Equal(visit.Receipt,Assert.Single(copy.Career!.CityVisits!).Receipt);
+        Assert.Equal(world.PersonalBalance(visitor),copy.PersonalBalance(visitor));
+        var resumed = CampaignSimulator.ForLivePilot(copy);
+        Assert.Equal(CityBlock.AlreadyVisited,resumed.CityCalendar(owner).First().Block);
+        resumed.AdvanceTo(new DateOnly(2027,6,14));
+        store.Save(copy,file,compress:true);
+        Assert.Equal(visit.Receipt,Assert.Single(store.Load(file).Career!.CityVisits!).Receipt);
+    }
+
+    [Theory]
     [InlineData(true, 43)]
     [InlineData(false, 42)]
     public void KeepIndependentReceiptsWhenNewerDataIsPresent(bool registered, int format)

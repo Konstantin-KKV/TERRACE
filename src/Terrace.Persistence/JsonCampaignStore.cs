@@ -71,7 +71,8 @@ public sealed partial class JsonCampaignStore
     internal const int PressFormatVersion = 42;
     internal const int CircuitFormatVersion = 43;
     internal const int CountryFormatVersion = 44;
-    public const int CurrentFormatVersion = CountryFormatVersion;
+    internal const int CityVisitFormatVersion = 45;
+    public const int CurrentFormatVersion = CityVisitFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -87,7 +88,8 @@ public sealed partial class JsonCampaignStore
         var snapshot = new CampaignSnapshot
         {
             CircuitOrigin = world.CircuitOrigin,
-            FormatVersion = world.CircuitOrigin is { Key: not "terrace-circuits" } ? CountryFormatVersion
+            FormatVersion = world.Career?.CityVisits is { Count: > 0 } ? CityVisitFormatVersion
+                : world.CircuitOrigin is { Key: not "terrace-circuits" } ? CountryFormatVersion
                 : world.CircuitOrigin != null ? CircuitFormatVersion
                 : world.Career?.Press != null ? PressFormatVersion
                 : world.ClubTransitions.Any(t => t.AccessReviews != null) ? AccessPolicyFormatVersion
@@ -539,6 +541,7 @@ public sealed partial class JsonCampaignStore
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
         ValidateCareerDuties(snapshot, world);
+        ValidateCityVisits(world,snapshot.FormatVersion);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
         ValidatePersonalPayroll(snapshot, world);
@@ -557,9 +560,10 @@ public sealed partial class JsonCampaignStore
         ValidateTravelMandates(world);
         ValidateCommunityHosts(world);
         var hasPyramid = world.Seasons.Any(s => s.CompetitionId.Value.ToString("D").StartsWith("77000000-0000-0008-",StringComparison.Ordinal));
-        if (hasPyramid != (snapshot.FormatVersion == CountryFormatVersion)
+        if (hasPyramid && snapshot.FormatVersion < CountryFormatVersion
+            || !hasPyramid && snapshot.FormatVersion == CountryFormatVersion
             || hasPyramid != (snapshot.CircuitOrigin is { Key: not "terrace-circuits" })
-            || (snapshot.FormatVersion >= CircuitFormatVersion && snapshot.CircuitOrigin == null)
+            || (snapshot.FormatVersion == CircuitFormatVersion && snapshot.CircuitOrigin == null)
             || (snapshot.FormatVersion < CircuitFormatVersion && snapshot.CircuitOrigin != null))
             throw new InvalidDataException("Invalid circuit origin for this format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin);

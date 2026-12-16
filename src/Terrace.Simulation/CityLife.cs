@@ -1,0 +1,121 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, Reserved, Renovation,
+    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved }
+
+public sealed record CitySession(DateOnly Day,CityActivity Activity,OrganizationId Group,string City,string Place,
+    int Capacity,HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,IReadOnlyList<CharacterId> Crew,CityBlock? Block)
+{
+    public decimal Cost => CityVisit.Quote(Activity,Rate);
+    public CharacterId? Host => Crew.Count > 0 ? Crew[0] : null;
+}
+
+public sealed partial class CampaignSimulator
+{
+    /// <summary>A dated preview, never a reservation. The door rechecks the whole offer.</summary>
+    public IReadOnlyList<CitySession> CityCalendar(OrganizationId group,int days = 7)
+    {
+        var from = _world.CurrentDate;
+        var sessions = new List<CitySession>();
+        for (int n = 0; n < Math.Clamp(days,1,14) && from.DayNumber + n <= DateOnly.MaxValue.DayNumber; ++n)
+        {
+            var day = from.AddDays(n);
+            foreach (var kind in Enum.GetValues<CityActivity>())
+                if (CityVisit.Scheduled(kind,day)) sessions.Add(PreviewCitySession(group,kind,day));
+        }
+        return sessions;
+    }
+
+    public CitySession PreviewCitySession(OrganizationId group,CityActivity activity,DateOnly day)
+    {
+        var career = ActiveCareer();
+        var visitor = GetCharacter(career.CharacterId);
+        var owner = GetOrganization(group);
+        var club = _world.Clubs[owner.ClubId];
+        if (!Enum.IsDefined(activity) || day < _world.CurrentDate || day.DayNumber - _world.CurrentDate.DayNumber > 13)
+            throw new ArgumentOutOfRangeException(nameof(day));
+        var indoors = activity != CityActivity.Training;
+        var location = indoors ? LocalityOf(owner) : club.City;
+        var room = IndoorEventCapacity(group,day);
+        var tenancy = indoors ? room.TenancyId : null;
+        var capacity = indoors ? room.Capacity : CityVisit.CourtPlaces;
+        var place = indoors ? room.Place : club.Ground ?? club.Name;
+        Guid? source = indoors ? null : club.HomeVenueId?.Value;
+        var rate = _world.EconomyAt(owner.ClubId,day).Materials;
+        var crew = new List<CharacterId>();
+        CitySession Return(CityBlock? blocked) =>
+            new(day,activity,group,location,place,capacity,tenancy,source,rate,crew,blocked);
+        if (!SameCareerClub(career,owner) || LocalityOf(visitor) != location)
+        {
+            place = "";
+            return Return(CityBlock.WrongCity);
+        }
+        if (_world.IsDissolved(group)) return Return(CityBlock.Dissolved);
+        if (activity == CityActivity.Exhibition)
+        {
+            if (!owner.Members.TryGetValue(visitor.Id,out var role) || !WorldState.IsCurrentMember(role))
+                return Return(CityBlock.MembersOnly);
+            source = MuseumExhibitionsOf(group).LastOrDefault(e => e.ClosedOn == null)?.Id.Value;
+            if (source == null) return Return(CityBlock.NoExhibition);
+        }
+        if (!CityVisit.Scheduled(activity,day) || !indoors && source == null) return Return(CityBlock.Closed);
+        if (career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
+        if (_world.Fixtures.Any(f => f.Date == day && _world.SupporterVenueOf(owner.ClubId,f) != null))
+            return Return(CityBlock.Fixture);
+        if (tenancy is { } rent && _world.HeadquartersImprovementOf(rent) is { } work &&
+            work.StartedOn <= day && day < work.ReadyOn) return Return(CityBlock.Renovation);
+        if (_world.CommunityEvents.Any(e => e.OrganizationId == group && e.EventDate == day))
+            return Return(CityBlock.Reserved);
+
+        bool Interested(Character member) => activity switch
+        {
+            CityActivity.Training => member.Skills.Overlaps([CharacterSkill.Strategy,CharacterSkill.Logistics]),
+            CityActivity.PrintTable => member.Skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Mentorship]),
+            _ => member.Skills.Overlaps([CharacterSkill.CommunityWork,CharacterSkill.CulturalWork,CharacterSkill.Mentorship])
+        };
+        bool Busy(CharacterId member) => _world.CommunityEvents.Any(e => e.EventDate == day &&
+            _world.Organizations[e.OrganizationId].Members.TryGetValue(member,out var status) && WorldState.IsCurrentMember(status));
+        if (Busy(visitor.Id)) return Return(CityBlock.Reserved);
+        // Keep only actual interested residents. Someone who already met the player
+        // today cannot be selected as host for a second improvement to that tie.
+        var meetings = career.Commitments.Where(c => c.Kind == CareerCommitmentKind.MeetSupporter && c.Counterpart != null)
+            .GroupBy(c => c.Counterpart!.Value).ToDictionary(g => g.Key,g => g.Max(c => c.On));
+        var residents = VotingMembers(owner).Where(id => id != visitor.Id).Select(GetCharacter)
+            .Where(m => !(m.SteppedBackOn <= day) && LocalityOf(m) == location && Interested(m) && !Busy(m.Id))
+            .OrderBy(m => meetings.GetValueOrDefault(m.Id)).ThenBy(m => m.Id.Value).Take(capacity).ToArray();
+        crew.AddRange(residents.Select(c => c.Id));
+        if (crew.Count == 0) return Return(CityBlock.NoHost);
+        if (crew.Count == capacity) return Return(CityBlock.Full);
+        if (career.Commitments.Any(c => c.Kind == CareerCommitmentKind.MeetSupporter &&
+            c.Counterpart == crew[0] && c.On == day)) return Return(CityBlock.AlreadyMet);
+        if (PersonalFreeHours(day) < CityVisit.Hours) return Return(CityBlock.Hours);
+        if (_world.PersonalBalance(career.CharacterId) < CityVisit.Quote(activity,rate)) return Return(CityBlock.Funds);
+        return Return(null);
+    }
+
+    public CityVisit AttendCitySession(CitySession offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        var career = ActiveCareer();
+        var today = _world.CurrentDate;
+        if (offer.Day != today || offer.Block != null) throw new InvalidOperationException("The city activity is unavailable.");
+        var session = PreviewCitySession(offer.Group,offer.Activity,today);
+        if (session.Block != null || session.Host is not { } host ||
+            offer with { Crew = session.Crew } != session || !offer.Crew.SequenceEqual(session.Crew))
+            throw new InvalidOperationException("Recheck the host, time, fee and venue.");
+        // The established two-hour commitment supplies relationship changes, scheduling,
+        // personal receipts and shift consequences. Do not book a second two-hour action.
+        DoCareerChoice(CareerCommitmentKind.MeetSupporter,session.Group,host);
+        var meeting = career.Commitments[^1].RecordId;
+        var payment = PersonalPayment(career.CharacterId,-session.Cost,CityVisit.Fee);
+        var receipt = AddPersonalHistory(CityVisit.HistoryType,
+            CityVisit.Summary(session.Activity,session.City,session.Place,session.Capacity,session.Rate),
+            CityVisit.Links(career.CharacterId,session.Group,host,meeting,payment,session.Tenancy,session.Venue,session.Crew));
+        var visit = new CityVisit(today,session.Activity,session.Group,host,session.City,session.Place,
+            session.Capacity,session.Crew.ToArray(),session.Tenancy,session.Venue,session.Rate,meeting,payment,receipt.Id);
+        (career.CityVisits ??= []).Add(visit);
+        return visit;
+    }
+}

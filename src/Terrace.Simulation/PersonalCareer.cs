@@ -133,6 +133,7 @@ public sealed partial class CampaignSimulator
         awayTrips += career.AwayDays?.Count(day => day.Result == AwayDayResult.Travelled) ?? 0;
         var workshopWeeks = career.Activities.Where(item => item.Kind == PersonalActionKind.Volunteer).Select(item => item.On)
             .Concat(career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup).Select(item => item.On))
+            .Concat((career.CityVisits ?? []).Where(v => v.Activity == CityActivity.PrintTable).Select(v => v.On))
             .Select(day => day.DayNumber / 7).Distinct().Count();
         return new PersonalPractice(awayTrips, workshopWeeks);
     }
