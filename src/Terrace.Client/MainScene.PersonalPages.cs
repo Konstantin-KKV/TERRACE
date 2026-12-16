@@ -136,7 +136,7 @@ public partial class MainScene
         PaperLink(desk, "sport", "Sport", "Спорт", page => BuildAmateurSport(page, career, supporter));
         PaperLink(desk, "membership", "Group and people", "Группа и люди", page =>
         {
-            var club = _world.Clubs[supporter.ClubAffinity];
+            var club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
             Frontispiece(page, "world_ground_gate", club.Name, supporter.Name);
             PlacePaper(page, position);
         });

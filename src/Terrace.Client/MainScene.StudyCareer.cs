@@ -42,7 +42,7 @@ public partial class MainScene
         var ticket = career.Trips.FirstOrDefault(t => t.Travel == PersonalTravel.HomeTicket && Paid(t.TransactionId, t.Cost));
         var match = ticket != null ? _world.Fixtures.FirstOrDefault(f => f.Id == ticket.FixtureId) :
             _simulator.UpcomingPersonalFixtures().FirstOrDefault(f =>
-                _world.SupporterVenueOf(_world.Characters[career.CharacterId].ClubAffinity, f) == MatchdayVenue.Home);
+                _world.SupporterVenueOf(_world.PrimaryClub(career.CharacterId), f) == MatchdayVenue.Home);
         if (match == null)
         {
             cue = new(BiographyText("No home game scheduled. Advance to the next season or restart practice.",

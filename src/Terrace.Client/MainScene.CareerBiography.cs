@@ -57,7 +57,7 @@ public partial class MainScene
         identity.AddChild(file);
         CareerKicker(file, BiographyText("Supporter passport", "Паспорт болельщика"), Burgundy);
         EditorialLabel(file, character.Name, 33, Ink);
-        var club = _world.Clubs[character.ClubAffinity];
+        var club = _world.Clubs[_world.PrimaryClub(character.Id)];
         var theme = TerraceDesign.ResolveClubTheme(club);
         Rule(file, theme.Palette.Deep, 4);
         var affiliation = new HBoxContainer();
@@ -459,6 +459,8 @@ public partial class MainScene
             return MoveTitle(move);
         if (record.Type==ReaderResponse.Evidence && career.Responses?.Find(r=>r.Record==record.Id) is { } line)
             return ResponseTitle(line);
+        if (PortLoyalty.Private(record.Type) && career.Port is { } loyalty)
+            return PortDecisionTitle(loyalty,record.Id);
         if (record.Type==ClubContinuity.Evidence && career.Continuity is { } choice)
             return ContinuityTitle(choice);
         if (record.Type == ClubOrigin.Evidence && career.Origin is { } start)

@@ -118,6 +118,11 @@ public sealed partial class CampaignSimulator
         yield return career.StartedId;
         if (career.Origin != null) yield return career.Origin.Record;
         if (career.Continuity is { } position) yield return position.Record;
+        if (career.Port is { } loyalty)
+        {
+            yield return loyalty.Memory;
+            if (loyalty.Change is { } transfer) yield return transfer.Record;
+        }
         foreach (var move in career.Moves ?? []) yield return move.Record;
         foreach (var item in career.Conversations ?? []) yield return item.Record;
         foreach (var item in career.OtherClubs ?? []) yield return item.Record;
@@ -282,7 +287,7 @@ public sealed partial class CampaignSimulator
     }
 
     private int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
-        career.CourtHours(day)
+        career.CourtHours(day) + (career.Port?.Hours(day) ?? 0)
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
         + (career.Origin?.On == day ? 1 : 0)
@@ -396,7 +401,7 @@ public sealed partial class CampaignSimulator
 
     public IReadOnlyList<Fixture> UpcomingPersonalFixtures()
     {
-        var club = GetCharacter(ActiveCareer().CharacterId).ClubAffinity;
+        var club = _world.PrimaryClub(ActiveCareer().CharacterId);
         return _world.Fixtures.Where(item => item.Result is null && item.Date > _world.CurrentDate
                 && _world.SupporterVenueOf(club, item) is not null)
             .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
@@ -406,7 +411,7 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         var fixture = GetFixture(id);
-        return _world.SupporterVenueOf(GetCharacter(career.CharacterId).ClubAffinity, fixture) switch
+        return _world.SupporterVenueOf(_world.PrimaryClub(career.CharacterId), fixture) switch
         {
             MatchdayVenue.Home => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.HomeTicket) },
             MatchdayVenue.Away => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.AwayRail),
@@ -438,7 +443,7 @@ public sealed partial class CampaignSimulator
         if (other != null) refs.Add(other.Record.Value);
         var history = AddPersonalHistory("PersonalTripBooked",text,refs.ToArray());
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
-            _world.SupporterVenueOf(other?.Other ?? character.ClubAffinity, fixture)!.Value, payment, history.Id)
+            _world.SupporterVenueOf(other?.Other ?? _world.PrimaryClub(character.Id), fixture)!.Value, payment, history.Id)
             { Shift = offer.Shift, OtherSide = other?.Record });
         IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
@@ -472,7 +477,7 @@ public sealed partial class CampaignSimulator
         }
         string? reason = null;
         AwayShift? shift = null;
-        if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(other?.Other ?? character.ClubAffinity, fixture) != side)
+        if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(other?.Other ?? _world.PrimaryClub(character.Id), fixture) != side)
             reason = "This ticket does not serve the upcoming fixture.";
         else if (SideTicketDay(career,fixture.Date) || other != null && career.Trips.Any(t =>
             !PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date == fixture.Date))
@@ -500,7 +505,7 @@ public sealed partial class CampaignSimulator
     private bool PersonalAccess(PersonalCareer career, Fixture fixture)
     {
         var id = career.CharacterId;
-        var club = GetCharacter(id).ClubAffinity;
+        var club = _world.PrimaryClub(id);
         return career.Continuity?.SitsOut(fixture.Id)!=true && !_world.RequiresIdentification(fixture, id)
             && (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(club, fixture.Date))
             && !_world.Organizations.Values.Any(organization => organization.Members.TryGetValue(id, out var status)

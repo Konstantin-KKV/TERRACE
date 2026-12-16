@@ -2164,7 +2164,8 @@ public partial class MainScene : Control
     private string FormatProfile(Character character, MembershipStatus? status)
     {
         var membership = status is { } held ? Ui("profile-status", MembershipStatusLabel(held)) : Ui("profile-prospect");
-        var club = _world.Clubs.TryGetValue(character.ClubAffinity, out var foundClub) ? foundClub.Name : character.ClubAffinity.Value.ToString();
+        var team = status is { } member && WorldState.IsCurrentMember(member) ? _world.PrimaryClub(character.Id) : character.ClubAffinity;
+        var club = _world.Clubs.TryGetValue(team, out var foundClub) ? foundClub.Name : team.Value.ToString();
         var profile = Ui("profile-identity", character.Name, character.Age(_world.CurrentDate), club, membership);
         return character.SteppedBackOn is { } steppedBack ? profile + "\n" + Ui("profile-stepped-back", FormatDate(steppedBack)) : profile;
     }

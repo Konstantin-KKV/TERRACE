@@ -207,7 +207,7 @@ public partial class MainScene
         var page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         fold.AddChild(page);
         var character = _world.Characters[career.CharacterId];
-        var club = _world.Clubs[character.ClubAffinity];
+        var club = _world.Clubs[_world.PrimaryClub(character.Id)];
         var application = DocumentSurface(page, "membership_card", Sheet, 1, 18, 12);
         var spread = Columns(application, 24);
         var subject = ColumnBody(spread, .46f);

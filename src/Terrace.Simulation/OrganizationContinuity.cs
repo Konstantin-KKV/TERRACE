@@ -70,7 +70,7 @@ public sealed partial class CampaignSimulator
     private sealed record RevivalMeeting(IReadOnlyList<CharacterId> Members, EventId Dissolution, EventId Occasion);
 
     private bool CanReturnToGroup(Organization group, CharacterId id) =>
-        _world.Characters.TryGetValue(id, out var supporter) && supporter.ClubAffinity == group.ClubId && supporter.SteppedBackOn is null
+        _world.Characters.TryGetValue(id, out var supporter) && _world.PrimaryClub(id) == group.ClubId && supporter.SteppedBackOn is null
         && supporter.Age(_world.CurrentDate) >= 18 && _world.Career?.CharacterId != id
         && group.Members.GetValueOrDefault(id) != MembershipStatus.ExpelledMember
         && !_world.Organizations.Values.Any(other => other.Id != group.Id && other.Members.TryGetValue(id, out var status)

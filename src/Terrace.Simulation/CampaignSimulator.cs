@@ -614,7 +614,7 @@ public sealed partial class CampaignSimulator
 
     private bool IsEligibleLeader(Organization organization, CharacterId characterId) =>
         _world.Characters.TryGetValue(characterId, out var character)
-        && character.ClubAffinity == organization.ClubId
+        && _world.PrimaryClub(character.Id) == organization.ClubId
         && organization.Members.TryGetValue(characterId, out var status)
         && CanLead(status)
         && character.SteppedBackOn is null
@@ -635,7 +635,7 @@ public sealed partial class CampaignSimulator
     private HistoricalEvent AppointLeader(Organization organization, CharacterId characterId, int confidence = 70, string? description = null)
     {
         var character = GetCharacter(characterId);
-        if (character.ClubAffinity != organization.ClubId)
+        if (_world.PrimaryClub(character.Id) != organization.ClubId)
             throw new InvalidOperationException($"{character.Name} does not support {organization.Name}'s club.");
         if (!IsEligibleLeader(organization, characterId))
             throw new InvalidOperationException($"{character.Name} must be a current member to lead {organization.Name}.");
@@ -806,7 +806,7 @@ public sealed partial class CampaignSimulator
 
     private string? RecruitmentBlockedReason(Organization organization, Character character)
     {
-        if (character.ClubAffinity != organization.ClubId)
+        if (_world.PrimaryClub(character.Id) != organization.ClubId)
             return "The character does not support this organization's club.";
         if (_world.Organizations.Values.Any(other => other.Id != organization.Id && other.Members.TryGetValue(character.Id, out var status) && WorldState.IsCurrentMember(status)))
             return $"{character.Name} already belongs to another organization.";

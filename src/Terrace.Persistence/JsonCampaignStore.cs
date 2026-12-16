@@ -139,7 +139,8 @@ public sealed partial class JsonCampaignStore
     internal const int FilmVersion = 110;
     internal const int LeaseReviewVersion = 111;
     internal const int CharterVersion = 112;
-    public const int CurrentFormatVersion = CharterVersion;
+    internal const int LoyaltyVersion = 113;
+    public const int CurrentFormatVersion = LoyaltyVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -171,7 +172,8 @@ public sealed partial class JsonCampaignStore
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.PortRegistrations.Count>0 ? CharterVersion
+            FormatVersion = world.Career?.Port!=null ? LoyaltyVersion
+                : world.PortRegistrations.Count>0 ? CharterVersion
                 : world.NorthportLease!=null ? LeaseReviewVersion
                 : world.Career?.Press?.Film!=null ? FilmVersion
                 : world.Career?.Press?.Reports.Any(r=>r.Post?.Reply?.Question!=null)==true ? QuestionVersion
@@ -741,6 +743,7 @@ public sealed partial class JsonCampaignStore
         ValidateAwayDays(snapshot, world);
         ValidateClubOrigin(world,snapshot.FormatVersion);
         ValidateContinuity(world,snapshot.FormatVersion);
+        ValidatePortLoyalty(world,snapshot.FormatVersion);
         ValidateFollowing(world,snapshot.FormatVersion);
         ValidateClubConversations(world,snapshot.FormatVersion);
         ValidatePersonalItineraries(snapshot, world);
@@ -1478,6 +1481,7 @@ public sealed partial class JsonCampaignStore
         public List<MotifReview>? MotifReviews { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HarbourLease? NorthportLease {get;init;}
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public PortRegistration[]? PortRegistrations {get;init;}
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HarbourCharter? Harbour { get; init; }

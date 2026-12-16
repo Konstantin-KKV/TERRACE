@@ -195,7 +195,7 @@ public partial class MainScene
                         ? BiographyText("Earlier portrait · undated", "Раннее фото без даты")
                         : BiographyText("File photograph", "Фото из личного дела"), 16, MutedInk)
                     .HorizontalAlignment = HorizontalAlignment.Center;
-            var affinity = _world.Clubs[person.ClubAffinity];
+            var affinity = _world.Clubs[WorldState.IsCurrentMember(chosen.Value) ? _world.PrimaryClub(person.Id) : person.ClubAffinity];
             var home = BoldLabel(file, affinity.Name, 19, Ink);
             home.HorizontalAlignment = HorizontalAlignment.Center;
             OverviewLabel(file, AtlasCityLabel(person.Locality ?? affinity.City), 17, MutedInk).HorizontalAlignment = HorizontalAlignment.Center;
@@ -206,7 +206,7 @@ public partial class MainScene
             head.AddChild(text);
             var stamp = new HBoxContainer();
             text.AddChild(stamp);
-            ClubPrint(stamp, _world.Clubs[person.ClubAffinity], 48);
+            ClubPrint(stamp, affinity, 48);
             var status = BoldLabel(stamp, MembershipStatusLabel(chosen.Value).ToUpper(UiCulture), 17, Burgundy);
             status.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             status.VerticalAlignment = VerticalAlignment.Center;

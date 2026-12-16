@@ -451,7 +451,7 @@ public partial class MainScene
                 return;
             }
             var fixtures = _simulator.UpcomingPersonalFixtures();
-            summary += " " + AddFixtureSegments(fixtures.FirstOrDefault(), supporter.ClubAffinity);
+            summary += " " + AddFixtureSegments(fixtures.FirstOrDefault(), _world.PrimaryClub(supporter.Id));
             SetClockSummary(summary);
             return;
         }

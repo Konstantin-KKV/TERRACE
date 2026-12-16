@@ -70,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
+            if (PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -148,7 +148,7 @@ public partial class MainScene
         var cover = Columns(file, 18);
         AddCareerPortrait(cover, supporter, 126);
         var owner = ColumnBody(cover);
-        var club = _world.Clubs[supporter.ClubAffinity];
+        var club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
         CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + club.Name, Burgundy);
         EditorialLabel(owner, supporter.Name, 33, Ink);
         Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
@@ -633,6 +633,8 @@ public partial class MainScene
             if (answer.Meeting is { } meet)
                 RoomLink(links,BiographyText("Appointment","Запись о встрече"),()=>OpenLifeSource(meet,StoryKind.Groups)).Name="board-appointment";
         }
+        else if (career.Port is { } port && (entry.Id==port.Memory || entry.Id==port.Change?.Record))
+            PortDecisionStory(note,links,port,entry.Id);
         else if (career.Continuity is { } opinion && entry.Id==opinion.Record)
             ContinuityStory(note,links,career,opinion);
         else if (career.Origin is { } origin && entry.Id == origin.Record)
@@ -663,6 +665,8 @@ public partial class MainScene
             ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
+        if (entry.Event?.Type==PortLoyalty.Remembered) hours=PortLoyalty.MeetingHours;
+        if (entry.Event?.Type==PortLoyalty.Declared) hours=PortLoyalty.ChoiceHours;
         if (entry.Event?.Type == ClubOrigin.Evidence) hours=1;
         if (entry.Event?.Type==ReaderResponse.Evidence && career.Responses?.Any(r=>r.Record==entry.Id && r.Copy!=null)==true) hours=1;
         if (entry.Event?.Type==ClubContinuity.Evidence && career.Continuity?.Ticket==null)

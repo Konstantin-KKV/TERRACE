@@ -519,7 +519,7 @@ public partial class MainScene
         EditorialLabel(title, character.Name, 47, Sheet);
         if (career.CurrentName is { Nickname.Length: > 0 } current)
             OverviewLabel(title,SignatureText(current),18,TerraceDesign.Focus).Name = "journal-signature";
-        var club = _world.Clubs[character.ClubAffinity];
+        var club = _world.Clubs[_world.PrimaryClub(character.Id)];
         var colour = TerraceDesign.ResolveClubTheme(club);
         Rule(title, colour.Palette.Accent, 5);
         var woven = new Control { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(27,0) };
@@ -904,12 +904,13 @@ public partial class MainScene
     private void BuildPersonalFixtures(VBoxContainer page, PersonalCareer career)
     {
         var character = _world.Characters[career.CharacterId];
+        PortChoiceCard(page,career);
         var matches = _simulator.UpcomingPersonalFixtures();
         if (matches.Count == 0)
         {
             CareerKicker(page, CareerUi("next-match"), MutedInk);
             EditorialLabel(page, CareerUi("no-match-title"), 30, Ink);
-            OverviewLabel(page, CareerUi("no-matches", _world.Clubs[character.ClubAffinity].Name), 20, Ink);
+            OverviewLabel(page, CareerUi("no-matches", _world.Clubs[_world.PrimaryClub(character.Id)].Name), 20, Ink);
             AddCredentialLine(page);
             return;
         }
@@ -922,7 +923,7 @@ public partial class MainScene
         CareerKicker(page, $"{CareerUi(match.Id == matches[0].Id ? "next-match" : "later-match")} · {when}", MutedInk);
         BuildPersonalRail(page, career, matches, match.Id);
 
-        var venue = _world.SupporterVenueOf(character.ClubAffinity, match);
+        var venue = _world.SupporterVenueOf(_world.PrimaryClub(character.Id), match);
         var (ground, city) = _world.VenueOf(match);
         var stadium = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
         MemberPrint(page, "career-fixture-print", stadium ?? TerraceKitArt.Photo("world_ground_gate"),
@@ -1194,7 +1195,7 @@ public partial class MainScene
         rail.AddThemeConstantOverride("separation", 6);
         page.AddChild(rail);
         if (first > 0) RailNote(rail, CareerUi("rail-earlier", first));
-        var club = _world.Characters[career.CharacterId].ClubAffinity;
+        var club = _world.PrimaryClub(career.CharacterId);
         foreach (var fixture in matches.Skip(first).Take(window))
         {
             var away = _world.SupporterVenueOf(club, fixture) == MatchdayVenue.Away;
@@ -1314,7 +1315,7 @@ public partial class MainScene
     {
         _showStoryPerson = null;
         var groups = _simulator.CareerOrganizations();
-        var club = _world.Clubs[_world.Characters[career.CharacterId].ClubAffinity].Name;
+        var club = _world.Clubs[_world.PrimaryClub(career.CharacterId)].Name;
         if (groups.Count == 0)
         {
             OverviewLabel(desk, BiographyText($"No supporter group backs {club} in this campaign.",
@@ -1982,6 +1983,8 @@ public partial class MainScene
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
         if (_world.ClubTrust?.Subscription?.PaidOn == day) yield return (1,TrustTitle(false));
+        if (career.Port is { } story && story.Hours(day)>0)
+            yield return (story.Hours(day),PortDecisionTitle(story,story.Gathering==day ? story.Memory : story.Change.Record));
         if (career.Continuity is { Ticket:null } entry && entry.On==day)
             yield return (ClubContinuity.ArchiveHours,ContinuityTitle(entry));
         foreach (var sale in career.ShirtTransfers ?? [])

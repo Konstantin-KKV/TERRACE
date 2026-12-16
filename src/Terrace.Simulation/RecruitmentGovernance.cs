@@ -186,7 +186,7 @@ public sealed partial class CampaignSimulator
     {
         var organization = GetOrganization(organizationId);
         return _world.Characters.Values
-            .Where(character => character.ClubAffinity == organization.ClubId
+            .Where(character => _world.PrimaryClub(character.Id) == organization.ClubId
                 && !_world.Organizations.Values.Any(other => other.Members.ContainsKey(character.Id)))
             .OrderBy(character => character.Name, StringComparer.Ordinal).ThenBy(character => character.Id.Value)
             .ToList();

@@ -518,7 +518,7 @@ public partial class MainScene
         {
             if (_world.Career is { } career && _world.Characters.TryGetValue(career.CharacterId, out var supporter))
             {
-                club = _world.Clubs[supporter.ClubAffinity];
+                club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
                 _campaignPersona.Text = supporter.Name;
                 _campaignAllegiance.Text = ClockUi("supports", club.Name, AtlasCityLabel(club.City));
             }

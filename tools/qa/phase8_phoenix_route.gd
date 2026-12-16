@@ -6,6 +6,12 @@ func host_for(group:String)->Button:
             return button
     return null
 
+func supporter_before(_booked:Dictionary)->bool:
+    return true
+
+func supporter_after(_loaded:Dictionary)->bool:
+    return true
+
 func after_ruling(prior:Dictionary)->bool:
     var printers:=OS.get_cmdline_user_args().has("--printers")
     var first:="printers" if printers else "dockers"
@@ -36,6 +42,7 @@ func after_ruling(prior:Dictionary)->bool:
         "Wrong exchange or changed predecessor receipt"):return false
     if not printers:
         if not await click("exchange-lead-matchday",true) or not await click("matchday-book-on-ticket-home-banner",true):return false
+    if not await supporter_before(booked):return false
     for i in 2:
         if not await click("campaign-advance-week",true):return false
     var played:=await read_pointer_save()
@@ -49,4 +56,4 @@ func after_ruling(prior:Dictionary)->bool:
         "Fixture did not settle on the new club after reload"):return false
     if not await capture_folio("11-result.png",node("exchange-national")):return false
     print("GODOT PORT CLUBS PASS ",root.size," ",choose("EN","RU")," first=",first," clubs=2 cost=100 host=40 result=1 reload=2 visitors=",restored.InternationalPrograms[1].Outcome.Participants.size())
-    return true
+    return await supporter_after(restored)

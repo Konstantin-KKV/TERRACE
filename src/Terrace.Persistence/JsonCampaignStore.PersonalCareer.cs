@@ -130,7 +130,7 @@ public sealed partial class JsonCampaignStore
             if (fixture is null || trip.Id.Value == Guid.Empty || !trips.Add(trip.Id) || !fixtures.Add(trip.FixtureId)
                 || trip.BookedOn < career.StartedOn || trip.BookedOn > world.CurrentDate || trip.BookedOn >= fixture.Date
                 || !Enum.IsDefined(trip.Travel) || (trip.OtherSide == null
-                    ? world.SupporterVenueOf(character.ClubAffinity, fixture) != trip.Venue
+                    ? world.SupporterVenueOf(world.ClubAtEntry(career,trip.BookedOn,trip.BookedId), fixture) != trip.Venue
                     : trip.Travel != PersonalTravel.AwayExpress || trip.Venue != MatchdayVenue.Away)
                 || (trip.Venue == MatchdayVenue.Home) != (trip.Travel == PersonalTravel.HomeTicket)
                 || trip.Hours <= 0 || trip.Cost <= 0 || !PersonalDebit(world, id, trip.BookedOn, trip.TransactionId, trip.Cost)
@@ -164,7 +164,7 @@ public sealed partial class JsonCampaignStore
             if (item is null || !Enum.IsDefined(item.Kind) || !ids.Add(item.RecordId) || item.On < career.StartedOn
                 || item.On > world.CurrentDate || item.On < lastDate || item.Hours is < 1 or > 3
                 || (item.OrganizationId is { } group && (!world.Organizations.TryGetValue(group, out var organization)
-                    || organization.ClubId != world.Characters[career.CharacterId].ClubAffinity))
+                    || organization.ClubId != world.ClubAtEntry(career,item.On,item.RecordId)))
                 || (item.OrganizationId is null) != (item.Kind == CareerCommitmentKind.Register)
                 || (item.Counterpart is { } other && (other == career.CharacterId || !world.Characters.ContainsKey(other)))
                 || (item.Counterpart is not null) != (item.Kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee

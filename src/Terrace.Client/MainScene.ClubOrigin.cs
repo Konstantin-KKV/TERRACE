@@ -96,6 +96,101 @@ public partial class MainScene
         }
     }
 
+    private string PortDecisionTitle(PortLoyalty story,EventId id)=>story.Change is { } move && move.Record==id
+        ? BiographyText("My new club · ","Мой новый клуб · ")+_world.Clubs[move.Next].Name
+        : BiographyText("A gathering at Harbour Field","Встреча на Harbour Field");
+
+    private void PortDecisionStory(VBoxContainer note,HFlowContainer links,PortLoyalty story,EventId id)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var match=_world.Fixtures.Single(f=>f.Id==story.LastMatch);
+        var result=match.Result.Value;
+        BoldLabel(note,"Northport Athletic   /   "+MatchDate(match.Date),18,Burgundy).Name="port-life-proof";
+        OverviewLabel(note,$"{FixtureLabel(match)}   {result.HomeGoals}–{result.AwayGoals}",18,Ink);
+        if (story.Change is { } change && id==change.Record)
+        {
+            var bid=HarbourBid.Bids().Single(b=>b.Club==change.Next);
+            OverviewLabel(note,CharterLine(bid),18,Ink);
+            OverviewLabel(note,T("I chose "+bid.ClubName+". My old tickets and membership history stayed with Northport Athletic.",
+                "Теперь болею за "+bid.ClubName+". Прежние билеты и история участия сохранились за Northport Athletic."),18,Ink);
+            RoomLink(links,PortDecisionTitle(story,story.Memory),()=>OpenLifeSource(story.Memory)).Name="port-original";
+        }
+        else OverviewLabel(note,T("We met at the old ground to remember the final game. I still support Northport Athletic.",
+            "На старом поле мы вспоминали последний матч. Я по-прежнему болею за Northport Athletic."),18,Ink);
+    }
+
+    private void PortChoiceCard(VBoxContainer page,PersonalCareer career)
+    {
+        if (!career.IsPersonalMode || _world.NorthportLease is not { Ruling.Renewed:false } file ||
+            _world.Characters[career.CharacterId].ClubAffinity!=file.Club) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var note=DocumentSurface(page,"ticket",Sheet,1,14,9);
+        BoldLabel(note,"NORTHPORT ATHLETIC   /   "+MatchDate(file.Hearing()),19,Burgundy).Name="port-life";
+        if (career.Port is not { } story)
+        {
+            OverviewLabel(note,T("The club dissolved. Its supporters still meet at Harbour Field to remember the final match.",
+                "Клуб распущен. Болельщики собираются на Harbour Field, чтобы вспомнить последний матч."),18,Ink);
+            var remember=AddButton(note,T("Go to the gathering · 2 h","Пойти на встречу · 2 ч"),()=>RunCareerAction(()=>
+            {
+                var record=_simulator.RememberPort();
+                return PortDecisionTitle(record,record.Memory);
+            },"port-memory"));
+            remember.Name="port-remember";
+            SetAvailability(remember,_simulator.CanRememberPort() ? null : T("Keep two hours free today.","Нужны два свободных часа сегодня."));
+            return;
+        }
+        RoomLink(note,PortDecisionTitle(story,story.Memory)+"   /   "+MatchDate(story.Gathering),
+            ()=>OpenLifeSource(story.Memory)).Name="port-memory";
+        if (story.Change is { } change)
+        {
+            RoomLink(note,PortDecisionTitle(story,change.Record)+"   /   "+MatchDate(change.Day),
+                ()=>OpenLifeSource(change.Record)).Name="port-new";
+            return;
+        }
+        OverviewLabel(note,T("My club is still Northport Athletic. I can keep its history alive without fixtures.",
+            "Мой клуб по-прежнему Northport Athletic. Даже без матчей я могу хранить его историю."),18,Ink);
+        if (career.IsRetired || _world.PortRegistrations.Count==0) return;
+        foreach (var registration in _world.PortRegistrations)
+            OverviewLabel(note,_world.Clubs[registration.Club].Name+"   /   "+
+                CharterLine(HarbourBid.Bids().Single(b=>b.Club==registration.Club)),17,MutedInk);
+        if (story.Gathering==_world.CurrentDate)
+        {
+            OverviewLabel(note,T("Take the night to think. You can choose a successor from tomorrow.",
+                "Можно подумать до завтра. Сменить клуб можно в любой из следующих дней."),17,Burgundy);
+            return;
+        }
+        if (_world.Organizations.Values.FirstOrDefault(o=>o.Members.TryGetValue(career.CharacterId,out var s) &&
+            WorldState.IsCurrentMember(s)) is { } old)
+        {
+            OverviewLabel(note,T("Only leave your group if you want to move on. You cannot rejoin it.",
+                "Выходить из группы стоит только ради смены клуба. Вступить повторно нельзя."),17,Burgundy);
+            var choice=_simulator.PersonalProgressionChoices(old.Id).FirstOrDefault(c=>c.Kind==CareerCommitmentKind.Resign);
+            if (choice==null) return;
+            var exit=RoomLink(note,T("Leave ","Выйти из ")+old.Name+"   /   "+T("1 h","1 ч"),()=>RunCareerAction(()=>
+            {
+                _simulator.DoCareerChoice(CareerCommitmentKind.Resign,old.Id);
+                return T("Membership ended. Your club is unchanged.","Вы вышли из группы. Ваш клуб остался прежним.");
+            },"port-memory"));
+            exit.Name="port-resign";
+            SetAvailability(exit,choice.UnavailableReason==null ? null : T("Check your role and free hours.","Проверьте роль и свободные часы."));
+            return;
+        }
+        OverviewLabel(note,T("You can change your primary club once. Membership requires a separate application.",
+            "Сменить основной клуб можно один раз. Для вступления в группу нужна отдельная заявка."),17,Burgundy);
+        foreach (var filing in _world.PortRegistrations)
+        {
+            var target=_world.Clubs[filing.Club].Name;
+            var sign=AddButton(note,T("Choose ","Выбрать ")+target+"   /   "+T("1 h","1 ч"),()=>RunCareerAction(()=>
+            {
+                var response=_simulator.ChangePort(filing);
+                return PortDecisionTitle(career.Port,response.Record);
+            },"port-new"));
+            sign.Name=filing.Claim==HarbourClaim.Dockers ? "port-tideway" : "port-ink";
+            SetAvailability(sign,_simulator.CanChangePort(filing) ? null : T("Check your free time and the club's registration.",
+                "Проверьте свободное время и регистрацию клуба."));
+        }
+    }
+
     private string ContinuityTitle(ClubContinuity item)=>item.Ticket==null ?
         BiographyText("I kept the members’ story","Сохраняю память о старом клубе") :
         BiographyText("I stayed with the team","Остаюсь с командой");

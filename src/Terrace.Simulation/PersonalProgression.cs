@@ -19,7 +19,7 @@ public sealed partial class CampaignSimulator
     public IReadOnlyList<Organization> CareerOrganizations()
     {
         var career = ActiveCareer();
-        var club = GetCharacter(career.CharacterId).ClubAffinity;
+        var club = _world.PrimaryClub(career.CharacterId);
         return _world.Organizations.Values.Where(item => item.ClubId == club)
             .OrderBy(item => item.Name, StringComparer.Ordinal).ThenBy(item => item.Id.Value).ToList();
     }
@@ -144,7 +144,7 @@ public sealed partial class CampaignSimulator
     public string? PersonalRegistrationBlockedReason()
     {
         var career = ActiveCareer();
-        var club = GetCharacter(career.CharacterId).ClubAffinity;
+        var club = _world.PrimaryClub(career.CharacterId);
         if (_world.CountryOf(club) is not { } country || _world.ClubTransitions.SingleOrDefault(item =>
                 item.CountryId == country.Id && item.TransferId is not null) is not { } policy || !_world.RegistrationRelevant(policy))
             return "The fictional stadium office is not open for registrations.";
@@ -159,7 +159,7 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         if (PersonalRegistrationBlockedReason() is { } reason) throw new InvalidOperationException(reason);
-        var country = _world.CountryOf(GetCharacter(career.CharacterId).ClubAffinity)!.Id;
+        var country = _world.CountryOf(_world.PrimaryClub(career.CharacterId))!.Id;
         var policy = _world.ClubTransitions.Single(item => item.CountryId == country);
         var payment = PersonalPayment(career.CharacterId, -ClubTransition.CredentialPrice, "Fan ID registration");
         var summary = "The stadium office approved your personal Fan ID registration.";
@@ -179,7 +179,7 @@ public sealed partial class CampaignSimulator
     };
 
     private bool SameCareerClub(PersonalCareer career, Organization organization) =>
-        GetCharacter(career.CharacterId).ClubAffinity == organization.ClubId;
+        _world.PrimaryClub(career.CharacterId) == organization.ClubId;
 
     private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
         CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null, MatchDebrief? knownDebrief = null,
@@ -247,7 +247,9 @@ public sealed partial class CampaignSimulator
                 item.Kind is CareerDutyKind.ArrangeTravel or CareerDutyKind.EditIssue or CareerDutyKind.TableQuestion).Select(item => item.Day)).Distinct().Count();
         var otherFixtures = career.Trips.Where(t => t.OtherSide != null).Select(t => t.FixtureId).ToHashSet();
         var attendance = _world.PassportStamps.Count(stamp => stamp.CharacterId == career.CharacterId &&
-            stamp.Date >= career.StartedOn && !otherFixtures.Contains(stamp.FixtureId));
+            stamp.Date >= career.StartedOn && !otherFixtures.Contains(stamp.FixtureId) &&
+            (career.Port?.Change is not { } entry || stamp.Date>=entry.Day &&
+                _world.Fixtures.Any(f=>f.Id==stamp.FixtureId && (f.HomeClubId==entry.Next || f.AwayClubId==entry.Next))));
         return status == MembershipStatus.RegularMember
             ? duties >= 1 && attendance >= 1 ? null : "Take one group shift and attend a match during this career first."
             : duties >= 2 && attendance >= 2 && career.Reputation >= 15 && career.EducationSessions >= PersonalCareer.EducationTarget
