@@ -1360,6 +1360,7 @@ public sealed partial class JsonCampaignStore
         public List<OfficialMail>? OfficialLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<MotifReview>? MotifReviews { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<SectionPrint>? SectionPrints { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public SupporterSandbox? Sandbox { get; init; }

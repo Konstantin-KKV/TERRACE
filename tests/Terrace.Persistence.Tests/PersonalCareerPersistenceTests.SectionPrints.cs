@@ -22,6 +22,24 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Fact]
+    public void SectionPrints_unpaid_design_keeps_all_unrelated_ledgers_absent_across_reload()
+    {
+        var (world,_,_,_,_)=SectionStart();
+        WithSave(path=>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,path);
+            var original=File.ReadAllText(path);
+            var json=JsonNode.Parse(original)!.AsObject();
+            foreach (var feature in new[]{"SectionPrints","MotifReviews","CivicLife"})
+                Assert.False(json.ContainsKey(feature),feature);
+            Assert.True((int)json["FormatVersion"]! < 76);
+            store.Save(store.Load(path),path);
+            Assert.Equal(original,File.ReadAllText(path));
+        });
+    }
+
+    [Fact]
     public void SectionPrints_bind_original_art_and_charter_consent_to_one_paid_section_date()
     {
         var (world,sim,owner,drawing,game)=SectionStart();
