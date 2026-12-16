@@ -639,6 +639,9 @@ public partial class MainScene
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         HourStrip(page, booked, free);
         BuildPersonalShare(page,career);
+        if (career.Continuity==null && _world.ClubTransitions.Count!=0 && _simulator.FirstHomeDecision()!=null)
+            RoomLink(page,BiographyText("First home game after the sale","Первый домашний матч после смены владельца"),
+                ()=>ReadPaper(_journalDesk,"travel-book")).Name="continuity-open";
 
         if (entries.Count == 0) OverviewLabel(page, CareerUi("empty-day"), 19, MutedInk);
         foreach (var entry in entries)
@@ -1979,6 +1982,8 @@ public partial class MainScene
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
         if (_world.ClubTrust?.Subscription?.PaidOn == day) yield return (1,TrustTitle(false));
+        if (career.Continuity is { Ticket:null } entry && entry.On==day)
+            yield return (ClubContinuity.ArchiveHours,ContinuityTitle(entry));
         foreach (var sale in career.ShirtTransfers ?? [])
             if (sale.On == day) yield return (1,SaleTitle(sale));
         foreach (var slip in career.ShirtSlips ?? [])
@@ -2176,6 +2181,7 @@ public partial class MainScene
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",
             "This ticket does not serve the upcoming fixture." => "Этот билет не подходит для выбранного матча.",
+            ClubContinuity.Absent => "После смены владельца вы решили пропустить этот домашний матч.",
             "Stadium admission, club licensing or the group's boycott prevents entry." =>
                 "Попасть на матч мешают правила допуска, лицензия клуба или бойкот группы.",
             _ => reason

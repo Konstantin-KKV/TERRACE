@@ -128,7 +128,8 @@ public sealed partial class JsonCampaignStore
     internal const int HarbourVersion = 99;
     internal const int MatchGrantVersion = 100;
     internal const int SocietyPauseVersion = 101;
-    public const int CurrentFormatVersion = SocietyPauseVersion;
+    internal const int ContinuityVersion = 102;
+    public const int CurrentFormatVersion = ContinuityVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -158,7 +159,8 @@ public sealed partial class JsonCampaignStore
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.SectionsPausedOn!=null ? SocietyPauseVersion
+            FormatVersion = world.Career?.Continuity!=null ? ContinuityVersion
+                : world.SectionsPausedOn!=null ? SocietyPauseVersion
                 : world.RestrictedFunds.Any(f=>f.Movements.Any(m=>
                 m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true)) ? MatchGrantVersion
                 : world.Harbour != null ? HarbourVersion
@@ -708,6 +710,7 @@ public sealed partial class JsonCampaignStore
         ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
         ValidateClubOrigin(world,snapshot.FormatVersion);
+        ValidateContinuity(world,snapshot.FormatVersion);
         ValidateFollowing(world,snapshot.FormatVersion);
         ValidateClubConversations(world,snapshot.FormatVersion);
         ValidatePersonalItineraries(snapshot, world);
@@ -774,7 +777,7 @@ public sealed partial class JsonCampaignStore
         RestoreMotifReviews(world,snapshot);
         RestoreHarbour(world,snapshot);
         ValidateMatchGrants(world,snapshot.FormatVersion);
-        if ((snapshot.FormatVersion==SocietyPauseVersion)!=(snapshot.SectionsPausedOn!=null))
+        if (snapshot.FormatVersion<=SocietyPauseVersion && (snapshot.FormatVersion==SocietyPauseVersion)!=(snapshot.SectionsPausedOn!=null))
             throw new InvalidDataException("Section calendar option and save version disagree.");
         try { world.SetSectionPause(snapshot.SectionsPausedOn); }
         catch (InvalidOperationException e) { throw new InvalidDataException("Invalid section calendar date.",e); }

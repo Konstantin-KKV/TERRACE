@@ -7,10 +7,10 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private void OpenLifeSource(EventId source)
+    private void OpenLifeSource(EventId source,StoryKind kind=StoryKind.Life)
     {
         _storyOwner = _world.Career.CharacterId;
-        _storyFilter = StoryKind.Life;
+        _storyFilter = kind;
         _storySelection = source;
         ReadPaper(_journalDesk,"career-path");
     }
@@ -70,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or HouseholdMove.Evidence)
+            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -309,6 +309,12 @@ public partial class MainScene
             var venue = OtherStamp(career,following.FamilyStory.HasValue ? following.Home : following.Away);
             var ground = _world.Fixtures.Single(f => f.Id == venue.FixtureId);
             picture = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(ground)?.Value));
+        }
+        if (career.Continuity is { } transferMemory && transferMemory.Record==entry.Id)
+        {
+            var date=OtherStamp(career,transferMemory.Home);
+            var original=_world.Fixtures.Single(f=>f.Id==date.FixtureId);
+            picture=StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(original)?.Value));
         }
         var issued = LongDate(entry.Date);
         MemberPrint(detail, "career-path-print", picture, issued, heading, 234);
@@ -612,6 +618,8 @@ public partial class MainScene
                 RoomLink(links,BiographyText("Previous move","Предыдущий переезд"),()=>OpenLifeSource(previous)).Name="move-previous";
             Link("city-life","In town","В городе");
         }
+        else if (career.Continuity is { } opinion && entry.Id==opinion.Record)
+            ContinuityStory(note,links,career,opinion);
         else if (career.Origin is { } origin && entry.Id == origin.Record)
             OriginStory(note,links,career,origin);
         else if (conversation != null)
@@ -641,6 +649,8 @@ public partial class MainScene
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (entry.Event?.Type == ClubOrigin.Evidence) hours=1;
+        if (entry.Event?.Type==ClubContinuity.Evidence && career.Continuity?.Ticket==null)
+            hours=ClubContinuity.ArchiveHours;
         var moveReceipt=career.Moves?.Find(m=>m.Record==entry.Id);
         if (moveReceipt!=null) hours=HouseholdMove.Hours;
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));

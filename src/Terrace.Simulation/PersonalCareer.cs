@@ -117,6 +117,7 @@ public sealed partial class CampaignSimulator
     {
         yield return career.StartedId;
         if (career.Origin != null) yield return career.Origin.Record;
+        if (career.Continuity is { } position) yield return position.Record;
         foreach (var move in career.Moves ?? []) yield return move.Record;
         foreach (var item in career.Conversations ?? []) yield return item.Record;
         foreach (var item in career.OtherClubs ?? []) yield return item.Record;
@@ -284,6 +285,7 @@ public sealed partial class CampaignSimulator
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
         + (career.Origin?.On == day ? 1 : 0)
+        + (career.Continuity is { Ticket:null } position && position.On==day ? ClubContinuity.ArchiveHours : 0)
         + (career.Moves?.Any(m=>m.On==day)==true ? HouseholdMove.Hours : 0)
         + (career.Conversations?.Where(c => c.Day == day).Sum(c => c.Hours()) ?? 0)
         + (career.ShirtTransfers?.Count(s => s.On == day) ?? 0)
@@ -477,6 +479,7 @@ public sealed partial class CampaignSimulator
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
             reason = "You have already booked this match.";
         else if (_world.CoastTravelBlock(character.ClubAffinity,fixture,_world.CurrentDate) is { } border) reason = border;
+        else if (career.Continuity?.SitsOut(fixture.Id)==true) reason=ClubContinuity.Absent;
         else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
         else if (side == MatchdayVenue.Away && GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
             reason = SoldOut;
@@ -495,7 +498,7 @@ public sealed partial class CampaignSimulator
     {
         var id = career.CharacterId;
         var club = GetCharacter(id).ClubAffinity;
-        return !_world.RequiresIdentification(fixture, id)
+        return career.Continuity?.SitsOut(fixture.Id)!=true && !_world.RequiresIdentification(fixture, id)
             && (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(club, fixture.Date))
             && !_world.Organizations.Values.Any(organization => organization.Members.TryGetValue(id, out var status)
                 && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id));

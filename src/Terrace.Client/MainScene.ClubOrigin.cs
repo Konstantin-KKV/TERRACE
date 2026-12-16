@@ -95,4 +95,80 @@ public partial class MainScene
             RoomLink(links,BiographyText("Family visit · ","Встреча с близкими · ")+date,()=>OpenLifeSource(visit)).Name="origin-family";
         }
     }
+
+    private string ContinuityTitle(ClubContinuity item)=>item.Ticket==null ?
+        BiographyText("I kept the members’ story","Сохраняю память о старом клубе") :
+        BiographyText("I stayed with the team","Остаюсь с командой");
+
+    private void TransferFacts(VBoxContainer note,ClubContinuity entry)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var change=_world.ClubTransitions.Single(t=>t.TransferId==entry.Transfer);
+        var next=_world.Fixtures.Single(f=>f.Id==entry.Next);
+        var team=_world.Clubs[entry.Club].Name;
+        BoldLabel(note,team+"    /    "+MatchDate(change.TransferOn),20,Burgundy).Name="continuity-club";
+        OverviewLabel(note,T("The members’ trust handed control to ","Фонд членов клуба передал управление ")+change.IncomingOwner+".",18,Ink);
+        OverviewLabel(note,T("The registered club, name and domestic league place stayed the same.",
+            "Юрлицо, название и место в национальной лиге сохранились."),18,Ink);
+        var suspended=_world.ClubCompetitionSuspended(entry.Club,entry.On);
+        PrintLine(note,T("International licence on ","Международная лицензия на ")+OverviewDate(entry.On),
+            suspended ? T("Suspended","Приостановлена") : T("Cleared","Действует"));
+        PrintLine(note,T("First home game","Первая игра дома"),MatchDate(next.Date)+"   /   "+_world.Clubs[next.AwayClubId].Name);
+    }
+
+    private void ContinuityCard(VBoxContainer host,PersonalCareer career)
+    {
+        if (!career.IsPersonalMode || _world.ClubTransitions.Count==0) return;
+        if (career.Continuity is { } entry)
+        {
+            RoomLink(host,ContinuityTitle(entry)+"   /   "+OverviewDate(entry.On),()=>OpenLifeSource(entry.Record)).Name="continuity-source";
+            return;
+        }
+        if (_simulator.FirstHomeDecision() is not { } choice) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var slip=DocumentSurface(host,"ticket",Sheet,1,14,9);
+        TransferFacts(slip,choice.Choice);
+        var stamp=OtherStamp(career,choice.Choice.Home);
+        var old=_world.Fixtures.Single(f=>f.Id==stamp.FixtureId);
+        var result=old.Result.Value;
+        var opponent=_world.Clubs[old.AwayClubId].Name;
+        OverviewLabel(slip,T($"Your last home game before the handover · {MatchDate(stamp.Date)} · {opponent} {result.HomeGoals}–{result.AwayGoals}.",
+            $"Ваш последний матч дома до смены владельца · {MatchDate(stamp.Date)} · {opponent} {result.HomeGoals}–{result.AwayGoals}."),18,Ink);
+        OverviewLabel(slip,T("This choice is yours alone. You keep your group membership.",
+            "Это личное решение. Членство в группе сохранится."),17,MutedInk);
+        void Answer(bool team)=>RunCareerAction(()=>ContinuityTitle(_simulator.DecideFirstHome(choice,team)),"continuity-source");
+        var archive=RoomLink(slip,T("Write down that day · 2 h now · miss this game",
+            "Записать воспоминание · 2 ч сейчас · пропустить матч"),()=>Answer(false));
+        archive.Name="continuity-archive";
+        SetAvailability(archive,choice.CanArchive?null:T("Two free hours needed","Нужны два свободных часа"));
+        var cost=Money(choice.Admission.Cost);
+        var back=RoomLink(slip,T($"Stay with the team · buy ticket for {cost}",$"Остаться с командой · купить билет за {cost}"),()=>Answer(true));
+        back.Name="continuity-back";
+        var reason=CareerRestrictionText(choice.Admission.UnavailableReason);
+        SetAvailability(back,reason);
+        if (reason!=null) OverviewLabel(slip,reason,17,Burgundy);
+        if (!choice.CanArchive) OverviewLabel(slip,T("Writing takes two free hours today.","Для записи нужны два свободных часа сегодня."),17,Burgundy);
+    }
+
+    private void ContinuityStory(VBoxContainer note,HFlowContainer links,PersonalCareer career,ClubContinuity entry)
+    {
+        TransferFacts(note,entry);
+        var stamp=OtherStamp(career,entry.Home);
+        var original=_world.Fixtures.Single(f=>f.Id==stamp.FixtureId);
+        var score=original.Result.Value;
+        PrintLine(note,MatchDate(stamp.Date),_world.Clubs[original.AwayClubId].Name+$"    {score.HomeGoals}–{score.AwayGoals}");
+        var text=entry.Ticket==null ?
+            BiographyText("I want to remember the stand as we knew it. I’m sitting out the first home game under the new owner.",
+                "Сохраняю в дневнике тот день на трибуне старого клуба. На первую игру дома при новом владельце не иду.") :
+            BiographyText("The team is still mine. I bought a ticket under the new owner.",
+                "Это по-прежнему моя команда. У меня билет на первую игру при новом владельце.");
+        OverviewLabel(note,text,18,Ink).Name="continuity-words";
+        RoomLink(links,stamp.Ground+"   /   "+MatchDate(stamp.Date),()=>
+        {
+            VisitStorySource("travel-book");
+            _showStoryStamp?.Invoke(stamp.FixtureId);
+        }).Name="continuity-stamp";
+        if (entry.Ticket is { } ticket)
+            RoomLink(links,BiographyText("My ticket","Мой билет"),()=>OpenLifeSource(ticket,StoryKind.Matches)).Name="continuity-ticket";
+    }
 }
