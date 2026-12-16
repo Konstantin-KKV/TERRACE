@@ -22,6 +22,7 @@ public partial class MainScene
         PressBook.Drafted => BiographyText("Private draft","Личный черновик"),
         PressBook.Issued => BiographyText("Published","Опубликовано"),
         PressBook.Updated => BiographyText("Correction","Уточнение"),
+        StandCopy.Evidence => BiographyText("Group copy","Экземпляр группы"),
         PressBook.Shared => BiographyText("Shared on the board","На доске болельщиков"),
         _ => BiographyText("Reader letter","Письмо читателя")
     };
@@ -162,12 +163,30 @@ public partial class MainScene
                 EditorialLabel(sheet,article.Copy,23,Ink).Name = "press-text";
                 PrintLetters(sheet,article.Correction,article.Post,career);
                 var actions = Columns(sheet,15);
-                if (article.Post == null)
+                if (article.Circle is { } privateCopy)
+                {
+                    BoldLabel(actions,PressAction(StandCopy.Evidence)+"   /   "+OrganizationName(privateCopy.Group)+"   /   "+
+                        MatchDate(privateCopy.Day),17,Burgundy).Name="press-restricted";
+                }
+                else if (article.Post == null)
+                {
                     AddButton(actions,BiographyText("Share on supporter board","На доску болельщиков"),() => Perform(() =>
                     {
                         _simulator.ShareDispatch(fixture);
                         return PressAction(PressBook.Shared);
                     })).Name = "press-share";
+                    if (_simulator.OfferCircle(fixture) is { } offer)
+                    {
+                        var recipient=OrganizationName(offer.Group);
+                        RoomLink(actions,BiographyText("Group only","Только группе"),()=>Perform(()=>
+                        {
+                            _simulator.CirculateToStand(offer);
+                            return PressAction(StandCopy.Evidence)+" · "+recipient;
+                        }),false).Name="press-circle";
+                        OverviewLabel(sheet,BiographyText($"Choose once. A copy for {recipient} stays off the board and cannot be sold.",
+                            $"Выберите один раз. Экземпляр для {recipient} не попадёт на доску и в продажу."),16,MutedInk);
+                    }
+                }
                 else
                 {
                     var posted = BoldLabel(actions,PressAction(PressBook.Shared) + "   /   " + LongDate(article.Post.Day),17,Burgundy);

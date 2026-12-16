@@ -6,6 +6,9 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidatePress(WorldState world,int version)
     {
+        bool restricted=world.Career?.Press?.Reports?.Any(r=>r?.Circle!=null)==true;
+        if (restricted ? version<StandCopyVersion : version==StandCopyVersion)
+            throw new InvalidDataException("Missing or incompatible stand circulation.");
         const string fee = "Personal: " + PressBook.FeeCategory;
         var receipts = world.History.Count(e => PressBook.IsRecord(e.Type));
         var paid = world.Transactions.Count(t => t.Category == fee);
@@ -36,7 +39,7 @@ public sealed partial class JsonCampaignStore
                 source.Date != game.Date || !source.RelatedEntityIds.SequenceEqual([game.Id.Value,game.HomeClubId.Value,game.AwayClubId.Value]))
                 throw new InvalidDataException("A report needs its author's dated stamp and the original public score.");
             last = r.Filed;
-            if (r.Published == null && (r.Correction != null || r.Post != null))
+            if (r.Published == null && (r.Correction != null || r.Post != null || r.Circle!=null))
                 throw new InvalidDataException("A private draft cannot have a post or an erratum.");
 
             if (r.Published is { } print)
@@ -53,6 +56,11 @@ public sealed partial class JsonCampaignStore
                     correction.Day.DayNumber - print.Day.DayNumber > PressBook.UpdateDays ||
                     !PressBook.ValidCopy(correction.Copy) || correction.Copy == r.Copy))
                     throw new InvalidDataException("Invalid press correction.");
+                if (r.Circle is { } circle && (r.Post!=null || circle.Day<print.Day || circle.Day>world.CurrentDate ||
+                    !world.MatchdayPlans.Any(p=>p.OrganizationId==circle.Group && p.Outcome?.HistoryId==circle.Attendance &&
+                        StandCopy.Together(r,p)) ||
+                    world.History.FindIndex(h=>h.Id==circle.Id)<=world.History.FindIndex(h=>h.Id==print.Id)))
+                    throw new InvalidDataException("The private copy needs a previous issue and the actual joint visit.");
                 if (r.Post is { } post)
                 {
                     if (post.Day < print.Day || post.Day > world.CurrentDate)
@@ -75,6 +83,7 @@ public sealed partial class JsonCampaignStore
                 var id = expected.Type switch
                 {
                     PressBook.Drafted => r.DraftId, PressBook.Issued => r.Published!.Id,
+                    StandCopy.Evidence => r.Circle!.Id,
                     PressBook.Shared => r.Post!.Id, PressBook.Replied => r.Post!.Reply!.Id,
                     _ => r.Correction!.Id
                 };

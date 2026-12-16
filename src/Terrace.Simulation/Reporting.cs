@@ -13,7 +13,7 @@ public sealed partial class CampaignSimulator
     public IReadOnlyList<SignedReport> SignedReports(bool sharedOnly = false, int offset = 0, int limit = 5)
     {
         if (_world.Career?.Press is not { } book) return [];
-        return book.Reports.Where(r => r.Published != null && (!sharedOnly || r.Post != null))
+        return book.Reports.Where(r => r.Published != null && r.Circle==null && (!sharedOnly || r.Post != null))
             .OrderByDescending(r => sharedOnly ? r.Post!.Day : r.Published!.Day)
             .ThenByDescending(r => r.Played).Skip(Math.Max(0,offset)).Take(Math.Clamp(limit,0,20))
             .Select(r => new SignedReport(r.Fixture,r.Result,r.Byline,r.Citation,r.Copy,r.Published!.Day,
@@ -106,7 +106,7 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         var report = OwnDispatch(career,fixture);
-        if (report.Published == null || report.Post != null)
+        if (report.Published == null || report.Post != null || report.Circle!=null)
             throw new InvalidOperationException("Only a published report can be shared once.");
         var post = new PressPost(PressKey(career,fixture,PressBook.Shared),_world.CurrentDate);
         return UpdateDispatch(career,report with { Post = post },PressBook.Shared);

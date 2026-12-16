@@ -292,4 +292,68 @@ public partial class MainScene
         }
         Read(directory.Accounts[0],0);
     }
+
+    private void PrintStandCopies(VBoxContainer page,Action back)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var owner=GetSelectedOrganization();
+        var copies=_simulator.StandCopies(owner.Id);
+        var folder=DocumentSurface(page,"document",Newsprint,1,24,16);
+        var bar=Columns(folder,12);
+        BoldLabel(bar,T("GROUP COPIES","ТОЛЬКО ДЛЯ ГРУППЫ")+"   /   "+owner.Name,19,Burgundy)
+            .SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        RoomLink(bar,T("Latest edition","Свежий выпуск"),back).Name="circle-return";
+        Rule(folder,Ink,3);
+        if (copies.Count==0)
+        {
+            OverviewLabel(folder,T("No copies for this group.","Для этой группы нет заметок."),18,MutedInk);
+            return;
+        }
+        var picker=new OptionButton{Name="circle-issue",FitToLongestItem=false,SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        folder.AddChild(picker);
+        var detail=ColumnBody(folder);
+        var ids=copies.Select(c=>c.Fixture).ToHashSet();
+        var games=_world.Fixtures.Where(f=>ids.Contains(f.Id)).ToDictionary(f=>f.Id);
+        foreach (var copy in copies)
+        {
+            var match=games[copy.Fixture];
+            picker.AddItem(LongDate(copy.Day)+"   /   "+FixtureLabel(match));
+        }
+        void Read(int i)
+        {
+            ClearChildren(detail);
+            var choice=copies[i];
+            bool hidden=choice.Article==null;
+            if (choice.Article is { } item)
+            {
+                var spread=Columns(detail,20);
+                var story=ColumnBody(spread,1.4f);
+                var proof=ColumnBody(spread);
+                var match=games[choice.Fixture];
+                var venue=_world.VenueOf(match);
+                var art=StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
+                var attendance=_world.MatchdayPlans.Single(p=>p.Outcome?.HistoryId==item.Attendance).Outcome;
+                MemberPrint(proof,"circle-ground",art,LongDate(match.Date)+"   /   "+venue.Ground,
+                    FixtureLabel(match),198,29);
+                EditorialLabel(story,item.Byline,26,Ink);
+                var line=EditorialLabel(story,T("Opinion · ","Мнение · ")+item.Copy,22,Ink);
+                line.Name="circle-text";
+                if (item.Updated is { } when)
+                    OverviewLabel(story,PressAction(PressBook.Updated)+"   /   "+LongDate(when)+"   ·   "+item.Correction,
+                        18,Burgundy).Name="circle-correction";
+                var tally=T($"From our group · {attendance.Attendance} attended",$"От нашей группы · {attendance.Attendance} на трибуне");
+                SeasonLink(proof,tally,"circle-attendance",()=>OpenArchiveRecord(item.Attendance));
+                SeasonLink(story,item.Citation,"circle-source",()=>OpenArchiveRecord(item.Result));
+            }
+            else OverviewLabel(detail,T("Hidden in this group’s file.","Заметка скрыта в папке группы."),18,MutedInk);
+            RoomLink(detail,hidden ? T("Show this copy","Показать заметку") : T("Hide this copy","Скрыть заметку"),()=>
+            {
+                _simulator.FileStandCopy(owner.Id,choice.Fixture,!hidden);
+                copies=_simulator.StandCopies(owner.Id);
+                Read(i);
+            },false).Name="circle-file";
+        }
+        picker.ItemSelected+=index=>Read((int)index);
+        Read(0);
+    }
 }

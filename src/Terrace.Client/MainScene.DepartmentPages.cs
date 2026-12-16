@@ -218,18 +218,27 @@ public partial class MainScene
             }
             _refreshFront += RefreshFixtures;
             RefreshFixtures();
-            SeasonLink(press, BiographyText("Contributors and clubs","Авторы и клубы"), "news-directory", () =>
+            void OpenSupplement(bool internalMail)
             {
                 spread.Hide();
-                var profiles = ColumnBody(page);
-                _refreshFront = () =>
+                var profiles=ColumnBody(page);
+                void Back()=>ReadPaper(desk,"newspaper");
+                _refreshFront=()=>
                 {
                     ClearChildren(profiles);
-                    PrintDirectory(profiles, () => ReadPaper(desk,"newspaper"));
+                    if (internalMail) PrintStandCopies(profiles,Back);
+                    else PrintDirectory(profiles,Back);
                 };
                 _refreshFront();
-                _campaignScroll.ScrollVertical = 0;
-            });
+                _campaignScroll.ScrollVertical=0;
+            }
+            SeasonLink(press,BiographyText("Contributors and clubs","Авторы и клубы"),"news-directory",
+                ()=>OpenSupplement(false));
+            var circle=SeasonLink(press,BiographyText("Group copies","Только для группы"),"news-circle",
+                ()=>OpenSupplement(true));
+            void CheckMail()=>circle.Visible=_simulator.StandCopies(GetSelectedOrganization().Id).Count>0;
+            _refreshFront+=CheckMail;
+            CheckMail();
             SeasonLink(press, Ui("archive-title"), "news-open-index", () => ReadPaper(desk, "archive"));
             UnfoldPaper(paper, _newsFold);
             RefreshNewsDesk();

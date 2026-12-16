@@ -15,6 +15,8 @@ public sealed record Dispatch(FixtureId Fixture, CharacterId Reporter, string By
     public PublishedCopy? Published { get; init; }
     public DispatchCorrection? Correction { get; init; }
     public PressPost? Post { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public StandCopy? Circle { get; init; }
 
     [JsonIgnore] public DateOnly Deadline => PressBook.Close(Played, Desk);
     [JsonIgnore] public string Score => FormattableString.Invariant($"{HomeGoals}–{AwayGoals}");
@@ -26,6 +28,7 @@ public sealed record Dispatch(FixtureId Fixture, CharacterId Reporter, string By
     {
         yield return DraftId;
         if (Published is { } issue) yield return issue.Id;
+        if (Circle is { } copy) yield return copy.Id;
         if (Correction is { } correction) yield return correction.Id;
         if (Post is { } post)
         {
@@ -69,7 +72,7 @@ public sealed class PressBook
     public static decimal Fee(PressDesk desk) => desk == PressDesk.FinalScore ? 4m : 7m;
     public static DateOnly Close(DateOnly date, PressDesk desk) => DateOnly.FromDayNumber(
         Math.Min(DateOnly.MaxValue.DayNumber, date.DayNumber + (desk == PressDesk.FinalScore ? 2 : 7)));
-    public static bool IsRecord(string type) => type is Drafted or Issued or Updated or Shared or Replied;
+    public static bool IsRecord(string type) => type is Drafted or Issued or Updated or Shared or Replied or StandCopy.Evidence;
 
     // Press actions are derived from immutable evidence, never from the next public calendar draw.
     public static EventId Key(EventId start, FixtureId fixture, DateOnly day, string action)
@@ -89,11 +92,24 @@ public sealed class PressBook
         yield return Entry(Issued, issue.Day, report.SignedCopy, report.DraftId.Value, issue.Payment);
         if (report.Correction is { } update)
             yield return Entry(Updated, update.Day, update.Copy, issue.Id.Value);
+        if (report.Circle is { } copy)
+            yield return Entry(StandCopy.Evidence,copy.Day,report.SignedCopy,issue.Id.Value,copy.Group.Value,copy.Attendance.Value);
         if (report.Post is not { } post) yield break;
         yield return Entry(Shared, post.Day, report.Citation, issue.Id.Value);
         if (post.Reply is { } reply)
             yield return Entry(Replied, reply.Day, reply.Byline + " · " + reply.Voice, post.Id.Value, reply.Reader.Value);
     }
+}
+
+/// <summary>One restricted circulation of an author's signed column. Filing the
+/// copy is a local editorial preference and leaves the original intact.</summary>
+public sealed record StandCopy(EventId Id, DateOnly Day, OrganizationId Group, EventId Attendance, bool Filed=false)
+{
+    public const string Evidence="SupporterCircleCopy";
+
+    public static bool Together(Dispatch article,MatchdayPlan plan) =>
+        plan.FixtureId==article.Fixture && plan.Outcome is {Attendance:>1} outcome &&
+        outcome.ResolvedOn==article.Played && outcome.Attendees.Contains(article.Reporter);
 }
 
 public sealed record FeaturedColumn(EventId Post, DateOnly Since);

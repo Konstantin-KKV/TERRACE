@@ -27,6 +27,9 @@ func ink_before() -> bool:
 func ink_after(_article: Dictionary) -> bool:
     return true
 
+func continue_after_issue(_report: Dictionary) -> bool:
+    return true
+
 func continue_after_letter(_report: Dictionary) -> bool:
     return true
 
@@ -68,6 +71,7 @@ func run() -> void:
     var printed := await article()
     if not check(printed.get("Published") != null and printed.get("Post") == null and stored.DraftId == printed.DraftId,
         "An issue lacked its original or went to the board automatically."): return
+    if not await continue_after_issue(printed): return
     if not await click("press-share",true): return
     if not await click(choose("+1 day","+1 день")): return
     if not find_button("press-update",true) and not await click("read-reporting",true): return

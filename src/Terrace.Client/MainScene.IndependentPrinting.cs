@@ -102,6 +102,12 @@ public partial class MainScene
     {
         var journal = career.Press?.Publication;
         var last = journal?.LastOrDefault();
+        if (article?.Circle!=null)
+        {
+            OverviewLabel(sheet,BiographyText("Your group copy stays private. Only public articles can be printed for sale.",
+                "Этот экземпляр остался в группе. Для продажи можно печатать только заметки с доски."),17,MutedInk);
+            article=null;
+        }
         if (article?.Published == null && last == null) return;
         string T(string en,string ru) => BiographyText(en,ru);
         void Do(Func<PrintEntry> act) => RunCareerAction(() => PrintReceipt(act()),"read-reporting");
