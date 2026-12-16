@@ -58,3 +58,7 @@ The five paired reading-room seeds confirm prices and annual capacity but have i
 ## 2060805 · Dossier scope
 
 The cup and byline dispute cover fictional peers in the Red Stars pilot. The missed advance remains an open grievance. Mediation is limited to the byline and does not settle a debt. International play, succession during a pending review and broader audiences are open. Check other languages and historical free text separately from the translated decision and minutes.
+
+## f6f2669 · Scope of leave
+
+The group break covers the current pilot cup and a second volunteer duty in the following week. It does not model every cause of absence or formal discipline. The two review periods need player feedback. Leave blocks group attendance for that organization only. The visual shortage, manual save timing and wrapped identifier issues found during this iteration were corrected and rechecked.

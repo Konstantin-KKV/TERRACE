@@ -507,3 +507,7 @@ V711 has restricted aid and a private shortfall comparison. Next use existing pa
 ## After 2060805
 
 V151 now has a neutral disagreement with six replies and a separate withdrawal. Use the actual community cup team for V161. Check a voluntary break against a paid home plan, an existing two-person banner order and the next away trip. Retain both charges and let the group postpone its banner. Keep personal support separate from the collective record.
+
+## After f6f2669
+
+The V161 comparison now tracks real time, volunteer fatigue, a paid production order, cancellation and dated returns. Next exercise existing presentation preferences with the same saved consequences. Preserve amounts, dates and choices when sensitive wording is condensed. Test both languages and legacy preferences.

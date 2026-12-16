@@ -157,3 +157,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2060805
 
 175 implemented (110 scoped passes and 65 to recheck), 559 partial, 55 missing, one blocked. 1,289 automated cases passed. Optional format 96 links a paid open meeting to private decisions and actual players or witnesses. Seven native routes on both languages. Continue with the V161 absence and recovery comparison.
+
+## Through f6f2669
+
+177 implemented (112 scoped passes and 65 to recheck), 558 partial, 54 missing, one blocked. 1,299 automated cases passed. Optional format 97 persists a scoped group break, private workshop shift, any rescheduling and review. Before changing the forecast, check the two carrier paths and the group travel controls.

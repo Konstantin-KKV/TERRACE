@@ -156,3 +156,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 3ea7472 | [Kalinovka food drive](../qa/PHASE_8_PANTRY.md) | 416 + 860, 15 script tests. Twelve native passes and 74 captures across aid, held gifts, depot controls and localization rechecks. |
 | 07a9184 | Food drive recovery | Independently restored source and 1,276 tests. Gallery of 362 captures. Universal Mac app checked on Intel with and without local art. |
 | 2060805 | [Byline question](../qa/PHASE_8_STAND_DEBATE.md) | 416 + 873, 15 observer checks. Fourteen native runs with 72 images. Rechecked 82 distinct historical case and language pairs with 504 images. |
+| b42a423 | Byline recovery | Fresh clone, Git tree and fsck checks, 1,289 restored tests, 372 images, 19-image selection and six prior recordings. |
+| f6f2669 | [Missing carrier](../qa/PHASE_8_STAND_RELIEF.md) | 416 + 883, 15 script tests. Eight native runs with 48 captures. Rechecked 86 distinct historical route and language pairs with 532 captures. |

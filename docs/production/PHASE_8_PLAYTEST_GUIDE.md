@@ -116,3 +116,7 @@ Return to the [print table](../qa/PHASE_8_PRINT_RESIDENCY.md) on 1 September 202
 ### A byline on the home stand
 
 In the default campaign, host Railway Terrace Group in Relationships. Ask who will write for the stand. Try a joint amateur cup, or accept two accounts and book the next home match. Read the minutes after a week or two. In a separate career give the advance first, wait five weeks, hold a new meeting and compare the response. See [the seven routes](../qa/PHASE_8_STAND_DEBATE.md).
+
+### When the banner needs two people
+
+[Missing carrier](../qa/PHASE_8_STAND_RELIEF.md) covers the dated home order, cup, workshop shift and away ticket. Watch the distinction between attendance as an individual and doing group work. A personal ticket does not fill the vacant carrying position. The transfer link is available only when the replacement date has enough confirmed capacity.
