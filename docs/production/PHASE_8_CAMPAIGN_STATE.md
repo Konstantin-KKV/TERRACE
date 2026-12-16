@@ -75,3 +75,9 @@ Optional save features through v66 are integrated. The private invitation uses e
 ## After 4f724d4
 
 Highest optional save features are the 50th-year chronicle at v67 and a frozen, locally edited world at v68. A regular campaign keeps its lowest sufficient format. The [editor guide](PHASE_8_LOCAL_WORLDS.md) describes the two league templates, empty slot restriction, validation and retained drafts. Public historical results and the private original artwork are separate. Continue the [strategy controls](PHASE_8_STRATEGY_BALANCE.md), especially access to paid trips and departures. Keep the unpaid alternative and the no-intervention histories in the archive.
+
+## Through 066cb4e
+
+The pilot can now lose individual members over repeated unaddressed omissions. The full 32-run [retention study](PHASE_8_RETENTION.md) distinguishes a member on pause from a resignation. With expansion the council lost 17, the standing delegate lost two and targeted rotation lost none but left two on break in the matched late scenario. No fixed policy brought anyone back after a break. A separate controlled branch recovered attendance by covering the original omitted person. The prospective successor question is still open.
+
+Optional artwork overrides now distinguish successive intake years. Format 69 introduces historical marks in two fictional countries and private notebook choices. Format 71 adds joint-issue royalties after a verified performance. Integrate voluntary work changes at 70, sporting figures at 72 and the succession study at 73. Check lower and mixed formats again. Work on optional multi-sport societies follows at 74. Recheck the symbol routes only after the client build completes. Continue to separate QA receipts, internal play and external gates.

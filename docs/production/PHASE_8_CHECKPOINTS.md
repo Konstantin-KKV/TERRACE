@@ -104,3 +104,7 @@ This history records exact implementation revisions in subsequent evidence commi
 | e39fecf | [Mixed match years](../qa/PHASE_8_MATCH_CHRONICLE.md) | 411 + 697 together with the yearbook. Paid booklet, taught work and a delegated archive, with 14 of 15 identical control digests. |
 | 2a4daf9 | [Annual credits](../qa/PHASE_8_ANNUAL_CREDITS.md) | Same suite. Two art and two cup journeys in Godot. Reopened the original grid and separated semifinals from the placing team. |
 | 4f724d4 | [Local intake and drafts](PHASE_8_LOCAL_WORLDS.md) | 411 + 697. Both native languages and ordinary linked campaign passed. Additional missing finance or governance and pilot city collision tests passed. |
+| c878bf2 | [Retention](PHASE_8_RETENTION.md) | 411 + 698, 32 careers, 160 reopened checkpoints, native council requests and underlying travel records in RU and EN. |
+| 5ec905d | [Intake portraits](PHASE_8_CIRCUIT_PORTRAITS.md) | 412 + 698. Separate seeds, local profile overrides, reversion, missing art, sandbox and original circuit. |
+| 085a82a | [Joint issues](PHASE_8_INDEPENDENT_PUBLICATION.md) | 412 + 702. RU 720p, EN 1080p and a separate ordinary co-op. Paid 6 out of 24, transferred 18. Fixed the narrow caption and checked its actual width. |
+| 066cb4e | [Dated symbols](../qa/PHASE_8_SYMBOLS.md) | 412 + 705. RU 720p keyboard and EN 1080p, plus the 720p English joint issue. An early route launched before client build completion lacked the controls. Both routes passed with the built client. |
