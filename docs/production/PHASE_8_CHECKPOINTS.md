@@ -53,3 +53,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 432f82c | [Local service milestones](PHASE_8_GROUP_SERVICE.md) | Matched horizons and two integrated real archives, RU 720p printed and EN 1440p retained. The final five years still lacked selected-group events for two historians. |
 | 6746fce | [One-sector rehearsal](PHASE_8_CREW_FORECAST.md) | Integrated suite 406 + 527. Two-person RU cut from 60 to 40 and three-person EN original 60 passed with saved receipt. Multi-sector assignments remain open. |
 | 1ab4041 | [Guest conversations](../research/PHASE_8_GUEST_CONVERSATIONS.md) | 406 + 533. RU 720p pointer and EN 1080p keyboard both verified a private meeting after actual visits. The two travel receipts still total 161.33. |
+| f077f37 | Evidence register | Reconciled controller and native results through the visit follow-up. |
+| cf2dd45 | [Linked cohorts](PHASE_8_LINKED_COHORTS.md) | 406 + 534. Two years of named intakes, legacy catch-up, private exclusion, admitted recommendations, continuation across tiers and native year-five searches in RU and EN. |
