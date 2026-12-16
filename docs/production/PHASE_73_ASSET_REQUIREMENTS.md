@@ -1,0 +1,5 @@
+# Stadium production assets · 7.3
+
+[Art bible](../design/ART_BIBLE.md), [design system](../design/DESIGN_SYSTEM.md), [inventory](../assets/ASSET_MANIFEST.json), [allowlist](../assets/RUNTIME_EXPORT_ALLOWLIST.json) and [review status](../assets/LEGAL_REVIEW_STATUS.md) govern this pass. Retain the six existing sightlines, club palette, supplied local studies and export fallback. Use the existing licensed font stack. Keep developer photographs and example audio outside the export.
+
+Existing code projects cloth, flags, cards, spectators and staged chant accents. The menu mentions a photographed flare. The previous runtime has no corresponding active smoke, confetti or flare-like stage cues. Use authored abstract colour, paper, haze and lighting layers. Never import an unverified recording, song, badge or human likeness. The kit inventory lists 54 WAV entries. The old native mixer already provides room, stadium, interface and travel sources. Verify actual use separately from availability. Release clearance remains open.
