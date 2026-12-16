@@ -616,17 +616,15 @@ public partial class MainScene
 
     private Action _refreshStencils;
 
-    private DesignColour WorkshopClubInk()
-    {
-        var club = _world.Clubs[GetSelectedOrganization().ClubId];
-        return TerraceDesign.PaletteFor(club).Kind switch
+    private DesignColour WorkshopClubInk() =>
+        TerracePresentation.FieldInkFor(GetSelectedOrganization().ClubId) switch
         {
-            TerraceDesign.ClubPaletteKind.Red => DesignColour.Red,
-            TerraceDesign.ClubPaletteKind.Green => DesignColour.Green,
-            TerraceDesign.ClubPaletteKind.Blue => DesignColour.Blue,
+            "red" or "burgundy" => DesignColour.Red,
+            "blue" => DesignColour.Blue,
+            "green" => DesignColour.Green,
+            "yellow" => DesignColour.Yellow,
             _ => DesignColour.Black
         };
-    }
 
     private void BuildStencilRack(VBoxContainer board)
     {

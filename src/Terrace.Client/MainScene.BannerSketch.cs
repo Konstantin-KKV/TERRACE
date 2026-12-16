@@ -62,14 +62,7 @@ public partial class MainScene
         var art = practice ? ReadLesson(out error) : BannerSketch.Edit(current, _draftLayers, _selectedLayer, _lockedCuts);
         var original = _draftLayers.ToArray();
         var originalName = _designName.Text;
-        var club = _world.Clubs[GetSelectedOrganization().ClubId];
-        var ink = TerraceDesign.PaletteFor(club).Kind switch
-        {
-            TerraceDesign.ClubPaletteKind.Red => DesignColour.Red,
-            TerraceDesign.ClubPaletteKind.Green => DesignColour.Green,
-            TerraceDesign.ClubPaletteKind.Blue => DesignColour.Blue,
-            _ => DesignColour.Black
-        };
+        var ink = WorkshopClubInk();
         bool CanApply() => original.SequenceEqual(_draftLayers) && _designName.Text == originalName &&
             (!practice || _editedDesign == null && original.Length == 0 && originalName.Length == 0);
         string T(string en, string ru) => BiographyText(en, ru);
