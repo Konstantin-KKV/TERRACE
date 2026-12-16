@@ -50,3 +50,9 @@ TERRACE_QA_DRAIN_MANAGED_SCENES=1 "$GODOT_BIN" --path src/Terrace.Client \
 ```
 
 The pointer route injects Godot mouse events. The keyboard route seeds focus on selected controls, sends key events, and verifies focus changes. Search terms are supplied directly to the field. The pointer route opens the register programmatically and the keyboard route unfolds it with Enter. This evidence does not cover independent human discoverability, physical typing or all journeys in §39.
+
+### Final paid-list correction
+
+The 24-case matrix above used 05d4328. It caught an additional distinction between 20 vehicle places, 13 eligible travellers and 12 people the council could confirm. The paid passenger list now uses the same limit as the stadium forecast. Unconfirmed names and missing vehicle seats have different explanations. The replacement menu identifies its entries as candidates. New single-place match reports use the singular, and English archive display corrects the earlier sentence without modifying saved minutes.
+
+At 2a47089 the RU and EN 720p routes opened the actual paid list with --passengers, then completed the 13-person and 12-person forks respectively. Both keyboard replacement routes and the Russian succession route passed again. The test evidence directories are ready-ru, ready-en, keyboard-ru, keyboard-en and hand-ready. The screen matrix and film retain their original capture revisions. Keyboard focus outlines at the viewport edge remain a cosmetic review item.

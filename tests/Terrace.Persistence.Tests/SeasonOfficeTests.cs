@@ -96,6 +96,45 @@ public sealed class SeasonOfficeTests
         Assert.Throws<InvalidDataException>(() => Reload(world));
     }
 
+    [Theory]
+    [InlineData(true, SeasonOffice.Failed)]
+    [InlineData(false, SeasonOffice.Refused)]
+    public void Lost_availability_or_trust_defeats_an_order_without_a_refund(bool absent, string outcome)
+    {
+        var world = FirstSeason();
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        foreach (var fixture in sim.UpcomingMatchdays(id).ToArray()) Visit(world, sim, fixture);
+        sim.AdvanceTo(new DateOnly(2028, 7, 1));
+        var group = world.Organizations[id];
+        var away = sim.UpcomingMatchdays(id).First(f => f.AwayClubId == group.ClubId);
+        sim.AdvanceTo(away.Date.AddDays(-1));
+        Agenda(world, sim);
+        var lead = sim.AvailableDelegates(id).First();
+        sim.SetTravelDelegate(id, lead);
+        sim.ConfirmMatchdayPlan(id, away.Id, MatchdayPlanCatalog.AwayRail);
+        var cash = world.Organizations[id].Cash;
+        if (absent) sim.ChangeMembershipStatus(id, lead, MembershipStatus.InactiveMember);
+        else
+        {
+            // A controlled trust shock, isolated from the booking and price.
+            var chair = group.LeaderId!.Value;
+            var at = world.Relationships.FindIndex(r => r.From == lead && r.To == chair);
+            if (at >= 0) world.Relationships[at] = world.Relationships[at] with { Trust = -10 };
+            else world.Relationships.Add(new Relationship(lead, chair, -10, 0, true));
+        }
+        world = Reload(world);
+        sim = CampaignSimulator.ForLivePilot(world);
+        Assert.DoesNotContain(lead, sim.AvailableDelegates(id));
+        sim.AdvanceTo(away.Date);
+        world = Reload(world);
+        var note = Assert.Single(world.History, h => h.Type == outcome);
+        Assert.Equal(lead.Value, note.RelatedEntityIds.ElementAt(1));
+        Assert.DoesNotContain(world.History, h => h.Type == SeasonOffice.Delivered);
+        Assert.Equal(cash, world.Organizations[id].Cash);
+        Assert.Null(world.MatchdayPlans.Single(p => p.OrganizationId == id && p.FixtureId == away.Id).Cancellation);
+    }
+
     [Fact]
     public void Advance_payment_is_not_a_second_bill_and_real_work_informs_the_budget()
     {
