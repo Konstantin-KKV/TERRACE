@@ -42,6 +42,24 @@ public sealed partial class CampaignSimulator
     public bool HasAttended(CharacterId characterId, FixtureId fixtureId) =>
         _world.PassportStamps.Any(stamp => stamp.CharacterId == characterId && stamp.FixtureId == fixtureId);
 
+    /// <summary>Return only the reader's own attendance evidence behind a private guest meeting.</summary>
+    public PassportStamp? PersonalMeetingStamp(EventId id, CharacterId reader)
+    {
+        if (_world.Career is not { } career || career.CharacterId != reader ||
+            career.Commitments.FirstOrDefault(c => c.RecordId == id) is not
+                { Kind: CareerCommitmentKind.MeetSupporter, Subject: { } game, Counterpart: { } guest, OrganizationId: { } group } meeting ||
+            _world.History.FirstOrDefault(h => h.Id == id) is not
+                { Type: GuestConversation.Evidence, RestrictedTo.Count: 0, RelatedEntityIds.Count: 6 or 7 } note ||
+            note.Date != meeting.On || !_world.GuestSectors.ContainsKey(new FixtureId(game))) return null;
+        var mine = _world.PassportStamps.FirstOrDefault(s => s.FixtureId.Value == game && s.CharacterId == reader);
+        var theirs = _world.PassportStamps.FirstOrDefault(s => s.FixtureId.Value == game && s.CharacterId == guest);
+        if (mine is not { Venue: MatchdayVenue.Away } || theirs is not { Venue: MatchdayVenue.Away } ||
+            theirs.OrganizationId != group || mine.Date != theirs.Date) return null;
+        var proof = new GuestConversation(mine, theirs,
+            note.RelatedEntityIds.Count == 7 ? new EventId(note.RelatedEntityIds.Last()) : null);
+        return proof.Receipt(meeting.On) == id && note.RelatedEntityIds.SequenceEqual(proof.References()) ? mine : null;
+    }
+
     /// <summary>Whether at least one member attended the fixture with the organization.</summary>
     public bool HasAttended(OrganizationId organizationId, FixtureId fixtureId) =>
         _world.PassportStamps.Any(stamp => stamp.OrganizationId == organizationId && stamp.FixtureId == fixtureId);

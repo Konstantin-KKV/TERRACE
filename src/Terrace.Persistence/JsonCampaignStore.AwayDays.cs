@@ -25,7 +25,17 @@ public sealed partial class JsonCampaignStore
         var links = new HashSet<EventId>();
         var stamps = world.PassportStamps.Where(s => s.CharacterId == actor.Id).ToLookup(s => s.FixtureId);
         var matches = world.Fixtures.ToDictionary(f => f.Id);
-        var tickets = career.Trips.Select(t => matches[t.FixtureId].Date).ToHashSet();
+        var tickets = career.Trips.ToLookup(t => matches[t.FixtureId].Date);
+        // Keep history positions only for returned bookings and their local replacements.
+        var order = new Dictionary<EventId, int>();
+        if (career.Trips.Any(PersonalRefund.Closed))
+            for (int i = 0; i < world.History.Count; ++i)
+            {
+                var h = world.History[i];
+                if ((h.Type == PersonalRefund.Evidence || h.Type.StartsWith("PersonalAway", StringComparison.Ordinal))
+                    && !order.TryAdd(h.Id, i))
+                    throw new InvalidDataException("A local decision or ticket return has a repeated identifier.");
+            }
         var plans = world.MatchdayPlans.ToLookup(p => p.FixtureId);
         var last = career.StartedOn;
         void Require(EventId id, DateOnly on, string type, List<Guid> refs)
@@ -40,7 +50,7 @@ public sealed partial class JsonCampaignStore
             if (snapshot.FormatVersion < AwayDayFormatVersion || day is null || !Enum.IsDefined(day.Choice)
                 || !matches.TryGetValue(day.Fixture, out var match) || match.Kind != FootballFixtureKind.Club
                 || day.Day != match.Date || actor.ClubAffinity != match.AwayClubId || !used.Add(day.Day)
-                || tickets.Contains(day.Day) || day.ChosenOn < last || day.ChosenOn > world.CurrentDate
+                || day.ChosenOn < last || day.ChosenOn > world.CurrentDate
                 || day.Day.DayNumber - day.ChosenOn.DayNumber is < 1 or > PersonalAwayDay.NoticeDays
                 || (day.Group != null) != (day.Choice == AwayDayChoice.WithGroup)
                 || day.Group is { } group && (!world.Organizations.TryGetValue(group, out var org) || org.ClubId != actor.ClubAffinity)
@@ -52,6 +62,15 @@ public sealed partial class JsonCampaignStore
             last = day.ChosenOn;
             List<Guid> refs = [actor.Id.Value, day.Fixture.Value];
             if (day.Group.HasValue) refs.Add(day.Group.Value.Value);
+            foreach (var ticket in tickets[day.Day])
+            {
+                if (!PersonalRefund.Closed(ticket) || day.Group != null || ticket.OutcomeId is not { } returned ||
+                    !order.TryGetValue(returned, out int release) ||
+                    !order.TryGetValue(day.Decision, out int choice) || release >= choice ||
+                    world.History[release].Date > day.ChosenOn)
+                    throw new InvalidDataException("A local alternative requires a prior ticket return.");
+                refs.Add(returned.Value);
+            }
             if (day.Journey is { } route)
             {
                 if (day.Group == null || route != GroupTravelHours.For(world, actor.ClubAffinity, match))

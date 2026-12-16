@@ -908,10 +908,12 @@ public partial class MainScene
         if (venue == MatchdayVenue.Away) GuestPlaces(decision, match);
         var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
         var balance = _simulator.PersonalHoursBalance(match.Date);
+        var returned = trip != null && PersonalRefund.Closed(trip);
+        if (returned) ReturnedTicket(decision, trip);
         if (career.AwayDays?.FirstOrDefault(d => d.Day == match.Date) is { } planForDay)
             AwayDayReceipt(decision, planForDay, balance, career);
-        else if (trip != null && PersonalRefund.Closed(trip))
-            ReturnedTicket(decision, trip);
+        else if (returned)
+            AwayDayOptions(decision, match, career, afterReturn: true);
         else if (trip is not null)
         {
             CareerKicker(decision, CareerUi("decision-booked"), MutedInk);
@@ -988,7 +990,7 @@ public partial class MainScene
         BiographyText($"Day before {route.Outward} h · matchday {route.Matchday} h · next day {route.Return} h",
             $"Накануне {route.Outward} ч · в день матча {route.Matchday} ч · на следующий день {route.Return} ч");
 
-    private void AwayDayOptions(VBoxContainer ticket, Fixture match, PersonalCareer career)
+    private void AwayDayOptions(VBoxContainer ticket, Fixture match, PersonalCareer career, bool afterReturn = false)
     {
         var choices = _simulator.PersonalAwayOffers(match.Id);
         if (choices.Count == 0) return;
@@ -996,9 +998,13 @@ public partial class MainScene
         var pay = PersonalAwayDay.ShiftPay(trained);
         var page = new VBoxContainer { Name = "away-day-choices" };
         ticket.AddChild(page);
-        CareerKicker(page, BiographyText("BEFORE YOU BUY A TICKET", "ДО ПОКУПКИ БИЛЕТА"), Burgundy);
-        OverviewLabel(page, BiographyText("Choose once for this date. Without a booking or a sign-up, the group travels without you.",
-            "Выбор на эту дату окончательный. Без билета или записи группа поедет без вас."), 17, Ink);
+        CareerKicker(page, afterReturn ? BiographyText("STAY IN TOWN", "ОСТАТЬСЯ В ГОРОДЕ")
+            : BiographyText("BEFORE YOU BUY A TICKET", "ДО ПОКУПКИ БИЛЕТА"), Burgundy);
+        OverviewLabel(page, afterReturn
+            ? BiographyText("Choose once for this date. Your refund is already in your account.",
+                "Возврат уже в личной кассе. Выбор на эту дату окончательный.")
+            : BiographyText("Choose once for this date. Without a booking or a sign-up, the group travels without you.",
+                "Выбор на эту дату окончательный. Без билета или записи группа поедет без вас."), 17, Ink);
         var actionButtons = new List<Button>();
         foreach (var offer in choices)
         {
@@ -1120,7 +1126,7 @@ public partial class MainScene
             {
                 Name = $"post-{fixture.Id.Value}",
                 Text = $"{fixture.Date.ToString(_russian ? "dd.MM" : "d MMM", UiCulture)} · {CareerUi(away ? "away" : "home")}"
-                    + (booked ? " · " + CareerUi("rail-paid") : reserved != null ? BiographyText(" · returned", " · возврат") : planned ? " · ✓" : string.Empty),
+                    + (booked ? " · " + CareerUi("rail-paid") : reserved != null ? BiographyText(" · returned", " · возврат") + (planned ? " ✓" : "") : planned ? " · ✓" : string.Empty),
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,

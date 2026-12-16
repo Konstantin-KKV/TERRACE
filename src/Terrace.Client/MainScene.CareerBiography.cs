@@ -7,6 +7,14 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string PassportCountry(string country) => !_russian ? country : country switch
+    {
+        "Russia" => "Россия",
+        "Germany" => CircuitRegister.For("terrace-rhine").Regions[0].CountryRu,
+        "Serbia" => CircuitRegister.For("terrace-danube").Regions[0].CountryRu,
+        _ => country
+    };
+
     private const int CareerBiographyRecordLimit = 12;
     private const int PassportStampLimit = 4;
     private CharacterId? _careerPassportHolder;
@@ -87,7 +95,7 @@ public partial class MainScene
         if (passport.Cities.Count > 0)
             FieldLine(holder, BiographyText("Cities", "Города"), string.Join(", ", passport.Cities.Select(AtlasCityLabel)));
         if (passport.Countries.Count > 0)
-            FieldLine(holder, BiographyText("Countries", "Страны"), string.Join(", ", passport.Countries.Select(name => _russian && name == "Russia" ? "Россия" : name)));
+            FieldLine(holder, BiographyText("Countries", "Страны"), string.Join(", ", passport.Countries.Select(PassportCountry)));
         var toCome = career.Trips.Count(trip => trip.Result is null);
         if (toCome > 0)
             BoldLabel(holder, BiographyText($"Tickets for matches to come: {toCome}", $"Билеты на предстоящие матчи: {toCome}"), 18, Ink)
@@ -314,7 +322,7 @@ public partial class MainScene
         head.AutowrapMode = TextServer.AutowrapMode.Off;
         var match = _world.Fixtures.FirstOrDefault(item => item.Id == entry.FixtureId) is { } fixture ? FixtureLabel(fixture) : entry.Match;
         BoldLabel(body, entry.Score is { } score ? $"{match} {score}" : match, 18, Ink);
-        OverviewLabel(body, $"{entry.Ground}, {AtlasCityLabel(entry.City)}" + (entry.Country is { } country ? " · " + (_russian && country == "Russia" ? "Россия" : country) : string.Empty),
+        OverviewLabel(body, $"{entry.Ground}, {AtlasCityLabel(entry.City)}" + (entry.Country is { } country ? " · " + PassportCountry(country) : string.Empty),
             17, MutedInk);
         var company = entry.OrganizationId is null
             ? BiographyText("Independently", "Самостоятельно")

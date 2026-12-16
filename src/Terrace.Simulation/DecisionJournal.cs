@@ -91,7 +91,8 @@ public sealed partial class CampaignSimulator
         foreach (var game in _world.Fixtures.Where(f => f.Date >= today && f.Date.DayNumber <= end.DayNumber + 4
                      && _world.SupporterVenueOf(club, f) != null))
         {
-            if (career.Trips.Any(t => t.FixtureId == game.Id) || career.AwayDays?.Any(d => d.Fixture == game.Id) == true)
+            if (career.Trips.Any(t => t.FixtureId == game.Id && (!PersonalRefund.Closed(t) || JourneyHomeHours(game.Date) > 0))
+                || career.AwayDays?.Any(d => d.Fixture == game.Id) == true)
             {
                 yield return new(DecisionTopic.Match, game.Result == null ? DecisionPriority.Commitment : DecisionPriority.Result,
                     game.Date, Fixture: game.Id);

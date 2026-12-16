@@ -19,9 +19,17 @@ public sealed partial class CampaignSimulator
         if (fixture.Kind != FootballFixtureKind.Club || fixture.AwayClubId != actor.ClubAffinity ||
             fixture.Result is not null || fixture.Date.DayNumber - _world.CurrentDate.DayNumber is < 1 or > PersonalAwayDay.NoticeDays
             || ItineraryAt(career, fixture.Date) != null
-            || career.Trips.Any(t => GetFixture(t.FixtureId).Date == fixture.Date)
             || career.AwayDays?.Any(d => d.Day == fixture.Date) == true)
             return [];
+        // A surrendered ticket frees the date for local activities, never a second claim on
+        // travel. ItineraryAt guards the lodging and return leg of an ongoing journey.
+        bool released = false;
+        foreach (var ticket in career.Trips)
+        {
+            if (GetFixture(ticket.FixtureId).Date != fixture.Date) continue;
+            if (!PersonalRefund.Closed(ticket)) return [];
+            released = true;
+        }
         var hours = PersonalFreeHours(fixture.Date);
         List<AwayDayOffer> offers = [];
         void Offer(AwayDayChoice choice, OrganizationId? group = null, bool access = true)
@@ -42,9 +50,10 @@ public sealed partial class CampaignSimulator
                 : career.Health < PersonalAwayDay.MinimumHealth(choice) ? AwayDayBlock.Health : null;
             offers.Add(new(choice, group, block) { Journey = journey });
         }
-        foreach (var group in CareerOrganizations().Where(o => MatchdayRoster(o).Contains(actor.Id)).OrderBy(o => o.Id.Value))
-            if (CancelledMatchdayPlanFor(group.Id, id) == null)
-                Offer(AwayDayChoice.WithGroup, group.Id, CanAttendFixture(group, fixture, actor.Id));
+        if (!released)
+            foreach (var group in CareerOrganizations().Where(o => MatchdayRoster(o).Contains(actor.Id)).OrderBy(o => o.Id.Value))
+                if (CancelledMatchdayPlanFor(group.Id, id) == null)
+                    Offer(AwayDayChoice.WithGroup, group.Id, CanAttendFixture(group, fixture, actor.Id));
         if (actor.Age(fixture.Date) >= 18) Offer(AwayDayChoice.StationShift);
         Offer(AwayDayChoice.AtHome);
         return offers;
@@ -58,6 +67,9 @@ public sealed partial class CampaignSimulator
         var fixture = GetFixture(id);
         var refs = new List<Guid> { career.CharacterId.Value, id.Value };
         if (group.HasValue) refs.Add(group.Value.Value);
+        else
+            foreach (var returned in career.Trips.Where(t => PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date == fixture.Date))
+                refs.Add(returned.OutcomeId!.Value.Value);
         int total = selection.Hours;
         if (selection.Journey is { } route)
         {

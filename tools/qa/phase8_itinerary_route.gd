@@ -206,7 +206,18 @@ func meet_traveller() -> bool:
     if not await capture_folio("07-after.png",node(key)): return false
     if not await reload_career(): return false
     var resumed := await read_pointer_save()
-    return check(resumed.PersonalCareer.Commitments == after.PersonalCareer.Commitments, "Private meeting changed on reload")
+    if not check(resumed.PersonalCareer.Commitments == after.PersonalCareer.Commitments, "Private meeting changed on reload"): return false
+    if not await click("read-career-path",true) or not await click("career-path-Groups",true): return false
+    if not check(current_record() == receipt[0].Id and node("career-guest-visit") != null, "Guest visit is missing from this meeting"): return false
+    if not await capture_folio("08-meeting.png",node("career-path-detail")): return false
+    if not await click("career-source-travel-book", true): return false
+    var stamp := root.gui_get_focus_owner()
+    if not check(stamp != null and stamp.get_meta("fixture_id","") == meeting.Subject, "Wrong personal stamp for the introduction"): return false
+    if not await capture("09-stamp.png"): return false
+    var names := current_scene.find_children("*","Label",true,false)
+    if not check(names.any(func(n): return n.is_visible_in_tree() and n.text.contains(choose("Germany","Германия"))),
+        "Passport country not localized"):return false
+    return await return_to_entry(receipt[0].Id)
 
 func return_tickets(before: Dictionary, partial: bool) -> bool:
     var owner: String = before.PersonalCareer.CharacterId.Value
@@ -224,14 +235,34 @@ func return_tickets(before: Dictionary, partial: bool) -> bool:
         "Ticket closure or payment count is incorrect"): return false
     if not check(node("ticket-returned") != null, "Missing credit on the closed ticket"): return false
     if not await capture_folio("11-returned.png", node("career-fixture-page")): return false
+    var local := OS.get_cmdline_user_args().has("--local")
+    if partial:
+        if not check(node("away-day-choices") == null, "A day away cannot be spent back home"): return false
+    elif local:
+        if not check(find_button("away-day-WithGroup", true, true) == null, "A returned ticket cannot become a group place"): return false
+        if not await click("away-day-AtHome", true): return false
+        if not check(node("ticket-returned") != null and node("away-day-receipt") != null,
+            "The local decision hid a previous receipt"): return false
+        var fixtures := current_scene.find_children("post-*", "Button", true, false)
+        if not await click_button(fixtures[0]) or not await click("away-day-StationShift", true): return false
+        if not await capture_folio("12-local.png", node("career-fixture-page")): return false
+        var scheduled := await read_pointer_save()
+        if not check(scheduled.PersonalCareer.get("AwayDays",[]).size() == 2, "Missing local choices before loading"): return false
     if not await reload_career(): return false
     var after := await read_pointer_save()
     if not check(after.Transactions == paid.Transactions and after.PersonalCareer.Trips == paid.PersonalCareer.Trips,
         "Returns changed after loading"): return false
+    if local and not check(after.PersonalCareer.get("AwayDays",[]).size() == 2, "Two local decisions must survive reload"): return false
     for step in 3:
         if after.CurrentDate == "2026-07-25": break
         if not await click("campaign-advance-fixture", true): return false
         after = await read_pointer_save()
+    if local:
+        var dates: Array = after.PersonalCareer.AwayDays
+        var wages: Array = after.Transactions.filter(func(t): return t.Category == "Personal: Station shift")
+        if not check(dates[0].Result == 6 and dates[1].Result == 5 and wages.size() == 1 and wages[0].Date == "2026-07-18",
+            "Wrong post-return local outcome or duplicate wage"): return false
+        if not await reload_career(): return false
     var stamps: Array = after.PassportStamps.filter(func(s): return s.CharacterId == owner)
     var first: Array = after.PassportStamps.filter(func(s): return s.Date == "2026-07-18")
     return check(after.CurrentDate == "2026-07-25" and stamps.size() == (1 if partial else 0)

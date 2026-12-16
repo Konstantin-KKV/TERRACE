@@ -77,6 +77,13 @@ public sealed partial class GuestAdmissionTests
         Assert.Equal(match.Id.Value, receipt.Subject);
         Assert.Equal(text, live.PersonalCommitmentText(receipt.RecordId, actor));
         Assert.Null(live.PersonalCommitmentText(receipt.RecordId, leader));
+        var ownStamp = live.PersonalMeetingStamp(receipt.RecordId, actor);
+        Assert.NotNull(ownStamp);
+        Assert.Equal(match.Id, ownStamp.FixtureId);
+        Assert.Equal(actor, ownStamp.CharacterId);
+        Assert.NotNull(ownStamp.PersonalTripId);
+        Assert.Null(live.PersonalMeetingStamp(receipt.RecordId, leader));
+        Assert.Null(live.PersonalMeetingStamp(ownStamp.HistoryId, actor));
         Assert.Empty(reopened.History.Single(h => h.Id == receipt.RecordId).RestrictedTo!);
         Assert.Contains(new Relationship(actor,leader,0,0,true),reopened.Relationships);
         Assert.Contains(new Relationship(leader,actor,0,0,true),reopened.Relationships);
@@ -118,6 +125,9 @@ public sealed partial class GuestAdmissionTests
         Assert.Contains(new Relationship(leader,actor,0,gain,true),resumed.Relationships);
         Assert.Contains(new Relationship(actor,leader,0,0,true),resumed.Relationships);
         Assert.Equal(2,resumed.Career!.Commitments.Count);
+        var live = CampaignSimulator.ForLivePilot(resumed);
+        Assert.Equal(match.Id, live.PersonalMeetingStamp(resumed.Career.Commitments[0].RecordId, actor)!.FixtureId);
+        Assert.Equal(next.Id, live.PersonalMeetingStamp(resumed.Career.Commitments[1].RecordId, actor)!.FixtureId);
         Assert.Throws<InvalidDataException>(() => Reload(world,j => j["History"]!.AsArray()
             .Last(h => h!["Type"]!.GetValue<string>() == GuestConversation.Evidence)!["RelatedEntityIds"]![6] =
             world.Career.Keepsakes![0].HistoryId.Value));

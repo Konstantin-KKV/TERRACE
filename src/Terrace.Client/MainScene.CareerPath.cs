@@ -72,7 +72,8 @@ public partial class MainScene
             }
             else if (commitments[id].FirstOrDefault() is { } role)
                 entries.Add(new(record, StoryKind.Groups, role.Counterpart is { } participant
-                    ? (role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && record.RestrictedTo is { Count: 0 }
+                    ? (record.Type == GuestConversation.Evidence ? BiographyText("After the trip", "После выезда")
+                        : role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && record.RestrictedTo is { Count: 0 }
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
@@ -404,7 +405,15 @@ public partial class MainScene
                 AddCareerPortrait(witness, other, 98);
                 var contact = ColumnBody(witness);
                 EditorialLabel(contact, other.Name, 24, Ink);
-                if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
+                if (role is { Kind: CareerCommitmentKind.MeetSupporter, Subject: not null } &&
+                    _simulator.PersonalMeetingStamp(role.RecordId, career.CharacterId) is { } shared)
+                {
+                    OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink)
+                        .Name = "career-guest-visit";
+                    OverviewLabel(contact, shared.Ground, 17, MutedInk);
+                    Link("travel-book", "My stamp", "Мой штамп", () => _showStoryStamp?.Invoke(shared.FixtureId));
+                }
+                else if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
                     || role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && entry.Event.RestrictedTo is { Count: 0 })
                     OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
