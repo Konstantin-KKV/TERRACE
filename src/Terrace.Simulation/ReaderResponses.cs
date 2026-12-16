@@ -4,7 +4,13 @@ namespace Terrace.Simulation;
 
 public sealed record ReaderOptions(EventId Letter,FixtureId Fixture,DateOnly Today,EventId? Correction,
     bool CanWrite,OrganizationId? Meeting);
-public sealed record BoardReply(EventId Letter,DateOnly On,string Byline,string Copy,EventId? Correction);
+public sealed record BoardReply(EventId Letter,DateOnly On,string Byline,string? Copy,EventId? Correction,
+    ReaderReaction? Reaction=null)
+{
+    public static BoardReply? Public(ReaderResponse? answer,string byline) =>
+        answer is {Meeting:null} line && (line.Copy!=null || line.Reaction!=null)
+            ? new(line.Letter,line.Day,byline,line.Copy,line.Correction,line.Reaction) : null;
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -22,9 +28,9 @@ public sealed partial class CampaignSimulator
     public BoardReply? PublishedResponse(EventId letter)
     {
         if (_world.Career is not {Press:{ } book} career ||
-            career.ResponseTo(letter) is not {Copy:{ } copy,Meeting:null} line) return null;
+            career.ResponseTo(letter) is not {Meeting:null} line) return null;
         var report=book.Reports.Single(r=>r.Post?.Reply?.Id==letter);
-        return new(letter,line.Day,report.Byline,copy,line.Correction);
+        return BoardReply.Public(line,report.Byline);
     }
 
     public ReaderOptions? ReaderChoices(FixtureId fixture)
@@ -57,16 +63,23 @@ public sealed partial class CampaignSimulator
         return new(reply.Id,fixture,day,report.Correction?.Id,PersonalFreeHours(day)>0,meeting);
     }
 
-    public ReaderResponse AnswerReader(ReaderOptions seen,string? publicCopy)
+    public ReaderResponse AnswerReader(ReaderOptions seen,string? publicCopy) =>
+        RecordResponse(seen,publicCopy,null);
+
+    public ReaderResponse ReactToReader(ReaderOptions seen,ReaderReaction reaction) =>
+        RecordResponse(seen,null,reaction);
+
+    private ReaderResponse RecordResponse(ReaderOptions seen,string? publicCopy,ReaderReaction? reaction)
     {
         var career=ActiveCareer();
         if (seen==null || ReaderChoices(seen.Fixture)!=seen ||
-            (publicCopy==null ? seen.Meeting==null : !seen.CanWrite || !PressBook.ValidCopy(publicCopy)))
+            (reaction is { } mark ? !Enum.IsDefined(mark) :
+                publicCopy==null ? seen.Meeting==null : !seen.CanWrite || !PressBook.ValidCopy(publicCopy)))
             throw new InvalidOperationException("Recheck this witness, the published version and today's availability.");
         var article=OwnDispatch(career,seen.Fixture);
         var post=article.Post!;
         EventId? meeting=null;
-        if (publicCopy==null)
+        if (reaction==null && publicCopy==null)
         {
             var who=post.Reply!.Reader;
             var group=seen.Meeting!.Value;
@@ -75,7 +88,7 @@ public sealed partial class CampaignSimulator
             meeting=note.Id;
             career.Commitments.Add(new(CareerCommitmentKind.MeetSupporter,seen.Today,2,note.Id,group,who));
         }
-        var answer=new ReaderResponse(seen.Letter,post.Id,seen.Today,seen.Correction,publicCopy,meeting,default);
+        var answer=new ReaderResponse(seen.Letter,post.Id,seen.Today,seen.Correction,publicCopy,meeting,default){Reaction=reaction};
         var receipt=AddPersonalHistory(ReaderResponse.Evidence,answer.Caption(),answer.References(article));
         var entry=answer with { Record=receipt.Id };
         (career.Responses??=[]).Add(entry);

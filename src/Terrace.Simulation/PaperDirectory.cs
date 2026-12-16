@@ -68,8 +68,7 @@ public sealed class PaperDirectory
                 if (article.Published==null || article.Post is not { } post ||
                     !played.TryGetValue(article.Fixture,out var source) || source!=article.Result) continue;
                 var fixture=current[article.Fixture];
-                BoardReply? answer=answers?.GetValueOrDefault(post.Id) is {Copy:{ } copy} line
-                    ? new(line.Letter,line.Day,article.Byline,copy,line.Correction) : null;
+                var answer=BoardReply.Public(answers?.GetValueOrDefault(post.Id),article.Byline);
                 var entry=new PublicCutting(source,post.Day,article.Byline,fixture,article.Copy,article.Correction,
                     Answer:answer,Post:post.Id);
                 if (portfolio?.GetValueOrDefault(post.Id) is { } listing &&

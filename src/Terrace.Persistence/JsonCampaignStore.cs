@@ -133,7 +133,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReaderResponseVersion = 104;
     internal const int FeaturedColumnVersion = 105;
     internal const int PortfolioVersion = 106;
-    public const int CurrentFormatVersion = PortfolioVersion;
+    internal const int ReaderReactionVersion = 107;
+    public const int CurrentFormatVersion = ReaderReactionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -163,7 +164,8 @@ public sealed partial class JsonCampaignStore
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.Career?.Portfolio!=null ? PortfolioVersion
+            FormatVersion = world.Career?.Responses?.Any(r=>r.Reaction!=null)==true ? ReaderReactionVersion
+                : world.Career?.Portfolio!=null ? PortfolioVersion
                 : world.Career?.FeaturedColumn!=null ? FeaturedColumnVersion
                 : world.Career?.Responses!=null || world.Career?.MutedReaders!=null ? ReaderResponseVersion
                 : world.ClubTransitions.Any(t=>t.Federation?.Gate!=null) ? GateContributionVersion

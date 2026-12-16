@@ -623,7 +623,7 @@ public partial class MainScene
             var dispatch=career.Press.Reports.Single(r=>r.Post?.Id==answer.Post);
             PrintLine(note,PaperName(dispatch.Desk),dispatch.Post.Reply.Byline);
             OverviewLabel(note,dispatch.Citation,17,Ink);
-            OverviewLabel(note,answer.Copy ?? BiographyText("Compared our accounts in person. No public reply.",
+            OverviewLabel(note,answer.Reaction is { } mark ? ReactionText(mark) : answer.Copy ?? BiographyText("Compared our accounts in person. No public reply.",
                 "Сверили впечатления лично. На доске ответа нет."),19,Burgundy).Name="board-memory";
             RoomLink(links,BiographyText("Original column","К статье"),()=>
             {

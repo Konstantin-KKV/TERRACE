@@ -255,7 +255,7 @@ public partial class MainScene
                 if (item.Correction!=null)
                     OverviewLabel(paper,PressAction(PressBook.Updated)+"   /   "+LongDate(item.Correction.Day)+"   ·   "+item.Correction.Copy,18,Burgundy);
                 if (item.Answer!=null)
-                    OverviewLabel(paper,T("Author’s reply · ","Ответ автора · ")+item.Answer.Byline+"   /   "+LongDate(item.Answer.On)+"   ·   "+item.Answer.Copy,18,Ink);
+                    OverviewLabel(paper,T("Author’s reply · ","Ответ автора · ")+item.Answer.Byline+"   /   "+LongDate(item.Answer.On)+"   ·   "+PublicAnswer(item.Answer),18,Ink);
                 var label=T("Read the signed statement","Открыть заявление с подписью");
                 if (item.Match is {Result:{ } score} game)
                     label=item.Cover==null && ReferenceEquals(item,items[0]) ? T("Match record","Протокол матча") :

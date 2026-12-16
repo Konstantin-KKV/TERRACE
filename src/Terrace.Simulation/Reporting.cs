@@ -132,13 +132,30 @@ public sealed partial class CampaignSimulator
     private void ReadPressShares(PersonalCareer career,DateOnly day)
     {
         if (career.Press is not { } press) return;
+        var pending=press.Reports.Where(r=>r.Post is {Reply:null} p &&
+            p.Day.DayNumber+1==day.DayNumber).ToArray();
+        if (pending.Length==0) return;
+        // Only a known witness can be thanked or invited to give someone else
+        // a turn. A reaction never grants a ticket or overrides availability.
+        var rotation=new Dictionary<CharacterId,ReaderReaction>();
+        if (career.Responses is { } answers)
+        {
+            var marks=answers.Where(a=>a.Applies(day)).ToArray();
+            if (marks.Length>0)
+            {
+                var authors=press.Reports.Select(r=>r.Post?.Reply).OfType<ReaderLetter>()
+                    .ToDictionary(l=>l.Id,l=>l.Reader);
+                foreach (var mark in marks) rotation[authors[mark.Letter]]=mark.Reaction!.Value;
+            }
+        }
         var answered = new HashSet<CharacterId>();
-        foreach (var report in press.Reports.Where(r => r.Post is { Reply: null } p &&
-                     p.Day.DayNumber + 1 == day.DayNumber).ToArray())
+        foreach (var report in pending)
         {
             var stamp = _world.PassportStamps.Single(s => s.CharacterId == career.CharacterId && s.FixtureId == report.Fixture);
             var visitors = _world.PassportStamps.Where(s => s.FixtureId == report.Fixture
-                && s.CharacterId != career.CharacterId && !answered.Contains(s.CharacterId)).OrderBy(s => s.CharacterId.Value);
+                && s.CharacterId!=career.CharacterId && !answered.Contains(s.CharacterId)
+                && rotation.GetValueOrDefault(s.CharacterId)!=ReaderReaction.OtherVoices)
+                .OrderByDescending(s=>rotation.ContainsKey(s.CharacterId)).ThenBy(s=>s.CharacterId.Value);
             foreach (var other in visitors)
             {
                 var reader = GetCharacter(other.CharacterId);

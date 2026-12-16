@@ -19,6 +19,9 @@ public sealed partial class JsonCampaignStore
 
     private static void ValidateResponses(WorldState world,int version)
     {
+        bool marks=world.Career?.Responses?.Any(r=>r?.Reaction!=null)==true;
+        if (marks ? version<ReaderReactionVersion : version==ReaderReactionVersion)
+            throw new InvalidDataException("A board reaction is missing or incompatible.");
         var proof=world.History.Where(h=>h.Type==ReaderResponse.Evidence).ToArray();
         if (world.Career is not { } career || career.Responses==null && career.MutedReaders==null)
         {
@@ -43,6 +46,7 @@ public sealed partial class JsonCampaignStore
         bool Earlier(EventId left,EventId right)=>order[left].Count()==1 && order[right].Count()==1 &&
             order[left].First()<order[right].First();
         var meetings=new HashSet<EventId>();
+        var decisions=new Queue<(CharacterId Reader,ReaderResponse Choice)>();
         int line=0;
         foreach (var response in career.Responses)
         {
@@ -55,8 +59,11 @@ public sealed partial class JsonCampaignStore
                 note.Description!=response.Caption() || note.Provenance!=DataProvenance.Simulated ||
                 !note.RelatedEntityIds.SequenceEqual(response.References(report)) ||
                 response.Correction!=(report.Correction is { } edit && Earlier(edit.Id,note.Id) ? edit.Id : (EventId?)null) ||
-                (response.Copy==null)==(response.Meeting==null) || response.Copy!=null && !PressBook.ValidCopy(response.Copy))
+                (response.Reaction is { } mark
+                    ? !Enum.IsDefined(mark) || response.Meeting!=null || response.Copy!=null
+                    : (response.Copy==null)==(response.Meeting==null) || response.Copy!=null && !PressBook.ValidCopy(response.Copy)))
                 throw new InvalidDataException("The board response lost its parent, scope or correction.");
+            if (response.Reaction!=null) decisions.Enqueue((letter.Reader,response));
             if (response.Meeting is not { } appointment) continue;
             var witness=world.PassportStamps.Single(s=>s.FixtureId==report.Fixture && s.CharacterId==letter.Reader);
             if (!meetings.Add(appointment) || !Earlier(appointment,note.Id) || witness.OrganizationId is not { } group ||
@@ -64,6 +71,19 @@ public sealed partial class JsonCampaignStore
                 !held.RelatedEntityIds.SequenceEqual([career.CharacterId.Value,group.Value,letter.Reader.Value,letter.Id.Value]) ||
                 !career.Commitments.Contains(new(CareerCommitmentKind.MeetSupporter,response.Day,2,appointment,group,letter.Reader)))
                 throw new InvalidDataException("The private meeting lacks a co-attendee or appointment.");
+        }
+        if (decisions.Count==0) return;
+        var lastChoice=new Dictionary<CharacterId,ReaderResponse>();
+        foreach (var letter in career.Press.Reports.Select(r=>r.Post?.Reply).OfType<ReaderLetter>().OrderBy(l=>l.Day))
+        {
+            while (decisions.TryPeek(out var queued) && queued.Choice.Day<letter.Day)
+            {
+                lastChoice[queued.Reader]=queued.Choice;
+                decisions.Dequeue();
+            }
+            if (lastChoice.TryGetValue(letter.Reader,out var earlier) && earlier.Reaction==ReaderReaction.OtherVoices &&
+                earlier.Applies(letter.Day))
+                throw new InvalidDataException("This witness was giving other readers a turn.");
         }
     }
 }

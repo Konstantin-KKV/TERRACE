@@ -70,7 +70,7 @@ public partial class MainScene
                 : correction!=null ? BiographyText("Before correction","До уточнения")
                 : BiographyText("Author’s reply","Ответ автора");
             BoldLabel(page,when+"   /   "+answer.Byline+"   /   "+LongDate(answer.On),17,Burgundy);
-            OverviewLabel(page,answer.Copy,18,Ink).Name="board-answer";
+            OverviewLabel(page,PublicAnswer(answer),18,Ink).Name="board-answer";
         }
     }
 
@@ -313,13 +313,21 @@ public partial class MainScene
         }
         else if (_simulator.ReaderChoices(article.Fixture) is { } offer)
         {
-            void Answer(string copy)=>RunCareerAction(()=>
+            void Answer(string copy,ReaderReaction? mark=null)=>RunCareerAction(()=>
             {
-                var decision=_simulator.AnswerReader(offer,copy);
+                var decision=mark is { } reaction ? _simulator.ReactToReader(offer,reaction) : _simulator.AnswerReader(offer,copy);
                 _boardPencil.Remove(letter.Id);
                 _pressFixture=article.Fixture;
                 return ResponseTitle(decision);
             },"board-receipt");
+            BoldLabel(margin,T("One public reaction · no time cost","Одна реакция на доске · без затрат времени"),16,Burgundy);
+            var quick=Columns(margin,8);
+            RoomLink(quick,T("Thank the writer","Поблагодарить"),()=>Answer(null,ReaderReaction.Thanks),false)
+                .Name="board-thanks";
+            RoomLink(quick,T("Other voices","Слово другим"),()=>Answer(null,ReaderReaction.OtherVoices),false)
+                .Name="board-rotate";
+            OverviewLabel(margin,T("For 28 days, give this witness priority or let other attendees write instead. A reaction replaces a reply or meeting.",
+                "На 28 дней дайте приоритет этому очевидцу или передайте слово другим. Реакция заменит ответ или встречу."),16,MutedInk);
             var editor=new LineEdit{Name="board-copy",MaxLength=PressBook.Limit,
                 PlaceholderText=T("Public reply to the witness","Публичный ответ очевидцу"),
                 Text=_boardPencil.GetValueOrDefault(letter.Id,""),SizeFlagsHorizontal=SizeFlags.ExpandFill};
@@ -345,7 +353,14 @@ public partial class MainScene
         }
     }
 
-    private string ResponseTitle(ReaderResponse response)=>response.Meeting==null ?
+    private string ReactionText(ReaderReaction reaction)=>reaction==ReaderReaction.Thanks ?
+        BiographyText("Thank you for writing.","Спасибо за письмо.") :
+        BiographyText("Let’s hear from a different part of the ground.","Дадим слово другим зрителям.");
+
+    private string PublicAnswer(BoardReply answer)=>answer.Reaction is { } reaction ? ReactionText(reaction) : answer.Copy;
+
+    private string ResponseTitle(ReaderResponse response)=>response.Reaction!=null ?
+        BiographyText("My reaction","Моя реакция") : response.Meeting==null ?
         BiographyText("My public reply","Мой ответ на доске") : BiographyText("Meeting with a reader","Встреча с читателем");
 
     private void BuildPressDigest(VBoxContainer margin,PersonalCareer career,Character supporter)
