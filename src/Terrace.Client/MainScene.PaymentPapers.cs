@@ -9,7 +9,7 @@ using Terrace.Simulation;
 /// <summary>Draw the group's ticket, refund, premises and printing papers from the filed payment and its issuing record.</summary>
 public partial class MainScene
 {
-    private enum PaymentPaperForm { RailTicket, CreditNote, Tenancy, PrintOrder }
+    private enum PaymentPaperForm { RailTicket, CreditNote, Tenancy, PrintOrder, Display }
 
     private sealed record PaymentPaperLine(string Label, string Value, string Name);
 
@@ -47,7 +47,7 @@ public partial class MainScene
         ClearChildren(_paymentForm);
         var sheet = paper?.Form;
         _paymentForm.Visible = sheet is not null;
-        _paymentForm.SetMeta("paper_form", sheet?.Form switch { PaymentPaperForm.RailTicket => "rail-ticket", PaymentPaperForm.CreditNote => "credit-note", PaymentPaperForm.Tenancy => "tenancy", PaymentPaperForm.PrintOrder => "print-order", _ => string.Empty });
+        _paymentForm.SetMeta("paper_form", sheet?.Form switch { PaymentPaperForm.RailTicket => "rail-ticket", PaymentPaperForm.CreditNote => "credit-note", PaymentPaperForm.Tenancy => "tenancy", PaymentPaperForm.PrintOrder => "print-order", PaymentPaperForm.Display => "stand-account", _ => string.Empty });
         _paymentForm.SetMeta("transaction_id", sheet?.Transaction.ToString("N") ?? string.Empty);
         _paymentForm.SetMeta("original_transaction_id", sheet?.OriginalTransaction?.ToString("N") ?? string.Empty);
         _paymentForm.SetMeta("booked_fare", sheet?.BookedFare.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty);
@@ -58,6 +58,16 @@ public partial class MainScene
         _receiptFacts.Visible = false;
         switch (sheet.Form)
         {
+            case PaymentPaperForm.Display:
+                Rule(_paymentForm, Ink, 2);
+                PaperCaps(_paymentForm, $"{sheet.Band}   /   {sheet.Number}", 16, Burgundy);
+                BoldLabel(_paymentForm, sheet.Subject, 20, Ink).Name = "payment-stand-subject";
+                foreach (var line in sheet.Lines)
+                    PaperFigureRow(_paymentForm, line.Label, line.Value, line.Name, line == sheet.Lines[^1]);
+                Rule(_paymentForm, RuleInk, 1);
+                BoldLabel(_paymentForm, sheet.Mark, 19, Burgundy).Name = "payment-stand-status";
+                OverviewLabel(_paymentForm, sheet.Terms, 17, Ink);
+                break;
             case PaymentPaperForm.CreditNote: DrawCreditNote(_paymentForm, sheet); break;
             case PaymentPaperForm.RailTicket: DrawRailTicket(_paymentForm, sheet); break;
             case PaymentPaperForm.Tenancy: DrawTenancyPaper(_paymentForm, sheet); break;

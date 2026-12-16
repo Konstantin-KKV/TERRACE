@@ -83,7 +83,8 @@ public partial class MainScene
 
     private string LocalBudgetReportLine(string line)
     {
-        if (!_russian) return line;
+        if (!_russian) return line.StartsWith(StandEdition.Category + ": ", StringComparison.Ordinal)
+            ? LedgerCategoryText(StandEdition.Category) + line[StandEdition.Category.Length..] : line;
         var split = line.LastIndexOf(": ", StringComparison.Ordinal);
         var count = line.LastIndexOf(" (", StringComparison.Ordinal);
         if (split < 0 || count <= split) return line;

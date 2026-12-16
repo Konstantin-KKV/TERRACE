@@ -1,0 +1,102 @@
+extends "matchday_pointer_route.gd"
+
+# Two genuine debits in a disposable campaign. Check receipts, totals, visibility and the archived fixture after load.
+func control(key: String) -> Control:
+    return current_scene.find_child(key,true,false) as Control
+
+func copy_of(key: String) -> String:
+    var node := control(key) as Label
+    return node.text if node != null and node.is_visible_in_tree() else ""
+
+func query(id: String, words: String) -> void:
+    var field := control(id) as LineEdit
+    field.text = words
+    field.text_changed.emit(words)
+
+func near_top(id: String) -> void:
+    var target := control(id)
+    var page := control("campaign-scroll") as ScrollContainer
+    for frame in 5: await process_frame
+    page.scroll_vertical += int(target.global_position.y - page.global_position.y) - 5
+    for frame in 3: await process_frame
+
+func run() -> void:
+    var isolated := "terrace-p73-books-" + Crypto.new().generate_random_bytes(12).hex_encode()
+    ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+    ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
+    save_path = ProjectSettings.globalize_path("user://campaign-save.json")
+    if not check(save_path.get_base_dir().get_file() == isolated and not FileAccess.file_exists(save_path), "Save isolation failed"): return
+    russian = OS.get_cmdline_user_args().has("--language=ru")
+    if not check(change_scene_to_file("res://StartScene.tscn") == OK, "Startup failed"): return
+    await scene_changed
+    await process_frame
+    if not await click("start-new", true): return
+    if not await click(choose("Coordinated flags", "Флаги по секторам")): return
+    if not await click(choose("Pay 60 and confirm Coordinated flags", "Внести 60 и утвердить «Флаги по секторам»")): return
+    if not await click(choose("Open paid plan ·", "Открыть оплаченный план ·"), false, true): return
+    var menu := control("stand-edition-menu") as OptionButton
+    if not check(menu != null and menu.is_visible_in_tree() and menu.item_count == 5,"Missing programme choices"): return
+    menu.select(4)
+    menu.item_selected.emit(4)
+    if not check("108" in copy_of("stand-edition-quote") and "892" in copy_of("stand-edition-quote"),"Quote does not reconcile"): return
+    if not await click("stand-edition-order",true): return
+    var saved := await read_pointer_save()
+    if not check(saved.get("Choreographies",[]).size() == 1 and saved.Choreographies[0].Edition.Cost == 48,"Missing paid edition"): return
+    var order: Dictionary = saved.Choreographies[0]
+    var payment := str(order.Edition.Payment).replace("-","")
+    var history := str(order.Edition.Receipt).replace("-","")
+    var original := str(order.TransactionId).replace("-","")
+    if not await click("stand-edition-receipt",true): return
+    for frame in 8: await process_frame
+    if not check(control("archive-open-document").get_meta("history_id","") == history and
+        "108" in copy_of("archive-paper-facts") and choose("Panorama","Панорама") in copy_of("archive-selected-detail"),"Wrong archive receipt"): return
+    await near_top("archive-desk")
+    if not await capture("edition-archive.png"): return
+    if not await click("archive-payment-" + payment,true): return
+    if not check(copy_of("cashbook-spendable") == "892" and "108" in copy_of("cashbook-spending") and
+        control("cashbook-count").get_meta("net","") == "-108" and "892" in copy_of("ledger-selected-balance"),
+        "Cash, receipt and monthly outflow differ"): return
+    var form := control("cashbook-payment-paper")
+    if not check(form.get_meta("paper_form","") == "stand-account" and form.get_meta("transaction_id","") == payment and
+        form.get_meta("original_transaction_id","") == original and control("payment-stand-combined").get_node("amount").text == "108",
+        "Print and programme not paired"): return
+    await near_top("cashbook-receipt")
+    if not await capture("edition-ledger.png"): return
+    if not await click("cashbook-related-payment",true): return
+    if not check(form.get_meta("transaction_id","") == original and "940" in copy_of("ledger-selected-balance"),"Original payment not restored"): return
+    if not await click("cashbook-related-payment",true): return
+    if not await click("ledger-return-to-index",true): return
+    if not check(control("archive-open-document").get_meta("history_id","") == history, "Lost archived receipt"): return
+    for words in ["StandEditionOrdered", choose("Panorama","Панорама"), payment.left(8)]:
+        query("archive-search",words)
+        if not check(control("archive-records").item_count == 1 and control("archive-open-document").get_meta("history_id","") == history,
+            "Receipt missing from archive query " + words): return
+    if not await click("archive-payment-" + payment,true): return
+    var category := control("cashbook-category") as OptionButton
+    var index := -1
+    for i in range(1,category.item_count):
+        if category.get_item_metadata(i) == "StandEdition": index = i
+    if not check(index > 0 and category.get_item_text(index) == choose("Stand programme","Программа показа"),"Missing localized filter"): return
+    category.select(index)
+    category.item_selected.emit(index)
+    for words in ["StandEdition", "Panorama", payment.left(8), choose("Stand programme","Программа показа"), "48"]:
+        query("cashbook-search", words)
+        if not check(control("cashbook-count").get_meta("net","") == "-48" and form.get_meta("transaction_id","") == payment and
+            "108" in copy_of("cashbook-spending"),"Filtered payment or monthly balance incorrect " + words): return
+    if not await click("ledger-open-record",true): return
+    if not check(control("archive-open-document").get_meta("history_id","") == history, "Payment opened wrong record"): return
+    if not await click("archive-open-fixture",true): return
+    if not check(control("matchday-stand-stage").get_meta("programme","") == "Panorama","Wrong fixture from receipt"): return
+    if not await click("campaign-advance-fixture",true): return
+    var played := await read_pointer_save()
+    if not check(played.Choreographies[0].Edition.Result != null and played.Transactions.filter(
+        func(item): return item.Category == "StandEdition").size() == 1,"Missing or duplicate charge after performance"): return
+    if not await click(choose("Load","Загрузить")) or not await click("nav-records",true): return
+    query("archive-search","StandEditionOrdered")
+    if not await click("archive-payment-" + payment,true): return
+    if not check(choose("Full programme","Полный показ") in copy_of("payment-stand-status") and
+        control("cashbook-payment-paper").get_meta("transaction_id","") == payment, "Missing saved result"): return
+    if not await click("ledger-open-paid-fixture",true): return
+    if not check(control("matchday-stand-stage").get_meta("edition_result","") == "AsOrdered","Wrong match after load"): return
+    print("GODOT PHASE73 FINANCE PASS ",choose("EN","RU"), " ", root.size," print 60 + programme 48, monthly total 108, remaining 892, receipt and fixture reloaded")
+    root.close_requested.emit()

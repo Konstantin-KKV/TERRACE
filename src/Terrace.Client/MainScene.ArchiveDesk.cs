@@ -114,6 +114,9 @@ public partial class MainScene
         }
         IEnumerable<Guid> payments = entry.Type switch
         {
+            StandEdition.Ordered or "ChoreographyConfirmed" or "ChoreographyOutcome" or "ChoreographyCancelled"
+                when StandRecord(owner, entry.Id) is { Edition: { } edition } ordered
+                    => new[] { edition.Payment, ordered.TransactionId },
             HeadquartersCatalog.RoomRentedHistoryType or HeadquartersCatalog.RentPaidHistoryType
                 or HeadquartersCatalog.ReturnedHistoryType or HeadquartersCatalog.FitOutStartedHistoryType
                 => _world.HeadquartersCharges.Where(move => move.OrganizationId == owner && move.HistoryId == entry.Id).Select(move => move.TransactionId),
@@ -131,6 +134,9 @@ public partial class MainScene
             var transaction = _ledgerEntries[row];
             var link = RoomLink(_archivePaymentLinks, $"{paper.Title}  ·  {Money(Math.Abs(transaction.Amount))}", () => { _paymentBookmark = CaptureArchivePlace(); FocusPayment(id); });
             link.Name = $"archive-payment-{id:N}";
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            link.Alignment = HorizontalAlignment.Left;
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             link.SetMeta("transaction_id", id.ToString("N"));
         }
         _archiveSourceCover.Visible = _archivePaymentLinks.GetChildCount() != 0 || _archiveMatchday.Visible
@@ -281,6 +287,40 @@ public partial class MainScene
                 Form = rail
             };
         }
+        if (StandPayment(owner, transaction) is { Edition: { } paid } order &&
+            _world.Fixtures.FirstOrDefault(item => item.Id == order.FixtureId) is { } match)
+        {
+            var programme = transaction == paid.Payment;
+            var subject = PaidPrintSubject(order);
+            var name = EditionName(paid.Programme);
+            var print = Money(order.Cost);
+            var extra = Money(paid.Cost);
+            var combined = Money(order.Cost + paid.Cost);
+            var date = MatchDate(match.Date);
+            var status = ProgrammeStatus(order);
+            var title = programme ? BiographyText("Programme receipt", "Чек за оформление")
+                : BiographyText("Print receipt", "Чек за эскиз");
+            var facts = $"{FixtureLabel(match)} · {date}\n{subject} · {status}\n" +
+                BiographyText($"Print {print} + programme {extra} = {combined} in total",
+                    $"Эскиз {print} + оформление {extra} = {combined} за весь показ");
+            return new ReceiptPaper(programme ? "stand-programme" : "stand-print", title, facts)
+            {
+                Form = new PaymentPaperSheet(PaymentPaperForm.Display, transaction,
+                    BiographyText("Display account", "Счёт за показ"), PaperNumber(transaction))
+                {
+                    OriginalTransaction = order.TransactionId,
+                    Subject = programme ? subject : name,
+                    Mark = status,
+                    Terms = BiographyText("Two separate debits · no refund", "Два отдельных списания · без возврата"),
+                    Lines = new PaymentPaperLine[]
+                    {
+                        new(BiographyText("Print", "Эскиз") + " · " + MatchDate(order.ConfirmedOn), print, "payment-stand-print"),
+                        new(BiographyText("Programme", "Оформление") + " · " + MatchDate(paid.OrderedOn), extra, "payment-stand-programme"),
+                        new(BiographyText("Total for this display", "Всего за показ"), combined, "payment-stand-combined")
+                    }
+                }
+            };
+        }
         if (CreditNotePaper(owner, transaction) is { } credit) return credit;
         if (_world.HeadquartersCharges.FirstOrDefault(charge => charge.OrganizationId == owner && charge.TransactionId == transaction) is { } charge)
         {
@@ -374,6 +414,8 @@ public partial class MainScene
         if (entry is null) return;
         var paper = entry.Type switch
         {
+            StandEdition.Ordered when StandRecord(owner, entry.Id)?.Edition is { } edition
+                => PaymentPaper(owner, edition.Payment),
             "PolicySettled" => FiledBallotMinutes(owner, entry),
             "ChoreographyConfirmed" or "ChoreographyOutcome" => FiledDesignedDisplay(owner, entry),
             "MatchdayPlanConfirmed" when _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == owner && p.ConfirmationHistoryId == entry.Id) is { } plan

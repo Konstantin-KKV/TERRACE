@@ -52,6 +52,23 @@ public partial class MainScene
     // The selected group's own books, read once per ledger refresh; see ReconcileLedger.
     private sealed record LedgerFundMove(RestrictedFund Fund, FundMovement Movement, decimal BalanceAfter);
     private readonly Dictionary<Guid, decimal> _ledgerCashAfter = new();
+    // Two actual debits for the same display. Neither the combined price nor the outcome is a third movement.
+    private readonly Dictionary<Guid, Choreography> _standPayments = new();
+    private readonly Dictionary<EventId, Choreography> _standPapers = new();
+
+    private Choreography StandPayment(OrganizationId owner, Guid id) =>
+        _standPayments.TryGetValue(id, out var order) && order.OrganizationId == owner ? order : null;
+
+    private Choreography StandRecord(OrganizationId owner, EventId id) =>
+        _standPapers.TryGetValue(id, out var order) && order.OrganizationId == owner ? order : null;
+
+    private string PaidPrintSubject(Choreography order)
+    {
+        var title = LayoutName(order.LayoutId, order.LayoutLabel);
+        return order.Design is { } design
+            ? title + BiographyText($" · revision {design.Revision}", $" · версия {design.Revision}") : title;
+    }
+
     private readonly Dictionary<Guid, LedgerFundMove> _ledgerFundMoves = new();
     private List<FinancialTransaction> _ledgerBooksFor;
     private bool _ledgerCashReconciled;
@@ -226,7 +243,10 @@ public partial class MainScene
         spread.AddThemeConstantOverride("separation", 9);
         binding.AddChild(spread);
 
-        var cashbook = DocumentSurface(spread, "panel_dark", new Color("20211f"), 1.16f, 14, 12);
+        var books = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.16f };
+        books.AddThemeConstantOverride("separation", 9);
+        spread.AddChild(books);
+        var cashbook = DocumentSurface(books, "panel_dark", new Color("20211f"), 1f, 14, 12);
         cashbook.GetParent<Control>().SizeFlagsVertical = SizeFlags.ShrinkBegin;
         EditorialLabel(cashbook, _russian ? "КНИГА ПРОВОДОК" : "CASH MOVEMENTS", 26, Sheet);
         BuildPostingFilters(cashbook);
@@ -256,16 +276,18 @@ public partial class MainScene
         };
         _transactionList.ItemSelected += index => ShowLedgerEntry(SourceForPosting((int)index));
         cashbook.AddChild(_transactionList);
-        BuildMonthlyAccounts(binding);
+        BuildMonthlyAccounts(binding, books);
         var receipt = DocumentSurface(spread, "receipt", Sheet, 1.34f, 22, 12);
         _cashbookReceipt = receipt.GetParent<Control>();
         _cashbookReceipt.Name = "cashbook-receipt";
+        _cashbookReceipt.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         _receiptTitle = EditorialLabel(receipt, string.Empty, 29, Ink);
         _receiptTitle.Name = "cashbook-receipt-title";
         Rule(receipt, Ink, 1);
         _ledgerDirection = OverviewLabel(receipt, string.Empty, 17, MutedInk);
         _ledgerDirection.Name = "ledger-selected-direction";
         _ledgerAmount = EditorialLabel(receipt, string.Empty, 32, Ink);
+        _ledgerAmount.Name = "ledger-selected-amount";
         _ledgerAmount.AddThemeFontOverride("font", _figureFont);
         _ledgerDetail = OverviewLabel(receipt, string.Empty, 21, Ink);
         _ledgerBalance = OverviewLabel(receipt, string.Empty, 19, Ink);
@@ -275,9 +297,12 @@ public partial class MainScene
         BuildPaymentPaperForm(receipt);
         _ledgerFixtureCaption = BoldLabel(receipt, string.Empty, 21, Ink);
         _ledgerFixtureCaption.Name = "ledger-ticket-caption";
-        _ledgerMatchday = RoomLink(receipt, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
+        var receiptLinks = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        receiptLinks.AddThemeConstantOverride("h_separation", 14);
+        receipt.AddChild(receiptLinks);
+        _ledgerMatchday = RoomLink(receiptLinks, Ui("ledger-fixture"), () => OpenMatchday(_ledgerFixtureId));
         _ledgerMatchday.Name = "ledger-open-paid-fixture";
-        _ledgerRecord = RoomLink(receipt, LedgerUi("open-record"), () =>
+        _ledgerRecord = RoomLink(receiptLinks, LedgerUi("open-record"), () =>
         {
             if (_ledgerRecordId is { } id && _selectedReceiptTransaction is { } payment)
                 OpenArchiveRecord(id, transaction: payment);
@@ -388,6 +413,7 @@ public partial class MainScene
         BuildOriginalWording(record);
         var sources = BuildArchiveSourceTray(desk, record);
         _archiveMatchday = RoomLink(sources, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
+        _archiveMatchday.Name = "archive-open-fixture";
         _archiveFanzine = RoomLink(sources, FanzineCopy("Open printed issue", "Открыть номер"), () =>
         {
             if (_archiveFanzineId is { } id) OpenPrintedFanzine(id);
@@ -433,6 +459,20 @@ public partial class MainScene
             var move = _ledgerFundMoves.GetValueOrDefault(entry.Id);
             var journey = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == group
                 && (plan.TransactionId == entry.Id || plan.Cancellation?.RefundTransactionId == entry.Id));
+            var stand = StandPayment(group, entry.Id);
+            if (stand?.Edition is { } paid)
+            {
+                var viewingProgramme = paid.Payment == entry.Id;
+                var counterpart = viewingProgramme ? stand.TransactionId : paid.Payment;
+                if (_ledgerEntries.Any(item => item.Id == counterpart))
+                {
+                    _relatedCashId = counterpart;
+                    _relatedCashMovement.SetMeta("transaction_id", counterpart.ToString("N"));
+                    _relatedCashMovement.Text = viewingProgramme
+                        ? BiographyText($"Print receipt · {Money(stand.Cost)}", $"Чек за эскиз · {Money(stand.Cost)}")
+                        : BiographyText($"Programme receipt · {Money(paid.Cost)}", $"Чек за оформление · {Money(paid.Cost)}");
+                }
+            }
             if (journey?.Cancellation is { RefundTransactionId: { } refundId } cancellation)
             {
                 var viewingCredit = refundId == entry.Id;
@@ -453,7 +493,7 @@ public partial class MainScene
             _ledgerBalance.Text = LedgerStanding(entry, move);
             if (journey?.Cancellation?.RefundTransactionId == entry.Id && _ledgerEntries.FirstOrDefault()?.Id == entry.Id && move is null)
                 _ledgerBalance.Text = BiographyText($"Spendable cash now · {Money(organization.Cash)}", $"Свободно в кассе сейчас · {Money(organization.Cash)}");
-            _ledgerFixtureId = journey?.FixtureId
+            _ledgerFixtureId = stand?.FixtureId ?? journey?.FixtureId
                 ?? _world.ChantPlans.FirstOrDefault(song => song.OrganizationId == group && song.TransactionId == entry.Id)?.FixtureId
                 ?? _world.Choreographies.FirstOrDefault(display =>
                     (display.OrganizationId == group && display.TransactionId == entry.Id)
@@ -495,6 +535,16 @@ public partial class MainScene
     {
         _ledgerBooksFor = _ledgerEntries;
         _ledgerCashAfter.Clear();
+        _standPayments.Clear();
+        _standPapers.Clear();
+        foreach (var order in _world.Choreographies)
+        {
+            if (order.OrganizationId != organization.Id || order.Edition is not { } edition) continue;
+            _standPayments[order.TransactionId] = _standPayments[edition.Payment] = order;
+            _standPapers[order.ConfirmationHistoryId] = _standPapers[new EventId(edition.Receipt)] = order;
+            if (order.Cancellation is { } cancelled) _standPapers[cancelled.HistoryId] = order;
+            if (order.Outcome is { } outcome) _standPapers[outcome.HistoryId] = order;
+        }
         _ledgerFundMoves.Clear();
         var open = 0;
         var restricted = 0m;
@@ -574,6 +624,11 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if (StandPayment(group, entry.Id)?.Edition is { } edition && edition.Payment == entry.Id)
+        {
+            var receipt = new EventId(edition.Receipt);
+            return _simulator.HistoryTextFor(receipt, group) != null ? receipt : null;
+        }
         var filed = move?.Movement.HistoryId
             ?? _world.ExpensePayments.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
             ?? _world.HeadquartersCharges.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
@@ -623,6 +678,7 @@ public partial class MainScene
 
     private string LedgerCategoryText(string category) => category switch
     {
+        StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
         "Away travel" => Ui("ledger-travel"),
         MatchdayPlanCancellation.RefundLedgerCategory => BiographyText("Away travel refund", "Возврат за выезд"),
@@ -652,6 +708,8 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category == StandEdition.Category && StandPayment(organization, transaction.Id)?.Edition is { } edition)
+            return EditionName(edition.Programme);
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
         if (!_russian) return counterparty;
         if (transaction.Category == ChantCatalog.LedgerCategory && _world.ChantPlans.FirstOrDefault(c =>
@@ -748,6 +806,7 @@ public partial class MainScene
             if (year != 0 && entry.Date.Year != year) continue;
             if (dated && entry.Date != queryDate) continue;
             if (!dated && query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+                && (entry.Type != StandEdition.Ordered || !entry.Type.Contains(query, StringComparison.OrdinalIgnoreCase))
                 && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !ArchiveText(entry).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             if (entry.Id == _archiveEntryId) selectedMatch = _archiveMatches.Count;
@@ -781,7 +840,8 @@ public partial class MainScene
             _historyList.SetItemTooltip(row, text);
         }
         var shown = _archiveMatches.Count;
-        var lineHeight = _historyList.GetThemeDefaultFont().GetHeight(_historyList.GetThemeFontSize("font_size")) + 9;
+        var lineHeight = _historyList.GetThemeFont("font").GetHeight(_historyList.GetThemeFontSize("font_size"))
+            + _historyList.GetThemeConstant("v_separation");
         var pageRows = Math.Clamp(end - first, 3, 9);
         _historyList.CustomMinimumSize = new Vector2(0, pageRows * lineHeight + 20);
         _archivePrevious.Visible = _archiveNext.Visible = shown > ArchivePageSize;
@@ -857,6 +917,7 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
+        StandEdition.Ordered => BiographyText("Programme receipt", "Чек за оформление"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
         "PersonalGroupDuty" => BiographyText("Member duty", "Поручение участника"),
@@ -882,6 +943,14 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == StandEdition.Ordered && StandRecord(GetSelectedOrganization().Id, entry.Id) is { Edition: { } edition })
+        {
+            var name = EditionName(edition.Programme);
+            var amount = Money(edition.Cost);
+            var editionNumber = PaperNumber(edition.Payment);
+            return BiographyText($"{name} · {amount} paid separately from the print. Non-refundable. Receipt {editionNumber}.",
+                $"{name} · оплачено {amount} отдельно от эскиза. Без возврата. Чек {editionNumber}.");
+        }
         if (!_russian && entry.Type == "MatchdayOutcome")
             return entry.Text.Replace(", 1 paid places went unconfirmed,", ", 1 paid place went unconfirmed,", StringComparison.Ordinal);
         if (entry.Type is CommunityHosting.Learned or "CommunityEventScheduled"
@@ -957,7 +1026,7 @@ public partial class MainScene
         if (_russian && entry.Type == "ChoreographyCancelled" &&
             _world.Choreographies.FirstOrDefault(x => x.Cancellation?.HistoryId == entry.Id) is { } stopped)
             return DisplayCalledOff(stopped.Cancellation) + " · " + LayoutName(stopped.LayoutId,stopped.LayoutLabel) +
-                $" · Материалы оплачены, возврата нет ({Money(stopped.Cost)}).";
+                $" · Материалы оплачены, возврата нет ({Money(stopped.Cost + (stopped.Edition?.Cost ?? 0m))}).";
         if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
         if (display is null || display.Partner is not null) return entry.Text;

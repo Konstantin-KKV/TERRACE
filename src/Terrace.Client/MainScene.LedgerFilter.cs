@@ -66,9 +66,14 @@ public partial class MainScene
         _olderPostings.Name = "cashbook-older";
     }
 
-    private void BuildMonthlyAccounts(VBoxContainer binding)
+    private VBoxContainer _shortStatement;
+    private HBoxContainer _monthlySpread;
+    private Control _monthlyTotals, _monthlySpending;
+
+    private void BuildMonthlyAccounts(VBoxContainer binding, VBoxContainer books)
     {
-        var spread = Columns(binding, 9);
+        _shortStatement = books;
+        var spread = _monthlySpread = Columns(binding, 9);
         var history = DocumentSurface(spread, "document", Sheet, 1.6f, 16, 8);
         EditorialLabel(history, BiographyText("CASH BY MONTH", "КАССА ПО МЕСЯЦАМ"), 23, Ink);
         _cashHistory = OverviewLabel(history, "", 18, Ink);
@@ -76,6 +81,8 @@ public partial class MainScene
         _cashHistory.AddThemeFontOverride("font", _figureFont);
         var summary = DocumentSurface(spread, "receipt", Sheet, 1, 16, 8);
         EditorialLabel(summary, BiographyText("SPENDING BY CATEGORY", "РАСХОДЫ ПО СТАТЬЯМ"), 23, Ink);
+        _monthlyTotals = history.GetParent<Control>();
+        _monthlySpending = summary.GetParent<Control>();
         _cashCategories = OverviewLabel(summary, "", 18, Ink);
         _cashCategories.Name = "cashbook-spending";
         _expenseIndex = new VBoxContainer { Name = "cashbook-expenses", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -101,6 +108,16 @@ public partial class MainScene
     {
         ReconcileLedger(organization);
         _cashMonths = CashbookMonth.FromBook(_ledgerEntries, LedgerCashEffect, _ledgerCashReconciled ? _ledgerCashAfter : null);
+        // Short statements leave room beside a detailed two-debit receipt. Use that space for the actual
+        // monthly figures. Keep the wide table below the spread for large books and retain the same controls.
+        bool shortBook = _standPayments.Count > 0 && _ledgerEntries.Count <= 5 && _cashMonths.Count <= 2;
+        Control slot = shortBook ? _shortStatement : _monthlySpread;
+        if (_monthlyTotals.GetParent() != slot)
+        {
+            _monthlyTotals.Reparent(slot, false);
+            _monthlySpending.Reparent(slot, false);
+        }
+        _monthlySpread.Visible = !shortBook;
         _postingLabel = LedgerPurposeIndex(organization.Id);
         _ledgerKeywords.Clear();
         var sameBook = _postingOwner == organization.Id;
@@ -154,8 +171,17 @@ public partial class MainScene
             if (query.Length > 0)
             {
                 if (!_ledgerKeywords.TryGetValue(i, out var words))
-                    _ledgerKeywords[i] = words = $"{e.Date:yyyy-MM-dd} {e.Date:dd.MM.yyyy} {Signed(e.Amount)} {_postingLabel(e)} "
+                {
+                    words = $"{e.Date:yyyy-MM-dd} {e.Date:dd.MM.yyyy} {Signed(e.Amount)} {_postingLabel(e)} "
                         + LedgerCategoryText(e.Category) + " " + LedgerCounterparty(e, _postingOwner.Value);
+                    if (StandPayment(_postingOwner.Value, e.Id) is { } stand)
+                    {
+                        words += $" {e.Category} {e.Destination} {PaperNumber(e.Id)}";
+                        if (_world.Fixtures.FirstOrDefault(f => f.Id == stand.FixtureId) is { } fixture)
+                            words += $" {FixtureLabel(fixture)} {fixture.Date:yyyy-MM-dd}";
+                    }
+                    _ledgerKeywords[i] = words;
+                }
                 if (!words.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             }
             var amount = LedgerCashEffect(e);
