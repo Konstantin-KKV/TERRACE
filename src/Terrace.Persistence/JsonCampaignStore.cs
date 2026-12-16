@@ -121,7 +121,8 @@ public sealed partial class JsonCampaignStore
     internal const int HouseholdMoveVersion = 92;
     internal const int PrintStayVersion = 93;
     internal const int PrintLessonsVersion = 94;
-    public const int CurrentFormatVersion = PrintLessonsVersion;
+    internal const int PantryVersion = 95;
+    public const int CurrentFormatVersion = PantryVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -149,7 +150,8 @@ public sealed partial class JsonCampaignStore
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
             NorthRoom = world.NorthRoom,
-            FormatVersion = world.PrintLessons.Count > 0 ? PrintLessonsVersion
+            FormatVersion = world.Pantry != null ? PantryVersion
+                : world.PrintLessons.Count > 0 ? PrintLessonsVersion
                 : world.PrintStay != null ? PrintStayVersion
                 : world.Career?.Moves != null ? HouseholdMoveVersion
                 : world.History.Any(h=>DepotPlacement.IsRecord(h.Type)) ? DepotPlacementVersion
@@ -251,6 +253,7 @@ public sealed partial class JsonCampaignStore
             Cities = world.Cities.Values.Select(item => new CitySnapshot(item.Id.Value, item.CountryId.Value, item.Name, item.Provenance)).ToList(),
             Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
+            Pantry = world.Pantry,
             PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
             PrintStay = world.PrintStay,
             CoastAgreements = world.CoastAgreements.Count == 0 ? null : world.CoastAgreements,
@@ -682,6 +685,7 @@ public sealed partial class JsonCampaignStore
         ValidatePersonalPayroll(snapshot, world);
         ValidatePersonalHousehold(snapshot, world);
         ValidateHouseholdMoves(world,snapshot.FormatVersion);
+        LoadPantry(snapshot,world);
         ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
         ValidateClubOrigin(world,snapshot.FormatVersion);
@@ -1446,6 +1450,8 @@ public sealed partial class JsonCampaignStore
         public PrintResidency? PrintStay { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<PrintLesson>? PrintLessons { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DepotPantry? Pantry { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

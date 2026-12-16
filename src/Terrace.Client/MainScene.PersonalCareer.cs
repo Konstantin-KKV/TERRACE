@@ -769,6 +769,17 @@ public partial class MainScene
                 text += BiographyText($" · excludes {contingent} still to earn on shifts", $" · ещё {contingent} за смены в расчёт не входят");
             }
             OverviewLabel(shifts, text, 18, Ink).Name = "career-household";
+            if (budget.PantryEstimate>0 || budget.PantryLastWeek>0)
+            {
+                var estimate=budget.PantryEstimate>0;
+                var amount=Money(estimate ? budget.PantryEstimate : budget.PantryLastWeek);
+                OverviewLabel(shifts,estimate
+                    ? BiographyText($"Kalinovka pantry · groceries can cover {amount} on Monday. No cash payment.",
+                        $"Калиновка · в понедельник продуктовый набор покроет нехватку на {amount}. Денежных выплат нет.")
+                    : BiographyText($"Last Monday the Kalinovka pantry covered {amount} in groceries. Your cash balance is unchanged.",
+                        $"В прошлый понедельник пункт помощи в Калиновке выдал продукты на {amount}. Сумма не зачисляется на счёт."),
+                    18,Burgundy).Name="career-pantry";
+            }
             if (budget.Shortfall > 0 || budget.LastShortfall > 0)
             {
                 var warning = new List<string>();

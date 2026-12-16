@@ -276,6 +276,7 @@ public sealed partial class CampaignSimulator
             AdvanceNpcRecruitment(date);
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
+            DeliverPantry(date);
             AdvancePersonalCareer(date);
             if (goodsQueue is { Count: > 0 }) DeliverGoods(goodsQueue, date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();

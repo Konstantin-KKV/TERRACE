@@ -13,6 +13,7 @@ public partial class MainScene
     private SpinBox _communityDays = null!;
     private OptionButton _communityFunding = null!;
     private Button _scheduleCommunity = null!;
+    private Button _communityPantry = null!;
     private Label _communityQuote = null!;
     private ItemList _communityArchive = null!;
     private Button _communityArtifact = null!;
@@ -68,6 +69,13 @@ public partial class MainScene
         _communityQuote = OverviewLabel(counter, "", 19, Ink);
         _scheduleCommunity = AddButton(counter, CommunityUi("schedule"), ScheduleCommunity);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _communityPantry = RoomLink(counter, BiographyText("Kalinovka food delivery","Продукты для Калиновки"), () =>
+        {
+            ShowWorkspace(Workspace.World);
+            OpenWorldPage(3);
+        });
+        _communityPantry.Name = "community-pantry";
+        _communityPantry.Visible = false;
         _communityKind.Name = "community-programme-kind";
         _scheduleCommunity.Name = "community-reserve";
         PrimaryStyle(_scheduleCommunity);
@@ -153,7 +161,9 @@ public partial class MainScene
         var preview = CurrentCommunityPreview();
         var selection = DraftField(_communityFunding);
         Fill(_communityFunding, preview.Funding.Select(option => (
-            option.FundId is null ? CommunityUi("ordinary-cash") : option.Label, option.FundId?.Value.ToString() ?? string.Empty)), selection);
+            option.FundId is null ? CommunityUi("ordinary-cash") : BiographyText(option.Label,
+                "Целевой фонд · "+Money(_world.RestrictedFunds.Single(f=>f.Id==option.FundId).Balance)),
+            option.FundId?.Value.ToString() ?? string.Empty)), selection);
         EnsureDraftSelection(_communityFunding);
         var paidFrom = DraftField(_communityFunding);
         var funding = preview.Funding.Single(option => (option.FundId?.Value.ToString() ?? string.Empty) == paidFrom);
@@ -166,6 +176,24 @@ public partial class MainScene
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
         SetAvailability(_scheduleCommunity, funding.UnavailableReason);
+        var owner=GetSelectedOrganization().Id;
+        _communityPantry.Visible=false;
+        if (preview.Template.Kind==CommunityEventKind.Charity && _simulator.IsPlayerControlled(owner))
+        {
+            var delivery=_world.Pantry;
+            if (delivery!=null && delivery.Organizer==owner)
+            {
+                _communityPantry.Text=PantryTitle(delivery.Delivery==null ? DepotPantry.Booked : DepotPantry.Delivered)+
+                    "   /   "+MatchDate(delivery.Monday)+"  →";
+                _communityPantry.Visible=true;
+            }
+            else if (_simulator.PreviewPantry(owner) is { } option)
+            {
+                _communityPantry.Text=BiographyText("Supply the Kalinovka pantry","Продукты для Калиновки")+
+                    "   /   "+Money(DepotPantry.Cost)+"   /   "+MatchDate(option.Order.Monday)+"  →";
+                _communityPantry.Visible=true;
+            }
+        }
     }
 
     private void ScheduleCommunity() => RunCultureAction(() =>

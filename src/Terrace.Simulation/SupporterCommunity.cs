@@ -10,7 +10,7 @@ public sealed record CommunityEventTemplate(CommunityEventKind Kind, string Name
 
 public static class CommunityEventCatalog
 {
-    public const string FundingPurpose = "community-events";
+    public const string FundingPurpose = DepotPantry.Purpose;
     public const string LedgerCategory = "Community event";
     public const int MaximumPlanningDays = 30;
 
@@ -18,7 +18,7 @@ public static class CommunityEventCatalog
     {
         new CommunityEventTemplate(CommunityEventKind.Culture, "Stand story evening", CharacterSkill.CulturalWork, 2, 2, 35m,
             "stories archived", "Stand story programme", "Members share and document stories for a local audience."),
-        new CommunityEventTemplate(CommunityEventKind.Charity, "Rail depot food drive", CharacterSkill.CommunityWork, 3, 3, 60m,
+        new CommunityEventTemplate(CommunityEventKind.Charity, "Rail depot food drive", CharacterSkill.CommunityWork, 3, 3, 2 * DepotPantry.Cost,
             "food parcels distributed", "Food drive thank-you card", "Members sort and distribute donated food through a fictional neighbourhood group."),
         new CommunityEventTemplate(CommunityEventKind.Tournament, "Supporters' five-a-side cup", CharacterSkill.Strategy, 4, 4, 65m,
             "team performance", "Five-a-side tournament badge", "Supporter sides play a small friendly football tournament.")

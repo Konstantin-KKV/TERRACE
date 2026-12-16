@@ -101,6 +101,7 @@ public partial class MainScene
             PrintLine(notices, (stage == phase ? "→  " : "") + label, MatchDate(date), stage == phase ? Burgundy : Ink);
 
         PrintDepotPlacement(notices,crisis);
+        PrintPantry(tariffs,crisis,id);
         if (crisis.Response is { } response && (crisis.OrganizerId == id || response.PartnerId == id))
         {
             CultureLabel(_regionalEconomy).Text = response.Kind == CrisisResponseKind.MutualAid
@@ -126,6 +127,60 @@ public partial class MainScene
         CultureLabel(_regionalEconomy).Text = BiographyText($"Hearing on {FormatDate(crisis.HearingOn)} | {count} of 3 endorsements currently available.",
             $"Слушания · {MatchDate(crisis.HearingOn)} · получено подтверждений поддержки {count} из 3.");
         AddCrisisResponse(id, CrisisResponseKind.PublicHearing, BiographyText("Request a regional hearing", "Запросить слушания"), BiographyText("The authority will consider endorsements on the hearing date.", "Поддержку рассмотрят в день слушаний."));
+    }
+
+    private string PantryTitle(string type) => type==DepotPantry.Delivered
+        ? BiographyText("Kalinovka delivery slip","Квитанция из Калиновки")
+        : BiographyText("Grocery baskets for Kalinovka","Продукты для Калиновки");
+
+    private string PantryText(string type) => type==DepotPantry.Delivered
+        ? BiographyText("The pantry received three grocery baskets. Unclaimed supplies stay in Kalinovka. The slip carries no household names.",
+            "В пункт помощи поступили три продуктовых набора. Невостребованные продукты останутся в Калиновке. Имен получателей в квитанции нет.")
+        : MatchDate(_world.Pantry.Monday)+BiographyText("   /   Three grocery baskets · 30 from community gifts. No cash payments.",
+            "   /   Три продуктовых набора · 30 из целевого сбора. Денежных выплат нет.");
+
+    private void PrintPantry(VBoxContainer sheet,EconomicCrisis crisis,OrganizationId owner)
+    {
+        if (owner!=crisis.OrganizerId || !_simulator.IsPlayerControlled(owner)) return;
+        if (_world.Pantry is { } order)
+        {
+            var type=order.Delivery==null ? DepotPantry.Booked : DepotPantry.Delivered;
+            Rule(sheet,RuleInk,1);
+            BoldLabel(sheet,PantryTitle(type)+(order.Delivery==null ? "" : "   /   "+MatchDate(order.Monday)),18,Burgundy).Name="pantry-order";
+            OverviewLabel(sheet,PantryText(type),17,Ink);
+            var actions=new HFlowContainer();
+            sheet.AddChild(actions);
+            RoomLink(actions,BiographyText("Order","Заказ")+"   /   "+Money(DepotPantry.Cost),
+                ()=>OpenArchiveRecord(order.Order)).Name="pantry-booking";
+            if (order.Delivery is { } delivery)
+                RoomLink(actions,BiographyText("Delivery slip","Квитанция"),()=>OpenArchiveRecord(delivery)).Name="pantry-slip";
+            return;
+        }
+        if (_simulator.PreviewPantry(owner) is not { } quote) return;
+        Rule(sheet,RuleInk,1);
+        BoldLabel(sheet,PantryTitle(DepotPantry.Booked),18,Burgundy).Name="pantry-terms";
+        OverviewLabel(sheet,BiographyText(
+            "One delivery of three baskets. Up to 10 per household against a shortage on Monday. Gifts are also needed for community events.",
+            "Одна поставка, три набора. В понедельник каждая семья сможет покрыть нехватку продуктов на сумму до 10. Из этого же сбора оплачиваются встречи."),17,Ink);
+        PrintLine(sheet,BiographyText("Community gifts","Целевой сбор"),Money(quote.Held)+" / "+Money(DepotPantry.Cost));
+        if (quote.CanCollect)
+            RoomLink(sheet,BiographyText("Collect community gifts","Провести целевой сбор")+"   /   "+Money(quote.Collection),
+                ()=>RunCultureAction(()=>
+                {
+                    var fund=_simulator.HoldFundraiser(owner,DepotPantry.Purpose);
+                    return BiographyText("Community gifts","Целевой сбор")+"   /   "+Money(fund.Balance);
+                })).Name="pantry-collect";
+        else if (!quote.CanOrder)
+            OverviewLabel(sheet,BiographyText("Insufficient gifts. Collections are at least four weeks apart.",
+                "В фонде пока не хватает средств. Между сборами должно пройти не меньше четырёх недель."),16,MutedInk);
+        var reserve=RoomLink(sheet,BiographyText("Order baskets","Заказать продукты")+"   /   "+
+            MatchDate(quote.Order.Monday)+"   /   "+Money(DepotPantry.Cost),()=>RunCultureAction(()=>
+            {
+                _simulator.OrderPantry(quote.Order);
+                return PantryTitle(DepotPantry.Booked);
+            }));
+        reserve.Name="pantry-pay";
+        reserve.Disabled=!quote.CanOrder;
     }
 
     private void PrintTravelBudget(Organization group, Fixture[] departures)

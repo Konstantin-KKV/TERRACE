@@ -9,7 +9,11 @@ public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Trave
 }
 public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
 public sealed record HouseholdForecast(DateOnly Due, decimal Cost, decimal Remaining, decimal Shortfall,
-    decimal LastShortfall, bool HouseworkDone);
+    decimal LastShortfall, bool HouseworkDone)
+{
+    public decimal PantryEstimate { get; init; }
+    public decimal PantryLastWeek { get; init; }
+}
 
 public sealed record PersonalPractice(int CompletedAwayTrips, int WorkshopWeeks)
 {
@@ -575,7 +579,9 @@ public sealed partial class CampaignSimulator
         var cover = career.NeedsCover(date);
         var paid = Math.Clamp(_world.PersonalBalance(career.CharacterId), 0m, cost);
         if (paid > 0) PersonalPayment(career.CharacterId, -paid, PersonalCareer.HouseholdCategory);
-        // The household goes without essentials rather than borrowing or drawing group funds.
+        // Apply in-kind relief only after actual cash has been spent. It cannot cover a home help invoice.
+        if (_world.Pantry is {Delivery:not null} pantry)
+            paid += pantry.InKind(_world,career,date,cost-paid);
         if (cover)
         {
             // Keep the original essentials receipt intact. This is a separate
@@ -615,13 +621,20 @@ public sealed partial class CampaignSimulator
         var net = _world.PersonalBalance(career.CharacterId) + career.PayWeek(monday, income).Amount - cost;
         if (PreviewMemberDues() is { } dues && dues.Day <= monday) net -= dues.Paid;
         var previous = monday.AddDays(-7);
-        decimal missed = 0;
+        var gap = -net - (career.NeedsCover(monday) ? PersonalCareer.CoverCost : 0m);
+        var estimate = _world.Pantry?.InKind(_world,career,monday,gap) ?? 0m;
+        decimal missed = 0, supplied = 0;
         if (career.FirstHouseholdBill <= previous)
         {
             var account = career.CharacterId.Value.ToString();
             var paid = _world.Transactions.LastOrDefault(t => t.Date == previous && t.Source == account
                 && t.Category == "Personal: " + PersonalCareer.HouseholdCategory);
             missed = career.WeeklyCost(previous, career.HasHousework(previous)) + (paid?.Amount ?? 0m);
+            if (_world.Pantry is {Delivery:not null} pantry)
+            {
+                supplied = pantry.InKind(_world,career,previous,missed);
+                missed -= supplied;
+            }
             if (career.NeedsCover(previous) && _world.History.Any(h => h.Type == PersonalCareer.CoverStarted && h.Date <= previous))
             {
                 var help = _world.Transactions.LastOrDefault(t => t.Date == previous && t.Source == account
@@ -629,7 +642,8 @@ public sealed partial class CampaignSimulator
                 missed += PersonalCareer.CoverCost + (help?.Amount ?? 0m);
             }
         }
-        return new(monday, cost, Math.Max(0, net), Math.Max(0, -net), missed, done);
+        return new(monday, cost, Math.Max(0, net), Math.Max(0, -net-estimate), missed, done)
+            { PantryEstimate=estimate, PantryLastWeek=supplied };
     }
 
     private HistoricalEvent AddPersonalHistory(string type, string summary, params Guid[] references) =>

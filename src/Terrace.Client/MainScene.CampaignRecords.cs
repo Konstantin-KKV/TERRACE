@@ -211,6 +211,7 @@ public partial class MainScene
                 "Restricted funds spent off purpose" => BiographyText("Off-purpose use", "Нецелевой расход"),
                 "Allocation returned at split" => BiographyText("Returned grant", "Возврат средств"),
                 "Restriction released at split" => BiographyText("Funds released", "Снят запрет"),
+                DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
                 PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
                 "International program" => BiographyText("Exchange", "Обмен групп"),
                 "Organizational expense" => LedgerCounterparty(entry, owner),
@@ -731,6 +732,7 @@ public partial class MainScene
         MatchdayPlanCancellation.RefundLedgerCategory => BiographyText("Away travel refund", "Возврат за выезд"),
         "Matchday preparation" => Ui("ledger-preparation"),
         "Organizational expense" => Ui("ledger-group-expense"),
+        DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
         PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
@@ -792,6 +794,7 @@ public partial class MainScene
                 HeadquartersChargeKind.FitOut => "Обустройство помещения",
                 _ => counterparty
             };
+        if (transaction.Category == DepotPantry.Account) return "Пункт помощи в Калиновке";
         if (transaction.Category == PrintResidency.Account) return "Жильё для печатника из Нортпорта";
         if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
                 item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
@@ -927,6 +930,8 @@ public partial class MainScene
     {
         OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
         OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
+        "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
+        DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         CoastAgreement.Source => BiographyText("Two Coasts agreement","Соглашение «Два берега»"),
@@ -1051,6 +1056,19 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type=="FundraiserHeld")
+        {
+            foreach (var fund in _world.RestrictedFunds)
+            {
+                if (fund.Movements.FirstOrDefault(m=>m.HistoryId==entry.Id && m.Kind==FundMovementKind.Credit) is not { } gift)
+                    continue;
+                var purpose=LedgerPurpose(gift.FundingPurposeId ?? fund.PurposeId);
+                return OrganizationName(fund.HolderId)+"   /   "+Money(gift.Amount)+"   /   "+purpose+"\n"+
+                    BiographyText("These donations are restricted to their original purpose.",
+                        "Пожертвования можно потратить только на указанную цель.");
+            }
+        }
+        if (entry.Type is DepotPantry.Booked or DepotPantry.Delivered) return PantryText(entry.Type);
         if (entry.Type==PrintLesson.Type && _world.PrintLessons.FirstOrDefault(l=>l.Credit==entry.Id) is { } printEdition)
             return PrintCredit(printEdition);
         if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);

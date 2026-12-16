@@ -72,6 +72,8 @@ CASES = {
     "reopen": ("two_coasts", "TWO COASTS", []),
     "newtown": ("household_move", "RESIDENCE", ["--keyboard"]),
     "staying": ("household_move", "RESIDENCE", ["--stay"]),
+    "pantry": ("pantry","PANTRY",["--keyboard"]),
+    "pantryhold": ("pantry","PANTRY",["--hold"]),
     "printteach": ("print_guest", "PRINT EDITION", ["--keyboard","--next-year"]),
     "printlocal": ("print_guest", "PRINT EDITION", ["--next-year","--local"]),
     "printstay": ("print_guest", "PRINT GUEST", ["--keyboard"]),
@@ -146,6 +148,10 @@ PROOFS = {
                 ["01-town","02-offer","03-receipt","04-debit","05-capital","06-family","07-back"]),
     "staying": (["RESIDENCE PASS {lang} {size} moves=0 fare=0"],
                 ["01-town","02-offer","03-stay"]),
+    "pantry": (["PANTRY PASS {lang} {size} supplied=true health=100 debit=19"],
+                ["00-drive","01-terms","02-fund","03-order","04-household","05-result","06-receipt"]),
+    "pantryhold": (["PANTRY PASS {lang} {size} supplied=false health=95 debit=19"],
+                ["00-drive","01-terms","02-fund","04-household","05-result"]),
     "printteach": (["PRINT EDITION PASS {lang} {size} open=true people=4"],
                 ["01-start","02-offer","03-first","04-work","05-choice","06-letter","07-editor","08-credit","09-programme","10-return"]),
     "printlocal": (["PRINT EDITION PASS {lang} {size} open=false people=3"],
@@ -374,7 +380,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]
