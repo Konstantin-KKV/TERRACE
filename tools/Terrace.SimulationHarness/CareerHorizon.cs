@@ -334,7 +334,8 @@ internal static class CareerHorizon
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
             && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));
         s.Record(options.Keys, selected);
-        if (teaching?.Visit(world,game,Group) == true) s.Actions.Add("TeachingReferral");
+        if (teaching?.VisitArchive(world,game) == true) s.Actions.Add("ArchiveReturn");
+        else if (teaching?.Visit(world,game,Group) == true) s.Actions.Add("TeachingReferral");
         else if (selected != null) { options[selected](); s.Actions.Add(selected); }
         else if (tick % 4 == 0 && possible.FirstOrDefault(c => c.Kind == CareerCommitmentKind.MeetSupporter && c.Outreach == null) is { } meet)
         {

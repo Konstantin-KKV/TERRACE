@@ -938,6 +938,7 @@ public partial class MainScene
         "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
         "MembershipIncome" => LedgerUi("category-dues"),
         "CommunityEventResolved" => BiographyText("Community event result", "Итоги встречи болельщиков"),
+        ArchiveReturn.Signed => BiographyText("Two returns to the stand","Дважды на одной трибуне"),
         MuseumWish.Requested => BiographyText("Museum ticket request", "Билет для музея"),
         MuseumWish.Withdrawn => BiographyText("Ticket request withdrawn", "Поиск билета прекращён"),
         HeadquartersCase.Placed => BiographyText("Headquarters display", "Передача в штаб"),
@@ -1083,6 +1084,9 @@ public partial class MainScene
             return entry.Type == CampaignSimulator.NpcSeatGiven
                 ? $"Даже после ухода одного из участников мест снова не хватало. {member.Name} едет за счёт места, которое уступает {witness.Name}."
                 : $"Раньше и для {witness.Name} места не хватило. На этот раз {witness.Name} едет, а {member.Name} остаётся дома.";
+        if (entry.Type == ArchiveReturn.Signed && _world.History.FirstOrDefault(h => h.Id == entry.Id &&
+            h.RestrictedTo?.Contains(GetSelectedOrganization().Id) == true) is { } coSigned)
+            return ReturnCredit(coSigned);
         if (_russian && RussianOutcomeText(entry) is { } outcome) return outcome;
         if (entry.Type == CampaignSimulator.ExchangeTravelWithdrawalHistoryType
             && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } notice

@@ -488,6 +488,7 @@ public sealed partial class CampaignSimulator
         ReadPressShares(career,date);
         AdvancePublication(career,date);
         OfferTeachingReferral(career,date);
+        OfferArchiveReturn(career,date);
         if (career.SundayBooking(date) is { } booking)
         {
             var record = PersonalCareer.SundayRecord(booking.RecordId, date);

@@ -1,0 +1,24 @@
+# Phase 8 · a former pupil asks for a shared archive record
+
+P8-424, P8-779 and P8-783. The [group service](../production/PHASE_8_GROUP_SERVICE.md) and [teaching](../production/PHASE_8_TEACHING.md) experiments measured a gap between active supporters and quiet committees. Existing archive custody already pairs two NPCs using programmes from completed gatherings. Here a different link was missing. A retired supporter taught a younger member from a real visit in 2062. That pupil took office, came back to the same ground with the teacher twice and had no way to ask for a joint account.
+
+## Conditions and choice
+
+A veteran lesson links a paid match visit to its named teacher and pupil. After the pupil takes office, the pair must attend two more paid, settled group visits at the original venue. Both returns must fall in that same tenure. The second return can prompt one private request on the next day. Positive known trust both ways, local presence, active membership including veterans and an eligible leader are required. A recent teaching letter has priority. The request lasts 28 days, never replays on loading a past visit and cannot be renewed by another match or election.
+
+The journal opens the existing membership page. Signing files one genuine passport entry for the second return, costs one free hour and credits both supporters in the group's own archive. The private caption stays in the personal passport. Decline or silence grants no credit and spends no time. A change of office, dissolution, broken trust or another entry using that passport slot can prevent signing. The former worker receives no office, skill, money, rank or extra admission. The history stream stores the restricted request, reply and dated evidence with existing types of references. No new save fields. Loading checks the original lesson, appointment, shared visits, dates, reply audience and matching personal entry.
+
+## Matched long comparison
+
+Pilot seed 99, Elena Sokolova, Railway Terrace Group. The [40 checkpoint rows](PHASE_8_ARCHIVE_RETURN.csv) cover 8 campaigns with 5 verified save and reload pairs per campaign. Years 46–50 run from July 2071 through June 2076. The baseline uses `17cccdc`. Observation was captured before the final same-tenure recheck. Both answer runs use the final check. The original succession continued through both returns in the measured campaign.
+
+- The historian's original visit was 21 August 2026. The lesson came on 12 July 2062 and succession on 24 July 2063. Joint returns took place on 10 July 2065 and 10 July 2071. The letter appeared on 11 July 2071. The next normal planning visit was 15 July. There was exactly one such invitation.
+- Ignoring it and declining it left the complete year-50 save equal to the control after excluding only the new private history entries. The journalist and travel specialist controls were byte-identical across all ten comparisons. All kept two ordinary teaching letters in the final five years.
+- The response experiment permits one preferred action per fortnight. Co-signing consumed one of four free hours and displaced an away booking under that policy. At year 50 the signer had 52 personal entries, 23 recent stamps and 423.8 savings. Observation and decline ended at 51 entries, 24 recent stamps and 426.8 savings. The mechanic itself charges nothing and permits further actions. An initial harness version also displaced the booking on decline. The final harness preserves the action after a free refusal.
+- The historian still had zero selected-group agenda events in years 46–50. The new choice is a rare personal invitation. A single seed cannot demonstrate broad engagement, regular late activity or other clubs' coverage.
+
+## Reproduction and native evidence
+
+Build the release simulation harness for control and candidate. For each of `historian`, `press` and `specialist`, use a fresh folder named for the arm. Set `TERRACE_QA_REFERRALS=play` and `TERRACE_QA_CONTRIBUTIONS=observe`. Run `dotnet "$HARNESS" --career-horizon 50 99 "$ARM/$route-99" "$route" > "$ARM/$route-99.log"` for the control and for `TERRACE_QA_WITNESS=observe`. Repeat only historian for `sign` and `pass`. Run `python3 tools/qa/phase8_archive_return_audit.py "$BEFORE" "$OBSERVE" "$SIGN" "$PASS"` with assertions enabled.
+
+Native Godot 4.7.2 Mono used the unmodified historian invitation from the sign run, copied into a fresh slot by `tools/qa/phase8_archive_return_route.gd` using `TERRACE_QA_CAREER_SLOT`. RU 1280×720 pointer signed and EN 1920×1080 with `--keyboard --pass` declined. Both passed private text checks and native reload. Capture folders are `Local-TERRACE/ruWitness2` and `Local-TERRACE/enWitness2`. Builds passed without warnings. All 406 simulation and 592 persistence tests passed, including five cases for replies, corrupted sources and audiences, trust, interrupted authority, expiry and free hours.

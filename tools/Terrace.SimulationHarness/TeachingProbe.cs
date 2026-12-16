@@ -19,6 +19,33 @@ internal sealed class TeachingProbe(string folder,string route,bool play)
             _ => null
         };
 
+    // Optional real-career comparison. As with teaching, an answer displaces the preferred action.
+    private readonly string? _archive = Environment.GetEnvironmentVariable("TERRACE_QA_WITNESS");
+    public bool VisitArchive(WorldState world,CampaignSimulator game)
+    {
+        if (_archive is not ("observe" or "sign" or "pass") || game.PendingArchiveReturn() is not { } letter)
+            return false;
+        var slot = Path.Combine(folder,$"{route}-witness.json");
+        if (!File.Exists(slot))
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,slot);
+            var active = CampaignSimulator.ForLivePilot(store.Load(slot));
+            if (active.PendingArchiveReturn() != letter) throw new InvalidDataException("Lost the archive invitation.");
+            Console.WriteLine($"WITNESS {world.CurrentDate:yyyy-MM-dd} {letter.Pupil.Value} {letter.Original.Date:yyyy-MM-dd} {letter.First.Date:yyyy-MM-dd} {letter.Second.Date:yyyy-MM-dd}");
+        }
+        if (_archive == "observe" || _archive == "sign" && game.PersonalFreeHours(world.CurrentDate) == 0) return false;
+        var hours = game.PersonalFreeHours(world.CurrentDate);
+        var cashRows = world.Transactions.Count;
+        var sign = _archive == "sign";
+        game.AnswerArchiveReturn(letter,sign,"In my private book, the two returns with my former pupil.");
+        if (game.PendingArchiveReturn() != null || world.Transactions.Count != cashRows ||
+            game.PersonalFreeHours(world.CurrentDate) != hours - (sign ? 1 : 0))
+            throw new InvalidDataException("A joint archive reply changed cash, skipped time or could be repeated.");
+        Console.WriteLine($"WITNESS-REPLY {world.CurrentDate:yyyy-MM-dd} {_archive} {hours} {game.PersonalFreeHours(world.CurrentDate)}");
+        return sign; // A refusal consumes no time and preserves the original planning choice.
+    }
+
     public bool Visit(WorldState world,CampaignSimulator game,OrganizationId group)
     {
         var day = world.CurrentDate;

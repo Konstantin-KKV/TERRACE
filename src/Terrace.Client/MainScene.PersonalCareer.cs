@@ -570,6 +570,7 @@ public partial class MainScene
             });
             link.Name = "jump-" + node;
         }
+        ArchiveRequestLink(links);
         if (_simulator.PendingTeachingInvitation() is { } invite)
         {
             var sender = CharacterName(invite.Letter.Sender);
@@ -1282,6 +1283,7 @@ public partial class MainScene
         BoldLabel(desk, string.Join(" · ", standing), 20, Ink);
         Rule(desk, Ink, 1);
 
+        BuildArchiveReturn(desk,career,organization);
         BuildContributions(desk,career,organization);
         var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 32);

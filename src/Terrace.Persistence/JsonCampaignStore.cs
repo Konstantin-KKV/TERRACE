@@ -592,6 +592,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
+        ValidateArchiveReturns(world);
         ValidateCareerDuties(snapshot, world);
         ValidateGuestConversations(world);
         ValidateCityVisits(world,snapshot.FormatVersion);
