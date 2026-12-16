@@ -11,3 +11,11 @@ The [register](PHASE_8_TASK_TRACKER.md) is authoritative per ID. The [plan](PHAS
 [Access](PHASE_8_ACCESS_POLICY.md) needs actual per-country scope and ordinary admission revenue. Check volatile-climate churn and incident-free careers. [Reporting](PHASE_8_PRESS.md) needs broader editorial choice, meaningful disputes, profiles, moderation and large-world retention. The handbook still needs a first-time user trial and additional subjects as workflows change.
 
 The country seasons are limited calendar studies with deliberately fictional entities. Complete international eligibility, authentic club geography, regional culture, domestic cups, calendar revisions and dated ground changes remain open. Native registration tests discovered that multiple groups share a city. Narrow by group after asserting two city results. New countries were absent from the old foreign directory. That filter was fixed in 3ab41f8. The studio offers recovery within its documented revision scope, without undo replay. The yearbook has no formal ceremony or retrospective territory mapping.
+
+## After the linked tickets
+
+- 48 founding people on the older circuit resolved to photographs in two Russian passes. Eleven used individual photographs. The 264 newly authored people have initials until distinct approved portraits exist. Do not silently substitute unrelated founders.
+- Exact city match now precedes partial names and works with Niš, Nis and Ниш. All 12 repeated combinations passed. Other world regions still require individual coverage and source work.
+- The 11,088 group-travel control still admits only 4 of 1,122 German Wednesday trips and 0 of 110 Serbian Wednesday trips for the carer profile. This is a schedule constraint worth testing against other strategies. Avoid removing shift or family commitments to improve the rate.
+- P8-103/104/106 cover paired domestic travel only. Admission scarcity, amendments, shared party arrangements and broader geography still need work.
+- The city recording has two identical mono channels. The press recording has measured stereo. Neither has a human listening or accessibility verdict. Baseline screenshots and movies document specific commits and can lag later functionality.

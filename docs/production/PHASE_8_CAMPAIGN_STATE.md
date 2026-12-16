@@ -21,3 +21,9 @@ Dated limited 2026/27 studies run in Serbia and Germany, each on its own branch 
 ## After e985fae
 
 Optional v45 city visits coexist with access v41, personal reporting v42, regional origin v43 and country calendar v44. Higher formats may omit a pin only when the corresponding league is absent. Three registered career paths now verify visits and retained history through June 2027. Next connect local route plots, distinguish adjacent clubs and support long RSVP itineraries and named layers with backwards compatibility. Preserve original histories while adding local social opportunities. Recheck all combined guards. City movie has two identical nonzero audio channels, with independent listening still open. Rebuild and replay the versioned recovery bundle after the next integration.
+
+## After 41af013
+
+The current client supports v48 linked personal journeys, v47 named layers and v46 travel RSVP on top of the earlier contracts. In a clean synthetic career the journey spent 161.33 across two receipts. It reached both passport entries and reloaded between stops. Country starts select the local club and organizer by default, with a choice of other people. The twelve two-country native runs that followed the Niš fix cover both interface languages. See the [history](PHASE_8_CHECKPOINTS.md) for run scopes.
+
+Next run linked countries on one timeline with explicit control of simulation detail. Reserve v49 for this choice, v50 for restricted personal workshop sources and v51 only if shared ticket allocations need it. Preserve all earlier guards and release only the lowest necessary version. Parallel work covers the late invitation drought and admission competition. Rerun the integrated regression and restore a fresh bundle. No distribution or release authorization.

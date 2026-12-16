@@ -27,3 +27,16 @@ This history records exact implementation revisions in subsequent evidence commi
 | eb54103 | [Measured spacing](PHASE_8_WORKSHOP.md) | Six guide routes and two saved transform checks in the isolated implementation. |
 | 6b898fb | Year rollover probe | 51 weekly steps, division changes, modal completion, load and group view in RU 720p Niš and EN 720p Dresden. |
 | e985fae | [City hosts and personal costs](PHASE_8_CITY.md) | 397 simulation + 463 persistence passes. A circuit without a print host declined without charge and offered an actual Saturday training slot. Version 45 receipts also reloaded with two national schedules through June. Native RU 720p and EN keyboard 1080p. Combined spacing, draft, lettering, annual rollover and press paths passed. |
+| dc5a22a | City recording script | Isolated RU career. Recording has duplicate mono channels and is unsuitable for stereo acceptance. |
+| 50424d2 | Recovery control | Full Git bundle cloned into a new isolated folder. Matching tree, fsck, build and 860 tests passed. |
+| b6e9658 | Domestic route maps | Search, zoom, reset and keyboard route on Niš to Surdulica and Dresden to München. Pilot world atlas route passed. |
+| 98be1e7 | Press recording script | Paid publication, reply and correction. Captured from 50424d2 client code, verified decoded frames and stereo levels separately. |
+| b542b93 | [Actual meeting invitations](PHASE_8_CITY.md) | RU 720p reply and EN 1080p keyboard visits. |
+| 5ecbb4b | [Group travel calendar](../research/PHASE_8_CITY_TRAVEL.md) | Actual private and group runs, including household schedule restrictions. |
+| 802584a | [Layer names and ordering](PHASE_8_WORKSHOP.md) | EN 720p drag, save and reload. Overlap controls retain receipts across v41–47, reject forged travel and respect the booking window. |
+| 3ab6d54 | [Repeat encounters](PHASE_8_CITY.md) | RU 720p, three sessions and a two-person circle. Integrated 397 + 483 automated passes. |
+| 72db665 | Club identity and local career | 397 + 486. First run returned Pristanište on full Niš query. Exact matching fixed. All 12 Godot paths passed with resume, atlas and local leader in both countries, RU and EN, 720p and 1440p pointer, 1080p keyboard activation. |
+| 9908344 | Editable stencil search | Eight existing designs, club-specific preview, insertion and empty search. |
+| 0f2d6e6 | Reuse an owned style | Six isolated Godot routes, keyboard visibility fix and four editor regression paths. |
+| e64c250 | Club pigment | Integrated 399 + 486. Repeated RU 720p stencils, preset and tutorial after client compilation. Earlier stencil probe launched against the preceding binary and could not find the search box. An uncommitted quote fell from 38 to 30. |
+| 41af013 | [Linked personal tickets](../research/PHASE_8_CITY_TRAVEL.md) | Integrated 399 + 493. EN 720p, private German sample, July stopover, reload and settlement, 161.33 once across two payments and two stamps. |
