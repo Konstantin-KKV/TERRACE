@@ -1,0 +1,67 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static void ValidateAmateurSport(WorldState world, int version)
+    {
+        const string category = "Personal: " + CourtSession.Payment;
+        var notes = world.History.Where(h => h.Type is CourtSession.Booked or CourtSession.Settled).ToArray();
+        int fees = world.Transactions.Count(t => t.Category == category);
+        if (world.Career is not { Sport: { } sessions } career)
+        {
+            if (version == CourtFormatVersion || notes.Length != 0 || fees != 0)
+                throw new InvalidDataException("A court receipt has no registration.");
+            return;
+        }
+        if (version < CourtFormatVersion || sessions.Count == 0)
+            throw new InvalidDataException("Incompatible court register.");
+
+        var player = world.Characters[career.CharacterId];
+        var club = world.Clubs[player.ClubAffinity];
+        var index = IndexFor(world);
+        var sessionsByDay = new HashSet<DateOnly>();
+        var charges = new HashSet<Guid>();
+        var available = career.StartedOn;
+        var cursor = 0;
+        bool Receipt(EventId id, DateOnly on, string type, string text, Guid[] links) =>
+            cursor < notes.Length && notes[cursor++].Id == id &&
+            index.History[id] is [{ RestrictedTo.Count: 0 } note] && note.Type == type &&
+            note.Date == on && note.Description == text && note.RelatedEntityIds.SequenceEqual(links);
+
+        for (int i = 0; i < sessions.Count; ++i)
+        {
+            var s = sessions[i];
+            if (s == null || s.BookedOn < available || s.BookedOn > world.CurrentDate ||
+                s.Day.DayNumber - s.BookedOn.DayNumber is < 0 or >= CourtSlot.Window ||
+                s.Venue != club.HomeVenueId || !world.Venues.ContainsKey(s.Venue) ||
+                player.Age(s.Day) < CourtSlot.MinimumAge || !sessionsByDay.Add(s.Day) ||
+                CourtSlot.At(s.Venue, s.Day) is not { } slot || !slot.Instructor.Present || slot.Taken >= slot.Places ||
+                s.Rate is <= 0m or > 10m || slot.Fee(s.Rate) <= 0m ||
+                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, slot.Summary(s.Rate), [player.Id.Value, s.Venue.Value]))
+                throw new InvalidDataException("Invalid court registration, site or schedule.");
+
+            if (s.Result == null)
+            {
+                if (i != sessions.Count - 1 || s.Day <= world.CurrentDate || s.ClosedOn != null || s.Record != null || s.Charge != null)
+                    throw new InvalidDataException("Only a single future court booking can remain open.");
+                continue;
+            }
+
+            var result = s.Result.Value;
+            if (!Enum.IsDefined(result) || s.ClosedOn is not { } closed || closed < s.BookedOn || closed > world.CurrentDate ||
+                (result == CourtResult.Withdrawn ? closed >= s.Day : closed != s.Day) ||
+                s.Record is not { } record || !Receipt(record, closed, CourtSession.Settled, result.ToString(), s.References(player.Id)) ||
+                (result == CourtResult.Completed) != s.Charge.HasValue)
+                throw new InvalidDataException("Invalid court result, date or participant evidence.");
+            available = closed;
+            if (s.Charge is { } id && (!charges.Add(id) || index.Transactions[id] is not [var charge] ||
+                charge.Category != category || charge.Date != s.Day || charge.Source != player.Id.Value.ToString() ||
+                charge.Amount != -slot.Fee(s.Rate) || charge.Destination != CourtSession.Payment))
+                throw new InvalidDataException("Invalid or duplicate court fee.");
+        }
+        if (cursor != notes.Length || charges.Count != fees)
+            throw new InvalidDataException("Unattached court history or charges.");
+    }
+}

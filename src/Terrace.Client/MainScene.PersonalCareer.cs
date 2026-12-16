@@ -1729,6 +1729,18 @@ public partial class MainScene
         var linked = new HashSet<Guid>();
         var lines = new List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)>();
 
+        foreach (var session in career.Sport ?? [])
+        {
+            if (session.Record is not { } result) continue;
+            decimal? fee = null;
+            if (session.Charge is { } id && paid.TryGetValue(id, out var charge))
+            {
+                linked.Add(id);
+                fee = charge.Amount;
+            }
+            lines.Add((session.ClosedOn!.Value, CourtHeading(session, result), session.ReservedHours(), fee,
+                session.Result is not (CourtResult.Completed or CourtResult.Withdrawn)));
+        }
         foreach (var activity in career.Activities)
         {
             decimal? amount = null;
@@ -1819,6 +1831,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if (career.Sport?.FindLast(s => s.Day == day && s.Result == CourtResult.Completed) is { } session)
+            yield return (session.ReservedHours(), CourtTitle(session.Slot().Class));
         if (_simulator.JourneyHomeHours(day) is var journey && journey > 0)
             yield return (journey, BiographyText("Journey home after returning the match ticket", "Обратная дорога после сдачи билета на матч"));
         if (_simulator.StopoverHours(day) is var held && held > 0)
@@ -2159,6 +2173,7 @@ public partial class MainScene
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             PersonalRefund.Label => BiographyText(label, "Возврат за билет"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
+            CourtSession.Payment => BiographyText("Court fee", "Взнос за занятие"),
             CityVisit.Fee => BiographyText("City session","Встреча в городе"),
             PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),
             MemberContribution.Category => BiographyText(label, "Членские взносы"),

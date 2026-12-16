@@ -11,7 +11,7 @@ public partial class MainScene
     private sealed record StoryEntry(HistoricalEvent Event, StoryKind Kind, string Heading,
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
         CareerCommitment Commitment = null, PassportKeepsake Keepsake = null, PassportStamp Visit = null,
-        FanzineIssue Issue = null, PersonalAwayDay AwayDay = null, Dispatch Report = null)
+        FanzineIssue Issue = null, PersonalAwayDay AwayDay = null, Dispatch Report = null, CourtSession Sport = null)
     {
         public EventId Id => Event?.Id ?? Visit.HistoryId;
         public DateOnly Date => Event?.Date ?? Visit.Date;
@@ -34,6 +34,9 @@ public partial class MainScene
         var duties = (career.Duties ?? []).ToLookup(item => item.Record);
         var keepsakes = (career.Keepsakes ?? []).ToLookup(item => item.HistoryId);
         var entries = new List<StoryEntry>();
+        var sport = (career.Sport ?? []).ToDictionary(s => s.Reservation);
+        foreach (var s in career.Sport ?? [])
+            if (s.Record is { } attended) sport[attended] = s;
         var reports = (career.Press?.Reports ?? []).SelectMany(r => r.RecordIds().Select(key => (key,r)))
             .ToDictionary(pair => pair.key,pair => pair.r);
         // History is the visibility boundary. A stored task or transaction alone grants no access.
@@ -51,7 +54,9 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (reports.TryGetValue(id,out var article))
+            if (sport.TryGetValue(id, out var session))
+                entries.Add(new(record, StoryKind.Life, CourtHeading(session, id), Sport: session));
+            else if (reports.TryGetValue(id,out var article))
                 entries.Add(new(record, StoryKind.Matches, PressAction(record.Type) + " · " + PaperName(article.Desk), Report: article));
             else if (awayDays.TryGetValue(id, out var awayDay))
                 entries.Add(new(record, awayDay.Group.HasValue ? StoryKind.Matches : StoryKind.Life,
@@ -242,6 +247,7 @@ public partial class MainScene
             (CareerDutyKind.ArrangeTravel, _) => TerraceKitArt.Photo("world_station_platform"),
             (CareerDutyKind.EditIssue, _) or (_, PersonalActionKind.Volunteer) => PhaseSixArt.Environment("print-workshop"),
             (_, PersonalActionKind.Study) => TerraceKitArt.Photo("world_station_hall"),
+            _ when entry.Sport != null => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(entry.Sport.Venue.Value)),
             _ when entry.Event?.Type == CareerAimEntry.Evidence => TerraceKitArt.Photo("hq_native"),
             _ when entry.Event?.Type == RoomLease.Evidence => TerraceKitArt.Photo("world_station_hall"),
             _ when entry.Kind == StoryKind.Groups => PhaseSixArt.Environment("meeting-room"),
@@ -310,6 +316,7 @@ public partial class MainScene
                     SelectReporter(career);
                     _pressFixture = entry.Report.Fixture;
                 }
+                if (key == "sport" && entry.Sport != null) _courtSelection = entry.Sport.Day;
                 VisitStorySource(key);
                 after?.Invoke();
             });
@@ -425,6 +432,12 @@ public partial class MainScene
                     _showStoryPerson?.Invoke(target);
             });
         }
+        else if (entry.Sport is { } session)
+        {
+            PrintLine(note, MatchDate(session.Day), _world.Venues[session.Venue].Name);
+            PrintLine(note, BiographyText("Instructor", "Тренер"), session.Slot().Instructor.Badge);
+            Link("sport", "Court timetable", "Расписание занятий");
+        }
         else if (entry.Activity is { } activity)
         {
             if (activity.Kind == PersonalActionKind.Study)
@@ -490,8 +503,10 @@ public partial class MainScene
         }
         else Link("personal-log", "Diary", "Дневник");
         var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours;
+        if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId;
+        if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)
         {
             transaction = settledDay.Wage;

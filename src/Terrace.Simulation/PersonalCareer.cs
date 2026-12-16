@@ -104,6 +104,11 @@ public sealed partial class CampaignSimulator
     private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var sport in career.Sport ?? [])
+        {
+            yield return sport.Reservation;
+            if (sport.Record is { } result) yield return result;
+        }
         foreach (var lease in career.Leases ?? []) yield return lease.Record;
         foreach (var aim in career.Aims ?? []) yield return aim.Record;
         foreach (var name in career.Names ?? []) yield return name.Entry(career).Id;
@@ -230,7 +235,8 @@ public sealed partial class CampaignSimulator
     }
 
     private static int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
-        (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)
+        career.CourtHours(day)
+        + (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
         + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)
@@ -475,6 +481,8 @@ public sealed partial class CampaignSimulator
             career.Activities.Add(new(PersonalActionKind.Family, date, PersonalCareer.VisitHours, record, null));
             career.FamilySupport = Math.Min(100, career.FamilySupport + PersonalCareer.VisitSupport);
         }
+        if (career.Sport?.LastOrDefault() is { Result: null } session && session.Day == date)
+            SettleCourt(career, session);
         ReviewPersonalApplications(career, date);
         if (date.DayOfWeek != DayOfWeek.Monday) return;
         var character = GetCharacter(career.CharacterId);
