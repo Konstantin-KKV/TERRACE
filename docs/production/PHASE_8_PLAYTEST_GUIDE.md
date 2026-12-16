@@ -110,3 +110,5 @@ Select Groups on the Moscow map, then the Kalinovka entry in the local register.
 In [the Northport exchange](../qa/PHASE_8_PRINT_RESIDENCY.md) compare one story evening against two. Check the lodging receipt, the guest's choice in September and the separate Northport affiliation after reloading.
 
 Return to the [print table](../qa/PHASE_8_PRINT_RESIDENCY.md) on 1 September 2027. Compare the local and open options. Save after paying. Verify that only the actual open session has programme credits and that the junior editor can return independently a week later.
+
+[Compare two uses of a community collection](../qa/PHASE_8_PANTRY.md). Keep the same household, career and dispute dates. Check the household's fourth weekly debit, the two health outcomes and the group-only aggregate slip. A second collection takes four weeks.

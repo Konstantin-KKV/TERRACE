@@ -53,3 +53,4 @@ The five paired reading-room seeds confirm prices and annual capacity but have i
 - Annual resident totals measure named game characters and their recorded moves. Two small century pilots share the same compulsory depot timetable and count growth. They do not check sustained international migration, adjustable cadence, cultural identity or a population limit.
 - Northport has one eligible printmaker and one receiving city. A permanent resident is not proof of multiple diaspora cohorts or descendants.
 - Five editorial cohorts demonstrate mixed affiliations and continuity. Family-specific connections, wider migration, several international branches and independent longitudinal engagement are open. A credit does not imply ancestry.
+- Restricted food aid is scoped to the Kalinovka dispute. Only the active household has an individual bill. Other community recipients remain aggregate. Displacement and competition recovery are separate open work.

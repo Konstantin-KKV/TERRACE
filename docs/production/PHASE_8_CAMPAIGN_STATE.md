@@ -149,3 +149,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 88894c7
 
 171 implemented (106 scoped passes and 65 to recheck), 560 partial, 58 missing, one blocked. 1,269 cases passed. Optional format 94 is reserved for earned editorial credits. Recovery and internal app at 0f6af24. Continue from the current source for the generational route.
+
+## Through 3ea7472
+
+173 implemented (108 scoped passes and 65 to recheck), 559 partial, 57 missing, one blocked. 1,276 tests passed. Optional format 95 adds a single restricted order and aggregate slip. The 8-unit grocery contribution prevented an actual household shortfall without adding cash. Latest recovery before this block is a99685f.
