@@ -154,3 +154,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 88894c7 | [Five editorial cohorts](../qa/PHASE_8_PRINT_RESIDENCY.md) | 416 + 853, 15 script tests. Twelve native runs including four rechecks. Two 100-year campaigns and a 2050s–2070s gap in the unfunded comparison. |
 | a99685f | Generational recovery | Independent restore, 1,269 passing tests, 353 captures and a 19-image selection. Verified six prior films. |
 | 3ea7472 | [Kalinovka food drive](../qa/PHASE_8_PANTRY.md) | 416 + 860, 15 script tests. Twelve native passes and 74 captures across aid, held gifts, depot controls and localization rechecks. |
+| 07a9184 | Food drive recovery | Independently restored source and 1,276 tests. Gallery of 362 captures. Universal Mac app checked on Intel with and without local art. |
+| 2060805 | [Byline question](../qa/PHASE_8_STAND_DEBATE.md) | 416 + 873, 15 observer checks. Fourteen native runs with 72 images. Rechecked 82 distinct historical case and language pairs with 504 images. |

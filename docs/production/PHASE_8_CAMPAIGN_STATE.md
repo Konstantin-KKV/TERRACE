@@ -153,3 +153,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3ea7472
 
 173 implemented (108 scoped passes and 65 to recheck), 559 partial, 57 missing, one blocked. 1,276 tests passed. Optional format 95 adds a single restricted order and aggregate slip. The 8-unit grocery contribution prevented an actual household shortfall without adding cash. Latest recovery before this block is a99685f.
+
+## Through 2060805
+
+175 implemented (110 scoped passes and 65 to recheck), 559 partial, 55 missing, one blocked. 1,289 automated cases passed. Optional format 96 links a paid open meeting to private decisions and actual players or witnesses. Seven native routes on both languages. Continue with the V161 absence and recovery comparison.

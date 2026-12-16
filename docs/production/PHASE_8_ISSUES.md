@@ -54,3 +54,7 @@ The five paired reading-room seeds confirm prices and annual capacity but have i
 - Northport has one eligible printmaker and one receiving city. A permanent resident is not proof of multiple diaspora cohorts or descendants.
 - Five editorial cohorts demonstrate mixed affiliations and continuity. Family-specific connections, wider migration, several international branches and independent longitudinal engagement are open. A credit does not imply ancestry.
 - Restricted food aid is scoped to the Kalinovka dispute. Only the active household has an individual bill. Other community recipients remain aggregate. Displacement and competition recovery are separate open work.
+
+## 2060805 · Dossier scope
+
+The cup and byline dispute cover fictional peers in the Red Stars pilot. The missed advance remains an open grievance. Mediation is limited to the byline and does not settle a debt. International play, succession during a pending review and broader audiences are open. Check other languages and historical free text separately from the translated decision and minutes.

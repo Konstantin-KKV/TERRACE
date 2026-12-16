@@ -112,3 +112,7 @@ In [the Northport exchange](../qa/PHASE_8_PRINT_RESIDENCY.md) compare one story 
 Return to the [print table](../qa/PHASE_8_PRINT_RESIDENCY.md) on 1 September 2027. Compare the local and open options. Save after paying. Verify that only the actual open session has programme credits and that the junior editor can return independently a week later.
 
 [Compare two uses of a community collection](../qa/PHASE_8_PANTRY.md). Keep the same household, career and dispute dates. Check the household's fourth weekly debit, the two health outcomes and the group-only aggregate slip. A second collection takes four weeks.
+
+### A byline on the home stand
+
+In the default campaign, host Railway Terrace Group in Relationships. Ask who will write for the stand. Try a joint amateur cup, or accept two accounts and book the next home match. Read the minutes after a week or two. In a separate career give the advance first, wait five weeks, hold a new meeting and compare the response. See [the seven routes](../qa/PHASE_8_STAND_DEBATE.md).
