@@ -18,6 +18,7 @@ public sealed partial class CampaignSimulator
         var actor = GetCharacter(career.CharacterId);
         if (fixture.Kind != FootballFixtureKind.Club || fixture.AwayClubId != actor.ClubAffinity ||
             fixture.Result is not null || fixture.Date.DayNumber - _world.CurrentDate.DayNumber is < 1 or > PersonalAwayDay.NoticeDays
+            || ItineraryAt(career, fixture.Date) != null
             || career.Trips.Any(t => GetFixture(t.FixtureId).Date == fixture.Date)
             || career.AwayDays?.Any(d => d.Day == fixture.Date) == true)
             return [];
@@ -31,7 +32,8 @@ public sealed partial class CampaignSimulator
                 fixture.Date.DayNumber - _world.CurrentDate.DayNumber <
                     route.BookingDays + (_autonomousMatchdayPlanning && !IsPlayerControlled(owner) ? 1 : 0);
             bool time = journey == null ? hours >= PersonalAwayDay.Hours(choice)
-                : journey.Stages(fixture.Date).All(stage => PersonalFreeHours(stage.Day) >= stage.Hours);
+                : journey.Stages(fixture.Date).All(stage => ItineraryAt(career, stage.Day) == null &&
+                    PersonalFreeHours(stage.Day) >= stage.Hours);
             AwayDayBlock? block = !access ? AwayDayBlock.Access
                 : missed ? AwayDayBlock.Deadline
                 : !time ? AwayDayBlock.Hours
@@ -74,7 +76,9 @@ public sealed partial class CampaignSimulator
             GetCharacter(member).SteppedBackOn != null && VenueOf(group, fixture) == MatchdayVenue.Away &&
             (fixture.Kind == FootballFixtureKind.Club && ManagementSeason(group) && HasIntake(group)
                 || CanSimulateMembershipFor(group) && LatestService(group.Id,member)?.Type == SeasonOffice.Veteran)) return false;
-        if (_world.Career is not { } career || member != career.CharacterId || fixture.Kind != FootballFixtureKind.Club
+        if (_world.Career is not { } career || member != career.CharacterId) return true;
+        if (ItineraryAt(career, fixture.Date) != null) return false;
+        if (fixture.Kind != FootballFixtureKind.Club
             || GetCharacter(member).ClubAffinity != fixture.AwayClubId || group.ClubId != fixture.AwayClubId) return true;
         var answer = career.AwayDays?.FirstOrDefault(d => d.Day == fixture.Date);
         if (answer != null)

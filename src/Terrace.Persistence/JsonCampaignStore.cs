@@ -74,7 +74,8 @@ public sealed partial class JsonCampaignStore
     internal const int CityVisitFormatVersion = 45;
     internal const int CityReservationFormatVersion = 46;
     internal const int LayerNameFormatVersion = 47;
-    public const int CurrentFormatVersion = LayerNameFormatVersion;
+    internal const int ItineraryFormatVersion = 48;
+    public const int CurrentFormatVersion = ItineraryFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -90,7 +91,8 @@ public sealed partial class JsonCampaignStore
         var snapshot = new CampaignSnapshot
         {
             CircuitOrigin = world.CircuitOrigin,
-            FormatVersion = world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LayerName != null)))
+            FormatVersion = PersonalItinerary.HasReservations(world.Career) ? ItineraryFormatVersion
+                : world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LayerName != null)))
                 ? LayerNameFormatVersion
                 : world.Career?.AwayDays?.Any(d => d.Journey != null) == true ? CityReservationFormatVersion
                 : world.Career?.CityVisits is { Count: > 0 } ? CityVisitFormatVersion
@@ -553,6 +555,7 @@ public sealed partial class JsonCampaignStore
         ValidatePersonalHousehold(snapshot, world);
         ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
+        ValidatePersonalItineraries(snapshot, world);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
         if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))

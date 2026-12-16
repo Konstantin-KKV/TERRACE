@@ -222,7 +222,7 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career) return 0;
         // Today and earlier visits already appear as completed activities.
         var reserved = day > _world.CurrentDate && career.SundayBooking(day) != null ? PersonalCareer.VisitHours : 0;
-        return PersonalDayHours(career, day) - PersonalNonTripHours(career, day) - reserved
+        return PersonalDayHours(career, day) - PersonalNonTripHours(career, day) - reserved - StopoverHours(day)
             - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
                 && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
     }
@@ -392,7 +392,8 @@ public sealed partial class CampaignSimulator
         string? reason = null;
         if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(character.ClubAffinity, fixture) != side)
             reason = "This ticket does not serve the upcoming fixture.";
-        else if (career.AwayDays?.Any(d => d.Day == fixture.Date) == true) reason = "The day is already committed.";
+        else if (career.AwayDays?.Any(d => d.Day == fixture.Date) == true || ItineraryAt(career, fixture.Date) != null)
+            reason = "The day is already committed.";
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
             reason = "You have already booked this match.";
         else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
@@ -412,7 +413,7 @@ public sealed partial class CampaignSimulator
                 && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id));
     }
 
-    private static int MinimumTripHealth(PersonalTravel travel) => travel == PersonalTravel.AwayRail ? 40 : 25;
+    private static int MinimumTripHealth(PersonalTravel travel) => travel == PersonalTravel.AwayRail || PersonalItinerary.IsLinked(travel) ? 40 : 25;
 
     private void ResolvePersonalTrip(Fixture fixture)
     {

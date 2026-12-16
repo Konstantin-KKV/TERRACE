@@ -108,6 +108,8 @@ public partial class MainScene
             ["travel-HomeTicket"] = ("Home ticket", "Домашний билет"),
             ["travel-AwayRail"] = ("Away rail ticket", "Билет на поезд"),
             ["travel-AwayExpress"] = ("Away express ticket", "Билет на экспресс"),
+            ["travel-AwayFirst"] = ("First match · outward", "Первый матч · туда"),
+            ["travel-AwayReturn"] = ("Second match · stay and return", "Второй матч · ночлег и обратно"),
             ["trip-confirmed"] = ("{0}. Reserved {1} h. Entry depends on access rules, your available time and health on matchday.",
                 "{0}. В расписании занято {1} ч. Допуск зависит от правил, времени и здоровья в день матча."),
             ["trip-paid"] = ("Paid {0}", "Оплачено {0}"),
@@ -894,6 +896,8 @@ public partial class MainScene
         else if (trip is not null)
         {
             CareerKicker(decision, CareerUi("decision-booked"), MutedInk);
+            if (_simulator.BookedItinerary(match.Id) is { } path)
+                ItineraryReceipt(decision, career, path);
             FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-trip", balance, trip.Hours));
             var label = CareerUi($"travel-{trip.Travel}");
             var row = new HBoxContainer();
@@ -928,6 +932,8 @@ public partial class MainScene
                 AddTripOffer(decision, match, offer, funds, Math.Max(0, balance), budget);
             }
             if (offers.Count == 0) OverviewLabel(decision, CareerUi("ticket-none"), 19, Ink);
+            if (venue == MatchdayVenue.Away && offers.Any(o => o.Kilometres.HasValue))
+                ItineraryOptions(decision, match, matches, funds, budget);
         }
 
         // The supporter's own groups and what they have booked for the same match: part of the same decision.
@@ -997,8 +1003,9 @@ public partial class MainScene
             };
             if (offer.Block == AwayDayBlock.Hours && offer.Journey is { } blocked)
             {
-                var stage = blocked.Stages(match.Date).First(item => _simulator.PersonalFreeHours(item.Day) < item.Hours);
-                reason = OverviewDate(stage.Day) + " · " + CareerUi("short-hours", stage.Hours - _simulator.PersonalFreeHours(stage.Day));
+                var stage = blocked.Stages(match.Date).FirstOrDefault(item => _simulator.PersonalFreeHours(item.Day) < item.Hours);
+                reason = stage.Hours == 0 ? BiographyText("Clashes with a booked journey", "Пересечение с другой поездкой")
+                    : OverviewDate(stage.Day) + " · " + CareerUi("short-hours", stage.Hours - _simulator.PersonalFreeHours(stage.Day));
             }
             var row = Columns(page);
             var prompt = AwayDayLabel(choice) + " · " + CareerUi("hours-short", offer.Journey?.TotalHours() ?? offer.Hours);
@@ -1739,6 +1746,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if (_simulator.StopoverHours(day) is var held && held > 0)
+            yield return (held, BiographyText("Away between matches", "В дороге между матчами"));
         foreach (var plan in career.AwayDays ?? [])
         {
             if (plan.Day == day) yield return (plan.ReservedHours(), AwayDayLabel(plan.Choice, plan.Result));
@@ -1901,6 +1910,7 @@ public partial class MainScene
             "There are fewer than four weeks left on the calendar." => "В календаре осталось меньше четырёх недель.",
             "Family Sundays are already booked." => "Встречи с семьёй уже оплачены.",
             "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
+            "The day is already committed." => "Этот день уже занят.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",
             "This ticket does not serve the upcoming fixture." => "Этот билет не подходит для выбранного матча.",
@@ -2044,6 +2054,8 @@ public partial class MainScene
             "Home ticket" => CareerUi("travel-HomeTicket"),
             "Away rail ticket" => CareerUi("travel-AwayRail"),
             "Away express ticket" => CareerUi("travel-AwayExpress"),
+            PersonalItinerary.FirstLabel => CareerUi("travel-AwayFirst"),
+            PersonalItinerary.LastLabel => CareerUi("travel-AwayReturn"),
             "Study logistics" => CareerUi("activity-Study"),
             "Spend time with family" => CareerUi("activity-Family"),
             PersonalCareer.SundayPlan => CareerUi("activity-FamilySundays"),
